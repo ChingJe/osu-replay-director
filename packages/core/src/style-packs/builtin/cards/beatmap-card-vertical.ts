@@ -9,6 +9,8 @@ import type { PartContext } from './parts/index.ts';
 import type { CardTokens } from './token-types.ts';
 
 const PLATE = { x: 120, y: 1222, width: 840, height: 361 } as const;
+/** The colour `theme.surface` has over black, opaque: the elements of the play stand behind the plate. */
+const PLATE_FILL = 'mix(#000000, theme.surfaceSolid, theme.surfaceAlpha)';
 const MARGIN = 32;
 const ROOM = PLATE.width - 2 * MARGIN;
 const RULE = 6;
@@ -235,7 +237,7 @@ export function verticalBeatmapCard(tokens: CardTokens): StylePackManifest {
             id: 'plate-fill',
             width: PLATE.width,
             height: PLATE.height,
-            fill: 'theme.surface',
+            fill: PLATE_FILL,
           },
           {
             type: 'rect',

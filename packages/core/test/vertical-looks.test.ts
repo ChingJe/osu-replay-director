@@ -9,7 +9,7 @@ import { builtinAsLayoutPreset } from '../src/layout-presets/builtin-layout-pres
 import { shapeOfLayoutPreset } from '../src/layout-presets/layout-preset.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
-import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import type { FrameNode, RectFrame } from '../src/style-packs/run/frame-types.ts';
 import { PlaceTimeline } from '../src/style-packs/run/follow-places.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { REFERENCE_FRAMES } from '../src/styles/reference-frame.ts';
@@ -366,6 +366,19 @@ describe('the place on the leaderboard while it changes', () => {
       const back = times.toReversed().map((time) => JSON.stringify(at(time)));
       expect(back.toReversed()).toEqual(forth);
     });
+  });
+});
+
+describe('the vertical beatmap card', () => {
+  it('has an opaque plate in the colour its surface has over black', () => {
+    const manifest = pack('beatmapCard.arc-vertical');
+    const nodes = cardFrame(manifest, ONLINE, {}, manifest.scene!.natural / 2, ARC_THEME);
+    const { fill } = byId(nodes, 'plate-fill')!.node as RectFrame;
+    const { surface, surfaceAlpha } = ARC_THEME.colours;
+    const over = (from: number) =>
+      Number.parseInt(surface.slice(from, from + 2), 16) * surfaceAlpha;
+    const [r, g, b] = [1, 3, 5].map((from) => expect.closeTo(over(from), 0));
+    expect(fill).toEqual({ kind: 'colour', r, g, b, a: 1 });
   });
 });
 
