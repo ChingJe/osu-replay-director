@@ -252,8 +252,6 @@ export class LibraryPanel {
     const added = await addBeatmapVideo(state, file, {
       prefs: () => this.config.prefs().media,
       params: () => this.projectParams(),
-      // The panel is part of the studio: while it is there the screen is.
-      gone: () => false,
       select: true,
     });
     const problem = describeAdded(added);

@@ -55,7 +55,7 @@ import type {
   TimelineOrigin,
 } from '../../project/project.ts';
 import type { ProjectFile } from './file-host.ts';
-import { EditInProgress } from './edit-in-progress.ts';
+import { WrittenParts } from './written-parts.ts';
 import { FileFollow } from './file-follow.ts';
 import type { MadeInstead } from './made-instead.ts';
 import { VersionOps } from './version-ops.ts';
@@ -120,7 +120,6 @@ const identity = (t: number): number => t;
 export interface Attached {
   readonly state: StudioState;
   readonly origin: TimelineOrigin;
-  /** What was made new in place of what could not be used, to be told; null for nothing. */
   readonly instead: MadeInstead | null;
   /** What laying the look's tracks on a new time line could not do as they have it. */
   readonly notes: readonly string[];
@@ -162,6 +161,7 @@ export class ProjectHost {
   private current: StudioState | null = null;
   /** Whether the state is being fitted to the play again: that is not a change to keep. */
   private fitting = false;
+  private written: WrittenParts | null = null;
   /** The skin and gameplay look the play was last attached with. */
   private attachedLook: LoadLook | null = null;
   private context: (() => PageEditContext) | null = null;
@@ -248,6 +248,10 @@ export class ProjectHost {
       facts: () => this.facts,
       metaOf: (project) => this.metaOf(project),
       queueWrite: (state, keepTime) => this.queueWrite(state, keepTime),
+      created: (state, project) => {
+        this.written!.wrote(project);
+        this.writeUnwritten(state);
+      },
       asFitting: (run) => this.asFitting(run),
       seeListing: (listed) => this.follow.seeListing(listed),
       gone: (id) => this.follow.markGone(id, writeStatusOf(id).edited),
@@ -260,7 +264,7 @@ export class ProjectHost {
       ident: this.ident,
       busy: () => this.ops.busy,
       state: () => this.current,
-      write: (state, keepTime) => this.write(state, keepTime),
+      writeUnwritten: (state) => this.writeUnwritten(state),
       queueWrite: (state) => this.queueWrite(state),
       changed: () => this.changed(),
     });
@@ -276,6 +280,7 @@ export class ProjectHost {
   /** Stops following the files (the screen is taken down). */
   dispose(): void {
     this.isDisposed = true;
+    this.current?.close();
     this.follow.dispose();
     this.links.dispose();
     this.listeners.clear();
@@ -323,8 +328,7 @@ export class ProjectHost {
     }
     let opened = openProject(this.scenes, stored.status === 'ok' ? stored.project : null);
     if (stored.status === 'ok' && opened.kept === null) {
-      // The file is there but cannot be used (the version keeps its id and name). What is told of
-      // it is `Attached.instead`.
+      // The file is there but cannot be used: the version keeps its id and name.
       this.ident.unusable = {};
       opened = { ...opened, notice: null };
     }
@@ -471,27 +475,10 @@ export class ProjectHost {
         playerBackgroundDim(),
       );
       const state = new StudioState(project, edit);
-      const progress = new EditInProgress(state.committed);
-      state.subscribe((change) => {
+      this.written = new WrittenParts(state.committed);
+      state.subscribe(() => {
         this.noteShown(state);
-        // Taking back an edit in progress (Esc, a dialog's Cancel) changes no project: nothing is written.
-        const settled = progress.settle(
-          state.committed,
-          state.dragging || this.fitting,
-          state.dragging,
-        );
-        if (settled === 'busy') return;
-        // A measure of the loudness is kept with a project that has a file; one that has none, or
-        // one that could not be used (nobody edited it), gets it with its first write, which takes
-        // the project as it is.
-        if (change === 'project' && settled === 'changed') this.write(state, false);
-        // A measure is no edit: the file takes it, and keeps the time of the last edit.
-        else if (change === 'stored') {
-          if (this.ident.hasFile && this.ident.unusable === null) this.write(state, true);
-          // The first write of a new project is queued or under way: it holds the project as it
-          // was when it was queued, so the measure is written once that file exists.
-          else if (this.ident.id !== null) this.follow.measureWaitsFor = this.ident.id;
-        }
+        this.writeUnwritten(state);
       });
       this.current = state;
       this.links.attach(state);
@@ -607,11 +594,26 @@ export class ProjectHost {
 
   /** Runs `run`, a change of the project that is no edit of the user's, so nothing is written for it. */
   private asFitting(run: () => void): void {
+    const state = this.current!;
+    const { committed, lineage } = state;
     this.fitting = true;
     try {
       run();
     } finally {
       this.fitting = false;
+    }
+    if (state.lineage === lineage) this.written!.fitted(committed, state.committed);
+    else this.written!.wrote(state.committed);
+    this.writeUnwritten(state);
+  }
+
+  private writeUnwritten(state: StudioState): void {
+    if (state.dragging || this.fitting) return;
+    const part = this.written!.unwritten(state.committed);
+    if (part === 'edited') this.write(state, false);
+    // A measure must not make a file, nor replace one that could not be used: the next edit takes it.
+    else if (part === 'measured' && this.ident.hasFile && this.ident.unusable === null) {
+      this.write(state, true);
     }
   }
 
@@ -679,6 +681,7 @@ export class ProjectHost {
     const meta = this.metaOf(state.committed);
     this.ident.name = meta.name;
     this.ident.createdAt = meta.createdAt;
+    this.written!.wrote(state.committed);
     saveProject(
       this.ident.id,
       meta,

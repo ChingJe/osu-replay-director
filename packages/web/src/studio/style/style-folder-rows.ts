@@ -10,6 +10,7 @@ import type { StyleFolderState } from '@ord/core';
 import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
 import { describeError } from '../../messages.ts';
+import { LaterEdit, mayApply } from '../../project/later-edit.ts';
 import type { StyleLinks } from '../../project/style-links.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { confirmDialog } from '../../ui/confirm-dialog.ts';
@@ -150,10 +151,13 @@ export function folderRows(
   );
   const install = guardedButton(folder.link, 'Install…', 'folder-install', () =>
     attempt(async () => {
+      const work = new LaterEdit(state);
       const token = await call('styleFolders.offer', { link: folder.link });
-      await installFromToken(
-        token,
-        (pack) => void attempt(() => installedFolder(links, state, folder, pack)),
+      await installFromToken(token, (pack) =>
+        attempt(async () => {
+          if (!(await mayApply(work, pack.manifest.name, showToast, 'installed'))) return;
+          await installedFolder(links, state, folder, pack);
+        }),
       );
     }),
   );

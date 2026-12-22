@@ -114,14 +114,9 @@ export async function removeLink(
     return;
   }
   if (answer.status === 'cancelled') return;
-  const edit = answer.removeFromProject();
-  if (edit !== null) {
-    host.toast(edit, 'error');
-    return;
-  }
-  if ((await forgetLinks(host, [{ key, name }])).length === 1) {
-    host.toast(`The link to ${name} was removed.`, 'success');
-  }
+  const { removed, problem } = await answer.carryOut(() => forgetLinks(host, [{ key, name }]));
+  if (problem !== null) host.toast(problem, 'error');
+  else if (removed.length === 1) host.toast(`The link to ${name} was removed.`, 'success');
 }
 
 /** Shows the file in the system's file manager. */
@@ -139,6 +134,26 @@ function otherOffline(except: string): string[] {
     .filter((asset) => asset.linked === true && asset.sha256 !== except)
     .filter((asset) => linkStatus(asset.sha256)?.state === 'offline')
     .map((asset) => asset.sha256);
+}
+
+export async function relinkAll(
+  host: LinkActionsHost,
+  found: readonly { key: string; token: string }[],
+): Promise<void> {
+  let relinked = 0;
+  for (const { key, token } of found) {
+    try {
+      await call('media.relink', { key, token });
+      relinked++;
+    } catch (error) {
+      const name = knownAssets().get(key)?.name ?? 'A file';
+      host.toast(`${name} could not be relinked. ${describeError(error)}`, 'error');
+    }
+  }
+  await refresh().catch((error: unknown) => failed(host, error));
+  if (relinked > 0) {
+    host.toast(`${relinked === 1 ? '1 file' : `${relinked} files`} relinked.`, 'success');
+  }
 }
 
 /** After a relink: the other offline files that are in the folder it went to are offered together. */
@@ -164,19 +179,7 @@ async function offerOthers(host: LinkActionsHost, key: string): Promise<void> {
     action: {
       label: 'Relink',
       run: () => {
-        void (async () => {
-          try {
-            for (const entry of found)
-              await call('media.relink', { key: entry.key, token: entry.token });
-            await refresh();
-            host.toast(
-              `${found.length === 1 ? '1 file' : `${found.length} files`} relinked.`,
-              'success',
-            );
-          } catch (error) {
-            failed(host, error);
-          }
-        })();
+        void relinkAll(host, found);
       },
     },
   });

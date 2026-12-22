@@ -184,7 +184,7 @@ describe('the places held while files import', () => {
   });
 
   it('are given back when the job has ended, and say how far the job is', () => {
-    const held = new PendingPlacements();
+    const held = PendingPlacements.of(newState(project()));
     const told = vi.fn();
     held.subscribe(told);
     held.add({

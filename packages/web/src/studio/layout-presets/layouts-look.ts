@@ -75,7 +75,6 @@ export class LayoutsLook {
     });
   }
 
-  /** The cards {@link nowParts} has shorter than the project. */
   shortenedCards(): SceneKind[] {
     return shortenedCards({ project: this.source.state.project, rules: this.rulesReading() });
   }

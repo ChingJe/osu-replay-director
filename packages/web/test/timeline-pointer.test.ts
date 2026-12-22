@@ -2,10 +2,11 @@
  * The timeline's drags and snapping: a drag that ends where it began commits nothing, the razor's
  * cut snaps to clip edges unless Shift is held, and the targets are kept between moves.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
-import { SnapCache, moveDrag, snapAt, trimDrag } from '../src/studio/timeline/pointer.ts';
-import type { PointerHost } from '../src/studio/timeline/pointer.ts';
+import { SnapCache, flagDrag, moveDrag, snapAt, trimDrag } from '../src/studio/timeline/pointer.ts';
+import type { Drag, PointerHost } from '../src/studio/timeline/pointer.ts';
+import { HeldDrag } from '../src/studio/timeline/held-drag.ts';
 import { rulerSteps } from '../src/studio/timeline/axis.ts';
 import type { StudioProject } from '../src/project/project.ts';
 
@@ -64,6 +65,130 @@ describe('a drag of the timeline', () => {
     trim.move(at(500));
     expect(trim.finish(at(500))).toBe(false);
     expect(state.undoLabel).toContain('Move');
+  });
+});
+
+describe('dragging the In or Out flag', () => {
+  // Far from the clips' edges and the playhead: nothing to snap to but the flags themselves.
+  const IN = 17_300;
+  const flagAt = (out: number | null = null) => {
+    const { host, state, guides } = setUp();
+    state.setInOut({ in: IN, out });
+    const told: string[] = [];
+    state.subscribe((change) => told.push(change));
+    return { state, guides, told, drag: flagDrag(host, at(IN * PX_PER_MS), 'in') };
+  };
+
+  it.each([3, 5, 7])(
+    'follows the pointer from the first %i px, not held by its own place',
+    (px) => {
+      const { state, drag } = flagAt();
+      for (let dx = 1; dx <= px; dx++) drag.move(at(IN * PX_PER_MS + dx));
+      expect(drag.finish(at(IN * PX_PER_MS + px))).toBe(true);
+      expect(Math.abs(state.project.inOut.in! - (IN + px / PX_PER_MS))).toBeLessThan(1000 / 60);
+    },
+  );
+
+  it('still snaps to the other flag', () => {
+    const { guides, drag } = flagAt(IN + 200);
+    drag.move(at(IN * PX_PER_MS + 15));
+    expect(guides.at(-1)).toBe(IN + 200);
+  });
+
+  it('changes and saves nothing on a click', () => {
+    const { state, told, drag } = flagAt();
+    drag.move(at(IN * PX_PER_MS + 2));
+    expect(drag.finish(at(IN * PX_PER_MS + 2))).toBe(false);
+    expect(state.project.inOut.in).toBe(IN);
+    expect(told).toEqual([]);
+  });
+});
+
+describe('a flag that is back where it was', () => {
+  const IN = 17_300;
+  it.each(['release', 'Esc'])('is shown there and saves nothing (%s)', (end) => {
+    const { host, state } = setUp();
+    state.setInOut({ in: IN, out: null });
+    const told: string[] = [];
+    state.subscribe((change) => told.push(change));
+    const x = IN * PX_PER_MS;
+    const drag = flagDrag(host, at(x), 'in');
+    drag.move(at(x + 40));
+    expect(state.project.inOut.in).not.toBe(IN);
+    if (end === 'release') {
+      drag.move(at(x));
+      expect(drag.finish(at(x))).toBe(false);
+    } else drag.cancel();
+    expect(state.project.inOut.in).toBe(IN);
+    expect(told).not.toContain('project');
+    expect(told.at(-1)).toBe('selection');
+  });
+});
+
+describe('a drag under way when another version is opened', () => {
+  const FLAGS = { in: 17_300, out: null };
+  type Begin = (host: PointerHost) => { drag: Drag; x: number };
+  const move: Begin = (host) => ({
+    drag: moveDrag(host, at(500), 'results', ['results'], false, false),
+    x: 500,
+  });
+  const cases: [string, Begin, number[]][] = [
+    [
+      'of a flag',
+      (host) => ({ drag: flagDrag(host, at(FLAGS.in * PX_PER_MS), 'in'), x: 1730 }),
+      [30],
+    ],
+    ['of a clip pressed and not moved yet', move, []],
+    ['of a clip that is back where it began', move, [100, 0]],
+    ['of a clip', move, [100]],
+  ];
+  it.each(cases)('changes nothing of it: %s', (_name, begin, moves) => {
+    for (const end of ['release', 'Esc'] as const) {
+      const { host, state } = setUp();
+      state.setInOut(FLAGS);
+      const dropped = vi.fn();
+      const held = new HeldDrag(state, dropped);
+      const { drag, x } = begin(host);
+      held.set(drag);
+      for (const dx of moves) held.current?.move(at(x + dx));
+      const other = { timeline: newTimeline(), inOut: { in: 5000, out: 9000 } } as StudioProject;
+      state.reset(other);
+      expect(dropped).toHaveBeenCalledTimes(1);
+      const told: string[] = [];
+      state.subscribe((change) => told.push(change));
+      held.current?.move(at(x + 200));
+      if (end === 'release') held.take()?.finish(at(x + 200));
+      else held.take()?.cancel();
+      expect(state.project).toBe(other);
+      expect(state.undoLabel).toBeNull();
+      expect(told).toEqual([]);
+    }
+  });
+
+  it('goes on when the same version is only read again', () => {
+    const { host, state } = setUp();
+    const held = new HeldDrag(state, vi.fn());
+    held.set(move(host).drag);
+    state.reset(state.committed, true);
+    expect(held.current).not.toBeNull();
+  });
+
+  it.each(cases)('is taken back when the screen is taken down: %s', (_name, begin, moves) => {
+    const { host, state } = setUp();
+    state.setInOut(FLAGS);
+    const before = state.committed;
+    const dropped = vi.fn();
+    const held = new HeldDrag(state, dropped);
+    const { drag, x } = begin(host);
+    held.set(drag);
+    for (const dx of moves) held.current?.move(at(x + dx));
+    held.dispose();
+    expect(held.current).toBeNull();
+    expect(state.dragging).toBe(false);
+    expect(state.project).toEqual(before);
+    expect(state.undoLabel).toBeNull();
+    state.reset({ ...state.committed });
+    expect(dropped).not.toHaveBeenCalled();
   });
 });
 

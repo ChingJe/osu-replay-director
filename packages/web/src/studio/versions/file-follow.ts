@@ -25,8 +25,7 @@ export interface FileFollowHost {
   busy(): boolean;
   /** The studio's state; null before the playback has loaded. */
   state(): StudioState | null;
-  /** Writes the project, a moment from now (`keepTime`: it is no edit). */
-  write(state: StudioState, keepTime: boolean): void;
+  writeUnwritten(state: StudioState): void;
   /** Writes the project as it is now, whether or not a file operation is under way. */
   queueWrite(state: StudioState): void;
   changed(): void;
@@ -43,8 +42,6 @@ export class FileFollow {
    * of the loudness does not set it: the version stays deleted.
    */
   orphaned = false;
-  /** The version whose first write was made before a measure of the loudness arrived. */
-  measureWaitsFor: string | null = null;
   private checkTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly stopFlushing: () => void;
   private readonly stopFiles: () => void;
@@ -129,10 +126,8 @@ export class FileFollow {
       ident.hasFile = true;
       if (event.setAside === ident.unusable) ident.unusable = null;
       const state = this.h.state();
-      if (this.measureWaitsFor === event.id && state !== null && ident.unusable === null) {
-        this.measureWaitsFor = null;
-        this.h.write(state, true);
-      }
+      // A measure that came while the file was being made waits for it.
+      if (state !== null) this.h.writeUnwritten(state);
       // Only a new file takes the name it was made with: a replaced one keeps the name it has,
       // which a rename may have changed since this write was asked for.
       if (!event.created || event.meta.name === ident.name) return;
@@ -158,7 +153,6 @@ export class FileFollow {
     ident.name = null;
     ident.createdAt = null;
     ident.storedAt = null;
-    this.measureWaitsFor = null;
     this.orphaned = lost;
     void call('projects.list', {}).then(
       (listed) => {

@@ -57,6 +57,8 @@ vi.mock('../src/assets/media-shape.ts', () => ({
   },
 }));
 
+const { LaterEdit } = await import('../src/project/later-edit.ts');
+const { describeAdded } = await import('../src/assets/beatmap-video-result.ts');
 const { beatmapVideoFile } = await import('../src/assets/beatmap-video-import.ts');
 const { addBeatmapVideo, placeBeatmapVideo } = await import('../src/studio/media/beatmap-video.ts');
 const { addBeatmapVideoToNewProject } = await import('../src/play/new-project-video.ts');
@@ -66,7 +68,7 @@ const PARAMS = {
   cards: builtinSceneChoices(),
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
 };
-const HERE: PlaceOptions = { params: () => PARAMS, gone: () => false, select: true };
+const HERE: PlaceOptions = { params: () => PARAMS, select: true };
 
 function project(): StudioProject {
   return {
@@ -124,7 +126,7 @@ describe('putting the video on the time line', () => {
     const state = newState(project());
     const before = structuredClone(state.committed);
     // The play starts at beatmap time -1000, after the two cards of 5 s: video time 10,000.
-    const result = await placeBeatmapVideo(state, ASSET, 0, HERE);
+    const result = await placeBeatmapVideo(new LaterEdit(state), ASSET, 0, HERE);
     expect(result).toEqual({ status: 'placed' });
     const names = state.timeline.video.map((track) => track.name);
     const at = state.timeline.video.findIndex((track) => track.beatmapVideo === true);
@@ -149,7 +151,7 @@ describe('putting the video on the time line', () => {
 
   it('takes its dim from the background’s, on the video and not on its opacity', async () => {
     const state = newState(project());
-    await placeBeatmapVideo(state, ASSET, 0, {
+    await placeBeatmapVideo(new LaterEdit(state), ASSET, 0, {
       ...HERE,
       params: () => ({ ...PARAMS, gameplayBackground: { dim: 0.4, blur: 0, colour: null } }),
     });
@@ -161,7 +163,7 @@ describe('putting the video on the time line', () => {
   it('puts nothing on the time line for a video that is outside the play', async () => {
     const state = newState(project());
     const before = structuredClone(state.committed);
-    const result = await placeBeatmapVideo(state, ASSET, 500_000, HERE);
+    const result = await placeBeatmapVideo(new LaterEdit(state), ASSET, 500_000, HERE);
     expect(result).toEqual({ status: 'failed', problem: 'it does not overlap the play' });
     expect(state.committed).toEqual(before);
     expect(state.undoLabel).toBeNull();
@@ -170,28 +172,44 @@ describe('putting the video on the time line', () => {
 
 describe('putting the video on the time line while things happen', () => {
   const placing = (state: ReturnType<typeof newState>, options: Partial<PlaceOptions> = {}) =>
-    placeBeatmapVideo(state, ASSET, 0, { ...HERE, ...options });
+    placeBeatmapVideo(new LaterEdit(state), ASSET, 0, { ...HERE, ...options });
 
   it('puts nothing in the project once the screen is gone, whenever it went', async () => {
     const early = newState(project());
     const before = structuredClone(early.committed);
     // Gone while the file is looked at.
-    let gone = false;
-    whileLooking = () => {
-      gone = true;
-    };
-    expect(await placing(early, { gone: () => gone })).toEqual({ status: 'gone' });
+    whileLooking = () => early.close();
+    expect(await placing(early)).toEqual({ status: 'gone' });
     whileLooking = null;
     expect(early.committed).toEqual(before);
     // Gone while an edit of the user's ends.
     const late = newState(project());
     late.preview({});
-    gone = false;
-    const waiting = placing(late, { gone: () => gone });
-    gone = true;
+    const waiting = placing(late);
+    late.close();
     late.cancel();
     expect(await waiting).toEqual({ status: 'gone' });
     expect(late.undoLabel).toBeNull();
+  });
+
+  it('puts nothing in another version opened meanwhile, and says so', async () => {
+    const state = newState(project());
+    const other = project();
+    whileLooking = () => state.reset(other);
+    const placed = await placing(state);
+    whileLooking = null;
+    expect(placed).toEqual({ status: 'other' });
+    expect(describeAdded(placed)).toMatch(/added to the library.*another version was opened/);
+    expect(state.committed).toBe(other);
+  });
+
+  it('does not take the selection when the user did something meanwhile', async () => {
+    const state = newState(project());
+    const some = state.timeline.video.flatMap((track) => track.clips)[0]!.id;
+    whileLooking = () => state.select({ clips: [some] });
+    expect(await placing(state)).toEqual({ status: 'placed' });
+    whileLooking = null;
+    expect(state.selected.clips).toEqual([some]);
   });
 
   it('waits for an edit in progress to end and keeps the edit', async () => {
@@ -289,7 +307,6 @@ describe('a new project', () => {
       data: { parsed: parsedWith(video), manifest: MANIFEST },
       prefs: () => prefsWith(beatmapVideo),
       layoutPresets: { find: () => null },
-      gone: () => false,
       toast: (message) => toasts.push(message),
     });
     return state;

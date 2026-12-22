@@ -1,14 +1,8 @@
-/** What the user is told when the studio made something new in place of what it could not use. */
-
 import { showToast } from '../../ui/toast.ts';
 
 /**
- * What was made new, and where what it stands in for is:
- * - `project`: the whole project; the one that could not be used is in the version's file;
- * - `timeline`: the time line only; likewise in the file;
- * - `draft`: the time line of a play whose project has no file (never edited, or deleted);
- * - `step`: the time line, as part of the step that changed the play (Skip intro, Auto's mods):
- *   the one before is a step back, and in the copy kept of the file, which is written at once.
+ * Where what was replaced is: `project` and `timeline` in the version's file, `step` one undo back,
+ * `draft` nowhere (the project has no file).
  */
 export type MadeInstead = 'project' | 'timeline' | 'draft' | 'step';
 

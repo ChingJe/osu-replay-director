@@ -269,7 +269,6 @@ describeWithLocalData(
         await page.waitForSelector(SAVE, { state: 'detached' });
         const { id, layoutPreset } = await layoutPresetNamed(page, 'Long card');
         expect(layoutPreset.parts.timeline!.outro.results.duration).toBe(60_000);
-        // The project is made to follow what was saved, and the card keeps its length.
         const { project } = await savedProjectWhen(
           page,
           (saved) => saved.project.layoutPresetId === `layoutPreset:${id}`,

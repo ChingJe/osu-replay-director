@@ -247,5 +247,6 @@ export function marqueeDrag(
       stop();
       if (began) state.select(base);
     },
+    drop: stop,
   };
 }

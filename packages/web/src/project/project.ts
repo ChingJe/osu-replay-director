@@ -435,12 +435,7 @@ function storedTimelineProblem(stored: EditTimeline): string | null {
   return editTimelineProblem(stored, { looks: 'stored', assets });
 }
 
-/**
- * The stored time line as it can be used: as it is when it passes, or without the rounding errors
- * of its times and the transitions its clips have no place for, when it passes so (removing a file
- * from the project could leave the transitions of the removed clips behind). Transitions left out
- * are only in the log. Throws a `RangeError` with the problem of one that does not pass.
- */
+/** Files of earlier versions hold rounding errors, and transitions of clips that were removed. */
 function usableTimeline(stored: EditTimeline): EditTimeline {
   const problem = storedTimelineProblem(stored);
   if (problem === null) return stored;

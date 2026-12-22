@@ -21,6 +21,19 @@ export interface ImportChoice {
   quality: ConvertQuality;
   size: 'full' | 'half';
   sounds: SoundChoice;
+  mixWanted: boolean;
+}
+
+export function chooseSounds(
+  choice: ImportChoice,
+  tracks: readonly number[],
+  mixWanted: boolean,
+): void {
+  choice.mixWanted = mixWanted;
+  choice.sounds = {
+    tracks: [...tracks].sort((a, b) => a - b),
+    mix: mixWanted && tracks.length >= 2,
+  };
 }
 
 /** The choices a file starts with: what the settings and the file's own facts suggest. */
@@ -30,6 +43,7 @@ export function initialChoice(inspection: MediaInspection): ImportChoice {
     quality: inspection.defaults.quality,
     size: 'full',
     sounds: inspection.defaults.sounds,
+    mixWanted: inspection.defaults.sounds.mix,
   };
 }
 

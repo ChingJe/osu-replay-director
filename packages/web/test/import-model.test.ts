@@ -1,6 +1,7 @@
 import type { MediaInspection } from '@ord/core';
 import { describe, expect, it } from 'vitest';
 import {
+  chooseSounds,
   copyFits,
   effectiveStore,
   estimateOf,
@@ -95,6 +96,7 @@ describe('the choices a file starts with', () => {
       quality: 'balanced',
       size: 'full',
       sounds: { tracks: [0, 1], mix: false },
+      mixWanted: false,
     });
   });
 
@@ -163,6 +165,16 @@ describe('what is imported', () => {
   });
   const all = [ready, convert, blocked, library];
   const choices = new Map(all.map((entry) => [entry.token, initialChoice(entry)]));
+
+  it('mixes two sound tracks or more, and remembers the wish while fewer are checked', () => {
+    const choice = initialChoice(ready);
+    chooseSounds(choice, [1, 0], true);
+    expect(choice.sounds).toEqual({ tracks: [0, 1], mix: true });
+    chooseSounds(choice, [1], choice.mixWanted);
+    expect(choice.sounds).toEqual({ tracks: [1], mix: false });
+    chooseSounds(choice, [0, 1], choice.mixWanted);
+    expect(choice.sounds).toEqual({ tracks: [0, 1], mix: true });
+  });
 
   it('is every file that can be, with the choices made, and never a file that cannot', () => {
     expect(importItems(all, choices)).toEqual([
