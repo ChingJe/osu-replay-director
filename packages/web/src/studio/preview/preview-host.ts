@@ -33,7 +33,8 @@ import type { PreviewSound } from './preview-audio.ts';
 import { PreviewMix } from './preview-mix.ts';
 import type { LoudnessMemory } from './loudness-memory.ts';
 import type { MixLoop, MixProject } from './preview-mix.ts';
-import type { PreviewProject, PreviewScenes } from './preview-renderer.ts';
+import { framePicture } from './frame-picture.ts';
+import type { PreviewProject, PreviewRendererInput, PreviewScenes } from './preview-renderer.ts';
 import { PreviewResult } from './preview-result.ts';
 import { PreviewScreen } from './preview-screen.ts';
 import { RestTimer } from './rest-timer.ts';
@@ -366,24 +367,14 @@ export class PreviewHost {
       // the boot on (60 until it is known), and a later change of it makes the preview again
       // (`stale`).
       this.fps = this.chosenRate();
-      const project = this.projectOf();
       const feed = playback.session.widgetFeed;
       const renderer = await PreviewScreen.create({
+        ...this.sourceOf(playback),
         container: this.holder,
-        play: playback.parts,
-        widgets: feed ?? { sources: playback.session.widgetSources },
-        facts: this.config.facts,
-        look: primaryPlayfieldLook(this.config.state.timeline),
         size,
         videoSize: { width: video.width, height: video.height },
         motionBlur: video.motionBlur,
         fps: this.fps,
-        project,
-        onProblem: (message) => {
-          if (this.told.has(message)) return;
-          this.told.add(message);
-          this.config.toast(message, 'warning');
-        },
       });
       made.screen = renderer;
       if (this.disposed) {
@@ -512,6 +503,36 @@ export class PreviewHost {
     } finally {
       this.starting = false;
     }
+  }
+
+  /** What the renderers of `playback` draw from, whatever their size and frame rate. */
+  private sourceOf(
+    playback: PreviewPlayback,
+  ): Omit<PreviewRendererInput, 'container' | 'size' | 'fps' | 'motionBlur'> {
+    const { widgetFeed, widgetSources } = playback.session;
+    return {
+      play: playback.parts,
+      widgets: widgetFeed ?? { sources: widgetSources },
+      facts: this.config.facts,
+      look: primaryPlayfieldLook(this.config.state.timeline),
+      project: this.projectOf(),
+      onProblem: (message) => {
+        if (this.told.has(message)) return;
+        this.told.add(message);
+        this.config.toast(message, 'warning');
+      },
+    };
+  }
+
+  /** The video's frame at `ms` as the export draws it, a PNG of its size; null when the preview was let go of meanwhile. */
+  async framePicture(ms: number): Promise<Uint8Array | null> {
+    const playback = this.config.playback();
+    if (playback === null) return null;
+    const { width, height, fps, motionBlur } = this.config.prefs().export.video;
+    const { timeline } = this.config.state;
+    const input = { ...this.sourceOf(playback), size: { width, height }, fps, motionBlur };
+    const scenes = needsSceneData(timeline) ? await this.config.scenes() : null;
+    return framePicture(input, scenes, ms, timelineEnd(timeline), () => this.disposed);
   }
 
   /** The sound of the preview; null when the computer has no audio output to make it on. */
