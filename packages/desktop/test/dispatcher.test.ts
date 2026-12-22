@@ -207,6 +207,7 @@ function rejectingServiceHandlers() {
     'projects.import': reject,
     'assets.list': reject,
     'dialog.pickAsset': reject,
+    'assets.addPicture': reject,
     'assets.removeUnused': reject,
     'assets.unused': reject,
     'assets.usage': reject,

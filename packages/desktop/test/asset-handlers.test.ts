@@ -142,6 +142,41 @@ describe('asset handlers', () => {
     }
   });
 
+  it('add a picture the page made, under its name', async () => {
+    const { handlers } = setup([]);
+    const png = solidPng(4, 2, [9, 8, 7, 255]);
+    const added = await handlers['assets.addPicture']({ png, name: '1m02-345 Song.png' });
+    expect(added).toMatchObject({ type: 'png', name: '1m02-345 Song.png', bytes: png.length });
+    expect(await handlers['assets.list']({})).toEqual([added]);
+    // The same picture again is the file that is there, with the name it had.
+    expect(await handlers['assets.addPicture']({ png, name: 'Other.png' })).toMatchObject({
+      sha256: added.sha256,
+      name: '1m02-345 Song.png',
+    });
+  });
+
+  it('refuse to add bytes that are not a PNG picture', async () => {
+    const { handlers } = setup([]);
+    for (const png of [new Uint8Array(), new Uint8Array([1, 2, 3])]) {
+      await expect(handlers['assets.addPicture']({ png, name: 'a.png' })).rejects.toMatchObject({
+        code: 'UNSUPPORTED_TYPE',
+      });
+    }
+    expect(await handlers['assets.list']({})).toEqual([]);
+    const png = solidPng(1, 1, [0, 0, 0, 255]);
+    expect(isValidRequest('assets.addPicture', { png, name: 'a.png' })).toBe(true);
+    for (const bad of [
+      {},
+      { png },
+      { png: 'x', name: 'a.png' },
+      { png, name: 1 },
+      { png, name: 'x'.repeat(256) },
+      { png, name: 'a.png', path: '/x' },
+    ]) {
+      expect(isValidRequest('assets.addPicture', bad)).toBe(false);
+    }
+  });
+
   it('answer the usage the context tells, and ask for the files named', async () => {
     const hash = 'a'.repeat(64);
     const usage = [{ sha256: hash, projects: [], layoutPresets: [], queuedJobs: 1, unreadable: 0 }];
