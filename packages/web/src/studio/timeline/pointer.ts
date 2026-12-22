@@ -300,32 +300,27 @@ export function trimDrag(
 /** Drags the In or Out flag (no step of the history; saved when the drag ends). */
 export function flagDrag(host: PointerHost, event: PointerEvent, which: 'in' | 'out'): Drag {
   const { state } = host;
-  const before = state.project.inOut;
   const drag = afterThreshold(
     event,
     () => {
       // The flag does not snap to where it is itself.
-      const others = { ...before, [which]: null };
+      const others = { ...state.committed.inOut, [which]: null };
       const cache = new SnapCache(targetsFor(host, new Set(), undefined, others));
       return (ev) => {
         const at = snapAt(host, ev.clientX, ev.shiftKey, undefined, cache);
-        const marks = { ...state.project.inOut, [which]: at };
+        const marks = { ...state.committed.inOut, [which]: at };
         // The marks keep their order: In before Out.
         if (marks.in !== null && marks.out !== null && marks.in >= marks.out) return;
-        state.setInOut(marks, true);
+        state.dragInOut(marks);
       };
     },
     () => {
       host.guide(null);
-      const now = state.project.inOut;
-      if (now.in === before.in && now.out === before.out) return false;
-      state.commitInOut();
-      return true;
+      return state.commitInOut();
     },
     () => {
       host.guide(null);
-      // As a move shows it: the marks are the saved ones again.
-      state.setInOut(before, true);
+      state.cancelInOut();
     },
   );
   return { ...drag, drop: () => host.guide(null) };

@@ -64,7 +64,7 @@ export function runStudioAction(action: TimelineAction, host: StudioActionHost):
       return true;
     case 'mark': {
       const at = Math.round(host.videoTime / frameMs) * frameMs;
-      const marks = { ...state.project.inOut, [action.which]: at };
+      const marks = { ...state.committed.inOut, [action.which]: at };
       if (marks.in !== null && marks.out !== null && marks.in >= marks.out) {
         state.say('The In point must come before the Out point');
         return true;
@@ -94,7 +94,7 @@ export function runStudioAction(action: TimelineAction, host: StudioActionHost):
       state.setInOut(
         action.which === 'both'
           ? { in: null, out: null }
-          : { ...state.project.inOut, [action.which]: null },
+          : { ...state.committed.inOut, [action.which]: null },
       );
       return true;
     case 'loop':

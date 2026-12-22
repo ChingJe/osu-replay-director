@@ -94,6 +94,8 @@ function applyInput(base: StudioProject, input: EditInput, context: EditContext)
   return first === null ? { ok: false, reason: 'Nothing to change' } : { ...first, timeline };
 }
 
+const sameMarks = (a: InOut, b: InOut): boolean => a.in === b.in && a.out === b.out;
+
 export class StudioState {
   /** The project while an edit is in progress; null otherwise. */
   private draft: { project: StudioProject; label: string | null } | null = null;
@@ -102,7 +104,9 @@ export class StudioState {
   /** How many edits were refused and how many drags or edits ended: panels draw again on each. */
   private refusals = 0;
   private endings = 0;
+  /** The In and Out marks as last kept, and as a drag of one shows them (null while none is dragged). */
   private marks: InOut;
+  private draggedMarks: InOut | null = null;
   private stored: StoredLoudness | null;
   private readonly listeners = new Set<(change: StudioChange) => void>();
   private context: EditContextSource;
@@ -133,6 +137,7 @@ export class StudioState {
     this.draft = null;
     this.history = new EditHistory(project);
     this.marks = project.inOut;
+    this.draggedMarks = null;
     this.stored = project.loudness;
     this.dropMissingSelection();
     // What the line said was about a step of the history that is gone.
@@ -150,6 +155,7 @@ export class StudioState {
     this.draft = null;
     this.history.replaceCurrent(project);
     this.marks = project.inOut;
+    this.draggedMarks = null;
     this.stored = project.loudness;
     this.dropMissingSelection();
     this.notify('project');
@@ -193,24 +199,27 @@ export class StudioState {
     return this.context();
   }
 
-  /** The project with the marks and the measured loudness it has now (they are no step of the history). */
-  private withMarks(project: StudioProject): StudioProject {
-    if (project.inOut === this.marks && project.loudness === this.stored) return project;
-    return { ...project, inOut: this.marks, loudness: this.stored };
+  /** The project with the marks `inOut` and the measured loudness it has now (they are no step of the history). */
+  private withMarks(project: StudioProject, inOut: InOut): StudioProject {
+    if (project.inOut === inOut && project.loudness === this.stored) return project;
+    return { ...project, inOut, loudness: this.stored };
   }
 
-  /** The project as shown: with the edit in progress, if any. */
+  /** The project as shown: with the edit in progress and the mark that is dragged, if any. */
   get project(): StudioProject {
-    return this.withMarks(this.draft?.project ?? this.history.current);
+    return this.withMarks(
+      this.draft?.project ?? this.history.current,
+      this.draggedMarks ?? this.marks,
+    );
   }
 
   get timeline(): EditTimeline {
     return this.project.timeline;
   }
 
-  /** The project as last committed (what is saved). */
+  /** The project as last committed (what is saved): nothing that is dragged is in it. */
   get committed(): StudioProject {
-    return this.withMarks(this.history.current);
+    return this.withMarks(this.history.current, this.marks);
   }
 
   /** Every project an undo or redo can bring back (and the one shown). */
@@ -309,14 +318,21 @@ export class StudioState {
     this.notify('selection');
   }
 
-  /**
-   * Sets the In and Out marks (no step of the history). `live` while they are dragged: the views
-   * follow but nothing is saved until `commitInOut`.
-   */
-  setInOut(marks: InOut, live = false): void {
-    if (marks.in === this.marks.in && marks.out === this.marks.out) return;
-    this.marks = marks;
-    this.notify(live ? 'selection' : 'project');
+  /** Sets the In and Out marks (no step of the history); a drag of them that is shown is taken back. */
+  setInOut(marks: InOut): void {
+    const shown = this.draggedMarks !== null;
+    this.draggedMarks = null;
+    if (!sameMarks(marks, this.marks)) {
+      this.marks = marks;
+      this.notify('project');
+    } else if (shown) this.notify('selection');
+  }
+
+  /** Shows the marks where a drag has them: `project` has them there, `committed` where they are kept. */
+  dragInOut(marks: InOut): void {
+    if (sameMarks(marks, this.draggedMarks ?? this.marks)) return;
+    this.draggedMarks = marks;
+    this.notify('selection');
   }
 
   /** Keeps the loudness measured for the mix of the video with the project (no step of the history). */
@@ -325,9 +341,16 @@ export class StudioState {
     this.notify('stored');
   }
 
-  /** Keeps the marks as they are (a drag of them ended). */
-  commitInOut(): void {
-    this.notify('project');
+  /** Keeps the marks where the drag of them ended; whether they are elsewhere than before it. */
+  commitInOut(): boolean {
+    const before = this.marks;
+    this.setInOut(this.draggedMarks ?? before);
+    return this.marks !== before;
+  }
+
+  /** Takes the drag of the marks back (Esc). */
+  cancelInOut(): void {
+    this.setInOut(this.marks);
   }
 
   /**

@@ -497,6 +497,41 @@ describe('an element clip of its own', () => {
   });
 });
 
+describe('the In and Out marks', () => {
+  const setUp = () => {
+    const state = newState(project());
+    state.setInOut({ in: 1000, out: 5000 });
+    const told: string[] = [];
+    state.subscribe((change) => told.push(change));
+    return { state, told };
+  };
+
+  it('show a drag in the project shown only, until it is kept', () => {
+    const { state, told } = setUp();
+    state.dragInOut({ in: 2000, out: 5000 });
+    expect(state.project.inOut.in).toBe(2000);
+    expect(state.committed.inOut.in).toBe(1000);
+    expect(told).toEqual(['selection']);
+    expect(state.commitInOut()).toBe(true);
+    expect(state.committed.inOut.in).toBe(2000);
+    expect(told).toEqual(['selection', 'project']);
+    // Nothing is dragged any more.
+    expect(state.commitInOut()).toBe(false);
+    state.cancelInOut();
+    expect(told).toHaveLength(2);
+  });
+
+  it('keep what is set during a drag, and the drag goes when another project is put in', () => {
+    const { state } = setUp();
+    state.dragInOut({ in: 2000, out: 5000 });
+    state.setInOut({ in: 1000, out: 9000 });
+    expect(state.project.inOut).toEqual({ in: 1000, out: 9000 });
+    state.dragInOut({ in: 2000, out: 9000 });
+    state.reset(state.committed, true);
+    expect(state.project.inOut).toEqual({ in: 1000, out: 9000 });
+  });
+});
+
 describe('the loudness kept with the project', () => {
   const LOUDNESS = { key: 'd'.repeat(64), lufs: -18, peak: 0.6 };
 
