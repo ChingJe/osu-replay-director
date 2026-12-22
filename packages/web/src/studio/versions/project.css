@@ -146,3 +146,21 @@
 .version-menu__draft {
   font-style: italic;
 }
+
+/* Which shape of the play is open. */
+.studio-shape button {
+  height: 20px;
+  padding: 0 7px;
+  font: var(--weight-medium) 11.5px / 1 var(--font-ui);
+}
+.studio-shape button[aria-pressed='true'] {
+  background: var(--color-surface-4);
+  color: var(--color-text);
+  box-shadow: var(--shadow-1);
+}
+.studio-shape button[aria-disabled='true'] {
+  opacity: 0.4;
+}
+.studio-shape[aria-busy='true'] {
+  cursor: progress;
+}

@@ -28,6 +28,7 @@ import { refreshAssets } from '../assets/asset-catalogue.ts';
 import type { IoControls } from './transport/io-controls.ts';
 import { setStudioOpen } from '../audio/volume-sync.ts';
 import { type ListenControl, listenGain } from './transport/listen-control.ts';
+import type { ShapeSwitch } from './versions/shape-switch.ts';
 import type { SaveStatusChip } from './versions/save-status.ts';
 import { askRename, askSaveAs } from './versions/version-actions.ts';
 import type { VersionMenu } from './versions/version-menu.ts';
@@ -96,6 +97,7 @@ export class Studio {
   private readonly io: IoControls;
   private readonly listen: ListenControl;
   private readonly saved: SaveStatusChip;
+  private readonly shape: ShapeSwitch;
   private readonly versionMenu: VersionMenu;
   private readonly plans: PlanSource;
   private readonly playhead: StudioPlayhead;
@@ -170,6 +172,7 @@ export class Studio {
     this.status = parts.status;
     this.io = parts.io;
     this.listen = parts.listen;
+    this.shape = parts.shape;
     this.versionMenu = parts.versionMenu;
     this.saved = parts.saved;
     this.plans = parts.plans;
@@ -718,6 +721,7 @@ export class Studio {
     this.resizeObserver.disconnect();
     this.layout.dispose();
     this.saved.dispose();
+    this.shape.dispose();
     this.versionMenu.dispose();
     this.lifetime.abort();
     // The card that points files to the library is not for the screen that follows.
