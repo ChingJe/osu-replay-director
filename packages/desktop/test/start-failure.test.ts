@@ -1,3 +1,5 @@
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LinksUnconfirmed, OrdError } from '@ord/server';
 import { failStart } from '../src/app/start-failure.ts';
@@ -12,6 +14,7 @@ function setup(overrides: Partial<StartFailureDeps> = {}) {
         calls.push(`log: ${message} ${error instanceof Error ? error.message : String(error)}`),
       flush: () => calls.push('flush'),
     },
+    logs: '/data/logs',
     closeServices: async () => {
       calls.push('close');
     },
@@ -30,9 +33,19 @@ describe('failStart', () => {
       'log: Failed to start The library could not be opened.',
       'close',
       'flush',
-      'box: osu-replay-director could not start | The library could not be opened.',
+      'box: osu-replay-director could not start | The library could not be opened.\n\nThe log files are in /data/logs',
       'exit failed',
     ]);
+  });
+
+  it('says what to look at when a folder cannot be used, before what the system said', async () => {
+    const { calls, deps } = setup();
+    const file = path.join(import.meta.dirname, 'start-failure.test.ts');
+    await failStart(await mkdir(path.join(file, 'x')).catch((error: unknown) => error), deps);
+    const box = calls.find((call) => call.startsWith('box:'));
+    expect(box).toMatch(
+      /\| osu-replay-director could not open its folders\. Check that the drive is connected, has free space and can be written to, then start the app again\.\n\nE[A-Z]+: .*mkdir .*\n\nThe log files are in \/data\/logs$/,
+    );
   });
 
   it('says something for an error that has no message, or is no error', async () => {
@@ -44,7 +57,9 @@ describe('failStart', () => {
     }
     const { calls, deps } = setup();
     await failStart('disk full', deps);
-    expect(calls).toContain('box: osu-replay-director could not start | disk full');
+    expect(calls).toContain(
+      'box: osu-replay-director could not start | disk full\n\nThe log files are in /data/logs',
+    );
   });
 
   it('exits without a box where there is nobody to tell', async () => {
@@ -62,7 +77,7 @@ describe('failStart', () => {
     expect(calls).toEqual([
       'log: Failed to start x',
       'flush',
-      'box: osu-replay-director could not start | x',
+      'box: osu-replay-director could not start | x\n\nThe log files are in /data/logs',
       'exit failed',
     ]);
   });

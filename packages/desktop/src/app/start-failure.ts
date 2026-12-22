@@ -11,6 +11,8 @@ const START_FAILURE_TITLE = 'osu-replay-director could not start';
 
 export interface StartFailureDeps {
   log: { error(message: string, error?: unknown): void; flush(): void };
+  /** The folder of the log files. */
+  logs: string;
   /** Ends the services started so far, as far as they are there; never rejects. */
   closeServices(): Promise<void>;
   /** Tells the person (a modal message box); null where there is nobody to tell (the command line, tests). */
@@ -18,10 +20,22 @@ export interface StartFailureDeps {
   exit(outcome: 'ok' | 'failed' | 'usage'): void;
 }
 
-/** What went wrong as a line for the person: the error's own message when it has one. */
-function startFailureMessage(error: unknown): string {
+const FOLDERS =
+  'osu-replay-director could not open its folders. Check that the drive is connected, has free space and can be written to, then start the app again.';
+
+/** Whether the file system gave `error`: Node names the call that failed only in such an error. */
+function isFilesystemError(error: unknown): error is NodeJS.ErrnoException {
+  return error instanceof Error && 'syscall' in error && 'path' in error;
+}
+
+/** What went wrong for the person: the error's own message when it has one, and where the log is. */
+function startFailureMessage(error: unknown, logs: string): string {
   const message = error instanceof Error ? error.message : String(error);
-  return message === '' ? 'An unknown error stopped the start.' : message;
+  return [
+    ...(isFilesystemError(error) ? [FOLDERS] : []),
+    message === '' ? 'An unknown error stopped the start.' : message,
+    `The log files are in ${logs}`,
+  ].join('\n\n');
 }
 
 export async function failStart(error: unknown, deps: StartFailureDeps): Promise<void> {
@@ -34,7 +48,7 @@ export async function failStart(error: unknown, deps: StartFailureDeps): Promise
   }
   try {
     deps.log.flush();
-    if (!personQuit) deps.showError?.(START_FAILURE_TITLE, startFailureMessage(error));
+    if (!personQuit) deps.showError?.(START_FAILURE_TITLE, startFailureMessage(error, deps.logs));
   } finally {
     deps.exit(personQuit ? 'ok' : error instanceof LinksUnconfirmed ? 'usage' : 'failed');
   }

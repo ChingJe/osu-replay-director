@@ -765,6 +765,7 @@ app
   .catch((error: unknown) =>
     failStart(error, {
       log: appLog,
+      logs: appLog.folder,
       // The command line may have failed with a job running: cancel it and save the queue.
       closeServices: () => (services ? closeServices(services) : Promise.resolve()),
       showError:
