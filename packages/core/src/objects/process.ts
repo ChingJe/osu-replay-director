@@ -54,7 +54,7 @@ export function formatTimeOffset(formatVersion: number): number {
  * Converts a coordinate from a file of `formatVersion` to the value stable works with: whole
  * pixels, except that lazer's own formats keep the fraction.
  */
-export function formatCoordinate(formatVersion: number): (value: number) => number {
+function formatCoordinate(formatVersion: number): (value: number) => number {
   return formatVersion >= FIRST_LAZER_VERSION ? (value) => value : Math.trunc;
 }
 
