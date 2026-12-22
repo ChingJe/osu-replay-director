@@ -72,7 +72,7 @@ export interface ProjectMark {
   readonly whose: object | null;
 }
 
-const NO_DIFFERENCES: LookDifferences = { items: [], clips: 0, lines: [] };
+const NO_DIFFERENCES: LookDifferences = { items: [], lines: [] };
 
 /** The link that owns the project's styles at the moment; only its page may leave the project. */
 let owner: StyleLinks | null = null;

@@ -37,6 +37,8 @@ export interface LookPlan {
   readonly places: Readonly<Record<string, PlaceVersions>>;
   /** The names of the skins that could not be read, whose elements are not made smaller. */
   readonly unreadSkins: readonly string[];
+  /** The places of those elements. */
+  readonly unplaced: ReadonlySet<string>;
 }
 
 /**
@@ -125,6 +127,14 @@ export function appliedStyles(state: StyleFolderState): Record<string, string> {
   return shownStyles(state);
 }
 
+function unplacedOf({ parts }: ShapedParts, clips: ReadonlySet<string>): Set<string> {
+  if (clips.size === 0) return new Set();
+  const video = (parts.tracks?.video ?? []).flatMap((track) =>
+    'clips' in track ? [{ ...track, clips: track.clips.filter(({ id }) => clips.has(id)) }] : [],
+  );
+  return new Set(video.flatMap((track) => track.clips.flatMap((clip) => placeOfClip(clip) ?? [])));
+}
+
 type FindPack = (id: string) => InstalledStylePack | undefined;
 
 function shownLook(state: StyleFolderState, pack: FindPack): ShapedParts | null {
@@ -184,6 +194,7 @@ export function lookPlanOf(
     next: next.parts,
     places: shownPlaces(state),
     unreadSkins: next.unreadSkins,
+    unplaced: unplacedOf(look, next.unplaced),
   };
   if (told !== null && !isEchoed(state.applied, told)) return { ...plan, base: told.parts };
   const before = appliedLook(state, pack);

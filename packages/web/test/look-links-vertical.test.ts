@@ -68,7 +68,12 @@ function skinnedFit(readAtOnce = true) {
     }),
     partsFor: (look, timeline) => {
       const fitted = isRead ? fitter.partsFor(look, timeline, []) : null;
-      return fitted === null ? null : { ...fitted, unreadSkins: unread };
+      if (fitted === null) return null;
+      const combos = (look.parts.tracks?.video ?? []).flatMap((track) =>
+        'clips' in track ? track.clips.filter(({ type }) => type === 'combo') : [],
+      );
+      const unplaced = new Set(unread.length === 0 ? [] : combos.map(({ id }) => id));
+      return { ...fitted, unreadSkins: unread, unplaced };
     },
     withPictures: (tracks, timeline) => fitter.withPictures(tracks, timeline),
   };
@@ -198,18 +203,25 @@ describe('a horizontal look folder in a vertical project', () => {
     links.dispose();
   });
 
-  it('is put in with a note when a skin cannot be read, and is not called modified', async () => {
+  it('is put in with a note when a skin cannot be read, and lists all but the places that skin gives', async () => {
     const skins = skinnedFit();
     skins.unread.push('Mine');
     const { state, links, told, shrunk, put, save } = await open('vertical', {}, skins);
     await put();
     const note = 'the skin “Mine” could not be read, so its elements were not scaled down';
     expect(shrunk).toHaveBeenCalledExactlyOnceWith([note]);
+    for (const { id } of [comboOf(state.committed), ppOf(state.committed)]) {
+      editClip(state, id, (clip) => ({
+        ...clip,
+        transform: { ...clip.transform, rect: { ...BOX, x: 0 } },
+      }));
+    }
+    expect(links.modified(LOOK_LINK).lines).toEqual(['pp counter: position and size']);
     editClip(state, comboOf(state.committed).id, (clip) => ({
       ...clip,
-      theme: { ...clip.theme, accent: '#ffffff' },
+      options: { ...clip.options, size: 44 },
     }));
-    expect(links.modified(LOOK_LINK).lines).toEqual([]);
+    expect(links.modified(LOOK_LINK).items).toEqual(['options.size', 'place']);
     await save({ accent: '#445566' });
     await save({ accent: '#778899' });
     expect(told).toEqual([`The style folder "my-look": ${note}.`]);
@@ -241,6 +253,8 @@ describe('a horizontal look folder in a vertical project', () => {
 
 describe('a vertical look folder', () => {
   const vertical = { shape: 'vertical' as const };
+  const MISFIT =
+    'This layout preset is for vertical (9:16) videos, and this project is horizontal.';
 
   it('is put in a vertical project as it is', async () => {
     const { state, links, shrunk, put, save } = await open('vertical', vertical);
@@ -255,9 +269,6 @@ describe('a vertical look folder', () => {
     expect(links.modified(LOOK_LINK).lines).toEqual([]);
     links.dispose();
   });
-
-  const MISFIT =
-    'This layout preset is for vertical (9:16) videos, and this project is horizontal.';
 
   it('is not put in a horizontal project, which is said', async () => {
     const { state, links, put } = await open(undefined, vertical);
@@ -276,6 +287,11 @@ describe('a vertical look folder', () => {
     expect(state.committed).toBe(before);
     expect(told).toEqual([`The style folder "my-look" was not put in the project. ${MISFIT}`]);
     expect(applyFolderChanges(links, state, folder.state)).toBe(MISFIT);
+    editClip(state, comboOf(state.committed).id, (clip) => ({
+      ...clip,
+      options: { ...clip.options, size: 44 },
+    }));
+    expect(links.modified(LOOK_LINK)).toEqual({ items: [], lines: [] });
     links.dispose();
   });
 });

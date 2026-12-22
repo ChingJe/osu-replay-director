@@ -9,6 +9,8 @@ export interface FittedParts {
   readonly parts: LayoutPresetParts;
   /** The names of the skins that could not be read: the elements they place have no box. */
   readonly unreadSkins: readonly string[];
+  /** The ids of those elements in the look. */
+  readonly unplaced: ReadonlySet<string>;
 }
 
 /** Makes a horizontal look smaller for a vertical project. */
@@ -53,6 +55,8 @@ export function misfitOf(
 
 /** Null when its skins were not prepared: nothing of the look can be put in the project then. */
 export function fittedParts(look: ShapedParts, { timeline, fit }: FitInto): FittedParts | null {
-  if (!isShrunkFor(look, timeline)) return { parts: look.parts, unreadSkins: [] };
+  if (!isShrunkFor(look, timeline)) {
+    return { parts: look.parts, unreadSkins: [], unplaced: new Set() };
+  }
   return fit?.partsFor(look, timeline) ?? null;
 }

@@ -72,7 +72,7 @@ describe('a look the page follows', () => {
     expect(comboOf(state.committed).options.size).toBe(30);
     expect([state.undoLabel, state.redoLabel, state.undoStep]).toEqual(steps);
     expect(folder.told).toEqual([2]);
-    expect(links.modified(LOOK_LINK).clips).toBe(0);
+    expect(links.modified(LOOK_LINK).items).toEqual([]);
     // The state again (it is sent every few seconds) changes nothing and tells nothing.
     await settle();
     expect(folder.told).toEqual([2]);

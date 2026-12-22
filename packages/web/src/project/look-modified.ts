@@ -12,20 +12,18 @@ import { elementName, folderRole, sceneName } from '@ord/core/style-folders';
 import type { OptionSpec, StyleFolderState } from '@ord/core';
 import { currentStyles, installedPack, installedPacks } from '../render/pack/installed-packs.ts';
 import type { LookFit } from './look-fit.ts';
-import { lookInput, lookPlanOf, prepareLook } from './look-plan.ts';
+import { lookInput, lookMisfit, lookPlanOf, prepareLook } from './look-plan.ts';
 import type { StudioState } from './studio-state.ts';
 
 /** What differs. */
 export interface LookDifferences {
   /** The items (`options.size`, `theme.accent`, `place`), each once. */
   readonly items: readonly string[];
-  /** How many clips, new-card looks and thumbnails hold one. */
-  readonly clips: number;
   /** What differs, one line for each element, card or the thumbnail, by the studio's names (`Combo: position and size`). */
   readonly lines: readonly string[];
 }
 
-const NONE: LookDifferences = Object.freeze({ items: [], clips: 0, lines: [] });
+const NONE: LookDifferences = Object.freeze({ items: [], lines: [] });
 
 /** The name the studio gives the element, card or thumbnail of a place of the folder. */
 function placeName(place: string): string {
@@ -52,7 +50,12 @@ const styleOptions = (styleId: string | undefined): readonly OptionSpec[] | unde
 export class LookModified {
   private readonly made = new Map<
     string,
-    { from: readonly object[]; state: StyleFolderState; packs: object; result: LookDifferences }
+    {
+      from: readonly object[];
+      state: StyleFolderState;
+      packs: object;
+      result: LookDifferences;
+    }
   >();
 
   private readonly preparing = new Set<string>();
@@ -80,25 +83,38 @@ export class LookModified {
     ) {
       return had.result;
     }
+    const result = this.compare(state, link);
+    if (result === null) return NONE;
+    this.made.set(link.link, { from, state: link, packs, result });
+    return result;
+  }
+
+  /** Null while the skins that say where its elements belong are being read. */
+  private compare(state: StudioState, link: StyleFolderState): LookDifferences | null {
+    const project = state.committed;
+    if (lookMisfit(link, project.timeline) !== null) return NONE;
     const into = { timeline: project.timeline, fit: this.fit() };
     const plan = lookPlanOf(link, installedPack, into);
     if (plan === 'unfitted') {
       this.prepare(link, prepareLook(link, installedPack, into));
-      return NONE;
+      return null;
     }
-    let result = NONE;
-    if (plan !== null && plan.unreadSkins.length === 0) {
-      const told = followLook(project, lookInput(plan, 'compare', state, NO_PLACES));
-      if (told.modified.length > 0) {
-        const lines = told.modifiedPlaces.map(({ place, items }) => {
-          const schema = styleOptions(plan.places[place]?.to);
-          return `${placeName(place)}: ${items.map((item) => itemName(item, schema)).join(', ')}`;
-        });
-        result = { items: told.modified, clips: told.modifiedClips, lines };
-      }
-    }
-    this.made.set(link.link, { from, state: link, packs, result });
-    return result;
+    if (plan === null) return NONE;
+    const told = followLook(project, lookInput(plan, 'compare', state, NO_PLACES));
+    const places = told.modifiedPlaces
+      .map(({ place, items }) => ({
+        place,
+        items: items.filter((item) => item !== 'place' || !plan.unplaced.has(place)),
+      }))
+      .filter(({ items }) => items.length > 0);
+    if (places.length === 0) return NONE;
+    return {
+      items: [...new Set(places.flatMap(({ items }) => items))],
+      lines: places.map(({ place, items }) => {
+        const schema = styleOptions(plan.places[place]?.to);
+        return `${placeName(place)}: ${items.map((item) => itemName(item, schema)).join(', ')}`;
+      }),
+    };
   }
 
   private prepare({ link }: StyleFolderState, skins: Promise<unknown> | null): void {

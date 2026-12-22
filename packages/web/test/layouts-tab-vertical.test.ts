@@ -20,6 +20,8 @@ import {
   LayoutPresetLibrary,
 } from '../src/layout-presets/layout-preset-library.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
+import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
+import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
 import type { LoadSkinPictures } from '../src/layout-presets/skin-boxes.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import {
@@ -215,6 +217,25 @@ describe('a horizontal layout preset in a vertical project', () => {
     await vi.waitFor(() => expect(later.statusChanged).toHaveBeenCalled());
     expect(later.loads).toHaveBeenCalled();
     expect(later.tab.status().modified).toBe(false);
+  });
+
+  it('tells the elements a skin that cannot be read would have placed', async () => {
+    const { state } = open('vertical');
+    const { styles } = state.editContext();
+    const fitter = new PresetFitter(
+      new SkinBoxes(async () => {
+        throw new Error('gone');
+      }),
+      () => styles,
+    );
+    const look = { parts: { tracks: DEFAULT_PRESET_TRACKS } };
+    const { timeline } = state.committed;
+    await fitter.prepare(look, timeline, []);
+    const { unplaced } = fitter.partsFor(look, timeline, [])!;
+    const clips = DEFAULT_PRESET_TRACKS.video.flatMap((track) =>
+      'clips' in track ? track.clips : [],
+    );
+    expect(unplaced).toContain(clips.find(({ type }) => type === 'score')!.id);
   });
 
   it('says which skin could not be read, and asks for it again the next time', async () => {

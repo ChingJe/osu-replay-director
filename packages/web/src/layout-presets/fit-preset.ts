@@ -49,15 +49,21 @@ export class PresetFitter {
     skins: readonly SkinInfo[],
   ): FittedParts | null {
     const { parts } = preset;
-    if (!isShrunkFor(preset, timeline)) return { parts, unreadSkins: [] };
+    if (!isShrunkFor(preset, timeline)) {
+      return { parts, unreadSkins: [], unplaced: new Set() };
+    }
     const looks = this.skinPlaced(parts, timeline, skins);
     const placed = new Map<string, Readonly<LayoutRect> | null>();
     const unread = new Set<string>();
+    const unplaced = new Set<string>();
     for (const [id, look] of looks) {
       const box = this.boxes.boxOf(look);
       if (box === undefined) return null;
       placed.set(id, box);
-      if (this.boxes.isUnread(look)) unread.add(look.skinId ?? DEFAULT_SKIN_ID);
+      if (this.boxes.isUnread(look)) {
+        unread.add(look.skinId ?? DEFAULT_SKIN_ID);
+        unplaced.add(id);
+      }
     }
     const context = this.context((clip) => placed.get(clip.id) ?? null);
     return {
@@ -69,6 +75,7 @@ export class PresetFitter {
           : { scenes: shrunkScenes(parts.scenes, context.styles) }),
       },
       unreadSkins: [...unread].map((id) => skins.find((skin) => skin.id === id)?.name ?? id),
+      unplaced,
     };
   }
 
