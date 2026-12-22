@@ -142,16 +142,16 @@ type SkinAwayReason =
   | 'unreadable';
 
 /**
- * Where a skin that something names stands. `gone` needs proof: the folder it was
- * last listed in was read fully in this run and does not hold it. Whatever is not clear is `away`. The names are those of the
+ * Where a skin that something names stands. `gone` needs proof: every folder it was ever listed in
+ * was read fully without it since. Whatever is not clear is `away`. The names are those of the
  * last time the skin was listed; null when it is not known.
  */
 export type SkinPresence =
   | { state: 'here'; name: string }
   | { state: 'away'; name: string | null; reason: SkinAwayReason }
   /**
-   * Its installation is read now from another folder than `folder`, the one it was last listed in
-   * (null when that is not known), and that other folder does not hold it.
+   * It is in `folder` (null when that is not known), and its source is read now from another
+   * folder, which does not hold it.
    */
   | { state: 'away'; name: string | null; reason: 'elsewhere'; folder: string | null }
   | { state: 'gone'; name: string | null };

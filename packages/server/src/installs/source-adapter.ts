@@ -19,10 +19,10 @@ import type {
 } from '@ord/core';
 import type { DirectoryListings } from '../directory-listings.ts';
 import type { OrdResolution } from '../file-resolution.ts';
+import type { RecordedSkin } from '../model/skin-record.ts';
 import type { DetectHost } from './detect.ts';
 import type { ProgressListener } from './scan-progress.ts';
 import type { LocalSourceSettings } from './settings.ts';
-import type { RecordedSkin } from './skin-record.ts';
 
 /** What both an adapter and its `SourceEntry` need from the `LocalSources` that holds them. */
 export interface SourcesContext {
@@ -66,8 +66,11 @@ export interface SourceItems {
   skinManifest(id: string): Promise<SkinManifest | null>;
   /** Whether the skin `id` is listed and its files can be reached now. */
   skinReachable(id: string): Promise<boolean>;
-  /** Whether it is certain that the installation holds no skin `id`, once it was read fully. */
-  lacksSkin(id: string): Promise<boolean>;
+  /**
+   * The ids, folded, of all the skins the installation holds, those that cannot be read among
+   * them; null when that is not certain.
+   */
+  heldSkins(): ReadonlySet<string> | null;
   /**
    * The file or folder of an item, to show in the system's file manager: a set's or skin's
    * folder, a replay's file. Null when there is no such item, and for every item of an

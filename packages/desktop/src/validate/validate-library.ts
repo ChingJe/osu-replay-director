@@ -29,7 +29,7 @@ const LIBRARY_KINDS: readonly string[] = ['songs', 'skins', 'replays'];
 const isIdRequest = idRequest(isLibraryId);
 
 /** `{ ids }` with any names of skins: a project may name one of a source this version lacks. */
-function isSkinPresenceRequest(value: unknown): boolean {
+function isSkinIdsRequest(value: unknown): boolean {
   return (
     hasExactKeys(value, ['ids']) &&
     Array.isArray(value.ids) &&
@@ -65,7 +65,7 @@ function isConfigureRequest(value: unknown): boolean {
 }
 
 /** `{}` or `{ sources }` with distinct local sources. */
-function isSourcesRequest(value: unknown): boolean {
+function isRescanRequest(value: unknown): boolean {
   if (hasExactKeys(value, [])) return true;
   if (!hasExactKeys(value, ['sources']) || !Array.isArray(value.sources)) return false;
   const { sources } = value;
@@ -154,7 +154,7 @@ export const LIBRARY_VALIDATORS: { readonly [C in LibraryChannel]: (request: unk
   {
     'library.listBeatmapSets': isEmptyRequest,
     'library.listSkins': isEmptyRequest,
-    'library.skinPresence': isSkinPresenceRequest,
+    'library.skinPresence': isSkinIdsRequest,
     'library.beatmapSetManifest': isIdRequest,
     'library.skinManifest': isIdRequest,
     'library.listReplays': isListReplaysRequest,
@@ -164,8 +164,9 @@ export const LIBRARY_VALIDATORS: { readonly [C in LibraryChannel]: (request: unk
     'dialog.openImportFiles': isEmptyRequest,
     'sources.status': isEmptyRequest,
     'sources.configure': isConfigureRequest,
-    'sources.rescan': isSourcesRequest,
-    'sources.check': isSourcesRequest,
+    'sources.rescan': isRescanRequest,
+    'sources.check': isEmptyRequest,
+    'sources.findSkins': isSkinIdsRequest,
     'dialog.pickFolder': isTitleRequest,
     'library.delete': isDeleteRequest,
     'shell.showItem': isItemKey,

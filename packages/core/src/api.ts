@@ -283,13 +283,18 @@ export interface IpcContract
    */
   'sources.rescan': { request: { sources?: LocalSource[] }; response: LocalSourceStatus[] };
   /**
-   * Checks the given installations (both by default) for changes cheaply (file sizes, times and
+   * Checks both installations for changes cheaply (file sizes, times and
    * folder listings) and updates what changed; nothing happens for one that
    * is being read. The library screen calls it when the window gains focus
-   * and every minute while it is shown, and the player while a skin of the project cannot be read,
-   * for the installation of that skin.
+   * and every minute while it is shown.
    */
-  'sources.check': { request: { sources?: LocalSource[] }; response: LocalSourceStatus[] };
+  'sources.check': { request: EmptyRequest; response: LocalSourceStatus[] };
+  /**
+   * Looks whether an osu! folder that one of the skins `ids`, which are away, was listed in can be
+   * found again, and reads that installation only then. The player calls it now and then while a
+   * skin of the project is away. An id of another source is passed over.
+   */
+  'sources.findSkins': { request: { ids: string[] }; response: null };
   /**
    * Shows a folder picker; resolves to the chosen folder (a token for the channels that use
    * it, and its path to show), or null when cancelled.
@@ -417,6 +422,7 @@ export const IPC_CHANNELS = [
   'sources.configure',
   'sources.rescan',
   'sources.check',
+  'sources.findSkins',
   'dialog.pickFolder',
   'library.delete',
   'shell.showItem',

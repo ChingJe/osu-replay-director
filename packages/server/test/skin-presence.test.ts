@@ -1,4 +1,13 @@
-import { appendFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import {
+  appendFile,
+  mkdir,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { SkinPresence } from '@ord/core';
@@ -12,6 +21,7 @@ import { nodeDetectHost } from '../src/installs/detect.ts';
 import { writeLocalSourceSettings } from '../src/installs/settings.ts';
 import { LocalSources } from '../src/installs/sources.ts';
 import { scanLazer } from '../src/installs/lazer/lazer-scan.ts';
+import { until } from '../../../test-support/timing.ts';
 import { makeTempRoot, removeTempRoot, settled } from './helpers.ts';
 
 const FAKE_HELPER = fileURLToPath(
@@ -93,6 +103,7 @@ async function run(): Promise<{
   opened.push({ sources, helper });
   const library = await openLibrary({
     paths: dataPaths(dataDir),
+    cacheDir,
     builtinSkins: path.join(root, 'builtin'),
     local: sources,
     logger: { warn: () => {}, error: () => {} },
@@ -155,7 +166,7 @@ describe('the skins of a local installation', () => {
     // Before anything looked at the folders again, and after.
     for (let looked = 0; looked < 2; looked++) {
       expect(await ask('stable:Clean Skin')).toEqual({ ...away, name: 'Clean' });
-      expect(await ask('stable:Never There')).toMatchObject(away);
+      expect(await ask('stable:Never There')).toMatchObject({ state: 'away', name: null });
       expect(await ask(`lazer:${LAZER_SKIN}`)).toEqual({ ...away, name: 'Lazer 2' });
       await library.checkSources();
       await settled(sources);
@@ -274,11 +285,11 @@ describe('the skins of an installation when another one is read', () => {
     await settled(sources);
     expect(await ask('stable:Clean Skin')).toMatchObject({ state: 'here' });
     await rename(usual, `${usual}-unplugged`);
-    await library.checkSources(['stable']);
+    await library.checkSources();
     await settled(sources);
     expect(await ask('stable:Clean Skin')).toMatchObject({ reason: 'elsewhere', folder: usual });
     await rename(`${usual}-unplugged`, usual);
-    await library.checkSources(['stable']);
+    await library.checkSources();
     await settled(sources);
     expect(await ask('stable:Clean Skin')).toMatchObject({ state: 'here' });
   });
@@ -335,7 +346,7 @@ describe('the skins of an installation when another one is read', () => {
     await earlierRun();
     await rm(path.join(stable, 'Skins', 'Clean Skin'), { recursive: true });
     await rm(path.join(root, 'cache', 'local', 'stable-index.json'));
-    await writeFile(recordFile(), '{"format":1,"folders":{"x":[]}}');
+    await writeFile(recordFile(), '{"format":1,"skins":{"clean skin":{"name":5}}}');
     const damaged = await run();
     await damaged.sources.start();
     await settled(damaged.sources);
@@ -357,16 +368,275 @@ describe('the skins of an installation when another one is read', () => {
   });
 });
 
+describe('a stable skin that one or two installations held', () => {
+  type Reading = 'read' | 'unplugged' | 'off' | 'being read' | 'another';
+  /** Where the skin is said to be: here, gone, or the folder or reason of its being away. */
+  type Said = 'here' | 'gone' | 'in A' | 'in B' | 'off' | 'reading' | 'unreadable' | 'unknown';
+  /** The folders the skin was listed in, those it was deleted from (read since), and how A is now. */
+  const TABLE: [held: string, deleted: string, now: Reading, said: Said][] = [
+    ['', '', 'read', 'unknown'],
+    ['', '', 'unplugged', 'unreadable'],
+    ['', '', 'off', 'off'],
+    ['', '', 'being read', 'reading'],
+    ['', '', 'another', 'unknown'],
+    ['A', '', 'read', 'here'],
+    ['A', '', 'unplugged', 'unreadable'],
+    ['A', '', 'off', 'off'],
+    ['A', '', 'being read', 'here'],
+    ['A', '', 'another', 'in A'],
+    ['A', 'A', 'read', 'gone'],
+    ['A', 'A', 'unplugged', 'gone'],
+    ['A', 'A', 'off', 'gone'],
+    ['A', 'A', 'being read', 'gone'],
+    ['A', 'A', 'another', 'gone'],
+    ['B', '', 'read', 'in B'],
+    ['B', '', 'unplugged', 'unreadable'],
+    ['B', '', 'off', 'off'],
+    ['B', '', 'being read', 'reading'],
+    ['B', '', 'another', 'in B'],
+    ['B', 'B', 'read', 'gone'],
+    ['AB', '', 'read', 'here'],
+    ['AB', '', 'unplugged', 'unreadable'],
+    ['AB', '', 'off', 'off'],
+    ['AB', '', 'being read', 'here'],
+    ['AB', '', 'another', 'in B'],
+    ['AB', 'A', 'read', 'in B'],
+    ['AB', 'A', 'unplugged', 'unreadable'],
+    ['AB', 'A', 'off', 'off'],
+    ['AB', 'A', 'being read', 'reading'],
+    ['AB', 'A', 'another', 'in B'],
+    ['AB', 'B', 'read', 'here'],
+    ['AB', 'B', 'unplugged', 'unreadable'],
+    ['AB', 'B', 'off', 'off'],
+    ['AB', 'B', 'being read', 'here'],
+    ['AB', 'B', 'another', 'in A'],
+    ['AB', 'AB', 'read', 'gone'],
+    ['AB', 'AB', 'unplugged', 'gone'],
+    ['AB', 'AB', 'off', 'gone'],
+    ['AB', 'AB', 'being read', 'gone'],
+    ['AB', 'AB', 'another', 'gone'],
+  ];
+
+  it.each(TABLE)('held by "%s", deleted from "%s", A %s: %s', async (held, deleted, now, said) => {
+    const folders = { A: path.join(root, 'a'), B: path.join(root, 'b'), C: path.join(root, 'c') };
+    const skinIn = (name: 'A' | 'B') => path.join(folders[name], 'Skins', 'Mine');
+    for (const folder of Object.values(folders)) {
+      await mkdir(path.join(folder, 'Songs'), { recursive: true });
+      await mkdir(path.join(folder, 'Skins'));
+    }
+    for (const name of ['A', 'B'] as const) if (held.includes(name)) await mkdir(skinIn(name));
+
+    const { sources, library, ask } = await run();
+    const configure = async (folder: string) => {
+      await library.configureSource({ source: 'stable', mode: 'manual', path: folder });
+      await settled(sources);
+    };
+    await library.configureSource({ source: 'lazer', mode: 'off' });
+    for (const name of ['A', 'B'] as const) if (held.includes(name)) await configure(folders[name]);
+    for (const name of ['A', 'B'] as const) {
+      if (!deleted.includes(name)) continue;
+      await rm(skinIn(name), { recursive: true });
+      await configure(folders[name]);
+    }
+
+    let release = (): void => {};
+    if (now === 'off') await library.configureSource({ source: 'stable', mode: 'off' });
+    else if (now === 'another') await configure(folders.C);
+    else if (now !== 'being read') await configure(folders.A);
+    if (now === 'unplugged') {
+      await rename(folders.A, `${folders.A}-unplugged`);
+      await library.checkSources();
+      await settled(sources);
+    }
+    let asking = ask;
+    if (now === 'being read') {
+      // The next run, whose first read of A does not end.
+      await configure(folders.A);
+      await sources.close();
+      const next = await run();
+      const { adapter } = next.sources['entries'].stable;
+      const scan = adapter.scan.bind(adapter);
+      const held = new Promise<void>((resolve) => (release = resolve));
+      adapter.scan = async (request) => held.then(() => scan(request));
+      await next.sources.start();
+      asking = next.ask;
+    }
+    const found = await asking('stable:Mine');
+    release();
+    const words: Record<Said, object> = {
+      here: { state: 'here' },
+      gone: { state: 'gone', name: 'Mine' },
+      'in A': { state: 'away', reason: 'elsewhere', folder: folders.A },
+      'in B': { state: 'away', reason: 'elsewhere', folder: folders.B },
+      off: { state: 'away', reason: 'off' },
+      reading: { state: 'away', reason: 'reading' },
+      unreadable: { state: 'away', reason: 'unreadable' },
+      unknown: ELSEWHERE,
+    };
+    expect(found).toMatchObject(words[said]);
+  });
+});
+
+describe('looking for the folder of a stable skin that is away', () => {
+  /** Counts the reads of stable from now on. */
+  function countReads(sources: LocalSources): () => number {
+    const { adapter } = sources['entries'].stable;
+    const scan = adapter.scan.bind(adapter);
+    let reads = 0;
+    adapter.scan = (request) => {
+      reads++;
+      return scan(request);
+    };
+    return () => reads;
+  }
+
+  it('reads nothing until the folder is there again', async () => {
+    const { sources, library, ask } = await run();
+    await sources.start();
+    await settled(sources);
+    const reads = countReads(sources);
+    const look = async (times: number) => {
+      for (let n = 0; n < times; n++) {
+        await library.findSkins(['stable:Clean Skin', 'imported:Own', 'nothing']);
+        await settled(sources);
+      }
+    };
+    await look(2);
+    expect(reads()).toBe(0);
+    await rename(stable, `${stable}-unplugged`);
+    await look(2);
+    expect(reads()).toBe(0);
+    await rename(`${stable}-unplugged`, stable);
+    await look(3);
+    expect(reads()).toBe(1);
+    expect(await ask('stable:Clean Skin')).toMatchObject({ state: 'here' });
+    // Also after the installation was given up as missing.
+    await rename(stable, `${stable}-unplugged`);
+    await library.checkSources();
+    await settled(sources);
+    await look(2);
+    expect(await ask('stable:Clean Skin')).toMatchObject({ state: 'away', reason: 'unreadable' });
+    await rename(`${stable}-unplugged`, stable);
+    await look(3);
+    expect(reads()).toBe(2);
+    expect(await ask('stable:Clean Skin')).toMatchObject({ state: 'here' });
+  });
+
+  it('reads nothing when another folder was chosen by hand, or the source is off', async () => {
+    const { sources, library } = await run();
+    await sources.start();
+    await settled(sources);
+    const other = await otherStable();
+    await library.configureSource({ source: 'stable', mode: 'manual', path: other });
+    await settled(sources);
+    const index = path.join(root, 'cache', 'local', 'stable-index.json');
+    const written = (await stat(index)).mtimeMs;
+    const reads = countReads(sources);
+    for (let n = 0; n < 3; n++) await library.findSkins(['stable:Clean Skin', 'stable:Never']);
+    await settled(sources);
+    await library.configureSource({ source: 'stable', mode: 'off' });
+    await library.findSkins(['stable:Clean Skin']);
+    await settled(sources);
+    expect(reads()).toBe(0);
+    expect((await stat(index)).mtimeMs).toBe(written);
+  });
+
+  it('does not take up an installation that never held the skin', async () => {
+    const home = path.join(root, 'home');
+    const usual = path.join(home, '.local', 'share', 'osu!');
+    await mkdir(path.join(usual, 'Songs'), { recursive: true });
+    await mkdir(path.join(home, '.osu', 'Songs'), { recursive: true });
+    const { sources, library } = await run();
+    await sources.start();
+    await settled(sources);
+    await library.configureSource({ source: 'stable', mode: 'auto' });
+    await settled(sources);
+    await rename(usual, `${usual}-unplugged`);
+    const reads = countReads(sources);
+    await library.findSkins(['stable:Clean Skin']);
+    await settled(sources);
+    expect(reads()).toBe(0);
+    expect((await library.sources())[0]).toMatchObject({ path: usual });
+  });
+
+  it('goes back to the first installation when detection finds it again', async () => {
+    const home = path.join(root, 'home');
+    const usual = path.join(home, '.local', 'share', 'osu!');
+    await mkdir(path.dirname(usual), { recursive: true });
+    await rename(stable, usual);
+    await rename(await otherStable(), path.join(home, '.osu'));
+    const { sources, library, ask } = await run();
+    await library.configureSource({ source: 'stable', mode: 'auto' });
+    await settled(sources);
+    await rename(usual, `${usual}-unplugged`);
+    await library.checkSources();
+    await settled(sources);
+    expect(await ask('stable:Clean Skin')).toMatchObject({ reason: 'elsewhere', folder: usual });
+    await rename(`${usual}-unplugged`, usual);
+    await library.findSkins(['stable:Clean Skin']);
+    await settled(sources);
+    expect(await ask('stable:Clean Skin')).toMatchObject({ state: 'here' });
+  });
+});
+
 describe('the application’s own skins', () => {
   it('are gone when the library folder is there without them', async () => {
     const { library, ask } = await run();
     expect(await ask('imported:Own')).toEqual({ state: 'here', name: 'Own' });
-    expect(await ask('imported:Never')).toEqual({ state: 'gone', name: null });
+    expect(await ask('imported:Never')).toEqual(ELSEWHERE);
     await library.deleteItems([{ kind: 'skins', id: 'imported:Own' }], (item) =>
       rm(item, { recursive: true }),
     );
     expect(await ask('imported:Own')).toMatchObject({ state: 'gone' });
     expect(await ask('imported:Other')).toMatchObject({ state: 'here' });
+  });
+
+  it('follow the same rule: another library keeps its own, a deleted one is gone in the next run', async () => {
+    const first = await run();
+    expect(await first.ask('imported:Own')).toMatchObject({ state: 'here' });
+    const other = path.join(root, 'other-library');
+    await mkdir(path.join(other, 'skins'), { recursive: true });
+    await first.library.exclusively(() => first.library.relocate(other, 'use'));
+    const elsewhere = { state: 'away', name: 'Own', reason: 'elsewhere', folder: dataDir };
+    expect(await first.ask('imported:Own')).toEqual(elsewhere);
+    await first.library.exclusively(() => first.library.relocate(dataDir, 'use'));
+    expect(await first.ask('imported:Own')).toMatchObject({ state: 'here' });
+
+    // Deleted by hand: found by the next listing of the folder.
+    await rm(path.join(dataDir, 'skins', 'Own'), { recursive: true });
+    expect(await first.ask('imported:Own')).toMatchObject({ state: 'away', reason: 'unreadable' });
+    await first.library.rereadImported();
+    expect(await first.ask('imported:Own')).toEqual({ state: 'gone', name: 'Own' });
+    await rm(path.join(dataDir, 'skins', 'Other'), { recursive: true });
+    await until(async () =>
+      (await readFile(path.join(root, 'cache', 'local', 'imported-skins.json'), 'utf-8')).includes(
+        '"own":{"name":"Own","folders":[]}',
+      ),
+    );
+    const second = await run();
+    expect(await second.ask('imported:Own')).toEqual({ state: 'gone', name: 'Own' });
+    expect(await second.ask('imported:Other')).toEqual({ state: 'gone', name: 'Other' });
+  });
+
+  it('go along when the library is moved', async () => {
+    const { library, ask } = await run();
+    const to = path.join(root, 'moved-library');
+    await library.exclusively(async () => {
+      await rename(dataDir, to);
+      await library.relocate(to, 'move');
+    });
+    expect(await ask('imported:Own')).toMatchObject({ state: 'here' });
+    await library.deleteItems([{ kind: 'skins', id: 'imported:Own' }], (item) =>
+      rm(item, { recursive: true }),
+    );
+    expect(await ask('imported:Own')).toEqual({ state: 'gone', name: 'Own' });
+  });
+
+  it('are not gone when the skins folder itself was missing', async () => {
+    const { library, ask } = await run();
+    await rename(path.join(dataDir, 'skins'), path.join(root, 'parked'));
+    await library.rereadImported();
+    expect(await ask('imported:Own')).toEqual({ state: 'away', name: 'Own', reason: 'unreadable' });
   });
 
   it('are away while an import replaces the folder of one that is listed', async () => {

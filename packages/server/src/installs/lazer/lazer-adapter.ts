@@ -6,6 +6,7 @@ import type { SkinManifest } from '@ord/core';
 import { isFolder } from '../../fs/is-folder.ts';
 import type { HelperClient } from '../../helper/client.ts';
 import { readSkinIni } from '../../model/skin-ini-file.ts';
+import type { RecordedSkin } from '../../model/skin-record.ts';
 import { detectLazer } from '../detect.ts';
 import type {
   AdapterContext,
@@ -18,7 +19,6 @@ import type {
   StatusDetails,
 } from '../source-adapter.ts';
 import type { LocalSourceSettings } from '../settings.ts';
-import type { RecordedSkin } from '../skin-record.ts';
 import { resolveLazerFile } from './lazer-files.ts';
 import { lazerFilePath } from './lazer-index.ts';
 import type { LazerIndex } from './lazer-index.ts';
@@ -78,7 +78,7 @@ function lazerItems(index: LazerIndex, warn: AdapterContext['warn']): SourceItem
     skinManifest: (id) => skinManifest(index, id, warn),
     skinReachable: async (id) =>
       index.skinFiles(id) !== null && (await isFolder(path.join(index.root, 'files'))),
-    lacksSkin: (id) => Promise.resolve(index.lacksSkin(id)),
+    heldSkins: () => index.heldSkins,
     // lazer keeps every file under its hash: there is no folder of an item to show.
     itemPath: () => null,
     resolve: (kind, segments, listings) => resolveLazerFile(index, kind, segments, listings),

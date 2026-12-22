@@ -66,6 +66,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     }),
     'sources.rescan': async () => [],
     'sources.check': async () => [],
+    'sources.findSkins': async () => null,
     'dialog.pickFolder': async () => null,
     'library.delete': async ({ items }) => items.map(({ kind, id }) => ({ kind, id, ok: true })),
     'shell.showItem': async () => null,
@@ -534,7 +535,7 @@ describe('local source channels', () => {
     expect(isValidRequest('sources.rescan', { sources: ['stable', 'lazer'] })).toBe(true);
     expect(isValidRequest('sources.status', {})).toBe(true);
     expect(isValidRequest('sources.check', {})).toBe(true);
-    expect(isValidRequest('sources.check', { sources: ['lazer'] })).toBe(true);
+    expect(isValidRequest('sources.findSkins', { ids: ['stable:a', 'cloud:b'] })).toBe(true);
     expect(isValidRequest('dialog.pickFolder', { title: 'Choose' })).toBe(true);
   });
 
@@ -565,7 +566,8 @@ describe('local source channels', () => {
       expect(isValidRequest('sources.rescan', request), JSON.stringify(request)).toBe(false);
     }
     expect(isValidRequest('sources.check', { now: true })).toBe(false);
-    expect(isValidRequest('sources.check', { sources: ['imported'] })).toBe(false);
+    expect(isValidRequest('sources.check', { sources: ['lazer'] })).toBe(false);
+    expect(isValidRequest('sources.findSkins', { ids: [1] })).toBe(false);
     expect(isValidRequest('dialog.pickFolder', {})).toBe(false);
     expect(isValidRequest('dialog.pickFolder', { title: 'x'.repeat(201) })).toBe(false);
   });

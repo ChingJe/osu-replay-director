@@ -299,8 +299,8 @@ export class LazerIndex {
   readonly root: string;
   private readonly sets: ReadonlyMap<string, LazerSet>;
   private readonly skins: ReadonlyMap<string, LazerSkin>;
-  private readonly unusableSkins: ReadonlySet<string>;
-  private readonly skippedLines: number;
+  /** See `SourceItems.heldSkins`. */
+  readonly heldSkins: ReadonlySet<string> | null;
   /** By replay id: the file's hash and its header. */
   private readonly replays: ReadonlyMap<string, { hash: string; info: StoredReplay }>;
 
@@ -312,8 +312,11 @@ export class LazerIndex {
     this.root = root;
     this.sets = contents.sets;
     this.skins = contents.skins;
-    this.unusableSkins = contents.unusableSkins;
-    this.skippedLines = contents.skippedLines;
+    // A line that was not understood could be any skin.
+    this.heldSkins =
+      contents.skippedLines > 0
+        ? null
+        : new Set([...contents.skins.keys(), ...contents.unusableSkins]);
     this.replays = replays;
   }
 
@@ -356,12 +359,6 @@ export class LazerIndex {
   skinFiles(id: string): FileIndex | null {
     const skin = this.skins.get(id.toLowerCase());
     return skin ? fileIndexOf(skin.files) : null;
-  }
-
-  /** Whether the database lists no skin `id`, nor anything unclear that could be it. */
-  lacksSkin(id: string): boolean {
-    const key = id.toLowerCase();
-    return this.skippedLines === 0 && !this.skins.has(key) && !this.unusableSkins.has(key);
   }
 
   /** The hash of the file `name` (any case) of the set or skin `id`; null when there is none. */

@@ -32,6 +32,7 @@ import { fail } from '../file-resolution.ts';
 import type { OrdResolution } from '../file-resolution.ts';
 import type { HelperClient } from '../helper/client.ts';
 import type { LocalFileResolver } from '../ord-url.ts';
+import { SkinRecord, skinRecordPath } from '../model/skin-record.ts';
 import { nodeDetectHost } from './detect.ts';
 import type { DetectHost } from './detect.ts';
 import { LazerAdapter } from './lazer/lazer-adapter.ts';
@@ -39,7 +40,6 @@ import { libraryPlaces } from './library-places.ts';
 import { OsuFolders } from './osu-folders.ts';
 import type { KnownOsu } from './osu-folders.ts';
 import { localSkinPresence } from './skin-presence.ts';
-import { SkinRecord } from './skin-record.ts';
 import type { ScanProgress } from './scan-progress.ts';
 import { readLocalSourceSettings, withoutLoss, writeLocalSourceSettings } from './settings.ts';
 import type { LocalSourceSettings } from './settings.ts';
@@ -99,6 +99,8 @@ export class LocalSources implements LocalFileResolver {
     lazer: EMPTY_LISTS,
   };
   private readonly skins: Record<LocalSource, SkinRecord>;
+  /** The folder of each installation that {@link findSkins} did not find where it was. */
+  private readonly lost: Record<LocalSource, string | null> = { stable: null, lazer: null };
   private settings: LocalSourceSettings = { stable: { mode: 'auto' }, lazer: { mode: 'auto' } };
   /** Listings for serving files, dropped whenever an index changes. */
   private readonly listings = new DirectoryListings();
@@ -152,7 +154,12 @@ export class LocalSources implements LocalFileResolver {
       ),
     };
     const recordOf = (source: LocalSource): SkinRecord =>
-      new SkinRecord(this.entries[source].adapter, options.cacheDir, this.warn);
+      new SkinRecord({
+        file: skinRecordPath(options.cacheDir, source),
+        // A version without the record left the index of the installation it read last.
+        otherwise: () => this.entries[source].adapter.cachedSkins(),
+        warn: this.warn,
+      });
     this.skins = { stable: recordOf('stable'), lazer: recordOf('lazer') };
   }
 
@@ -335,12 +342,12 @@ export class LocalSources implements LocalFileResolver {
     });
   }
 
-  /** Looks for changes in the given installations (both by default), cheaply; see the `sources.check` channel. */
-  check(sources: readonly LocalSource[] = LOCAL_SOURCES): Promise<LocalSourceStatus[]> {
+  /** Looks for changes in both installations (cheap); see the `sources.check` channel. */
+  check(): Promise<LocalSourceStatus[]> {
     return this.track(async () => {
       await this.start();
       await Promise.all(
-        sources.map(async (source) => {
+        LOCAL_SOURCES.map(async (source) => {
           const entry = this.entries[source];
           // Answered by a detection made after it, even during a scan (which it joins).
           if ((await entry.redetect()) && entry.readable()) entry.schedule(false);
@@ -348,6 +355,29 @@ export class LocalSources implements LocalFileResolver {
       );
       if (!this.closed) this.emitStatus();
       return this.statuses();
+    });
+  }
+
+  /** See the `sources.findSkins` channel; `ids` are those of `source`, without it. */
+  findSkins(source: LocalSource, ids: readonly string[]): Promise<void> {
+    return this.track(async () => {
+      await this.start();
+      if (this.settings[source].mode === 'off') return;
+      const entry = this.entries[source];
+      const folders = [...new Set(ids.flatMap((id) => this.skins[source].get(id)?.folders ?? []))];
+      const kinds = await Promise.all(folders.map((folder) => this.host.kind(folder)));
+      const found = kinds.includes('directory')
+        ? await entry.adapter.detect().catch(() => null)
+        : null;
+      if (found !== entry.path && entry.path !== null && folders.includes(entry.path)) {
+        this.lost[source] = entry.path;
+      }
+      if (found === null || !folders.includes(found)) return;
+      const back = this.lost[source] === found;
+      if (found === entry.path && entry.readable() && !back) return;
+      this.lost[source] = null;
+      if ((await entry.redetect()) && entry.readable()) entry.schedule(false);
+      if (!this.closed) this.emitStatus();
     });
   }
 
@@ -478,8 +508,11 @@ export class LocalSources implements LocalFileResolver {
     const changed = new Set<LibraryKind>();
     for (const source of LOCAL_SOURCES) {
       const skins = this.listSkins(source);
-      const folder = this.entries[source].path;
-      if (folder !== null) this.skins[source].remember(folder, skins);
+      const entry = this.entries[source];
+      if (entry.path !== null) {
+        const listed = skins.map(({ id, name }) => ({ id: id.slice(source.length + 1), name }));
+        this.skins[source].read(entry.path, listed, entry.heldSkins());
+      }
       const next = listsFingerprint(this.listBeatmapSets(source), skins, this.listReplays(source));
       for (const kind of ['songs', 'skins', 'replays'] as const) {
         if (this.lists[source][kind] !== next[kind]) changed.add(kind);

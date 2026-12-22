@@ -453,7 +453,11 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       }
       return library.rescan(sources);
     },
-    'sources.check': ({ sources }) => library.checkSources(sources),
+    'sources.check': () => library.checkSources(),
+    'sources.findSkins': async ({ ids }) => {
+      await library.findSkins(ids);
+      return null;
+    },
     'dialog.pickFolder': async ({ title }) => {
       const folder = await context.pickFolder(title);
       return folder === null ? null : { token: folders.offer(folder), path: folder };

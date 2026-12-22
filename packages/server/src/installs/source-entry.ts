@@ -134,6 +134,11 @@ export class SourceEntry {
     return this.#state === 'ready' && this.items !== null && !this.#partial;
   }
 
+  /** The skins the folder was found to hold when it was read fully in this run (see `SourceItems`). */
+  heldSkins(): ReadonlySet<string> | null {
+    return this.readFully ? (this.items?.heldSkins() ?? null) : null;
+  }
+
   /** See {@link reconfigure}. */
   get generation(): number {
     return this.#generation;

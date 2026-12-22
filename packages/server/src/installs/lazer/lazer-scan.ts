@@ -17,9 +17,9 @@ import type { LocalSourceProblem } from '@ord/core';
 import { writeFileAtomic } from '../../fs/atomic-write.ts';
 import type { HelperClient } from '../../helper/client.ts';
 import { DEFAULT_IMPORT_LIMITS } from '../../model/limits.ts';
+import type { RecordedSkin } from '../../model/skin-record.ts';
 import { isFiniteNumber, isRecord, isString } from '../../fs/json-guards.ts';
 import type { ProgressListener } from '../scan-progress.ts';
-import type { RecordedSkin } from '../skin-record.ts';
 import { throttleProgress } from '../scan-progress.ts';
 import { LazerIndex, readLazerIndexFile } from './lazer-index.ts';
 import { readLazerReplays } from './lazer-replays.ts';
@@ -186,7 +186,7 @@ export async function cachedLazerSkins(cacheDir: string): Promise<Map<string, Re
   if (meta === null) return new Map();
   try {
     const { skins } = await readLazerIndexFile(path.join(cacheDir, LAZER_INDEX_FILE));
-    return new Map([...skins].map(([id, { name }]) => [id, { name, folder: meta.root }]));
+    return new Map([...skins].map(([id, { name }]) => [id, { name, folders: [meta.root] }]));
   } catch {
     return new Map();
   }

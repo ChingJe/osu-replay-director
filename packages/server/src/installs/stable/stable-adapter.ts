@@ -1,8 +1,8 @@
 /** A local osu! stable installation as a source of the library (see `SourceAdapter`). */
 
 import path from 'node:path';
-import { folderLacks } from '../../fs/folder-lacks.ts';
 import { isFolder } from '../../fs/is-folder.ts';
+import type { RecordedSkin } from '../../model/skin-record.ts';
 import { detectStable } from '../detect.ts';
 import type {
   AdapterContext,
@@ -15,7 +15,6 @@ import type {
   StatusDetails,
 } from '../source-adapter.ts';
 import type { LocalSourceSettings } from '../settings.ts';
-import type { RecordedSkin } from '../skin-record.ts';
 import { throttleProgress } from '../scan-progress.ts';
 import { readBackgrounds } from './stable-backgrounds.ts';
 import { resolveStableFile } from './stable-files.ts';
@@ -37,9 +36,7 @@ function stableItems(index: StableIndex): SourceItems {
       const folder = index.skinFolder(id);
       return folder !== null && (await isFolder(folder));
     },
-    // One listed whose folder is not there may be on its way back (being replaced, say).
-    lacksSkin: async (id) =>
-      index.skinFolder(id) === null && (await folderLacks(index.skinsPath, id)),
+    heldSkins: () => index.heldSkins,
     itemPath: (kind, id) =>
       kind === 'songs'
         ? index.beatmapSetFolder(id)

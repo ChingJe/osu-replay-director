@@ -11,6 +11,7 @@ import { Importer } from '../import/importer.ts';
 import type { ImportLimits } from '../model/limits.ts';
 import { recoverScratch } from '../import/scratch.ts';
 import { ReplayLibrary } from '../model/replays.ts';
+import type { SkinRecord } from '../model/skin-record.ts';
 import { SkinLibrary } from '../model/skins.ts';
 import { SongLibrary } from '../model/songs.ts';
 
@@ -35,20 +36,21 @@ export type LibraryWarn = (message: string, error?: unknown) => void;
 export async function openImportedItems(
   paths: DataPaths,
   limits: ImportLimits,
+  skinRecord: SkinRecord,
   warn: LibraryWarn,
 ): Promise<ImportedItems> {
-  await Promise.all([
-    mkdir(paths.songs, { recursive: true }),
+  const [skinsMade] = await Promise.all([
     mkdir(paths.skins, { recursive: true }),
+    mkdir(paths.songs, { recursive: true }),
     mkdir(paths.replays, { recursive: true }),
     mkdir(paths.scratch, { recursive: true }),
   ]);
   await recoverScratch(paths, warn);
 
   const songs = new SongLibrary(paths.songs);
-  const skins = new SkinLibrary(paths.skins);
+  const skins = new SkinLibrary(paths.root, paths.skins, skinRecord);
   const replays = new ReplayLibrary(paths.replays, limits.maxReplayBytes);
-  await loadAll(songs, skins, replays, warn);
+  await loadAll({ songs, skins, replays }, skinsMade !== undefined, warn);
 
   const importer = new Importer({ paths, limits, songs, skins, replays, warn });
   return { paths, songs, skins, replays, importer };
@@ -59,14 +61,13 @@ export async function openImportedItems(
  * is left out and logged instead of failing the whole.
  */
 async function loadAll(
-  songs: SongLibrary,
-  skins: SkinLibrary,
-  replays: ReplayLibrary,
+  { songs, skins, replays }: Pick<ImportedItems, 'songs' | 'skins' | 'replays'>,
+  skinsMade: boolean,
   warn: LibraryWarn,
 ): Promise<void> {
   const [songProblems, skinProblems, replayProblems] = await Promise.all([
     songs.load(),
-    skins.load(),
+    skins.load(skinsMade),
     replays.load(),
   ]);
   for (const problem of songProblems) {
@@ -121,12 +122,12 @@ export async function rereadImportedItems(
   }
   const before = listings(items);
   // A folder of one kind removed by hand is made again (empty), inside the library folder.
-  await Promise.all([
-    mkdir(paths.songs, { recursive: true }),
+  const [skinsMade] = await Promise.all([
     mkdir(paths.skins, { recursive: true }),
+    mkdir(paths.songs, { recursive: true }),
     mkdir(paths.replays, { recursive: true }),
   ]);
-  await loadAll(items.songs, items.skins, items.replays, warn);
+  await loadAll(items, skinsMade !== undefined, warn);
   const after = listings(items);
   return (['songs', 'skins', 'replays'] as const).filter((kind) => before[kind] !== after[kind]);
 }
