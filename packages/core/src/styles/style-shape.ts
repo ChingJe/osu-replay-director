@@ -1,3 +1,4 @@
+import { LOOK_STYLE_VARIANTS } from '../theme/looks.ts';
 import { REFERENCE_FRAMES } from './reference-frame.ts';
 import type { FrameShape, LayoutRect } from './reference-frame.ts';
 import type { StyleDefinition, StyleRegistry } from './registry.ts';
@@ -33,17 +34,16 @@ export function boxInShape(
 }
 
 const VERTICAL_SUFFIX = '-vertical';
+const VARIANT_SUFFIX = new RegExp(`-(?:${LOOK_STYLE_VARIANTS.join('|')})$`);
 
 /**
- * The vertical style of the group `styleId` is of: the style of its type whose id is its own
- * followed by `-vertical`, or, for an optional style of a group (`x:results.set-extra`), the
- * group's (`x:results.set-vertical`). Null when there is none, or when the style is vertical itself.
+ * The vertical style of the group `styleId` is of: the one whose id is its own, or without the
+ * name of an optional style (`x:combo.set-track`) the group's, followed by `-vertical`. Null when
+ * there is none, or when the style is vertical itself.
  */
 export function verticalStyleOf(styles: StyleRegistry, styleId: string): StyleDefinition | null {
-  const own = styles.get(styleId);
-  if (own?.orientation === 'vertical') return null;
-  const group = styleId.replace(/(\.[a-z0-9]+)-[a-z0-9-]+$/, '$1');
-  for (const base of [styleId, group]) {
+  if (styles.get(styleId)?.orientation === 'vertical') return null;
+  for (const base of [styleId, styleId.replace(VARIANT_SUFFIX, '')]) {
     const found = styles.get(`${base}${VERTICAL_SUFFIX}`);
     if (found?.orientation === 'vertical') return found;
   }

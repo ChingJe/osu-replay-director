@@ -115,14 +115,26 @@ describe('the vertical style of a group', () => {
   const styles = registryWithPacks(BUILTIN_STYLES, [
     tall,
     plain('test:results.plain'),
-    plain('test:results.plain-extra'),
+    plain('test:results.plain-track'),
     plain('test:results.other'),
     plain('test:results.other-vertical'),
+    plain('test:results.dark-blue'),
+    plain('test:results.dark-vertical', 'vertical'),
+    plain('test:results.sea-green'),
+    plain('test:results.sea-green-track'),
+    plain('test:results.sea-green-vertical', 'vertical'),
   ]);
 
   it('is the one named after the style, or after the group of an optional style', () => {
     expect(verticalStyleOf(styles, 'test:results.plain')).toBe(tall);
-    expect(verticalStyleOf(styles, 'test:results.plain-extra')).toBe(tall);
+    expect(verticalStyleOf(styles, 'test:results.plain-track')).toBe(tall);
+  });
+
+  it('is not that of another style whose name begins the same', () => {
+    expect(verticalStyleOf(styles, 'test:results.dark-blue')).toBeNull();
+    expect(verticalStyleOf(styles, 'test:results.sea-green-track')?.id).toBe(
+      'test:results.sea-green-vertical',
+    );
   });
 
   it('is none for a group without one, a style that only has the name, and a vertical style', () => {
