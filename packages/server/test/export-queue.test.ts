@@ -1017,6 +1017,23 @@ describe('ExportQueue: the log', () => {
     expect(notes.join('\n')).not.toMatch(/Artist|Song|Auto/);
   });
 
+  it('gives the code of the system for a file that cannot be made or written, and no name', async () => {
+    const queue = await openQueue();
+    await writeFile(path.join(root, 'file'), '');
+    await queue.enqueue(jobNamed('{player} {title}', path.join(root, 'file', 'videos')));
+    expect(await queue.next()).toBeNull();
+    expect(notes.at(-1)).toMatch(/failed to start: .* \(ENOTDIR\)$/);
+
+    const item = await queue.enqueue(jobNamed('{player} {title}'));
+    await queue.next();
+    vi.spyOn(OutputFile.prototype, 'writeAt').mockRejectedValueOnce(
+      Object.assign(new Error('ENOSPC: Auto Song.mp4.part'), { code: 'ENOSPC' }),
+    );
+    await expect(queue.writeFile(item.id, 0, new Uint8Array(1))).rejects.toThrow('ran out of');
+    expect(notes.at(-2)).toMatch(/a write failed: .* \(ENOSPC\)$/);
+    expect(notes.join('\n')).not.toMatch(/Artist|Song|Auto/);
+  });
+
   it('writes the notes a job is queued with, after the lines of its queueing', async () => {
     const queue = await openQueue();
     const item = await queue.enqueue(jobNamed('a'), ['The beatmap’s video could not be used.']);

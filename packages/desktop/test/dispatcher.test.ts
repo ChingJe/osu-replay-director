@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { defaultSkinIni } from '@ord/core';
 import type { DifficultyPerformance, LibraryLocation, ScoreSnapshot } from '@ord/core';
 import { OrdError } from '@ord/server';
-import { createDispatcher, isValidRequest } from '../src/ipc/dispatcher.ts';
+import { createDispatcher, failureLogger, isValidRequest } from '../src/ipc/dispatcher.ts';
 import type { IpcHandlers } from '../src/ipc/dispatcher.ts';
 
 const location: LibraryLocation = {
@@ -322,6 +322,22 @@ describe('failed requests', () => {
       error: { code: 'IN_USE', message: 'A file is open in another program.' },
     });
     expect(causes).toEqual([cause]);
+  });
+
+  it('are written with their cause, but one the user cancelled', async () => {
+    const write = vi.fn();
+    const cause = new Error('EBUSY: C:\\skin.ini');
+    const thrown = [new OrdError('IN_USE', 'It is open.', cause), new OrdError('CANCELLED', 'No.')];
+    const dispatch = createDispatcher(
+      handlers({ 'library.skinManifest': () => Promise.reject(thrown.shift()) }),
+      () => {},
+      failureLogger({ write }),
+    );
+    await dispatch('library.skinManifest', { id: 'imported:x' });
+    await dispatch('library.skinManifest', { id: 'imported:x' });
+    expect(write.mock.calls).toEqual([
+      ['warn', 'Request library.skinManifest failed (IN_USE): It is open.', cause],
+    ]);
   });
 
   it('are told to the log with the channel and the error, never the request', async () => {

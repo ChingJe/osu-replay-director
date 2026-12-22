@@ -142,18 +142,21 @@ export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRe
     // by renderers that share its WebGL context, all made before the first frame.
     const look = primaryPlayfieldLook(job.timeline);
     const play = loaded.play.play;
-    const failed: string[] = [];
+    const failed: { skinId: string; error: unknown }[] = [];
     const game = await createPlanGame({ container: host, play, look, size: job.video });
     games = new PlayGames(game, skinEnvironmentOf(look), {
       container: host,
       play,
       size: job.video,
       // The export stops (a video must not be drawn in another skin than the clip's).
-      onProblem: (_message, skinId) => failed.push(skinId),
+      onProblem: (_message, skinId, error) => failed.push({ skinId, error }),
     });
     const { drawn, elementsOnly } = skinEnvironmentsOf(job.timeline, currentStyles());
     await games.ensure(drawn, elementsOnly);
-    if (failed.length > 0) throw skinFailure(loaded.widgets.skinNames, failed[0]!);
+    const [first] = failed;
+    if (first !== undefined) {
+      throw skinFailure(loaded.widgets.skinNames, first.skinId, first.error);
+    }
     const scenes = await createCardViews(loaded);
     return new ExportFrameRenderer(loaded, host, games, scenes);
   } catch (error) {

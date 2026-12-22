@@ -50,6 +50,18 @@ export function isValidRequest(channel: IpcChannel, request: unknown): boolean {
 
 export type Dispatch = (channel: unknown, request: unknown) => Promise<IpcResult<unknown>>;
 
+type FailureListener = (channel: IpcChannel, error: IpcError, cause: unknown) => void;
+
+/** Logs the failed requests, but those the user cancelled. */
+export function failureLogger(log: {
+  write(level: 'warn', message: string, cause: unknown): void;
+}): FailureListener {
+  return (channel, error, cause) => {
+    if (error.code === 'CANCELLED') return;
+    log.write('warn', `Request ${channel} failed (${error.code}): ${error.message}`, cause);
+  };
+}
+
 /**
  * Creates the dispatcher. Handlers may throw; an `OrdError` becomes its
  * error code, anything else a generic `INTERNAL` error (and is passed to
@@ -58,7 +70,7 @@ export type Dispatch = (channel: unknown, request: unknown) => Promise<IpcResult
 export function createDispatcher(
   handlers: IpcHandlers,
   onUnexpectedError: (error: unknown) => void = () => {},
-  onFailed: (channel: IpcChannel, error: IpcError, cause: unknown) => void = () => {},
+  onFailed: FailureListener = () => {},
 ): Dispatch {
   return async (channel, request) => {
     if (!isIpcChannel(channel)) {

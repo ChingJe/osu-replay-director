@@ -3,20 +3,28 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { gpuFailure } from '../src/export/gpu-failure.ts';
 import { skinFailure } from '../src/export/skin-failure.ts';
 import { loadErrorMessage } from '../src/play/load-error.ts';
+import { showLoadFailure } from '../src/play/playback-chrome.ts';
+import type { PlaybackChrome } from '../src/play/playback-chrome.ts';
 import { loadPlayData } from '../src/playback/load.ts';
 import { loadReplay } from '../src/playback/replay-source.ts';
+import { ReplayParseError } from '@ord/core';
+import { installFakeDom } from './fake-dom.ts';
 
 const fake = vi.hoisted(() => ({
   files: {} as Record<string, string>,
   text: null as string | null,
   logged: [] as string[],
+  details: [] as unknown[],
 }));
 vi.mock('../src/ipc.ts', async (original) => ({
   ...(await original<typeof import('../src/ipc.ts')>()),
   call: async () => ({ id: 'imported:set', files: fake.files }),
 }));
 vi.mock('../src/page-log.ts', () => ({
-  logToApp: (_level: string, message: string) => fake.logged.push(message),
+  logToApp: (_level: string, message: string, detail?: unknown) => {
+    fake.logged.push(message);
+    fake.details.push(detail);
+  },
 }));
 vi.mock('../src/fetch.ts', async (original) => {
   const read = async (): Promise<string> => {
@@ -37,6 +45,7 @@ beforeEach(() => {
   fake.files = { 'map.osu': 'map.osu' };
   fake.text = 'not a beatmap';
   fake.logged = [];
+  fake.details = [];
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -67,6 +76,17 @@ describe('a play that cannot be opened', () => {
     );
   });
 
+  it('leaves what is behind the message in the log', async () => {
+    installFakeDom();
+    const failure = await loadReplay({ id: 'imported:r' }).catch((error: unknown) => error);
+    expect((failure as Error).cause).toBeInstanceOf(ReplayParseError);
+    const chrome = { screen: document.createElement('div'), status: document.createElement('div') };
+    showLoadFailure(chrome as unknown as PlaybackChrome, true, failure);
+    expect(fake.logged).toEqual(['A play could not be opened.']);
+    expect(fake.details).toEqual([failure]);
+    vi.unstubAllGlobals();
+  });
+
   it('points to the logs for a failure nobody foresaw, and never shows it', () => {
     expect(loadErrorMessage(new TypeError('x is undefined'))).toBe(
       'Something went wrong while opening this play. Try again. If it keeps happening, the logs folder (Settings → General) says more.',
@@ -77,10 +97,12 @@ describe('a play that cannot be opened', () => {
 describe('a video that cannot be finished', () => {
   it('names the skin as the library does, never by its id', () => {
     const names = new Map([['imported:abc', 'Blue circles']]);
-    expect(skinFailure(names, 'imported:abc').message).toBe(
+    expect(skinFailure(names, 'imported:abc', null).message).toBe(
       'The skin “Blue circles” could not be loaded, so the video was not made. Choose another skin for its clips, then export again.',
     );
-    expect(skinFailure(names, 'imported:gone').message).toMatch(/^A skin of this video could not/);
+    expect(skinFailure(names, 'imported:gone', null).message).toMatch(
+      /^A skin of this video could not/,
+    );
   });
 
   it('says one thing of the graphics card, and what it reported to the log', () => {

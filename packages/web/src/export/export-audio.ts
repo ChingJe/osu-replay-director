@@ -167,15 +167,18 @@ export async function exportAudio(
   const sounds = playSounds(play.play, play.events);
   // Every skin a game sound clip chose has its samples ready; one that cannot be loaded fails the
   // export, as a skin the picture needs does (a video must not be made with its sound in another skin).
-  let failed: string | null = null;
+  let failed: { skinId: string; error: unknown } | null = null;
   await sounds.ensureSkins(
     gameSoundSkinIds(job.timeline, currentStyles()),
     loadSoundSkin,
-    (skinId) => {
-      failed ??= skinId;
+    (skinId, error) => {
+      failed ??= { skinId, error };
     },
   );
-  if (failed !== null) throw skinFailure(loaded.widgets.skinNames, failed);
+  if (failed !== null) {
+    const { skinId, error } = failed as { skinId: string; error: unknown };
+    throw skinFailure(loaded.widgets.skinNames, skinId, error);
+  }
   const problems: string[] = [];
   const music = data.audioUrl === null ? null : await decode(data.audioUrl, problems);
   options.signal?.throwIfAborted();

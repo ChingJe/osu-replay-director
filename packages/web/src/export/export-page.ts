@@ -28,6 +28,7 @@ import type {
   PeakLimitedLoudness,
 } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
+import { logToApp } from '../page-log.ts';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import { askThrough, loadPlayOnline } from '../playback/online-play.ts';
@@ -271,6 +272,7 @@ async function runJob(work: ExportWork): Promise<void> {
   } catch (error) {
     if (!(error instanceof CancelledError) && !abort.signal.aborted) {
       console.error('The export failed:', error);
+      logToApp('error', 'The export failed.', error);
       note(`error: ${describeError(error)}`);
     }
     encoder?.cancel();

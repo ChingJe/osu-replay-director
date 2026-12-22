@@ -5,6 +5,7 @@
  * the user typed.
  */
 
+import { OrdError } from '../errors.ts';
 import { pathsToFileNames, type ExportJob, type ExportOnline } from '@ord/core';
 
 /** The first characters of a queue id: enough to tell the jobs of one log apart. */
@@ -16,6 +17,13 @@ const SHORT_ID_LENGTH = 8;
  */
 export function jobLine(id: string, message: string): string {
   return `Export ${id.slice(0, SHORT_ID_LENGTH)}: ${pathsToFileNames(message)}`;
+}
+
+/** The system's code for what caused `error`, as ` (EACCES)`; its message would name the file. */
+export function causeCode(error: unknown): string {
+  const cause = error instanceof OrdError ? error.cause : error;
+  const code = (cause as NodeJS.ErrnoException | null | undefined)?.code;
+  return typeof code === 'string' ? ` (${code})` : '';
 }
 
 /** The encoder in words: `built-in H.264`, `ffmpeg h264_nvenc`. */

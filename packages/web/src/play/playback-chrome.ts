@@ -4,6 +4,7 @@
  * the picture's area and the bar below it; and what it shows when the playback could not load.
  */
 
+import { logToApp } from '../page-log.ts';
 import { el } from '../dom.ts';
 import { createQueuePanel } from '../export-ui/queue-panel.ts';
 import type { QueuePanel } from '../export-ui/queue-panel.ts';
@@ -140,6 +141,7 @@ export function showLoadFailure(
   undo: (() => void) | null = null,
 ): void {
   console.error(error);
+  logToApp('error', 'A play could not be opened.', error);
   setScreenState(chrome, 'error');
   const message = loadErrorMessage(error);
   const undoButton = el(

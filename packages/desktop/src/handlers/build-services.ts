@@ -20,7 +20,7 @@ import {
 import { BOOT_BACKGROUND_FILE } from '../files/boot-background.ts';
 import { OUTPUT_FOLDERS_FILE, createOutputFolders } from '../files/output-folders.ts';
 import { outsideOsu } from '../files/save-files.ts';
-import { createDispatcher } from '../ipc/dispatcher.ts';
+import { createDispatcher, failureLogger } from '../ipc/dispatcher.ts';
 import type { Dispatch } from '../ipc/dispatcher.ts';
 import { createRenderWindow } from '../windows/render-window.ts';
 import { RenderWindowKeeper } from '../windows/render-window-keeper.ts';
@@ -211,12 +211,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
   const dispatch = createDispatcher(
     handlers,
     (error) => env.log.error('IPC handler failed:', error),
-    (channel, error, cause) => {
-      // A cancelled job is the user's own doing.
-      if (error.code !== 'CANCELLED') {
-        env.log.write('warn', `Request ${channel} failed (${error.code}): ${error.message}`, cause);
-      }
-    },
+    failureLogger(env.log),
   );
 
   // End-to-end tests stand in for the render window from this process (see e2e/export.e2e.ts);

@@ -287,7 +287,7 @@ async function loadExportParts(
   const { timeline } = job;
   const look = primaryPlayfieldLook(job.timeline);
   const play = await loadExportPlay({ source: job.source, look }).catch(async (error: unknown) => {
-    if (error instanceof SkinLoadError) throw skinFailure(await skinNames(), look.skinId);
+    if (error instanceof SkinLoadError) throw skinFailure(await skinNames(), look.skinId, error);
     throw error;
   });
   const { replayInfo, events } = play;

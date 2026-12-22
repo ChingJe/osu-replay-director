@@ -39,7 +39,7 @@ import type {
 import { OrdError } from '../errors.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import { ActiveJob, audioFileOf, writeFailure } from './active-job.ts';
-import { jobLine, jobSummary, onlineSummary } from './job-log.ts';
+import { causeCode, jobLine, jobSummary, onlineSummary } from './job-log.ts';
 import { OutputFile, UnnamedVideoError } from './output-file.ts';
 import { writeProfileFiles } from './profile.ts';
 import { openQueueFile } from './newer-queue.ts';
@@ -598,6 +598,7 @@ export class ExportQueue {
         return new OrdError('CANCELLED', 'The export was cancelled.', error);
       }
       const failure = writeFailure(error);
+      this.log(id, `a write failed: ${failure.message}${causeCode(error)}`);
       await this.end(
         entry,
         failure.message,
@@ -652,7 +653,7 @@ export class ExportQueue {
       settle(entry.item, 'failed');
       entry.item.error = userMessage(error, 'The video file could not be created.');
       entry.item.finishedAt = this.now();
-      this.log(entry.item.id, `failed to start: ${entry.item.error}`);
+      this.log(entry.item.id, `failed to start: ${entry.item.error}${causeCode(error)}`);
       await this.changed();
       return null;
     }
