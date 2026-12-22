@@ -232,6 +232,7 @@ export class ProjectStore {
 
   /** Every project, the most recently saved first; a file that cannot be read is listed damaged. */
   async list(): Promise<ProjectSummary[]> {
+    let someGone = false;
     const summaries = await Promise.all(
       (await this.#ids()).map(async (id): Promise<ProjectSummary | null> => {
         const file = this.#file(id);
@@ -243,7 +244,10 @@ export class ProjectStore {
           header = await readFirstLine(file);
         } catch (error) {
           // Deleted meanwhile: it is not a project any more.
-          if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+          if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+            someGone = true;
+            return null;
+          }
           this.#warn(`The project file ${id} cannot be read.`, error);
         }
         if (info === undefined) return null;
@@ -259,6 +263,7 @@ export class ProjectStore {
         };
       }),
     );
+    if (someGone) await this.#requireLibrary(NOT_READ);
     return summaries
       .filter((entry) => entry !== null)
       .sort((a, b) => b.modifiedAt - a.modifiedAt || (a.id < b.id ? -1 : 1));
@@ -389,6 +394,7 @@ export class ProjectStore {
         if (exists) throw new OrdError('CONFLICT', 'A project with this id already exists.');
         await this.#requireFreeName(meta.plays[0]!, meta.name, null);
       } else if (!exists) {
+        await this.#requireLibrary(NOT_SAVED);
         throw new OrdError('NOT_FOUND', 'That project is not there any more.');
       } else {
         await refuseNewer(this.#file(id));
