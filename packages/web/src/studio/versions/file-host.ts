@@ -21,7 +21,6 @@ export interface SaveStatusHost {
 /** A way to make a vertical project of a horizontal one. */
 export interface VerticalStart {
   readonly name: string;
-  /** What it does, in a few words. */
   readonly hint: string;
   /** Reads what {@link make} needs of `project`. */
   prepare(project: StudioProject): Promise<void>;
@@ -45,6 +44,9 @@ export interface VerticalVersion {
   readonly notes: readonly string[];
 }
 
+/** Whether something asked of the versions is still what was asked for last. */
+export type Asked = () => boolean;
+
 /** What the dialogs need of the project's file. */
 export interface VersionFile extends Pick<SaveStatusHost, 'id' | 'name'> {
   /** The play's versions in the library now, the one saved last first. */
@@ -53,16 +55,20 @@ export interface VersionFile extends Pick<SaveStatusHost, 'id' | 'name'> {
   saveAs(name: string): Promise<void>;
   /** Gives the version the name `name`; rejects when refused. */
   rename(name: string): Promise<void>;
-  /** Opens the version `id` in place of the open one; rejects when it cannot be, false when it was given up. */
-  switchTo(id: string): Promise<boolean>;
-  /** The shape of the open version. */
+  /** Asks something of the versions, in place of what was asked before: a switch, a vertical version. */
+  ask(): Asked;
+  /**
+   * Opens the version `id` in place of the open one; rejects when it cannot be, false when it was
+   * given up. `asked`: it is part of what was asked with {@link ask}.
+   */
+  switchTo(id: string, asked?: Asked): Promise<boolean>;
   shape(): FrameShape;
   /**
    * Makes a vertical version of the play from the open one and opens it, or opens the one the play
    * has by now; the open one's file is not changed. Null when it was given up before a file was made.
    */
-  createVertical(start: VerticalStart): Promise<VerticalVersion | null>;
-  /** Gives up a switch that is not over: what is asked now is meant for the version shown. */
+  createVertical(start: VerticalStart, asked?: Asked): Promise<VerticalVersion | null>;
+  /** Gives up what was asked and is not over: what comes now is meant for the version shown. */
   stay(): void;
   /** The play the versions are of, as the library lists it. */
   play(): { readonly title: string; readonly subtitle: string };

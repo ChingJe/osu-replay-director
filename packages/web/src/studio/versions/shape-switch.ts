@@ -9,7 +9,7 @@ import { el } from '../../dom.ts';
 import { describeError } from '../../messages.ts';
 import type { ToastKind } from '../../messages.ts';
 import { openContextMenu } from '../../ui/dropdown.ts';
-import type { SaveStatusHost, VerticalStart, VersionFile } from './file-host.ts';
+import type { Asked, SaveStatusHost, VerticalStart, VersionFile } from './file-host.ts';
 
 export interface ShapeSwitchOptions {
   readonly file: VersionFile & Pick<SaveStatusHost, 'onChange'>;
@@ -29,10 +29,10 @@ export class ShapeSwitch {
   private readonly o: ShapeSwitchOptions;
   private readonly buttons: Record<FrameShape, HTMLButtonElement>;
   private readonly stop: () => void;
-  /** What was asked for last; what was asked before it does nothing more. */
-  private asked: object | null = null;
-  /** The `asked` a vertical version is being made for. */
-  private making: object | null = null;
+  /** The last thing asked here that is not over. */
+  private running: Asked | null = null;
+  /** What a vertical version is being made for. */
+  private making: Asked | null = null;
   /** The last look at the versions; a later one replaces what it finds. */
   private look: object | null = null;
   /** The version the element was brought up to date for. */
@@ -64,20 +64,23 @@ export class ShapeSwitch {
   /** Goes to the version of `shape`; asks what to start from when a vertical one has to be made. */
   choose(shape: FrameShape): void {
     const { file } = this.o;
-    if (shape === 'vertical' && this.making !== null && this.making === this.asked) return;
-    const mine = {};
-    this.asked = mine;
-    // Also when the other side was asked for just now: what is asked last is what happens.
-    file.stay();
-    if (shape === file.shape()) return;
-    this.run(async () => {
-      const versions = await file.versions();
-      if (this.asked !== mine) return;
+    if (shape === 'vertical' && this.making?.() === true) return;
+    const goesOn = file.ask();
+    if (shape === file.shape()) {
+      this.settle();
+      return;
+    }
+    this.run(goesOn, async () => {
+      const versions = await file.versions().catch((error: unknown) => {
+        if (goesOn()) throw error;
+        return [];
+      });
+      if (!goesOn()) return;
       const there = versions.find(
         (version) => version.id !== file.id() && shapeOfVersion(version) === shape,
       );
       if (there !== undefined) {
-        if (await file.switchTo(there.id)) this.o.toast(`Opened ‘${file.name()}’`);
+        if (await file.switchTo(there.id, goesOn)) this.o.toast(`Opened ‘${file.name()}’`);
       } else if (shape === 'horizontal') this.o.toast(NO_HORIZONTAL);
       else this.askStart();
     });
@@ -103,10 +106,13 @@ export class ShapeSwitch {
   }
 
   private create(start: VerticalStart): void {
-    this.asked = {};
-    this.making = this.asked;
-    this.run(async () => {
-      const made = await this.o.file.createVertical(start);
+    // The menu can outlive the studio it was opened in.
+    if (!this.element.isConnected) return;
+    const { file } = this.o;
+    const goesOn = file.ask();
+    this.making = goesOn;
+    this.run(goesOn, async () => {
+      const made = await file.createVertical(start, goesOn);
       if (made === null) return;
       if (!made.created) {
         if (made.opened) this.o.toast(`Opened ‘${made.name}’`);
@@ -120,8 +126,8 @@ export class ShapeSwitch {
     });
   }
 
-  private run(work: () => Promise<void>): void {
-    const mine = this.asked;
+  private run(goesOn: Asked, work: () => Promise<void>): void {
+    this.running = goesOn;
     this.element.setAttribute('aria-busy', 'true');
     work()
       .catch((error: unknown) => {
@@ -129,9 +135,14 @@ export class ShapeSwitch {
         this.o.toast(describeError(error), 'error');
       })
       .finally(() => {
-        if (this.making === mine) this.making = null;
-        if (this.asked === mine) this.element.removeAttribute('aria-busy');
+        if (this.making === goesOn) this.making = null;
+        if (this.running === goesOn) this.settle();
       });
+  }
+
+  private settle(): void {
+    this.running = null;
+    this.element.removeAttribute('aria-busy');
   }
 
   private refresh(): void {
@@ -170,7 +181,7 @@ export class ShapeSwitch {
   }
 
   dispose(): void {
-    this.asked = null;
+    if (this.running?.() === true) this.o.file.stay();
     this.look = null;
     this.stop();
   }

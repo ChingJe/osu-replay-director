@@ -20,6 +20,7 @@ function file(more: Partial<VersionFile> = {}): VersionFile {
     versions: async () => [{ id: ID_B, meta: META, modifiedAt: 1, bytes: 1, damaged: false }],
     saveAs: async () => {},
     rename: async () => {},
+    ask: () => () => true,
     switchTo: async () => true,
     shape: () => 'horizontal',
     createVertical: async () => null,

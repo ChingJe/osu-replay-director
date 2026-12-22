@@ -210,9 +210,10 @@ export class ProjectHost {
     versions: () => this.ops.versions(),
     saveAs: (name) => this.ops.saveAs(name),
     rename: (name) => this.ops.rename(name),
-    switchTo: (id) => this.ops.switchTo(id),
+    ask: () => this.ops.ask(),
+    switchTo: (id, asked) => this.ops.switchTo(id, asked),
     shape: () => this.shape,
-    createVertical: (start) => this.ops.createVertical(start),
+    createVertical: (start, asked) => this.ops.createVertical(start, asked),
     stay: () => this.ops.stay(),
     play: () => {
       const { title, subtitle } = this.describe();

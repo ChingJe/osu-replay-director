@@ -1,5 +1,5 @@
 /** Making a vertical version of a play and going between the shapes: what the files hold. Real files. */
-import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,8 +14,10 @@ import {
   settleProjects,
   writeStatusOf,
 } from '../src/project/project-files.ts';
+import { IpcCallError } from '../src/ipc.ts';
 import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
 import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
+import { describeError } from '../src/messages.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { currentStyles } from '../src/render/pack/installed-packs.ts';
 import type { VerticalStart } from '../src/studio/versions/file-host.ts';
@@ -222,8 +224,10 @@ describe('making a vertical version', () => {
     await openSaved();
     const start = shrink();
     let changed = false;
+    const prepare = vi.fn(start.prepare);
     const made = await host.file.createVertical({
       ...start,
+      prepare,
       make: (project) => {
         if (changed) return start.make(project);
         changed = true;
@@ -233,14 +237,18 @@ describe('making a vertical version', () => {
     });
     expect(made).toMatchObject({ created: true, opened: true });
     expect(host.state!.committed.layoutPresetId).toBe('meanwhile');
+    expect(prepare.mock.calls.map(([project]) => project.layoutPresetId).at(-1)).toBe('meanwhile');
+    expect(prepare).toHaveBeenCalledTimes(2);
     expect((await ofA()).bytes).toContain('"meanwhile"');
   });
 
-  it('says that it was made when it cannot be opened', async () => {
+  it('says that it was made when it cannot be opened, and why in words', async () => {
     await openSaved();
     before = async (channel) => (channel === 'projects.get' ? 'INTERNAL' : null);
+    const why = describeError(new IpcCallError('INTERNAL', 'Refused'));
+    expect(why).not.toBe('Refused');
     await expect(host.file.createVertical(shrink())).rejects.toThrow(
-      'Created “Song (Vertical)”, but it could not be opened',
+      `Created “Song (Vertical)”, but it could not be opened: ${why}`,
     );
     expect(host.id).toBe(ID_A);
     expect(await verticals()).toHaveLength(1);
@@ -320,6 +328,63 @@ describe('asking more than once', () => {
     },
   );
 
+  it.each(['what it needs is read', 'the versions are listed'] as const)(
+    'makes nothing when it is given up while %s',
+    async (when) => {
+      await openSaved();
+      const { opened, open: release } = gate();
+      let reached = false;
+      const start = shrink();
+      const wait = (): Promise<void> => {
+        reached = true;
+        return opened;
+      };
+      const reading = when === 'what it needs is read';
+      let lists = 0;
+      before = async (channel) => {
+        if (channel !== 'projects.list') return null;
+        lists++;
+        if (!reading) await wait();
+        return null;
+      };
+      const making = host.file.createVertical(reading ? { ...start, prepare: wait } : start);
+      await vi.waitFor(() => expect(reached).toBe(true));
+      host.file.stay();
+      release();
+      expect(await making).toBeNull();
+      expect(lists).toBe(reading ? 0 : 1);
+      expect(await verticals()).toEqual([]);
+      expect(host.id).toBe(ID_A);
+    },
+  );
+
+  it.each([
+    ['renamed', () => host.file.rename('Final')],
+    ['saved as another', () => host.file.saveAs('Copy')],
+  ])('makes nothing when the project is %s meanwhile', async (_, act) => {
+    await openSaved();
+    const { opened, open: release } = gate();
+    const making = host.file.createVertical(shrink(opened));
+    await act();
+    release();
+    expect(await making).toBeNull();
+    expect(await verticals()).toEqual([]);
+    expect(host.shape).toBe('horizontal');
+  });
+
+  it('is refused when a drag began while the versions were listed', async () => {
+    await openSaved();
+    before = async (channel) => {
+      if (channel === 'projects.list' && !host.state!.dragging) {
+        host.state!.preview({ skipIntro: !host.state!.committed.skipIntro });
+      }
+      return null;
+    };
+    await expect(host.file.createVertical(shrink())).rejects.toThrow('Finish what is being');
+    expect(await verticals()).toEqual([]);
+    host.state!.cancel();
+  });
+
   it('is refused while something is dragged', async () => {
     await openSaved();
     host.state!.preview({ skipIntro: !host.state!.committed.skipIntro });
@@ -343,6 +408,27 @@ describe('the versions of both shapes', () => {
     expect(await readFile(fileOf(id), 'utf8')).toBe(tall);
     expect(await ofA()).toEqual(was);
     expect(writeStatusOf(id).unwritten).toBe(false);
+  });
+
+  it('are listed as the open one is, whatever its first line says', async () => {
+    await openSaved();
+    await host.file.createVertical(shrink());
+    const id = host.id!;
+    const shapes = async () =>
+      new Map((await host.file.versions()).map((each) => [each.id, each.shape]));
+    const right = await readFile(fileOf(id), 'utf8');
+    await writeFile(fileOf(id), right.replace(',"shape":"vertical"', ''));
+    expect((await shapes()).get(id)).toBe('vertical');
+    await writeFile(fileOf(id), right);
+    await host.file.switchTo(ID_A);
+    const { bytes } = await ofA();
+    await writeFile(fileOf(ID_A), bytes.replace(',"project":', ',"shape":"vertical","project":'));
+    expect(await shapes()).toEqual(
+      new Map([
+        [ID_A, undefined],
+        [id, 'vertical'],
+      ]),
+    );
   });
 
   it('open with the horizontal one from the library, and the vertical one only alone', async () => {

@@ -21,6 +21,7 @@ export function projectFolder(
   const answers: Answers = {
     'projects.list': () => store.list(),
     'projects.get': ({ id, peek }) => store.get(id, peek === true),
+    'projects.rename': ({ id, name }) => store.rename(id, name),
     'projects.save': async ({ id, meta, project, create, keepTime }) => {
       await store.save(id, meta, project, create, keepTime === true);
       return null;

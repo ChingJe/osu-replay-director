@@ -28,7 +28,8 @@ import { whyNotSaved } from '../../save-problems.ts';
 import { openProject, projectOf } from '../../project/project.ts';
 import type { OpenedProject, SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import type { VerticalStart, VerticalVersion } from './file-host.ts';
+import { describeError } from '../../messages.ts';
+import type { Asked, VerticalStart, VerticalVersion } from './file-host.ts';
 import { tellMadeInstead } from './made-instead.ts';
 
 const NOT_SWITCHED = {
@@ -71,7 +72,6 @@ export interface VersionOpsHost {
   /** The studio's state, and the facts of the play it is fitted to; null before the playback has loaded. */
   state(): StudioState | null;
   facts(): Readonly<PlayFacts> | null;
-  /** The shape of the open project. */
   shape(): FrameShape;
   /** What the list shows of `project`. */
   metaOf(project: StudioProject): ProjectMeta;
@@ -98,8 +98,8 @@ export class VersionOps {
    * when that is refused, so nothing is written until it is over.
    */
   private saving = false;
-  /** The switch asked for last: one that was asked for before does nothing once its version is read. */
-  private switching: object | null = null;
+  /** What was asked of the versions last: what was asked before it does nothing more. */
+  private asked: object | null = null;
   /** The vertical version being made; the next one asked for waits, so that it finds this one. */
   private creating: Promise<unknown> = Promise.resolve();
 
@@ -111,8 +111,14 @@ export class VersionOps {
     return this.saving;
   }
 
+  ask(): Asked {
+    const mine = {};
+    this.asked = mine;
+    return () => this.asked === mine;
+  }
+
   stay(): void {
-    this.switching = null;
+    this.asked = null;
   }
 
   /** The screen is taken down: a later one may open this version, so it is given what changed. */
@@ -150,6 +156,7 @@ export class VersionOps {
     const state = this.h.state();
     if (state === null) throw new Error('The project has not loaded yet');
     const { ident } = this.h;
+    this.stay();
     this.saving = true;
     const ended = beginFileOperation();
     try {
@@ -180,6 +187,7 @@ export class VersionOps {
   async rename(name: string): Promise<void> {
     const wanted = name.trim();
     const { ident } = this.h;
+    this.stay();
     // A write that makes the file is on its way: it carries the name it was asked with, which a
     // rename now would not change (the file keeps its name). It is waited for, then the file is
     // renamed. So is what waits for the file of a project that could not be used: edits of the one
@@ -212,20 +220,12 @@ export class VersionOps {
     }
   }
 
-  /** The state, when the versions can be worked on now. */
   private ready(): StudioState {
     const state = this.h.state();
     if (state === null) throw new Error('The project has not loaded yet');
     if (this.busy) throw new Error('The project is still being saved');
     if (state.dragging) throw new Error(DRAGGING);
     return state;
-  }
-
-  /** Something is asked of the versions: tells whether it is still what was asked for last. */
-  private ask(): () => boolean {
-    const mine = {};
-    this.switching = mine;
-    return () => this.switching === mine;
   }
 
   /** `opened` as the studio has it for the play loaded. */
@@ -238,7 +238,7 @@ export class VersionOps {
   }
 
   /** Tries to write the edits of the open version; false when `goesOn` ended meanwhile. */
-  private async writeRound(round: number, goesOn: () => boolean): Promise<boolean> {
+  private async writeRound(round: number, goesOn: Asked): Promise<boolean> {
     if (round > 0 && writeStatusOf(this.h.ident.id).failed) {
       throw new Error(whyNotSaved('Fix that before opening another version.'));
     }
@@ -247,10 +247,9 @@ export class VersionOps {
     return goesOn();
   }
 
-  /** See `VersionFile.createVertical`. */
-  async createVertical(start: VerticalStart): Promise<VerticalVersion | null> {
+  async createVertical(start: VerticalStart, asked?: Asked): Promise<VerticalVersion | null> {
     this.ready();
-    const goesOn = this.ask();
+    const goesOn = asked ?? this.ask();
     await this.creating;
     if (!goesOn()) return null;
     const making = this.makeVertical(start, goesOn);
@@ -258,20 +257,20 @@ export class VersionOps {
     const made = await making;
     if (made === null || !goesOn()) return made && { ...made, opened: false };
     try {
-      return { ...made, opened: await this.switchTo(made.id) };
+      return { ...made, opened: await this.switchTo(made.id, goesOn) };
     } catch (error) {
       if (!made.created) throw error;
-      const why = error instanceof Error ? error.message : String(error);
-      throw new Error(`Created “${made.name}”, but it could not be opened: ${why}`, {
-        cause: error,
-      });
+      throw new Error(
+        `Created “${made.name}”, but it could not be opened: ${describeError(error)}`,
+        { cause: error },
+      );
     }
   }
 
   /** The vertical version of the play: the one it has, else a new one made by `start`. */
   private async makeVertical(
     start: VerticalStart,
-    goesOn: () => boolean,
+    goesOn: Asked,
   ): Promise<{ id: string; name: string; created: boolean; notes: readonly string[] } | null> {
     for (let round = 0; round < MAX_ROUNDS; round++) {
       const state = this.ready();
@@ -315,9 +314,9 @@ export class VersionOps {
    * aside) or used (its file is left), or when this one cannot be written. False when the studio was
    * left, or something else asked of the versions, before it was open; a file set aside is told even then.
    */
-  async switchTo(id: string): Promise<boolean> {
+  async switchTo(id: string, asked?: Asked): Promise<boolean> {
     const state = this.ready();
-    const goesOn = this.ask();
+    const goesOn = asked ?? this.ask();
     if (id === this.h.ident.id) return true;
     const { ident } = this.h;
     const stored = await loadStoredProject(id).catch((error: unknown) => {

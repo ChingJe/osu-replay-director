@@ -114,7 +114,6 @@ export function versionNames(projects: readonly ProjectSummary[], play: ProjectP
   return namesOf(versionsOf(projects, play));
 }
 
-/** The shape of a listed version. */
 export function shapeOfVersion(version: Pick<ProjectSummary, 'shape'>): FrameShape {
   return version.shape ?? 'horizontal';
 }
