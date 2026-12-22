@@ -34,17 +34,25 @@ afterEach(() => vi.unstubAllGlobals());
 
 function shown(...versions: ProjectSummary[]) {
   const opened: string[] = [];
+  const selected: (string | null)[] = [];
   const tab = new ProjectsTab({
     index: () => ({ sets: [{ difficulties: [difficulty] }] as never, replays: [] }),
     onOpen: (project) => opened.push(project.meta!.name),
     menu: () => [],
-    onSelect: () => {},
+    onSelect: (id) => selected.push(id),
     onImport: () => {},
+    onExport: () => {},
+    onDelete: () => {},
   });
   tab.show(versions, '');
   const list = tab.element as unknown as FakeElement;
   return {
     opened,
+    selected,
+    clickPlay: () =>
+      list
+        .querySelector('.project-group__head')!
+        .dispatch('click', { shiftKey: false, ctrlKey: false, altKey: false }),
     openPlay: () => list.querySelector('[data-action="open-latest"]')!.click(),
     marks: () =>
       Object.fromEntries(
@@ -70,4 +78,10 @@ it('opens the vertical version of a play that has no other', () => {
   list.openPlay();
   expect(list.opened).toEqual(['tall']);
   expect(list.marks()).toEqual({ tall: ['9:16'] });
+});
+
+it('selects the version a play opens with when its header is clicked', () => {
+  const list = shown(version('wide', 1), version('tall', 2, 'vertical'));
+  list.clickPlay();
+  expect(list.selected).toEqual(['wide'.repeat(12)]);
 });

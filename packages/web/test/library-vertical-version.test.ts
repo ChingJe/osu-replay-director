@@ -30,6 +30,7 @@ it('is the vertical version edited last, as the library has it now', async () =>
     onSelect: () => {},
     play: () => {},
     onError: () => {},
+    deleting: { confirmDelete: () => true, stopConfirming: () => {}, exporting: () => false },
   });
   expect(projects.verticalVersion(REPLAY)).toBeNull();
   await settle();
