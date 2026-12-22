@@ -148,6 +148,11 @@
 }
 
 /* Which shape of the play is open. */
+@media (max-width: 1399px) {
+  .studio-shape button {
+    padding: 0 4px;
+  }
+}
 .studio-shape button {
   height: 20px;
   padding: 0 7px;

@@ -94,7 +94,10 @@ osu! stable or osu!lazer, with its mods. A replay whose beatmap is not in the li
 beatmap there and import it.
 
 **Open in studio**, in a replay's panel and its "…" menu, plays the replay with the studio open, on
-the version of its project you edited last (a new project if there is none).
+the 16:9 version you edited last, or the 9:16 one when there is no 16:9 version (a new project if there
+is none at all). **Make vertical version…**, in the same menu, opens the studio and asks what a vertical
+version starts from; once the replay has one, the item is **Open vertical version**. A right-click on a
+replay opens this menu too. See [Horizontal and vertical versions](/guide/studio#horizontal-and-vertical-versions).
 
 To download a replay from a score link, choose **Import → Paste score link…** and paste the link of
 a score on the osu! website. The dialog shows the score and whether the library has its beatmap.
@@ -103,7 +106,9 @@ a score on the osu! website. The dialog shows the score and whether the library 
 
 When you edit a play in the studio, the work is kept as a project, with several versions of the same
 play. The Projects tab groups them by play, the most recent first. A play's header shows how many
-versions it has and a button that opens the latest; the arrow lists the others.
+versions it has and a button that opens the 16:9 version you edited last (the 9:16 one when there is no
+16:9 version); the arrow lists them all. In the list, **9:16** marks a vertical version, and **Last
+edited** and **Opens by default** say which version is which.
 
 A version's menu offers **Open**, **Rename…**, **Save a copy as…**, **Export…** (a `.ordproject` file
 that moves the project, with its files, to another computer) and **Delete project**. **Import

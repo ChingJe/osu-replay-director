@@ -1,6 +1,6 @@
 /**
  * The project of a replay (or difficulty) on the player screen, through reloads of the playback:
- * the version of the play that was asked for, else the one saved last, else a draft.
+ * the version of the play that was asked for, else the one it opens with, else a draft.
  * Its look is known before the playback loads (`ready`); until the project has started it is what
  * new projects start with. Its time line needs the play's facts, so the studio's state
  * (`StudioState`) is made when the playback has loaded (`attach`), and the project is kept as a

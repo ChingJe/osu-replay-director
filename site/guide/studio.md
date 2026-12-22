@@ -461,8 +461,8 @@ can write only that part. See [Time line](/guide/timeline#in-and-out).
 ## Projects and saving
 
 The studio saves your work as a project with several versions of each play. The library's Projects
-tab lists them (see [Library](/guide/library#projects)). Opening a replay again opens the version
-edited last.
+tab lists them (see [Library](/guide/library#projects)). Opening a replay again opens the
+16:9 version edited last, or the 9:16 one when there is no 16:9 version.
 
 Work is saved by itself. Next to the project's name the header says what state it is in:
 **Unsaved draft** (the play has no project file yet; one is made at your first change), **Saving…**,
@@ -473,6 +473,26 @@ versions of this replay; choose one to switch to it. **Save as…** (Ctrl+Shift+
 far as a new version and carries on in it, **Rename…** (F2) renames the version you are in, and
 **Show all versions in Library › Projects** opens the library's list. Each version is saved on its
 own, so a new one is a safe place to try something.
+
+### Horizontal and vertical versions
+
+A replay can have a horizontal (16:9) and a vertical (9:16) version, for YouTube Shorts, TikTok and
+Reels. Each is a version of its own: a change of one never changes the other.
+
+1. Choose **9:16** in the header, beside the save state. The first time, a small menu asks what the
+   vertical version starts from.
+2. Choose **Shrink this layout**. The whole picture is put, smaller, in the middle of the frame, over
+   a blurred background, with the cards, elements, cuts and sound as they are now. A style that has a
+   vertical version is drawn in that instead.
+3. The new version, named after the one it was made from with "(Vertical)" added, is open. Change it
+   as you like.
+
+After that, **16:9** and **9:16** switch between the two; with several versions of a shape, the one
+edited last opens. **16:9** is grey when the replay has no horizontal version.
+
+You can also start from the library: **Make vertical version…** in a
+[replay's menu](/guide/library#replays). What you change in the horizontal version later is not
+carried over to the vertical one.
 
 The project menu in the top bar offers
 **Export project…**, which writes a `.ordproject` file you can open on another computer.
