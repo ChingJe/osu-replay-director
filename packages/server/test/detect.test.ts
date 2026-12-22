@@ -1,4 +1,4 @@
-import { symlink, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DetectHost } from '../src/installs/detect.ts';
@@ -7,7 +7,6 @@ import {
   detectLazer,
   detectStable,
   folderFromRegistryOutput,
-  forgiving,
   fullPathFromStorageIni,
   nodeDetectHost,
 } from '../src/installs/detect.ts';
@@ -286,24 +285,6 @@ describe('nodeDetectHost', () => {
       expect(await host.kind(path.join(root, 'missing'))).toBeNull();
       expect(await host.readText(path.join(root, 'storage.ini'))).toBe('FullPath = x\n');
       expect(await host.readText(path.join(root, 'missing'))).toBeNull();
-    } finally {
-      await removeTempRoot(root);
-    }
-  });
-
-  it('says so when it cannot tell, which counts as not there only when finding osu!', async () => {
-    const root = await makeTempRoot();
-    try {
-      const loop = path.join(root, 'loop');
-      await symlink(loop, loop, 'junction');
-      const inside = path.join(loop, 'osu!.exe');
-      const host = nodeDetectHost();
-      await expect(host.kind(inside)).rejects.toThrow('ELOOP');
-      await expect(host.readText(inside)).rejects.toThrow('ELOOP');
-      expect(await forgiving(host).kind(inside)).toBeNull();
-      expect(await forgiving(host).readText(inside)).toBeNull();
-      await writeFile(path.join(root, 'file'), '');
-      expect(await host.kind(path.join(root, 'file', 'osu!.exe'))).toBeNull();
     } finally {
       await removeTempRoot(root);
     }

@@ -1,10 +1,11 @@
-import { mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, realpath, rename, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterEach, expect, it } from 'vitest';
 import { makeFakeLibrary } from './fake-library.ts';
 import { answerImportDialog, importFiles, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { answerLinkQuestion, holdLinkQuestion, linkQuestion } from './link-question.ts';
 import { saveShot } from './shots.ts';
 
 const NOTICE = '[data-notice="library"]';
@@ -162,7 +163,8 @@ it('saves nothing in a library that turns out to write into osu! while it is ope
     await mkdir(mine);
     await mkdir(path.join(dir, 'disk', 'Songs'), { recursive: true });
     await symlink(path.join(dir, 'disk', 'Songs'), path.join(mine, 'songs'), 'junction');
-    return JSON.stringify({ version: 1, libraryDir: mine });
+    const linkedFolders = [await realpath(path.join(dir, 'disk', 'Songs'))];
+    return JSON.stringify({ version: 1, libraryDir: mine, linkedFolders });
   }, 'osu!');
   const mine = path.join(tempDir, 'mine');
   const picked = await makeFakeLibrary(path.join(tempDir, 'picked'), 1);
@@ -185,4 +187,52 @@ it('saves nothing in a library that turns out to write into osu! while it is ope
 
   await page.click(`${NOTICE} [data-action="retry-library"]`);
   await page.waitForSelector(`${NOTICE} [data-library-problem="osuData"]`);
+});
+
+it('asks about a link before it opens the library, and takes no input meanwhile', async () => {
+  const { page, tempDir, settingsFile } = await launchWith(async (dir) => {
+    const disk = path.join(dir, 'disk', 'Songs');
+    await mkdir(disk, { recursive: true });
+    await mkdir(path.join(dir, 'away'));
+    await symlink(disk, path.join(dir, 'away', 'songs'), 'junction');
+    return JSON.stringify({ version: 1, libraryDir: path.join(dir, 'mine') });
+  });
+  const { app } = launched!;
+  const mine = path.join(tempDir, 'mine');
+  const disk = await realpath(path.join(tempDir, 'disk', 'Songs'));
+  await page.waitForSelector(`${NOTICE} [data-library-problem="missing"]`);
+  await rename(path.join(tempDir, 'away'), mine);
+  const retry = `${NOTICE} [data-action="retry-library"]`;
+  const busy = 'dialog[data-dialog="busy"]';
+
+  await holdLinkQuestion(app);
+  await page.click(retry);
+  const question = await linkQuestion(app);
+  expect(question.message).toContain(`“songs” in your library leads to ${disk}.`);
+  await page.waitForSelector(busy);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  expect(await page.isVisible(busy)).toBe(true);
+  await answerLinkQuestion(app, 1);
+  await page.waitForSelector(busy, { state: 'detached' });
+  await page.waitForSelector(`${NOTICE} [data-library-problem="unconfirmed"]`);
+  expect(await page.isEnabled(retry)).toBe(true);
+  expect(await page.locator('.toast--error').count()).toBe(0);
+  expect(await readdir(disk)).toEqual([]);
+  await saveShot(page, 'library-problem-unconfirmed');
+
+  await holdLinkQuestion(app);
+  await page.click(retry);
+  await linkQuestion(app);
+  await answerLinkQuestion(app, 0);
+  await page.waitForFunction(
+    (folder) => document.querySelector('[data-field="dataDir"]')?.textContent === folder,
+    mine,
+  );
+  expect(await page.locator(`${NOTICE} > *`).count()).toBe(0);
+  expect(JSON.parse(await readFile(settingsFile, 'utf8'))).toEqual({
+    version: 1,
+    libraryDir: mine,
+    linkedFolders: [disk],
+  });
 });

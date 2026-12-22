@@ -1,15 +1,8 @@
 import path from 'node:path';
-import type { OsuDoubt } from '@ord/core';
 import type { DataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
 import { folderContains } from '../inside.ts';
-import {
-  allOsuFolders,
-  forgiving,
-  looksLikeOsu,
-  nodeDetectHost,
-  osuDataFolders,
-} from './detect.ts';
+import { allOsuFolders, looksLikeOsu, nodeDetectHost, osuDataFolders } from './detect.ts';
 import type { DetectHost } from './detect.ts';
 import {
   caseInsensitiveAt,
@@ -19,9 +12,10 @@ import {
   realPathOf,
   realPathOrGiven,
 } from './folder-overlap.ts';
-import { Inquiry } from './inquiry.ts';
-import { hasLinks, libraryPlaces } from './library-places.ts';
+import { libraryPlaces } from './library-places.ts';
 import type { LibraryPlace } from './library-places.ts';
+import { Questions } from './questions.ts';
+import type { Ask } from './questions.ts';
 import {
   LOCAL_SOURCES_FILE,
   defaultLocalSourceSettings,
@@ -29,41 +23,23 @@ import {
 } from './settings.ts';
 import type { LocalSourceSettings } from './settings.ts';
 
-export type LibraryInOsu = {
-  folder: string;
-  /** With `own` and `unknown`, every folder that is so. */
-  places: readonly (keyof DataPaths)[];
-} & (
-  | {
-      /**
-       * `own`: the library would write among osu!'s files; `inside`: it is a folder of its own
-       * within osu!'s.
-       */
-      kind: 'own' | 'inside';
-    }
-  | { kind: 'unknown'; why: OsuDoubt }
-);
+export interface LibraryLook {
+  /** Folders of the library that lie among osu!'s own files, `folder` being the first. */
+  own: { folder: string; places: readonly (keyof DataPaths)[] } | null;
+  /** The library is a folder of its own within osu!'s. */
+  inside: boolean;
+  outward: readonly LibraryPlace[];
+}
+
+export const CLEAR_OF_OSU: LibraryLook = { own: null, inside: false, outward: [] };
 
 export interface KnownOsu {
   settings: LocalSourceSettings;
-  /** `settings` are the defaults then and say nothing. */
-  damaged: boolean;
   read?: readonly string[];
 }
 
-const LIMIT_MS = 1500;
-/**
- * A sleeping disk may take seconds to wake, and a library with links stays closed without an
- * answer.
- */
-const LINKED_LIMIT_MS = 8000;
-
-interface RealFolder {
-  real: string;
-  caseInsensitive: boolean;
-}
-
 export class OsuFolders {
+  readonly #questions = new Questions();
   readonly #host: DetectHost;
   readonly #known: () => Promise<KnownOsu>;
 
@@ -74,7 +50,7 @@ export class OsuFolders {
 
   async #found(): Promise<string[]> {
     const { settings, read = [] } = await this.#known();
-    return [...read, ...(await allOsuFolders(settings, forgiving(this.#host)))];
+    return [...read, ...(await allOsuFolders(settings, this.#host))];
   }
 
   async contain(target: string): Promise<boolean> {
@@ -98,93 +74,65 @@ export class OsuFolders {
     );
   }
 
-  /**
-   * Null when clear of osu!. A library with a folder that leads out of it is clear only when every
-   * question was answered; for one without, what is not known does not matter.
-   */
-  async libraryIn(root: string): Promise<LibraryInOsu | null> {
-    const inquiry = new Inquiry((await hasLinks(root)) ? LINKED_LIMIT_MS : LIMIT_MS);
-    const host = inquiry.through(this.#host);
-    const places = await libraryPlaces(root, inquiry);
-    const outward = places.filter((place) => place.linked);
-    const compared = new Map<LibraryPlace, RealFolder>();
-    const around = new Map<LibraryPlace, RealFolder[]>();
+  /** What is not known of osu! in time counts as not there. */
+  async look(root: string): Promise<LibraryLook> {
+    const ask = this.#questions.round();
+    const host = asked(this.#host, ask);
+    const places = await libraryPlaces(root);
+    const [library] = places as [LibraryPlace, ...LibraryPlace[]];
+    const outward = places.filter((place) => place.outward);
     // The library's own surroundings first: they answer when a far place does not.
-    for (const place of places) {
-      if (place.name !== 'root' && !place.linked) continue;
-      compared.set(place, await located(inquiry, place.real));
-      const unknown = await unknownAround(host, place.real);
-      const parts = unknown === null ? [] : osuDataFolders(unknown);
-      around.set(place, await locatedAll(inquiry, parts));
+    const folders = new Set<string>();
+    for (const place of [library, ...outward]) {
+      const osu = await unknownAround(host, place.real);
+      if (osu !== null) for (const folder of osuDataFolders(osu)) folders.add(folder);
     }
-    const found = await locatedAll(inquiry, await this.#search(host, inquiry));
-    const [library] = places;
+    for (const folder of await this.#search(host)) folders.add(folder);
+    const found: string[] = [];
+    for (const folder of folders) found.push(await ask(() => realPathOf(folder), folder));
+    const ignoresCase = ({ real }: LibraryPlace): Promise<boolean> =>
+      ask(() => caseInsensitiveAt(real), defaultCaseInsensitive(process.platform, real));
+    const libraryIgnoresCase = await ignoresCase(library);
     const own: LibraryPlace[] = [];
-    let inside: string | null = null;
+    let inside = false;
     for (const place of places) {
-      const folder = compared.get(place) ?? (await located(inquiry, place.real));
-      for (const osu of [...found, ...(around.get(place) ?? around.get(library!)!)]) {
-        if (!holds(osu, folder)) continue;
-        if (holds(folder, osu)) own.push(place);
-        else if (place === library) inside ??= root;
+      const caseInsensitive = place.outward ? await ignoresCase(place) : libraryIgnoresCase;
+      for (const osu of found) {
+        if (!folderContains(osu, place.real, caseInsensitive)) continue;
         // An installation's folder also holds what is not osu!'s: only the folders in it are.
-        else if (place.linked && !(await looksLikeOsu(host, osu.real))) own.push(place);
-        else if (place.linked) inside ??= place.folder;
+        if (
+          folderContains(place.real, osu, caseInsensitive) ||
+          (place.outward && !(await looksLikeOsu(host, osu)))
+        ) {
+          own.push(place);
+        } else inside ||= place === library;
       }
     }
-    const { doubt } = inquiry;
-    const names = (some: readonly LibraryPlace[]) => [...new Set(some.map(({ name }) => name))];
-    if (own.length > 0) {
-      const all = own[0] === library ? places : [...own, ...(doubt === null ? [] : outward)];
-      return { kind: 'own', folder: own[0]!.folder, places: names(all) };
-    }
-    if (doubt !== null && outward.length > 0) {
-      const all = outward[0] === library ? places : outward;
-      return { kind: 'unknown', why: doubt, folder: outward[0]!.folder, places: names(all) };
-    }
-    return inside === null ? null : { kind: 'inside', folder: inside, places: [] };
+    const [first] = own;
+    if (first === undefined) return { own: null, inside, outward };
+    const all = first === library ? places : own;
+    const names = [...new Set(all.map(({ name }) => name))];
+    return { own: { folder: first.folder, places: names }, inside: false, outward };
   }
 
-  async #search(host: DetectHost, inquiry: Inquiry): Promise<string[]> {
-    let known: KnownOsu;
-    try {
-      known = await this.#known();
-      if (known.damaged) inquiry.note('damaged');
-    } catch {
-      inquiry.note('unreadable');
-      known = { settings: defaultLocalSourceSettings(), damaged: false };
-    }
-    try {
-      const songsMissing = (): void => inquiry.note('songs');
-      return [...(known.read ?? []), ...(await allOsuFolders(known.settings, host, songsMissing))];
-    } catch {
-      inquiry.note('noAnswer');
-      return [...(known.read ?? [])];
-    }
+  async #search(host: DetectHost): Promise<string[]> {
+    const nothing: KnownOsu = { settings: defaultLocalSourceSettings() };
+    const { settings, read = [] } = await this.#known().catch(() => nothing);
+    return [...read, ...(await allOsuFolders(settings, host))];
   }
 
   async #insideUnknown(target: string): Promise<boolean> {
-    return (await unknownAround(forgiving(this.#host), await realPathOrGiven(target))) !== null;
+    return (await unknownAround(this.#host, await realPathOrGiven(target))) !== null;
   }
 }
 
-function located(inquiry: Inquiry, folder: string): Promise<RealFolder> {
-  const given = path.resolve(folder);
-  return inquiry.ask(
-    async () => {
-      const real = await realPathOf(folder);
-      return { real, caseInsensitive: await caseInsensitiveAt(real) };
-    },
-    { real: given, caseInsensitive: defaultCaseInsensitive(process.platform, given) },
-  );
-}
-
-function locatedAll(inquiry: Inquiry, folders: readonly string[]): Promise<RealFolder[]> {
-  return Promise.all([...new Set(folders)].map((folder) => located(inquiry, folder)));
-}
-
-function holds(outer: RealFolder, inner: RealFolder): boolean {
-  return folderContains(outer.real, inner.real, outer.caseInsensitive || inner.caseInsensitive);
+function asked(host: DetectHost, ask: Ask): DetectHost {
+  return {
+    ...host,
+    kind: (target) => ask(() => host.kind(target), null),
+    readText: (target) => ask(() => host.readText(target), null),
+    queryRegistry: (key) => ask(() => host.queryRegistry(key), null),
+  };
 }
 
 async function unknownAround(host: DetectHost, folder: string): Promise<string | null> {
@@ -199,11 +147,5 @@ async function unknownAround(host: DetectHost, folder: string): Promise<string |
 export function osuFoldersOf(settingsDir: string, pathOverrides: boolean): OsuFolders {
   const host = nodeDetectHost({ pathOverrides });
   const file = path.join(settingsDir, LOCAL_SOURCES_FILE);
-  return new OsuFolders(host, () => readKnownOsu(file));
-}
-
-export async function readKnownOsu(file: string): Promise<KnownOsu> {
-  let damaged = false;
-  const settings = await readLocalSourceSettings(file, () => (damaged = true));
-  return { settings, damaged };
+  return new OsuFolders(host, async () => ({ settings: await readLocalSourceSettings(file) }));
 }

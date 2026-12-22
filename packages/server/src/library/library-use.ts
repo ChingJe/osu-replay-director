@@ -14,8 +14,7 @@ import {
   realPathOf,
   sameFolder,
 } from '../installs/folder-overlap.ts';
-import { hasLinks, libraryPlaces } from '../installs/library-places.ts';
-import type { LibraryInOsu } from '../installs/osu-folders.ts';
+import { libraryPlaces } from '../installs/library-places.ts';
 import { dataPaths } from '../data-dir.ts';
 import { isFolder } from '../fs/is-folder.ts';
 
@@ -27,8 +26,6 @@ export const USE_PROBLEM_MESSAGES: Readonly<Record<UseProblem, string>> = {
   notLibrary:
     'That folder is not a library: it lacks the songs, skins and replays folders a library has.',
   overlapsOsu: 'The library cannot be inside an osu! folder, or hold one.',
-  unknownOsu:
-    'A folder of that library is a link, and whether it leads into osu! cannot be told now.',
   overlapsCache: 'The library cannot overlap the application’s cache folder.',
   overlapsLibrary: 'That folder is inside the library in use, or holds it.',
 };
@@ -48,7 +45,7 @@ export async function anyLibraryFolder(
 ): Promise<boolean> {
   const [library, ...folders] = await libraryPlaces(root);
   if (await isOsu(library!.folder)) return true;
-  for (const { real, linked } of folders) if (linked && (await isOsu(real))) return true;
+  for (const { real, outward } of folders) if (outward && (await isOsu(real))) return true;
   return false;
 }
 
@@ -60,7 +57,6 @@ export interface UseContext {
   libraryPath: string;
   cacheDir: string;
   overlapsOsu(folder: string): Promise<boolean>;
-  libraryInOsu?: ((folder: string) => Promise<LibraryInOsu | null>) | undefined;
 }
 
 /** The check of `target` (absolute and normalised); the first problem is the one reported. */
@@ -83,8 +79,6 @@ export async function checkUse(target: string, context: UseContext): Promise<Use
   }
   if (await anyLibraryFolder(target, (folder) => context.overlapsOsu(folder)))
     return answer('overlapsOsu');
-  if ((await hasLinks(target)) && (await context.libraryInOsu?.(target))?.kind === 'unknown')
-    return answer('unknownOsu');
   if (await overlapsAny([target], context.cacheDir)) return answer('overlapsCache');
   const [realLibrary, realTarget] = await Promise.all([
     realPathOf(context.libraryPath),

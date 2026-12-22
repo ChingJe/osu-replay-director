@@ -6,11 +6,8 @@ import { osuFoldersOf } from '../src/installs/osu-folders.ts';
 import { readLocalSourceSettings, writeLocalSourceSettings } from '../src/installs/settings.ts';
 import { LocalSources } from '../src/installs/sources.ts';
 import { LibraryLocationService } from '../src/library/library-location.ts';
-import {
-  readLibrarySettings,
-  resolveLibraryDir,
-  writeLibrarySetting,
-} from '../src/library/library-setting.ts';
+import { readLibrarySettings, writeLibrarySetting } from '../src/library/library-setting.ts';
+import { resolveLibraryDir } from '../src/library/library-entry.ts';
 import { makeTempRoot, openTestLibrary, removeTempRoot } from './helpers.ts';
 
 /** Stands for a program that holds a file: reading it fails while `file` names it. */

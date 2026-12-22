@@ -24,8 +24,8 @@ import {
   isAsideOf,
   readLibrarySetting,
   readLibrarySettings,
-  resolveLibraryDir,
 } from '../src/library/library-setting.ts';
+import { resolveLibraryDir } from '../src/library/library-entry.ts';
 import type { LibraryLocationOptions, MoveStep } from '../src/library/library-location.ts';
 import type { LibraryService } from '../src/library/library.ts';
 import {

@@ -17,7 +17,6 @@ import {
 } from '@ord/core';
 import type { AssetUsage, IpcEventName, IpcEvents, LibraryKind } from '@ord/core';
 import { dataPaths, stylesDir } from './data-dir.ts';
-import type { DataPaths } from './data-dir.ts';
 import { DirectoryListings } from './directory-listings.ts';
 import { OrdError } from './errors.ts';
 import { describeExportJob } from './export/describe-job.ts';
@@ -32,14 +31,17 @@ import { createMediaIndexer, mediaIndexDir } from './media/media-indexer.ts';
 import { MediaService } from './media/media-service.ts';
 import type { MediaIndexer } from './media/media-indexer.ts';
 import { PeaksStore, mediaPeaksDir } from './media/peaks-store.ts';
-import { hasLinks, leadsElsewhere } from './installs/library-places.ts';
-import { forgiving, nodeDetectHost } from './installs/detect.ts';
+import { nodeDetectHost } from './installs/detect.ts';
 import { lazerCacheDir } from './installs/lazer/lazer-scan.ts';
 import { LOCAL_SOURCES_FILE } from './installs/settings.ts';
+import { leadsElsewhere } from './installs/library-places.ts';
+import { CLEAR_OF_OSU } from './installs/osu-folders.ts';
 import { LocalSources } from './installs/sources.ts';
 import { openLibrary } from './library/library.ts';
 import { LibraryLocationService } from './library/library-location.ts';
-import { APP_SETTINGS_FILE, resolveLibraryDir } from './library/library-setting.ts';
+import { APP_SETTINGS_FILE } from './library/library-setting.ts';
+import { resolveLibraryDir } from './library/library-entry.ts';
+import type { EntryOptions } from './library/library-entry.ts';
 import { anyLibraryFolder } from './library/library-use.ts';
 import type { LibraryService } from './library/library.ts';
 import { resolveOrdUrl } from './ord-url.ts';
@@ -100,6 +102,7 @@ export interface AppServicesOptions {
   appVersion: string;
   /** The keychain (Electron's `safeStorage`). */
   encryption: Encryption;
+  askLinks?: EntryOptions['askLinks'];
   /** `<Videos>/osu-replay-director`. */
   defaultVideoFolder: string;
   /** The script of the worker thread that inspects media files (`media/inspect-worker.ts`, bundled). */
@@ -233,13 +236,11 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     cacheDir: lazerCacheDir(cacheDir),
     log: (message) => log.info(`[helper] ${message}`),
   });
-  const host = nodeDetectHost({ pathOverrides: options.pathOverrides });
   const local = new LocalSources({
     settingsFile: settingsFile('localSources'),
     cacheDir,
     helper,
-    host: forgiving(host),
-    exactHost: host,
+    host: nodeDetectHost({ pathOverrides: options.pathOverrides }),
     warn: (message, error) => log.warn(message, error),
     onStatus: (statuses) => emit('sources.changed', { statuses }),
     onProgress: (source, progress) => emit('library.scanProgress', { source, ...progress }),
@@ -261,27 +262,19 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       );
     }
   }
-  const libraryInOsu = (folder: string) => local.osuFolders.libraryIn(folder);
-  const unsure =
-    fixed && (await hasLinks(options.dataDir)) && (await libraryInOsu(options.dataDir));
-  if (unsure && unsure.kind === 'unknown') {
-    throw new OrdError(
-      'BAD_REQUEST',
-      `The library ORD_DATA_DIR names is not opened: ${unsure.folder} is a link, and whether it leads into osu! cannot be told now.`,
-    );
-  }
-  const paths = dataPaths(
-    await resolveLibraryDir({
-      // The application's own folder, with no link in it, is not looked for in osu! yet: finding
-      // the installations would hold up every start.
-      libraryInOsu: async (folder) =>
-        folder === options.dataDir && !(await leadsElsewhere(folder)) ? null : libraryInOsu(folder),
-      settingsFile: appSettings,
-      defaultDir: options.dataDir,
-      fixed,
-      warn: (message, error) => log.warn(message, error),
-    }),
-  );
+  const entry: EntryOptions = {
+    settingsFile: appSettings,
+    defaultDir: options.dataDir,
+    fixed,
+    // Looking for osu! would hold up every start with the application's own folder.
+    lookForOsu: async (folder) =>
+      folder === options.dataDir && !(await leadsElsewhere(folder))
+        ? CLEAR_OF_OSU
+        : local.osuFolders.look(folder),
+    askLinks: options.askLinks,
+    warn: (message, error) => log.warn(message, error),
+  };
+  const paths = dataPaths(await resolveLibraryDir(entry));
   // Updated in place when the library moves: `ord://`, pp and the storage usage read them.
   const roots: OrdRoots = {
     songs: paths.songs,
@@ -319,14 +312,11 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     performance,
   );
   const libraryLocation = new LibraryLocationService({
+    ...entry,
     library,
-    settingsFile: appSettings,
-    defaultDir: options.dataDir,
-    fixed,
     cacheDir,
     overlapsOsu: (folder) => local.osuFolders.overlap(folder),
     osuFolderIn: (folder) => local.osuFolders.foundIn(folder),
-    libraryInOsu,
     onProblem: (problem) => emit('library.problemChanged', { problem }),
     importRunning: () => imports.running > 0,
     exportsUnfinished: () => exports.unfinished,
@@ -346,7 +336,6 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     },
     onProgress: (progress) => emit('library.moveProgress', progress),
     pauseBackground: () => performance.pause(),
-    warn: (message, error) => log.warn(message, error),
   });
 
   // One cache: what "Clear the API cache" deletes is what the client reads.
@@ -535,7 +524,6 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     onChange: () => emit('stylePacks.changed', {}),
     warn: (message, error) => log.warn(message, error),
   });
-  const mayWrite = (place: keyof DataPaths) => libraryLocation.writable(place);
   const drafts = new DraftStore({
     folder: () => dataPaths(libraryLocation.path).styleDrafts,
     warn: (message, error) => log.warn(message, error),
@@ -550,7 +538,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     appVersion: options.appVersion,
     emit: (state) => emit('styleFolders.changed', state),
     refuseWrite: (folder) => local.osuFolders.refuse(folder),
-    suspended: async () => libraryLocation.moving || !(await mayWrite('styleDrafts')),
+    suspended: async () => libraryLocation.moving || !libraryLocation.writable('styleDrafts'),
     warn: (message, error) => log.warn(message, error),
   });
   const layoutPresets = new LayoutPresetService({

@@ -236,6 +236,12 @@ moves the files for you. Set `ORD_DATA_DIR` to use a different folder (see
 [Environment variables](#environment-variables)); the tests always use a
 temporary one.
 
+A folder in the library may be a link to another place. A link into osu!'s own
+folders is never opened; about any other place the app asks once whether it is
+only for the app, and keeps the answer as `linkedFolders` in `app-settings.json`.
+With `--export` and `ORD_DATA_DIR` nobody is asked: the start ends with a
+message until the question was answered in the app.
+
 Inside it:
 
 - `songs/<id>/` holds each extracted beatmap set (plus a `meta.json` cache of

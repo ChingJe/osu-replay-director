@@ -5,7 +5,7 @@ import type { LibraryService } from '../src/index.ts';
 import { sameFolder } from '../src/installs/folder-overlap.ts';
 import { LibraryLocationService } from '../src/library/library-location.ts';
 import type { LibraryLocationOptions } from '../src/library/library-location.ts';
-import { resolveLibraryDir } from '../src/library/library-setting.ts';
+import { resolveLibraryDir } from '../src/library/library-entry.ts';
 import {
   importBytes,
   makeTempRoot,
@@ -137,10 +137,10 @@ it('is not opened when it came back with a folder that leads into osu!', async (
   await mkdir(osu);
   const folder = path.join(chosen, 'songs');
   const location = await start({
-    libraryInOsu: async (library) =>
-      library === chosen && (await sameFolder(osu, folder).catch(() => false))
-        ? { kind: 'own', folder, places: ['songs'] }
-        : null,
+    lookForOsu: async (library) => {
+      const leads = library === chosen && (await sameFolder(osu, folder).catch(() => false));
+      return { own: leads ? { folder, places: ['songs'] } : null, inside: false, outward: [] };
+    },
   });
   expect((await location.problem())?.kind).toBe('missing');
   await connectDrive();

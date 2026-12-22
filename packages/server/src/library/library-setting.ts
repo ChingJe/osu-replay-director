@@ -1,25 +1,22 @@
 /**
  * The library folder the user chose, kept in `app-settings.json` in the application's settings
- * folder, and the folder opened at start.
+ * folder.
  *
  * The file is `{ "version": 1, "libraryDir": "...", "movedFrom": "..." }`. No `libraryDir` means
  * the default folder. `movedFrom` names the old folder of a move, renamed aside, that is still to
- * be removed (see `library-location.ts`).
+ * be removed (see `library-location.ts`). `linkedFolders` are the places links of a library lead
+ * to that the user confirmed (see `library-entry.ts`).
  */
 
 import { mkdir, readdir, rename, rmdir } from 'node:fs/promises';
 import path from 'node:path';
-import type { LibraryProblem, OsuDoubt } from '@ord/core';
+import type { LibraryProblem } from '@ord/core';
 import { keepCopy } from '../fs/aside.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isFolder } from '../fs/is-folder.ts';
 import { dataPaths } from '../data-dir.ts';
 import { retryWhileLocked } from '../fs/file-locks.ts';
 import { caseInsensitiveAt } from '../installs/folder-overlap.ts';
-import { OrdError } from '../errors.ts';
-import { brokenLinkIn } from '../installs/library-places.ts';
-import type { LibraryInOsu } from '../installs/osu-folders.ts';
-import { LOCAL_SOURCES_FILE } from '../installs/settings.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { keepDamaged, readOwnJson } from '../fs/own-json.ts';
 
@@ -52,6 +49,7 @@ export interface LibrarySetting {
   dir: string | null;
   /** The old folder of a move, renamed aside and not removed yet. */
   movedFrom: string | null;
+  linkedFolders?: readonly string[];
 }
 
 /** The name a move gives the old folder `from` while it switches (`<from>.ord-moved-<tag>`). */
@@ -71,9 +69,12 @@ function absoluteOrNull(value: unknown): string | null {
 function parseSetting(parsed: unknown): LibrarySetting | null {
   if (!isRecord(parsed) || parsed.version !== SETTINGS_VERSION) return null;
   const movedFrom = absoluteOrNull(parsed.movedFrom);
+  const listed = Array.isArray(parsed.linkedFolders) ? parsed.linkedFolders : [];
+  const linkedFolders = listed.filter((place): place is string => absoluteOrNull(place) !== null);
   return {
     dir: absoluteOrNull(parsed.libraryDir),
     movedFrom: movedFrom !== null && isAsideName(movedFrom) ? movedFrom : null,
+    ...(linkedFolders.length > 0 ? { linkedFolders } : {}),
   };
 }
 
@@ -91,9 +92,18 @@ export async function writeLibrarySetting(file: string, setting: LibrarySetting)
   const json: Record<string, unknown> = { version: SETTINGS_VERSION };
   if (setting.dir !== null) json.libraryDir = setting.dir;
   if (setting.movedFrom !== null) json.movedFrom = setting.movedFrom;
+  if (setting.linkedFolders !== undefined) json.linkedFolders = setting.linkedFolders;
   await mkdir(path.dirname(file), { recursive: true });
   await keepDamaged(file, parseSetting);
   await writeFileAtomic(file, JSON.stringify(json, null, 2));
+}
+
+/** A damaged file is left: every start is to say that the library has to be chosen again. */
+export async function confirmPlaces(file: string, places: readonly string[]): Promise<void> {
+  if ((await readOwnJson(file, parseSetting)).state === 'damaged') return;
+  const setting = await readLibrarySettings(file);
+  const linkedFolders = [...new Set([...(setting.linkedFolders ?? []), ...places])];
+  await writeLibrarySetting(file, { ...setting, linkedFolders });
 }
 
 /** Whether `dir` holds only the empty folders a library makes when it opens (see `dataPaths`). */
@@ -140,103 +150,6 @@ export async function readChoice(
   }
 }
 
-async function chosenDir({ settingsFile, warn }: LibraryDirOptions): Promise<string | null> {
-  const choice = await readChoice(settingsFile);
-  if ('dir' in choice) return choice.dir;
-  const name = path.basename(settingsFile);
-  if (choice.problem.kind === 'damaged') {
-    warn(
-      `${name} is damaged, so where the library is kept is not known; the default folder is used.`,
-    );
-  } else {
-    warn(`${name} cannot be read, so the default library folder is used.`, choice.error);
-  }
-  return null;
-}
-
-export interface LibraryDirOptions {
-  /** `app-settings.json` (see {@link APP_SETTINGS_FILE}). */
-  settingsFile: string;
-  /** `resolveDataDir`: the default folder, or the fixed one. */
-  defaultDir: string;
-  /** The folder is fixed by `ORD_DATA_DIR` (see `isDataDirFixed`). */
-  fixed: boolean;
-  libraryInOsu?: ((folder: string) => Promise<LibraryInOsu | null>) | undefined;
-  warn: (message: string, error?: unknown) => void;
-}
-
-/**
- * The library folder to open: the fixed one, the one the settings name, or the default.
- *
- * A folder the settings name (or the default one) that is missing while a move's renamed-aside
- * copy of it is beside it (the application ended while a failed move was being undone) is
- * renamed back first, also in place of the empty folders a library makes when it opens.
- *
- * The folder the settings name is passed over for the default one, with the setting kept, when it
- * is not there (a drive that is not connected, say; it is not created), when a folder of it is a
- * link to such a place, and when it writes among osu!'s own files or that cannot be told
- * (`OsuFolders`). Nothing stands in for the default folder: with such a link in it this throws
- * WRITE_FAILED. A settings file that is damaged or cannot be read is logged, and the default
- * folder is used.
- */
-export async function resolveLibraryDir(options: LibraryDirOptions): Promise<string> {
-  if (options.fixed) return options.defaultDir;
-  const { defaultDir, warn } = options;
-  const chosen = await chosenDir(options);
-  if (chosen !== null && chosen !== defaultDir) {
-    if (!(await openable(chosen, warn))) {
-      warn('The library folder chosen in the settings is missing; the default one is used.');
-    } else {
-      const why = await whyClosed(chosen, options);
-      if (why === null) return chosen;
-      warn(`The library chosen in the settings is not opened; the default one is used: ${why}`);
-    }
-  } else {
-    await openable(defaultDir, warn);
-  }
-  const why = await whyClosed(defaultDir, options);
-  if (why === null) return defaultDir;
-  throw new OrdError('WRITE_FAILED', why);
-}
-
-const DOUBT_TEXTS: Readonly<Record<OsuDoubt, (osuSettings: string) => string>> = {
-  damaged: (osuSettings) =>
-    `the settings of the osu! folders, ${osuSettings}, are damaged. Copy your files from the link into a new folder and put it in place of the link, or delete that file if you never chose an osu! folder yourself, then start again.`,
-  unreadable: (osuSettings) =>
-    `the settings of the osu! folders, ${osuSettings}, cannot be read. Close what uses that file, then start again.`,
-  songs: () =>
-    'osu! stable keeps its Songs in another folder, which is not known here. Copy your files from the link into a new folder, put it in place of the link, then start again.',
-  noAnswer: () =>
-    'a place where osu! may be, or the one the link leads to, does not answer. Connect its drive, or replace the link with a folder, then start again.',
-};
-
-async function whyClosed(
-  folder: string,
-  { libraryInOsu, settingsFile }: LibraryDirOptions,
-): Promise<string | null> {
-  const broken = await brokenLinkIn(folder);
-  if (broken !== null) {
-    return `The library folder ${broken} is a link to a place that is not there. Connect its drive, or replace the link with a folder, then start again.`;
-  }
-  const lies = (await libraryInOsu?.(folder)) ?? null;
-  if (lies?.kind === 'own') {
-    return `The library folder ${lies.folder} leads into an osu! folder, which is never written to. Copy your files from there into a new folder, put it in place of the link, then start again.`;
-  }
-  if (lies?.kind === 'unknown') {
-    const text = DOUBT_TEXTS[lies.why](path.join(path.dirname(settingsFile), LOCAL_SOURCES_FILE));
-    return `The library folder ${lies.folder} is a link, and whether it leads into osu! cannot be told: ${text}`;
-  }
-  return null;
-}
-
-async function openable(folder: string, warn: LibraryDirOptions['warn']): Promise<boolean> {
-  if (!(await isFolder(folder))) return restoreAside(folder, warn, false);
-  // Only the empty folders a library makes when it opens, while the library itself is aside
-  // (a run opened the folder after a move failed): the library is renamed back in their place.
-  if (await isEmptySkeleton(folder)) await restoreAside(folder, warn, true);
-  return true;
-}
-
 /**
  * Whether `name` is one {@link asideName} gives the folder `folder`, with or without regard to
  * case (as the file system holding them compares names).
@@ -252,9 +165,9 @@ export function isAsideOf(name: string, folder: string, caseInsensitive: boolean
  * Renames the one folder a move set aside from `folder` back; false when there is not exactly
  * one. `folder` is missing, or with `replaceSkeleton` an empty skeleton, which is removed first.
  */
-async function restoreAside(
+export async function restoreAside(
   folder: string,
-  warn: LibraryDirOptions['warn'],
+  warn: (message: string, error?: unknown) => void,
   replaceSkeleton: boolean,
 ): Promise<boolean> {
   let names: string[];

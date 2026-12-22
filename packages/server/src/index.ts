@@ -2,6 +2,8 @@ export { isCacheDirFixed, isDataDirFixed, resolveCacheDir, resolveDataDir } from
 export { folderContains } from './inside.ts';
 export { osuFoldersOf } from './installs/osu-folders.ts';
 export type { OsuFolders } from './installs/osu-folders.ts';
+export { LinksUnconfirmed, linkTexts } from './library/library-entry.ts';
+export type { LinkQuestion } from './library/library-entry.ts';
 /** @internal Only the desktop tests open a library of their own. */
 export { dataPaths } from './data-dir.ts';
 export type { DataPaths } from './data-dir.ts';

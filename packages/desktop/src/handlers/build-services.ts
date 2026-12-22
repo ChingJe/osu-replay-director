@@ -34,7 +34,7 @@ type ServiceOptions = Parameters<typeof createAppServices>[0];
 /** What the services and the handlers take from the application that runs them. */
 export interface ServicesEnvironment extends Pick<
   ServiceOptions,
-  'fetch' | 'updateFetch' | 'emit' | 'defaultVideoFolder'
+  'fetch' | 'updateFetch' | 'emit' | 'defaultVideoFolder' | 'askLinks'
 > {
   /** A packaged build, which ignores every test switch. */
   packaged: boolean;
@@ -122,6 +122,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
     // Only a packaged build looks for a newer version (see update-feed.ts).
     updateFetch: env.updateFetch,
     emit: env.emit,
+    askLinks: env.askLinks,
     log: env.log,
   });
   env.onServices(started);

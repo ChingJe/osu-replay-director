@@ -359,8 +359,10 @@ export interface IpcContract
    * in the old folder or the new one; the projects, layout presets, asset files and portable
    * settings of that folder are the ones in use from then on. Fails with BAD_REQUEST when
    * `library.checkUse` would report a problem, and with `LIBRARY_MOVING`, `IMPORT_RUNNING` and
-   * `EXPORT_RUNNING` as `library.move` does. The
-   * renderer reloads its page afterwards, as it reads its settings once when it starts.
+   * `EXPORT_RUNNING` as `library.move` does. When folders of that library are links out of it, the
+   * main process asks the user whether those places are only for the application: a no is
+   * CANCELLED and changes nothing. The renderer reloads its page afterwards, as it reads its
+   * settings once when it starts.
    */
   'library.use': { request: { token: string }; response: LibraryLocation };
   /**
@@ -370,8 +372,9 @@ export interface IpcContract
   'library.problem': { request: { again?: boolean }; response: LibraryProblem | null };
   /**
    * Opens the folder the next start would; the choice stays as it is. NOT_FOUND while that is not
-   * there, WRITE_FAILED while it leads into osu!, else fails as `library.move` does. The renderer
-   * reloads its page afterwards.
+   * there, WRITE_FAILED while it leads into osu!, CANCELLED when the user does not confirm its links
+   * (see `library.use`), else fails as `library.move` does. The renderer reloads its page
+   * afterwards.
    */
   'library.openChosen': { request: EmptyRequest; response: LibraryLocation };
   /**

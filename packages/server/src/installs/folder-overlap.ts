@@ -148,7 +148,7 @@ export function insideAny(folders: readonly string[], target: string): Promise<b
 
 export async function sameFolder(a: string, b: string): Promise<boolean> {
   if (a === b) return true;
-  const [realA, realB] = await Promise.all([realPathOf(a), realPathOf(b)]);
+  const [realA, realB] = await Promise.all([realPathOrGiven(a), realPathOrGiven(b)]);
   const caseInsensitive = (await caseInsensitiveAt(realA)) || (await caseInsensitiveAt(realB));
   return (
     folderContains(realA, realB, caseInsensitive) && folderContains(realB, realA, caseInsensitive)

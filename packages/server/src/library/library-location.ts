@@ -66,13 +66,14 @@ import {
   readChoice,
   readLibrarySetting,
   readLibrarySettings,
-  resolveLibraryDir,
   writeLibrarySetting,
 } from './library-setting.ts';
 import type { LibrarySetting } from './library-setting.ts';
 import { LibraryProblems, stillError } from './library-problem.ts';
 import type { LibraryProblemsOptions } from './library-problem.ts';
 import { USE_PROBLEM_MESSAGES, checkUse } from './library-use.ts';
+import { closedText, enterLibrary, resolveLibraryDir } from './library-entry.ts';
+import type { EntryOptions } from './library-entry.ts';
 import { isWritable, osuInTree, readTree, underFile } from './move-fs.ts';
 import type { Tree } from './move-fs.ts';
 import { PhaseReporter } from './move-progress.ts';
@@ -139,19 +140,13 @@ export type MoveStep =
   /** Completing a switch that could not be undone. */
   | 'forward';
 
-export interface LibraryLocationOptions {
+export interface LibraryLocationOptions extends EntryOptions {
   /** The library, whose folder this moves. */
   library: LibraryService;
-  /** `app-settings.json` (see {@link APP_SETTINGS_FILE}). */
-  settingsFile: string;
-  /** The folder used when the user chose none (with `fixed`: the folder `ORD_DATA_DIR` names). */
-  defaultDir: string;
-  fixed: boolean;
   /** The application's cache folder, which the library must keep clear of. */
   cacheDir: string;
   overlapsOsu(folder: string): Promise<boolean>;
   osuFolderIn?(folder: string): Promise<string | null>;
-  libraryInOsu?: LibraryProblemsOptions['libraryInOsu'];
   onProblem?: LibraryProblemsOptions['onProblem'];
   /**
    * The library opened the new folder `paths`: `move` when it is the same library in another
@@ -161,7 +156,6 @@ export interface LibraryLocationOptions {
   onProgress(progress: MoveProgress): void;
   /** Stops the background work that reads the library's files; resolves to what resumes it. */
   pauseBackground?(): Promise<() => void>;
-  warn: (message: string, error?: unknown) => void;
   /** Whether files are being imported into the library: it neither moves nor switches meanwhile (IMPORT_RUNNING). */
   importRunning?: () => boolean;
   exportsUnfinished?: () => boolean;
@@ -328,8 +322,8 @@ export class LibraryLocationService {
     // no export is in the way of.
     return this.#change(
       async () => {
-        const { movedFrom } = await readLibrarySettings(settingsFile);
-        await writeLibrarySetting(settingsFile, { dir: null, movedFrom });
+        const setting = await readLibrarySettings(settingsFile);
+        await writeLibrarySetting(settingsFile, { ...setting, dir: null });
       },
       () => false,
     );
@@ -400,7 +394,7 @@ export class LibraryLocationService {
   async #mayReturnTo(target: string): Promise<boolean> {
     const choice = await readChoice(this.#options.settingsFile);
     if ('dir' in choice || choice.problem.kind !== 'damaged') return false;
-    return (await this.#options.libraryInOsu?.(target))?.kind === 'inside';
+    return (await this.#options.lookForOsu?.(target))?.inside === true;
   }
 
   /**
@@ -418,11 +412,16 @@ export class LibraryLocationService {
       if (check.problem !== null) {
         throw new OrdError('BAD_REQUEST', USE_PROBLEM_MESSAGES[check.problem]);
       }
+      const closed = await enterLibrary(check.target, this.#options, 'stay');
+      if (closed !== null) {
+        const code = closed.kind === 'unconfirmed' ? 'CANCELLED' : 'WRITE_FAILED';
+        throw new OrdError(code, closedText(closed));
+      }
       const { settingsFile } = this.#options;
       const previous = await readLibrarySettings(settingsFile);
       const isDefault = await sameFolder(check.target, this.#options.defaultDir);
       const dir = isDefault ? null : check.target;
-      await writeLibrarySetting(settingsFile, { dir, movedFrom: previous.movedFrom });
+      await writeLibrarySetting(settingsFile, { ...previous, dir });
       try {
         this.#options.onSwitch(await this.#options.library.relocate(check.target), 'use');
       } catch (error) {
@@ -435,7 +434,7 @@ export class LibraryLocationService {
   }
 
   async problem(again = false): Promise<LibraryProblem | null> {
-    if (again && !this.#moving) await this.osuFoldersChanged();
+    if (again && !this.#moving) await this.#problems.osuChanged(true);
     // While the library moves, the settings name the new folder before it is opened.
     return this.#moving ? null : this.#problems.current();
   }
@@ -444,11 +443,11 @@ export class LibraryLocationService {
     return this.#problems.osuChanged();
   }
 
-  refuseWrites(places: readonly (keyof DataPaths)[]): Promise<void> {
-    return this.#problems.refuseWrites(places);
+  async refuseWrites(places: readonly (keyof DataPaths)[]): Promise<void> {
+    this.#problems.refuseWrites(places);
   }
 
-  writable(place: keyof DataPaths): Promise<boolean> {
+  writable(place: keyof DataPaths): boolean {
     return this.#problems.writable(place);
   }
 
@@ -460,12 +459,10 @@ export class LibraryLocationService {
     return this.#change(async () => {
       await readLibrarySettings(this.#options.settingsFile);
       const problem = await this.#problems.lookAgain();
-      if (problem === null || problem.kind === 'insideOsu') return;
-      const stays = problem.kind === 'linkedOsu' || (problem.kind === 'unknownOsu' && problem.open);
-      if (stays) throw stillError(problem);
-      const dir = await resolveLibraryDir(this.#options);
-      if (await sameFolder(dir, this.path)) throw stillError(problem);
-      this.#options.onSwitch(await this.#options.library.relocate(dir), 'use');
+      const dir = await resolveLibraryDir(this.#options, this.path);
+      if (!(await sameFolder(dir, this.path))) {
+        this.#options.onSwitch(await this.#options.library.relocate(dir), 'use');
+      } else if (problem !== null && problem.kind !== 'insideOsu') throw stillError(problem);
     }, this.#options.exportsBusy);
   }
 
@@ -573,7 +570,11 @@ export class LibraryLocationService {
 
     const isDefault = await sameFolder(to, this.#options.defaultDir);
     const aside = asideName(from, randomUUID().slice(0, 8));
-    const next: LibrarySetting = { dir: isDefault ? null : to, movedFrom: aside };
+    const next: LibrarySetting = {
+      ...previousSetting,
+      dir: isDefault ? null : to,
+      movedFrom: aside,
+    };
     /** Whether the old folder was renamed to `aside`. */
     let renamed = false;
     try {
@@ -727,10 +728,9 @@ export class LibraryLocationService {
     await rmdir(folder).catch(() => {});
     // The setting stops naming the old folder once it is gone (otherwise the next start retries).
     if (next.movedFrom !== null && !(await isFolder(next.movedFrom))) {
-      await writeLibrarySetting(this.#options.settingsFile, {
-        dir: next.dir,
-        movedFrom: null,
-      }).catch((error: unknown) => warn('The library setting could not be saved.', error));
+      await writeLibrarySetting(this.#options.settingsFile, { ...next, movedFrom: null }).catch(
+        (error: unknown) => warn('The library setting could not be saved.', error),
+      );
     }
   }
 
@@ -754,7 +754,7 @@ export class LibraryLocationService {
         warn(`Removing ${setting.movedFrom}, the old folder of an unfinished library move.`);
         await rm(setting.movedFrom, { recursive: true, force: true });
       }
-      await writeLibrarySetting(settingsFile, { dir: setting.dir, movedFrom: null });
+      await writeLibrarySetting(settingsFile, { ...setting, movedFrom: null });
     } catch (error) {
       warn('The old folder of an unfinished library move could not be removed.', error);
     }

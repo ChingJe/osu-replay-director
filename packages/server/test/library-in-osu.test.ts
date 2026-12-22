@@ -6,7 +6,7 @@ import { makeFakeStableInstall, snapshotTree } from '../../../test-support/stabl
 import { nodeDetectHost } from '../src/installs/detect.ts';
 import { LocalSources } from '../src/installs/sources.ts';
 import { LibraryLocationService } from '../src/library/library-location.ts';
-import { resolveLibraryDir } from '../src/library/library-setting.ts';
+import { resolveLibraryDir } from '../src/library/library-entry.ts';
 import type { LibraryService } from '../src/index.ts';
 import {
   autoLazerFolder,
@@ -64,8 +64,9 @@ async function start(chosen?: string): Promise<LibraryLocationService> {
   if (chosen !== undefined) {
     await writeFile(settingsFile, JSON.stringify({ version: 1, libraryDir: chosen }));
   }
-  const libraryInOsu = (folder: string) => sources.osuFolders.libraryIn(folder);
-  const base = { settingsFile, defaultDir, fixed: false, libraryInOsu, warn: () => {} };
+  const lookForOsu = (folder: string) => sources.osuFolders.look(folder);
+  const askLinks = async () => true;
+  const base = { settingsFile, defaultDir, fixed: false, lookForOsu, askLinks, warn: () => {} };
   ({ library } = await openTestLibrary(await resolveLibraryDir(base)));
   return new LibraryLocationService({
     ...base,
@@ -147,15 +148,14 @@ describe('a library inside an osu! folder', () => {
   });
 });
 
-it('opens a library with a link to a folder of its own inside osu!, naming the link', async () => {
+it('opens a library with a link to a folder of its own inside osu!', async () => {
   const osu = await makeStable(autoStableFolder(home));
   const chosen = path.join(root, 'mine');
   await makeLibrary(chosen);
   await mkdir(path.join(osu, 'My media'));
   await symlink(path.join(osu, 'My media'), path.join(chosen, 'assets'), 'junction');
   const location = await start(chosen);
-  const problem = { kind: 'linkedOsu', folder: path.join(chosen, 'assets') };
-  expect(await location.location()).toMatchObject({ path: chosen, problem });
+  expect(await location.location()).toMatchObject({ path: chosen, problem: null });
 });
 
 describe('a library that would write among the files of osu!', () => {
@@ -246,8 +246,8 @@ describe('a library that would write among the files of osu!', () => {
     const manual = { source: 'stable', mode: 'manual', path: stable, songsPath: songs } as const;
     await sources.configure(manual);
     await sources.idle();
-    const lies = await sources.osuFolders.libraryIn(disk);
-    expect(lies).toEqual(sensitive ? null : { kind: 'own', folder: path.join(disk, 'songs') });
+    const { own } = await sources.osuFolders.look(disk);
+    expect(own?.folder ?? null).toEqual(sensitive ? null : path.join(disk, 'songs'));
   });
 
   it('is not opened as the default folder either: the start says why', async () => {

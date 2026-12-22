@@ -52,22 +52,15 @@ export interface LibraryLocation {
   problem: LibraryProblem | null;
 }
 
-/** `songs`: osu! stable keeps its Songs in another folder, which is not named. */
-export type OsuDoubt = 'damaged' | 'unreadable' | 'songs' | 'noAnswer';
-
 export type LibraryProblem =
   | { kind: 'missing'; folder: string }
   /** `file` is the copy of the settings that is kept. */
   | { kind: 'damaged'; file: string }
   | { kind: 'unreadable'; file: string }
   | { kind: 'osuData'; folder: string }
-  /**
-   * `open`: found while the library is open; what would write into `folder` fails with
-   * WRITE_FAILED.
-   */
-  | { kind: 'unknownOsu'; folder: string; why: OsuDoubt; open: boolean }
+  /** `folder` is a link out of the library, which the user did not confirm. */
+  | { kind: 'unconfirmed'; folder: string }
   | { kind: 'insideOsu'; folder: string }
-  | { kind: 'linkedOsu'; folder: string }
   /** What would write into `folder` fails with WRITE_FAILED. */
   | { kind: 'writesOsu'; folder: string };
 
@@ -145,7 +138,6 @@ export type UseProblem =
   | 'notLibrary'
   /** The folder overlaps (is inside, or contains) a local osu! installation's folder. */
   | 'overlapsOsu'
-  | 'unknownOsu'
   /** The folder overlaps the application's cache folder. */
   | 'overlapsCache'
   /** The folder is inside the current library folder, or contains it. */

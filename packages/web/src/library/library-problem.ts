@@ -1,4 +1,4 @@
-import type { LibraryLocation, LibraryProblem, OsuDoubt } from '@ord/core';
+import type { LibraryLocation, LibraryProblem } from '@ord/core';
 
 export interface ProblemWords {
   lead: string;
@@ -9,26 +9,6 @@ export interface ProblemWords {
 }
 
 const STAY = 'To stay with the default library, choose Reset to default.';
-const RETRY_THERE = 'Try again is on the library screen.';
-
-const DOUBTS: Readonly<Record<OsuDoubt, { reason: string; remedy: string }>> = {
-  damaged: {
-    reason: 'The settings of the osu! folders are damaged.',
-    remedy: 'Choose your osu! folders again in the settings',
-  },
-  unreadable: {
-    reason: 'The settings of the osu! folders cannot be read.',
-    remedy: 'Close what uses the app’s settings',
-  },
-  songs: {
-    reason: 'osu! stable keeps its Songs in another folder, which is not known.',
-    remedy: 'Choose that Songs folder in the settings, under osu! folders',
-  },
-  noAnswer: {
-    reason: 'The place it leads to, or one where osu! may be, does not answer.',
-    remedy: 'Connect its drive',
-  },
-};
 
 export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
   switch (problem.kind) {
@@ -68,19 +48,14 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
         retry: true,
         settingsAdvice: STAY,
       };
-    case 'unknownOsu':
+    case 'unconfirmed':
       return {
-        lead: problem.open
-          ? 'Nothing is saved now in this folder of your library, because it cannot be told whether it leads into osu!:'
-          : 'Your library was not opened, because it cannot be told whether this link leads into osu!:',
+        lead: 'Your library was not opened, because this folder of it is a link you have not confirmed:',
         path: problem.folder,
-        advice: [
-          DOUBTS[problem.why].reason,
-          ...(problem.open ? [] : ['The default library is open for now, and imports go there.']),
-          `${DOUBTS[problem.why].remedy}, then try again.`,
-        ].join(' '),
+        advice:
+          'The default library is open for now, and imports go there. If the link leads to a folder that is only for this app, try again and answer Yes. If not, copy your files from there into a new folder, put that folder in place of the link, then try again.',
         retry: true,
-        settingsAdvice: problem.open ? RETRY_THERE : STAY,
+        settingsAdvice: STAY,
       };
     case 'writesOsu':
       return {
@@ -89,16 +64,7 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
         advice:
           'If it is a link, copy your files from there into a new folder, put that folder in place of the link, then try again. While the link is there, trying again opens the default library.',
         retry: true,
-        settingsAdvice: RETRY_THERE,
-      };
-    case 'linkedOsu':
-      return {
-        lead: 'A folder of your library is a link into an osu! folder:',
-        path: problem.folder,
-        advice:
-          'Copy your files from there into a new folder, put that folder in place of the link, then try again. The files of osu! itself stay as they are.',
-        retry: true,
-        settingsAdvice: 'Copy your files into a new folder, then put it in place of the link.',
+        settingsAdvice: 'Try again is on the library screen.',
       };
     case 'insideOsu':
       return {
@@ -112,9 +78,6 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
 }
 
 export function canReset({ fixed, isDefault, problem }: LibraryLocation): boolean {
-  const chosenOpen =
-    problem?.kind === 'unknownOsu'
-      ? problem.open
-      : ['insideOsu', 'linkedOsu', 'writesOsu'].includes(problem?.kind ?? '');
+  const chosenOpen = problem?.kind === 'insideOsu' || problem?.kind === 'writesOsu';
   return !fixed && (!isDefault || (problem !== null && !chosenOpen));
 }

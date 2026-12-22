@@ -66,6 +66,7 @@ import { failStart } from './app/start-failure.ts';
 import { updateFeedFor } from './app/update-feed.ts';
 import { pageReplayJob } from './windows/render-window.ts';
 import type { RenderWindowKeeper } from './windows/render-window-keeper.ts';
+import { askLinks } from './windows/link-question.ts';
 import { createSecondInstance } from './windows/second-instance.ts';
 import {
   BOOT_BACKGROUND_FILE,
@@ -600,6 +601,13 @@ async function runCommandLine(
   leave(code);
 }
 
+async function showMessageBox(options: Electron.MessageBoxOptions): Promise<number> {
+  const { response } = mainWindow
+    ? await dialog.showMessageBox(mainWindow, options)
+    : await dialog.showMessageBox(options);
+  return response;
+}
+
 /** Builds the services and what stands on them (see build-services.ts), and lets the waiting calls of the page through. */
 async function startServices(): Promise<AppServices> {
   const { started, dispatch, files } = await buildServices({
@@ -622,6 +630,10 @@ async function startServices(): Promise<AppServices> {
     fetch: (url, init) => net.fetch(url, init),
     updateFetch: updateFeedFor(packaged, process.env),
     emit: sendEvent,
+    askLinks:
+      command.kind === 'export'
+        ? undefined
+        : (question) => askLinks(question, showMessageBox, () => app.quit()),
     log: appLog,
     folderStarter: async () => (await loadStyleCommands()).starterFolder,
     lookStarter: async () => (await loadStyleCommands()).lookStarterFolder,
@@ -749,6 +761,6 @@ app
         command.kind === 'export' || styleCommand !== null || limitIsTest
           ? null
           : (title, message) => dialog.showErrorBox(title, message),
-      exit: leave,
+      exit: (outcome) => leave(CLI_EXIT_CODES[outcome]),
     }),
   );

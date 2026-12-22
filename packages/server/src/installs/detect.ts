@@ -36,32 +36,24 @@ export interface DetectHost {
   platform: NodeJS.Platform;
   env: Readonly<Record<string, string | undefined>>;
   homedir: string;
-  /**
-   * Null when it is neither or missing. This and the other questions throw when the answer cannot
-   * be told.
-   */
+  /** Whether `target` is a file, a folder or neither (missing or unreadable). */
   kind(target: string): Promise<'file' | 'directory' | null>;
-  /** Null when it is missing. */
+  /** The text of a small file; null when it cannot be read. */
   readText(target: string): Promise<string | null>;
   /**
-   * The output of `reg.exe query <key> /ve`; null when the key does not exist. Only called on
-   * Windows.
+   * The output of `reg.exe query <key> /ve`; null when the key or `reg.exe`
+   * does not exist. Only called on Windows.
    */
   queryRegistry(key: string): Promise<string | null>;
 }
 
 function runRegQuery(key: string): Promise<string | null> {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     execFile(
       windowsSystemProgram('reg.exe'),
       ['query', key, '/ve'],
       { windowsHide: true, timeout: REGISTRY_TIMEOUT_MS },
-      (error, stdout) => {
-        if (error === null) resolve(stdout);
-        // What reg.exe ends with for a key that is not there; anything else is no answer.
-        else if (error.code === 1) resolve(null);
-        else reject(error);
-      },
+      (error, stdout) => resolve(error ? null : stdout),
     );
   });
 }
@@ -84,33 +76,18 @@ export function nodeDetectHost(options: { pathOverrides?: boolean } = {}): Detec
       try {
         const info = await stat(target);
         return info.isFile() ? 'file' : info.isDirectory() ? 'directory' : null;
-      } catch (error) {
-        return nullIfMissing(error);
+      } catch {
+        return null;
       }
     },
     async readText(target) {
       try {
         return await readFile(target, 'utf-8');
-      } catch (error) {
-        return nullIfMissing(error);
+      } catch {
+        return null;
       }
     },
     queryRegistry: runRegQuery,
-  };
-}
-
-function nullIfMissing(error: unknown): null {
-  const { code } = error as NodeJS.ErrnoException;
-  if (code === 'ENOENT' || code === 'ENOTDIR') return null;
-  throw error;
-}
-
-export function forgiving(host: DetectHost): DetectHost {
-  return {
-    ...host,
-    kind: (target) => host.kind(target).catch(() => null),
-    readText: (target) => host.readText(target).catch(() => null),
-    queryRegistry: (key) => host.queryRegistry(key).catch(() => null),
   };
 }
 
@@ -218,17 +195,24 @@ async function stableCandidates(host: DetectHost): Promise<string[]> {
   return candidates;
 }
 
-const STABLE_PARTS = ['Songs', 'Skins', 'Replays', 'Data'] as const;
+const STABLE_PARTS = [
+  'Songs',
+  'Skins',
+  'Replays',
+  'Data',
+  'Screenshots',
+  'Exports',
+  'Downloads',
+  'Chat',
+  'Logs',
+  'Localisation',
+] as const;
 
 export function osuDataFolders(root: string): string[] {
   return [root, ...[...STABLE_PARTS, 'files'].map((part) => path.join(root, part))];
 }
 
-async function stableFolders(
-  setting: StableSetting,
-  host: DetectHost,
-  songsMissing?: () => void,
-): Promise<string[]> {
+async function stableFolders(setting: StableSetting, host: DetectHost): Promise<string[]> {
   const p = pathOf(host);
   const override = host.env[STABLE_PATH_ENV];
   const roots = new Set<string>();
@@ -237,10 +221,6 @@ async function stableFolders(
     : [setting.path, ...(await stableCandidates(host))]) {
     const root = await usable(host, candidate, isStableFolder);
     if (root !== null) roots.add(root);
-  }
-  const [main] = roots;
-  if (main !== undefined && !setting.songsPath && songsMissing !== undefined) {
-    if ((await host.kind(p.join(main, 'Songs'))) !== 'directory') songsMissing();
   }
   return [
     ...[...roots].flatMap((root) => [root, ...STABLE_PARTS.map((part) => p.join(root, part))]),
@@ -333,10 +313,9 @@ async function lazerFolders(setting: LazerSetting, host: DetectHost): Promise<st
 export async function allOsuFolders(
   settings: LocalSourceSettings,
   host: DetectHost,
-  songsMissing?: () => void,
 ): Promise<string[]> {
   const [stable, lazer] = await Promise.all([
-    stableFolders(settings.stable, host, songsMissing),
+    stableFolders(settings.stable, host),
     lazerFolders(settings.lazer, host),
   ]);
   return [...stable, ...lazer];

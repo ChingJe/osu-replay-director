@@ -55,8 +55,8 @@ export const CLI_EXIT_CODES = Object.freeze({
   failed: 1,
   /**
    * Bad arguments or an invalid job file, or one naming a replay or skin that is not in the
-   * library, or a layout preset that cannot be read or names a skin the library lacks (nothing
-   * was exported).
+   * library, or a layout preset that cannot be read or names a skin the library lacks, or a library
+   * with links that nobody confirmed in the application yet (nothing was exported).
    */
   usage: 2,
   /** Cancelled with Ctrl+C. */
