@@ -1,7 +1,6 @@
 import { shapeOfLayoutPreset } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
-import { isShrunkFor, misfitOf, unreadSkinNotes } from '../../layout-presets/fit-preset.ts';
-import type { FittedParts, PresetFitter, ShapedParts } from '../../layout-presets/fit-preset.ts';
+import type { PresetFitter } from '../../layout-presets/fit-preset.ts';
 import {
   LayoutPresetApplyError,
   prefsFromParts,
@@ -14,6 +13,8 @@ import { rememberAppliedLayoutPreset } from '../../prefs/prefs-store.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import { mayApply } from '../../project/later-edit.ts';
 import type { LaterEdit } from '../../project/later-edit.ts';
+import { isShrunkFor, misfitOf, unreadSkinNotes } from '../../project/look-fit.ts';
+import type { FittedParts, ShapedParts } from '../../project/look-fit.ts';
 import type { StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { offerUndo } from '../control/undo-offer.ts';
@@ -33,6 +34,13 @@ export interface Applied {
   readonly notes: readonly string[];
   readonly said: readonly string[];
   readonly shrunk: boolean;
+}
+
+const SHRUNK = ', scaled down to 56% and centred';
+
+export function tellFolderShrunk(state: StudioState, name: string, notes: readonly string[]): void {
+  const message = [`“${name}” applied${SHRUNK}`, ...notes].join(' · ');
+  offerUndo(state, message, notes.length === 0 ? 'success' : 'warning');
 }
 
 export class LayoutsApply {
@@ -138,7 +146,7 @@ export class LayoutsApply {
       ...(missingSkin === null ? [] : [`the skin “${missingSkin}” is not in the library`]),
       ...notes,
     ];
-    const size = shrunk ? ', scaled down to 56% and centred' : '';
+    const size = shrunk ? SHRUNK : '';
     const message = [`${text}${size}${more}`, ...said, ...problems].join(' · ');
     const kind = problems.length === 0 ? 'success' : 'warning';
     if (shrunk) offerUndo(this.source.state, message, kind);

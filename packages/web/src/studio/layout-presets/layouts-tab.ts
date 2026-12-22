@@ -41,7 +41,7 @@ import {
   openApplyDialog,
   openExportDialog,
 } from '../../layout-presets-ui/layout-preset-dialogs.ts';
-import { PresetFitter, misfitOf } from '../../layout-presets/fit-preset.ts';
+import { PresetFitter } from '../../layout-presets/fit-preset.ts';
 import { SkinBoxes } from '../../layout-presets/skin-boxes.ts';
 import type { LoadSkinPictures } from '../../layout-presets/skin-boxes.ts';
 import { layoutPresetKey } from '../../layout-presets/layout-preset-library.ts';
@@ -62,6 +62,8 @@ import { deleteLayoutPreset } from './layout-delete.ts';
 import { onStartLayoutPresetChanged } from '../../prefs/prefs-store.ts';
 import { layoutPresetFallbacks } from '../../project/project.ts';
 import { LaterEdit } from '../../project/later-edit.ts';
+import { misfitOf } from '../../project/look-fit.ts';
+import { linksOf } from '../../project/style-links.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { absentSkin, withAwaySkins } from '../../skin/absent-skins.ts';
 import { modifiedBox, unavailableBox } from './layouts-modified.ts';
@@ -148,6 +150,15 @@ export class LayoutsTab {
       ...config,
       parts: () => this.skinsRead.then(() => this.look.nowParts()),
       appVersion: () => this.appVersion,
+      saveAsNew: () => this.saveAsNew(),
+    });
+    linksOf(config.state)?.fitWith({
+      prepare: async (look, timeline) => {
+        await this.skinsRead;
+        await fitter.prepare(look, timeline, this.skins);
+      },
+      partsFor: (look, timeline) => fitter.partsFor(look, timeline, this.skins),
+      withPictures: (tracks, timeline) => fitter.withPictures(tracks, timeline),
     });
     call('app.info', {}).then(
       (info) => (this.appVersion = info.version),

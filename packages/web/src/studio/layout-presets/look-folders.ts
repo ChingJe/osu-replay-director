@@ -6,6 +6,7 @@
  */
 
 import { styleIdsByRole } from '@ord/core/style-folders';
+import { shapeOfLayoutPreset } from '@ord/core';
 import type { LayoutPresetParts, StyleFolderState } from '@ord/core';
 import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
@@ -16,7 +17,7 @@ import { installedLook } from '../../layout-presets/look-steps.ts';
 import { describeError } from '../../messages.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import { LaterEdit, mayApply } from '../../project/later-edit.ts';
-import { holdsLink } from '../../project/look-plan.ts';
+import { holdsLink, lookMisfit } from '../../project/look-plan.ts';
 import { refreshStylePacks } from '../../project/pack-list.ts';
 import { linksOf } from '../../project/style-links.ts';
 import type { StyleLinks } from '../../project/style-links.ts';
@@ -26,6 +27,7 @@ import { showToast } from '../../ui/toast.ts';
 import { bin } from '../library/bin.ts';
 import type { BinState } from '../library/bin.ts';
 import { focusAfterRemoval } from '../style/style-folder-attention.ts';
+import { tellFolderShrunk } from './layouts-apply.ts';
 import { lookRow } from './look-folder-row.ts';
 import { showRefusal } from '../style/style-folder-commands.ts';
 import { openNewLookDialog } from './new-look-dialog.ts';
@@ -39,6 +41,7 @@ export interface LookFoldersConfig {
   /** The look as the project has it now. */
   readonly parts: () => Promise<LayoutPresetParts>;
   readonly appVersion: () => string;
+  readonly saveAsNew: () => Promise<void>;
   /** The section is stale. */
   readonly changed: () => void;
 }
@@ -79,7 +82,7 @@ export class LookFolders {
     const work = new LaterEdit(state);
     const token = await call('styleFolders.offer', { link: folder.link });
     const preview = await call('layoutPresets.previewImport', { token });
-    openImportDialog(preview, async (choice) => {
+    const run: Parameters<typeof openImportDialog>[1] = async (choice) => {
       const { layoutPreset } = await call('layoutPresets.import', {
         token,
         sha256: preview.sha256,
@@ -92,7 +95,10 @@ export class LookFolders {
       if (!(await mayApply(work, layoutPreset.manifest.name, showToast, 'installed'))) return;
       const made = await installedLook(links, state, folder, styleIdsByRole(layoutPreset));
       if (!made) showToast('No style of the folder was installed.', 'error');
-    });
+    };
+    openImportDialog(preview, run, null, (name) =>
+      layoutPresets.nameRefusal(name, shapeOfLayoutPreset(preview.layoutPreset)),
+    );
   }
 
   /** `Open style folder…`: a folder that holds a whole look; one the project has not applied before is put in it as one step. */
@@ -118,8 +124,15 @@ export class LookFolders {
       if (!links.states().some((known) => known.link === answer.state.link)) {
         linked = answer.state.link;
       }
+      const { state } = this.config;
+      const misfit = lookMisfit(answer.state, state.committed.timeline);
+      if (misfit !== null) {
+        if (linked !== null) await links.discard(linked);
+        showToast(misfit, 'error');
+        return;
+      }
       // Asked before the link is adopted: what the project holds of the folder now.
-      const holds = holdsLink(this.config.state.committed, answer.state);
+      const holds = holdsLink(state.committed, answer.state);
       links.adopt(answer.state);
       // A folder the project took a version of before, and still holds something of, is followed
       // by the usual merge; any other (new to the project, or another look put in meanwhile) is
@@ -127,11 +140,12 @@ export class LookFolders {
       if (answer.state.applied !== null && holds) return;
       await putLookIn({
         links,
-        state: this.config.state,
+        state,
         folder: answer.state,
         label: 'Open style folder',
         mark,
         prefs: this.config.prefs(),
+        shrunk: (notes) => tellFolderShrunk(state, answer.state.name, notes),
       });
     } catch (error) {
       // As it was before: no link.
@@ -152,6 +166,7 @@ export class LookFolders {
           state: config.state,
           parts: config.parts,
           appVersion: config.appVersion,
+          saveAsNew: config.saveAsNew,
           refreshLayoutPresets: () => config.layoutPresets.refresh(),
           install: (shown) => this.install(links, shown),
           stop: (shown) => this.stop(links, shown),

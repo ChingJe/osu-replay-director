@@ -1,11 +1,5 @@
-import { DEFAULT_SKIN_ID, sameData, shapeOfLayoutPreset, skinByName } from '@ord/core';
-import type {
-  LayoutPreset,
-  LayoutPresetParts,
-  LayoutRect,
-  SkinInfo,
-  StyleRegistry,
-} from '@ord/core';
+import { DEFAULT_SKIN_ID, sameData, skinByName } from '@ord/core';
+import type { LayoutPresetParts, LayoutRect, SkinInfo, StyleRegistry } from '@ord/core';
 import {
   HORIZONTAL_PLAYFIELD,
   primaryPlayfieldLook,
@@ -24,40 +18,11 @@ import type {
   ShrinkContext,
   ShrinkableElement,
 } from '@ord/core/edit';
+import { isShrunkFor } from '../project/look-fit.ts';
+import type { FittedParts, ShapedParts } from '../project/look-fit.ts';
 import { stylePlaceOf, styleDefaultBox } from '../render/hud/hud-styles.ts';
 import { skinFromParts } from './layout-preset-look.ts';
 import type { SkinBoxes, SkinnedLook } from './skin-boxes.ts';
-
-export type ShapedParts = Pick<LayoutPreset, 'shape' | 'parts'>;
-
-export interface FittedParts {
-  readonly parts: LayoutPresetParts;
-  /** The names of the skins that could not be read: the elements they place have no box. */
-  readonly unreadSkins: readonly string[];
-}
-
-export function unreadSkinNotes({ unreadSkins }: FittedParts): string[] {
-  return unreadSkins.map(
-    (name) => `the skin “${name}” could not be read, so its elements were not scaled down`,
-  );
-}
-
-export function isShrunkFor(
-  preset: Pick<LayoutPreset, 'shape'>,
-  timeline: Readonly<Pick<EditTimeline, 'shape'>>,
-): boolean {
-  return shapeOfLayoutPreset(preset) === 'horizontal' && shapeOf(timeline) === 'vertical';
-}
-
-/** Why `preset` cannot be applied to a project of `timeline`; null when it can. */
-export function misfitOf(
-  preset: Pick<LayoutPreset, 'shape'>,
-  timeline: Readonly<Pick<EditTimeline, 'shape'>>,
-): string | null {
-  return shapeOfLayoutPreset(preset) === 'vertical' && shapeOf(timeline) === 'horizontal'
-    ? 'This layout preset is for vertical (9:16) videos, and this project is horizontal.'
-    : null;
-}
 
 export class PresetFitter {
   private readonly boxes: SkinBoxes;

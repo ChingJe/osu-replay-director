@@ -6,12 +6,15 @@
  * project does with it (see `project/style-links.ts`); the row only asks.
  */
 
+import { layoutPresetOfShape, shapeOfLayoutPreset } from '@ord/core';
 import type { LayoutPresetParts, StyleFolderState } from '@ord/core';
+import { shapeOf } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
 import { applyFolderChanges } from '../../layout-presets/look-steps.ts';
 import { lookPartsOf } from '../../layout-presets/look-put-in.ts';
 import { newLayoutPreset } from '../../layout-presets/layout-preset-look.ts';
+import { shapeOfShown } from '../../project/look-plan.ts';
 import type { StyleLinks } from '../../project/style-links.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { confirmDialog } from '../../ui/confirm-dialog.ts';
@@ -39,6 +42,8 @@ export interface LookRowInput {
   readonly appVersion: () => string;
   /** Reads the person's own layout presets again (after one was made). */
   readonly refreshLayoutPresets: () => Promise<void>;
+  /** Saves the look as one of the person's own layout presets, which they name. */
+  readonly saveAsNew: () => Promise<void>;
   /** `Install…`: installs the styles of the version shown, then the project draws them. */
   readonly install: (folder: StyleFolderState) => Promise<void>;
   /** `Stop watching`: stops the link; the keyboard goes to the next row. */
@@ -54,14 +59,21 @@ function modifiedLines(lines: readonly string[]): string[] {
   return [...lines.slice(0, MAX_LINES), `and ${lines.length - MAX_LINES} more`];
 }
 
-/** `Save to layout preset`: writes the studio's values into the folder's `layout.json`, a new version. */
-async function saveLayout(input: LookRowInput, folder: StyleFolderState): Promise<void> {
-  const preset = newLayoutPreset(
-    folder.name,
-    lookPartsOf(await input.parts()),
-    input.appVersion(),
-    null,
-    [],
+/**
+ * `Save to layout preset`: writes the studio's values into the folder's `layout.json`, a new version.
+ * A folder of the other shape than the project keeps its shape: a new layout preset is saved then.
+ * @internal
+ */
+export async function saveLayout(input: LookRowInput, folder: StyleFolderState): Promise<void> {
+  const shape = shapeOf(input.state.committed.timeline);
+  if (shapeOfLayoutPreset(shapeOfShown(folder)) !== shape) {
+    await input.saveAsNew();
+    return;
+  }
+  const parts = lookPartsOf(await input.parts());
+  const preset = layoutPresetOfShape(
+    newLayoutPreset(folder.name, parts, input.appVersion(), null, []),
+    shape,
   );
   const write = (replace: boolean) =>
     call('styleFolders.saveLayout', { link: folder.link, preset, replace });

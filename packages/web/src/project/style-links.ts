@@ -15,6 +15,7 @@ import type {
 import { IpcCallError, call, onEvent } from '../ipc.ts';
 import { holdDrafts } from '../render/pack/installed-packs.ts';
 import { LaterEdit } from './later-edit.ts';
+import type { LookFit } from './look-fit.ts';
 import type { ToldVersion } from './look-plan.ts';
 import { LookModified } from './look-modified.ts';
 import type { LookDifferences } from './look-modified.ts';
@@ -86,7 +87,11 @@ export function linksOf(state: StudioState): StyleLinks | null {
 export class StyleLinks {
   private readonly known = new LinkStates();
   private readonly applier: LinkApplier;
-  private readonly differences = new LookModified();
+  private fitter: LookFit | null = null;
+  private readonly differences = new LookModified(
+    () => this.fitter,
+    () => this.changed(),
+  );
   private readonly listeners = new Set<() => void>();
   private state: StudioState | null = null;
   private stopState: (() => void) | null = null;
@@ -140,12 +145,25 @@ export class StyleLinks {
       bound: () => this.bound,
       disposed: () => this.disposed,
       fetch: (except, want) => this.port.drafts(except, want),
+      fit: () => this.fitter,
       applied: (link, number, given, parts) => this.markApplied(link, number, given, parts),
       told: (link) => this.last.get(link) ?? null,
       tell: (message) => this.tell(message),
       after,
     });
     this.stopEvents = port.onChanged((state) => this.accept(state, false));
+  }
+
+  get fit(): LookFit | null {
+    return this.fitter;
+  }
+
+  /** The studio can make horizontal looks smaller from now on: those that waited for it are put in. */
+  fitWith(fit: LookFit): void {
+    this.fitter = fit;
+    for (const { link } of this.known.all()) {
+      if (!this.applier.isCurrent(link)) void this.applier.apply(link);
+    }
   }
 
   /** The states of the links of the open project, in the order they were made. */

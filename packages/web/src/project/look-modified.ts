@@ -11,7 +11,8 @@ import { followLook } from '@ord/core/edit';
 import { elementName, folderRole, sceneName } from '@ord/core/style-folders';
 import type { OptionSpec, StyleFolderState } from '@ord/core';
 import { currentStyles, installedPack, installedPacks } from '../render/pack/installed-packs.ts';
-import { lookInput, lookPlanOf } from './look-plan.ts';
+import type { LookFit } from './look-fit.ts';
+import { lookInput, lookPlanOf, prepareLook } from './look-plan.ts';
 import type { StudioState } from './studio-state.ts';
 
 /** What differs. */
@@ -54,6 +55,16 @@ export class LookModified {
     { from: readonly object[]; state: StyleFolderState; packs: object; result: LookDifferences }
   >();
 
+  private readonly preparing = new Set<string>();
+  private readonly fit: () => LookFit | null;
+  private readonly changed: () => void;
+
+  /** `changed` is called when an answer that waited for a skin can be asked for again. */
+  constructor(fit: () => LookFit | null, changed: () => void) {
+    this.fit = fit;
+    this.changed = changed;
+  }
+
   /** The differences of the project `state` holds from the version `link` shows; none for a link that is no look. */
   of(state: StudioState | null, link: StyleFolderState): LookDifferences {
     if (state === null || link.kind !== 'look') return NONE;
@@ -69,9 +80,14 @@ export class LookModified {
     ) {
       return had.result;
     }
-    const plan = lookPlanOf(link, installedPack);
+    const into = { timeline: project.timeline, fit: this.fit() };
+    const plan = lookPlanOf(link, installedPack, into);
+    if (plan === 'unfitted') {
+      this.prepare(link, prepareLook(link, installedPack, into));
+      return NONE;
+    }
     let result = NONE;
-    if (plan !== null) {
+    if (plan !== null && plan.unreadSkins.length === 0) {
       const told = followLook(project, lookInput(plan, 'compare', state, NO_PLACES));
       if (told.modified.length > 0) {
         const lines = told.modifiedPlaces.map(({ place, items }) => {
@@ -83,6 +99,17 @@ export class LookModified {
     }
     this.made.set(link.link, { from, state: link, packs, result });
     return result;
+  }
+
+  private prepare({ link }: StyleFolderState, skins: Promise<unknown> | null): void {
+    if (skins === null || this.preparing.has(link)) return;
+    this.preparing.add(link);
+    skins
+      .then(
+        () => this.changed(),
+        (error: unknown) => console.error(error),
+      )
+      .finally(() => this.preparing.delete(link));
   }
 
   forget(link?: string): void {
