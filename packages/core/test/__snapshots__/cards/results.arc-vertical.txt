@@ -722,6 +722,8 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
   text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6 opacity 0
 
 ## failed, settled (1700 ms)
@@ -791,6 +793,8 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
   text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## Auto, settled (1700 ms)
@@ -1289,6 +1293,8 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
   text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## Auto with typed values, settled (1700 ms)
