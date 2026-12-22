@@ -127,19 +127,33 @@ describe('the arrow keys in the studio', () => {
     expect(act).not.toHaveBeenCalled();
   });
 
-  it('move a slider that has the keyboard, and the player behind it stays where it is', () => {
-    const { keys, runTimeline, act } = setup();
+  describe('on a slider that has the keyboard', () => {
     const slider = {
       closest: () => null,
       matches: (s: string) =>
         s.split(', ').some((one) => one === 'input' || one.endsWith('range"]')),
     };
-    const event = arrow('ArrowRight', false, slider);
-    keys.key(event as unknown as KeyboardEvent);
-    expect(event.stopPropagation).toHaveBeenCalled();
-    expect(event.preventDefault).not.toHaveBeenCalled();
-    expect(runTimeline).not.toHaveBeenCalled();
-    expect(act).not.toHaveBeenCalled();
+
+    it.each([
+      ['ArrowRight', false],
+      ['ArrowLeft', true],
+      ['Home', false],
+    ])('%s (Shift: %s) moves it, and the player behind it stays where it is', (code, shift) => {
+      const { keys, runTimeline, act } = setup();
+      const event = arrow(code, shift, slider);
+      keys.key(event as unknown as KeyboardEvent);
+      expect(event.stopPropagation).toHaveBeenCalled();
+      expect(event.preventDefault).not.toHaveBeenCalled();
+      expect(runTimeline).not.toHaveBeenCalled();
+      expect(act).not.toHaveBeenCalled();
+    });
+
+    it.each(['ctrlKey', 'altKey'])('go on to the window with %s', (modifier) => {
+      const { keys } = setup();
+      const event = { ...arrow('ArrowRight', false, slider), [modifier]: true };
+      keys.key(event as unknown as KeyboardEvent);
+      expect(event.stopPropagation).not.toHaveBeenCalled();
+    });
   });
 
   it('are not the studio’s while it is closed', () => {
