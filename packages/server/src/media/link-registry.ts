@@ -775,6 +775,8 @@ export class LinkRegistry {
    * returned so that the caller forgets its own records of them. Only records change.
    */
   async sweepMissing(missing: ReadonlySet<string>, maxAgeMs: number): Promise<string[]> {
+    const { missingSince } = await this.#read();
+    if (missing.size === 0 && Object.keys(missingSince).length === 0) return [];
     return this.#change((data) => {
       const now = this.#now();
       const expired: string[] = [];
