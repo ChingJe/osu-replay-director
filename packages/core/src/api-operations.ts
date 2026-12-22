@@ -67,6 +67,11 @@ export type LibraryProblem =
   | { kind: 'unreadable'; file: string }
   /** The one chosen would write among osu!'s own files: `folder` is, or leads to, one of osu!'s. */
   | { kind: 'osuData'; folder: string }
+  /**
+   * The one chosen has a folder, `folder`, that is a link out of it, and whether that leads into
+   * osu! cannot be told: the settings of the osu! folders cannot be read.
+   */
+  | { kind: 'unknownOsu'; folder: string }
   /** The library is open, but it, or a folder of it that is a link, `folder`, is in an osu! folder. */
   | { kind: 'insideOsu'; folder: string };
 

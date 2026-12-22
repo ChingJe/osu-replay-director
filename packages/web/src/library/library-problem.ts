@@ -54,6 +54,15 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
         retry: true,
         settingsAdvice: STAY,
       };
+    case 'unknownOsu':
+      return {
+        lead: 'Your library was not opened, because it cannot be told whether this link leads into osu!:',
+        path: problem.folder,
+        advice:
+          'The settings of the osu! folders cannot be read. The default library is open for now, and imports go there. Close what uses the app’s settings, then try again.',
+        retry: true,
+        settingsAdvice: STAY,
+      };
     case 'insideOsu':
       return {
         lead: 'Your library is inside an osu! folder:',

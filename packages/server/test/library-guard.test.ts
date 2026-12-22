@@ -122,6 +122,46 @@ async function osuWithSongsElsewhere(folder: string): Promise<string> {
   return songs;
 }
 
+describe('the settings of the osu! folders that cannot be read at the start', () => {
+  /** A folder in the place of the file: there, and not to be read. */
+  const blockSettings = () => mkdir(settingsFile('local-sources.json'));
+
+  it('keep a library with a link out of it closed until they can', async () => {
+    const osu = path.join(root, 'games', 'osu!');
+    const songs = await osuWithSongsElsewhere(osu);
+    const link = await linkedLibrary('songs', songs);
+    await blockSettings();
+    const before = await namesIn(songs);
+    const { libraryLocation } = await start();
+    const problem = { kind: 'unknownOsu', folder: link };
+    expect(await libraryLocation.location()).toMatchObject({ isDefault: true, problem });
+    await expect(libraryLocation.openChosen()).rejects.toMatchObject({
+      code: 'WRITE_FAILED',
+      message: expect.stringContaining(link),
+    });
+    await rm(settingsFile('local-sources.json'), { recursive: true });
+    const stable = { mode: 'manual', path: osu, songsPath: songs };
+    await writeFile(
+      settingsFile('local-sources.json'),
+      JSON.stringify({ version: 1, stable, lazer: { mode: 'auto' } }),
+    );
+    await expect(libraryLocation.openChosen()).rejects.toMatchObject({
+      code: 'WRITE_FAILED',
+      message: expect.stringContaining('osu!’s own files'),
+    });
+    expect(await libraryLocation.problem()).toEqual({ kind: 'osuData', folder: link });
+    expect(await namesIn(songs)).toEqual(before);
+  });
+
+  it('do not matter to a library without one', async () => {
+    await makeLibrary(chosen);
+    await choose();
+    await blockSettings();
+    const { libraryLocation } = await start();
+    expect(await libraryLocation.location()).toMatchObject({ path: chosen, problem: null });
+  });
+});
+
 describe('a drive that does not answer', () => {
   it.each(['UNKNOWN', 'ENOENT'])(
     'holds up nothing when the library is on it (%s)',

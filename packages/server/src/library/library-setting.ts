@@ -182,7 +182,8 @@ export interface LibraryDirOptions {
  *
  * The folder the settings name is passed over for the default one, with the setting kept, when it
  * is not there (a drive that is not connected, say; it is not created), when a folder of it is a
- * link to such a place, and when it writes among osu!'s own files (`OsuFolders`). Nothing stands in for the default folder: with such a link in it this throws
+ * link to such a place, and when it writes among osu!'s own files or that cannot be told
+ * (`OsuFolders`). Nothing stands in for the default folder: with such a link in it this throws
  * WRITE_FAILED. A settings file that is damaged or cannot be read is logged, and the default
  * folder is used.
  */
@@ -218,6 +219,9 @@ async function whyClosed(
   const lies = (await libraryInOsu?.(folder)) ?? null;
   if (lies?.kind === 'own') {
     return `The library folder ${lies.folder} leads into an osu! folder, which is never written to. Replace the link with a folder, then start again.`;
+  }
+  if (lies?.kind === 'unknown') {
+    return `The library folder ${lies.folder} is a link, and whether it leads into osu! cannot be told, because the settings of the osu! folders cannot be read. Close what uses them, then start again.`;
   }
   return null;
 }

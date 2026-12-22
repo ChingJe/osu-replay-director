@@ -30,6 +30,11 @@ export function stillError({ kind, ...what }: LibraryProblem): OrdError {
         'WRITE_FAILED',
         `${place} still leads into osu!’s own files, so your library was not opened.`,
       );
+    case 'unknownOsu':
+      return new OrdError(
+        'WRITE_FAILED',
+        `It still cannot be told whether ${place} leads into osu!, so your library was not opened.`,
+      );
     default:
       return new OrdError('NOT_FOUND', 'The library folder is still not there.');
   }
@@ -82,6 +87,7 @@ export class LibraryProblems {
     if (broken !== null) return { kind: 'missing', folder: broken };
     const lies = await this.#inOsu(dir);
     if (lies?.kind === 'own') return { kind: 'osuData', folder: lies.folder };
+    if (lies?.kind === 'unknown') return { kind: 'unknownOsu', folder: lies.folder };
     return { kind: 'missing', folder: dir };
   }
 

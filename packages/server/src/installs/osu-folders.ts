@@ -20,9 +20,9 @@ export interface LibraryInOsu {
   /**
    * `own`: folders the library keeps its data in are osu!'s own (its `Songs`, say), or links into
    * one, so that the library would write among osu!'s files. `inside`: it is a folder of its own
-   * within osu!'s.
+   * within osu!'s. `unknown`: it has a link that leads out of it, and where osu! is cannot be told.
    */
-  kind: 'own' | 'inside';
+  kind: 'own' | 'inside' | 'unknown';
   /** The library folder, or the folder in it, that this is so for. */
   folder: string;
   /** With `own`, every folder that is so. */
@@ -84,10 +84,9 @@ export class OsuFolders {
   async libraryIn(root: string): Promise<LibraryInOsu | null> {
     const host = impatient(this.#host, ANSWER_LIMIT_MS);
     const places = await libraryPlaces(root);
-    // Without the settings, osu! is still known by its files.
-    const named = await this.#found(host).catch(() => []);
+    const named = await this.#found(host).catch(() => null);
     const answers = await Promise.all(
-      named.map((folder) => answerWithin(realPathOrGiven(folder), ANSWER_LIMIT_MS)),
+      (named ?? []).map((folder) => answerWithin(realPathOrGiven(folder), ANSWER_LIMIT_MS)),
     );
     const found = answers.filter((folder) => folder !== null);
     const around = await allAround(host, found, places[0]!.real);
@@ -107,6 +106,11 @@ export class OsuFolders {
     if (own.length > 0) {
       const all = own[0]!.name === 'root' ? places : own;
       return { kind: 'own', folder: own[0]!.folder, places: all.map(({ name }) => name) };
+    }
+    const link = places.find((place) => place.linked);
+    if (named === null && link !== undefined) {
+      // osu! is known by its files alone then, which do not tell of a Songs folder named by hand.
+      return { kind: 'unknown', folder: link.folder, places: [] };
     }
     return inside === null ? null : { kind: 'inside', folder: inside, places: [] };
   }
