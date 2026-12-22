@@ -144,10 +144,14 @@ describeWithFfmpeg('a FLAC sound made by an encoder', () => {
     try {
       const file = path.join(folder, 'noise.mka');
       const samples = 12 * RATE + 1234;
-      const made = spawnSync(FFMPEG, [
-        ...['-v', 'error', '-y', '-f', 'lavfi', '-i', `anoisesrc=r=${RATE}:d=13:a=0.1:s=3`],
-        ...['-af', `atrim=end_sample=${samples}`, '-c:a', 'flac', file],
-      ]);
+      const made = spawnSync(
+        FFMPEG,
+        [
+          ...['-v', 'error', '-y', '-f', 'lavfi', '-i', `anoisesrc=r=${RATE}:d=13:a=0.1:s=3`],
+          ...['-af', `atrim=end_sample=${samples}`, '-c:a', 'flac', file],
+        ],
+        { windowsHide: true },
+      );
       expect(made.stderr.toString()).toBe('');
       const bytes = new Uint8Array(readFileSync(file));
       const parts = buildMediaIndex(

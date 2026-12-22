@@ -23,10 +23,14 @@ const md5 = (bytes: Uint8Array): string => createHash('md5').update(bytes).diges
 
 /** What ffprobe says of the packets of a file's sound: when each plays (s), and by the hash of its bytes its number from 1. */
 function probed(file: string): { times: number[]; numbers: Map<string, number> } {
-  const run = spawnSync(FFPROBE, [
-    ...['-v', 'error', '-select_streams', 'a:0', '-show_data_hash', 'md5'],
-    ...['-show_entries', 'packet=pts_time,data_hash', '-of', 'csv=p=0', file],
-  ]);
+  const run = spawnSync(
+    FFPROBE,
+    [
+      ...['-v', 'error', '-select_streams', 'a:0', '-show_data_hash', 'md5'],
+      ...['-show_entries', 'packet=pts_time,data_hash', '-of', 'csv=p=0', file],
+    ],
+    { windowsHide: true },
+  );
   if (run.status !== 0) throw new Error(run.stderr.toString());
   const times: number[] = [];
   const numbers = new Map<string, number>();
@@ -76,13 +80,17 @@ describeWithFfmpeg('the sound of a file whose packets leave holes', () => {
   /** A video of 25 s with noise for its sound, the times of the sound's packets moved by `times` (ffmpeg's `setts`). */
   function make(name: string, times: string, options: string[] = []): string {
     const file = path.join(folder, name);
-    const run = spawnSync(FFMPEG, [
-      ...['-v', 'error', '-y'],
-      ...['-f', 'lavfi', '-i', 'testsrc=s=64x64:r=30:d=25'],
-      ...['-f', 'lavfi', '-i', `anoisesrc=r=${RATE}:d=25:a=0.1:s=5`],
-      ...['-ac', '2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '64k'],
-      ...['-bsf:a', `setts=ts=${times}`, ...options, file],
-    ]);
+    const run = spawnSync(
+      FFMPEG,
+      [
+        ...['-v', 'error', '-y'],
+        ...['-f', 'lavfi', '-i', 'testsrc=s=64x64:r=30:d=25'],
+        ...['-f', 'lavfi', '-i', `anoisesrc=r=${RATE}:d=25:a=0.1:s=5`],
+        ...['-ac', '2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '64k'],
+        ...['-bsf:a', `setts=ts=${times}`, ...options, file],
+      ],
+      { windowsHide: true },
+    );
     if (run.status !== 0) throw new Error(run.stderr.toString());
     return file;
   }
@@ -119,7 +127,11 @@ describeWithFfmpeg('the sound of a file whose packets leave holes', () => {
   it('plays each packet at its time, with silence in the holes (Matroska)', async () => {
     const file = path.join(folder, 'holes.mkv');
     const made = make('source.mp4', HOLES);
-    expect(spawnSync(FFMPEG, ['-v', 'error', '-y', '-i', made, '-c', 'copy', file]).status).toBe(0);
+    expect(
+      spawnSync(FFMPEG, ['-v', 'error', '-y', '-i', made, '-c', 'copy', file], {
+        windowsHide: true,
+      }).status,
+    ).toBe(0);
     const { times, numbers } = probed(file);
     const sound = await heard(file, numbers);
     // The times are in milliseconds: a packet is heard over the middle of its span.
@@ -144,7 +156,9 @@ describeWithFfmpeg('the sound of a file whose packets leave holes', () => {
       [...pcm, ...late, file],
       [...pcm, '-f', 's16le', raw],
     ]) {
-      const run = spawnSync(FFMPEG, ['-v', 'error', '-y', ...noise, ...output]);
+      const run = spawnSync(FFMPEG, ['-v', 'error', '-y', ...noise, ...output], {
+        windowsHide: true,
+      });
       expect(run.stderr.toString()).toBe('');
     }
     const bytes = readFileSync(raw);
