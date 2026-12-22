@@ -1,8 +1,4 @@
-/**
- * A project whose skins cannot be read: one that is away leaves the project and its file as they
- * were through opening, editing, saving and exporting, until it is back; one that is gone is
- * replaced as a step the user can undo.
- */
+/** A project whose skins cannot be read: one that is away changes nothing, one that is gone is replaced. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SKIN_ID, builtinSceneLooks } from '@ord/core';
 import type { ExportJob, ProjectMeta, ProjectPlay, SkinPresence } from '@ord/core';

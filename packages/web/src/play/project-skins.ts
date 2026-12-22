@@ -1,9 +1,4 @@
-/**
- * The skins of the project on the player screen that cannot be read. One that is only away (its
- * osu! folder is off or not there, say) changes nothing of the project: the default skin is drawn
- * until it is back, and the user is told once. One that is gone is replaced, as a step of the
- * history.
- */
+/** What happens to a project on the player screen while its skins cannot be read, or are gone. */
 
 import type { SkinPresence } from '@ord/core';
 import { askToExportWithout } from '../export-ui/away-skins-question.ts';

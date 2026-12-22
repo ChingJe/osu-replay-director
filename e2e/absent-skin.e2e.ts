@@ -1,8 +1,5 @@
-// End-to-end check of a project whose skin is in an osu! folder that goes away and comes back, with a
-// made-up stable folder that is moved aside: the studio says so once and draws the default skin, the
-// project's file does not change, an export asks once and is made with the default skin, and the skin
-// is shown again when the folder is back, with the project still open. A skin deleted from the
-// folder is replaced, and one Undo brings the choice back.
+// End-to-end check of a project whose skin is in an osu! folder that goes away and comes back, or is
+// deleted from it, with a made-up stable folder.
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
