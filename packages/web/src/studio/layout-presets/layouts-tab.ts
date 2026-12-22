@@ -393,9 +393,7 @@ export class LayoutsTab {
     const prefs = this.config.prefs();
     const notes: string[] = [];
     const said: string[] = [];
-    // The skin goes into every playfield and game sound clip, in the same step as the rest of the
-    // look (each clip keeps its own copy afterwards). It goes in first: the tracks are checked with
-    // the skins the project has in the end.
+    // The skin goes in first: the tracks are checked with the skins the project has in the end.
     const skin = skinFromParts(parts, this.skins);
     const given = skin === null ? {} : withSkinGiven(state.project, skin.skin);
     let project: Partial<StudioProject>;
@@ -479,10 +477,6 @@ export class LayoutsTab {
     });
   }
 
-  /**
-   * Applies `stored`; `chosen` is false for Revert, which picks no layout preset. `imported` is the
-   * work of the import it came with.
-   */
   private async applyLayoutPreset(
     stored: StoredLayoutPreset,
     chosen = true,
@@ -512,7 +506,6 @@ export class LayoutsTab {
     );
   }
 
-  /** Whether the project whose look `work` saves is still open; tells the user when another is. */
   private maySave({ status }: LaterEdit): boolean {
     if (status === 'other') {
       this.config.toast('Nothing was saved: another version was opened.', 'warning');
@@ -520,10 +513,6 @@ export class LayoutsTab {
     return status === 'here';
   }
 
-  /**
-   * Makes the project `work` saved the look of follow what was saved, as one step called `label`
-   * (see `followingSaved`); nothing when it is not open any more.
-   */
   private async followSaved(
     work: LaterEdit,
     parts: LayoutPresetParts,

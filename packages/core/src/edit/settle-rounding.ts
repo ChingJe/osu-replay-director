@@ -1,10 +1,6 @@
 /**
- * The rounding errors of a time line's arithmetic, taken out before it is checked. What moves and
- * cuts clips compares times with `TIME_EPSILON`, while the check of a time line takes a start of 0,
- * the length limits and the room for fades exactly: a clip closed up to the start of the video can
- * come to -4e-12, and one of 100 ms taken to another speed and back to 99.99999999999. Run after
- * whatever makes or changes clips (the edits, fitting to a changed play, laying a layout preset's
- * tracks), and on a stored time line that does not pass.
+ * `TIME_EPSILON` decides what an edit does, but the check of a time line is exact: run this after
+ * whatever makes or changes clips, or a clip closed up to the start is refused for being at -4e-12.
  */
 
 import { clipDuration, fitFades, TIME_EPSILON } from './clips.ts';
@@ -28,7 +24,6 @@ function settleClip(clip: VideoClip | AudioClip, clockRate: number): void {
   if (over > 0 && over <= TIME_EPSILON) fitFades(clip, length);
 }
 
-/** Settles the clips of `timeline` in place; only those of the tracks `only`, when given. */
 export function settleTimelineRounding(timeline: EditTimeline, only?: ReadonlySet<string>): void {
   for (const track of [...timeline.video, ...timeline.audio]) {
     if (only !== undefined && !only.has(track.id)) continue;

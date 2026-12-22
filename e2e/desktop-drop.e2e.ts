@@ -562,7 +562,6 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
       expect(await projectMedia()).not.toContain(SMALL_CONVERTED_NAME);
     }, 180_000);
 
-    /** Runs `change`, which has the playback loaded again, and waits for the studio made anew. */
     const loadedAgain = async (change: () => Promise<void>): Promise<void> => {
       await page.waitForSelector('.playback[data-state="ready"]');
       const old = await page.locator('[data-studio="timeline-scroll"]').elementHandle();
@@ -606,7 +605,6 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
       const after = await savedWhen(page, (t) => newClips(before, t).length >= 1);
       expect(Math.abs(newClips(before, after)[0]!.clip.start - 12_000)).toBeLessThan(40);
       await page.waitForSelector('.tl-pending', { state: 'detached' });
-      // The clip and the skin, whichever came last.
       await loadedAgain(async () => {
         await page.keyboard.press('Control+z');
         await page.keyboard.press('Control+z');

@@ -1,8 +1,3 @@
-/**
- * What is saved of the In and Out marks while one of them is dragged: a file that arrives or a
- * loudness that is measured in the middle of the drag is written with the marks as they were
- * kept, and the drag's own mark only when it is let go of somewhere else.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import type { ProjectPlay } from '@ord/core';
@@ -19,7 +14,6 @@ import { FACTS, LOAD_LOOK } from './project-fixtures.ts';
 
 vi.mock('../src/ui/toast.ts', () => ({ showToast: () => ({ dismiss: () => {} }) }));
 
-/** The projects written, in order. */
 const saves: StudioProject[] = [];
 vi.mock('../src/ipc.ts', () => ({
   call: (channel: string, request: { project?: StudioProject }) => {
@@ -83,7 +77,6 @@ const dragOfIn = () =>
     at(KEPT.in!),
     'in',
   );
-/** The marks of the projects written since the last look. */
 const written = async (): Promise<InOut[]> => {
   await flushProjects();
   return saves.splice(0).map((project) => project.inOut);
@@ -100,7 +93,6 @@ describe.each(Object.entries(MEANWHILE))('%s while the In flag is dragged', (_na
     expect(state.project.inOut.in).toBeCloseTo(19_000, -2);
     happens();
     expect(await written()).toEqual([KEPT]);
-    // The drag goes on.
     expect(state.project.inOut.in).toBeCloseTo(19_000, -2);
     drag.move(at(18_000));
     if (end === 'Esc') drag.cancel();

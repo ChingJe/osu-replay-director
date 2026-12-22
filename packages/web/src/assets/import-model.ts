@@ -21,11 +21,9 @@ export interface ImportChoice {
   quality: ConvertQuality;
   size: 'full' | 'half';
   sounds: SoundChoice;
-  /** What "Mix the checked tracks" says; only two tracks or more are mixed (see `chooseSounds`). */
   mixWanted: boolean;
 }
 
-/** Brings the sound tracks `tracks` with the file, mixed when `mixWanted` and there are several. */
 export function chooseSounds(
   choice: ImportChoice,
   tracks: readonly number[],

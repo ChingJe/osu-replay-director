@@ -1,7 +1,3 @@
-/**
- * A picture chosen for a badge or for the thumbnail's avatar, which takes a while: what was
- * changed in the meantime is kept.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import type { AssetInfo, ThumbnailDesign } from '@ord/core';
@@ -22,7 +18,6 @@ import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 const SHA = 'c'.repeat(64);
 const project = () => loadProject('replay:1', builtinSceneLooks(), projectMemory());
 
-/** A file chooser whose choice the test makes. */
 function chooser() {
   let choose: (sha256: string) => void = () => {};
   const picked = new Promise<string>((resolve) => (choose = resolve));
@@ -48,7 +43,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The first card of the project of `state`, made the player's (which shows badges). */
 function playerCardIn(state: StudioState): SceneClip {
   const { timeline } = state.committed;
   const cards = styledClipsOf(timeline).filter((clip) => clip.kind === 'scene');

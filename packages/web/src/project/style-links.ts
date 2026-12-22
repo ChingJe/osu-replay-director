@@ -266,10 +266,6 @@ export class StyleLinks {
     );
   }
 
-  /**
-   * Waits until the user has no edit in progress (a step made meanwhile would end it), then says
-   * whether the project of `mark` is still open: it may be changed in the same turn.
-   */
   async readyFor(mark: ProjectMark): Promise<boolean> {
     if (this.state !== null && this.isHere(mark)) await new LaterEdit(this.state).ready();
     return this.isHere(mark);

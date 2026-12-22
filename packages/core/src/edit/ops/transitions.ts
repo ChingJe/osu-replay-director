@@ -34,7 +34,6 @@ function findTransition(
   return refuse(`There is no transition ${id}`);
 }
 
-/** Refuses a length no transition can have. */
 function checkLength(durationMs: number): void {
   const { min, max } = TRANSITION_LIMITS;
   if (!(durationMs >= min && durationMs <= max)) {

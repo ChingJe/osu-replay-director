@@ -263,7 +263,6 @@ describe('the edits of the time line', () => {
 });
 
 describe('a time line made outside the edits', () => {
-  /** The time line of `state` with its last clip before the start of the video: no project opens with it. */
   const broken = (state: ReturnType<typeof newState>): EditTimeline => {
     const timeline = structuredClone(state.committed.timeline);
     timeline.video.flatMap((t) => t.clips).find((c) => c.id === 'results')!.start = -500;
@@ -281,7 +280,6 @@ describe('a time line made outside the edits', () => {
     expect(state.status).toMatch(reasonLike);
     expect(state.committed).toBe(before);
     expect(state.undoLabel).toBeNull();
-    // The panels show what the project has; no change of the project is told, so none is written.
     expect(heard).toEqual(['status']);
     expect(state.commit({ timeline: structuredClone(before.timeline) }, 'Copy')).toEqual({
       ok: true,
@@ -318,7 +316,6 @@ describe('a time line made outside the edits', () => {
     const state = newState(project());
     state.edit({ op: 'move', clips: ['results'], delta: 200, alone: false });
     const last = state.committed;
-    // Only the first step is given a sound one.
     const first = state.projects[0]!;
     expect(
       state.rewrite((made) =>
@@ -515,7 +512,6 @@ describe('the In and Out marks', () => {
     expect(state.commitInOut()).toBe(true);
     expect(state.committed.inOut.in).toBe(2000);
     expect(told).toEqual(['selection', 'project']);
-    // Nothing is dragged any more.
     expect(state.commitInOut()).toBe(false);
     state.cancelInOut();
     expect(told).toHaveLength(2);

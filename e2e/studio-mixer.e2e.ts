@@ -184,7 +184,6 @@ describe('a track’s fader', () => {
     await savedWhen(page, (t) => gameTrack(t).volumeDb === -6);
     await page.keyboard.press('Control+KeyZ');
     await savedWhen(page, (t) => gameTrack(t).volumeDb === 0);
-    // And so does dragging it sideways, as one step.
     const box = page.locator(`[data-field="mixer-track-${game.id}"]`);
     const drag = await dragField(page, box, [-20, -40, -60]);
     expect(drag.after).toBeLessThan(-1);

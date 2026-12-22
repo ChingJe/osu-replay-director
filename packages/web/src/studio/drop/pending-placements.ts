@@ -57,14 +57,12 @@ export class PendingPlacements {
     this.state = state;
   }
 
-  /** The places held in the project of `state`, the same for a studio made again on it. */
   static of(state: StudioState): PendingPlacements {
     const known = byState.get(state) ?? new PendingPlacements(state);
     byState.set(state, known);
     return known;
   }
 
-  /** Holds a place for a job, in the version of the project that is open now. */
   add(pending: Pending): void {
     this.entries = [...this.entries, { held: pending, whose: this.state.lineage }];
     this.changed();
@@ -78,7 +76,6 @@ export class PendingPlacements {
     this.changed();
   }
 
-  /** The places held in the version that is open now, in the order they were added. */
   get all(): readonly Pending[] {
     const { lineage } = this.state;
     return this.entries.filter(({ whose }) => whose === lineage).map(({ held }) => held);

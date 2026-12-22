@@ -115,7 +115,6 @@ export interface LookSources {
   readonly skinNameOf?: (skinId: string) => string | null;
 }
 
-/** The time line rules of the look, as a layout preset can keep them, and the cards shortened for it. */
 function rulesToKeep({
   project,
   rules,
@@ -125,7 +124,6 @@ function rulesToKeep({
   return withCardsWithinRules(timelineRulesOf(project.timeline, rules.base, rules.failed));
 }
 
-/** The kinds of card that {@link currentParts} gives a shorter length than they have in the project. */
 export function shortenedCards(sources: Parameters<typeof rulesToKeep>[0]): SceneKind[] {
   return rulesToKeep(sources).shortened;
 }

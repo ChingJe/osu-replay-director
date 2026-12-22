@@ -1,8 +1,3 @@
-/**
- * Work that takes a while and then changes the project (files being imported, a file being chosen):
- * what comes of it when another version was opened, the playback was loaded again, the screen was
- * left or the user is in the middle of an edit by the time it is done.
- */
 import { builtinSceneChoices } from '@ord/core';
 import type { AssetInfo } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,7 +19,6 @@ const ASSET = {
 const call = vi.hoisted(() => vi.fn());
 const showPlacedNotice = vi.hoisted(() => vi.fn());
 const showNotPlacedNotice = vi.hoisted(() => vi.fn());
-/** Ends the job that was started last. */
 let endImport: (end: unknown) => void = () => {};
 vi.mock('../src/ipc.ts', () => ({
   dropMediaFiles: vi.fn(),
@@ -97,7 +91,6 @@ const item = {
 const arrived = { job: { jobId: 'j' }, asset: ASSET, error: null, speed: null } as never;
 const failed = { job: { jobId: 'j' }, asset: null, error: null, speed: null } as never;
 
-/** A picture dropped on the timeline of a project, its import under way. */
 function dropped() {
   const state = newState(project());
   const pending = PendingPlacements.of(state);
@@ -180,7 +173,6 @@ describe('the places held for files being imported', () => {
   it('stay for a studio that is made again on the project', () => {
     const { state, pending } = dropped();
     expect(PendingPlacements.of(state)).toBe(pending);
-    // The project read again from its file is the same version.
     state.reset(project(), true);
     expect(PendingPlacements.of(state).all.map((held) => held.jobId)).toEqual(['j']);
   });
@@ -330,7 +322,6 @@ describe('an edit made later', () => {
   });
 
   it('leaves the selection to a user who is typing, not to one who ticked a box', () => {
-    // Matches the first of the selectors asked for, an input that is none of the kinds it leaves out.
     const input = (type: string) => ({
       matches: (selector: string) =>
         !selector.slice(0, selector.indexOf(')') + 1).includes(`[type="${type}"]`),

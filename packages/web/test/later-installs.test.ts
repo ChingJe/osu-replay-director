@@ -1,7 +1,3 @@
-/**
- * A style or a look that was installed, which takes a while: it is put in the project it was
- * installed from, and another version opened in the meantime is left as it is.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import type { InstalledStylePack, StyleFolderState } from '@ord/core';
@@ -87,7 +83,6 @@ afterEach(() => {
 });
 const LOOK = { manifest: { name: 'My look' }, parts: {}, stylePacks: [] };
 
-/** Each way a style is installed: begins it, and gives what is to be called once it is installed. */
 const INSTALLS: Record<string, (state: StudioState) => Promise<() => Promise<void>>> = {
   'a style pack': async (state) => {
     stylePicker({

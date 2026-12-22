@@ -555,7 +555,6 @@ export class Studio {
     };
   }
 
-  /** Zooms the timeline of the studio this project is shown in by then to the whole video. */
   private fitLater(): void {
     shownIn.get(this.config.state)?.timeline.zoom('fit');
   }

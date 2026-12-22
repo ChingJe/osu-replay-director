@@ -40,32 +40,28 @@ export function parsePrecise(text: string): number {
   return ((Number(hours ?? 0) * 60 + Number(minutes ?? 0)) * 60 + Number(seconds)) * 1000;
 }
 
-/** The speed typed as `150`, `150 %` or `33,3`, as a ratio; NaN when the text is no number. */
+/** NaN: the text is no number. */
 export function parseSpeed(text: string): number {
   const typed = text.replace('%', '').replace(',', '.').trim();
   return typed === '' ? Number.NaN : Number(typed) / 100;
 }
 
-/** A speed as the dialog's field shows it: percent with two decimals. */
 const percentText = (speed: number): string => String(+(speed * 100).toFixed(2));
 
-/**
- * The speed the dialog's fields ask for. The Speed field shows two decimals only; the speed is
- * exact when it comes from the clip or from a length typed, so that the clip gets that very length.
- */
+/** The Speed field shows two decimals; the exact speed is kept, so the clip gets the length typed. */
 export class AskedSpeed {
   private exact: number;
   private readonly range: number;
   private readonly own: number;
 
-  /** `range`: how much of its file the clip shows, ms; `speed`: its speed now. */
+  /** `range`: how much of its file the clip shows, ms. */
   constructor(range: number, speed: number) {
     this.range = range;
     this.own = speed;
     this.exact = speed;
   }
 
-  /** The speed as a ratio; null when it is none a clip can have. */
+  /** Null: no speed a clip can have. */
   get ratio(): number | null {
     const { min, max } = CLIP_SPEED_LIMITS;
     // A length the dialog wrote for a speed at a limit gives a speed a hair past it.
@@ -73,13 +69,13 @@ export class AskedSpeed {
     return shown >= min && shown <= max ? Math.min(max, Math.max(min, this.exact)) : null;
   }
 
-  /** The Speed field was typed in; gives what Duration shows for it, null to leave that field. */
+  /** Gives what Duration shows for it; null leaves that field. */
   typeSpeed(text: string): string | null {
     this.exact = parseSpeed(text);
     return this.exact > 0 ? formatPrecise(this.range / this.exact) : null;
   }
 
-  /** Duration was typed in while chained to Speed; gives what Speed shows, null to leave it. */
+  /** Gives what Speed shows for it; null leaves that field. */
   typeLength(text: string): string | null {
     const length = parsePrecise(text);
     if (!(length > 0)) return null;

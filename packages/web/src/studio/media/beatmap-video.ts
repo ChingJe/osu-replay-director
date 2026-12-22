@@ -19,17 +19,13 @@ import type { StudioState } from '../../project/studio-state.ts';
 import { importBeatmapVideo } from '../../assets/beatmap-video-import.ts';
 import type { BeatmapVideoFile } from '../../assets/beatmap-video-import.ts';
 
-/** How long a placing waits at most for the user's edit to end (default), ms. */
 const IDLE_MAX_MS = 60_000;
 
 /** What the placing needs besides the project and the file. */
 export interface PlaceOptions {
   /** The settings' project media params now (the dim of the background under the gameplay). */
   params(): ProjectMediaParams;
-  /**
-   * Selects the clip once placed, unless the user has done something else meanwhile (the Project
-   * row's Add does; a new project's own placing must not move the selection).
-   */
+  /** False for a new project's own placing, which must not move the selection. */
   readonly select: boolean;
   /** For tests: how long to wait for an edit in progress to end, ms. */
   readonly maxWaitMs?: number;
@@ -85,10 +81,7 @@ export interface AddOptions extends PlaceOptions {
   prefs(): MediaPrefs;
 }
 
-/**
- * The adds under way, by project (`StudioState.lineage`) and file: a second add of the same file
- * shares the first's answer.
- */
+// A second add of the same file must share the first's answer, or the file is placed twice.
 const adding = new WeakMap<object, Map<string, Promise<Added>>>();
 
 async function addFile(

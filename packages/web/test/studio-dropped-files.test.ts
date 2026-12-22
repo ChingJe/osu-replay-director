@@ -81,7 +81,6 @@ const asset = (name: string): AssetInfo =>
 
 const STEP = { step: 'placing' };
 
-/** A host whose screen can be left and whose playhead can move. */
 function setup(prefs: Record<string, unknown> = {}) {
   const project = {};
   const state = {
@@ -177,7 +176,6 @@ describe('placing the files of a drop once every import has ended', () => {
 
   it('does not tell or notice a placing that finishes after the studio was left', async () => {
     const { host, state, toasts } = setup();
-    // The studio is left while the files are being read.
     placeFiles.mockImplementation(async () => {
       state.closed = true;
       return { ok: false, problem: 'Not placed.' };

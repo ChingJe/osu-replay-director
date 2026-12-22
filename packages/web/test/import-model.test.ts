@@ -165,7 +165,6 @@ describe('what is imported', () => {
     const choice = initialChoice(ready);
     chooseSounds(choice, [1, 0], true);
     expect(choice.sounds).toEqual({ tracks: [0, 1], mix: true });
-    // One is unchecked, then checked again: what the box says was kept.
     chooseSounds(choice, [1], choice.mixWanted);
     expect(choice.sounds).toEqual({ tracks: [1], mix: false });
     chooseSounds(choice, [0, 1], choice.mixWanted);

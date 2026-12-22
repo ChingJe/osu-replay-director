@@ -249,7 +249,6 @@ describe('a card longer than a layout preset can keep', () => {
       ['Saved to Mine. A layout preset keeps a card for at most 60 s: Results.', 'success'],
     ]);
     expect(state.project.timeline).toBe(before);
-    // What was just saved is not marked as modified.
     layoutPresets.layoutPresets = [{ ...mine, layoutPreset: saved[0]!.layoutPreset }];
     expect(tab.status()).toEqual({ name: 'Mine', modified: false });
   });

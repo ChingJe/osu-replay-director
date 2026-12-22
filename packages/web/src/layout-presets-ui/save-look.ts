@@ -71,7 +71,6 @@ function worked(
  */
 export async function chooseLookToSave(input: {
   now: LayoutPresetParts;
-  /** The cards `now` has shorter than the project (see `shortenedCards`). */
   shortened: readonly SceneKind[];
   appVersion: string;
   replaces(name: string): boolean;

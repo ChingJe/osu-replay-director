@@ -40,10 +40,7 @@ export interface Drag {
   /** The pointer was released; true when the drag changed anything. */
   finish(event: PointerEvent): boolean;
   cancel(): void;
-  /**
-   * Lets go when another project was put in (see `HeldDrag`): what the drag would take back is not
-   * in it. Absent when `cancel` changes nothing of a project without an edit in progress.
-   */
+  /** Ends the drag when another project was put in. Absent: `cancel` changes nothing of that one. */
   drop?(): void;
   /**
    * Whether the drag leaves the linked partners where they are (Alt); absent for the other
@@ -309,7 +306,6 @@ export function flagDrag(host: PointerHost, event: PointerEvent, which: 'in' | '
       return (ev) => {
         const at = snapAt(host, ev.clientX, ev.shiftKey, undefined, cache);
         const marks = { ...state.committed.inOut, [which]: at };
-        // The marks keep their order: In before Out.
         if (marks.in !== null && marks.out !== null && marks.in >= marks.out) return;
         state.dragInOut(marks);
       };

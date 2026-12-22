@@ -1,4 +1,3 @@
-/** Relinking the other files found in the folder a file went to. */
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const call = vi.hoisted(() => vi.fn());

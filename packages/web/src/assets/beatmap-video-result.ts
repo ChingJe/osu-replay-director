@@ -9,9 +9,7 @@ export type Placed =
   | { readonly status: 'placed' }
   /** A clip of this file is on the beatmap video track already. */
   | { readonly status: 'already' }
-  /** The screen was left. */
   | { readonly status: 'gone' }
-  /** Another version of the project was opened meanwhile. */
   | { readonly status: 'other' }
   | { readonly status: 'failed'; readonly problem: string };
 

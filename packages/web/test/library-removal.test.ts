@@ -14,7 +14,6 @@ vi.mock('../src/project/asset-keep.ts', () => ({
     return { usage: usages[Math.min(reads, usages.length) - 1] ?? [], held: new Set<string>() };
   },
 }));
-/** Why the project would refuse to have the files taken out. */
 let refusal: string | null = null;
 const committed: (readonly { sha256: string }[])[] = [];
 vi.mock('../src/studio/media/media-remove.ts', () => ({

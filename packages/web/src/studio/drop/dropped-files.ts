@@ -52,7 +52,6 @@ export interface DroppedFilesHost {
   toast(message: string, kind?: ToastKind): void;
   /** The settings' ffmpeg row. */
   openSettings(): void;
-  /** Zooms the timeline to show the whole video (that of the studio open now). */
   fit(): void;
   /** Leaves the studio for the library, which imports the files `tokens` name. */
   openLibrary(tokens: readonly string[]): void;
@@ -174,7 +173,6 @@ export function placingOf(
     ]),
   );
   const ended = new Map<string, AssetInfo | null>();
-  /** The jobs of the files that arrived: their places are held until the clips are there. */
   const arrivedJobs: string[] = [];
   const settle = async (): Promise<void> => {
     const toast = (message: string, kind?: ToastKind): void => host.toast(message, kind);
@@ -223,14 +221,12 @@ export function placingOf(
         showNotPlacedNotice(placed.map(({ inspection }) => inspection.name));
         return;
       }
-      // The files arrived: they are in the library and in the project's list, if not on the timeline.
       for (const { asset } of placed) putInProject(state, asset, toast);
       toast(result.problem, 'error');
       return;
     }
     const words = placed.map(({ inspection, item }) => howWord(inspection, item));
     const how = [...new Set(words)].join(' and ');
-    // Linked files can be copied into the library afterwards; copied ones only have Undo.
     const linked = placed.filter((_, index) => words[index] === 'linked');
     let copying = false;
     const copy =
@@ -248,7 +244,6 @@ export function placingOf(
               );
             }
           };
-    // The step the placing made: Undo takes it back only while it is the last one.
     const made = result.step;
     showPlacedNotice(
       result.name,

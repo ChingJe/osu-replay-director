@@ -63,10 +63,7 @@ function removalFile(file: LibraryFile): RemovalFile {
   };
 }
 
-/**
- * Says in one line (the window has only one, and a second message takes the place of the first)
- * what was `done`, null for nothing, and the `problems` that kept the rest from being done.
- */
+// The window has one line for messages: a second would take the place of the first.
 function sayOutcome(host: ActionHost, done: string | null, problems: readonly string[]): void {
   if (problems.length === 0) {
     if (done !== null) host.say(done, 'success');

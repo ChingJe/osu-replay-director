@@ -1,7 +1,3 @@
-/**
- * What the dialog that saves the look is told of a card the layout preset keeps shorter: a line,
- * as long as the part with the cards' lengths is among those to save.
- */
 import { afterEach, expect, it, vi } from 'vitest';
 import type { LayoutPresetPart } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';

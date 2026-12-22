@@ -1,8 +1,3 @@
-/**
- * A layout preset's skin on a project that uses as many skins as a time line may: the skin is
- * counted together with the tracks the same preset gives, so what is refused, and only that, is
- * more skins in the end.
- */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SKIN_ID, builtinSceneLooks, gameplayOfSeed } from '@ord/core';
 import type { LayoutPresetParts, SkinInfo, StoredLayoutPreset } from '@ord/core';
@@ -22,7 +17,6 @@ const SKINS: SkinInfo[] = ['One', 'Two', 'Three', 'Four'].map((name) => ({
   builtin: false,
 }));
 
-/** The default project, its first HUD elements in the first `count` skins and the rest as they are. */
 function projectWith(count: number) {
   const project = loadProject('replay:1', builtinSceneLooks(), projectMemory());
   const drawn = elementClipsOf(project.timeline).filter((clip) => clip.skinId !== undefined);
@@ -32,13 +26,11 @@ function projectWith(count: number) {
   return project;
 }
 
-/** The skin part of a layout preset with the skin `name`. */
 const skinPart = (name: string): NonNullable<LayoutPresetParts['skin']> => ({
   name,
   gameplay: gameplayOfSeed(playfieldSeed(DEFAULT_PREFS), false),
 });
 
-/** The tracks of the default look, its skin elements in all of {@link SKINS}. */
 function tracksInEverySkin(): LayoutPresetTracks {
   const { timeline } = projectWith(SKINS.length);
   for (const clip of elementClipsOf(timeline)) {
@@ -48,7 +40,6 @@ function tracksInEverySkin(): LayoutPresetTracks {
   return layoutPresetTracksOf(timeline, 1000 / 60, nameOf);
 }
 
-/** The Layouts tab over a project with `count` skins besides the default one; what it tells. */
 function open(count: number) {
   const ord = {
     invoke: async (channel: string) => ({
@@ -96,7 +87,6 @@ describe('applying a layout preset’s skin to a project with many skins', () =>
       [expect.stringMatching(/^A time line can use at most 4 different skins/), 'error'],
     ]);
     expect(applyPrefs).not.toHaveBeenCalled();
-    // Within the limit it is one step.
     await apply({ skin: skinPart('Three') });
     expect(state.undoLabel).toBe('Apply Mine');
     expect(timelineRefusal(state.committed.timeline)).toBeNull();

@@ -21,7 +21,6 @@ function samePart(part: ProjectPart, a: StudioProject, b: StudioProject): boolea
   return FIELDS.every((field) => PART_OF[field] !== part || Object.is(a[field], b[field]));
 }
 
-/** What of the open project is written: what a person edits and what the app measures, apart. */
 export class WrittenParts {
   private readonly last: Record<ProjectPart, StudioProject>;
 
@@ -34,7 +33,6 @@ export class WrittenParts {
     this.last.measured = project;
   }
 
-  /** `from` was fitted to the play, which gave `to`. */
   fitted(from: StudioProject, to: StudioProject): void {
     for (const part of ['edited', 'measured'] as const) {
       // A part that was not written yet must stay so, or a change made during a drag is lost.
@@ -42,7 +40,7 @@ export class WrittenParts {
     }
   }
 
-  /** `edited` when neither part is written; null when both are. */
+  /** Null: both are written. `edited` comes first, since a write takes the whole project. */
   unwritten(project: StudioProject): ProjectPart | null {
     if (!samePart('edited', this.last.edited, project)) return 'edited';
     return samePart('measured', this.last.measured, project) ? null : 'measured';

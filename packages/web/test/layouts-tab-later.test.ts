@@ -1,8 +1,3 @@
-/**
- * What the Layouts tab does to the project after something it waited for (the list of the skins, an
- * import, a layout preset being saved): to the version it was asked in and no other, and not in
- * the middle of a drag.
- */
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
@@ -40,7 +35,6 @@ interface Actions {
   runImport(token: string, sha256: string, choice: ImportChoice): Promise<void>;
 }
 
-/** The tab over a project; `meanwhile` runs at the first question to the main process after `begin`. */
 function setUp(meanwhile: (state: StudioState) => void, storing = true) {
   const state = newState(project());
   let begun = false;
@@ -140,7 +134,6 @@ describe('a layout preset saved to', () => {
   it('is not given to another version opened meanwhile', async () => {
     const other = project();
     const { state, tab, toast, begin } = setUp((now) => now.reset(other));
-    // The look saved has other cards than the version opened.
     tab.applyBuiltin('builtin:showcase', 'Showcase');
     expect(state.committed.scenes).not.toEqual(other.scenes);
     const { tracks, scenes } = { tracks: DEFAULT_PRESET_TRACKS, scenes: other.scenes };
@@ -159,7 +152,6 @@ describe('a layout preset saved to', () => {
   ])('is not made of another version opened before the look was read (%s)', async (_name, save) => {
     const { state, tab, toast } = setUp(() => {});
     const invoke = vi.spyOn(window.ord!, 'invoke');
-    // The list of the skins is still being read.
     const saved = save(tab);
     state.reset(project());
     await saved;

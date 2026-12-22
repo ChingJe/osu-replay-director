@@ -59,17 +59,12 @@ function badgeBox(ctx: PanelContext, badge: ShownBadge): HTMLElement {
   return box;
 }
 
-/**
- * Adds `picture` to the badges each of `those` has by now (choosing it took a while), as one step;
- * a clip that is gone, or has all the badges it may have, is left as it is.
- */
 function addBadge(
   state: PanelContext['state'],
   those: readonly StyledClip[],
   picture: PlayerBadges['added'][number]['picture'],
 ): void {
   const ids = new Set(those.map((clip) => clip.id));
-  // The clips by the badges they have: those with the same are one edit, which names them all.
   const groups = new Map<string, { now: PlayerBadges; clips: string[] }>();
   for (const clip of styledClipsOf(state.committed.timeline)) {
     const now = clip.player?.badges ?? { removed: [], added: [] };

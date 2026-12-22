@@ -35,7 +35,6 @@ export interface PlaceOptions {
   readonly params: ProjectMediaParams;
   /** How long a picture lasts, ms (the setting). */
   readonly pictureMs: number;
-  /** The work the placing is part of, when that began before it (an import). */
   readonly work?: LaterEdit;
 }
 

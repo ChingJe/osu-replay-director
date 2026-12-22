@@ -136,7 +136,6 @@ function otherOffline(except: string): string[] {
     .map((asset) => asset.sha256);
 }
 
-/** Relinks each of `found` (each that fails is told), then says how many were. Never rejects. */
 export async function relinkAll(
   host: LinkActionsHost,
   found: readonly { key: string; token: string }[],

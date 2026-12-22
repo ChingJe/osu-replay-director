@@ -1,7 +1,3 @@
-/**
- * "Replace file…" in the warning before an export: the project may change while the file is being
- * chosen, and what was done to it meanwhile stays.
- */
 import { builtinSceneChoices } from '@ord/core';
 import type { AssetInfo } from '@ord/core';
 import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES, elementClipsOf } from '@ord/core/edit';
@@ -78,7 +74,6 @@ const filesOf = (state: StudioState): unknown[] =>
     .map((clip) => clip.options.file)
     .filter((file) => file === MISSING || file === PICTURE);
 
-/** A project that shows the missing file, and the dialog's host over it. */
 async function open(): Promise<{ state: StudioState; host: ExportDialogHost }> {
   const state = newState(project());
   expect((await place(state, MISSING)).ok).toBe(true);

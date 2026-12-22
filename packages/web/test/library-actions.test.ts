@@ -11,7 +11,6 @@ const state = {
   failing: new Set<string>(),
   removedFromProject: [] as (readonly string[])[],
   order: [] as string[],
-  /** Why the project kept the files; null when it did not. */
   problem: null as string | null,
 };
 

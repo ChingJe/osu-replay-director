@@ -104,7 +104,6 @@ export class StudioState {
   /** How many edits were refused and how many drags or edits ended: panels draw again on each. */
   private refusals = 0;
   private endings = 0;
-  /** The In and Out marks as last kept, and as a drag of one shows them (null: none is dragged). */
   private marks: InOut;
   private draggedMarks: InOut | null = null;
   private stored: StoredLoudness | null;
@@ -117,7 +116,6 @@ export class StudioState {
    * so that what was made for the one before can tell it is not for this one.
    */
   private whose: object = {};
-  /** The screen the project was open in was left for good. */
   private left = false;
 
   constructor(initial: StudioProject, context: EditContextSource) {
@@ -166,7 +164,6 @@ export class StudioState {
     return this.whose;
   }
 
-  /** The screen is left for good: work still under way changes nothing (see `LaterEdit`). */
   close(): void {
     this.left = true;
   }
@@ -199,13 +196,11 @@ export class StudioState {
     return this.context();
   }
 
-  /** The project with the marks `inOut` and the loudness it has now (no step of the history). */
   private withMarks(project: StudioProject, inOut: InOut): StudioProject {
     if (project.inOut === inOut && project.loudness === this.stored) return project;
     return { ...project, inOut, loudness: this.stored };
   }
 
-  /** The project as shown: with the edit in progress and the mark that is dragged, if any. */
   get project(): StudioProject {
     return this.withMarks(
       this.draft?.project ?? this.history.current,
@@ -318,7 +313,6 @@ export class StudioState {
     this.notify('selection');
   }
 
-  /** Sets the In and Out marks (no step of the history); a drag of them is taken back. */
   setInOut(marks: InOut): void {
     const shown = this.draggedMarks !== null;
     this.draggedMarks = null;
@@ -328,7 +322,6 @@ export class StudioState {
     } else if (shown) this.notify('selection');
   }
 
-  /** Shows the marks where a drag has them: in `project`, not in `committed`. */
   dragInOut(marks: InOut): void {
     if (sameMarks(marks, this.draggedMarks ?? this.marks)) return;
     this.draggedMarks = marks;
@@ -341,23 +334,16 @@ export class StudioState {
     this.notify('stored');
   }
 
-  /** Keeps the marks where the drag of them ended; whether they are elsewhere than before it. */
   commitInOut(): boolean {
     const before = this.marks;
     this.setInOut(this.draggedMarks ?? before);
     return this.marks !== before;
   }
 
-  /** Takes the drag of the marks back (Esc). */
   cancelInOut(): void {
     this.setInOut(this.marks);
   }
 
-  /**
-   * Why `next` cannot take the place of the current project, whose time line is known to be sound;
-   * null when it can. The reason goes to the log too: what made such a time line has a bug, or did
-   * not ask about a limit first.
-   */
   private refusalOf(next: StudioProject, label: string): string | null {
     if (next.timeline === this.history.current.timeline) return null;
     const reason = timelineRefusal(next.timeline, this.context().styles);
@@ -365,11 +351,6 @@ export class StudioState {
     return reason;
   }
 
-  /**
-   * Makes `change` one step of the history, called `label`. A time line that a project could not
-   * be opened with again is refused as an edit is: nothing changes (an edit in progress is taken
-   * back), and the status line says why.
-   */
   commit(change: Partial<StudioProject>, label: string): EditOutcome {
     const next = { ...this.history.current, ...change };
     const shown = this.draft !== null;
@@ -507,10 +488,6 @@ export class StudioState {
     };
   }
 
-  /**
-   * Ends the edit in progress as one step called `label`; nothing when none is in progress, and no
-   * step when its time line is refused (see `commit`).
-   */
   finish(label: string): void {
     const draft = this.draft;
     this.endings++;

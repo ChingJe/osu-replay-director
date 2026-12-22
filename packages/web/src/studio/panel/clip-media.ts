@@ -24,10 +24,7 @@ import type { AssetType } from '@ord/core';
 /** What replacing the file of a clip does: the kinds of file it takes, and the replacement. */
 export interface Replacement {
   readonly types: readonly AssetType[];
-  /**
-   * Makes the file `sha256` the clip's file (one step of the history); null when there is nothing
-   * to replace (the file or the clip is gone).
-   */
+  /** Null: the file or the clip is gone. */
   apply(sha256: string): EditOutcome | null;
 }
 

@@ -25,10 +25,6 @@ export interface AddFilesHost {
   toast(message: string, kind?: ToastKind): void;
   /** The settings' ffmpeg row (the panel's Open Settings). */
   openSettings(): void;
-  /**
-   * Puts the file the library now holds in the project's media list (one step, when the user's
-   * edit in progress has ended); tells whether that project is still the one open.
-   */
   addToProject(asset: AssetInfo): Promise<LaterStatus>;
 }
 

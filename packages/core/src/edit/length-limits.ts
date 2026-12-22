@@ -1,10 +1,7 @@
-/** How short and how long a clip may be, kind by kind. */
-
 import type { AudioClip, VideoClip } from './edit-timeline.ts';
 import { FAIL_CLIP_LIMITS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from './limits.ts';
 import { MIN_SEGMENT_MS } from './play-facts.ts';
 
-/** The shortest and longest a clip may be, video ms. */
 export function lengthLimits(
   clip: Readonly<VideoClip | AudioClip>,
   clockRate: number,

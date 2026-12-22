@@ -142,7 +142,6 @@ describe('Install… on a folder', () => {
     expect(styleOf(state, id)).toBe(V1);
     const pack = draftPack(INSTALLED, '9');
     setInstalledPacks([pack]);
-    // A project that refuses the change goes on watching the folder.
     const commit = vi.spyOn(state, 'commit').mockReturnValueOnce({ ok: false, reason: 'No room' });
     await expect(installedFolder(links, state, links.states()[0]!, pack)).rejects.toThrow(
       'No room',

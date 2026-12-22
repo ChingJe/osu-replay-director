@@ -38,7 +38,6 @@ export function placedMessage(
   return parts.length === 0 ? null : { text: `Placed ‘${name}’ · ${parts.join(' · ')}`, kind };
 }
 
-/** Tells that the files `names` arrived for a version that is not the open one any more. */
 export function showNotPlacedNotice(names: readonly string[]): void {
   const text =
     names.length === 1

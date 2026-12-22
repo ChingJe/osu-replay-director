@@ -36,11 +36,10 @@ export function page() {
   const calls: Call[] = [];
   /** The projects by id. */
   const files = new Map<string, unknown>();
-  /** What each file set aside held, in order. */
   const aside: unknown[] = [];
   /** What the list shows of a project; by default the facts of {@link META}. */
   const metas = new Map<string, ProjectMeta>();
-  /** When each was edited last (the list answers newest first): a save that keeps the time moves none. */
+  /** When each was edited last: a save with `keepTime` does not move it. */
   const saved = new Map<string, number>();
   const state: {
     fail: boolean;
@@ -61,7 +60,6 @@ export function page() {
     getGate: null,
     saveGate: null,
   };
-  /** The projects whose writes fail, whatever `state.fail` says. */
   const refuse = new Set<string>();
   const events = new Map<string, Set<() => void>>();
   const emit = (event: string): void => {

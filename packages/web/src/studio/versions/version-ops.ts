@@ -22,7 +22,6 @@ import type { SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { tellMadeInstead } from './made-instead.ts';
 
-/** Why another version is not opened in the middle of an edit. */
 const DRAGGING = 'Finish what is being dragged first';
 
 /** Which file the open project is, and what is known of it. */
@@ -36,10 +35,8 @@ export interface FileIdentity {
   /** Whether the version has a file: a write makes the file when it has not. */
   hasFile: boolean;
   /**
-   * The project of the file, or its time line (or that of a write on its way to it), could not be
-   * used, and the studio shows one made new. The file stays as it is until something is written: it
-   * is set aside then, and a new one made. Another object each time that happens (`setAside` of
-   * `saveProject`), until the new file is there; null when the file is the project the studio shows.
+   * Not null: the file could not be used, and stays as it is until a write sets it aside. Another
+   * object each time that happens (see `setAside` of `saveProject`).
    */
   unusable: object | null;
   /** When the file the play had at opening was written; null when it had none. */
@@ -59,7 +56,6 @@ export interface VersionOpsHost {
   metaOf(project: StudioProject): ProjectMeta;
   /** Writes the project as it is now (the host's write, whether or not an operation is under way). */
   queueWrite(state: StudioState, keepTime: boolean): void;
-  /** The version open now has a file, which holds `project`. */
   created(state: StudioState, project: StudioProject): void;
   /** Runs `run`, a change of the project that is no edit to keep (the state is fitted or replaced). */
   asFitting(run: () => void): void;

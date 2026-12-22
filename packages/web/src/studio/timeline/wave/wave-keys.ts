@@ -5,7 +5,6 @@
  * changes.
  */
 
-/** The name of the sound of the asset `key`, or of the sound track `track` of a container. */
 export function assetWaveName(key: string, track: number | null = null): string {
   return track === null ? `asset:${key}` : `asset:${key}:${track}`;
 }

@@ -210,7 +210,6 @@ function lockedText(reason: string, assets: readonly Pick<AssetRef, 'name'>[]): 
   return `${reason}: unlock it to remove ${assets.length === 1 ? `“${assets[0]!.name}”` : 'the files'}.`;
 }
 
-/** Why {@link commitRemoval} would refuse to take `assets` out of the project now; null when it would not. */
 export function removalRefusal(
   state: StudioState,
   assets: readonly Pick<AssetRef, 'sha256' | 'name'>[],

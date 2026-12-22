@@ -43,11 +43,9 @@ export type RemovalAnswer =
       carryOut(remove: () => Promise<readonly string[]>): Promise<RemovalDone>;
     };
 
-/** What a confirmed removal came to. */
 export interface RemovalDone {
-  /** The hashes of the files that are not in the library any more. */
   readonly removed: readonly string[];
-  /** Why the project was to be changed and was not; null when it was, or was not to be. */
+  /** Null: the project was changed, or was not to be. */
   readonly problem: string | null;
 }
 
@@ -173,7 +171,6 @@ export async function askRemoval(
   }
 }
 
-/** See `RemovalAnswer`; `state`: the project to take the files out of too, null for none. */
 async function carryOut(
   files: readonly RemovalFile[],
   state: StudioState | null,

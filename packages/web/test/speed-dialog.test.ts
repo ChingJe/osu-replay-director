@@ -51,7 +51,6 @@ describe('the speed the dialog asks for', () => {
     asked.typeSpeed('50');
     asked.typeLength(shown);
     expect(asked.ratio).toBe(speed);
-    // The same time written another way.
     asked.typeSpeed('50');
     asked.typeLength(shown.replace('0:', ''));
     expect(asked.ratio).toBe(speed);
@@ -64,7 +63,6 @@ describe('the speed the dialog asks for', () => {
     asked.typeSpeed('50');
     expect(asked.typeLength('0:12.517')).toBe('100');
     expect(asked.ratio).toBe(1);
-    // One ms beside it is another length.
     asked.typeLength('0:12.518');
     expect(asked.ratio).not.toBe(1);
   });

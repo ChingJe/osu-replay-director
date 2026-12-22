@@ -34,10 +34,7 @@ interface Pending {
   readonly project: unknown;
   /** The write makes the project's file (it has none yet) instead of replacing it. */
   readonly create: boolean;
-  /**
-   * The file there now is set aside before this write makes the project's file: which use of it
-   * that is for (see `saveProject`). Null: no file is set aside.
-   */
+  /** Null: no file is set aside before this write (see `saveProject`). */
   readonly setAside: object | null;
   /**
    * Every change waiting, the ones being sent included, is no edit of the user's (see
@@ -52,12 +49,8 @@ interface Pending {
   readonly keepTimeSinceSend: boolean | null;
 }
 
-/**
- * What is not written yet of each project, by its id, in the order it is to be written; never
- * empty. A change takes the place of the last one, so there is more than one only when the project
- * was made again in place of one that could not be used: what waited then is written before it, so
- * that the file set aside for it holds that (see `setAside` of `saveProject`).
- */
+// More than one entry only when the project was made again in place of one that could not be used:
+// what waited then is written first, so that the file set aside holds it.
 const pending = new Map<string, readonly Pending[]>();
 /** The entry of each project whose write was sent and not yet answered. */
 const sent = new Map<string, Pending>();

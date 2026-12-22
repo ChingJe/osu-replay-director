@@ -134,7 +134,6 @@ describe('writing projects', () => {
     expect(writeStatusOf(ID_A)).toMatchObject({ unwritten: true, failed: true });
     expect(writeStatusOf(ID_B)).toMatchObject({ unwritten: false, failed: false });
     expect(saveProblem()).not.toBeNull();
-    // Still told after a write of the other project alone succeeds.
     saveProject(ID_B, OTHER_META, { b: 2 }, false);
     await flushProjects();
     expect(files.get(ID_B)).toEqual({ b: 2 });
@@ -975,7 +974,6 @@ describe('a project host', () => {
     state.damaged = false;
     files.set(ID_B, { layout: 5 });
     await expect(projects.file.switchTo(ID_B)).rejects.toThrow(/could not be used/);
-    // Its file is left as it is, and the version listed; the studio is where it was.
     expect(files.get(ID_B)).toEqual({ layout: 5 });
     expect((await projects.file.versions()).map((entry) => entry.id)).toContain(ID_B);
     expect(projects.id).toBe(ID_A);

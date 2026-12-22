@@ -172,10 +172,6 @@ export function timelineRulesOf(
   return rules;
 }
 
-/**
- * `rules` with no card longer than rules keep (`CARD_RULE_LIMITS`; a card on a time line can be
- * as long as the video), and the kinds of the cards that were, in the order of a video.
- */
 export function withCardsWithinRules(rules: Readonly<TimelineRules>): {
   rules: TimelineRules;
   shortened: SceneKind[];

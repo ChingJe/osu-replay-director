@@ -295,8 +295,7 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
     facts,
     songLength: setup.songLength,
   };
-  // A new project gets the beatmap's video when the setting says so (it arrives when imported). One
-  // made in place of another gets nothing by itself: the other's file stays until an edit.
+  // A project made in place of an unusable one gets nothing by itself: its file must stay until an edit.
   if (attached.origin === 'new' && attached.instead === null) {
     addStoryboardToNewProject({
       state: attached.state,

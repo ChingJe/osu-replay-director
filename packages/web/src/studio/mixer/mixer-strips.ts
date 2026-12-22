@@ -36,21 +36,15 @@ export interface StripHost {
   toggleSolo(track: string): void;
 }
 
-/** What a level box edits: the same as the fader over it. */
 export interface LevelBoxConfig {
-  /** The level now, dB. */
+  /** dB. */
   value(): number;
-  /** Shows a level while the box is dragged. */
   live(db: number): void;
-  /** The drag ended: one step of the history. */
   end(): void;
-  /** The drag was taken back (Esc). */
   cancel(): void;
-  /** A level was typed. */
   set(db: number): void;
 }
 
-/** A box a level is typed in (Enter or leaving it sets it) or dragged in, as the inspector's number fields are. */
 export function levelBox(
   name: string,
   label: string,

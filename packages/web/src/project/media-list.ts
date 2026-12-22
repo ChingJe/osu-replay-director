@@ -37,10 +37,6 @@ export function withoutMedia(media: readonly AssetRef[], sha256: string): AssetR
 /** What is said when a file does not fit in the list. */
 export const MEDIA_FULL = `A project lists at most ${MAX_ASSETS} files.`;
 
-/**
- * Puts a file the library just got in the media list of the project `work` began for, once the
- * user's edit in progress has ended; tells where that project is: only `here` was it changed.
- */
 export async function putInProjectLater(
   work: LaterEdit,
   asset: Readonly<AssetInfo>,

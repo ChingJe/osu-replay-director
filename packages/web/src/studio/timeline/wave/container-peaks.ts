@@ -50,16 +50,13 @@ export function shownWindows(
   return [...found].sort((a, b) => a - b);
 }
 
-/** A sound track of a media file, open to have peaks made of its windows. */
 export interface OpenTrack {
-  /** The time of one peak, ms. */
   readonly binMs: number;
-  /** The samples per second of the track, and how many windows it has. */
+  /** Samples per second. */
   readonly rate: number;
   readonly windows: number;
-  /** How long the file is, ms: where a looping clip starts over. */
   readonly durationMs: number;
-  /** The `PEAKS_PER_WINDOW` peaks of window `w`; null: no sound in it; throws when it cannot be read. */
+  /** Null: no sound in the window. Throws when it cannot be read. */
   peaksOf(w: number): Promise<Float32Array | null>;
   close(): void;
 }
@@ -117,39 +114,28 @@ export async function openTrack(sha256: string, stream: number): Promise<OpenTra
   }
 }
 
-/** A part of the track that was asked for and is not made yet. */
 interface Asked {
   readonly shown: ShownRange;
   readonly onReady: () => void;
 }
 
-/** How long what could not be read is left before it is read again, ms. */
 const RETRY_MS = 5000;
 
-/**
- * The peaks of one sound track, for every clip that shows a part of it: one array for the whole
- * track, whose windows are made once, when a clip first shows them. A clip whose edge is dragged
- * is answered at once with what there is, and the windows it is missing are added. A window that
- * cannot be read keeps none of the others from being made; it, or a file that cannot be opened, is
- * read again when a clip that shows it is drawn some seconds later.
- */
+/** One array for every clip of the track. A window that cannot be read must not stop the others. */
 export class TrackPeaks implements WaveParts {
   private readonly open: () => Promise<OpenTrack | null>;
   private readonly now: () => number;
-  /** What the track is, once it was opened. */
   private track: Pick<OpenTrack, 'rate' | 'windows' | 'durationMs'> | null = null;
   /** The peaks as they are given: another object each time windows were added. */
   private wave: WavePeaks | null = null;
   /** The windows made (1), also those that turned out to have no sound that can be decoded. */
   private made = new Uint8Array(0);
-  /** When each window that could not be read was last tried. */
   private readonly unread = new Map<number, number>();
-  /** When opening the file last failed, before the track was known; null when it did not. */
+  /** When opening the file last failed; null when it did not. */
   private unopened: number | null = null;
   /** By the windows to read (by the part itself before the track is known): asked for once. */
   private readonly asked = new Map<string, Asked>();
   private running = false;
-  /** The file has no such sound that can be decoded: it is not opened again. */
   private silent = false;
   private closed = false;
 
@@ -185,7 +171,6 @@ export class TrackPeaks implements WaveParts {
     void this.run();
   }
 
-  /** Whether what failed at `failedAt` (null: it did not) may be read now. */
   private isDue(failedAt: number | null): boolean {
     return failedAt === null || this.now() - failedAt >= RETRY_MS;
   }
@@ -196,14 +181,12 @@ export class TrackPeaks implements WaveParts {
     return shownWindows(shown, rate, windows, durationMs);
   }
 
-  /** The windows of `shown` that are to be read now. */
   private dueOf(shown: ShownRange): number[] {
     return (this.windowsOf(shown) ?? []).filter(
       (w) => this.made[w] !== 1 && this.isDue(this.unread.get(w) ?? null),
     );
   }
 
-  /** Makes what was asked for, the smallest part first, with the file open once. */
   private async run(): Promise<void> {
     if (this.running) return;
     this.running = true;
@@ -267,7 +250,6 @@ export class TrackPeaks implements WaveParts {
     }
   }
 
-  /** The file could not be opened: what was asked for is read again later. */
   private notOpened(): void {
     const at = this.now();
     let news = false;

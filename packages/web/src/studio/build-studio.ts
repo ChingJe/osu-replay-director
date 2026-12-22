@@ -337,8 +337,7 @@ function wireFileDrops(
     'abort',
     onImportsChanged(() => drawPending()),
   );
-  // Another version opened has other places held; the timeline draws itself for it. The files of a
-  // studio that was made again on the same project may still be on their way.
+  // The files of a studio made again on the same project may still be on their way.
   lifetime.signal.addEventListener(
     'abort',
     config.state.subscribe((change) => {
@@ -387,7 +386,6 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     targetsAt: (at) => plans.targetsAt(at),
     time: () => playhead.time,
   });
-  // What the forms of the project choose files with.
   const files = libraryFileChooser((message, kind) => config.toast(message, kind), state);
   const button = studioButton(() => hooks.toggle());
   const status = el('span', { class: 'studio-status', attrs: { 'data-studio': 'status' } });

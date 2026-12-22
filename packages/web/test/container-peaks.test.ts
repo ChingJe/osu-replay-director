@@ -81,7 +81,6 @@ describe('the waveforms of a container’s sound', () => {
       speed: 1,
       ...over,
     }) as unknown as AudioClip;
-  /** The source of the clip, as the layer asks with it, on a stand-in for the file. */
   const sourceOf = (clip: AudioClip, open: () => Promise<OpenTrack | null>): WaveSource => {
     const source = waveSourceOf(clip, { songUrl: null })!;
     return {
@@ -214,9 +213,7 @@ describe('the waveforms of a container’s sound', () => {
   });
 
   describe('of a file that cannot be read for a while', () => {
-    /** Longer than what could not be read is left alone. */
     const LATER_MS = 6000;
-    /** A track that is drawn again whenever it is told to, on a clock the test moves. */
     const setUp = (bad: ReadonlySet<number>) => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const { seen, open } = fakeTrack(async () => {
@@ -266,13 +263,11 @@ describe('the waveforms of a container’s sound', () => {
       expect(partial).toMatchObject({ partial: true });
       expect(peakAt(partial!, 0)).toBeCloseTo(0.001);
       expect(seen.decoded.filter((w) => w === 1)).toHaveLength(1);
-      // Drawn at every move of a drag: the file is left alone.
       const { opened } = seen;
       for (let i = 0; i < 60; i++) draw();
       await settled();
       expect(seen.opened).toBe(opened);
       expect(warn).toHaveBeenCalledTimes(1);
-      // Read again later; failing again draws nothing anew.
       clock.ms += LATER_MS;
       const before = draws();
       expect(answers()[0]).toBe('failed');
@@ -280,7 +275,6 @@ describe('the waveforms of a container’s sound', () => {
       expect(seen.decoded.filter((w) => w === 1)).toHaveLength(2);
       expect(seen.opened).toBe(opened + 1);
       expect(draws()).toBe(before);
-      // It can be read by then.
       bad.clear();
       clock.ms += LATER_MS;
       draw();

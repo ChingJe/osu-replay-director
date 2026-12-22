@@ -120,7 +120,6 @@ const identity = (t: number): number => t;
 export interface Attached {
   readonly state: StudioState;
   readonly origin: TimelineOrigin;
-  /** What was made new in place of what could not be used, to be told; null for nothing. */
   readonly instead: MadeInstead | null;
   /** What laying the look's tracks on a new time line could not do as they have it. */
   readonly notes: readonly string[];
@@ -329,8 +328,7 @@ export class ProjectHost {
     }
     let opened = openProject(this.scenes, stored.status === 'ok' ? stored.project : null);
     if (stored.status === 'ok' && opened.kept === null) {
-      // The file is there but cannot be used (the version keeps its id and name). What is told of
-      // it is `Attached.instead`.
+      // The file is there but cannot be used: the version keeps its id and name.
       this.ident.unusable = {};
       opened = { ...opened, notice: null };
     }
