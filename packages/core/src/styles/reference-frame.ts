@@ -35,7 +35,8 @@ export const REFERENCE_FRAMES: Readonly<Record<FrameShape, Readonly<LayoutRect>>
   vertical: Object.freeze({ x: 0, y: 0, width: 1080, height: 1920 }),
 });
 
-function shapeOfSize({ width, height }: Size): FrameShape {
+/** The shape of a frame of `size`. */
+export function shapeOfSize({ width, height }: Size): FrameShape {
   return height > width ? 'vertical' : 'horizontal';
 }
 

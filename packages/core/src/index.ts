@@ -343,6 +343,7 @@ export {
   REFERENCE_FRAMES,
   referenceFrameOf,
   referenceScale,
+  shapeOfSize,
   toFrameRect,
 } from './styles/reference-frame.ts';
 export type {

@@ -37,6 +37,7 @@ import {
   clipLayers,
   elementClipFile,
   lookKey,
+  shapeOf,
   skinEnvironmentsOf,
 } from '@ord/core/edit';
 import type { FramePlan } from '@ord/core/edit';
@@ -189,7 +190,7 @@ export class PlanRenderer {
     // A look whose file is missing has no part, but its clips draw the placeholder in the box
     // the style gives.
     for (const [key, look] of lost) {
-      const box = styleDefaultBox(look);
+      const box = styleDefaultBox(look, shapeOf(timeline));
       if (box !== null) resolvedRects.set(key, box);
     }
     const playfieldBox = game.elementBoxes().get('playfield');

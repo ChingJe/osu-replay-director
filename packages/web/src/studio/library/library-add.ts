@@ -8,7 +8,7 @@
  * marks of a drag show exactly what the drop will make.
  */
 
-import { EDIT_LIMITS, applyEdit, frameOfTimeline } from '@ord/core/edit';
+import { EDIT_LIMITS, applyEdit, frameOfTimeline, shapeOf } from '@ord/core/edit';
 import type {
   EditTimeline,
   ElementClipType,
@@ -117,7 +117,7 @@ export function planElement(
   if (point !== undefined) {
     // Centred on the point and kept inside the picture: the offset from the style's own box.
     const made = timeline.video.flatMap((track) => track.clips).find((entry) => entry.id === clip);
-    const own = made?.kind === 'element' ? styleDefaultBox(made) : null;
+    const own = made?.kind === 'element' ? styleDefaultBox(made, shapeOf(base.timeline)) : null;
     if (own !== null) {
       const frame = frameOfTimeline(base.timeline);
       const x = Math.round(Math.min(frame.width - own.width, Math.max(0, point.x - own.width / 2)));
