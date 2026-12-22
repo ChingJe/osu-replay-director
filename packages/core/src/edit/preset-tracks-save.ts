@@ -236,7 +236,8 @@ export function layoutPresetTracksOf(
   });
 
   const result: LayoutPresetTracks = { video, audio, groups, links };
-  if (timeline.video.some(({ id, clips }) => id === BACKDROP_TRACK && clips.length > 0)) {
+  const backdrop = timeline.video.find(({ id }) => id === BACKDROP_TRACK);
+  if (backdrop?.clips.some(({ kind }) => kind === 'background') === true) {
     result.horizontalPicture = true;
   }
   return copyData(result);

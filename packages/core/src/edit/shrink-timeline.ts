@@ -11,7 +11,7 @@ import type { StyleRegistry } from '../styles/registry.ts';
 import { isBeatmapVideoTrack } from './beatmap-video.ts';
 import { backgroundsOfCards } from './card-backgrounds.ts';
 import { cardClipsOf } from './card-look.ts';
-import type { EditTimeline, SceneClip, VideoClip } from './edit-timeline.ts';
+import type { EditTimeline, SceneClip, VideoClip, VideoTrack } from './edit-timeline.ts';
 import { restingTransform, videoTrack } from './element-tracks.ts';
 import { shapeOf } from './frame-shape.ts';
 import { takenIds } from './ids.ts';
@@ -47,6 +47,17 @@ function addBackdrop(timeline: EditTimeline): void {
   );
 }
 
+const ADDED_TRACKS: readonly string[] = [...ADDED_TEXT_TRACKS, BACKDROP_TRACK];
+
+/** The clips of `track` that are what was added with it, or cut from that. */
+function addedClips({ id, clips }: Readonly<VideoTrack>): string[] {
+  const added = (clip: Readonly<VideoClip>): boolean =>
+    id === BACKDROP_TRACK
+      ? clip.kind === 'background'
+      : ADDED_TEXT_TRACKS.includes(id) && clip.kind === 'element' && clip.type === 'text';
+  return clips.filter(added).map((clip) => clip.id);
+}
+
 function fillsVerticalFrame(rect: Readonly<LayoutRect> | null): boolean {
   return rect !== null && sameData(rect, REFERENCE_FRAMES.vertical);
 }
@@ -69,8 +80,8 @@ function backgroundsOfVerticalCards(
 function placeWholePictures(timeline: EditTimeline, { playfield, styles }: ShrinkContext): void {
   const full = backgroundsOfVerticalCards(timeline, styles);
   for (const track of timeline.video) {
+    if (track.id === BACKDROP_TRACK) continue;
     for (const clip of track.clips) {
-      if (clip.id === BACKDROP_CLIP) continue;
       const { transform } = clip;
       if (full.has(clip.id)) {
         if (isShrunkFrame(transform.rect)) transform.rect = null;
@@ -116,9 +127,7 @@ export function withoutHorizontalPicture(
   const result = copyData(timeline) as EditTimeline;
   const failure = shrunkPlay(restingTransform(), playfield);
   const added = new Set(
-    [...ADDED_TEXT_TRACKS.map((id) => [id, addedTextClipId(id)]), [BACKDROP_TRACK, BACKDROP_CLIP]]
-      .filter(([track]) => !keep.has(track!))
-      .map(([, clip]) => clip!),
+    result.video.filter(({ id }) => !keep.has(id)).flatMap((track) => addedClips(track)),
   );
   for (const track of result.video) {
     track.clips = track.clips.filter((clip) => !added.has(clip.id));
@@ -133,9 +142,8 @@ export function withoutHorizontalPicture(
       }
     }
   }
-  const ours = [...ADDED_TEXT_TRACKS, BACKDROP_TRACK];
   result.video = result.video.filter(
-    (track) => track.clips.length > 0 || !ours.includes(track.id) || keep.has(track.id),
+    ({ id, clips }) => clips.length > 0 || !ADDED_TRACKS.includes(id) || keep.has(id),
   );
   result.links = withoutClips(result.links, added);
   return result;

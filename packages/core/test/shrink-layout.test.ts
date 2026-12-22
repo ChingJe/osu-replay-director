@@ -401,6 +401,18 @@ describe('a time line with a horizontal picture in the middle', () => {
   });
 });
 
+describe('the tracks a horizontal picture adds', () => {
+  it('keep what the user put on them when the picture goes', () => {
+    const timeline = withHorizontalPicture(verticalOf(), context);
+    timeline.video[0]!.clips.push(element('mine', 'image', 0, 1000));
+    const { video } = withoutHorizontalPicture(timeline, PLAYFIELD, new Set());
+    expect([video[0]!.id, video[0]!.clips.map((clip) => clip.id)]).toEqual([
+      'vertical-backdrop',
+      ['mine'],
+    ]);
+  });
+});
+
 describe('a horizontal time line made vertical', () => {
   it('has the same clips at the same times, all in the middle', () => {
     const timeline = timelineOf();

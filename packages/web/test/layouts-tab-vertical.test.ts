@@ -307,6 +307,25 @@ describe('a vertical layout preset', () => {
     },
   );
 
+  it('takes away what a horizontal one put in also where that was cut', async () => {
+    const wide = boxed('1');
+    const { state, tab } = open('vertical', [wide]);
+    const plain = state.committed.timeline.video.map((track) => track.id);
+    await tab.applyLayoutPreset(wide);
+    const added = () =>
+      state.committed.timeline.video.filter((track) => track.id.startsWith('vertical-'));
+    const clips = added().map((track) => track.clips[0]!.id);
+    const at = elementClipsOf(state.committed.timeline).find(({ id }) => clips.includes(id))!.start;
+    const split = { op: 'split', clips, at: at + 1000, alone: false } as const;
+    expect(await state.edit(split)).toMatchObject({ ok: true });
+    expect(added().map((track) => track.clips.length)).toEqual([2, 2, 2]);
+    const cut = structuredClone(state.committed.timeline);
+    await tab.applyLayoutPreset(wide);
+    expect(state.committed.timeline).toEqual(cut);
+    await tab.applyLayoutPreset(vertical());
+    expect(state.committed.timeline.video.map((track) => track.id)).toEqual(plain);
+  });
+
   it('changes nothing of a horizontal project, and says why', async () => {
     const tall = vertical();
     const { state, tab, toast } = open('horizontal', [tall]);
