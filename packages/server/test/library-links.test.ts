@@ -375,7 +375,9 @@ describe('a link to a drive that is slow to answer', () => {
     const all = Promise.allSettled([work()]).finally(() => (settled = true));
     while (!settled) {
       for (let turn = 0; turn < 50; turn++) await new Promise((resolve) => setImmediate(resolve));
-      if (!settled && drive.waiting.size > 0) await vi.advanceTimersByTimeAsync(10);
+      if (!settled && drive.waiting.size > 0 && vi.getTimerCount() > 0) {
+        await vi.advanceTimersByTimeAsync(10);
+      }
       if (drive.wakesAt !== null && performance.now() >= drive.wakesAt) goOn();
     }
     const tookMs = performance.now() - before;
