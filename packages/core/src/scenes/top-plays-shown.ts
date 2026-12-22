@@ -327,9 +327,25 @@ function placeAmong(rows: readonly ShownTopPlay[], pp: number): number | null {
  * What `data`'s card lists of the best scores and what this play adds. A card with nothing
  * changed (no best scores edited, no profile pp or pp gain typed) shows what the data worked out,
  * exactly; otherwise the list is the card's, this play goes among its scores by its pp, and the
- * pp gain is worked out from them (or is the one typed).
+ * pp gain is worked out from them (or is the one typed). A play that is not over takes no place,
+ * replaces no score and adds nothing yet.
  */
 export function shownTopPlays(data: SceneData): ShownTopPlays {
+  if (data.unfinished !== true) return finishedTopPlays(data);
+  const online = data.online && { ...data.online, topPlays: topPlaysBefore(data.online) };
+  const shown = finishedTopPlays({ ...data, online });
+  return { ...shown, index: null, gain: null, totalAfter: null };
+}
+
+/** The player's best scores as they are while this play goes on: with the one it replaces, without itself. */
+function topPlaysBefore(online: NonNullable<SceneData['online']>): OsuScore[] {
+  const { topPlays, replaced, ownRow } = online;
+  if (replaced !== undefined) return topPlays.toSpliced(replaced.at, 0, replaced.score);
+  return ownRow === undefined ? topPlays : topPlays.toSpliced(ownRow, 1);
+}
+
+/** {@link shownTopPlays} as it is once the play is over. */
+export function finishedTopPlays(data: SceneData): ShownTopPlays {
   return shownTopPlaysFrom({
     online: data.online,
     own: data.topPlays,
@@ -361,7 +377,7 @@ export function addedTopPlayOfPlay(id: string, data: SceneData): AddedTopPlay {
     mods: textOfMods(modAcronyms(play.mods).filter((mod) => mod !== 'NM')),
     accuracy: play.accuracy,
     pp: data.online?.countsAs?.pp ?? play.pp ?? 0,
-    grade: play.grade,
+    ...(play.grade === null ? {} : { grade: play.grade }),
     combo: play.maxCombo,
   };
 }

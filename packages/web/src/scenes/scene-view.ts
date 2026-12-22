@@ -6,13 +6,25 @@
  */
 
 import type { Container } from 'pixi.js';
+import type { HudState } from '../render/types.ts';
+
+/** What of a clip its look does not say. */
+export interface SceneShown {
+  /** The play as it stands at a moment; null: its result. */
+  readonly live: Readonly<HudState> | null;
+  /** Whether the card says that its result is the final one. */
+  readonly finalTag: boolean;
+}
 
 export interface SceneView {
   /** What the scene draws, in the frame's pixels; the caller puts it on its stage. */
   readonly display: Container;
   /** Lays the scene out for an output frame of this size. */
   layout(frame: { width: number; height: number }): void;
-  /** Shows the scene at `sceneTime` (ms since its start) of a scene lasting `duration` ms. */
-  update(sceneTime: number, duration: number): void;
+  /**
+   * Shows the scene at `sceneTime` (ms since its start) of a scene lasting `duration` ms, for the
+   * clip `shown` tells of: clips of one look share a view, so each says it every time.
+   */
+  update(sceneTime: number, duration: number, shown?: Readonly<SceneShown>): void;
   destroy(): void;
 }

@@ -20,6 +20,7 @@ import { lookEdits, themeEdits } from './look-edits.ts';
 import { clipBoardDataRows } from './board-data.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { clipTopPlayRows } from './top-plays-list.ts';
+import { sourceRows } from './clip-replay.ts';
 import { cardBehindRows } from './card-behind-rows.ts';
 import { hiddenModsRows } from './hidden-mods-rows.ts';
 import { modIconRows } from './mod-icon-rows.ts';
@@ -141,13 +142,14 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
   return rows;
 }
 
-/** The rows of the card clip `clip` in the inspector: its length, what is behind it, then its style. */
+/** The rows of the card clip `clip` in the inspector: its length, what it shows of the play, what is behind it, then its style. */
 export function sceneRows(
   ctx: PanelContext,
   clip: Extract<VideoClip, { kind: 'scene' }>,
 ): HTMLElement[] {
   return [
     lengthRow(clip),
+    ...sourceRows(ctx, [clip]),
     ...cardBehindRows(ctx.state, [clip]),
     ...cardStyleRows(ctx, [clip]),
     ...clipTopPlayRows(ctx, [clip]),

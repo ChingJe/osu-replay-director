@@ -33,7 +33,8 @@ export {
 
 /**
  * The frame of a card pack at `time` ms of its own time, for a play and a theme, with the texts
- * measured by `measurer` (the fixed-width one of the fixtures when left out).
+ * measured by `measurer` (the fixed-width one of the fixtures when left out); `shown` are values of
+ * the clip (`scene.finalTag`).
  */
 export function cardFrame(
   manifest: StylePackManifest,
@@ -44,6 +45,7 @@ export function cardFrame(
   measurer?: TextMeasurer,
   icons: ModIconLookup | null = null,
   hiddenMods: readonly string[] = [],
+  shown: Readonly<Record<string, Value>> = {},
 ): FrameNode[] {
   const values = sceneValues(data, icons, hiddenMods);
   values.set('scene.time', time);
@@ -54,7 +56,7 @@ export function cardFrame(
     params[param.key] = param.kind === 'colour' ? themeColour(theme.accent) : (given as Value);
   }
   return frameOf(manifest, {
-    values: Object.fromEntries(values),
+    values: { ...Object.fromEntries(values), ...shown },
     params,
     theme: Object.fromEntries(themeValues(theme)),
     time,

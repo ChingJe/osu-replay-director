@@ -21,6 +21,9 @@ import type { PartContext } from './parts/index.ts';
 
 const DANGER = 'theme.judgement.miss';
 const RIGHT_X = 1490;
+const SCORE_Y = 312;
+/** The tag's bottom edge is at 300, over the score's label. */
+const FINAL_TAG_Y = 272;
 /** The right margin of the card. */
 const CARD_MARGIN = 1840;
 /** The size of the pp label. */
@@ -53,6 +56,20 @@ export function gradeBlock(context: PartContext): StyleNode[] {
       { visible: 'var(--showMods)', motion: motions.from(0, 20, { delay: 1080, duration: 320 }) },
     ),
   ];
+}
+
+/** That the numbers are those of the whole play, on a card shown while it still goes on. */
+function finalTag(context: PartContext): StyleNode {
+  return label(context, {
+    id: 'final-tag',
+    value: "'Final result'",
+    size: 20,
+    weight: 800,
+    fill: 'theme.surfaceSolid',
+    ink: 'theme.text',
+    caption: true,
+    quiet: true,
+  });
 }
 
 /** The right column: the score, the combo, the pp, the accuracy and the judgements. */
@@ -118,9 +135,13 @@ export function rightColumn(context: PartContext): StyleNode {
       extra: { maxWidth: at.beside ? fcRoom : CARD_MARGIN - RIGHT_X, shrink: 'both' },
     });
   return placed('right', { x: 0, y: 0 }, [
+    placed('final-tag-at', { x: RIGHT_X, y: FINAL_TAG_Y }, [finalTag(context)], {
+      visible: 'scene.finalTag',
+      motion: enter(420),
+    }),
     placed(
       'score-block',
-      { x: RIGHT_X, y: 312 },
+      { x: RIGHT_X, y: SCORE_Y },
       [
         label(context, {
           id: 'score-tag',

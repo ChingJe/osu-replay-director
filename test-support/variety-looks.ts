@@ -241,8 +241,8 @@ function hudValues(
     score: play.score,
     accuracy: play.accuracy,
     'accuracy.text': formatAccuracy(play.accuracy, play.client),
-    grade: gradeLetter(play.grade),
-    'grade.colour': gradeColourOf(play.grade),
+    grade: gradeLetter(play.grade!),
+    'grade.colour': gradeColourOf(play.grade!),
     combo: play.maxCombo,
     'combo.max': play.maxCombo,
     pp: play.pp,
@@ -328,10 +328,10 @@ function caseOf(spec: Spec): VarietyCase {
             maxCombo: play.maxCombo,
             misses: play.counts.countMiss,
             health: 1,
-            grade: GRADES[play.grade],
+            grade: GRADES[play.grade!],
           },
           pp,
-          play.grade,
+          play.grade!,
         );
   // The rows as the HUD makes them from the play's sources: with the players' pictures (a
   // placeholder for each, the image does not matter to a layout) and, for a row whose picture

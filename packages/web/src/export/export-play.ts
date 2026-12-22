@@ -35,7 +35,7 @@ import { createPlayGame, playFrames, playRange } from '../playback/playback-setu
 import type { PlayParts } from '../playback/playback-setup.ts';
 import { loadReplay, replayRules } from '../playback/replay-source.ts';
 import { playExtent, playbackStart } from '../playback/start-time.ts';
-import { storyboardFactsOf } from './play-facts.ts';
+import { decidedAtOf, storyboardFactsOf } from './play-facts.ts';
 
 export interface ExportPlay {
   readonly job: PlaySpec;
@@ -128,6 +128,7 @@ export function exportPlayFacts(
     previewTime: play.data.parsed.general.previewTime,
     songLength: Math.max(1, extent.end),
     appears: playAppearances(play.data.beatmap, play.startTime, extent.clockRate),
+    ...decidedAtOf(played.record),
     // As the studio's facts have them: a new project's storyboard clip is offered on them.
     ...storyboardFactsOf(play.data, played.record, played.events),
   };

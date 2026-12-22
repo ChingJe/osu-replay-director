@@ -7,17 +7,20 @@
 import type { SceneField } from '../scenes/scene-data.ts';
 import type { StyleNeed } from '../styles/registry.ts';
 import { dict, typesOf } from './catalogue.ts';
+import { FORMAT_VERSION_5 } from './types.ts';
 import type { ExprType, NameInfo } from './catalogue.ts';
 
 /** A name a scene pack reads, with what the application must prepare for it. */
 export interface SceneNameInfo extends NameInfo {
   need?: StyleNeed | readonly StyleNeed[];
+  /** The format version that added it; left out for what the first version had. */
+  since?: number;
 }
 
 function sceneField(
   type: ExprType,
   description: string,
-  options: { unit?: string; need?: StyleNeed | readonly StyleNeed[] } = {},
+  options: Omit<SceneNameInfo, 'type' | 'description'> = {},
 ): SceneNameInfo {
   return { type, description, ...options };
 }
@@ -25,7 +28,8 @@ function sceneField(
 /**
  * The values only scenes have besides the raw fields of the scene (`SCENE_FIELD_TYPES`) and their
  * texts (`<field>.text`): the scene clock, the colours the cards draw with and the lists behind
- * the charts. All of them hold for the whole play, never for a moment of it.
+ * the charts. Those of the play are its result, or, in a results card whose clip counts on with
+ * the replay, the play as it stands at that moment.
  */
 export const SCENE_VALUE_INFO: Readonly<Record<string, SceneNameInfo>> = dict<SceneNameInfo>({
   'scene.time': sceneField(
@@ -37,6 +41,11 @@ export const SCENE_VALUE_INFO: Readonly<Record<string, SceneNameInfo>> = dict<Sc
     'number',
     'How long the scene lasts, in the pack’s own time (the clip’s length times the speed-up).',
     { unit: 'ms' },
+  ),
+  'scene.finalTag': sceneField(
+    'boolean',
+    'True when the card says that its numbers are the final result: its clip has the “Final result” tag on, shows the result, and starts before the play is over. False in every other scene, and in thumbnails and previews of styles.',
+    { since: FORMAT_VERSION_5 },
   ),
   'scene.online': sceneField(
     'boolean',
@@ -136,7 +145,7 @@ export const SCENE_VALUE_INFO: Readonly<Record<string, SceneNameInfo>> = dict<Sc
   'play.judgements.used': sceneField('number', 'How many of the judgements have a count.'),
   'online.topPlays': sceneField(
     'list',
-    'The player’s best scores, best first, then this play (`live`); empty without the osu! API.',
+    'The player’s best scores, best first, then this play (`live`) once it is over; empty without the osu! API.',
     { need: 'online' },
   ),
   'online.topPlays.first': sceneField(
@@ -236,20 +245,31 @@ export const SCENE_FIELD_NOTES: Readonly<
   'beatmap.passRate': { description: 'Share of plays of the beatmap on the website that passed.' },
   'beatmap.rankedDate': { description: 'The date the beatmap was ranked.' },
   'beatmap.status': { description: 'Ranked status of the beatmap on the website.' },
-  'play.score': { description: 'Score at the end of the play.' },
-  'play.accuracy': { description: 'Accuracy at the end of the play.' },
-  'play.maxCombo': { description: 'Highest combo of the play.' },
-  'play.grade': { description: 'Grade letter of the play.' },
+  'play.score': {
+    description:
+      'Score at the end of the play, or at the moment a results card that counts on with the replay is at.',
+  },
+  'play.accuracy': {
+    description: 'Accuracy at the end of the play, or at that moment (see `play.score`).',
+  },
+  'play.maxCombo': {
+    description: 'Highest combo of the play, or by that moment (see `play.score`).',
+  },
+  'play.grade': { description: 'Grade letter of the play, or at that moment (see `play.score`).' },
   'play.mods': { description: 'The mods as acronyms.' },
-  'play.pp': { description: 'pp of the play.', unit: 'pp' },
-  'play.fcPp': { description: 'pp of the play if it were a full combo.', unit: 'pp' },
+  'play.pp': { description: 'pp of the play, or at that moment (see `play.score`).', unit: 'pp' },
+  'play.fcPp': {
+    description: 'pp of the play if it were a full combo, or at that moment (see `play.score`).',
+    unit: 'pp',
+  },
   'play.ssPp': { description: 'pp of a perfect play with the same mods.', unit: 'pp' },
-  'play.count300': { description: 'Number of 300s.' },
-  'play.count100': { description: 'Number of 100s.' },
-  'play.count50': { description: 'Number of 50s.' },
-  'play.countMiss': { description: 'Number of misses.' },
+  'play.count300': { description: 'Number of 300s, or by that moment (see `play.score`).' },
+  'play.count100': { description: 'Number of 100s, or by that moment (see `play.score`).' },
+  'play.count50': { description: 'Number of 50s, or by that moment (see `play.score`).' },
+  'play.countMiss': { description: 'Number of misses, or by that moment (see `play.score`).' },
   'play.failedAt': {
-    description: 'When health ran out of a failed play; no value otherwise.',
+    description:
+      'When health ran out of a failed play; no value otherwise, nor before it did (see `play.score`).',
     unit: 'ms',
   },
   'play.failedFraction': {
@@ -258,7 +278,7 @@ export const SCENE_FIELD_NOTES: Readonly<
   'play.calculator': { description: 'Version of the pp calculator.' },
   'online.leaderboardRank': {
     description:
-      'Where the play’s row is on the card’s own board at the end of the play, in the card’s Data order and mods filter; no value when the place is not known. Read `online.leaderboardFilter` to know whether it is a place among some mods only.',
+      'Where the play’s row is on the card’s own board at the end of the play (or at the moment `play.score` is of), in the card’s Data order and mods filter; no value when the place is not known. Read `online.leaderboardFilter` to know whether it is a place among some mods only.',
   },
   'online.leaderboardFilter': {
     description:
@@ -359,10 +379,9 @@ export const SCENE_GENERAL_VALUES: ReadonlySet<string> = new Set([
 /** What a scene reads by `name` that only scenes have: its type and what it needs; undefined for others. */
 export function sceneName(
   name: string,
-): { type: ExprType; need?: StyleNeed | readonly StyleNeed[] } | undefined {
+): Pick<SceneNameInfo, 'type' | 'need' | 'since'> | undefined {
   const fixed = SCENE_VALUE_INFO[name] ?? SCENE_TEXT_INFO[name];
-  if (fixed !== undefined)
-    return fixed.need === undefined ? { type: fixed.type } : { type: fixed.type, need: fixed.need };
+  if (fixed !== undefined) return fixed;
   const type = SCENE_FIELD_TYPES[name];
   if (type === undefined) return undefined;
   const need = fieldNeed(name);

@@ -25,7 +25,8 @@ import type { StyleRegistry } from '../styles/registry.ts';
 import { ANCHORS } from '../styles/reference-frame.ts';
 import { FONT_IDS } from '../theme/theme.ts';
 import { clipHasSkin } from './clip-skins.ts';
-import { clipDuration, REPLAY_ELEMENT_TYPES } from './clips.ts';
+import { clipDuration } from './clips.ts';
+import { readsReplay } from './replay.ts';
 import { hasSpeed } from './clip-speed.ts';
 import type {
   AudioClip,
@@ -47,7 +48,7 @@ import { STORYBOARD_FRAMES } from './edit-timeline.ts';
 import { BACKGROUND_LIMITS } from '../styles/background-limits.ts';
 import { FAIL_CLIP_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import type { TimelineEdit, TransformProperty } from './ops/timeline-edit.ts';
-import { shownProperties } from './clip-properties-rows.ts';
+import { shownProperties, SOURCE_OWNERS } from './clip-properties-rows.ts';
 import { themeProperties } from './clip-properties-theme.ts';
 
 /**
@@ -467,10 +468,8 @@ function fixedProperties(): ClipProperty[] {
     }),
     fixed({
       id: 'source',
-      owners: PROPERTY_OWNERS.filter((owner) =>
-        REPLAY_ELEMENT_TYPES.some((type) => owner === `element:${type}`),
-      ),
-      samples: (clip) => [(clip as ElementClip).replay === null ? 'replay' : 'result'],
+      owners: SOURCE_OWNERS,
+      samples: (clip) => [readsReplay(clip) ? 'result' : 'replay'],
       edit: (target, value) => setClip(target, { source: value as 'replay' | 'result' }),
     }),
     fixed({

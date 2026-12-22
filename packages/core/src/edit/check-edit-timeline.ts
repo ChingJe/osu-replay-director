@@ -16,7 +16,7 @@ import type { CheckCounts } from './check-clips.ts';
 import { checkTransitions } from './check-transitions.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
-import { readsReplay, replayClipOrigin, replaySession } from './replay.ts';
+import { readsReplay, replayClipOrigin, replayInPoint, replaySession } from './replay.ts';
 import type { AudioClip, EditTimeline, VideoClip, VideoTrack } from './edit-timeline.ts';
 import {
   EDIT_LIMITS,
@@ -255,9 +255,7 @@ function checkReplayRanges(timeline: EditTimeline, path: string): void {
     track.clips.forEach((clip, index) => {
       const at = `${path}.video[${trackIndex}].clips[${index}]`;
       if (clip.kind === 'playfield') inside(clip.inPoint, `${at}.inPoint`);
-      else if (clip.kind === 'element' && clip.replay !== null) {
-        inside(clip.replay.inPoint, `${at}.replay`);
-      }
+      else if (readsReplay(clip)) inside(replayInPoint(clip), `${at}.replay`);
     });
   });
   timeline.audio.forEach((track, trackIndex) => {

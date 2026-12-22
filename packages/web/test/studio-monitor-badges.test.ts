@@ -42,4 +42,20 @@ describe('the monitor’s marks', () => {
       expect.objectContaining({ id: 'layers', text: '2 replays playing · ~2× export work' }),
     ]);
   });
+
+  it('count a results card out of step with the play, as an element out of step', () => {
+    const timeline = newTimeline(undefined, FACTS);
+    const clips = timeline.video.flatMap((track) => [...track.clips]);
+    const play = clips.find((clip) => clip.kind === 'playfield')!;
+    const card = clips.find((clip) => clip.kind === 'scene' && clip.scene === 'results')!;
+    if (play.kind !== 'playfield' || card.kind !== 'scene') throw new Error('No such clips');
+    card.start = play.start + 2000;
+    card.replay = { inPoint: play.inPoint + 2000 };
+    const at = card.start + 1000;
+    expect(monitorBadges(planOf(timeline, at))).toEqual([]);
+    card.replay = { inPoint: play.inPoint + 500 };
+    expect(monitorBadges(planOf(timeline, at))).toEqual([
+      expect.objectContaining({ id: 'layers', text: '2 replays playing · ~2× export work' }),
+    ]);
+  });
 });

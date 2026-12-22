@@ -14,6 +14,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'vitest';
+import { HelperClient } from '../packages/server/src/helper/client.ts';
 import { helperExecutableName, helperRid } from '../packages/server/src/helper/location.ts';
 import { REQUIRE_LOCAL_DATA, noteSkipped } from './local-data.ts';
 
@@ -55,6 +56,11 @@ export const SYNTHETIC_REALM_FORMAT23 = path.join(DIST, 'fixtures', 'synthetic-f
 export function helperExecutable(): string {
   if (HELPER_EXECUTABLE === null) throw new Error('No helper build for this platform');
   return HELPER_EXECUTABLE;
+}
+
+/** The running suite's helper, for a test that needs its answers and nothing of how it is run. */
+export function openHelper(cacheDir: string): HelperClient {
+  return new HelperClient({ executable: helperExecutable(), cacheDir });
 }
 
 /**

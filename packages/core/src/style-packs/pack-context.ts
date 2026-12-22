@@ -21,6 +21,7 @@ const TOP_PLAY_MODS = 'online.topPlays.mods';
 
 /** The list of the mods of the rows of a leaderboard, which each row reads a part of. */
 const ROW_MODS = 'leaderboard.rowMods';
+const FINAL_TAG = 'scene.finalTag';
 
 /** One thing wrong in a pack: where in `style.json` (or which file), and what. */
 export interface StylePackError {
@@ -124,6 +125,7 @@ export class PackContext {
       ),
       topPlayMods: this.usage.values.has(TOP_PLAY_MODS),
       rowMods: this.usage.values.has(ROW_MODS),
+      ...(this.usage.values.has(FINAL_TAG) ? { finalTag: true as const } : {}),
     };
   }
 

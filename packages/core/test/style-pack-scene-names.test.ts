@@ -9,6 +9,7 @@ import {
   SCENE_TEXT_INFO,
   SCENE_VALUE_INFO,
 } from '../src/style-packs/scene-names.ts';
+import { STYLE_PACK_FORMAT_VERSION } from '../src/style-packs/types.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 
@@ -64,7 +65,8 @@ describe('what a scene may read', () => {
                 ? `fixed(length(${name}), 0)`
                 : null;
       if (form === null) continue;
-      expect(textProblems(`{${form}}`), name).toEqual([]);
+      const pack = scenePack({ formatVersion: STYLE_PACK_FORMAT_VERSION }, `{${form}}`);
+      expect(problems(pack), name).toEqual([]);
     }
   });
 

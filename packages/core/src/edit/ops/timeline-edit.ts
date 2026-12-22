@@ -87,6 +87,17 @@ export interface ClipPatch {
   frame?: StoryboardFrameChoice;
 }
 
+export type ReplayPatch =
+  /** The replay from where the play is at the clip's start, or the play's result. */
+  | { source: 'replay' | 'result' }
+  /**
+   * The beatmap time (ms) the clip starts at, held within the replay; `match`: where the play is
+   * then, read once (the clip does not follow it).
+   */
+  | { startsAt: number | 'match' }
+  /** Results cards only. */
+  | { finalTag: boolean };
+
 /**
  * The fields of a track an edit can set: the ones a video track has (`disabled`) and the ones an
  * audio track has (`muted`, `volumeDb`); a field the track's kind does not have is
@@ -251,6 +262,8 @@ export type TimelineEdit =
    */
   | { op: 'setHiddenMods'; clips: string[]; mods: string[]; hidden: boolean }
   | { op: 'setBehind'; clips: string[]; patch: Partial<CardBehind> }
+  /** What elements and results cards show of the replay; one field of `patch` at a time. */
+  | { op: 'setReplay'; clips: string[]; patch: ReplayPatch }
   /**
    * Set one player value (what the clip shows of the player instead of the data's) on the element
    * and card clips whose style shows it; the others are left as they are. Each clip's own.

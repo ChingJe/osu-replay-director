@@ -3,8 +3,9 @@
  * and its theme): a card is a `ScenePackView` of its pack, built in or installed.
  */
 
+import { boardQueryOf } from '@ord/core';
 import type { SceneChoice, SceneData } from '@ord/core';
-import { packSourceOf } from '../render/pack/installed-packs.ts';
+import { currentStyles, packSourceOf } from '../render/pack/installed-packs.ts';
 import { createScenePackView } from './scene-pack-view.ts';
 import type { ScenePackSource } from './scene-pack-view.ts';
 import type { SceneView } from './scene-view.ts';
@@ -42,6 +43,11 @@ export async function createSceneView(
         siteKey,
         skinId: choice.skinId,
         hiddenMods: choice.hiddenMods,
+        board: boardQueryOf(currentStyles(), {
+          type: pack.manifest.type,
+          styleId: choice.styleId,
+          options: choice.options,
+        }),
       },
       { avatar: images.avatar, background: data.beatmap.backgroundUrl },
     );

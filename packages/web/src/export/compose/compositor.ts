@@ -22,10 +22,10 @@
  *   starts in the middle of a video comes to draw the same frames.
  */
 
-import { drawnPlayfieldLook, playEnd, primaryPlayfieldLook } from '@ord/core/edit';
 import { passingAt, referenceFrameOf, referenceScale, sameData } from '@ord/core';
 import type { ComponentTheme, LayoutRect, SceneData } from '@ord/core';
-import { clipLayers } from '@ord/core/edit';
+import { clipLayers, drawnPlayfieldLook, playEnd } from '@ord/core/edit';
+import { playIsDecided, primaryPlayfieldLook } from '@ord/core/edit';
 import type {
   ClipLayer,
   EditTimeline,
@@ -35,6 +35,7 @@ import type {
   Layer,
   PlayFacts,
   PlayfieldLook,
+  ReplayData,
 } from '@ord/core/edit';
 import { Graphics } from 'pixi.js';
 import type { RenderTexture } from 'pixi.js';
@@ -55,6 +56,7 @@ import { DrawKit } from './draw-kit.ts';
 import { BackgroundPictures, pictureArea } from './frame-pictures.ts';
 import type { PictureArea } from './frame-pictures.ts';
 import { OfflineCard } from './offline-card.ts';
+import { sessionReads } from './session-reads.ts';
 import { ShotPool } from './shot-pool.ts';
 import type { Shot } from './shot-pool.ts';
 
@@ -236,7 +238,7 @@ export class Compositor {
     // Every session the plan reads goes to its time once, whether a playfield or only a HUD
     // reads it (the layers of one session show the same time).
     this.shotsOfSession = new Map();
-    for (const [session, at] of this.sessionReads(clips)) {
+    for (const [session, at] of sessionReads(clips)) {
       const shot = this.bring(this.pool.use(session), at);
       shot.session.update();
       this.shotsOfSession.set(session, shot);
@@ -301,21 +303,6 @@ export class Compositor {
     }
   }
 
-  /** The playbacks `clips` read, by session, with the beatmap time each is read at (the first layer's). */
-  private sessionReads(clips: readonly ClipLayer[]): Map<string, number> {
-    const reads = new Map<string, number>();
-    for (const layer of clips) {
-      const read =
-        layer.kind === 'play'
-          ? { session: layer.session, time: layer.time }
-          : layer.kind === 'element' && layer.data.kind === 'replay'
-            ? layer.data
-            : null;
-      if (read !== null && !reads.has(read.session)) reads.set(read.session, read.time);
-    }
-    return reads;
-  }
-
   /** Draws a clip's layer (the layer's own kind). */
   private drawClip(
     layer: ClipLayer,
@@ -339,7 +326,7 @@ export class Compositor {
         this.drawFail(layer, time, target, canvas);
         break;
       case 'scene':
-        this.drawScene(layer, target, canvas);
+        this.drawScene(layer, time, target, canvas);
         break;
       case 'element':
         this.drawElement(layer, time, target, canvas, waiting, frontWaits);
@@ -553,12 +540,20 @@ export class Compositor {
     this.kit.drawTexture(picture, area.map, opacity, area.crop, target);
   }
 
-  private drawScene(layer: SceneLayer, target: RenderTexture | null, canvas: Canvas): void {
+  private drawScene(
+    layer: SceneLayer,
+    time: number,
+    target: RenderTexture | null,
+    canvas: Canvas,
+  ): void {
     this.ensureBase(target, canvas);
     const view = this.input.scenes.get(layer.look);
-    if (view === undefined) return;
-    view.update(layer.sceneTime, layer.sceneDuration);
-    const { placement } = layer;
+    const { data, placement, finalTag = false } = layer;
+    // From the last judgement on the card tells the result itself, as the game recorded it.
+    const decided = data === undefined || playIsDecided(this.input.facts, data.time);
+    const live = decided ? null : this.hudOf(data, time);
+    if (view === undefined || (!decided && live === null)) return;
+    view.update(layer.sceneTime, layer.sceneDuration, { live, finalTag });
     const map = placementMap(placement, centreOf(this.referenceFrame), this.perReference);
     const crop = croppedBox(this.referenceFrame, placement.crop, this.perReference);
     this.kit.drawMapped([view.display], map, placement.opacity, crop, target);
@@ -666,6 +661,11 @@ export class Compositor {
     return drawnPlayfieldLook(this.input.timeline, this.plan?.layers ?? []).skinId;
   }
 
+  private hudOf(data: Readonly<ReplayData>, time: number): Readonly<HudState> | null {
+    const shot = this.shotsOfSession.get(data.session);
+    return shot === undefined ? null : capturedFrame(shot.captured, time).hud;
+  }
+
   private dataOf(
     layer: ElementLayer,
     time: number,
@@ -675,9 +675,9 @@ export class Compositor {
     if (data.kind === 'result') {
       found = { state: this.input.result, beatmapTime: this.input.facts.play.end };
     } else {
-      const shot = this.shotsOfSession.get(data.session);
-      if (shot === undefined) return null;
-      found = { state: capturedFrame(shot.captured, time).hud, beatmapTime: data.time };
+      const state = this.hudOf(data, time);
+      if (state === null) return null;
+      found = { state, beatmapTime: data.time };
     }
     // A text writes the skin drawn at the video time it is drawn at, whatever it reads; the other
     // elements do not read it.

@@ -141,6 +141,10 @@ export type ClipLayer =
       sceneTime: number;
       sceneDuration: number;
       placement: Placement;
+      /** The play as it stands at a time, in place of its result; absent: the result. */
+      data?: ReplayData;
+      /** It shows the result before the play is over, and says so; absent: it does not. */
+      finalTag?: true;
     }
   | {
       kind: 'element';
@@ -160,8 +164,15 @@ export type ClipLayer =
        * range; the same as a play layer's of that session at the same video time); `result`, the
        * play's result (on a card, or reading no replay).
        */
-      data: { kind: 'replay'; time: number; session: string } | { kind: 'result' };
+      data: ReplayData | { kind: 'result' };
     };
+
+/** The playback `session` at beatmap `time`. */
+export interface ReplayData {
+  kind: 'replay';
+  time: number;
+  session: string;
+}
 
 /**
  * The layers of clips among `layers`, back to front: the two sides of a dissolve are two layers

@@ -112,6 +112,9 @@ function valueType(name: string, scope: ExprScope, usage: Usage): ExprType {
     usage.values.add(name);
     if (sceneValue.need !== undefined)
       for (const need of [sceneValue.need].flat()) usage.needs.add(need);
+    if ('since' in sceneValue && sceneValue.since !== undefined) {
+      usage.since.set(name, sceneValue.since);
+    }
     return sceneValue.type;
   }
   const info = VALUES[name];
