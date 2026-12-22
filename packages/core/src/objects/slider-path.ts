@@ -56,6 +56,12 @@ const MAX_ARC_POINTS = 1000;
 /** Catmull vertices closer than this to the last kept vertex are dropped, as stable does. */
 const CATMULL_OPTIMISE_DISTANCE = 6;
 
+/**
+ * Pieces up to this long (osu! pixels) can be rounding residue, such as between a slider's head
+ * and the first computed vertex of its arc, so their direction means nothing.
+ */
+const MIN_DIRECTED_PIECE = 1e-3;
+
 function equal(a: Vec2, b: Vec2): boolean {
   return a.x === b.x && a.y === b.y;
 }
@@ -325,14 +331,35 @@ export function pathAngleAt(path: SliderPath, progress: number): number {
   // Segment `s` runs from vertex s to vertex s + 1.
   const segment = Math.min(points.length - 2, Math.max(0, indexOfDistance(path, d) - 1));
 
-  // Zero-length segments have no direction; use the nearest one that does.
+  return (
+    angleOfNearestPiece(points, segment, MIN_DIRECTED_PIECE) ??
+    // The whole path is tiny: its longer pieces still tell the direction.
+    angleOfNearestPiece(points, segment, longestPiece(points) / 2) ??
+    0
+  );
+}
+
+/** Direction of the piece nearest to `segment` that is longer than `minLength`, or null. */
+function angleOfNearestPiece(
+  points: readonly Vec2[],
+  segment: number,
+  minLength: number,
+): number | null {
   for (let offset = 0; offset < points.length; offset++) {
     for (const s of [segment + offset, segment - offset]) {
       if (s < 0 || s > points.length - 2) continue;
-      const dx = points[s + 1]!.x - points[s]!.x;
-      const dy = points[s + 1]!.y - points[s]!.y;
-      if (dx !== 0 || dy !== 0) return Math.atan2(dy, dx);
+      const from = points[s]!;
+      const to = points[s + 1]!;
+      if (distance(from, to) > minLength) return Math.atan2(to.y - from.y, to.x - from.x);
     }
   }
-  return 0;
+  return null;
+}
+
+function longestPiece(points: readonly Vec2[]): number {
+  let longest = 0;
+  for (let i = 1; i < points.length; i++) {
+    longest = Math.max(longest, distance(points[i - 1]!, points[i]!));
+  }
+  return longest;
 }
