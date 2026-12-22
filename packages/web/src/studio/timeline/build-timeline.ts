@@ -184,6 +184,7 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     scrubStart: () => config.scrub.start(),
     scrub: (ms) => config.scrub.move(ms),
     scrubEnd: () => config.scrub.end(),
+    scrubTakeBack: () => config.scrub.takeBack(),
   });
   const guideLine = el('div', { class: 'tl-guide' });
   guideLine.hidden = true;

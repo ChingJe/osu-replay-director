@@ -160,6 +160,7 @@ export function mountStudio(host: StudioHost): Studio {
       scrubStart: () => controller.scrubStart(),
       scrub: (time) => controller.scrub(time),
       scrubEnd: () => controller.scrubEnd(),
+      scrubTakeBack: () => controller.scrubTakeBack(),
       seekTo: (time) => controller.seekTo(time),
       playPause: () => controller.playPause(),
       get playing() {

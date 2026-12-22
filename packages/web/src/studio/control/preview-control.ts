@@ -54,7 +54,7 @@ export interface PreviewOwner {
   /** The gain the preview plays at: the listening volume, 0 while it is muted. */
   listenGain(): number;
   /** Moves the playhead to video time `ms` and redraws what depends on it. */
-  seekVideo(ms: number): void;
+  seekVideo(ms: number, how?: 'jump' | 'drag'): void;
   /** Moves the playhead to the next (1) or previous (-1) marker the timeline shows; false when none. */
   jumpToMarker(direction: 1 | -1): boolean;
   /** Fits the monitor's layer to the picture (the preview's canvas came or went). */
@@ -274,6 +274,7 @@ export class StudioPreview {
       if (at !== null) this.studio.seekVideo(at);
     };
     let resume = false;
+    let scrubbedFrom = 0;
     return {
       playing: () => this.host.playing,
       beatmapTime: () => this.beatmapTime,
@@ -301,10 +302,16 @@ export class StudioPreview {
       },
       scrubStart: () => {
         resume = this.host.playing;
+        scrubbedFrom = playhead.time;
         this.host.pause();
       },
       scrub: (time) => seekBeatmap(time),
       scrubEnd: () => {
+        if (resume) this.host.play();
+        resume = false;
+      },
+      scrubTakeBack: () => {
+        this.studio.seekVideo(scrubbedFrom, 'drag');
         if (resume) this.host.play();
         resume = false;
       },

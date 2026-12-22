@@ -1,4 +1,5 @@
-// The studio's screen stays still under what the user does: a message of the timeline moves nothing.
+// The studio's screen stays still under what the user does: a message of the timeline moves nothing, and
+// Esc puts a dragged playhead back.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Page } from 'playwright';
 import { launchApp } from './launch.ts';
@@ -7,6 +8,7 @@ import { waitForStableLayout } from './layout.ts';
 import { waitForPreview } from './preview-rig.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
+import { rulerBox, xOfTime } from './timeline-parts.ts';
 import { untilValue } from './timing.ts';
 
 const STATUS = '[data-studio="status-line"]';
@@ -99,5 +101,49 @@ describe('a message of the timeline', () => {
     expect(await page.isVisible(STATUS)).toBe(true);
     await saveShot(page, 'status-line-mixer-1280');
     await page.click('[data-studio="timeline"] [data-tl-tab="timeline"]');
+  });
+});
+
+describe('the playhead dragged on the ruler', () => {
+  const now = () =>
+    page.evaluate(() => {
+      const { time, playing } = window.__ordTestPreview!.snapshot();
+      return { time, playing };
+    });
+
+  it('goes back to where it was at Esc, stays there at the release, and stays paused', async () => {
+    const ruler = await rulerBox(page);
+    const y = ruler.y + ruler.height / 2;
+    await page.mouse.click(await xOfTime(page, 2000), y);
+    const before = await now();
+    expect(before.playing).toBe(false);
+    await page.mouse.move(await xOfTime(page, 4000), y);
+    await page.mouse.down();
+    await page.mouse.move(await xOfTime(page, 6000), y, { steps: 4 });
+    expect((await now()).time).toBeGreaterThan(before.time + 1000);
+    await page.keyboard.press('Escape');
+    expect(await now()).toEqual(before);
+    await page.mouse.move(await xOfTime(page, 7000), y, { steps: 4 });
+    await page.mouse.up();
+    expect(await now()).toEqual(before);
+  });
+
+  it('plays on from there at Esc when it was playing', async () => {
+    const ruler = await rulerBox(page);
+    const y = ruler.y + ruler.height / 2;
+    await page.mouse.click(await xOfTime(page, 1000), y);
+    await page.locator('[data-studio="timeline"]').focus();
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => window.__ordTestPreview!.snapshot().time > 1100);
+    await page.mouse.move(await xOfTime(page, 7000), y);
+    await page.mouse.down();
+    await page.keyboard.press('Escape');
+    const back = await now();
+    expect(back.time).toBeLessThan(6000);
+    expect(back.playing).toBe(true);
+    await page.mouse.up();
+    expect((await now()).playing).toBe(true);
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => !window.__ordTestPreview!.snapshot().playing);
   });
 });

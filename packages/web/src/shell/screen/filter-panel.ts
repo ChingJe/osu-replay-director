@@ -23,6 +23,7 @@ import type {
   DatePreset,
   LibraryFilter,
   LibraryTab,
+  RangeFilter,
   RangeKey,
 } from '../../library/filter.ts';
 import type { LibraryIndex } from '../../library/library-index.ts';
@@ -30,6 +31,7 @@ import { closeWhenLeft } from '../../ui/dismiss.ts';
 import { helpButton } from '../../help/help-button.ts';
 import { icon } from '../../ui/icons.ts';
 import { Select } from '../../ui/select.ts';
+import { onSlider } from '../../ui/slider-press.ts';
 import {
   conditionChips,
   formatRangeValue,
@@ -351,8 +353,14 @@ export class FilterPanel {
         withRange(this.filter, key, rangeFromSlider(key, Number(low.value), Number(high.value))),
       );
     };
-    low.addEventListener('input', onInput);
-    high.addEventListener('input', onInput);
+    for (const input of [low, high]) {
+      let before: RangeFilter | null = null;
+      input.addEventListener('pointerdown', () => (before = this.filter?.ranges[key] ?? null));
+      const takeBack = (): void => {
+        if (this.filter && before) this.change(withRange(this.filter, key, before));
+      };
+      onSlider(input, { move: onInput, takeBack, drop: takeBack });
+    }
     const plus = spec.openEnded ? '+' : '';
     return el(
       'div',
