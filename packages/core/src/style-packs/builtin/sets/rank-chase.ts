@@ -6,15 +6,17 @@
  */
 
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
-import { FOLLOWING, ROW_TOP_VISIBILITY, WINDOW_ROWS } from '../leaderboard-follow.ts';
+import { FOLLOWING, ROW_TOP_VISIBILITY } from '../leaderboard-follow.ts';
 import { BOARD_VARS } from '../leaderboard-shared.ts';
 import { CLEAR } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { LAYOUT_BOXES, SET_BOXES } from './geometry.ts';
 import { leaderboardSet } from './leaderboard.ts';
+import { OF_ENTRY_BELOW, OF_ROW, ROW_VALUE, arrow, chipText, nearOf } from './rank-chase-parts.ts';
+import type { Side } from './rank-chase-parts.ts';
 import { platePalette, plateInk, setPackIdentity } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
-import type { ChasePlain } from './variant-token-types.ts';
+import type { ChasePlain, ChaseShape, ChaseSizes } from './chase-token-types.ts';
 
 /**
  * How much larger the built-in layout presets draw the leaderboard than its natural box: the
@@ -27,38 +29,6 @@ const APART = 'abs(item.slot - follow.liveSlot)';
 
 /** How far that is from a whole row: a chip shows only while it is (almost) 0. */
 const OFF_ONE = `abs(${APART} - 1)`;
-
-/** The row's value in the order the board is ranked by. */
-const ROW_VALUE = '(var(--chaseByPp) ? item.pp : item.score)';
-
-/** Which neighbour of the play's row a chip speaks of, and what its nodes are called. */
-interface Side {
-  /** An expression: true where the neighbour is above the play's row, so the chip says how far the play is behind it. */
-  readonly above: string;
-  /** Added to the ids of the chip's nodes (an id is used by one node only). */
-  readonly suffix: string;
-}
-
-/** The chip of a row of the window, above or below the play's row as the row's slot says. */
-const OF_ROW: Side = { above: 'item.slot < follow.liveSlot', suffix: '' };
-
-/** The chip of the entry just below the play's row, drawn under the window. */
-const OF_ENTRY_BELOW: Side = { above: 'false', suffix: '-below' };
-
-/** The gap in one of the neighbour's values, never below 0 (a tie does not overtake). */
-function gapIn(side: Side, value: string): string {
-  return `max(0, (${side.above} ? 1 : -1) * (${value} - var(--chaseYou)))`;
-}
-
-/** The gap in the value the board is ranked by. */
-function gapOf(side: Side): string {
-  return gapIn(side, ROW_VALUE);
-}
-
-/** The gap is near: less than the `Near level` share of the play's own value. */
-function nearOf(side: Side): string {
-  return `${gapOf(side)} < var(--chaseYou) * var(--near) / 100`;
-}
 
 /** The options the chase adds to the set's leaderboard. */
 const CHASE_PARAMS: readonly StyleParam[] = [
@@ -85,79 +55,13 @@ const CHASE_PARAMS: readonly StyleParam[] = [
 ];
 
 /**
- * The gap as a chip writes it: pp with one decimal below 10 and with its thousands from there, a
- * score with its thousands below ten million and from there short as the rows write a score
- * (`12.3M`, `215M`, `1.05B`), so that no chip is wider than 100 px. One expression for each way,
- * the others empty: one for all would be longer than an expression may be.
- */
-function gapText(shape: ChasePlain, side: Side): string {
-  const pp = gapIn(side, 'item.pp');
-  const score = gapIn(side, 'item.score');
-  return [
-    `{var(--chaseByPp) ? (${pp} < 9.95 ? fixed(${pp}, 1) : thousands(${pp})) + '${shape.ppUnit}' : ''}`,
-    `{var(--chaseByPp) or ${score} >= 9999500 ? '' : thousands(${score})}`,
-    `{var(--chaseByPp) or ${score} < 9999500 or ${score} >= 999500000 ? '' : fixed(${score} / 1000000, ${score} < 99950000 ? 1 : 0) + 'M'}`,
-    `{var(--chaseByPp) or ${score} < 999500000 ? '' : fixed(${score} / 1000000000, 2) + 'B'}`,
-  ].join('');
-}
-
-/** A chip's text, vertically centred on the chip's middle line; ending at `right` when it is given. */
-function chipText(
-  shape: ChasePlain,
-  side: Side,
-  spec: { readonly id: string; readonly right?: number; readonly colour: string },
-): StyleNode {
-  return {
-    type: 'text',
-    id: `${spec.id}${side.suffix}`,
-    text: gapText(shape, side),
-    ...(spec.right === undefined ? {} : { x: spec.right, align: 'right' }),
-    y: 0,
-    valign: 'middle',
-    font: 'theme.numbers',
-    size: shape.size,
-    weight: `${nearOf(side)} ? ${shape.nearWeight} : ${shape.weight}`,
-    colour: spec.colour,
-    tabular: true,
-  };
-}
-
-/** The arrow of a chip: up for the row above, down for the row below; one shape, its points turned over. */
-function arrow(shape: ChasePlain, side: Side, colour: string): StyleNode {
-  const { half } = shape.arrow;
-  const rise = half * 0.7;
-  // The base's side and the tip's: below and above the middle for the row above, the other way for the one below.
-  const base = `(${side.above} ? ${rise} : ${-rise})`;
-  const tip = `(${side.above} ? ${-rise} : ${rise})`;
-  return {
-    type: 'group',
-    id: `chip-arrow${side.suffix}`,
-    y: 0,
-    width: 2 * half,
-    children: [
-      {
-        type: 'polygon',
-        id: `chip-arrow-shape${side.suffix}`,
-        x: half,
-        fill: colour,
-        points: [
-          [-half, base],
-          [half, base],
-          [0, tip],
-        ],
-      },
-    ],
-  };
-}
-
-/**
- * What a chip is made of: a text with no colour that carries the plate, and the arrow and the
+ * What a plain chip is made of: a text with no colour that carries the plate, and the arrow and the
  * text standing on it, ending where the room on its right begins. Far, the chip of the row above
  * is in the accent and the one below on the set's raised plate; near, both are in the text
  * colour. Its size is the text's and the room either side of it. The nodes' places are the
  * chip's own: its middle line is 0 and its right edge is the group's origin.
  */
-function chipParts(tokens: SetTokens, shape: ChasePlain, side: Side): StyleNode[] {
+function plainChip(tokens: SetTokens, shape: ChasePlain, side: Side): StyleNode[] {
   const raised = platePalette(tokens).raised;
   const near = nearOf(side);
   const fill = `${near} ? theme.text : ${side.above} ? theme.accent : ${raised}`;
@@ -185,7 +89,10 @@ function chipParts(tokens: SetTokens, shape: ChasePlain, side: Side): StyleNode[
       y: 'var(--chipLift)',
       width: room,
       layout: { direction: 'row', align: 'end', gap },
-      children: [arrow(shape, side, ink), chipText(shape, side, { id: 'chip-gap', colour: ink })],
+      children: [
+        arrow(side, { half: shape.arrow.half, ratio: 0.7, fill: ink }),
+        chipText(shape, side, { id: 'chip-gap', colour: ink }),
+      ],
     },
   ];
 }
@@ -204,7 +111,7 @@ const SHOWN = `var(--chips) and ${ROW_VALUE} != null and var(--chaseYou) != null
  * the text to at least `minSize`. `chipFits` is false where that plate would be lower than
  * `minHeight`.
  */
-function chipVars(shape: ChasePlain): Record<string, string> {
+function chipVars(shape: ChaseSizes): Record<string, string> {
   return {
     // What the rows leave between the ink of one row's texts and the next's, px of the preset's box.
     chipRoom: `(var(--rowHeight) - ${shape.inkSpan} * var(--shrink)) * ${LAYOUT_SCALE}`,
@@ -216,9 +123,16 @@ function chipVars(shape: ChasePlain): Record<string, string> {
     // The plate's height in the chip's own pixels, which the factor scales.
     chipPlate: 'var(--chipHeight) / var(--chipFactor)',
     // The chip's middle is `lift` px above the rows' edge, of the preset's box.
-    chipLift: `-${shape.lift} * var(--shrink) / var(--chipFactor)`,
+    chipLift: `${-shape.lift} * var(--shrink) / var(--chipFactor)`,
   };
 }
+
+/**
+ * Where the rows next to the play's begin in the window's: the list has the other rows in order
+ * and the play's last, and the first may be a part of a row, so the two neighbours are among
+ * three. The board of some looks leaves no room for the shapes of a chip on every row.
+ */
+const FIRST_NEAR = 'max(0, floor(follow.liveSlot) - 1)';
 
 /**
  * The chip of a row of the window, drawn while the row is a whole row from the play's (it fades
@@ -226,12 +140,12 @@ function chipVars(shape: ChasePlain): Record<string, string> {
  * the row as it is faded at the top of the window): at the box's right edge, across the edge
  * between the two rows.
  */
-function rowChip(tokens: SetTokens, shape: ChasePlain): StyleNode {
+function rowChip(tokens: SetTokens, shape: ChaseShape): StyleNode {
   return {
     type: 'repeat',
     id: 'chips',
-    each: 'follow.rows',
-    max: WINDOW_ROWS,
+    each: `slice(follow.rows, ${FIRST_NEAR}, ${FIRST_NEAR} + 3)`,
+    max: 3,
     item: {
       type: 'group',
       id: 'chip',
@@ -242,7 +156,7 @@ function rowChip(tokens: SetTokens, shape: ChasePlain): StyleNode {
       scale: 'var(--chipScale)',
       origin: [0, 0],
       opacity: `clamp(1 - ${OFF_ONE} / ${shape.fade}, 0, 1) * item.fade * ${ROW_TOP_VISIBILITY}`,
-      children: chipParts(tokens, shape, OF_ROW),
+      children: plainChip(tokens, shape, OF_ROW),
     },
   };
 }
@@ -255,7 +169,7 @@ function rowChip(tokens: SetTokens, shape: ChasePlain): StyleNode {
  * passes it; the shortfall from 1 is twice the play's distance from a whole place, on either
  * side. The chip fades out over that shortfall the way the row chips do over theirs.
  */
-function belowOpacity(shape: ChasePlain): string {
+function belowOpacity(shape: ChaseSizes): string {
   const still = `clamp(1 - (1 - abs(${APART})) / ${shape.fade}, 0, 1)`;
   const last = `clamp(1 - (follow.height - 1 - follow.liveSlot) / ${shape.fade}, 0, 1)`;
   return `${still} * ${last}`;
@@ -270,7 +184,7 @@ function belowOpacity(shape: ChasePlain): string {
  * it) that is the one after it, or itself once it is below the play; its place in the whole list
  * is its place among the rows other than the play's, one on once it is past the play's real row.
  */
-function entryBelowChip(tokens: SetTokens, shape: ChasePlain): StyleNode {
+function entryBelowChip(tokens: SetTokens, shape: ChaseShape): StyleNode {
   const first = `(item.rank - (item.slot > follow.liveSlot ? 2 : 0))`;
   const place = `(${first} + (${first} >= var(--chaseLive) ? 1 : 0))`;
   return {
@@ -299,7 +213,7 @@ function entryBelowChip(tokens: SetTokens, shape: ChasePlain): StyleNode {
             x: FIT_WIDTH,
             scale: 'var(--chipScale)',
             origin: [0, 0],
-            children: chipParts(tokens, shape, OF_ENTRY_BELOW),
+            children: plainChip(tokens, shape, OF_ENTRY_BELOW),
           },
         },
       ],
@@ -336,7 +250,7 @@ export function withChildIn(
  * ranked by. The rows are the set's own, unchanged; the chips stand in the window, over the edges
  * between rows.
  */
-export function rankChaseSet(tokens: SetTokens, shape: ChasePlain): StylePackManifest {
+export function rankChaseSet(tokens: SetTokens, shape: ChaseShape): StylePackManifest {
   const board = leaderboardSet(tokens);
   const { styleId, name } = setPackIdentity(tokens, 'leaderboard', {
     id: 'chase',
