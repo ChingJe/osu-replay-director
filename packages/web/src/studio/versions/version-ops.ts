@@ -17,7 +17,7 @@ import {
   writeStatusOf,
 } from '../../project/project-files.ts';
 import { playerBackgroundDim } from '../../prefs/prefs-store.ts';
-import { saveProblem } from '../../save-problems.ts';
+import { whyNotSaved } from '../../save-problems.ts';
 import { openProject, projectOf } from '../../project/project.ts';
 import type { SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -233,9 +233,7 @@ export class VersionOps {
       const { edited, failed } = writeStatusOf(ident.id);
       if (!edited && !this.h.orphaned()) break;
       if (round > 0 && failed) {
-        throw new Error(
-          `${saveProblem()?.short ?? 'Not saved.'} Fix that before opening another version.`,
-        );
+        throw new Error(whyNotSaved('Fix that before opening another version.'));
       }
       if (round >= MAX_ROUNDS) throw new Error('The project kept changing; try again.');
       await flushProjects();

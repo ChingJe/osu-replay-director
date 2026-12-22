@@ -5,7 +5,7 @@
  */
 
 import { el } from '../../dom.ts';
-import { saveProblem } from '../../save-problems.ts';
+import { STILL_SAVING, saveProblem } from '../../save-problems.ts';
 import { openDialog } from '../../ui/dialog.ts';
 
 /** Asks; resolves to true when the user chose to go on (`goOn`), false for `stay` or a dismissal. */
@@ -31,7 +31,7 @@ export function askUnsaved(options: {
     });
     const problem = saveProblem();
     body.append(
-      el('p', { text: problem?.short ?? 'Your changes are still being saved.' }),
+      el('p', { text: problem?.short ?? STILL_SAVING }),
       ...(problem === null ? [] : [el('p', { class: 'faint', text: problem.detail })]),
       el('p', { text: options.consequence }),
     );
