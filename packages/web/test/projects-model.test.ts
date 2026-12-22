@@ -6,6 +6,7 @@ import {
   groupProjects,
   matchingProjects,
   playOfProject,
+  versionTag,
   whyUnreadable,
 } from '../src/shell/projects/projects-model.ts';
 import { projectPlay } from '../src/project/project.ts';
@@ -199,5 +200,41 @@ describe('a project whose file cannot be read', () => {
     expect(whyUnreadable({ newer: { plays: [] } })).toBe(
       'This project was made by a newer version of osu-replay-director. Update the app to open it.',
     );
+  });
+});
+
+describe('the version a play opens with in the list', () => {
+  const at = (id: string, modifiedAt: number, shape?: 'vertical'): ProjectSummary =>
+    summary({ id: id.repeat(12), modifiedAt, ...(shape === undefined ? {} : { shape }) });
+  const tagsOf = (...versions: ProjectSummary[]) => {
+    const [group] = groupProjects(versions, '').groups;
+    return {
+      opens: group!.opens.id[0],
+      tags: group!.versions.map((version) => [
+        version.id[0],
+        versionTag(group!, version)?.text ?? null,
+      ]),
+    };
+  };
+
+  it('is the horizontal one, and a vertical one edited later is only the last edited', () => {
+    expect(tagsOf(at('a', 1), at('b', 2), at('c', 3, 'vertical'))).toEqual({
+      opens: 'b',
+      tags: [
+        ['c', 'Last edited'],
+        ['b', 'Opens by default'],
+        ['a', null],
+      ],
+    });
+  });
+
+  it('is told in one tag when it is the last edited too', () => {
+    const both = 'Last edited · opens by default';
+    expect(tagsOf(at('a', 1, 'vertical'), at('b', 2)).tags[0]).toEqual(['b', both]);
+    expect(tagsOf(at('a', 1, 'vertical'), at('b', 2, 'vertical')).tags[0]).toEqual(['b', both]);
+  });
+
+  it('is not told for a play with one version', () => {
+    expect(tagsOf(at('a', 1))).toEqual({ opens: 'a', tags: [['a', null]] });
   });
 });

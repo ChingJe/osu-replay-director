@@ -164,3 +164,35 @@ describe('a choice that is gone', () => {
     expect(selectedLayoutPreset()).toBeNull();
   });
 });
+
+describe('the version a job for a replay starts from', () => {
+  const version = (id: string, modifiedAt: number, shape?: 'vertical'): ProjectSummary => ({
+    id: id.repeat(12),
+    meta: {
+      name: id,
+      plays: [{ kind: 'replay', hash: 'ab'.repeat(16) }],
+      title: 'Song',
+      subtitle: 'Replay',
+      beatmapMd5: null,
+      durationMs: 1000,
+      mediaCount: 0,
+      createdAt: 0,
+    },
+    modifiedAt,
+    bytes: 1,
+    damaged: false,
+    ...(shape === undefined ? {} : { shape }),
+  });
+  const read = async (...versions: ProjectSummary[]): Promise<string[]> => {
+    const { gets } = page(null, versions);
+    await openJobProject(REPLAY, DEFAULT_PREFS, undefined);
+    return gets.map(({ id }) => id[0]!);
+  };
+
+  it('is the horizontal one edited last, and a vertical one when there is no other', async () => {
+    expect(await read(version('a', 1), version('b', 2), version('c', 3, 'vertical'))).toEqual([
+      'b',
+    ]);
+    expect(await read(version('c', 3, 'vertical'), version('d', 4, 'vertical'))).toEqual(['d']);
+  });
+});
