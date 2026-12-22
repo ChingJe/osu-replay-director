@@ -5,7 +5,9 @@
 // through the helpers of test-support/timing.ts and e2e/timing.ts, the files that may use timers
 // (and the deadline in e2e/layout.ts). Also fails when e2e or test-support reads `Date.now()`: a
 // span measured on the wall clock ends early or late when the clock is corrected, so a span uses
-// `performance.now()`. The files are .ts, .tsx, .mts, .js, .mjs and .cjs. Comments and the
+// `performance.now()`. And fails when e2e catches the failure of a Playwright wait or action without
+// giving it a `timeout`: a selector that matches nothing then costs the whole default limit, and
+// the test passes all the same. The files are .ts, .tsx, .mts, .js, .mjs and .cjs. Comments and the
 // contents of string literals are not read, so a script that runs inside a page (as text) and a
 // test of this check are not mistaken for waits.
 import { readFileSync } from 'node:fs';
@@ -17,6 +19,9 @@ import { blanked, closing } from './source-text.mjs';
 
 const ADVICE =
   'Wait for the thing itself with `until`, let the event loop turn with `nextTurn`, or use `quietFor` for a time in which nothing may happen (all in test-support/timing.ts). In e2e/, wait with Playwright (`expect.poll`, `waitForFunction`, `waitFor`), `untilValue` from e2e/timing.ts or `waitForStableLayout`; real time only through the helpers of e2e/timing.ts.';
+
+const SWALLOWED_ADVICE =
+  'Give the call a `timeout` (what the app may need, not the 30 s default), or let its failure fail the test; when the thing may be absent, look with `isVisible()` or `count()` first.';
 
 const CLOCK_ADVICE =
   'Time a window, a deadline or an elapsed time with `performance.now()`, which the system clock cannot move; where a date is meant, use `calendarNow()` of e2e/timing.ts.';
@@ -120,6 +125,64 @@ export function findWallClockSpans(text) {
   return found;
 }
 
+/** The calls of Playwright that wait up to 30 s when no `timeout` is given. */
+const WAITING_CALLS = new Set(
+  `blur check clear click dblclick dispatchEvent dragAndDrop dragTo fill focus getAttribute hover
+  innerHTML innerText inputValue isChecked isDisabled isEditable isEnabled press pressSequentially
+  scrollIntoViewIfNeeded selectOption selectText setChecked setInputFiles tap textContent type
+  uncheck waitFor waitForEvent waitForFunction waitForLoadState waitForSelector waitForURL`.split(
+    /\s+/,
+  ),
+);
+/** Objects whose methods of the same names do not wait. */
+const NOT_WAITING = new Set(['keyboard', 'mouse']);
+
+/** Position of the `(` that the `)` at `close` closes; -1 if there is none. */
+function opening(code, close) {
+  let depth = 0;
+  for (let i = close; i >= 0; i--) {
+    if (code[i] === ')') depth++;
+    else if (code[i] === '(' && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/**
+ * The Playwright calls in a test file's text whose failure is swallowed by a `.catch` although no
+ * `timeout` limits how long they wait, as `{ line, problem }`. A `.catch` that throws again is
+ * not one: the wait still fails the test.
+ * @param {string} text
+ * @returns {{ line: number, problem: string }[]}
+ */
+export function findSwallowedWaits(text) {
+  const code = blanked(text);
+  const found = [];
+  for (const match of code.matchAll(/\)\s*\.\s*catch\s*\(/g)) {
+    const open = match.index + match[0].length - 1;
+    if (/(?<![\w$])throw(?![\w$])/.test(code.slice(open, closing(code, open)))) continue;
+    // Back over the `.then(...)` between the call and its `.catch`.
+    for (let close = match.index; code[close] === ')';) {
+      const start = opening(code, close);
+      const call = /(?:([\w$]+)\s*)?\.\s*([\w$]+)\s*$/.exec(code.slice(0, start));
+      if (call === null) break;
+      const [, owner, name] = call;
+      if (name === 'then' || name === 'finally') {
+        close = code.slice(0, call.index).trimEnd().length - 1;
+        continue;
+      }
+      const limited = /(?<![\w$])timeout(?![\w$])/.test(code.slice(start, close));
+      if (WAITING_CALLS.has(name) && !NOT_WAITING.has(owner) && !limited) {
+        found.push({
+          line: text.slice(0, start).split('\n').length,
+          problem: `swallows the failure of \`${name}\`, which has no \`timeout\`.`,
+        });
+      }
+      break;
+    }
+  }
+  return found;
+}
+
 // `fixtures` hold programs the tests start (a worker that is slow to start on purpose, say): what
 // they wait for is not a test's wait.
 const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'bin', 'obj', 'artifacts', 'fixtures']);
@@ -169,9 +232,17 @@ async function main() {
       clockProblems.push(`${file}:${line}: the test ${problem}`);
     }
   }
-  if (problems.length > 0 || clockProblems.length > 0) {
+  const swallowed = [];
+  for (const file of await filesUnder('e2e', () => true)) {
+    const text = readFileSync(path.join(root, file), 'utf8');
+    for (const { line, problem } of findSwallowedWaits(text)) {
+      swallowed.push(`${file}:${line}: the test ${problem}`);
+    }
+  }
+  if (problems.length > 0 || clockProblems.length > 0 || swallowed.length > 0) {
     if (problems.length > 0) console.error(`${problems.join('\n')}\n${ADVICE}`);
     if (clockProblems.length > 0) console.error(`${clockProblems.join('\n')}\n${CLOCK_ADVICE}`);
+    if (swallowed.length > 0) console.error(`${swallowed.join('\n')}\n${SWALLOWED_ADVICE}`);
     process.exit(1);
   }
   console.log(

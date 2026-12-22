@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findFixedWaits, findWallClockSpans } from '../check-test-waits.mjs';
+import { findFixedWaits, findSwallowedWaits, findWallClockSpans } from '../check-test-waits.mjs';
 
 const lines = (text: string) => findFixedWaits(text).map((found) => found.line);
 
@@ -103,5 +103,43 @@ describe('the check for wall-clock spans in end-to-end tests', () => {
       "const script = 'Date.now()';",
     ].join('\n');
     expect(findWallClockSpans(text)).toEqual([]);
+  });
+});
+
+describe('the check for swallowed waits in end-to-end tests', () => {
+  const found = (text: string) => findSwallowedWaits(text).map(({ line }) => line);
+
+  it('finds a click or a wait whose failure is caught and which has no limit', () => {
+    const text = [
+      'await page.click(\'[data-tab="gone"]\').catch(() => {});',
+      'await page',
+      '  .locator(row)',
+      '  .first()',
+      '  .waitFor()',
+      '  .catch(() => undefined);',
+      'const shown = await page.waitForSelector(HINT).then(() => true).catch(() => false);',
+      "await page.waitForFunction(() => text('timeout')).catch(() => null);",
+    ].join('\n');
+    expect(found(text)).toEqual([1, 5, 7, 8]);
+  });
+
+  it('leaves alone a call with a limit, and a catch that throws again', () => {
+    const text = [
+      'await page.click(button, { timeout: 1000 }).catch(() => {});',
+      'await page.waitForSelector(HINT, { timeout }).then(() => true).catch(() => false);',
+      'await page.waitForSelector(HINT).catch((error) => { throw new Error(why, { cause: error }); });',
+    ].join('\n');
+    expect(found(text)).toEqual([]);
+  });
+
+  it('leaves alone what does not wait: keys, the mouse, files, a check of now', () => {
+    const text = [
+      "await page.keyboard.press('Escape').catch(() => {});",
+      'await page.mouse.click(5, 5).catch(() => {});',
+      "await readFile(file, 'utf8').catch(() => '');",
+      "await page.isVisible('.settings').catch(() => false);",
+      '// page.click(button).catch(() => {}) in a comment',
+    ].join('\n');
+    expect(found(text)).toEqual([]);
   });
 });
