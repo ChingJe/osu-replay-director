@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PLAYFIELD_SEED, skinEnvironmentOf } from '@ord/core/edit';
 import type { PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 import { PlayGames } from '../src/export/play-games.ts';
+import { skinNames } from '../src/library/skin-name.ts';
 import type { GameRenderer } from '../src/render/renderer.ts';
 
 const hoisted = vi.hoisted(() => ({
@@ -235,6 +236,25 @@ describe('ensure', () => {
     await set.ensure([env('imported:bad')]);
     expect(hoisted.skinsLoaded).toEqual(['imported:bad', 'imported:bad']);
     expect(set.ready(look('imported:bad'))).toBe(true);
+  });
+});
+
+describe('a skin of the library that cannot be loaded', () => {
+  it.each([
+    ['its plays', (set: PlayGames, skin: SkinEnvironment) => set.ensure([skin])],
+    ['its elements', (set: PlayGames, skin: SkinEnvironment) => set.ensure([], [skin])],
+  ])('is told by its name, for %s', async (whose, ensure) => {
+    const value = [{ id: 'imported:blue', name: 'Blue circles' }];
+    vi.stubGlobal('window', { ord: { invoke: async () => ({ ok: true, value }) } });
+    await skinNames();
+    vi.unstubAllGlobals();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    hoisted.failing.add('imported:blue');
+    const problems: string[] = [];
+    await ensure(games((message) => problems.push(message)).set, env('imported:blue'));
+    expect(problems).toEqual([
+      `The skin “Blue circles” could not be loaded; ${whose} are drawn in another skin.`,
+    ]);
   });
 });
 
