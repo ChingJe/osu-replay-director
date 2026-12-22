@@ -52,7 +52,6 @@ export type Dispatch = (channel: unknown, request: unknown) => Promise<IpcResult
 
 type FailureListener = (channel: IpcChannel, error: IpcError, cause: unknown) => void;
 
-/** Logs the failed requests, but those the user cancelled. */
 export function failureLogger(log: {
   write(level: 'warn', message: string, cause: unknown): void;
 }): FailureListener {

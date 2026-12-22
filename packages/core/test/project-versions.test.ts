@@ -364,7 +364,7 @@ describe('namesOf', () => {
 
 describe('a play a newer version saved', () => {
   const own: ProjectSummary = { id: 'a', meta: META, modifiedAt: 100, bytes: 1, damaged: false };
-  const newer = (modifiedAt: number, plays = [REPLAY]): ProjectSummary => ({
+  const newer = (modifiedAt: number, plays: ProjectPlay[] = [REPLAY]): ProjectSummary => ({
     ...own,
     meta: null,
     modifiedAt,

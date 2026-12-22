@@ -7,7 +7,6 @@
  *   progress; a failed save is logged. On open, an item that was `running` or `cancelling` becomes
  *   `failed` ("Interrupted when the application closed.") and its partial files are deleted; if
  *   any item is still `queued`, the queue opens paused: nothing starts by itself after a crash.
- *   What a newer version queued is kept beside the file until it can be read (`openQueueFile`).
  * - **Order**: finished items first (by finish time), the running one, then the queued ones in
  *   the user's order. `next` hands out the first queued item when nothing runs and the queue is
  *   not paused.

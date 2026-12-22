@@ -42,7 +42,6 @@ export async function nothingRunning(work: Pick<RunningAtClose, 'read'>): Promis
   return isIdle(await work.read());
 }
 
-/** Whether `now` ends something the question about `asked` did not name. */
 function endsMore(now: Running, asked: Running): boolean {
   return (now.video !== null && now.video.id !== asked.video?.id) || now.imports > asked.imports;
 }
