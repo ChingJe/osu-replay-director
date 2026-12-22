@@ -36,7 +36,7 @@ import { setUpWithSkinFallback } from './skin-fallback.ts';
 import { mountStudio } from './mount-studio.ts';
 import { addBeatmapVideoToNewProject } from './new-project-video.ts';
 import { addStoryboardToNewProject } from './new-project-storyboard.ts';
-import { tellTimelineRebuilt } from '../studio/versions/version-ops.ts';
+import { tellMadeInstead } from '../studio/versions/made-instead.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { setScreenState } from './playback-chrome.ts';
 import type { Loaded, PlayContext, Resume } from './playback-types.ts';
@@ -216,9 +216,8 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
   );
   if (attached.origin === 'fitted') {
     showToast('The timeline had parts outside this play; they were cut to fit it.', 'warning');
-  } else if (attached.origin === 'rebuilt') {
-    tellTimelineRebuilt();
   }
+  if (attached.instead !== null) tellMadeInstead(attached.instead);
   // What of the layout preset's tracks the new time line could not have as the layout preset does.
   if (attached.notes.length > 0) showToast(attached.notes.join(' · '), 'warning');
   // Each game sound clip of the project hears its own skin's sounds, from the first moment: the
@@ -296,8 +295,9 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
     facts,
     songLength: setup.songLength,
   };
-  // A new project gets the beatmap's video when the setting says so (it arrives when imported).
-  if (attached.origin === 'new') {
+  // A new project gets the beatmap's video when the setting says so (it arrives when imported). One
+  // made in place of another gets nothing by itself: the other's file stays until an edit.
+  if (attached.origin === 'new' && attached.instead === null) {
     addStoryboardToNewProject({
       state: attached.state,
       prefs: loadPrefs,

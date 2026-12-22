@@ -957,8 +957,9 @@ describe('a project host', () => {
     state.damaged = false;
     files.set(ID_B, { layout: 5 });
     await expect(projects.file.switchTo(ID_B)).rejects.toThrow(/could not be used/);
-    // The unusable file was set aside; the studio is where it was.
-    expect(files.has(ID_B)).toBe(false);
+    // Its file is left as it is, and the version listed; the studio is where it was.
+    expect(files.get(ID_B)).toEqual({ layout: 5 });
+    expect((await projects.file.versions()).map((entry) => entry.id)).toContain(ID_B);
     expect(projects.id).toBe(ID_A);
     expect(projects.state!.committed.layoutPresetId).toBe('mine');
     // Opening the version that is open does nothing.
@@ -1318,16 +1319,20 @@ describe('a project host', () => {
     expect(third.id).toBeNull();
   });
 
-  it('sets an unusable saved project aside before a new one is written over it', async () => {
-    const { calls, files } = page();
+  it('leaves an unusable saved project in its file until an edit, then sets it aside first', async () => {
+    const { calls, files, aside } = page();
     files.set(ID_A, { layout: 5 });
     const projects = host();
     await projects.ready();
     const attached = projects.attach(FACTS, context, LOAD_LOOK);
+    projects.state!.setLoudness({ key: 'mix', lufs: -14, peak: -1 });
+    await flushProjects();
+    expect(calls.map((call) => call.channel)).toEqual(['projects.list', 'projects.get']);
+    expect(files.get(ID_A)).toEqual({ layout: 5 });
     projects.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
     await flushProjects();
-    expect(attached.origin).toBe('new');
-    expect(attached.notes.join(' ')).toMatch(/could not be used.*kept as abc\.json\.damaged/);
+    expect(attached).toMatchObject({ origin: 'new', instead: 'project', notes: [] });
+    expect(aside).toEqual([{ layout: 5 }]);
     const order = calls.map((call) => call.channel);
     expect(order.indexOf('projects.setAside')).toBeGreaterThan(-1);
     expect(order.indexOf('projects.setAside')).toBeLessThan(order.indexOf('projects.save'));

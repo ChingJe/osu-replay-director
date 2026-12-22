@@ -20,7 +20,7 @@ import { playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import { openProject, projectOf } from '../../project/project.ts';
 import type { SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import { showToast } from '../../ui/toast.ts';
+import { tellMadeInstead } from './made-instead.ts';
 
 /** Which file the open project is, and what is known of it. */
 export interface FileIdentity {
@@ -33,8 +33,8 @@ export interface FileIdentity {
   /** Whether the version has a file: a write makes the file when it has not. */
   hasFile: boolean;
   /**
-   * The time line of the file (or of a write on its way to it) could not be used, and the studio
-   * shows one made new. The file stays as it is until something is written: it is set aside then,
+   * The project of the file, or its time line (or that of a write on its way to it), could not be
+   * used, and the studio shows one made new. The file stays as it is until something is written: it is set aside then,
    * and a new one made. Another object each time that happens (`setAside` of `saveProject`), until
    * the new file is there; null when the file is the project the studio shows.
    */
@@ -67,16 +67,6 @@ export interface VersionOpsHost {
   /** Writes what the studio holds as a new version, when no file holds it (its version was deleted). */
   keepOrphan(): void;
   changed(switched?: boolean): void;
-}
-
-/** Tells the user that the time line of the version opened could not be used, and what becomes of its file. */
-export function tellTimelineRebuilt(): void {
-  showToast(
-    'The timeline kept for this video could not be used; a new one was made from the defaults. The saved file stays as it is until you edit, and is then kept with “.damaged” at the end of its name.',
-    'warning',
-    // Too long for the top bar's slot, and worth being read to the end.
-    { inPage: true, durationMs: 8000 },
-  );
 }
 
 /** How many times the changes made while another version is read are written before it gives up. */
@@ -190,8 +180,8 @@ export class VersionOps {
   /**
    * Opens the version `id` of the play in the studio, in place of the one open: what waits to be
    * written of this one is written first, and the studio's undo history starts again (the two
-   * are different files). A version that cannot be read or used is set aside and told, and the
-   * studio stays where it was.
+   * are different files). A version that cannot be read (its file is set aside) or used (it is left) is
+   * told, and the studio stays where it was.
    */
   async switchTo(id: string): Promise<void> {
     const state = this.h.state();
@@ -215,8 +205,7 @@ export class VersionOps {
       }
       const opened = openProject(this.h.scenes, stored.project);
       if (opened.kept === null) {
-        await call('projects.setAside', { id });
-        throw new Error('That version could not be used, so it was set aside.');
+        throw new Error('That version could not be used; its file is left as it is.');
       }
       // What was changed on this version while the other was read is written to this one first,
       // until nothing more comes (the state is replaced in the same turn the last check is made).
@@ -234,7 +223,7 @@ export class VersionOps {
       ident.unusable = origin === 'rebuilt' ? {} : null;
       ident.storedAt = stored.modifiedAt;
       this.h.changed(true);
-      if (ident.unusable !== null) tellTimelineRebuilt();
+      if (ident.unusable !== null) tellMadeInstead('timeline');
     } finally {
       this.endOperation(state);
     }

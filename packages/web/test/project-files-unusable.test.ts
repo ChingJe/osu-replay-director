@@ -71,13 +71,14 @@ describe('a version whose time line could not be used', () => {
   const opened = async (id: string) => {
     const projects = host(id);
     await projects.ready();
-    return { projects, origin: projects.attach(FACTS, context, LOAD_LOOK).origin };
+    const { origin, instead } = projects.attach(FACTS, context, LOAD_LOOK);
+    return { projects, origin, instead };
   };
 
   it('stays in its file and in the list when it is only opened and left', async () => {
     const { kept, changes } = await unusable();
-    const { projects, origin } = await opened(ID_A);
-    expect(origin).toBe('rebuilt');
+    const { projects, origin, instead } = await opened(ID_A);
+    expect({ origin, instead }).toEqual({ origin: 'rebuilt', instead: 'timeline' });
     // A measure of the sound is no edit.
     projects.state!.setLoudness({ key: 'mix', lufs: -14, peak: -1 });
     projects.dispose();
@@ -117,6 +118,25 @@ describe('a version whose time line could not be used', () => {
     await flushProjects();
     expect(changes()).toEqual(['projects.setAside', 'projects.save']);
     expect(files.get(ID_A)).toMatchObject({ layoutPresetId: 'edited' });
+  });
+
+  it('is left too when it is good and another part of the project is not', async () => {
+    const { files, metas, changes } = await unusable();
+    const good = files.get(ID_B) as Record<string, unknown>;
+    files.set(ID_A, { ...good, media: [{ sha256: 'nope' }] });
+    const before = JSON.stringify(files.get(ID_A));
+    const { projects, origin, instead } = await opened(ID_A);
+    expect({ origin, instead }).toEqual({ origin: 'new', instead: 'project' });
+    expect(projects.name).toBe('Mine');
+    projects.dispose();
+    // Picked in the version menu: it is refused, and stays there.
+    const other = await opened(ID_B);
+    await expect(other.projects.file.switchTo(ID_A)).rejects.toThrow('left as it is');
+    expect(other.projects.id).toBe(ID_B);
+    await flushProjects();
+    expect(changes()).toEqual([]);
+    expect(JSON.stringify(files.get(ID_A))).toBe(before);
+    expect(metas.get(ID_A)!.name).toBe('Mine');
   });
 
   it('is renamed in its file, and with an edit waiting in the file made for it', async () => {
@@ -159,7 +179,10 @@ describe('a version whose time line could not be used', () => {
     const skipIntro = !state.committed.skipIntro;
     state.commit({ skipIntro }, 'Skip intro');
     const slower = { ...FACTS, play: { ...FACTS.play, clockRate: 0.5 } };
-    expect(projects.attach(slower, context, { ...LOAD_LOOK, skipIntro }).origin).toBe('rebuilt');
+    expect(projects.attach(slower, context, { ...LOAD_LOOK, skipIntro })).toMatchObject({
+      origin: 'rebuilt',
+      instead: 'timeline',
+    });
     await flushProjects();
     expect(calls.map((call) => call.channel)).toEqual(['projects.setAside', 'projects.save']);
     expect(files.has(projects.id!)).toBe(true);
