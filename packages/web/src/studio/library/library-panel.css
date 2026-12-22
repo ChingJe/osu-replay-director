@@ -109,15 +109,6 @@
   line-height: 15px;
   color: var(--color-text-3);
 }
-.studio-layout-preset:has(> .studio-layout-preset__fit) {
-  grid-template-columns: 96px minmax(0, 1fr) auto;
-}
-.studio-layout-preset__fit {
-  font-size: 11.5px;
-  line-height: 15px;
-  color: var(--color-text-3);
-  white-space: nowrap;
-}
 .studio-add {
   display: flex;
   width: 100%;

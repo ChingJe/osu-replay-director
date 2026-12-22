@@ -334,6 +334,15 @@ describe('the list of layout presets', () => {
     const rows = await horizontal.locator('[data-layout-preset]').count();
     expect(rows).toBe(BUILTIN_LAYOUT_PRESETS.length + 2);
     expect(await horizontal.getByText('Shrinks to 56%').count()).toBe(rows);
+    // The name of a row and the line about its size are one under the other, however narrow the tab.
+    const covered = await horizontal.locator('.studio-layout-preset__text').evaluateAll(
+      (texts) =>
+        texts.filter((text) => {
+          const lines = [...text.children].map((line) => line.getBoundingClientRect());
+          return lines.some((line, i) => i > 0 && line.top < lines[i - 1]!.bottom);
+        }).length,
+    );
+    expect(covered).toBe(0);
     expect(await page.locator('[data-studio="vertical-layouts"]').count()).toBe(0);
     await saveShot(page, 'vertical-layouts-list-vertical');
   }, 300_000);

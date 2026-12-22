@@ -449,7 +449,9 @@ describe('the list of layout presets', () => {
         )!;
         const rows = allOf(body, '[data-layout-preset]').map((row) => {
           const name = allOf(row, '.studio-layout-preset__name')[0]!.textContent;
-          const fit = allOf(row, '.studio-layout-preset__fit').map((node) => node.textContent);
+          const fit = allOf(row, '.studio-layout-preset__desc')
+            .map((node) => node.textContent)
+            .filter((text) => !text.startsWith('Saved'));
           return [name, ...fit].join(' | ');
         });
         return [allOf(head, '.studio-bin__name')[0]!.textContent, rows];

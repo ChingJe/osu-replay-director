@@ -62,10 +62,10 @@ function rowOf({ current, shape }: LayoutListSource, row: Row): HTMLElement {
         row.description === undefined
           ? null
           : el('span', { class: 'studio-layout-preset__desc', text: row.description }),
+        presetShape === shape
+          ? null
+          : el('span', { class: 'studio-layout-preset__desc', text: 'Shrinks to 56%' }),
       ]),
-      presetShape === shape
-        ? null
-        : el('span', { class: 'studio-layout-preset__fit', text: 'Shrinks to 56%' }),
     ],
   );
   button.addEventListener('click', row.apply);
