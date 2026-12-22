@@ -474,6 +474,9 @@ far as a new version and carries on in it, **Rename…** (F2) renames the versio
 **Show all versions in Library › Projects** opens the library's list. Each version is saved on its
 own, so a new one is a safe place to try something.
 
+The project menu in the top bar offers
+**Export project…**, which writes a `.ordproject` file you can open on another computer.
+
 ### Horizontal and vertical versions
 
 A replay can have a horizontal (16:9) and a vertical (9:16) version, for YouTube Shorts, TikTok and
@@ -493,6 +496,3 @@ edited last opens. **16:9** is grey when the replay has no horizontal version.
 You can also start from the library: **Make vertical version…** in a
 [replay's menu](/guide/library#replays). What you change in the horizontal version later is not
 carried over to the vertical one.
-
-The project menu in the top bar offers
-**Export project…**, which writes a `.ordproject` file you can open on another computer.

@@ -689,12 +689,12 @@ export class Studio {
     if (!done) this.timeline.run(action, alone);
   }
 
-  /** Asks for a name and saves the project as a new version (Ctrl+Shift+S, the header's menu). */
   /** Goes to the play's vertical version, or asks what a new one starts from. */
   goVertical(): void {
     this.shape.choose('vertical');
   }
 
+  /** Asks for a name and saves the project as a new version (Ctrl+Shift+S, the header's menu). */
   private saveAs(): void {
     void askSaveAs(this.config.file, (message, kind) => this.config.toast(message, kind));
   }
