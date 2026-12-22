@@ -167,7 +167,7 @@ function openExportProjectsDialog(projects: readonly ProjectSummary[]): void {
     total.textContent =
       state === 'reading'
         ? 'Reading the projects…'
-        : `Total: ${formatBytes(bytes)} in ${plural(plans.size, 'file')}${out}`;
+        : `Total: ${formatBytes(bytes)} (and the projects) in ${plural(plans.size, 'file')}${out}`;
     const tooLarge = taken.media
       ? [...plans.values()].flatMap((plan) => {
           const packed = planPacking(plan.assets).packed;
