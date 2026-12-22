@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { scenePackFile } from '../test-support/scene-pack.ts';
 import { answerImportDialog } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { settledBox, waitForStableLayout } from './layout.ts';
 import { FRAME_MS, onFrameGrid, playStart, previewHash, waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { saveShot } from './shots.ts';
@@ -56,6 +57,35 @@ async function goTo(ms: number): Promise<void> {
   const ruler = await rulerBox(page);
   await page.mouse.click(await xOfTime(page, ms), ruler.y + ruler.height / 2);
   await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+}
+
+/**
+ * How many pixels of a time over ten minutes the field cuts off, how far the row's controls go
+ * past the Source list above them, and how far the button is from the field's left edge.
+ */
+async function startRowFit(): Promise<{ cut: number; past: number; indent: number }> {
+  const inspector = page.locator('[data-studio="inspector"]');
+  await waitForStableLayout(page, [START, MATCH]);
+  const [select, field, match] = await Promise.all([
+    settledBox(inspector.locator('[data-select="clip-source"] .select__btn')),
+    settledBox(inspector.locator('.studio-replay-start > .input')),
+    settledBox(page.locator(MATCH)),
+  ]);
+  const cut = await page.locator(START).evaluate((input: HTMLInputElement) => {
+    const { value } = input;
+    input.value = '12:34.56';
+    const over = input.scrollWidth - input.clientWidth;
+    input.value = value;
+    return over;
+  });
+  const right = select.x + select.width;
+  // A row of whole pixels: less than half of one is the rounding of the panel's width.
+  const past = Math.max(field.x + field.width, match.x + match.width) - right;
+  return {
+    cut: Math.max(0, cut),
+    past: Math.max(0, Math.round(past)),
+    indent: Math.round(match.x - field.x),
+  };
 }
 
 async function chooseSource(source: 'replay' | 'result'): Promise<void> {
@@ -113,6 +143,7 @@ describe('a results card that reads the replay', () => {
     await clickClip(page, card.id);
     await page.waitForSelector(`${MATCH}[aria-disabled="true"]`);
     await saveShot(page, 'results-source-replay');
+    expect(await startRowFit()).toEqual({ cut: 0, past: 0, indent: 0 });
     // Half way through the play the card does not tell the result.
     const middle = onFrameGrid(card.start + card.duration / 2);
     const live = await pictureAt(middle);
@@ -175,6 +206,7 @@ describe('a HUD element dragged out of step', () => {
     await edit({ op: 'move', clips: [id], delta: -120 * FRAME_MS, alone: true });
     expect(await pictureAt(at)).not.toBe(inStep);
     await clickClip(page, id);
+    expect(await startRowFit()).toEqual({ cut: 0, past: 0, indent: 0 });
     await page.click(MATCH);
     await page.waitForSelector(`${MATCH}[aria-disabled="true"]`);
     expect(await pictureAt(at)).toBe(inStep);

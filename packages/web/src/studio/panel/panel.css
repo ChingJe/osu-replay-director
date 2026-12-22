@@ -53,11 +53,24 @@
   flex: none;
 }
 
+/* The field holds an hour (1:02:34.56); the button goes under it when there is no room beside. */
 .studio-replay-start {
-  display: grid;
-  grid-template-columns: minmax(64px, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
   min-width: 0;
+}
+.studio-replay-start > .input {
+  flex: 1 0 96px;
+}
+.studio-replay-start > .btn {
+  flex: none;
+}
+.studio-row--replay-start {
+  align-items: start;
+}
+.studio-row--replay-start .studio-row__label {
+  line-height: var(--control-sm);
 }
 .studio-replay-start .btn[aria-disabled='true'] {
   opacity: 0.45;

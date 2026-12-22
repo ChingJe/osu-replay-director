@@ -135,7 +135,7 @@ function startRow(ctx: PanelContext, clips: readonly Reader[]): HTMLElement {
     if (match.getAttribute('aria-disabled') !== 'true') ctx.state.edit(startEdit(ids, 'match'));
   });
   if (inStep) match.setAttribute('aria-disabled', 'true');
-  return formRow(
+  const row = formRow(
     'Starts at',
     el('div', { class: 'studio-replay-start' }, [
       startField(ctx, ids, shared(starts)),
@@ -143,6 +143,8 @@ function startRow(ctx: PanelContext, clips: readonly Reader[]): HTMLElement {
     ]),
     'replayIn',
   );
+  row.classList.add('studio-row--replay-start');
+  return row;
 }
 
 function tagRow(ctx: PanelContext, cards: readonly SceneClip[]): HTMLElement {
