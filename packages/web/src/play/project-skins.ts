@@ -1,6 +1,7 @@
 /** What happens to a project on the player screen while its skins cannot be read, or are gone. */
 
-import type { SkinPresence } from '@ord/core';
+import { LOCAL_SOURCES } from '@ord/core';
+import type { ExportQueueState, SkinPresence } from '@ord/core';
 import { askToExportWithout } from '../export-ui/away-skins-question.ts';
 import { call, onEvent, onLibraryChanged } from '../ipc.ts';
 import { isTextEntry } from '../keys/control-keys.ts';
@@ -14,11 +15,23 @@ import {
   sourceOfSkin,
 } from '../project/skin-messages.ts';
 import type { AwaySkin, NamedSkin } from '../project/skin-messages.ts';
-import { skinsNamedBy, withoutSkins } from '../project/skin-replacement.ts';
+import {
+  skinUsesOf,
+  skinsNamedBy,
+  skinsOfVideo,
+  withoutSkins,
+} from '../project/skin-replacement.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
-import { absentSkin, askForSkins, defaultSkinName, takeAbsentSkins } from '../skin/absent-skins.ts';
+import {
+  absentSkin,
+  absentSkinIds,
+  askForSkins,
+  defaultSkinName,
+  takeAbsentSkins,
+} from '../skin/absent-skins.ts';
+import type { AbsentSkin } from '../skin/absent-skins.ts';
 import { showToast } from '../ui/toast.ts';
 
 type Found = ReadonlyMap<string, SkinPresence>;
@@ -26,7 +39,7 @@ type Found = ReadonlyMap<string, SkinPresence>;
 /** How often the skins that are away are looked for again. */
 const LOOK_AGAIN_MS = 20_000;
 
-/** The sources whose skins the user was told are away in this run, by project. */
+/** What the user was told is away in this run (see `placeOf`), by project. */
 const told = new WeakMap<object, Set<string>>();
 const toldFiles = new Map<string, Set<string>>();
 
@@ -35,6 +48,7 @@ export interface SkinnedMount {
   /** Mounts the playback again where it is, with the skins that can be read now. */
   reload(): void;
   studioOpen(): boolean;
+  playing(): boolean;
 }
 
 export interface ProjectSkinsHost {
@@ -50,6 +64,14 @@ function skinsIn<S extends SkinPresence['state']>(found: Found, state: S) {
   );
 }
 
+/** The place a skin that is away is in: those of one place are told of together, once. */
+function placeOf({ id, reason, folder }: AwaySkin): string {
+  return `${sourceOfSkin(id) ?? ''}|${reason === 'elsewhere' ? (folder ?? '?') : ''}`;
+}
+
+const isExporting = ({ items }: ExportQueueState): boolean =>
+  items.some(({ state }) => state === 'running' || state === 'cancelling');
+
 export class ProjectSkins {
   private readonly host: ProjectSkinsHost;
   private mount: SkinnedMount | null = null;
@@ -59,6 +81,12 @@ export class ProjectSkins {
   private readonly replaced = new WeakMap<object, Set<string>>();
   private back: NamedSkin[] = [];
   private holds = 0;
+  /** What is drawn is not what was found since: to be mounted again once no export is set up. */
+  private reloadOwed = false;
+  /** The skins looked for again. */
+  private followed: ReadonlySet<string> = new Set();
+  private stopFollowing: (() => void) | null = null;
+  private exporting = false;
   private looking = false;
   private stopWatching: (() => void) | null = null;
   private disposed = false;
@@ -85,6 +113,14 @@ export class ProjectSkins {
     if (found !== null && !this.disposed) this.take(found);
   }
 
+  /** Finds out where the skins the project came to name stand (see `unasked`). */
+  async lookAtNew(): Promise<void> {
+    const ids = this.named().filter((id) => !this.asked.has(id));
+    const found = await askForSkins(ids);
+    for (const id of ids) this.asked.add(id);
+    if (found !== null && !this.disposed) this.take(found);
+  }
+
   private take(found: Found): void {
     for (const id of takeAbsentSkins(found)) {
       windowModIcons().readAgain(id);
@@ -95,15 +131,25 @@ export class ProjectSkins {
 
   /** The playback is on the screen, drawn with what the last look found; null: it is not. */
   shown(mount: SkinnedMount | null): void {
+    this.stopFollowing?.();
+    this.stopFollowing = null;
     this.mount = mount;
-    if (mount !== null) this.watch();
+    if (mount === null) return;
+    this.reloadOwed = false;
+    this.stopFollowing =
+      this.host.state()?.subscribe((change) => {
+        if (change === 'project') queueMicrotask(() => this.follow());
+      }) ?? null;
+    this.tellBack();
+    this.watch();
   }
 
   /**
    * As the studio opens: a skin that is gone is replaced, and the user is told of those that are
-   * away. `everyGone` replaces also those an undo brought back.
+   * away. `forExport` replaces also those an undo brought back, and leaves the telling to the
+   * question.
    */
-  async settle(everyGone = false): Promise<Found | null> {
+  async settle(forExport = false): Promise<Found | null> {
     const state = this.host.state();
     if (state === null) return null;
     const found = await askForSkins(this.named());
@@ -113,16 +159,18 @@ export class ProjectSkins {
     const drawnOtherwise = [...found].some(
       ([id, skin]) => (skin.state === 'here') === (absentSkin(id) !== null),
     );
-    if (drawnOtherwise && this.holds === 0 && this.mount !== null) {
-      this.mount.reload();
-      return found;
-    }
-    this.take(found);
-    this.tellBack();
+    if (drawnOtherwise && this.mount !== null) {
+      if (this.holds === 0) {
+        this.mount.reload();
+        return found;
+      }
+      this.reloadOwed = true;
+      this.watch();
+    } else this.take(found);
     const replaced = this.replaced.get(state.lineage);
-    const gone = skinsIn(found, 'gone').filter(({ id }) => everyGone || !replaced?.has(id));
+    const gone = skinsIn(found, 'gone').filter(({ id }) => forExport || !replaced?.has(id));
     this.replace(state, gone);
-    this.tellAway(state, skinsIn(found, 'away'));
+    if (!forExport) this.tellAway(state, skinsIn(found, 'away'));
     return found;
   }
 
@@ -141,18 +189,16 @@ export class ProjectSkins {
 
   private tellAway(state: StudioState, away: readonly AwaySkin[]): void {
     const seen = this.toldOf(state);
-    const bySource = new Map<string, AwaySkin[]>();
+    const byPlace = new Map<string, AwaySkin[]>();
     for (const skin of away) {
-      const source = sourceOfSkin(skin.id) ?? '';
-      bySource.set(source, [...(bySource.get(source) ?? []), skin]);
+      const place = placeOf(skin);
+      byPlace.set(place, [...(byPlace.get(place) ?? []), skin]);
     }
-    for (const [source, skins] of bySource) {
-      if (seen.has(source)) continue;
-      seen.add(source);
-      const lost = new Set(skins.map(({ id }) => id));
-      const replacement = withoutSkins(state.project, lost, currentStyles());
-      if (replacement !== null)
-        this.say(awayMessage(skins, replacement, defaultSkinName()), 'warning');
+    for (const [place, skins] of byPlace) {
+      if (seen.has(place)) continue;
+      seen.add(place);
+      const uses = skinUsesOf(state.project, new Set(skins.map(({ id }) => id)), currentStyles());
+      this.say(awayMessage(skins, uses, defaultSkinName()), 'warning');
     }
   }
 
@@ -170,8 +216,10 @@ export class ProjectSkins {
     const back = this.back.splice(0);
     if (state === null || back.length === 0) return;
     const seen = this.toldOf(state);
-    const mentioned = back.filter(({ id }) => seen.has(sourceOfSkin(id) ?? ''));
-    for (const { id } of mentioned) seen.delete(sourceOfSkin(id) ?? '');
+    const toldOfSource = ({ id }: NamedSkin): string[] =>
+      [...seen].filter((place) => place.startsWith(`${sourceOfSkin(id) ?? ''}|`));
+    const mentioned = back.filter((skin) => toldOfSource(skin).length > 0);
+    for (const place of mentioned.flatMap(toldOfSource)) seen.delete(place);
     if (mentioned.length > 0) this.say(backMessage(mentioned), 'info');
   }
 
@@ -184,14 +232,19 @@ export class ProjectSkins {
    * after all. Skins that are gone are replaced in the project first.
    */
   async beforeExport(): Promise<ReadonlySet<string> | null> {
-    const found = await this.settle(true);
     const state = this.host.state();
-    if (found === null || state === null) return new Set();
-    const away = skinsIn(found, 'away');
+    if (state === null) return new Set();
+    const asked = new LaterEdit(state);
+    const found = await this.settle(true);
+    if (this.disposed || asked.status !== 'here') return null;
+    // Without an answer, what was found last counts.
+    const away: readonly NamedSkin[] = found === null ? this.absentNow() : skinsIn(found, 'away');
     const lost = new Set(away.map(({ id }) => id));
-    const replacement = withoutSkins(state.committed, lost, currentStyles());
-    if (replacement === null) return new Set();
-    return (await askToExportWithout(away, replacement, defaultSkinName())) ? lost : null;
+    const inVideo = skinsOfVideo(state.committed.timeline, currentStyles());
+    const missed = away.filter(({ id }) => inVideo.has(id));
+    if (missed.length === 0) return lost;
+    const { video } = skinUsesOf(state.committed, lost, currentStyles());
+    return (await askToExportWithout(missed, video, defaultSkinName())) ? lost : null;
   }
 
   /** Until the function returned is called the playback is not mounted again for a skin. */
@@ -203,10 +256,17 @@ export class ProjectSkins {
     };
   }
 
+  /** After a change of the project: an undo can bring back a skin that is away. */
+  private follow(): void {
+    const { followed } = this;
+    this.watch();
+    if ([...this.followed].some((id) => !followed.has(id))) void this.lookAgain();
+  }
+
   /** Follows the skins that are away until none is. */
   private watch(): void {
-    const away = this.awayNow();
-    if (away.length === 0 || this.disposed) {
+    this.followed = new Set(this.awayNow().map(({ id }) => id));
+    if ((this.followed.size === 0 && !this.reloadOwed) || this.disposed) {
       this.stopWatching?.();
       this.stopWatching = null;
       return;
@@ -215,14 +275,26 @@ export class ProjectSkins {
     const ord = window.ord;
     const again = (): void => void this.lookAgain();
     const search = (): void => {
-      const off = this.awayNow().every((skin) => skin.reason === 'off');
+      if (this.mount?.playing() !== false || this.holds > 0 || this.exporting) return;
+      const away = this.awayNow().filter(({ reason }) => reason !== 'off');
+      const sources = LOCAL_SOURCES.filter((source) =>
+        away.some(({ id }) => sourceOfSkin(id) === source),
+      );
       // Looking into the osu! folders again tells of itself when it finds a change.
-      if (!off) call('sources.check', {}).then(again, () => undefined);
+      if (sources.length > 0) call('sources.check', { sources }).then(again, () => undefined);
       again();
     };
     const timer = window.setInterval(search, LOOK_AGAIN_MS);
     window.addEventListener('focus', search);
-    const stops = [onLibraryChanged(ord, again), onEvent(ord, 'sources.changed', again)];
+    const stops = [
+      onLibraryChanged(ord, again),
+      onEvent(ord, 'sources.changed', again),
+      onEvent(ord, 'export.changed', (queue) => (this.exporting = isExporting(queue))),
+    ];
+    call('export.queue', {}).then(
+      (queue) => (this.exporting = isExporting(queue)),
+      () => undefined,
+    );
     this.stopWatching = () => {
       window.clearInterval(timer);
       window.removeEventListener('focus', search);
@@ -230,26 +302,39 @@ export class ProjectSkins {
     };
   }
 
-  private awayNow(): AwaySkin[] {
+  private absentNow(): ({ id: string } & AbsentSkin)[] {
+    // Most projects name no such skin: this is asked for on every change of the project.
+    if ([...absentSkinIds()].length === 0) return [];
     return this.named().flatMap((id) => {
       const skin = absentSkin(id);
-      return skin?.state === 'away' ? [{ id, ...skin }] : [];
+      return skin === null ? [] : [{ id, ...skin }];
     });
+  }
+
+  private awayNow(): AwaySkin[] {
+    return this.absentNow().flatMap((skin) => (skin.state === 'away' ? [skin] : []));
   }
 
   /** Mounts the playback again when a skin that was away is back, and settles one that is gone. */
   private async lookAgain(): Promise<void> {
     const state = this.host.state();
     if (this.looking || this.disposed || state === null) return;
+    const away = this.awayNow().map(({ id }) => id);
+    if (away.length === 0 && !this.reloadOwed) return;
     this.looking = true;
     try {
-      const found = await askForSkins(this.awayNow().map(({ id }) => id));
+      const found = await askForSkins(away);
       if (found === null || (await new LaterEdit(state).ready()) !== 'here') return;
       const { mount } = this;
-      if (mount === null || this.holds > 0 || isTextEntry(document.activeElement)) return;
-      if (skinsIn(found, 'here').length > 0) return mount.reload();
+      if (mount === null || mount.playing() || this.holds > 0) return;
+      if (isTextEntry(document.activeElement)) return;
+      if (this.reloadOwed || skinsIn(found, 'here').length > 0) return mount.reload();
       this.take(found);
-      if (skinsIn(found, 'gone').length > 0 && mount.studioOpen()) await this.settle();
+      const told = this.toldOf(state);
+      const news =
+        skinsIn(found, 'gone').length > 0 ||
+        skinsIn(found, 'away').some((s) => s.reason === 'elsewhere' && !told.has(placeOf(s)));
+      if (news && mount.studioOpen()) await this.settle();
     } finally {
       this.looking = false;
     }
@@ -257,7 +342,7 @@ export class ProjectSkins {
 
   dispose(): void {
     this.disposed = true;
-    this.mount = null;
+    this.shown(null);
     this.stopWatching?.();
     this.stopWatching = null;
   }

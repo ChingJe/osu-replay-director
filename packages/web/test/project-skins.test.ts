@@ -11,6 +11,8 @@ import { absentSkin, readableSkinId, takeAbsentSkins } from '../src/skin/absent-
 import { loadSkinManifests } from '../src/skin/index.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
 import { ProjectSkins } from '../src/play/project-skins.ts';
+import { withoutSkins } from '../src/project/skin-replacement.ts';
+import { currentStyles } from '../src/render/pack/installed-packs.ts';
 import { openProjectExport } from '../src/export-ui/export-host.ts';
 import { FAILED, wholeProject } from './skin-project.ts';
 import { LOAD_LOOK } from './project-fixtures.ts';
@@ -24,8 +26,10 @@ const world = vi.hoisted(() => ({
   presence: new Map<string, unknown>(),
   files: new Map<string, { project: unknown; meta: unknown }>(),
   saves: 0,
-  checks: 0,
+  checks: [] as unknown[],
   asks: 0,
+  exporting: false,
+  tellQueue: new Set<(queue: unknown) => void>(),
   broken: false,
   answer: true,
   questions: [] as string[][],
@@ -54,7 +58,7 @@ vi.mock('../src/export-ui/export-dialog.ts', () => ({
 vi.mock('../src/ipc.ts', () => ({
   call: (
     channel: string,
-    request: { id: string; ids: string[]; project: unknown; meta: unknown },
+    request: { id: string; ids: string[]; project: unknown; meta: unknown; sources: unknown },
   ) => {
     switch (channel) {
       case 'library.skinPresence':
@@ -66,8 +70,10 @@ vi.mock('../src/ipc.ts', () => ({
       case 'library.skinManifest':
         return Promise.resolve({ id: request.id });
       case 'sources.check':
-        world.checks++;
+        world.checks.push(request.sources);
         return Promise.resolve([]);
+      case 'export.queue':
+        return Promise.resolve(queueNow());
       case 'styleFolders.follow':
         return Promise.resolve([]);
       case 'assets.list':
@@ -101,6 +107,10 @@ vi.mock('../src/ipc.ts', () => ({
     }
   },
   onEvent: (_ord: unknown, event: string, listener: () => void) => {
+    if (event === 'export.changed') {
+      world.tellQueue.add(listener);
+      return () => world.tellQueue.delete(listener);
+    }
     if (event !== 'sources.changed') return () => {};
     world.announce.add(listener);
     return () => world.announce.delete(listener);
@@ -110,6 +120,14 @@ vi.mock('../src/ipc.ts', () => ({
     return () => world.announce.delete(listener);
   },
 }));
+
+const queueNow = () => ({ items: world.exporting ? [{ state: 'running' }] : [] });
+
+/** An export starts or ends. */
+function exporting(on: boolean): void {
+  world.exporting = on;
+  for (const tell of world.tellQueue) tell(queueNow());
+}
 
 const HERE = (name: string): SkinPresence => ({ state: 'here', name });
 const AWAY: SkinPresence = { state: 'away', name: 'Mine', reason: 'unreadable' };
@@ -139,9 +157,18 @@ async function open(id: string) {
   const skins = new ProjectSkins({ state: () => host.state, projectId: () => host.id });
   await skins.look();
   const reload = vi.fn();
-  skins.shown({ reload, studioOpen: () => true });
+  let playing = false;
+  const show = () => skins.shown({ reload, studioOpen: () => true, playing: () => playing });
+  show();
   await skins.settle();
   return {
+    play: (on: boolean) => (playing = on),
+    /** What a reload does: the playback is loaded and shown again, and the studio opens. */
+    async remount() {
+      await skins.look();
+      show();
+      await skins.settle();
+    },
     host,
     state,
     skins,
@@ -193,7 +220,15 @@ beforeEach(() => {
     removeEventListener: listeners.removeEventListener.bind(listeners),
     dispatchEvent: listeners.dispatchEvent.bind(listeners),
   });
-  Object.assign(world, { saves: 0, checks: 0, asks: 0, broken: false, answer: true });
+  Object.assign(world, {
+    saves: 0,
+    checks: [],
+    asks: 0,
+    broken: false,
+    answer: true,
+    exporting: false,
+  });
+  world.tellQueue.clear();
   world.toasts.length = 0;
   world.questions.length = 0;
   world.jobs.length = 0;
@@ -286,9 +321,8 @@ describe('a project whose skins are away', () => {
     for (const announce of world.announce) announce();
     await settled();
     expect(third.reload).toHaveBeenCalledTimes(1);
-    await third.skins.look();
+    await third.remount();
     expect(readableSkinId(MINE)).toBe(MINE);
-    await third.skins.settle();
     expect(world.toasts.at(-1)).toBe(
       'The skins “Mine” and “Icons” can be read again and are shown.',
     );
@@ -303,22 +337,25 @@ describe('a project whose skins are away', () => {
     world.presence.set(MINE, AWAY);
     world.answer = false;
     const { skins, close } = await open(id);
+    const before = file();
     expect(await skins.beforeExport()).toBeNull();
+    expect(world.jobs).toEqual([]);
     await close();
+    expect(file()).toEqual(before);
   });
 
   it('looks into the osu! folders again now and then, and when the window is used again', async () => {
     world.presence.set(MINE, AWAY);
     const { skins, reload, close } = await open(id);
     await vi.advanceTimersByTimeAsync(20_000);
-    expect(world.checks).toBe(1);
+    expect(world.checks).toEqual([['stable']]);
     expect(reload).not.toHaveBeenCalled();
     world.presence.set(MINE, HERE('Mine'));
     // Not under an export being set up.
     const release = skins.hold();
     window.dispatchEvent(new Event('focus'));
     await settled();
-    expect(world.checks).toBe(2);
+    expect(world.checks).toHaveLength(1);
     expect(reload).not.toHaveBeenCalled();
     release();
     await settled();
@@ -330,7 +367,7 @@ describe('a project whose skins are away', () => {
     world.presence.set(MINE, { ...AWAY, reason: 'off' } as SkinPresence);
     const { close } = await open(id);
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(world.checks).toBe(0);
+    expect(world.checks).toEqual([]);
     await close();
     const { asks } = world;
     await vi.advanceTimersByTimeAsync(60_000);
@@ -353,9 +390,207 @@ describe('a project whose skins are away', () => {
     const said = world.toasts.length;
     world.broken = true;
     await skins.settle();
-    expect(await skins.beforeExport()).toEqual(new Set());
+    // What was found last counts: the export is not made in silence.
+    expect(await skins.beforeExport()).toEqual(new Set([MINE]));
+    expect(world.questions).toEqual([[MINE]]);
     expect(state.undoLabel).toBeNull();
     expect(world.toasts).toHaveLength(said);
+    await close();
+  });
+});
+
+describe('a skin of another installation than the one read now', () => {
+  const ELSEWHERE: SkinPresence = {
+    state: 'away',
+    name: 'Mine',
+    reason: 'elsewhere',
+    folder: '/first/osu!',
+  };
+
+  it('leaves the project as it is until its own installation is read again', async () => {
+    const first = await open(id);
+    first.state.commit({ layoutPresetId: 'first' }, 'Edit');
+    await first.close();
+    const before = file();
+
+    world.presence.set(MINE, ELSEWHERE);
+    const second = await open(id);
+    expect(second.state.undoLabel).toBeNull();
+    expect(world.toasts).toEqual([
+      'The skin “Mine” is in /first/osu!, not in the osu! stable folder that is read now. The video uses Clean meanwhile; the project keeps your choice.',
+    ]);
+    const without = await second.skins.beforeExport();
+    expect(world.questions).toEqual([[MINE]]);
+    expect(skinsOf((await exportJob(second.state, without!)).timeline)).toEqual([DEFAULT_SKIN_ID]);
+    second.state.commit({ layoutPresetId: 'second' }, 'Edit');
+    await second.close();
+    expect(file()).toEqual({ ...before, layoutPresetId: 'second' });
+
+    const third = await open(id);
+    world.presence.set(MINE, HERE('Mine'));
+    for (const announce of world.announce) announce();
+    await settled();
+    expect(third.reload).toHaveBeenCalledTimes(1);
+    await third.remount();
+    expect(readableSkinId(MINE)).toBe(MINE);
+    await third.close();
+    expect(file()).toEqual({ ...before, layoutPresetId: 'second' });
+  });
+
+  it('is told of when the folder that could not be read turns out to be another one', async () => {
+    world.presence.set(MINE, AWAY);
+    const { state, close } = await open(id);
+    expect(world.toasts).toHaveLength(1);
+    world.presence.set(MINE, ELSEWHERE);
+    for (const announce of world.announce) announce();
+    await settled();
+    for (const announce of world.announce) announce();
+    await settled();
+    expect(world.toasts).toHaveLength(2);
+    expect(world.toasts[1]).toMatch(/ is in \/first\/osu!, not in the osu! stable folder /);
+    expect(state.undoLabel).toBeNull();
+    await close();
+  });
+});
+
+describe('the skins that are away and an export', () => {
+  it('shows a skin the export found to be back once the export is set up or cancelled', async () => {
+    world.presence.set(MINE, AWAY);
+    const { skins, reload, remount, close } = await open(id);
+    const said = world.toasts.length;
+    const release = skins.hold();
+    world.presence.set(MINE, HERE('Mine'));
+    expect(await skins.beforeExport()).toEqual(new Set());
+    expect(world.questions).toEqual([]);
+    await settled();
+    // It is not shown yet.
+    expect(reload).not.toHaveBeenCalled();
+    expect(world.toasts).toHaveLength(said);
+    release();
+    await settled();
+    expect(reload).toHaveBeenCalledTimes(1);
+    await remount();
+    expect(world.toasts.slice(said)).toEqual(['The skin “Mine” can be read again and is shown.']);
+    expect(readableSkinId(MINE)).toBe(MINE);
+    await close();
+  });
+
+  it('shows the default skin, and says so, once the export that found a skin to be away is over', async () => {
+    const { skins, reload, remount, close } = await open(id);
+    const release = skins.hold();
+    world.presence.set(MINE, AWAY);
+    expect(await skins.beforeExport()).toEqual(new Set([MINE]));
+    expect(world.questions).toEqual([[MINE]]);
+    expect([reload.mock.calls.length, world.toasts]).toEqual([0, []]);
+    release();
+    await settled();
+    expect(reload).toHaveBeenCalledTimes(1);
+    await remount();
+    expect(world.toasts).toEqual([expect.stringMatching(/^The skin “Mine” is in a folder of /)]);
+    await close();
+  });
+
+  it('asks only of the skins the video is made with', async () => {
+    const stored = world.files.get(id)!.project as StudioState['project'];
+    for (const clip of stored.timeline.video.flatMap((track) => track.clips)) {
+      if ('skinId' in clip && clip.skinId === ICONS) clip.disabled = true;
+    }
+    world.presence.set(ICONS, { state: 'away', name: 'Icons', reason: 'unreadable' });
+    const { skins, state, close } = await open(id);
+    // The thumbnail and the disabled clips have it.
+    expect(world.toasts).toEqual([
+      expect.stringContaining('. The thumbnail uses text badges for the mod icons meanwhile; '),
+    ]);
+    const without = await skins.beforeExport();
+    expect(world.questions).toEqual([]);
+    // The job does not name it all the same.
+    expect(JSON.stringify(await exportJob(state, without!))).not.toContain(ICONS);
+    await close();
+  });
+
+  it('looks into no folder while the video plays or an export runs', async () => {
+    world.presence.set(MINE, AWAY);
+    const { play, reload, close } = await open(id);
+    play(true);
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(world.checks).toEqual([]);
+    world.presence.set(MINE, HERE('Mine'));
+    for (const announce of world.announce) announce();
+    await settled();
+    expect(reload).not.toHaveBeenCalled();
+    world.presence.set(MINE, AWAY);
+    play(false);
+    exporting(true);
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(world.checks).toEqual([]);
+    exporting(false);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(world.checks).toEqual([['stable']]);
+    await close();
+  });
+});
+
+describe('a skin that is away and comes back to the project by Undo or Redo', () => {
+  type Project = StudioState['project'];
+  const clips = (project: Project) => project.timeline.video.flatMap((track) => track.clips);
+  const PLACES: Record<string, (project: Project) => void> = {
+    'the gameplay': (project) => {
+      for (const clip of clips(project)) if (clip.kind === 'playfield') clip.look.skinId = MINE;
+    },
+    'a sound': (project) => {
+      for (const clip of project.timeline.audio.flatMap((track) => track.clips)) {
+        if ('skinId' in clip && clip.skinId !== undefined) clip.skinId = MINE;
+      }
+    },
+    'a skin element': (project) => {
+      for (const clip of skinClipsOf(project.timeline)) {
+        if (clip.kind === 'element') clip.skinId = MINE;
+      }
+    },
+    'the mod icons of a clip': (project) => {
+      const board = clips(project).find(
+        (clip) => clip.kind === 'element' && clip.type === 'leaderboard',
+      ) as { skinId?: string };
+      board.skinId = MINE;
+    },
+    'the thumbnail': (project) => {
+      project.thumbnail = { ...project.thumbnail, skinId: MINE };
+    },
+    'the look of new cards': (project) => {
+      project.scenes.results[0] = { ...project.scenes.results[0]!, skinId: MINE };
+    },
+  };
+
+  it.each(Object.keys(PLACES))('is looked for again: %s', async (place) => {
+    const stored = world.files.get(id)!.project as Project;
+    const none = withoutSkins(stored, new Set([MINE, ICONS]), currentStyles())!;
+    const plain = structuredClone({ ...stored, ...none.changes });
+    const named = structuredClone(plain);
+    PLACES[place]!(named);
+    world.files.get(id)!.project = named;
+    world.presence.set(MINE, AWAY);
+    const { state, reload, close } = await open(id);
+    expect(world.toasts).toHaveLength(1);
+    const { timeline, thumbnail, scenes } = plain;
+    expect(state.commit({ timeline, thumbnail, scenes }, 'Skin').ok).toBe(true);
+    await settled();
+    const { asks } = world;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect([world.asks, world.checks]).toEqual([asks, []]);
+
+    state.undo();
+    await settled();
+    expect(world.asks).toBeGreaterThan(asks);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(world.checks).toEqual([['stable']]);
+    state.redo();
+    await settled();
+    world.presence.set(MINE, HERE('Mine'));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(reload).not.toHaveBeenCalled();
+    state.undo();
+    await settled();
+    expect(reload).toHaveBeenCalledTimes(1);
     await close();
   });
 });

@@ -1,8 +1,8 @@
 /** What the user is told of the skins of a project that cannot be read. Pure. */
 
 import { parseLibraryId } from '@ord/core';
-import type { LibrarySource, SkinAwayReason } from '@ord/core';
-import type { SkinReplacement } from './skin-replacement.ts';
+import type { LibrarySource, SkinPresence } from '@ord/core';
+import type { ClipUses, SkinReplacement, SkinUses } from './skin-replacement.ts';
 
 export interface NamedSkin {
   readonly id: string;
@@ -11,7 +11,9 @@ export interface NamedSkin {
 }
 
 export interface AwaySkin extends NamedSkin {
-  readonly reason: SkinAwayReason;
+  readonly reason: Extract<SkinPresence, { state: 'away' }>['reason'];
+  /** For `elsewhere`: the folder it was last listed in; null when that is not known. */
+  readonly folder?: string | null;
 }
 
 const PLACES: Readonly<Partial<Record<LibrarySource, string>>> = {
@@ -38,42 +40,67 @@ function subject(skins: readonly NamedSkin[]): string {
   return skins.length === 1 ? 'A skin of this project' : `${skins.length} skins of this project`;
 }
 
-/** What is drawn in place of the skins of `replacement`, as a sentence part. */
-function drawnInstead(replacement: SkinReplacement, defaultName: string): string {
-  const { skinClips, icons } = replacement;
-  const badges = icons.clips > 0 || icons.thumbnail || icons.newCards;
+/** What is used in place of the skins of `uses`, as a sentence part. */
+function usedInstead({ skin, icons }: ClipUses, defaultName: string): string {
   return list([
-    ...(skinClips > 0 ? [defaultName] : []),
-    ...(badges ? ['text badges for the mod icons'] : []),
+    ...(skin ? [defaultName] : []),
+    ...(icons ? ['text badges for the mod icons'] : []),
   ]);
 }
 
-/** What says that the skins `skins`, all of one source, are away; `replacement` is what is drawn. */
+/** What uses the default skin or text badges while the skins of `uses` are away. */
+function usersMeanwhile(uses: SkinUses, defaultName: string): string {
+  const { video, offClips } = uses;
+  const others = [
+    ...(uses.thumbnail ? ['the thumbnail'] : []),
+    ...(uses.newCards ? ['the cards added later'] : []),
+  ];
+  const badges = (users: readonly string[], more = ''): string =>
+    `${list(users)} ${users.length === 1 && !uses.newCards ? 'uses' : 'use'} text badges ${more}`;
+  if (video.icons && !video.skin) return badges(['the video', ...others], 'for the mod icons');
+  if (video.skin) {
+    const own = `the video uses ${usedInstead(video, defaultName)}`;
+    if (others.length === 0) return own;
+    return `${own}, and ${badges(others, video.icons ? 'too' : 'for the mod icons')}`;
+  }
+  if (others.length > 0) return badges(others, 'for the mod icons');
+  return `the clips that are off use ${usedInstead(offClips, defaultName)}`;
+}
+
+/** What says that the skins `skins`, all of one source, are away, and what `uses` them. */
 export function awayMessage(
   skins: readonly AwaySkin[],
-  replacement: SkinReplacement,
+  uses: SkinUses,
   defaultName: string,
 ): string {
   const one = skins.length === 1;
   const source = sourceOfSkin(skins[0]!.id);
   const place = (source === null ? undefined : PLACES[source]) ?? 'the library';
-  const { reason } = skins[0]!;
+  const { reason, folder } = skins[0]!;
+  const are = one ? 'is' : 'are';
   const belong = one ? 'belongs to' : 'belong to';
-  const why =
-    reason === 'off'
-      ? `${belong} ${place}, which is off in Settings › osu! folders`
-      : reason === 'reading'
-        ? `${belong} ${place}, which is still being read`
-        : `${one ? 'is' : 'are'} in a folder of ${place} that cannot be read now`;
-  const back =
-    reason === 'off'
-      ? `comes back when you turn ${place} on`
-      : reason === 'reading'
-        ? 'comes back when it has been read'
-        : 'comes back with the folder';
+  const [why, back] = {
+    off: [
+      `${belong} ${place}, which is off in Settings › osu! folders`,
+      `, which comes back when you turn ${place} on`,
+    ],
+    reading: [
+      `${belong} ${place}, which is still being read`,
+      ', which comes back when it has been read',
+    ],
+    unreadable: [
+      `${are} in a folder of ${place} that cannot be read now`,
+      ', which comes back with the folder',
+    ],
+    elsewhere: [
+      `${are} ${folder == null ? '' : `in ${folder}, `}not in the ${place} folder that is read now`,
+      '',
+    ],
+  }[reason] as [string, string];
+  const users = usersMeanwhile(uses, defaultName);
   return (
-    `${subject(skins)} ${why}. The video uses ` +
-    `${drawnInstead(replacement, defaultName)} meanwhile; the project keeps your choice, which ${back}.`
+    `${subject(skins)} ${why}. ${users[0]!.toUpperCase()}${users.slice(1)} meanwhile; ` +
+    `the project keeps your choice${back}.`
   );
 }
 
@@ -117,14 +144,14 @@ export function replacementLabel(replacement: SkinReplacement, defaultName: stri
     : 'Mod icons back to text badges';
 }
 
-/** The question before an export while the skins `skins` are away. */
+/** The question before an export while the skins `skins` are away; `uses` is what of the video has them. */
 export function exportQuestion(
-  skins: readonly AwaySkin[],
-  replacement: SkinReplacement,
+  skins: readonly NamedSkin[],
+  uses: ClipUses,
   defaultName: string,
 ): string {
   return (
     `${subject(skins)} cannot be read now. This video would use ` +
-    `${drawnInstead(replacement, defaultName)} instead. The project keeps your choice.`
+    `${usedInstead(uses, defaultName)} instead. The project keeps your choice.`
   );
 }

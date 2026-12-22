@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES, builtinSceneLooks } from '@ord/core';
 import { applyEdit, clipSkinOf, playfieldClipsOf, skinClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
-import { skinsNamedBy, soundSkinsOf, withoutSkins } from '../src/project/skin-replacement.ts';
+import {
+  skinUsesOf,
+  skinsNamedBy,
+  skinsOfVideo,
+  soundSkinsOf,
+  withoutSkins,
+} from '../src/project/skin-replacement.ts';
 import type { SkinnedProject } from '../src/project/skin-replacement.ts';
 import { FAILED, wholeProject } from './skin-project.ts';
 import { editContext, loadProject } from './project-fixtures.ts';
@@ -43,6 +49,47 @@ describe('the skins a project names', () => {
     const project = loadProject('replay:1', builtinSceneLooks());
     expect(ownSkins(project.timeline)).toEqual(['builtin:clean']);
     expect(skinsNamedBy(project, BUILTIN_STYLES)).toEqual([]);
+  });
+});
+
+describe('what uses some skins of a project', () => {
+  const uses = (project: SkinnedProject, ...ids: string[]) =>
+    skinUsesOf(project, new Set(ids), BUILTIN_STYLES);
+  const inVideo = (project: SkinnedProject) =>
+    [...skinsOfVideo(project.timeline, BUILTIN_STYLES)].sort();
+  const NONE = { skin: false, icons: false };
+
+  it('is the video, the thumbnail and the new cards', () => {
+    const project = projectIn('stable:Mine');
+    expect(inVideo(project)).toEqual(['imported:icons', 'stable:Mine']);
+    expect(uses(project, 'stable:Mine')).toEqual({
+      video: { skin: true, icons: false },
+      offClips: NONE,
+      thumbnail: false,
+      newCards: false,
+    });
+    expect(uses(project, 'imported:icons')).toMatchObject({
+      video: { skin: false, icons: true },
+      thumbnail: true,
+    });
+  });
+
+  it.each(['clips', 'tracks'])('is not the video when the %s are off', (what) => {
+    const project = projectIn('stable:Mine');
+    const timeline = structuredClone(project.timeline);
+    for (const track of [...timeline.video, ...timeline.audio]) {
+      if (what === 'clips') for (const clip of track.clips) clip.disabled = true;
+      else if ('muted' in track) track.muted = true;
+      else track.disabled = true;
+    }
+    const off = { ...project, timeline };
+    expect(inVideo(off)).toEqual([]);
+    expect(uses(off, 'stable:Mine', 'imported:icons')).toEqual({
+      video: NONE,
+      offClips: { skin: true, icons: true },
+      thumbnail: true,
+      newCards: false,
+    });
   });
 });
 

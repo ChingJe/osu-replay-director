@@ -631,6 +631,8 @@
 }
 .toast .msg {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .toast--info > .icon {
   color: var(--color-accent);

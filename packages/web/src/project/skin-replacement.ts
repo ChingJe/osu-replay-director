@@ -20,18 +20,54 @@ function modIconSkin(clip: Readonly<Clip>, styles: StyleRegistry): string | unde
   return clip.kind === 'element' && clipDrawsSkin(styles, clip) ? undefined : clip.skinId;
 }
 
+/** The skins the clips of `timeline` name, for what they draw and play and for their mod icons. */
+function clipSkinsNamed(timeline: Readonly<EditTimeline>, styles: StyleRegistry): string[] {
+  return [
+    ...skinClipsOf(timeline, styles).flatMap((clip) => clipSkinOf(clip, styles)?.skinId ?? []),
+    ...timeline.video.flatMap((track) =>
+      track.clips.flatMap((clip) => modIconSkin(clip, styles) ?? []),
+    ),
+  ];
+}
+
 /** Every skin `project` names but the default one, which the application brings. */
 export function skinsNamedBy(project: Readonly<SkinnedProject>, styles: StyleRegistry): string[] {
   const { timeline, thumbnail, scenes } = project;
   const named = [
-    ...skinClipsOf(timeline, styles).map((clip) => clipSkinOf(clip, styles)?.skinId),
-    ...timeline.video.flatMap((track) => track.clips.map((clip) => modIconSkin(clip, styles))),
-    thumbnail.skinId,
+    ...clipSkinsNamed(timeline, styles),
+    ...(thumbnail.skinId === undefined ? [] : [thumbnail.skinId]),
     ...Object.values(scenes).flatMap((looks: readonly SceneChoice[]) =>
-      looks.map((look) => look.skinId),
+      looks.flatMap((look) => look.skinId ?? []),
     ),
   ];
-  return [...new Set(named)].filter((id) => id !== undefined && id !== DEFAULT_SKIN_ID) as string[];
+  return [...new Set(named)].filter((id) => id !== DEFAULT_SKIN_ID);
+}
+
+/** `timeline` with only the clips its video shows and plays (`on`), or only the others. */
+function clipsOf(timeline: Readonly<EditTimeline>, on: boolean): EditTimeline {
+  const kept =
+    (off: boolean) =>
+    (clip: Clip | SoundClip): boolean =>
+      on !== (off || clip.disabled);
+  return {
+    ...timeline,
+    video: timeline.video.map((track) => ({
+      ...track,
+      clips: track.clips.filter(kept(track.disabled)),
+    })),
+    audio: timeline.audio.map((track) => ({
+      ...track,
+      clips: track.clips.filter(kept(track.muted)),
+    })),
+  };
+}
+
+/** The skins the video of `timeline` is drawn and heard with. */
+export function skinsOfVideo(
+  timeline: Readonly<EditTimeline>,
+  styles: StyleRegistry,
+): ReadonlySet<string> {
+  return new Set(clipSkinsNamed(clipsOf(timeline, true), styles));
 }
 
 /** The skins the sounds of `timeline` are taken from. */
@@ -118,5 +154,40 @@ export function withoutSkins(
     },
     skinClips,
     icons: { clips: iconClips, thumbnail: lostThumbnail, newCards },
+  };
+}
+
+export interface ClipUses {
+  /** Clips that draw or play with the skins themselves. */
+  readonly skin: boolean;
+  /** Clips that draw their mod icons. */
+  readonly icons: boolean;
+}
+
+/** What of a project uses some skins. */
+export interface SkinUses {
+  readonly video: ClipUses;
+  /** The clips the video does not show: disabled, or on a hidden or muted track. */
+  readonly offClips: ClipUses;
+  readonly thumbnail: boolean;
+  readonly newCards: boolean;
+}
+
+/** What of `project` uses the skins `ids`. */
+export function skinUsesOf(
+  project: Readonly<SkinnedProject>,
+  ids: ReadonlySet<string>,
+  styles: StyleRegistry,
+): SkinUses {
+  const usesOf = (timeline: EditTimeline): ClipUses => {
+    const made = withoutSkins({ ...project, timeline }, ids, styles);
+    return { skin: (made?.skinClips ?? 0) > 0, icons: (made?.icons.clips ?? 0) > 0 };
+  };
+  const all = withoutSkins(project, ids, styles)?.icons;
+  return {
+    video: usesOf(clipsOf(project.timeline, true)),
+    offClips: usesOf(clipsOf(project.timeline, false)),
+    thumbnail: all?.thumbnail ?? false,
+    newCards: all?.newCards ?? false,
   };
 }

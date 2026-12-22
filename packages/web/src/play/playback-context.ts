@@ -45,7 +45,7 @@ export interface PlayContextParts {
   readonly modsUndo: () => (() => void) | null;
   /** The studio opened (`true`) or closed: sets the look again, and loads the playback again if it changed. */
   readonly syncLook: (open: boolean) => void;
-  /** Gives the project the default skin when the library lacks its skin. */
+  /** The skins of the project that cannot be read. */
   readonly skins: ProjectSkins;
   /** The loaded skin of an environment a HUD part draws with (see `PlayerPlays.skinOf`); null before there is one. */
   readonly skinOf: (environment: SkinEnvironment) => SkinSource | null;

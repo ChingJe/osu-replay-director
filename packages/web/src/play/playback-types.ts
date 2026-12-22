@@ -185,7 +185,8 @@ export interface PlayContext {
   changeAutoMods(auto: AutoSettings): void;
   /**
    * The studio opened (`open`) or closed. The picture is the project's either way, so nothing
-   * is loaded again for the view; a project whose skin the library lacks is repaired when it opens.
+   * is loaded again for the view; when it opens, the skins that cannot be read are seen to
+   * (`ProjectSkins.settle`).
    */
   syncLook(open: boolean): void;
   /** The skins of the project that cannot be read. */

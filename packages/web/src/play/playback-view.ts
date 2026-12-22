@@ -332,7 +332,9 @@ function mountOnce(
     if (loadedAs === null) return;
     if (looks.skins.unasked) {
       // Another version was opened, say: its skins are looked for before they are loaded.
-      void looks.skins.look().then(() => (ctx.loaded?.studio.active ? settleLook() : syncLook()));
+      void looks.skins
+        .lookAtNew()
+        .then(() => (ctx.loaded?.studio.active ? settleLook() : syncLook()));
       return;
     }
     if (!sameLook(looks.wantedLook(), loadedAs)) {
@@ -387,6 +389,7 @@ function mountOnce(
       looks.skins.shown({
         reload: () => reload(ctx.here()),
         studioOpen: () => ctx.loaded?.studio.active ?? false,
+        playing: () => controller.playing,
       });
       follow();
       skinMenu?.refresh();
