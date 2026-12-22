@@ -133,6 +133,8 @@ export class PreviewRenderer {
   private viewsReady = false;
   /** Whether the frame drawn last shows a card or the failure effect. */
   private showsScene = false;
+  /** The looks of the cards in the frame drawn last. */
+  private shownCards: readonly string[] = [];
   /** Called when a scene's view has been made, so that the frame is drawn again with it. */
   onViews: () => void = () => {};
   /** Called when a frame to draw shows a card or a failure effect and the scene data is not there yet. */
@@ -193,7 +195,7 @@ export class PreviewRenderer {
   /** Whether the frame drawn last shows every card it has. */
   get complete(): boolean {
     if (!this.showsScene) return true;
-    return !this.waiting && this.shownViews.size === cardLooks(this.current.timeline).size;
+    return !this.waiting && this.shownCards.every((look) => this.shownViews.has(look));
   }
 
   /** The frame drawn last. */
@@ -481,6 +483,7 @@ export class PreviewRenderer {
     const shown = clipLayers(plan.planAt((index * 1000) / this.input.fps).layers);
     const showsScene = shown.some((layer) => layer.kind === 'scene' || layer.kind === 'fail');
     this.showsScene = showsScene;
+    this.shownCards = shown.flatMap((layer) => (layer.kind === 'scene' ? [layer.look] : []));
     this.waitingForScenes = showsScene && (this.currentScenes === null || this.making.size > 0);
     if (showsScene && this.currentScenes === null) this.onNeedScenes();
     const exact = how.jump === 'restart' && !how.quick;
