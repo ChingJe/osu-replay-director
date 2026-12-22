@@ -33,11 +33,31 @@ export interface ComboInfo {
 }
 
 /**
+ * Per object, whether it is the first to start later than the end of a break (the legacy
+ * decoder's `postProcessBreaks`): it starts a new combo whatever its flag says.
+ *
+ * @param breaks Break periods in file order, on the same time base as the objects.
+ */
+export function followsBreak(
+  objects: readonly Pick<ComboInput, 'time'>[],
+  breaks: readonly ComboBreak[],
+): boolean[] {
+  let currentBreak = 0;
+  return objects.map((object) => {
+    const first = currentBreak;
+    while (currentBreak < breaks.length && breaks[currentBreak]!.endTime < object.time) {
+      currentBreak++;
+    }
+    return currentBreak > first;
+  });
+}
+
+/**
  * Computes combo information for objects in play order.
  *
  * - A new combo starts on an object with the flag, on the first object, on
  *   the first object after a spinner and on the first object after a break
- *   (one whose start time is later than the break's end).
+ *   ({@link followsBreak}).
  * - Each new combo advances the colour counter by 1 plus the object's colour
  *   skip; the skip only counts when the object itself carries the flag.
  * - Spinners never start a combo: they have no number or colour of their own
@@ -55,19 +75,13 @@ export function computeCombos(
   let colourIndex = 0;
   let indexInCombo = -1;
   let previous: ComboInput | null = null;
-  let currentBreak = 0;
+  const afterBreak = followsBreak(objects, breaks);
 
-  for (const object of objects) {
-    let afterBreak = false;
-    while (currentBreak < breaks.length && breaks[currentBreak]!.endTime < object.time) {
-      afterBreak = true;
-      currentBreak++;
-    }
-
+  for (const [i, object] of objects.entries()) {
     indexInCombo += 1;
     const startsCombo =
       object.kind !== 'spinner' &&
-      (object.newCombo || afterBreak || previous === null || previous.kind === 'spinner');
+      (object.newCombo || afterBreak[i] || previous === null || previous.kind === 'spinner');
 
     if (startsCombo) {
       indexInCombo = 0;

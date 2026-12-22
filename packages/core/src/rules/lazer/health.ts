@@ -11,6 +11,7 @@
 
 import type { HitObject, ProcessedBeatmap, Spinner } from '../../objects/types.ts';
 import { difficultyRange } from '../../beatmap/difficulty.ts';
+import { followsBreak } from '../../objects/combo.ts';
 import { affectsCombo, isHit } from '../results.ts';
 import type { HitResult } from '../results.ts';
 import type { HealthProcessor, Judgement } from '../types.ts';
@@ -169,18 +170,20 @@ export interface LazerCombo {
 /**
  * Lazer's combo flags (the legacy decoder's `NewCombo` and
  * `OsuHitObject.UpdateComboInformation`): the first object and the one
- * after a spinner always start a combo, others by their own flag (a spinner
- * too, though it starts no combo for numbering); breaks force nothing. An
- * object ends a combo when the next object, not a spinner, starts one; the
- * last object of the beatmap ends none.
+ * after a spinner always start a combo, others by their own flag or as the
+ * first after a break (a spinner too, though it starts no combo for
+ * numbering). An object ends a combo when the next object, not a spinner,
+ * starts one; the last object of the beatmap ends none.
  *
  * @internal Exported for its tests.
  */
 export function lazerCombos(beatmap: ProcessedBeatmap): LazerCombo[] {
   const objects = beatmap.hitObjects;
+  const afterBreak = followsBreak(objects, beatmap.breaks);
   const newCombo = objects.map(
     (object, i) =>
       object.newComboFlag ||
+      afterBreak[i]! ||
       (object.kind !== 'spinner' && (i === 0 || objects[i - 1]!.kind === 'spinner')),
   );
   return objects.map((_object, i) => {

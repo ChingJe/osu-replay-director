@@ -19,9 +19,11 @@ const tapAll = (count: number, from = 0) =>
   ).flat();
 
 describe("lazer's combo flags for health", () => {
-  it('start combos on the first object, after spinners and by flag, not after breaks', () => {
+  // The flags osu!lazer 2026.1124.0 gives this beatmap (`NewCombo`, `LastInCombo`); its decoder
+  // forces a combo after a break since 2023.1127.0 (`LegacyBeatmapDecoder.postProcessBreaks`).
+  it('start combos on the first object, after spinners, after breaks and by flag', () => {
     const map = makeMap({
-      events: ['2,1800,4800'],
+      events: ['2,1800,4800', '2,6100,7900'],
       hitObjects: [
         '100,100,1000,1,0',
         '100,100,1500,12,0,1700',
@@ -29,6 +31,8 @@ describe("lazer's combo flags for health", () => {
         '100,100,5000,1,0',
         '100,100,5500,5,0',
         '100,100,6000,1,0',
+        '256,192,8000,8,0,8500',
+        '100,100,9000,1,0',
       ],
     });
     expect(lazerCombos(map)).toEqual([
@@ -36,12 +40,16 @@ describe("lazer's combo flags for health", () => {
       // The spinner carries its flag but starts no numbered combo; the
       // circle after it starts one, which ends the spinner's.
       { newCombo: true, lastInCombo: true },
+      { newCombo: true, lastInCombo: true },
+      // After the break.
+      { newCombo: true, lastInCombo: true },
       { newCombo: true, lastInCombo: false },
-      // After the break: nothing forced.
-      { newCombo: false, lastInCombo: true },
-      { newCombo: true, lastInCombo: false },
-      // The last object of the beatmap ends no combo.
+      // A spinner follows, which ends no combo.
       { newCombo: false, lastInCombo: false },
+      // The second break forces the flag on the spinner too.
+      { newCombo: true, lastInCombo: true },
+      // The last object of the beatmap ends no combo.
+      { newCombo: true, lastInCombo: false },
     ]);
   });
 });
