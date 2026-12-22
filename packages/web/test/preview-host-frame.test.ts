@@ -98,6 +98,14 @@ function withPictures(files: readonly string[]): EditTimeline {
   return timeline;
 }
 
+function onlyClips(timeline: EditTimeline, keep: (id: string) => boolean): EditTimeline {
+  const video = timeline.video.map((track) => ({
+    ...track,
+    clips: track.clips.filter((clip) => keep(clip.id)),
+  }));
+  return { ...timeline, video };
+}
+
 function hostOf({ timeline = newTimeline(), feed = null, scenes = async () => null }: HostParts) {
   const state = newState({
     timeline,
@@ -284,6 +292,17 @@ describe('a saved frame', () => {
       expect(windowAssetMedia().peek(file.sha256)).toBeUndefined();
     },
   );
+
+  it('does not wait for data that nothing in it shows', async () => {
+    const { feed } = laterFeed();
+    const timeline = onlyClips(newTimeline(), (id) => /^(playfield|background|keys)/.test(id));
+    expect(await hostOf({ timeline, feed }).host.framePicture(DURING)).toEqual({
+      png: PNG,
+      warnings: [],
+    });
+    expect(feed.current).not.toHaveBeenCalled();
+    expect(toasts).toEqual([]);
+  });
 
   it('is not saved without a leaderboard that could not be loaded, or is late', async () => {
     const { feed } = laterFeed();

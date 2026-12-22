@@ -14,10 +14,11 @@ import { knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
 import { loadPictures } from '../../export/export-load.ts';
 import type { LoadedPictures } from '../../export/export-load.ts';
 import { drawnAvatars, previewOnline } from '../../export/job-online.ts';
-import { askThrough } from '../../playback/online-play.ts';
+import { NO_ONLINE, askThrough } from '../../playback/online-play.ts';
 import { projectBoardQueries } from '../../playback/project-boards.ts';
 import { INCOMPLETE_LEADERBOARD_MESSAGE } from '../../playback/widget-sources.ts';
-import { currentStyles, installedPacks } from '../../render/pack/installed-packs.ts';
+import { readsFeed } from '../../render/pack/feed-reads.ts';
+import { currentStyles, installedPacks, packSourceOf } from '../../render/pack/installed-packs.ts';
 import { preparePacks } from '../../render/pack/pack-resources.ts';
 import { scenePlayOf } from '../../scenes/build-scene-data.ts';
 import type { PreviewProject, PreviewRendererInput, PreviewScenes } from './preview-renderer.ts';
@@ -60,6 +61,17 @@ function shownIn({ project, facts, video }: FrameParts, index: number): EditTime
       clips: track.clips.filter((clip) => ids.has(clip.id)),
     })),
   };
+}
+
+function showsFeed(shown: EditTimeline): boolean {
+  if (needsSceneData(shown)) return true;
+  return styledClipsOf(shown).some((clip) => {
+    const pack = packSourceOf(clip.styleId);
+    return (
+      pack !== undefined &&
+      readsFeed(pack, clip.options, clip.kind === 'element' && clip.replay !== null)
+    );
+  });
 }
 
 async function loadOnline(
@@ -120,8 +132,11 @@ async function waitFor(
   assets: readonly AssetRef[],
   read: () => FrameParts | null,
 ): Promise<Ready | null> {
+  const feeds = showsFeed(shown);
   for (let tried = 0; tried < TRIES; tried++) {
-    const told = await loadOnline(host, timeline, shown, () => read() !== null);
+    const told = feeds
+      ? await loadOnline(host, timeline, shown, () => read() !== null)
+      : { online: NO_ONLINE, sources: null };
     if (told === null) return null;
     const { online, sources } = told;
     const pictures = await loadPictures({
@@ -134,7 +149,7 @@ async function waitFor(
       // Read after the last wait: what was read before one may have been replaced since.
       const parts = read();
       if (parts === null) return null;
-      kept = host.sources() === sources;
+      kept = !feeds || host.sources() === sources;
       if (kept) return { pictures, scenes, parts };
     } finally {
       if (!kept) pictures.release();
