@@ -756,7 +756,7 @@ describe('the shape of a layout preset', () => {
   it('is only ever written as vertical', () => {
     for (const shape of ['horizontal', 'square', null, undefined, 1]) {
       expect(check({ ...sampleLayoutPreset(), shape }), String(shape)).toBe(
-        'layoutPreset.shape must be one of vertical',
+        'layoutPreset.shape must be "vertical", or left out for a horizontal video; any other shape needs a newer osu-replay-director',
       );
     }
   });
