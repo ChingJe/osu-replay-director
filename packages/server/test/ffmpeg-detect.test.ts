@@ -401,6 +401,23 @@ describe('testEncoders', () => {
     );
   });
 
+  it('leaves an encoder whose test took too long as not tried, and tries it the next time', async () => {
+    const { run } = fakeRun({ '/usr/bin/ffmpeg': { ...FFMPEG, working: ['h264_nvenc'] } });
+    const located = await locateFfmpeg({
+      chosen: null,
+      run,
+      platform: 'linux',
+      env: {},
+      isFile: files('/usr/bin/ffmpeg'),
+    });
+    const late: RunProgram = async () => ({ code: null, stdout: '', stderr: '' });
+    const state = (info: FfmpegInfo) =>
+      info.encoders.find((support) => support.encoder === 'h264_nvenc')?.state;
+    const tested = await testEncoders(located, late);
+    expect(state(tested)).toBe('untested');
+    expect(state(await testEncoders(tested, run))).toBe('available');
+  });
+
   it('leaves a missing ffmpeg as it is', async () => {
     const { run, calls } = fakeRun({});
     const info = await locateFfmpeg({ chosen: '/x', run, isFile: async () => false });

@@ -313,24 +313,26 @@ export async function locateFfmpeg(options: FfmpegLocatorOptions): Promise<Ffmpe
   return notFound(options.chosen !== null);
 }
 
-/** Whether `encoder` can encode one frame on this computer. */
+/** Whether `encoder` can encode one frame on this computer; `untested` when the test took too long to tell. */
 async function tryEncoder(
   file: string,
   encoder: FfmpegVideoEncoder,
   run: RunProgram,
-): Promise<boolean> {
+): Promise<'available' | 'failed' | 'untested'> {
   const args = [
     ...['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=black:s=256x256:r=1'],
     ...['-frames:v', '1', '-c:v', encoder, '-f', 'null', '-'],
   ];
   try {
-    return (await run(file, args, { timeoutMs: TEST_TIMEOUT_MS })).code === 0;
+    const { code } = await run(file, args, { timeoutMs: TEST_TIMEOUT_MS });
+    if (code === null) return 'untested';
+    return code === 0 ? 'available' : 'failed';
   } catch {
-    return false;
+    return 'failed';
   }
 }
 
-/** `info` with every listed encoder tried (`available` or `failed`). */
+/** `info` with every listed encoder tried (`available`, `failed`, or `untested` when its test took too long). */
 export async function testEncoders(info: FfmpegInfo, run: RunProgram): Promise<FfmpegInfo> {
   const file = info.path;
   if (!info.found || file === null) return info;
@@ -341,8 +343,10 @@ export async function testEncoders(info: FfmpegInfo, run: RunProgram): Promise<F
       encoders.push(support);
       continue;
     }
-    const works = await tryEncoder(file, support.encoder, run);
-    encoders.push({ encoder: support.encoder, state: works ? 'available' : 'failed' });
+    encoders.push({
+      encoder: support.encoder,
+      state: await tryEncoder(file, support.encoder, run),
+    });
   }
   return { ...info, encoders };
 }
