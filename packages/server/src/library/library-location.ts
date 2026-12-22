@@ -57,7 +57,7 @@ import {
   writeLibrarySetting,
 } from './library-setting.ts';
 import type { LibrarySetting } from './library-setting.ts';
-import { USE_PROBLEM_MESSAGES, checkUse } from './library-use.ts';
+import { USE_PROBLEM_MESSAGES, anyLibraryFolder, checkUse } from './library-use.ts';
 import { isWritable, readTree, underFile } from './move-fs.ts';
 import type { Tree } from './move-fs.ts';
 import { PhaseReporter } from './move-progress.ts';
@@ -389,6 +389,9 @@ export class LibraryLocationService {
       const dir = await resolveLibraryDir(this.#options);
       if (await this.#same(dir, this.path)) {
         throw new OrdError('NOT_FOUND', 'The library folder is still not there.');
+      }
+      if (await anyLibraryFolder(dir, (folder) => this.#options.overlapsOsu(folder))) {
+        throw new OrdError('BAD_REQUEST', USE_PROBLEM_MESSAGES.overlapsOsu);
       }
       this.#options.onSwitch(await this.#options.library.relocate(dir), 'use');
     });

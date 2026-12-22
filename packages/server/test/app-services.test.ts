@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, symlink, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportJob, IpcEventName } from '@ord/core';
@@ -180,7 +180,12 @@ describe('createAppServices', () => {
     const inside = path.join(osu, 'mine');
     await expect(start({ dataDir: inside, dataDirFixed: true })).rejects.toThrow(/ORD_DATA_DIR/);
     await expect(start({ cacheDir: inside, cacheDirFixed: true })).rejects.toThrow(/ORD_CACHE_DIR/);
+    const linked = path.join(root, 'linked');
+    await mkdir(linked);
+    await symlink(path.join(osu, 'files'), path.join(linked, 'songs'), 'junction');
+    await expect(start({ dataDir: linked, dataDirFixed: true })).rejects.toThrow(/ORD_DATA_DIR/);
     expect((await readdir(osu)).sort()).toEqual(['client.realm', 'files']);
+    expect(await readdir(path.join(osu, 'files'))).toEqual([]);
   });
 
   it('runs a queued export to its file and tells the page and the render window', async () => {

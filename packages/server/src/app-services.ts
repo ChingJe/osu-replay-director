@@ -38,6 +38,7 @@ import { LocalSources } from './installs/sources.ts';
 import { openLibrary } from './library/library.ts';
 import { LibraryLocationService } from './library/library-location.ts';
 import { APP_SETTINGS_FILE, resolveLibraryDir } from './library/library-setting.ts';
+import { anyLibraryFolder } from './library/library-use.ts';
 import type { LibraryService } from './library/library.ts';
 import { resolveOrdUrl } from './ord-url.ts';
 import type { OrdRoots } from './ord-url.ts';
@@ -244,11 +245,12 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   const appSettings = path.join(settingsDir, APP_SETTINGS_FILE);
   const fixed = options.dataDirFixed ?? false;
   // No dialog checked the folders the environment names.
-  for (const [named, folder, variable] of [
-    [fixed, options.dataDir, 'ORD_DATA_DIR'],
-    [options.cacheDirFixed ?? false, cacheDir, 'ORD_CACHE_DIR'],
+  const inOsu = (folder: string) => local.osuFolders.contain(folder);
+  for (const [named, inside, variable] of [
+    [fixed, () => anyLibraryFolder(options.dataDir, inOsu), 'ORD_DATA_DIR'],
+    [options.cacheDirFixed ?? false, () => inOsu(cacheDir), 'ORD_CACHE_DIR'],
   ] as const) {
-    if (named && (await local.osuFolders.contain(folder))) {
+    if (named && (await inside())) {
       throw new OrdError(
         'BAD_REQUEST',
         `The folder ${variable} names is inside an osu! folder, which is never written to. Name another folder.`,

@@ -1,8 +1,9 @@
 /** A chosen library folder that is not there at the start: the default one opens meanwhile. */
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import type { LibraryService } from '../src/index.ts';
+import { overlapsAny } from '../src/installs/folder-overlap.ts';
 import { LibraryLocationService } from '../src/library/library-location.ts';
 import type { LibraryLocationOptions } from '../src/library/library-location.ts';
 import { resolveLibraryDir } from '../src/library/library-setting.ts';
@@ -80,6 +81,18 @@ it('opens the chosen folder once it is there, without a restart and with nothing
   expect(await location.missingDir()).toBeNull();
   expect(await readFile(settingsFile, 'utf8')).toBe(settingsText);
   expect(await readdir(path.join(defaultDir, 'songs'))).toEqual(['new']);
+});
+
+it('is not opened when a folder of it leads into osu!', async () => {
+  const osu = path.join(root, 'osu');
+  await mkdir(osu);
+  const location = await start({ overlapsOsu: (folder) => overlapsAny([osu], folder) });
+  await connectDrive();
+  await rm(path.join(chosen, 'songs'), { recursive: true });
+  await symlink(osu, path.join(chosen, 'songs'), 'junction');
+  await expect(location.openChosen()).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  expect(location.path).toBe(defaultDir);
+  expect(await readdir(osu)).toEqual([]);
 });
 
 it('is back by itself at the next start with the drive connected', async () => {

@@ -33,6 +33,24 @@ async function countEntries(folder: string, accept: (entry: Dirent) => boolean):
   }
 }
 
+/**
+ * Whether `isOsu` holds for the library folder `root` or for the real place of any folder it
+ * keeps its data in, there already or made later: each may be a link to another place.
+ */
+export async function anyLibraryFolder(
+  root: string,
+  isOsu: (folder: string) => Promise<boolean>,
+): Promise<boolean> {
+  if (await isOsu(root)) return true;
+  const realRoot = await realPathOf(root);
+  for (const folder of Object.values(dataPaths(root))) {
+    // A link that leads round in a circle holds nothing and cannot be written to.
+    const real = await realPathOf(folder).catch(() => realRoot);
+    if (!folderContains(realRoot, real, false) && (await isOsu(real))) return true;
+  }
+  return false;
+}
+
 /** What {@link checkUse} needs to know of the application. */
 export interface UseContext {
   /** The library folder is fixed (`ORD_DATA_DIR`). */
@@ -64,7 +82,8 @@ export async function checkUse(target: string, context: UseContext): Promise<Use
   for (const folder of [inside.songs, inside.skins, inside.replays]) {
     if (!(await isFolder(folder))) return answer('notLibrary');
   }
-  if (await context.overlapsOsu(target)) return answer('overlapsOsu');
+  if (await anyLibraryFolder(target, (folder) => context.overlapsOsu(folder)))
+    return answer('overlapsOsu');
   if (await overlapsAny([target], context.cacheDir)) return answer('overlapsCache');
   const [realLibrary, realTarget] = await Promise.all([
     realPathOf(context.libraryPath),
