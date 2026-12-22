@@ -7,7 +7,7 @@
  * back.
  */
 
-import { holdHalfDone } from '../project/half-done.ts';
+import { holdPress } from './held-press.ts';
 import { NumberDrag } from './number-drag-math.ts';
 
 /** How a number field is dragged. */
@@ -107,7 +107,7 @@ export function attachScrub(
       // A press that has not moved showed nothing, and `cancel` would end what others show.
       if (began) config.cancel?.(was);
     };
-    const release = holdHalfDone({ drop: putBack, leave: take });
+    const release = holdPress({ drop: putBack, takeBack: take });
 
     document.addEventListener(
       'pointermove',
@@ -181,15 +181,5 @@ export function attachScrub(
       listen,
     );
     document.addEventListener('pointercancel', take, listen);
-    document.addEventListener(
-      'keydown',
-      (key) => {
-        if (key.code !== 'Escape') return;
-        key.preventDefault();
-        key.stopPropagation();
-        take();
-      },
-      listen,
-    );
   });
 }

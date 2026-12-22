@@ -108,6 +108,10 @@ export class FakeElement {
         return true;
       },
       has: (_, key: string) => this.attributes.has(`data-${kebab(key)}`),
+      deleteProperty: (_, key: string) => {
+        this.attributes.delete(`data-${kebab(key)}`);
+        return true;
+      },
       ownKeys: () =>
         [...this.attributes.keys()]
           .filter((name) => name.startsWith('data-'))
@@ -351,4 +355,19 @@ export function installFakeDom(): void {
 /** `root` and everything under it that matches `selector`, in document order. */
 export function allOf(root: FakeElement, selector: string): FakeElement[] {
   return [...(matches(root, selector) ? [root] : []), ...root.querySelectorAll(selector)];
+}
+
+/** Tells the listeners on the document that are not ended of `type`; returns whether it was cancelled. */
+export function fireOnDocument(type: string, more: object = {}): boolean {
+  let cancelled = false;
+  const event = {
+    type,
+    preventDefault: () => (cancelled = true),
+    stopPropagation: () => {},
+    ...more,
+  };
+  for (const { type: of, signal, listener } of [...documentListeners]) {
+    if (of === type && signal?.aborted !== true) listener(event);
+  }
+  return cancelled;
 }
