@@ -79,6 +79,13 @@ describe('the safe areas drawn over the picture', () => {
       [0, 108, 60, 1492],
       [960, 108, 120, 1492],
     ]);
+    video.platforms = 'reels';
+    view.drawSafeAreas();
+    expect(shapes(1080, 1920)).toEqual([
+      [0, 0, 1080, 210],
+      [0, 1610, 1080, 310],
+      [996, 210, 84, 1400],
+    ]);
     // Everything any of them covers: free are x 60–960 and y 210–1600.
     video.platforms = 'all';
     view.drawSafeAreas();
@@ -115,6 +122,10 @@ describe('the lines of a vertical frame', () => {
     expect(snapLines([], frameLines('vertical', 'tiktok'))).toEqual({
       x: [0, 540, 1080, 60, 960],
       y: [0, 960, 1920, 108, 1600],
+    });
+    expect(frameLines('vertical', 'reels')).toEqual({
+      x: [0, 540, 1080, 0, 996],
+      y: [0, 960, 1920, 210, 1610],
     });
   });
 
