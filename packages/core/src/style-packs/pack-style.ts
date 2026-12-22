@@ -46,6 +46,12 @@ function playersOf(manifest: StylePackManifest): Pick<StyleDefinition, 'players'
   return players.length === 0 ? {} : { players };
 }
 
+function orientationOf({
+  orientation,
+}: Pick<StylePackManifest, 'orientation'>): Pick<StyleDefinition, 'orientation'> {
+  return orientation === undefined ? {} : { orientation };
+}
+
 /** The registry's style for an installed pack, identified by its archive's `sha256`. */
 export function packStyleDefinition(
   manifest: StylePackManifest,
@@ -57,6 +63,7 @@ export function packStyleDefinition(
     id: manifest.id,
     type: manifest.type,
     name: manifest.name,
+    ...orientationOf(manifest),
     options: styleOptions(manifest, fonts, needs),
     needs,
     ...playersOf(manifest),
@@ -91,6 +98,7 @@ export function builtinPackStyle(pack: BuiltinPack): StyleDefinition {
     id: manifest.id,
     type: manifest.type,
     name: manifest.name,
+    ...orientationOf(manifest),
     get options() {
       options ??= styleOptions(manifest, Object.keys(manifest.fonts ?? {}), pack.needs);
       return options;

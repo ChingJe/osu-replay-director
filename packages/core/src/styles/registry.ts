@@ -79,6 +79,8 @@ export interface StyleDefinition {
    * application's own packs too); a style the renderer draws itself has none.
    */
   reads?: StyleReads;
+  /** Made for vertical videos; absent: for horizontal ones, as every style was before. */
+  orientation?: 'vertical';
   /** Set for the style of an installed style pack; the application's own styles have none. */
   pack?: StylePackInfo;
 }

@@ -1,15 +1,13 @@
 /**
  * Checks what only the pack of a scene has: its `scene` timing and a box that is the whole
- * 1920 × 1080 frame. A pack of any other kind may not have a `scene`.
+ * reference frame of its orientation. A pack of any other kind may not have a `scene`.
  */
 
 import { isPlainObject } from '../field-checks.ts';
 import { BACKGROUND_LIMITS } from '../styles/background-limits.ts';
+import { REFERENCE_FRAMES } from '../styles/reference-frame.ts';
 import { isSceneType } from './catalogue.ts';
 import type { PackContext } from './pack-context.ts';
-
-/** The box every scene's pack is drawn in: the frame at the reference size. */
-const SCENE_BOX = Object.freeze({ width: 1920, height: 1080 });
 
 /** The range of the natural length of a scene (ms). */
 const SCENE_NATURAL_MS = Object.freeze({ min: 1000, max: 10_000 });
@@ -75,15 +73,16 @@ export function checkScene(context: PackContext, json: Record<string, unknown>):
     return;
   }
   const { box, place } = json;
+  const frame = REFERENCE_FRAMES[json.orientation === 'vertical' ? 'vertical' : 'horizontal'];
   if (
     isPlainObject(box) &&
-    (box.width !== SCENE_BOX.width ||
-      box.height !== SCENE_BOX.height ||
+    (box.width !== frame.width ||
+      box.height !== frame.height ||
       (box.resize !== undefined && box.resize !== 'scale'))
   ) {
     context.report(
       'box',
-      `must be ${SCENE_BOX.width} × ${SCENE_BOX.height} and scale, the whole frame at the reference size`,
+      `must be ${frame.width} × ${frame.height} and scale, the whole frame at the reference size`,
     );
   }
   if (isPlainObject(place) && (place.x !== 0 || place.y !== 0)) {

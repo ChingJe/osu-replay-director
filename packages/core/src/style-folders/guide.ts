@@ -243,6 +243,14 @@ const MISTAKES: readonly Mistake[] = [
     fix: 'Raise `formatVersion` to the version the message names.',
   },
   {
+    what: 'A style for vertical videos in an older `formatVersion`',
+    make: (style) => {
+      style.formatVersion = 4;
+      style.orientation = 'vertical';
+    },
+    fix: 'Raise `formatVersion` to 5.',
+  },
+  {
     what: 'The version is not three numbers (`1`)',
     make: (style) => {
       style.version = '1';
@@ -612,6 +620,7 @@ export function guideText(kind: GuideKind): string {
     '',
     `- ${code('id')} is ${code('namespace:type.name')}; ${code('type')} is the element (${code('score')}, ${code('combo')}…), a card or ${code('thumbnail')}.`,
     `- ${code('box')} is the size the style is drawn in, in a frame of 1920 × 1080; ${code('resize')} is ${code('scale')} (drawn at that size, then scaled to the element) or ${code('fill')} (laid out again at the element’s real size). When the element’s box has other proportions than the style’s, a style that scales is stretched to fill it for ${sizingOf('free')}, and kept in proportion, at the smaller of the two scales and centred, for ${sizingOf('uniform')}.`,
+    `- ${code('orientation')} (${code('formatVersion')} 5 or later) is ${code('"vertical"')} for a style made for vertical videos (9:16): the frame is then 1080 × 1920, so ${code('place')} is a place in that frame and a card’s ${code('box')} is 1080 × 1920. Leave it out for a style made for horizontal videos. Both kinds can be chosen in every project. In a project of the other shape a style keeps its size and goes to the same share of the frame. A vertical style whose id is another’s followed by ${code('-vertical')} (${code('mine:results.simple-vertical')}) takes its place where a horizontal layout is put in a vertical project.`,
     `- ${code('root')} lists the nodes, drawn in order, the last on top: ${code('group')}, ${code('rect')}, ${code('ellipse')}, ${code('polygon')}, ${code('image')}, ${code('text')} and ${code('repeat')}. A value written in braces (${code('{score}')}) is read while the play runs; other properties may be written as an expression over the values too.`,
     `- ${code('params')} are the options a person can change in the application (a colour, a number, a switch, a choice…); a style reads one as ${code('var(--key)')}. ${code('theme.accent')} and the other ${code('theme.*')} names read the theme. ${code('assets')} lists the pictures (one name each, the file under ${code('images/')}, ${code('slice')} for a stretchable frame) and ${code('fonts')} the fonts. The properties of every node and of every option are in ${code(`${SCHEMA_FOLDER_NAME}/style.schema.json`)}; the names a style may read while the play runs are in ${code(VALUES_FILE_NAME)}: search it, do not read it all.`,
     `- ${code('vars')} names expressions the style reads as ${code('var(--name)')}, like an option that nobody can change; ${code('keyframes')} names the steps of animations (see Animations); ${code('follow')} (a leaderboard, ${code('formatVersion')} 2 or later) is a window of rows that scrolls with the play’s row; ${code('scene')} is a card’s timing. Their properties are in ${code(`${SCHEMA_FOLDER_NAME}/style.schema.json`)}.`,

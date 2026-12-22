@@ -368,6 +368,7 @@ export {
   resolveStyle,
 } from './styles/registry.ts';
 export type { StyleDefinition, StyleRegistry, StyleWarning } from './styles/registry.ts';
+export { boxInShape, shapeOfStyle, verticalStyleOf } from './styles/style-shape.ts';
 export { clipReadsModIcons } from './styles/mod-icon-reads.ts';
 export { clipDrawsSkin } from './styles/skin-reads.ts';
 export {

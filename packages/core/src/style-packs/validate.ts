@@ -24,7 +24,7 @@ import { STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 import { PackContext } from './pack-context.ts';
 import type { StylePackError } from './pack-context.ts';
 import { orderedNeeds } from './check-scope.ts';
-import { STYLE_PACK_FORMAT, STYLE_PACK_FORMAT_VERSION } from './types.ts';
+import { FORMAT_VERSION_5, STYLE_PACK_FORMAT, STYLE_PACK_FORMAT_VERSION } from './types.ts';
 import type { StylePackManifest } from './types.ts';
 import { checkKeyframes } from './validate-keyframes.ts';
 import { checkRoot } from './validate-nodes.ts';
@@ -52,6 +52,7 @@ const TOP_KEYS = [
   'license',
   'description',
   'notice',
+  'orientation',
   'box',
   'place',
   'scene',
@@ -154,6 +155,18 @@ function checkIdentity(
   boundedText(context, 'notice', json.notice, STYLE_PACK_LIMITS.noticeChars, false);
   if (json.$schema !== undefined && typeof json.$schema !== 'string') {
     context.report('$schema', 'must be a text');
+  }
+}
+
+function checkOrientation(context: PackContext, json: Record<string, unknown>): void {
+  if (!Object.hasOwn(json, 'orientation') || !context.has('orientation', FORMAT_VERSION_5)) return;
+  if (json.orientation !== 'vertical') {
+    context.report(
+      'orientation',
+      'must be "vertical"; a style made for horizontal videos leaves it out',
+    );
+  } else if (context.elementType === THUMBNAIL_TYPE) {
+    context.report('orientation', 'is not for a thumbnail, which is always horizontal');
   }
 }
 
@@ -495,6 +508,7 @@ function checkedPack(
     if (!TOP_KEYS.includes(key)) context.report(key, 'is not a property of a style pack');
   }
   checkIdentity(context, json, options);
+  checkOrientation(context, json);
   checkBox(context, json);
   checkScene(context, json);
   checkThumbnail(context, json);

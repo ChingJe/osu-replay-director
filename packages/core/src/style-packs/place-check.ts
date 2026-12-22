@@ -33,9 +33,6 @@ import type { Value } from './run/values.ts';
 import { sceneClock, sceneTimingOf } from './scene-timing.ts';
 import type { SceneTiming, StylePackManifest } from './types.ts';
 
-/** The frame a scene's pack is drawn in, reference pixels. */
-const FRAME = { width: 1920, height: 1080 } as const;
-
 /**
  * The places the card is drawn with: none, the first two, one in the middle and one far down. A
  * style that draws "a place" without telling 1 from 2 (a medal, a Top 10 badge, a text shown only
@@ -145,8 +142,8 @@ export class PlaceCheck {
         scope.params = params as Map<string, Value>;
         scope.theme = themeValues(theme);
         scope.box = {
-          width: Math.max(FRAME.width, box.minWidth ?? 0),
-          height: Math.max(FRAME.height, box.minHeight ?? 0),
+          width: Math.max(box.width, box.minWidth ?? 0),
+          height: Math.max(box.height, box.minHeight ?? 0),
         };
         scope.time = time;
         scope.play = scenePlayData(clock.exitAt);

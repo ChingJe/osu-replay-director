@@ -26,8 +26,8 @@
       "const": "osu-replay-director/style"
     },
     "formatVersion": {
-      "description": "The version of the format the pack is written for. A pack may only use what its version has: version 2 adds item.score.total of leaderboard.rows, follow of a leaderboard pack with the values it opens (follow.rows, follow.height, follow.liveSlot, follow.scrolled, follow.gap.slot, follow.gap.opacity) and the fields of follow.rows; version 3 adds item.modStart of leaderboard.rows, item.modEnd of leaderboard.rows, item.hasModIcons of leaderboard.rows, item.icon of play.modList, item.icon.aspect of play.modList, item.icon of play.modBadges, item.icon.aspect of play.modBadges, item.hasModIcons of online.topPlays, item.icon of online.topPlays.mods, item.icon.aspect of online.topPlays.mods, item.icon of leaderboard.rowMods, item.icon.aspect of leaderboard.rowMods, rate.normal, play.hasModIcons, leaderboard.rowMods, theme.displayFont, theme.bodyFont, theme.numbersFont, the font jetbrains-mono, the properties overflow, textEdge, fitSpacing and endBefore of a text, slant of its plate and stepped of a polygon; version 4 adds hitError.bins. A pack of version 3 needs osu-replay-director 0.3.0 or later; a pack of version 4 needs a release of osu-replay-director after 0.3.0.",
-      "enum": [1, 2, 3, 4]
+      "description": "The version of the format the pack is written for. A pack may only use what its version has: version 2 adds item.score.total of leaderboard.rows, follow of a leaderboard pack with the values it opens (follow.rows, follow.height, follow.liveSlot, follow.scrolled, follow.gap.slot, follow.gap.opacity) and the fields of follow.rows; version 3 adds item.modStart of leaderboard.rows, item.modEnd of leaderboard.rows, item.hasModIcons of leaderboard.rows, item.icon of play.modList, item.icon.aspect of play.modList, item.icon of play.modBadges, item.icon.aspect of play.modBadges, item.hasModIcons of online.topPlays, item.icon of online.topPlays.mods, item.icon.aspect of online.topPlays.mods, item.icon of leaderboard.rowMods, item.icon.aspect of leaderboard.rowMods, rate.normal, play.hasModIcons, leaderboard.rowMods, theme.displayFont, theme.bodyFont, theme.numbersFont, the font jetbrains-mono, the properties overflow, textEdge, fitSpacing and endBefore of a text, slant of its plate and stepped of a polygon; version 4 adds hitError.bins; version 5 adds orientation of a style made for vertical videos. A pack of version 3 needs osu-replay-director 0.3.0 or later; a pack of version 4 needs a release of osu-replay-director after 0.3.0; a pack of version 5 needs a release of osu-replay-director after 0.3.0.",
+      "enum": [1, 2, 3, 4, 5]
     },
     "id": {
       "type": "string",
@@ -89,6 +89,10 @@
       "type": "string",
       "maxLength": 500
     },
+    "orientation": {
+      "description": "Made for vertical videos (formatVersion 5 or later): a card's box is then 1080 × 1920, and an element's place is in the 1080 × 1920 frame. A style made for horizontal videos leaves it out; a thumbnail has none.",
+      "const": "vertical"
+    },
     "box": {
       "type": "object",
       "additionalProperties": false,
@@ -131,7 +135,7 @@
       }
     },
     "scene": {
-      "description": "Only for the pack of a scene (playerCard, beatmapCard, results), where it is required; the box of such a pack is the whole frame (1920 × 1080, scale) at place { x: 0, y: 0 }. A clip shorter than natural runs the pack's time faster by natural ÷ length, so the pack's animations still finish; the card's own entrance and exit (in, out) keep their real length.",
+      "description": "Only for the pack of a scene (playerCard, beatmapCard, results), where it is required; the box of such a pack is the whole frame (1920 × 1080, or 1080 × 1920 with orientation vertical; scale) at place { x: 0, y: 0 }. A clip shorter than natural runs the pack's time faster by natural ÷ length, so the pack's animations still finish; the card's own entrance and exit (in, out) keep their real length.",
       "type": "object",
       "additionalProperties": false,
       "required": ["natural"],

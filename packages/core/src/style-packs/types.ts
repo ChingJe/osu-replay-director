@@ -40,12 +40,18 @@ export const FONT_SINCE: Readonly<Record<string, number>> = { 'jetbrains-mono': 
 export const FORMAT_VERSION_4 = 4;
 
 /**
+ * The format version that added `orientation`, what a style made for vertical videos says. A pack
+ * of version 1 to 4 reads and draws as it always did.
+ */
+export const FORMAT_VERSION_5 = 5;
+
+/**
  * The newest version of the format this program reads; a newer file is refused. It is the version
- * `FORMAT_VERSION_4` names, which is why the two share a value.
+ * `FORMAT_VERSION_5` names, which is why the two share a value.
  *
  * @alias
  */
-export const STYLE_PACK_FORMAT_VERSION = FORMAT_VERSION_4;
+export const STYLE_PACK_FORMAT_VERSION = FORMAT_VERSION_5;
 
 export interface StyleParamBase {
   key: string;
@@ -148,6 +154,8 @@ export interface StylePackManifest {
   license: string;
   description?: string;
   notice?: string;
+  /** Made for vertical videos: its box and place are in the vertical reference frame. */
+  orientation?: 'vertical';
   box: {
     width: number;
     height: number;
