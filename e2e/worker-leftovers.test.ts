@@ -7,7 +7,6 @@ import { watchLeftovers } from '../test-support/worker-leftovers.ts';
 
 const NAME = 'LEFTOVER_OF_A_TEST';
 
-/** A program that runs until it is stopped. */
 const runForLong = () =>
   spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)', 'marked'], {
     stdio: 'ignore',

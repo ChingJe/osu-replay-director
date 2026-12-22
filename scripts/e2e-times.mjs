@@ -1,7 +1,6 @@
 // Where the time of a run of the end-to-end tests went, for the summary `test-e2e.mjs` ends with.
 // The times of the files come from `e2e-times-reporter.mjs`.
 
-/** How many of the longest files the summary names. */
 const LONGEST = 5;
 
 /**
