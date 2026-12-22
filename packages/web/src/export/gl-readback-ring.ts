@@ -8,7 +8,7 @@
  * errors of their own calls when they start a read (see `failOnOwnErrors`).
  */
 
-import { ExportFailure } from './export-failure.ts';
+import { gpuFailure } from './gpu-failure.ts';
 
 /** Reads the GPU may be working on while the CPU deals with the oldest. */
 export const READ_AHEAD = 2;
@@ -29,7 +29,7 @@ export interface ReadbackRing {
   start(issue: () => void): void;
   /**
    * Copies the oldest read's bytes to `into` once the GPU has finished it. Rejects with an
-   * {@link ExportFailure} when the GPU takes too long, and when `signal` is aborted.
+   * {@link gpuFailure} when the GPU takes too long, and when `signal` is aborted.
    */
   finish(into: Uint8Array, signal?: AbortSignal): Promise<void>;
   dispose(): void;
@@ -60,12 +60,10 @@ async function passed(
     const status = gl.clientWaitSync(sync, 0, 0);
     if (status === gl.ALREADY_SIGNALED || status === gl.CONDITION_SATISFIED) return;
     if (status === gl.WAIT_FAILED) {
-      throw new ExportFailure('The graphics card could not finish reading a frame.');
+      throw gpuFailure('it could not finish reading a frame');
     }
     if (performance.now() > deadline) {
-      throw new ExportFailure(
-        'The graphics card did not finish reading a frame in time; the video was not written.',
-      );
+      throw gpuFailure('it did not finish reading a frame in time');
     }
     await nextTurn();
   }

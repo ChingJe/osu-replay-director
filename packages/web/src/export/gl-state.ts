@@ -4,7 +4,7 @@
  * not keep track of, and tell errors of their own calls from those of other work.
  */
 
-import { ExportFailure } from './export-failure.ts';
+import { gpuFailure } from './gpu-failure.ts';
 
 /** The most error flags {@link drainGlErrors} reads (a lost context may report one for ever). */
 const MAX_ERROR_FLAGS = 32;
@@ -51,9 +51,6 @@ export function withPlainState(
  */
 export const ERROR_CHECK_EVERY = 60;
 
-const LOST_MESSAGE =
-  'The graphics card was lost while the frames were read back; the video was not written.';
-
 /**
  * Runs `work`, the reader's own GL calls, and fails the export when one of them raised a GL
  * error: a failed read would leave zeros in the frame, and WebGL says nothing of it otherwise.
@@ -65,9 +62,7 @@ export function failOnOwnErrors(gl: WebGL2RenderingContext, work: () => void): v
   work();
   const error = drainGlErrors(gl);
   if (error !== gl.NO_ERROR) {
-    throw new ExportFailure(
-      `The graphics card reported an error (code ${error}) while a frame was read back; the video was not written.`,
-    );
+    throw gpuFailure(`it reported an error (code ${error}) while a frame was read back`);
   }
 }
 
@@ -102,7 +97,7 @@ export function createReaderGuard(
   const canvas = gl.canvas as HTMLCanvasElement | OffscreenCanvas | undefined;
   canvas?.addEventListener('webglcontextlost', onLost);
   const checkContext = (): void => {
-    if (lost || gl.isContextLost()) throw new ExportFailure(LOST_MESSAGE);
+    if (lost || gl.isContextLost()) throw gpuFailure('it was lost while the frames were read back');
   };
   return {
     run(work, force = false) {

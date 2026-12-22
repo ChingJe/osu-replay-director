@@ -34,6 +34,8 @@ import { sceneDataFor } from '../scenes/build-scene-data.ts';
 import { BoardPool } from '../playback/board-pool.ts';
 import { lacksCardRows, missingCardBoards } from './card-boards.ts';
 import { ExportFailure } from './export-failure.ts';
+import { SkinLoadError } from '../playback/load.ts';
+import { skinFailure } from './skin-failure.ts';
 import { exportPlayFacts, loadExportPlay } from './export-play.ts';
 import type { ExportPlay } from './export-play.ts';
 import { playSceneInput } from './scene-play.ts';
@@ -283,9 +285,10 @@ async function loadExportParts(
   absent: ReadonlySet<string>,
 ): Promise<Omit<LoadedExport, 'releasePictures' | 'warnings'>> {
   const { timeline } = job;
-  const play = await loadExportPlay({
-    source: job.source,
-    look: primaryPlayfieldLook(job.timeline),
+  const look = primaryPlayfieldLook(job.timeline);
+  const play = await loadExportPlay({ source: job.source, look }).catch(async (error: unknown) => {
+    if (error instanceof SkinLoadError) throw skinFailure(await skinNames(), look.skinId);
+    throw error;
   });
   const { replayInfo, events } = play;
   const { data, rules, replay, startTime } = play.play;
@@ -320,7 +323,7 @@ async function loadExportParts(
     playedAt:
       replay !== null ? replay.timestamp : job.source.kind === 'auto' ? job.source.playedAt : null,
     utcOffset: job.source.utcOffset,
-    skinName: names.get(primaryPlayfieldLook(timeline).skinId) ?? '',
+    skinName: names.get(look.skinId) ?? '',
     skinNames: names,
     online,
     performance: exportNeedsPerformance(timeline),

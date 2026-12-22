@@ -15,6 +15,7 @@ import { currentStyles } from '../render/pack/installed-packs.ts';
 import { isInaudible, isSilentFile } from '../audio/silent-file.ts';
 import { fetchBytes } from '../fetch.ts';
 import { ExportFailure } from './export-failure.ts';
+import { skinFailure } from './skin-failure.ts';
 import { mixPlanOf, playSounds } from './audio/audio-plan.ts';
 import { MediaSoundError, closeMedia, mixMediaOf } from './audio/media-sources.ts';
 import type { MediaDecodeCache } from './audio/media-sources.ts';
@@ -157,7 +158,7 @@ export interface ExportAudioOptions {
  * files' windows are decoded again for the second pass.
  */
 export async function exportAudio(
-  loaded: Pick<LoadedExport, 'job' | 'play' | 'facts' | 'offline'>,
+  loaded: Pick<LoadedExport, 'job' | 'play' | 'facts' | 'offline' | 'widgets'>,
   onBlock: BlockHandler,
   options: ExportAudioOptions = {},
 ): Promise<void> {
@@ -166,15 +167,15 @@ export async function exportAudio(
   const sounds = playSounds(play.play, play.events);
   // Every skin a game sound clip chose has its samples ready; one that cannot be loaded fails the
   // export, as a skin the picture needs does (a video must not be made with its sound in another skin).
-  let skinProblem: string | null = null;
+  let failed: string | null = null;
   await sounds.ensureSkins(
     gameSoundSkinIds(job.timeline, currentStyles()),
     loadSoundSkin,
     (skinId) => {
-      skinProblem ??= `The skin “${skinId}” could not be loaded.`;
+      failed ??= skinId;
     },
   );
-  if (skinProblem !== null) throw new ExportFailure(skinProblem);
+  if (failed !== null) throw skinFailure(loaded.widgets.skinNames, failed);
   const problems: string[] = [];
   const music = data.audioUrl === null ? null : await decode(data.audioUrl, problems);
   options.signal?.throwIfAborted();

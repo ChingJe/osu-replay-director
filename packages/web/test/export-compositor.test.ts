@@ -893,7 +893,7 @@ describe('the failure effect', () => {
     const filters = [{ name: 'own' }];
     rigged.stage.filters = filters;
     rigged.game.contextLost = true;
-    expect(() => frame(rigged, planOf(fail()))).toThrow(/WebGL context was lost/);
+    expect(() => frame(rigged, planOf(fail()))).toThrow(/graphics card stopped responding/);
     expect(rigged.stage.y).toBe(5);
     expect(rigged.stage.alpha).toBe(0.8);
     expect(rigged.stage.filters).toEqual(filters);
@@ -1164,7 +1164,7 @@ describe('the cards', () => {
   it('fails when the graphics context was lost, also in a frame without a play', () => {
     const rigged = rig();
     rigged.game.contextLost = true;
-    expect(() => frame(rigged, planOf())).toThrow(/WebGL context was lost/);
+    expect(() => frame(rigged, planOf())).toThrow(/graphics card stopped responding/);
   });
 
   it('takes the view of the card’s own look, not of its scene: two looks of one scene draw apart', () => {

@@ -10,7 +10,7 @@ import { resultHud } from '../playback/result-hud.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
 import type { LoadedExport } from './export-load.ts';
-import { ExportFailure } from './export-failure.ts';
+import { skinFailure } from './skin-failure.ts';
 import { createCardViews } from './card-views.ts';
 import { PlayGames } from './play-games.ts';
 import { PlanRenderer, createPlanGame } from './plan-renderer.ts';
@@ -142,18 +142,18 @@ export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRe
     // by renderers that share its WebGL context, all made before the first frame.
     const look = primaryPlayfieldLook(job.timeline);
     const play = loaded.play.play;
-    const problems: string[] = [];
+    const failed: string[] = [];
     const game = await createPlanGame({ container: host, play, look, size: job.video });
     games = new PlayGames(game, skinEnvironmentOf(look), {
       container: host,
       play,
       size: job.video,
       // The export stops (a video must not be drawn in another skin than the clip's).
-      onProblem: (_message, skinId) => problems.push(`The skin “${skinId}” could not be loaded.`),
+      onProblem: (_message, skinId) => failed.push(skinId),
     });
     const { drawn, elementsOnly } = skinEnvironmentsOf(job.timeline, currentStyles());
     await games.ensure(drawn, elementsOnly);
-    if (problems.length > 0) throw new ExportFailure(problems[0]!);
+    if (failed.length > 0) throw skinFailure(loaded.widgets.skinNames, failed[0]!);
     const scenes = await createCardViews(loaded);
     return new ExportFrameRenderer(loaded, host, games, scenes);
   } catch (error) {

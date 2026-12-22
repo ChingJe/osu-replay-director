@@ -77,7 +77,8 @@ export async function loadReplay(info: Pick<ReplayInfo, 'id'>): Promise<Replay> 
     return parseOsr(new Uint8Array(bytes));
   } catch (error) {
     if (error instanceof ReplayParseError) {
-      throw new PlayLoadError(`The replay file is corrupt: ${error.message}`);
+      console.error(error);
+      throw new PlayLoadError('This replay file is damaged and cannot be read.');
     }
     throw error;
   }
