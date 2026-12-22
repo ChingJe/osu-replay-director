@@ -5,10 +5,14 @@
  */
 
 import { el } from '../../dom.ts';
+import { settleSaves } from '../../project/save-guard.ts';
 import { STILL_SAVING, saveProblem } from '../../save-problems.ts';
 import { openDialog } from '../../ui/dialog.ts';
 
-/** Asks; resolves to true when the user chose to go on (`goOn`), false for `stay` or a dismissal. */
+/**
+ * Asks; resolves to true when the user chose to go on (`goOn`) or the changes were saved meanwhile,
+ * false for `stay` or a dismissal.
+ */
 export function askUnsaved(options: {
   title: string;
   /** What going on would mean. */
@@ -29,12 +33,22 @@ export function askUnsaved(options: {
       size: 'sm',
       onClose: () => answer(false),
     });
-    const problem = saveProblem();
-    body.append(
-      el('p', { text: problem?.short ?? STILL_SAVING }),
-      ...(problem === null ? [] : [el('p', { class: 'faint', text: problem.detail })]),
-      el('p', { text: options.consequence }),
-    );
+    const isStillSaving = (): boolean => {
+      const problem = saveProblem();
+      body.replaceChildren(
+        el('p', { text: problem?.short ?? STILL_SAVING }),
+        ...(problem === null ? [] : [el('p', { class: 'faint', text: problem.detail })]),
+        el('p', { text: options.consequence }),
+      );
+      return problem === null;
+    };
+    void (async () => {
+      while (!answered && isStillSaving()) {
+        if (!(await settleSaves())) continue;
+        answer(true);
+        close();
+      }
+    })();
     const stay = el('button', {
       class: 'btn btn--primary',
       text: options.stay,
