@@ -2,7 +2,7 @@
  * Clips whose mod icons are of a skin the library no longer has: they go back to text badges in
  * one step that can be undone, with a warning; the clips of skins that are there are left alone.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BUILTIN_STYLES, builtinSceneLooks, clipDrawsSkin, withThumbnailSkin } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
@@ -58,6 +58,14 @@ describe('repairMissingModIconSkins', () => {
     // One step: undoing it brings the skin back.
     state.undo();
     expect(skinOf(state.timeline, 1)).toBe('imported:deleted');
+  });
+
+  it('says nothing of a repair the project refuses', () => {
+    const state = stateWith('imported:kept', 'imported:deleted');
+    vi.spyOn(state, 'commit').mockReturnValue({ ok: false, reason: 'No room' });
+    const told: string[] = [];
+    expect(repairMissingModIconSkins(state, SKINS, (m) => told.push(m))).toBe(false);
+    expect(told).toEqual([]);
   });
 
   it('does nothing, and says nothing, when every skin is there or no clip chose one', () => {

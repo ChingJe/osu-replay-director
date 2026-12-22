@@ -1,6 +1,6 @@
 // What the Style section's rows decide without a screen: which styles the picker offers while a
 // folder is watched, and what Install… does to the project and to the link.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { until } from '../../../test-support/timing.ts';
 import type { StyleFolderState } from '@ord/core';
 import { StyleLinks } from '../src/project/style-links.ts';
@@ -140,6 +140,13 @@ describe('Install… on a folder', () => {
     expect(styleOf(state, id)).toBe(V1);
     const pack = draftPack(INSTALLED, '9');
     setInstalledPacks([pack]);
+    // A project that refuses the change goes on watching the folder.
+    const commit = vi.spyOn(state, 'commit').mockReturnValueOnce({ ok: false, reason: 'No room' });
+    await expect(installedFolder(links, state, links.states()[0]!, pack)).rejects.toThrow(
+      'No room',
+    );
+    expect(answered.stopped).toEqual([]);
+    commit.mockRestore();
     await installedFolder(links, state, links.states()[0]!, pack);
     expect(styleOf(state, id)).toBe(INSTALLED);
     expect(state.undoLabel).toBe('Install my-combo');

@@ -21,6 +21,8 @@ export interface SavePreview {
   tracks: number;
   clips: number;
   files: { name: string; bytes: number; packed: boolean }[];
+  /** What is told of the cards the layout preset keeps shorter (`shortenedCardsText`); null for none. */
+  shortened: string | null;
 }
 
 export interface SaveDialogInput {
@@ -109,6 +111,14 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
             },
             [icon('triangle-alert', 'sm'), el('span', { text: preview.problem })],
           ),
+        );
+      }
+      if (preview.shortened !== null) {
+        lines.push(
+          el('div', { class: 'layout-preset-note', attrs: { 'data-save-note': 'shortened' } }, [
+            icon('info', 'sm'),
+            el('span', { text: preview.shortened }),
+          ]),
         );
       }
       const named = preview.files.filter((file) => !file.packed);

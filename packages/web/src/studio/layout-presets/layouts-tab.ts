@@ -53,6 +53,7 @@ import {
   projectFromParts,
   LayoutPresetApplyError,
 } from '../../layout-presets/layout-preset-look.ts';
+import { shortenedCardsText } from '../../layout-presets-ui/part-summaries.ts';
 import { chooseLookToSave } from '../../layout-presets-ui/save-look.ts';
 import { attachDropdown } from '../../ui/dropdown.ts';
 import { icon } from '../../ui/icons.ts';
@@ -378,7 +379,7 @@ export class LayoutsTab {
   /**
    * Applies the parts of `parts`: those of the project (its Auto cursor and skin included) as one
    * step of its history, the video export settings to the settings. Returns null, having changed
-   * nothing and told why, when the tracks cannot be applied; else what the user is told besides:
+   * nothing and told why, when the project cannot take them; else what the user is told besides:
    * the skin the library lacks, if any, what could not be applied as the layout preset has it
    * (clips that could not be placed), and what applying the tracks did (`said`: keyframes kept, tracks added and removed).
    */
@@ -391,11 +392,16 @@ export class LayoutsTab {
     const prefs = this.config.prefs();
     const notes: string[] = [];
     const said: string[] = [];
+    // The skin goes into every playfield and game sound clip, in the same step as the rest of the
+    // look (each clip keeps its own copy afterwards). It goes in first: the tracks are checked with
+    // the skins the project has in the end.
+    const skin = skinFromParts(parts, this.skins);
+    const given = skin === null ? {} : withSkinGiven(state.project, skin.skin);
     let project: Partial<StudioProject>;
     try {
       project = projectFromParts(
         parts,
-        state.project,
+        { ...state.project, ...given },
         prefs,
         state.editContext(),
         (message) => notes.push(message),
@@ -407,23 +413,15 @@ export class LayoutsTab {
       this.config.toast(error.message, 'error');
       return null;
     }
-    // The skin goes into every playfield and game sound clip, in the same step as the rest of the
-    // look (each clip keeps its own copy afterwards).
-    const skin = skinFromParts(parts, this.skins);
-    const change: Partial<StudioProject> = { ...project };
-    if (skin !== null) {
-      Object.assign(
-        change,
-        withSkinGiven(
-          {
-            timeline: project.timeline ?? state.project.timeline,
-            skipIntro: state.project.skipIntro,
-          },
-          skin.skin,
-        ),
-      );
+    const change: Partial<StudioProject> = { ...given, ...project };
+    const made = state.commit(
+      layoutPresetId === null ? change : { ...change, layoutPresetId },
+      label,
+    );
+    if (!made.ok) {
+      this.config.toast(made.reason, 'error');
+      return null;
     }
-    state.commit(layoutPresetId === null ? change : { ...change, layoutPresetId }, label);
     const next = prefsFromParts(parts, prefs);
     if (next !== prefs) this.config.applyPrefs(next);
     return { missingSkin: skin?.missingSkin ?? null, notes, said };
@@ -519,6 +517,7 @@ export class LayoutsTab {
       await this.skinsRead;
       const chosen = await chooseLookToSave({
         now: this.look.nowParts(),
+        shortened: this.look.shortenedCards(),
         appVersion: this.appVersion,
         replaces: (name) => layoutPresets.findByName(name) !== null,
       });
@@ -585,6 +584,10 @@ export class LayoutsTab {
     try {
       await this.skinsRead;
       const now = this.look.nowParts();
+      const shortened =
+        stored.layoutPreset.parts.timeline === undefined
+          ? null
+          : shortenedCardsText(this.look.shortenedCards());
       const layoutPreset = layoutPresetSavedTo(
         stored.layoutPreset,
         now,
@@ -593,7 +596,8 @@ export class LayoutsTab {
       await call('layoutPresets.save', { id: stored.id, layoutPreset });
       await this.config.layoutPresets.refresh();
       this.followSaved(layoutPreset.parts, `Save to ${stored.layoutPreset.manifest.name}`, null);
-      this.config.toast(`Saved to ${stored.layoutPreset.manifest.name}`, 'success');
+      const told = shortened === null ? '' : `. ${shortened}`;
+      this.config.toast(`Saved to ${stored.layoutPreset.manifest.name}${told}`, 'success');
     } catch (error) {
       this.fail(error);
     }

@@ -5,10 +5,11 @@
  * line). Everything that changes the project goes through here, so that
  * every edit can be undone and the views are told. Edits of the time line are `TimelineEdit`s
  * applied by `applyEdit`; a refused one leaves the project as it was and says why in the status
- * line.
+ * line. A time line made any other way is checked like an edit's before it becomes a step, so that
+ * the project never holds one it could not be opened with again.
  */
 
-import { applyEdit, clipEnd } from '@ord/core/edit';
+import { applyEdit, clipEnd, timelineRefusal } from '@ord/core/edit';
 import type {
   AudioClip,
   EditContext,
@@ -17,6 +18,7 @@ import type {
   TimelineEdit,
   VideoClip,
 } from '@ord/core/edit';
+import { logToApp } from '../page-log.ts';
 import { EditHistory } from './history.ts';
 import type { InOut, StoredLoudness, StudioProject } from './project.ts';
 
@@ -139,7 +141,8 @@ export class StudioState {
   /**
    * Replaces the project of the current step with `project` (the same project fitted to a play
    * that its last step changed), keeping the history: an undo goes back to the project as it was
-   * before the step, and a redo to the fitted one.
+   * before the step, and a redo to the fitted one. `project` is one `projectOf` made or has the
+   * time line the state has: it is not checked.
    */
   refit(project: StudioProject): void {
     this.draft = null;
@@ -316,13 +319,37 @@ export class StudioState {
     this.notify('project');
   }
 
-  /** Makes `change` one step of the history, called `label`. */
-  commit(change: Partial<StudioProject>, label: string): void {
-    this.draft = null;
+  /**
+   * Why `next` cannot take the place of the current project, whose time line is known to be sound;
+   * null when it can. The reason goes to the log too: what made such a time line has a bug, or did
+   * not ask about a limit first.
+   */
+  private refusalOf(next: StudioProject, label: string): string | null {
+    if (next.timeline === this.history.current.timeline) return null;
+    const reason = timelineRefusal(next.timeline, this.context().styles);
+    if (reason !== null) logToApp('warn', `The change "${label}" was refused.`, reason);
+    return reason;
+  }
+
+  /**
+   * Makes `change` one step of the history, called `label`. A time line that a project could not
+   * be opened with again is refused as an edit is: nothing changes (an edit in progress is taken
+   * back), and the status line says why.
+   */
+  commit(change: Partial<StudioProject>, label: string): EditOutcome {
     const next = { ...this.history.current, ...change };
+    const shown = this.draft !== null;
+    this.draft = null;
+    const reason = this.refusalOf(next, label);
+    if (reason !== null) {
+      this.refuse(reason);
+      if (shown) this.notify('project');
+      return { ok: false, reason };
+    }
     this.history.push(next, label);
     this.dropMissingSelection();
     this.notify('project');
+    return { ok: true, label };
   }
 
   /** Shows `change` as an edit in progress (from the committed project, not the last preview). */
@@ -335,12 +362,21 @@ export class StudioState {
    * Replaces every project the state holds (the current one, those an undo or a redo brings back,
    * and the one a drag shows) with `change` of it: a change that is no step of the history, so an
    * undo goes back to what the person did and not to what a program made of the project since.
-   * Marks and the selection stay. Nothing is told when `change` changes none of them.
+   * Marks and the selection stay. Nothing is told when `change` changes none of them. A project
+   * that `change` gives a time line it could not be opened with again stays as it was.
    */
   rewrite(change: (project: StudioProject) => StudioProject): boolean {
     const before = this.projects;
-    this.history.mapAll(change);
-    if (this.draft !== null) this.draft = { ...this.draft, project: change(this.draft.project) };
+    const sound = (project: StudioProject): StudioProject => {
+      const next = change(project);
+      if (next.timeline === project.timeline) return next;
+      const reason = timelineRefusal(next.timeline, this.context().styles);
+      if (reason === null) return next;
+      logToApp('warn', 'A change of a step of the history was refused.', reason);
+      return project;
+    };
+    this.history.mapAll(sound);
+    if (this.draft !== null) this.draft = { ...this.draft, project: sound(this.draft.project) };
     const after = this.projects;
     if (after.every((project, index) => project === before[index])) return false;
     this.dropMissingSelection();
@@ -365,8 +401,8 @@ export class StudioState {
       this.refuse(result.reason);
       return result;
     }
-    this.draft = null;
     if (!result.history) {
+      this.draft = null;
       this.history.mapAll((project) => ({
         ...project,
         timeline: withCollapsed(project.timeline, result.timeline),
@@ -376,7 +412,14 @@ export class StudioState {
       return { ok: true, label: result.label };
     }
     const made = { ...base, ...also, timeline: result.timeline };
-    this.history.push(after === undefined ? made : after(made), result.label);
+    const next = after === undefined ? made : after(made);
+    const reason = next.timeline === result.timeline ? null : this.refusalOf(next, result.label);
+    if (reason !== null) {
+      this.refuse(reason);
+      return { ok: false, reason };
+    }
+    this.draft = null;
+    this.history.push(next, result.label);
     // Selecting what the edit made clears the line, so the edit's own label is said after it.
     if (result.select !== undefined) this.selectResult(result.select, result.timeline);
     this.say(result.label);
@@ -430,7 +473,10 @@ export class StudioState {
     };
   }
 
-  /** Ends the edit in progress as one step called `label`; nothing when none is in progress. */
+  /**
+   * Ends the edit in progress as one step called `label`; nothing when none is in progress, and no
+   * step when its time line is refused (see `commit`).
+   */
   finish(label: string): void {
     const draft = this.draft;
     this.endings++;
@@ -448,7 +494,9 @@ export class StudioState {
       this.notify('project');
       return;
     }
-    this.history.push(draft.project, draft.label ?? label);
+    const reason = this.refusalOf(draft.project, draft.label ?? label);
+    if (reason === null) this.history.push(draft.project, draft.label ?? label);
+    else this.refuse(reason);
     this.dropMissingSelection();
     this.notify('project');
   }

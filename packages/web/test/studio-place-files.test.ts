@@ -82,6 +82,13 @@ function added(before: StudioProject['timeline'], after: StudioProject['timeline
 }
 
 describe('placing several files', () => {
+  it('gives the reason of a project that refuses the change, and selects nothing', async () => {
+    const state = newState(project(), FACTS);
+    vi.spyOn(state, 'commit').mockReturnValue({ ok: false, reason: 'No room' });
+    expect(await placeFiles(state, [PICTURE], OPTIONS)).toEqual({ ok: false, problem: 'No room' });
+    expect(state.hasSelection).toBe(false);
+  });
+
   it('lays them in a row as one step, with every file in the project’s media list', async () => {
     const state = newState(project(), FACTS);
     const before = structuredClone(state.timeline);

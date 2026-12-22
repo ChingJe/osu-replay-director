@@ -186,6 +186,33 @@ describe('removeAssetUses', () => {
     expect(result.timeline).toBe(tl);
   });
 
+  it.each([
+    ['its start', { edge: 'start', clip: 'p1' }, []],
+    ['its end', { edge: 'end', clip: 'p1' }, []],
+    ['its cut to the next clip', { edge: 'join', left: 'p1', right: 'p2', align: 'center' }, []],
+    ['another clip', { edge: 'end', clip: 'p2' }, ['tr']],
+  ] as const)(
+    'takes the transitions of the deleted clips out and no other: one on %s',
+    (_where, at, left) => {
+      const tl = timeline({
+        video: [
+          videoTrack('pictures', [
+            element('p1', 'image', 0, 2000, { options: { file: PICTURE } }),
+            element('p2', 'image', at.edge === 'end' ? 3000 : 2000, 2000, {
+              options: { file: VIDEO },
+            }),
+          ]),
+        ],
+      });
+      tl.video[0]!.transitions = [{ id: 'tr', kind: 'crossDissolve', durationMs: 500, at }];
+      expect(valid(tl)).toBeNull();
+      const result = removeAssetUses(tl, PICTURE);
+      if (!result.ok) throw new Error(result.reason);
+      expect(result.timeline.video[0]!.transitions.map((t) => t.id)).toEqual(left);
+      expect(valid(result.timeline)).toBeNull();
+    },
+  );
+
   it('refuses, changing nothing, when a clip to delete is on a locked track', () => {
     const tl = scenario();
     tl.video[0]!.locked = true;

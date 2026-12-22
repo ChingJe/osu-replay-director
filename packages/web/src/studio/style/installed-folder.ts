@@ -9,7 +9,10 @@ import type { StyleLinks } from '../../project/style-links.ts';
 import { swapProjectStyles } from '../../project/style-swap.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 
-/** Puts `pack` where the versions of `folder` are drawn, then stops watching the folder. */
+/**
+ * Puts `pack` where the versions of `folder` are drawn, then stops watching the folder; throws,
+ * still watching it, when the project refuses the change.
+ */
 export async function installedFolder(
   links: StyleLinks,
   state: StudioState,
@@ -20,10 +23,11 @@ export async function installedFolder(
   const to = pack.manifest.id;
   const next = swapProjectStyles(state.committed, (styleId) => (family.has(styleId) ? to : null));
   if (next !== state.committed) {
-    state.commit(
+    const made = state.commit(
       { timeline: next.timeline, scenes: next.scenes, thumbnail: next.thumbnail },
       `Install ${folder.name}`,
     );
+    if (!made.ok) throw new Error(made.reason);
   }
   await links.stop(folder.link);
 }

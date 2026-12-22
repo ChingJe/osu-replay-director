@@ -25,7 +25,8 @@ import {
   touch,
 } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
-import { lengthLimits, refuseClip, seconds, sourceRate } from './geometry.ts';
+import { refuseClip, seconds, sourceRate } from './geometry.ts';
+import { lengthLimits } from '../length-limits.ts';
 import type { Outcome } from './outcome.ts';
 import { splitTransitions } from '../settle-transitions.ts';
 

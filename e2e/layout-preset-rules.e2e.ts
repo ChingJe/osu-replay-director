@@ -4,7 +4,8 @@
 // project of it, for a play that passed and for one that failed, is not marked as modified; only
 // one HUD element moved and saved back leaves the rules of the layout preset as they were; and
 // applying the layout preset to a project (a click on its row, then Revert) moves no clip, though
-// the layout preset has another length for the results card, which the Modified box lists.
+// the layout preset has another length for the results card, which the Modified box lists. A card
+// longer than a layout preset can keep is saved at 60 s, which the saving dialog says.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseOsr } from '@ord/core';
@@ -21,7 +22,7 @@ import type { ImportedPlay } from './export-run.ts';
 import { invoke, launchApp } from './launch.ts';
 import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
-import { layoutPresetNamed, savedProject } from './saved.ts';
+import { layoutPresetNamed, savedProject, savedProjectWhen } from './saved.ts';
 import { openReplayStudio, placeElement, selectClip } from './studio-elements.ts';
 import { startNewProjectsFrom } from './settings-start-rows.ts';
 
@@ -237,6 +238,43 @@ describeWithLocalData(
         expect(placesOf(reverted.project.timeline)).toEqual(before);
         // The results are still 9 s there, and the box still says so.
         expect(await page.textContent(MODIFIED)).toContain('Results: 12 s → 9 s');
+      });
+
+      it('keeps a results card of 61 s at 60 s, says so before saving, and leaves the project', async () => {
+        const resultsOf = (timeline: EditTimeline) =>
+          cardClipsOf(timeline).find((card) => card.scene === 'results')!;
+        const { start } = resultsOf((await savedProject(page)).project.timeline);
+        const trimmed = await page.evaluate(
+          (to) =>
+            window.__ordTestEdit!({
+              op: 'trim',
+              clips: ['results'],
+              edge: 'end',
+              to,
+              alone: false,
+            }),
+          start + 61_000,
+        );
+        expect(trimmed).toBeNull();
+        // Trimmed to the frame nearest to 61 s.
+        const { duration } = resultsOf((await savedProject(page)).project.timeline);
+        expect(duration).toBeGreaterThan(60_900);
+        await page.click('[data-studio="save-as-new"]');
+        await page.waitForSelector(`${SAVE}[open]`);
+        expect(await page.textContent(`${SAVE} [data-save-note="shortened"]`)).toBe(
+          'A layout preset keeps a card for at most 60 s: Results.',
+        );
+        await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'Long card');
+        await page.click(`${SAVE} [data-action="confirm"]`);
+        await page.waitForSelector(SAVE, { state: 'detached' });
+        const { id, layoutPreset } = await layoutPresetNamed(page, 'Long card');
+        expect(layoutPreset.parts.timeline!.outro.results.duration).toBe(60_000);
+        // The project is made to follow what was saved, and the card keeps its length.
+        const { project } = await savedProjectWhen(
+          page,
+          (saved) => saved.project.layoutPresetId === `layoutPreset:${id}`,
+        );
+        expect(resultsOf(project.timeline).duration).toBe(duration);
       });
     });
   },

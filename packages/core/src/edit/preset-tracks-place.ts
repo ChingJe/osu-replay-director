@@ -26,6 +26,7 @@ import type {
   VideoTransition,
 } from './edit-timeline.ts';
 import { SEEN_AT_TIMES } from './appearance.ts';
+import { settleTimelineRounding } from './settle-rounding.ts';
 import { clipsOf, settleTimelineTransitions } from './settle-transitions.ts';
 import { takenIds, uniqueId } from './ids.ts';
 import { fillTracks } from './preset-tracks-fill.ts';
@@ -356,6 +357,7 @@ export function layLayoutPresetTracks(
   result.video = videoOut;
   result.audio = audioOut;
   layTransitions(laying, placedClips);
+  settleTimelineRounding(result);
   settleTimelineTransitions(result);
   settleGroups(laying);
   layLinks(laying, placedClips);

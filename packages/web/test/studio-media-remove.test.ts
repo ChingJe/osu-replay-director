@@ -44,6 +44,14 @@ function project(media: AssetRef[]): StudioProject {
   };
 }
 
+describe('commitRemoval', () => {
+  it('gives the reason of a project that refuses the change', () => {
+    const state = newState(project([ref(PICTURE, 'logo.png')]));
+    vi.spyOn(state, 'commit').mockReturnValue({ ok: false, reason: 'No room' });
+    expect(commitRemoval(state, [ref(PICTURE, 'logo.png')])).toBe('No room');
+  });
+});
+
 describe('projectWithout', () => {
   it('takes the clips that use the file and its place in the media list', () => {
     const base = project([ref(SPARE, 'spare.png'), ref(PICTURE, 'logo.png')]);

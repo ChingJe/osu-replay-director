@@ -8,6 +8,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import { settledBox, waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { patchSavedProject, savedProject, savedProjectWhen } from './saved.ts';
@@ -361,7 +362,7 @@ describe('the timeline', () => {
     );
   });
 
-  it('makes a new timeline, and says so, for a stored one that is badly shaped', async () => {
+  it('makes a new timeline for a stored one that is badly shaped, and leaves the file until an edit', async () => {
     // Leaving the studio takes a moment (what it holds is written first). The file is changed
     // only once the library shows the play's detail, so that no write of the studio's own can
     // meet the patch, and a play that cannot be started says where the screen is.
@@ -372,6 +373,15 @@ describe('the timeline', () => {
     await clickOnScreen(page, '#play-button');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     await page.waitForSelector('.toast:has-text("could not be used")');
-    expect((await saved()).audio.length).toBeGreaterThan(0);
+    // Opened and shown, and nothing edited: the file is as it was.
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio] [data-clip="playfield-1"]');
+    expect(await saved()).not.toHaveProperty('audio');
+    await page.locator('[data-studio="timeline"]').click({ position: { x: 4, y: 4 } });
+    await page.keyboard.press('KeyC');
+    await page.locator('[data-clip="playfield-1"]').click();
+    const made = await untilValue(saved, (timeline) => timeline.audio !== undefined);
+    expect(made.audio.length).toBeGreaterThan(0);
+    expect(made.video.find((track) => track.id === 'playfield')!.clips).toHaveLength(2);
   });
 });

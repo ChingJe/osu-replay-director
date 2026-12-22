@@ -47,6 +47,8 @@ import {
   firstLooksOf,
   editTimelineProblem,
   fitTimelineToPlayWithMap,
+  settleTimelineRounding,
+  settleTimelineTransitions,
   timelineAssets,
   timelineEnd,
   storedPlayfieldSeed,
@@ -64,6 +66,7 @@ import type {
   PlayfieldSeed,
   TimelineRules,
 } from '@ord/core/edit';
+import { logToApp } from '../page-log.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import { playfieldSeed } from '../prefs/gameplay-look.ts';
 import { DEFAULT_PREFS, parseAutoSettings } from '../prefs/prefs.ts';
@@ -433,6 +436,36 @@ function storedTimelineProblem(stored: EditTimeline): string | null {
 }
 
 /**
+ * The stored time line as it can be used: as it is when it passes, or without the rounding errors
+ * of its times and the transitions its clips have no place for, when it passes so (removing a file
+ * from the project could leave the transitions of the removed clips behind). Transitions left out
+ * are only in the log. Throws a `RangeError` with the problem of one that does not pass.
+ */
+function usableTimeline(stored: EditTimeline): EditTimeline {
+  const problem = storedTimelineProblem(stored);
+  if (problem === null) return stored;
+  const settled = structuredClone(stored);
+  try {
+    settleTimelineRounding(settled);
+    settleTimelineTransitions(settled);
+  } catch (error) {
+    if (error instanceof TypeError) throw new RangeError(problem);
+    throw error;
+  }
+  if (storedTimelineProblem(settled) !== null) throw new RangeError(problem);
+  const kept = new Set(settled.video.flatMap((track) => track.transitions.map(({ id }) => id)));
+  const dropped = stored.video.flatMap((t) => t.transitions).filter(({ id }) => !kept.has(id));
+  if (dropped.length > 0) {
+    logToApp(
+      'warn',
+      'Transitions with no place on the time line of a stored project were left out.',
+      JSON.stringify(dropped),
+    );
+  }
+  return settled;
+}
+
+/**
  * What the background clip under a card of `kind` in the look `choice` starts with: its scene
  * style says (a pack's `scene.background`); a style this version does not have is the scene's
  * default.
@@ -563,9 +596,7 @@ export function projectOf(
     return { project, origin: 'new', notes };
   }
   try {
-    const stored = kept.timeline as EditTimeline;
-    const problem = storedTimelineProblem(stored);
-    if (problem !== null) throw new RangeError(problem);
+    const stored = usableTimeline(kept.timeline as EditTimeline);
     // A time line an earlier version stored has no skin on its skin elements, game sound clips and
     // failure effects: each is read as the first playfield clip's, which is how it was drawn. The
     // file is not written because of it; it is written with them at the next save. So are the
@@ -577,6 +608,9 @@ export function projectOf(
     const fit = fitTimelineToPlayWithMap(read, facts);
     const { timeline } = fit;
     const same = JSON.stringify(timeline) === JSON.stringify(read);
+    // A slower play makes a very long video longer than one may be, say.
+    const unfit = storedTimelineProblem(same ? read : timeline);
+    if (unfit !== null) throw new RangeError(unfit);
     return {
       project: {
         ...look,
@@ -598,6 +632,7 @@ export function projectOf(
     // Only a time line that does not pass or fit is made again (made by another version, edited
     // by hand); anything else is a bug and is not hidden.
     if (!(error instanceof RangeError)) throw error;
+    logToApp('warn', 'The time line of a project could not be used; a new one is made.', error);
     const project = fresh();
     return { project, origin: 'rebuilt', notes };
   }

@@ -43,7 +43,6 @@ import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { call } from '../../ipc.ts';
 import {
   flushProjects,
-  holdProjectWrites,
   loadStoredProject,
   saveProject,
   writeStatusOf,
@@ -58,6 +57,7 @@ import type {
 import type { ProjectFile } from './file-host.ts';
 import { EditInProgress } from './edit-in-progress.ts';
 import { FileFollow } from './file-follow.ts';
+import type { MadeInstead } from './made-instead.ts';
 import { VersionOps } from './version-ops.ts';
 import type { FileIdentity } from './version-ops.ts';
 import { StyleLinks } from '../../project/style-links.ts';
@@ -120,6 +120,8 @@ const identity = (t: number): number => t;
 export interface Attached {
   readonly state: StudioState;
   readonly origin: TimelineOrigin;
+  /** What was made new in place of what could not be used, to be told; null for nothing. */
+  readonly instead: MadeInstead | null;
   /** What laying the look's tracks on a new time line could not do as they have it. */
   readonly notes: readonly string[];
   /**
@@ -151,6 +153,7 @@ export class ProjectHost {
     name: null,
     createdAt: null,
     hasFile: false,
+    unusable: null,
     storedAt: null,
   };
   private opened: OpenedProject;
@@ -320,14 +323,10 @@ export class ProjectHost {
     }
     let opened = openProject(this.scenes, stored.status === 'ok' ? stored.project : null);
     if (stored.status === 'ok' && opened.kept === null) {
-      // The file is there but its look cannot be used: it is set aside before a new project is
-      // written over it (the version keeps its id and name).
-      const { fileName } = await call('projects.setAside', { id: id! });
-      this.ident.hasFile = false;
-      opened = {
-        ...opened,
-        notice: `The saved project of this play could not be used, so it starts afresh${fileName === null ? '' : ` (the old file was kept as ${fileName})`}`,
-      };
+      // The file is there but cannot be used (the version keeps its id and name). What is told of
+      // it is `Attached.instead`.
+      this.ident.unusable = {};
+      opened = { ...opened, notice: null };
     }
     this.opened = await this.begin(
       damaged
@@ -482,12 +481,13 @@ export class ProjectHost {
           state.dragging,
         );
         if (settled === 'busy') return;
-        // A measure of the loudness is kept with a project that has a file; one that has none (a play
-        // nobody edited) gets it with its first write, which takes the project as it is.
+        // A measure of the loudness is kept with a project that has a file; one that has none, or
+        // one that could not be used (nobody edited it), gets it with its first write, which takes
+        // the project as it is.
         if (change === 'project' && settled === 'changed') this.write(state, false);
         // A measure is no edit: the file takes it, and keeps the time of the last edit.
         else if (change === 'stored') {
-          if (this.ident.hasFile) this.write(state, true);
+          if (this.ident.hasFile && this.ident.unusable === null) this.write(state, true);
           // The first write of a new project is queued or under way: it holds the project as it
           // was when it was queued, so the measure is written once that file exists.
           else if (this.ident.id !== null) this.follow.measureWaitsFor = this.ident.id;
@@ -498,13 +498,10 @@ export class ProjectHost {
       this.links.sync(false);
       this.noteShown(state);
       this.attachedLook = loadedWith;
-      // A time line made again replaces one that could not be used: that file is set aside first.
-      if (origin === 'rebuilt') {
-        const id = this.ident.id;
-        if (id !== null) holdProjectWrites(() => call('projects.setAside', { id }));
-        this.ident.hasFile = false;
-      }
-      return { state, origin, notes, videoMap: identity };
+      if (origin === 'rebuilt') this.ident.unusable = {};
+      const remade = origin === 'rebuilt' ? 'timeline' : 'project';
+      const instead = this.ident.unusable === null ? null : remade;
+      return { state, origin, instead, notes, videoMap: identity };
     }
     const state = this.current;
     // The project fitted to the play, with what a time line made again needs of the project.
@@ -544,23 +541,35 @@ export class ProjectHost {
     state.rebase(edit);
     if (!sameLook(started.wanted(), loadedWith)) {
       this.attachedLook = loadedWith;
-      return { state, origin: 'kept', notes: [], videoMap: identity };
+      return { state, origin: 'kept', instead: null, notes: [], videoMap: identity };
     }
     const undone = this.keepMarksOnRate(state, facts);
     const { project, origin, notes, map } = fitted(state.committed);
+    let instead: MadeInstead | null = null;
     if (origin !== 'kept') {
       // The play changed because the last step changed the skin or the gameplay look (Skip intro
       // moves where the gameplay starts): the step keeps the history and takes the fitted time
       // line with it, so that one undo gives back both. Any other change of the play starts the
       // history anew.
       const byLook = this.attachedLook === null || !sameLook(loadedWith, this.attachedLook);
+      if (origin === 'rebuilt') {
+        // What no file holds any more is written as the version it was to become, before the
+        // history that has it is emptied.
+        if (!byLook && !this.ops.busy) this.follow.keepOrphan();
+        const has = this.ident.id !== null;
+        // What the file has, or gets by the writes that wait, is kept beside the time line made in
+        // its place.
+        if (has) this.ident.unusable = {};
+        if (byLook) instead = 'step';
+        else instead = has ? 'timeline' : 'draft';
+      }
       // The refit is part of the step, so the file takes it too (no `asFitting`).
       if (byLook) state.refit(project);
       else this.asFitting(() => state.reset(project, true));
     }
     this.attachedLook = loadedWith;
     this.noteShown(state);
-    return { state, origin, notes, videoMap: undone ?? map ?? identity };
+    return { state, origin, instead, notes, videoMap: undone ?? map ?? identity };
   }
 
   /** Remembers the project's time line when it is cut for the play loaded. */
@@ -670,6 +679,13 @@ export class ProjectHost {
     const meta = this.metaOf(state.committed);
     this.ident.name = meta.name;
     this.ident.createdAt = meta.createdAt;
-    saveProject(this.ident.id, meta, state.committed, !this.ident.hasFile, keepTime);
+    saveProject(
+      this.ident.id,
+      meta,
+      state.committed,
+      !this.ident.hasFile || this.ident.unusable !== null,
+      keepTime,
+      this.ident.unusable,
+    );
   }
 }

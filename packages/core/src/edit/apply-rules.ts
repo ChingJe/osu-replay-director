@@ -1,7 +1,8 @@
 /**
  * Time line rules and a time line that exists: `timelineRulesOf` reads the rules a time line
- * comes to, for keeping them in a layout preset, and `withFailureStyleAndMix` gives a time line
- * what the rules of a layout preset applied to it carry: the failure effect's style and the mix.
+ * comes to, for keeping them in a layout preset (`withCardsWithinRules`), and
+ * `withFailureStyleAndMix` gives a time line what the rules of a layout preset applied to it carry:
+ * the failure effect's style and the mix.
  * Nothing else of the rules reaches a time line that exists: the cards' lengths, switches,
  * transitions and music are what the user cut, and stay.
  */
@@ -10,6 +11,7 @@ import { copyData } from '../field-checks.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { TIME_EPSILON, clipEnd } from './clips.ts';
 import type { AudioTrack, EditTimeline, GameplayAudioClip, SceneClip } from './edit-timeline.ts';
+import { CARD_RULE_LIMITS } from './limits.ts';
 import type { CardRule, TimelineRules } from './rules.ts';
 import { ruleTransitionsOf } from './rule-transitions.ts';
 import { structureTracks } from './structure-tracks.ts';
@@ -168,4 +170,23 @@ export function timelineRulesOf(
   rules.transitions = { intro: edges.intro, results: edges.results };
   rules.failure.out = edges.failureOut;
   return rules;
+}
+
+/**
+ * `rules` with no card longer than rules keep (`CARD_RULE_LIMITS`; a card on a time line can be
+ * as long as the video), and the kinds of the cards that were, in the order of a video.
+ */
+export function withCardsWithinRules(rules: Readonly<TimelineRules>): {
+  rules: TimelineRules;
+  shortened: SceneKind[];
+} {
+  const within = copyData(rules) as TimelineRules;
+  const cards: [SceneKind, CardRule][] = [
+    ['playerCard', within.intro.playerCard],
+    ['beatmapCard', within.intro.beatmapCard],
+    ['results', within.outro.results],
+  ];
+  const long = cards.filter(([, card]) => card.duration > CARD_RULE_LIMITS.max);
+  for (const [, card] of long) card.duration = CARD_RULE_LIMITS.max;
+  return { rules: within, shortened: long.map(([scene]) => scene) };
 }

@@ -1,0 +1,738 @@
+{
+  "scenes": {
+    "playerCard": [
+      {
+        "styleId": "builtin:playerCard.arc",
+        "options": {
+          "accent": "accent",
+          "cover": true,
+          "badges": true,
+          "playCount": true,
+          "facts": true
+        },
+        "theme": {
+          "baseId": "classic",
+          "accent": "#7cc4ff",
+          "colours": {
+            "text": "#f3f5f9",
+            "muted": "#a9b1c2",
+            "surface": "#14171f",
+            "surfaceAlpha": 0.62,
+            "border": "#ffffff",
+            "borderAlpha": 0.1,
+            "judgement": {
+              "great": "#62b8ff",
+              "ok": "#7fdc8a",
+              "meh": "#efc659",
+              "miss": "#ff6b78"
+            }
+          },
+          "fonts": { "display": "outfit", "body": "inter", "numbers": "inter" },
+          "plate": "solid",
+          "card": { "radius": 32, "plate": "solid", "shadow": 0.35 },
+          "text": { "shadow": 0.35, "letterSpacing": 0, "uppercaseLabels": false },
+          "motion": { "enterMs": 450, "stagger": 1, "easing": "out-cubic" }
+        }
+      }
+    ],
+    "beatmapCard": [
+      {
+        "styleId": "builtin:beatmapCard.arc",
+        "options": { "accent": "accent", "chart": true, "facts": true },
+        "theme": {
+          "baseId": "classic",
+          "accent": "#7cc4ff",
+          "colours": {
+            "text": "#f3f5f9",
+            "muted": "#a9b1c2",
+            "surface": "#14171f",
+            "surfaceAlpha": 0.62,
+            "border": "#ffffff",
+            "borderAlpha": 0.1,
+            "judgement": {
+              "great": "#62b8ff",
+              "ok": "#7fdc8a",
+              "meh": "#efc659",
+              "miss": "#ff6b78"
+            }
+          },
+          "fonts": { "display": "outfit", "body": "inter", "numbers": "inter" },
+          "plate": "solid",
+          "card": { "radius": 32, "plate": "solid", "shadow": 0.35 },
+          "text": { "shadow": 0.35, "letterSpacing": 0, "uppercaseLabels": false },
+          "motion": { "enterMs": 450, "stagger": 1, "easing": "out-cubic" }
+        }
+      }
+    ],
+    "results": [
+      {
+        "styleId": "builtin:results.arc",
+        "options": {
+          "accent": "accent",
+          "topPlays": true,
+          "ppSource": true,
+          "credit": true,
+          "order": "pp",
+          "boardSize": "100",
+          "modsMode": "global",
+          "modsCombos": "",
+          "modsHd": true,
+          "modsSd": true,
+          "modsPf": true
+        },
+        "theme": {
+          "baseId": "classic",
+          "accent": "#7cc4ff",
+          "colours": {
+            "text": "#f3f5f9",
+            "muted": "#a9b1c2",
+            "surface": "#14171f",
+            "surfaceAlpha": 0.62,
+            "border": "#ffffff",
+            "borderAlpha": 0.1,
+            "judgement": {
+              "great": "#62b8ff",
+              "ok": "#7fdc8a",
+              "meh": "#efc659",
+              "miss": "#ff6b78"
+            }
+          },
+          "fonts": { "display": "outfit", "body": "inter", "numbers": "inter" },
+          "plate": "solid",
+          "card": { "radius": 32, "plate": "solid", "shadow": 0.35 },
+          "text": { "shadow": 0.35, "letterSpacing": 0, "uppercaseLabels": false },
+          "motion": { "enterMs": 450, "stagger": 1, "easing": "out-cubic" }
+        }
+      }
+    ]
+  },
+  "skipIntro": true,
+  "layoutPresetId": null,
+  "thumbnail": {
+    "styleId": "builtin:thumbnail.arc",
+    "options": {
+      "accent": "accent",
+      "modsSize": 72,
+      "order": "pp",
+      "boardSize": "100",
+      "modsMode": "global",
+      "modsCombos": "",
+      "modsHd": true,
+      "modsSd": true,
+      "modsPf": true
+    },
+    "theme": {
+      "baseId": "arc",
+      "accent": "#4aa3df",
+      "colours": {
+        "text": "#f0f0f0",
+        "muted": "#9aa0a6",
+        "surface": "#16181b",
+        "surfaceAlpha": 0.92,
+        "border": "#2f2f35",
+        "borderAlpha": 1,
+        "judgement": { "great": "#62b8ff", "ok": "#7fdc8a", "meh": "#e8c23a", "miss": "#ff6b6b" }
+      },
+      "fonts": { "display": "nunito", "body": "nunito", "numbers": "nunito" },
+      "plate": "solid",
+      "card": { "radius": 4, "plate": "solid", "shadow": 0 },
+      "text": { "shadow": 0, "letterSpacing": 0.06, "uppercaseLabels": false },
+      "motion": { "enterMs": 450, "stagger": 1, "easing": "out-cubic" }
+    },
+    "styleHidden": false,
+    "layers": [],
+    "fields": {}
+  },
+  "youtube": {
+    "title": "{?{player} | ?}{?{artist} - {title} [{diff}]?}{? +{mods}?}{? {acc}%?}{? {pp}pp?}{? {status}?}",
+    "description": "{?{player} plays {artist} - {title} [{diff}]?}{? ({stars}★)?}{? +{mods}?}\n{?{acc}%?}{? · {pp}pp?}{? · {combo}/{maxcombo}x?}{? · {status}?}\n\n{?Beatmap: {beatmap_url}\n?}{?Mapped by {mapper}\n?}{?Skin: {skin}\n?}\nMade with osu-replay-director: https://github.com/ChingJe/osu-replay-director"
+  },
+  "auto": null,
+  "timeline": {
+    "clockRate": 1,
+    "playExtent": { "start": -1000, "end": 9000 },
+    "video": [
+      {
+        "id": "background",
+        "name": "Background",
+        "group": null,
+        "locked": false,
+        "kind": "video",
+        "disabled": false,
+        "clips": [
+          {
+            "id": "background-player-card",
+            "kind": "background",
+            "start": 0,
+            "disabled": false,
+            "name": null,
+            "fadeInMs": 0,
+            "fadeOutMs": 0,
+            "duration": 5000,
+            "dim": 0.7,
+            "blur": 28,
+            "colour": "#0c1220",
+            "transform": {
+              "rect": null,
+              "position": { "value": [0, 0], "keys": [] },
+              "scale": { "value": 1, "keys": [] },
+              "rotation": { "value": 0, "keys": [] },
+              "opacity": { "value": 1, "keys": [] },
+              "crop": { "value": [0, 0, 0, 0], "keys": [] }
+            }
+          },
+          {
+            "id": "background-beatmap-card",
+            "kind": "background",
+            "start": 5000,
+            "disabled": false,
+            "name": null,
+            "fadeInMs": 0,
+            "fadeOutMs": 0,
+            "duration": 5000,
+            "dim": 0.7,
+            "blur": 28,
+            "colour": "#0c1220",
+            "transform": {
+              "rect": null,
+              "position": { "value": [0, 0], "keys": [] },
+              "scale": { "value": 1, "keys": [] },
+              "rotation": { "value": 0, "keys": [] },
+              "opacity": { "value": 1, "keys": [] },
+              "crop": { "value": [0, 0, 0, 0], "keys": [] }
+            }
+          },
+          {
+            "id": "background-gameplay",
+            "kind": "background",
+            "start": 10000,
+            "disabled": false,
+            "name": null,
+            "fadeInMs": 0,
+            "fadeOutMs": 0,
+            "duration": 10000,
+            "dim": 0.7,
+            "blur": 0,
+            "colour": null,
+            "transform": {
+              "rect": null,
+              "position": { "value": [0, 0], "keys": [] },
+              "scale": { "value": 1, "keys": [] },
+              "rotation": { "value": 0, "keys": [] },
+              "opacity": { "value": 1, "keys": [] },
+              "crop": { "value": [0, 0, 0, 0], "keys": [] }
+            }
+          },
+          {
+            "id": "background-results",
+            "kind": "background",
+            "start": 20000,
+            "disabled": false,
+            "name": null,
+            "fadeInMs": 0,
+            "fadeOutMs": 0,
+            "duration": 9000,
+            "dim": 0.7,
+            "blur": 28,
+            "colour": "#0c1220",
+            "transform": {
+              "rect": null,
+              "position": { "value": [0, 0], "keys": [] },
+              "scale": { "value": 1, "keys": [] },
+              "rotation": { "value": 0, "keys": [] },
+              "opacity": { "value": 1, "keys": [] },
+              "crop": { "value": [0, 0, 0, 0], "keys": [] }
+            }
+          }
+        ],
+        "transitions": [
+          {
+            "id": "transition-background-intro",
+            "kind": "crossDissolve",
+            "durationMs": 500,
+            "at": {
+              "edge": "join",
+              "left": "background-beatmap-card",
+              "right": "background-gameplay",
+              "align": "end"
+            }
+          },
+          {
+            "id": "transition-background-results",
+            "kind": "crossDissolve",
+            "durationMs": 500,
+            "at": {
+              "edge": "join",
+              "left": "background-gameplay",
+              "right": "background-results",
+              "align": "start"
+            }
+          }
+        ]
+      },
+      {
+        "id": "playfield",
+        "name": "Playfield",
+        "group": null,
+        "locked": false,
+        "kind": "video",
+        "disabled": false,
+        "clips": [
+          {
+            "id": "playfield-1",
+            "kind": "playfield",
+            "start": 10000,
+            "disabled": false,
+            "name": null,
+            "fadeInMs": 0,
+            "fadeOutMs": 0,
+            "inPoint": -1000,
+            "outPoint": 9000,
+            "look": {
+              "skinId": "builtin:clean",
+              "cursorSize": 1,
+              "automaticCursorSize": false,
+              "hideHit300": true,
+              "ignoreBeatmapColours": true,
+              "ignoreBeatmapSkin": true
+            },
+            "transform": {
+              "rect": null,
+              "position": { "value": [0, 0], "keys": [] },
+              "scale": { "value": 1, "keys": [] },
+              "rotation": { "value": 0, "keys": [] },
+              "opacity": { "value": 1, "keys": [] },
+              "crop": { "value": [0, 0, 0, 0], "keys": [] }
+            }
+          }
+        ],
+        "transitions": [
+          {
+            "id": "transition-playfield-1-in",
+            "kind": "crossDissolve",
+            "durationMs": 500,
+            "at": { "edge": "start", "clip": "playfield-1" }
+          },
+          {
+            "id": "transition-playfield-1-out",
+            "kind": "crossDissolve",
+            "durationMs": 500,
+            "at": { "edge": "end", "clip": "playfield-1" }
+          }
+        ]
+      },
+      {
+        "id": "cards",
+        "name": "Cards",
+        "group": null,
+        "locked": false,
+        "kind": "video",
+        "disabled": false,
+        "clips": [
+          {
+            "id": "player-card",
+            "kind": "scene",
+            "start": 0,
+            "disabled": false,
+            "name": null,
+            "fadeInMs": 0,
+            "fadeOutMs": 0,
+            "scene": "playerCard",
+            "styleId": "builtin:playerCard.arc",
+            "options": {
+              "accent": "accent",
+              "cover": true,
+              "badges": true,
+              "playCount": true,
+              "facts": true
+            },
+            "theme": {
+              "baseId": "classic",
+              "accent": "#7cc4ff",
+              "colours": {
+                "text": "#f3f5f9",
+                "muted": "#a9b1c2",
+                "surface": "#14171f",
+                "surfaceAlpha": 0.62,
+                "border": "#ffffff",
+                "borderAlpha": 0.1,
+                "judgement": {
+                  "great": "#62b8ff",
+                  "ok": "#7fdc8a",
+                  "meh": "#efc659",
+                  "miss": "#ff6b78"
+                }
+              },
+              "fonts": { "display": "outfit", "body": "inter", "numbers": "inter" },
+              "plate": "solid",
+              "card": { "radius": 32, "plate": "solid", "shadow": 0.35 },
+              "text": { "shadow": 0.35, "letterSpacing": 0, "uppercaseLabels": false },
+              "motion": { "enterMs": 450, "stagger": 1, "easing": "out-cubic" }
+            },
+            "duration": 5000,
+            "inPoint": 0,
+            "transform": {
+              "rect": null,
+              "position": { "value": [0, 0], "keys": [] },
+              "scale": { "value": 1, "keys": [] },
+              "rotation": { "value": 0, "keys": [] },
+              "opacity": { "value": 1, "keys": [] },
+              "crop": { "value": [0, 0, 0, 0], "keys": [] }
+            }
+          },
+          {
+            "id": "beatmap-card",
+            "kind": "scene",
+            "start": 5000,
+            "disabled": false,
+            "name": null,
+            "fadeInMs": 0,
+            "fadeOutMs": 0,
+            "scene": "beatmapCard",
+            "styleId": "builtin:beatmapCard.arc",
+            "options": { "accent": "accent", "chart": true, "facts": true },
+            "theme": {
+              "baseId": "classic",
+              "accent": "#7cc4ff",
+              "colours": {
+                "text": "#f3f5f9",
+                "muted": "#a9b1c2",
+                "surface": "#14171f",
+                "surfaceAlpha": 0.62,
+                "border": "#ffffff",
+                "borderAlpha": 0.1,
+                "judgement": {
+                  "great": "#62b8ff",
+                  "ok": "#7fdc8a",
+                  "meh": "#efc659",
+                  "miss": "#ff6b78"
+                }
+              },
+              "fonts": { "display": "outfit", "body": "inter", "numbers": "inter" },
+              "plate": "solid",
+              "card": { "radius": 32, "plate": "solid", "shadow": 0.35 },
+              "text": { "shadow": 0.35, "letterSpacing": 0, "uppercaseLabels": false },
+              "motion": { "enterMs": 450, "stagger": 1, "easing": "out-cubic" }
+            },
+            "duration": 5000,
+            "inPoint": 0,
+            "transform": {
+              "rect": null,
+              "position": { "value": [0, 0], "keys": [] },
+              "scale": { "value": 1, "keys": [] },
+              "rotation": { "value": 0, "keys": [] },
+              "opacity": { "value": 1, "keys": [] },
+              "crop": { "value": [0, 0, 0, 0], "keys": [] }
+            }
+          },
+          {
+            "id": "results",
+            "kind": "scene",
+            "start": 20000,
+            "disabled": false,
+            "name": null,
+            "fadeInMs": 0,
+            "fadeOutMs": 0,
+            "scene": "results",
+            "styleId": "builtin:results.arc",
+            "options": {
+              "accent": "accent",
+              "topPlays": true,
+              "ppSource": true,
+              "credit": true,
+              "order": "pp",
+              "boardSize": "100",
+              "modsMode": "global",
+              "modsCombos": "",
+              "modsHd": true,
+              "modsSd": true,
+              "modsPf": true
+            },
+            "theme": {
+              "baseId": "classic",
+              "accent": "#7cc4ff",
+              "colours": {
+                "text": "#f3f5f9",
+                "muted": "#a9b1c2",
+                "surface": "#14171f",
+                "surfaceAlpha": 0.62,
+                "border": "#ffffff",
+                "borderAlpha": 0.1,
+                "judgement": {
+                  "great": "#62b8ff",
+                  "ok": "#7fdc8a",
+                  "meh": "#efc659",
+                  "miss": "#ff6b78"
+                }
+              },
+              "fonts": { "display": "outfit", "body": "inter", "numbers": "inter" },
+              "plate": "solid",
+              "card": { "radius": 32, "plate": "solid", "shadow": 0.35 },
+              "text": { "shadow": 0.35, "letterSpacing": 0, "uppercaseLabels": false },
+              "motion": { "enterMs": 450, "stagger": 1, "easing": "out-cubic" }
+            },
+            "duration": 9000,
+            "inPoint": 0,
+            "transform": {
+              "rect": null,
+              "position": { "value": [0, 0], "keys": [] },
+              "scale": { "value": 1, "keys": [] },
+              "rotation": { "value": 0, "keys": [] },
+              "opacity": { "value": 1, "keys": [] },
+              "crop": { "value": [0, 0, 0, 0], "keys": [] }
+            }
+          }
+        ],
+        "transitions": [
+          {
+            "id": "transition-intro-in",
+            "kind": "dipToBlack",
+            "durationMs": 500,
+            "at": { "edge": "start", "clip": "player-card" }
+          },
+          {
+            "id": "transition-intro-out",
+            "kind": "crossDissolve",
+            "durationMs": 500,
+            "at": { "edge": "end", "clip": "beatmap-card" }
+          },
+          {
+            "id": "transition-results-in",
+            "kind": "crossDissolve",
+            "durationMs": 500,
+            "at": { "edge": "start", "clip": "results" }
+          },
+          {
+            "id": "transition-results-out",
+            "kind": "dipToBlack",
+            "durationMs": 1000,
+            "at": { "edge": "end", "clip": "results" }
+          }
+        ]
+      },
+      {
+        "id": "image",
+        "name": "Image",
+        "group": null,
+        "locked": false,
+        "kind": "video",
+        "disabled": false,
+        "clips": [
+          {
+            "id": "picture-2",
+            "kind": "element",
+            "start": 2000,
+            "disabled": false,
+            "name": null,
+            "fadeInMs": 0,
+            "fadeOutMs": 0,
+            "type": "image",
+            "styleId": "builtin:image.plain",
+            "options": {
+              "file": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "fit": "contain"
+            },
+            "theme": {
+              "baseId": "classic",
+              "accent": "#7cc4ff",
+              "colours": {
+                "text": "#f3f5f9",
+                "muted": "#a9b1c2",
+                "surface": "#14171f",
+                "surfaceAlpha": 0.62,
+                "border": "#ffffff",
+                "borderAlpha": 0.1,
+                "judgement": {
+                  "great": "#62b8ff",
+                  "ok": "#7fdc8a",
+                  "meh": "#efc659",
+                  "miss": "#ff6b78"
+                }
+              },
+              "fonts": { "display": "outfit", "body": "inter", "numbers": "inter" },
+              "plate": "solid",
+              "card": { "radius": 32, "plate": "solid", "shadow": 0.35 },
+              "text": { "shadow": 0.35, "letterSpacing": 0, "uppercaseLabels": false },
+              "motion": { "enterMs": 450, "stagger": 1, "easing": "out-cubic" }
+            },
+            "anchor": "auto",
+            "duration": 2000,
+            "replay": null,
+            "media": { "inPoint": 0, "speed": 1 },
+            "transform": {
+              "rect": null,
+              "position": { "value": [0, 0], "keys": [] },
+              "scale": { "value": 1, "keys": [] },
+              "rotation": { "value": 0, "keys": [] },
+              "opacity": { "value": 1, "keys": [] },
+              "crop": { "value": [0, 0, 0, 0], "keys": [] }
+            }
+          },
+          {
+            "id": "picture-3",
+            "kind": "element",
+            "start": 6000,
+            "disabled": false,
+            "name": null,
+            "fadeInMs": 0,
+            "fadeOutMs": 0,
+            "type": "image",
+            "styleId": "builtin:image.plain",
+            "options": {
+              "file": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "fit": "contain"
+            },
+            "theme": {
+              "baseId": "classic",
+              "accent": "#7cc4ff",
+              "colours": {
+                "text": "#f3f5f9",
+                "muted": "#a9b1c2",
+                "surface": "#14171f",
+                "surfaceAlpha": 0.62,
+                "border": "#ffffff",
+                "borderAlpha": 0.1,
+                "judgement": {
+                  "great": "#62b8ff",
+                  "ok": "#7fdc8a",
+                  "meh": "#efc659",
+                  "miss": "#ff6b78"
+                }
+              },
+              "fonts": { "display": "outfit", "body": "inter", "numbers": "inter" },
+              "plate": "solid",
+              "card": { "radius": 32, "plate": "solid", "shadow": 0.35 },
+              "text": { "shadow": 0.35, "letterSpacing": 0, "uppercaseLabels": false },
+              "motion": { "enterMs": 450, "stagger": 1, "easing": "out-cubic" }
+            },
+            "anchor": "auto",
+            "duration": 2000,
+            "replay": null,
+            "media": { "inPoint": 0, "speed": 1 },
+            "transform": {
+              "rect": null,
+              "position": { "value": [0, 0], "keys": [] },
+              "scale": { "value": 1, "keys": [] },
+              "rotation": { "value": 0, "keys": [] },
+              "opacity": { "value": 1, "keys": [] },
+              "crop": { "value": [0, 0, 0, 0], "keys": [] }
+            }
+          }
+        ],
+        "transitions": [
+          {
+            "id": "transition",
+            "kind": "crossDissolve",
+            "durationMs": 300,
+            "at": { "edge": "start", "clip": "image-1" }
+          },
+          {
+            "id": "transition-2",
+            "kind": "crossDissolve",
+            "durationMs": 300,
+            "at": { "edge": "join", "left": "image-1", "right": "picture-2", "align": "center" }
+          },
+          {
+            "id": "transition-3",
+            "kind": "crossDissolve",
+            "durationMs": 300,
+            "at": { "edge": "start", "clip": "picture-3" }
+          }
+        ]
+      }
+    ],
+    "audio": [
+      {
+        "id": "gameplay-audio",
+        "name": "Gameplay audio",
+        "group": null,
+        "locked": false,
+        "kind": "audio",
+        "muted": false,
+        "volumeDb": 0,
+        "clips": [
+          {
+            "id": "gameplay-audio-1",
+            "kind": "gameplayAudio",
+            "start": 10000,
+            "disabled": false,
+            "name": null,
+            "fadeInMs": 500,
+            "fadeOutMs": 0,
+            "gainDb": 0,
+            "volume": [],
+            "stems": { "musicDb": 0, "hitsoundsDb": 0, "effectsDb": 0 },
+            "ignoreBeatmapHitsounds": true,
+            "skinId": "builtin:clean",
+            "part": "play",
+            "inPoint": -1000,
+            "outPoint": 9000
+          }
+        ]
+      },
+      {
+        "id": "card-music",
+        "name": "Card music",
+        "group": null,
+        "locked": false,
+        "kind": "audio",
+        "muted": false,
+        "volumeDb": 0,
+        "clips": [
+          {
+            "id": "results-music",
+            "kind": "song",
+            "start": 20000,
+            "disabled": false,
+            "name": null,
+            "fadeInMs": 0,
+            "fadeOutMs": 1000,
+            "gainDb": 0,
+            "volume": [],
+            "inPoint": 9000,
+            "duration": 9000,
+            "speed": "play"
+          }
+        ]
+      }
+    ],
+    "groups": [],
+    "links": [
+      {
+        "id": "link-beatmap-card",
+        "clips": ["background-beatmap-card", "beatmap-card"],
+        "fadesLinked": true
+      },
+      {
+        "id": "link-player-card",
+        "clips": ["background-player-card", "player-card"],
+        "fadesLinked": true
+      },
+      {
+        "id": "link-playfield-1",
+        "clips": ["gameplay-audio-1", "playfield-1"],
+        "fadesLinked": true
+      },
+      {
+        "id": "link-results",
+        "clips": ["background-results", "results", "results-music"],
+        "fadesLinked": true
+      }
+    ],
+    "master": { "volumeDb": 0, "normalize": true, "targetLufs": -14 }
+  },
+  "inOut": { "in": null, "out": null },
+  "loudness": null,
+  "media": [
+    {
+      "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "type": "png",
+      "name": "picture-2.png"
+    },
+    {
+      "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "type": "png",
+      "name": "picture-3.png"
+    }
+  ]
+}

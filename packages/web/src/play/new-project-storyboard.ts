@@ -34,6 +34,5 @@ export function addStoryboardToNewProject(config: NewProjectStoryboard): boolean
     context: state.editContext(),
   });
   if (placed === null) return false;
-  state.commit({ timeline: placed.timeline }, placed.label);
-  return true;
+  return state.commit({ timeline: placed.timeline }, placed.label).ok;
 }
