@@ -8,6 +8,7 @@
 
 import { lstat, mkdir, readFile, readdir, rmdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { folderContains } from '@ord/server';
 
 /** The list of what the command made, kept in its folder. */
 const MARKER = '.ord-style-preview.json';
@@ -45,12 +46,6 @@ async function earlierRun(out: string): Promise<{ files: string[] } | null> {
   }
 }
 
-/** Whether `inner` is `outer` or below it. */
-function isInside(outer: string, inner: string): boolean {
-  const relative = path.relative(outer, inner);
-  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
-}
-
 /**
  * Writes `pictures` under `out`. Throws {@link OutputRefused} when the folder is not the command's
  * to use: it is a file or a link, it is inside `target`, or it holds files the command did not make.
@@ -60,7 +55,7 @@ export async function writePictures(
   target: string,
   pictures: readonly Picture[],
 ): Promise<string[]> {
-  if (isInside(target, out)) {
+  if (folderContains(target, out, false)) {
     throw new OutputRefused(`${out}: give an output folder outside the folder being drawn.`);
   }
   const kind = await kindOf(out);
@@ -80,7 +75,7 @@ export async function writePictures(
   const folders = new Set<string>();
   for (const file of earlier?.files ?? []) {
     const target = path.join(out, ...file.split('/'));
-    if (!isInside(out, target)) continue;
+    if (!folderContains(out, target, false)) continue;
     if ((await kindOf(target)) === 'other') await unlink(target).catch(() => {});
     const parent = path.dirname(file);
     if (parent !== '.') folders.add(parent);

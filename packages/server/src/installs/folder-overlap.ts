@@ -8,6 +8,7 @@
 import type { Stats } from 'node:fs';
 import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { folderContains } from '../inside.ts';
 
 function errorCode(error: unknown): string | undefined {
   return (error as NodeJS.ErrnoException).code;
@@ -76,9 +77,8 @@ export async function realPathOf(target: string): Promise<string> {
 }
 
 /**
- * Whether the absolute paths `a` and `b` name the same folder or one lies inside the other.
- * A name that merely starts with ".." (a folder called "..cache") is inside; a path on another
- * drive is not.
+ * Whether the absolute paths `a` and `b` name the same folder or one lies inside the other (see
+ * {@link folderContains}).
  */
 export function foldersOverlap(
   a: string,
@@ -89,23 +89,6 @@ export function foldersOverlap(
   return (
     folderContains(b, a, caseInsensitive, paths) || folderContains(a, b, caseInsensitive, paths)
   );
-}
-
-/**
- * Whether the absolute path `child` is the folder `parent` or lies inside it, compared as
- * {@link foldersOverlap} compares.
- */
-export function folderContains(
-  parent: string,
-  child: string,
-  caseInsensitive: boolean,
-  paths: path.PlatformPath = path,
-): boolean {
-  const norm = (p: string) => (caseInsensitive ? p.toLowerCase() : p);
-  const relative = paths.relative(norm(parent), norm(child));
-  if (relative === '') return true;
-  if (paths.isAbsolute(relative)) return false; // another drive
-  return relative !== '..' && !relative.startsWith(`..${paths.sep}`);
 }
 
 /** {@link realPathOf}, or the path as it is given when it cannot be looked into. */

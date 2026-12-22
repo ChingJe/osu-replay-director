@@ -43,12 +43,8 @@ import { freeSpace, spaceMargin } from '../fs/free-space.ts';
 import { hashFile } from '../fs/file-hash.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import { isLockError, retryWhileLocked } from '../fs/file-locks.ts';
-import {
-  caseInsensitiveAt,
-  folderContains,
-  overlapsAny,
-  realPathOf,
-} from '../installs/folder-overlap.ts';
+import { folderContains } from '../inside.ts';
+import { caseInsensitiveAt, overlapsAny, realPathOf } from '../installs/folder-overlap.ts';
 import { isFolder } from '../fs/is-folder.ts';
 import type { LibraryService } from './library.ts';
 import {

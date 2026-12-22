@@ -39,6 +39,14 @@ describe('the folder the preview writes into', () => {
     expect(await readFile(path.join(out, 'a', 'start.png'), 'utf8')).toBe('new');
   });
 
+  it('knows a folder whose name starts with two dots as one inside the style', async () => {
+    const inside = path.join(target, '..pictures');
+    await expect(writePictures(inside, target, [pic('whole.png')])).rejects.toBeInstanceOf(
+      OutputRefused,
+    );
+    expect(await readdir(target)).toEqual([]);
+  });
+
   it('refuses a folder that holds files it did not make, and leaves them', async () => {
     const out = path.join(root, 'mine');
     await mkdir(out);

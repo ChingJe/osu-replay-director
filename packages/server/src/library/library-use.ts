@@ -7,12 +7,8 @@
 import { readdir, stat } from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
 import type { UseCheck, UseProblem } from '@ord/core';
-import {
-  caseInsensitiveAt,
-  folderContains,
-  overlapsAny,
-  realPathOf,
-} from '../installs/folder-overlap.ts';
+import { folderContains } from '../inside.ts';
+import { caseInsensitiveAt, overlapsAny, realPathOf } from '../installs/folder-overlap.ts';
 import { dataPaths } from '../data-dir.ts';
 import { isFolder } from '../fs/is-folder.ts';
 
