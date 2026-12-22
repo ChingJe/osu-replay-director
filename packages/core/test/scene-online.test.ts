@@ -258,6 +258,17 @@ describe('sceneOnline', () => {
         expect(placed(online, true)).toBe(1);
       });
 
+      it('names the score it replaces, but not when that is the play itself', () => {
+        const [best, old] = [
+          sampleScore(400, { beatmapId: 8000 }),
+          sampleScore(200, { beatmapId: ONLINE_BEATMAP.beatmapId }),
+        ];
+        const online = sceneOnline(onlineInput({ pp: 300, topPlays: [best, old] }))!;
+        expect(online.topPlays).toEqual([best]);
+        expect(online.replaced).toEqual({ score: old, at: 1 });
+        expect(sceneOnline(among(300.45))!.replaced).toBeUndefined();
+      });
+
       it('goes after the website’s scores of the same pp, as a tie does', () => {
         const input = onlineInput({
           pp: 300.55,

@@ -165,6 +165,11 @@ export interface SceneData {
      * play counts when `topPlayIndex` names a place.
      */
     countsAs?: { pp: number; supersededPp: number | null };
+    /**
+     * The player's earlier score of the beatmap that this play replaces, and its index among the
+     * best scores before the play; it is not in `topPlays`. A card lists it until the play is over.
+     */
+    replaced?: { score: OsuScore; at: number };
   } | null;
   /**
    * `play` is a moment of the play, not its result (see `sceneDataAt`); absent: the result.

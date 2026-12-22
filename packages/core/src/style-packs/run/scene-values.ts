@@ -21,17 +21,18 @@ import {
   strainTicks,
   thinnedPoints,
   thisPlayRow,
+  TOP_PLAYS_PICTURE_ROWS,
   topPlayWindow,
   topPlaysNow,
 } from '../../scenes/scene-charts.ts';
 import { shownMods } from '../../scenes/hidden-mods.ts';
-import { shownTopPlays, topPlayPlace } from '../../scenes/top-plays-shown.ts';
+import { finishedTopPlays, shownTopPlays } from '../../scenes/top-plays-shown.ts';
 import type { ShownTopPlay } from '../../scenes/top-plays-shown.ts';
 import type { TopPlayRow } from '../../scenes/scene-charts.ts';
 import { playerValues, shownPlace, typedWebsiteValues } from '../../scenes/player-values.ts';
 import type { PlayerValues } from '../../scenes/player-values.ts';
 import { playerPictureValue } from './player-picture.ts';
-import { topPlayHasCover, topPlayRank } from '../../scenes/scene-pictures.ts';
+import { topPlayRank } from '../../scenes/scene-pictures.ts';
 import { SCENE_FIELDS, sceneText } from '../../scenes/scene-data.ts';
 import type { SceneData, SceneField } from '../../scenes/scene-data.ts';
 import { formatAccuracy } from '../../grades.ts';
@@ -131,15 +132,23 @@ function websitePicture(data: SceneData, url: string | null | undefined): Value 
 
 /**
  * The cover of the best score `score`: the picture typed for it in its frame (none when it was
- * switched off), else the website's, which only the rows in view have (`inView`: the others
- * were not downloaded).
+ * switched off), else the website's, which only the rows in view have (the others were not
+ * downloaded). `row` counts from the first in view.
  */
-function coverOf(data: SceneData, score: ShownTopPlay, inView: boolean): Value {
+function coverOf(data: SceneData, score: ShownTopPlay, row: number): Value {
   if (score.cover !== undefined) {
     const { asset, frame } = score.cover;
     return asset === null ? null : { kind: 'image', source: 'library', id: asset.sha256, frame };
   }
+  const inView = row >= 0 && row < TOP_PLAYS_PICTURE_ROWS;
   return inView ? websitePicture(data, score.coverUrl) : null;
+}
+
+/** The picture of the play's own beatmap. */
+function ownPicture(data: SceneData): Value {
+  return data.beatmap.backgroundUrl === null
+    ? null
+    : { kind: 'image', source: 'beatmap', id: 'background' };
 }
 
 /** The best scores of the player and this play among them, and the mods of every row. */
@@ -151,10 +160,13 @@ function topPlayLists(
   if (data.online === null && shown.rows.length === 0) return { rows: [], mods: [], first: 0 };
   const now = topPlaysNow(data);
   const index = shown.index;
-  // The rows in view are those around the place this play takes once it is over: their covers are
-  // had, and nothing but its own row comes in then.
-  const place = topPlayPlace(data);
-  const scores = shown.rows.slice(0, STYLE_PACK_LIMITS.sceneTopPlays - 1);
+  const most = STYLE_PACK_LIMITS.sceneTopPlays - 1;
+  // The rows in view are those around the place this play takes once it is over, whose covers are
+  // had: the list does not jump when its own row comes in.
+  const over = finishedTopPlays(data);
+  const place = over.index;
+  const first = topPlayWindow(place, Math.min(over.rows.length, most) + (place === null ? 0 : 1));
+  const scores = shown.rows.slice(0, most);
   const entries: {
     row: TopPlayRow;
     at: number;
@@ -171,7 +183,11 @@ function topPlayLists(
     live: false,
     title: score.title,
     version: score.version,
-    cover: coverOf(data, score, topPlayHasCover(at, place, scores.length)),
+    cover:
+      // Of this beatmap, whose picture is there; its cover is not downloaded.
+      score.score !== null && score.score === data.online?.replaced?.score && !score.cover
+        ? ownPicture(data)
+        : coverOf(data, score, topPlayRank(at, index) - first),
   }));
   if (index !== null) {
     entries.push({
@@ -181,10 +197,7 @@ function topPlayLists(
       live: true,
       title: data.beatmap.title,
       version: data.beatmap.version,
-      cover:
-        data.beatmap.backgroundUrl === null
-          ? null
-          : { kind: 'image', source: 'beatmap', id: 'background' },
+      cover: ownPicture(data),
     });
   }
   const mods: Item[] = [];
@@ -214,8 +227,7 @@ function topPlayLists(
       ...(hasModIcons ? { hasModIcons } : {}),
     };
   });
-  const length = rows.length + (index === null && place !== null ? 1 : 0);
-  return { rows, mods, first: topPlayWindow(place, length) };
+  return { rows, mods, first };
 }
 
 function setField(values: Map<string, Value>, data: SceneData, field: SceneField): void {

@@ -408,3 +408,60 @@ describe('the covers a card draws', () => {
     expect(topPlayCoverUrls(shown)).toEqual(cover(363, 362, 361, 360, 359, 358, 357, 356));
   });
 });
+
+describe('a card at a moment of a play that is not over', () => {
+  /** Sixty best scores, 400 down to 341 pp; this play (360.5 pp) is the 41st and replaces one of 350.5. */
+  const replacing = (): { data: SceneData; old: OsuScore } => {
+    const data = dataWith(
+      Array.from({ length: 60 }, (_, i) => 400 - i),
+      360.5,
+    );
+    data.beatmap.backgroundUrl = 'ord://background';
+    const old = sampleScore(350.5, { title: 'The same beatmap' });
+    data.online = { ...data.online!, replaced: { score: old, at: 50 } };
+    return { data, old };
+  };
+  const rowsOf = (data: SceneData): Item[] => sceneValues(data).get('online.topPlays') as Item[];
+  const inView = (data: SceneData): unknown[] => {
+    const first = sceneValues(data).get('online.topPlays.first') as number;
+    const sorted = rowsOf(data).toSorted((a, b) => (a.rank as number) - (b.rank as number));
+    return sorted.slice(first, first + 8).map((row) => row.pp);
+  };
+
+  it('lists the earlier score of the beatmap in its place, and not this play', () => {
+    const { data, old } = replacing();
+    const moment: SceneData = { ...data, unfinished: true };
+    const shown = shownTopPlays(moment);
+    expect(shown.rows).toHaveLength(61);
+    expect(shown.rows[50]).toMatchObject({ score: old, pp: 350.5 });
+    expect(shown).toMatchObject({ index: null, gain: null, totalAfter: null });
+    // The card's own list, with a score added, has it as well.
+    const added = [{ id: 'n', title: 'x', mods: '', accuracy: 0.9, pp: 500 }];
+    const own = shownTopPlays(sceneDataForCard(moment, { topPlays: { edits: {}, added } }));
+    expect(own.rows.map((row) => row.pp).slice(50, 53)).toEqual([351, 350.5, 350]);
+    // Its cover is not among those downloaded: it has the picture of the beatmap.
+    expect(rowsOf(moment)[50]!.cover).toEqual({
+      kind: 'image',
+      source: 'beatmap',
+      id: 'background',
+    });
+    expect(shownTopPlays(data).rows.map((row) => row.score)).not.toContain(old);
+  });
+
+  it('has the rows in view that are there when the play is over', () => {
+    const { data } = replacing();
+    expect(inView(data)).toEqual([363, 362, 361, 360.5, 360, 359, 358, 357]);
+    expect(inView({ ...data, unfinished: true })).toEqual([363, 362, 361, 360, 359, 358, 357, 356]);
+  });
+
+  it('fills the view at the end of the list', () => {
+    const data = dataWith(
+      Array.from({ length: 12 }, (_, i) => 400 - i),
+      300,
+    );
+    const old = sampleScore(290);
+    data.online = { ...data.online!, replaced: { score: old, at: 12 } };
+    expect(inView(data)).toEqual([395, 394, 393, 392, 391, 390, 389, 300]);
+    expect(inView({ ...data, unfinished: true })).toEqual([395, 394, 393, 392, 391, 390, 389, 290]);
+  });
+});

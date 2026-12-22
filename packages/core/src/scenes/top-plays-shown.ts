@@ -327,20 +327,23 @@ function placeAmong(rows: readonly ShownTopPlay[], pp: number): number | null {
  * What `data`'s card lists of the best scores and what this play adds. A card with nothing
  * changed (no best scores edited, no profile pp or pp gain typed) shows what the data worked out,
  * exactly; otherwise the list is the card's, this play goes among its scores by its pp, and the
- * pp gain is worked out from them (or is the one typed). A play that is not over takes no place
- * and adds nothing yet.
+ * pp gain is worked out from them (or is the one typed). A play that is not over takes no place,
+ * replaces no score and adds nothing yet.
  */
 export function shownTopPlays(data: SceneData): ShownTopPlays {
-  const shown = finishedTopPlays(data);
-  return data.unfinished === true ? { ...shown, index: null, gain: null, totalAfter: null } : shown;
+  if (data.unfinished !== true) return finishedTopPlays(data);
+  const { online } = data;
+  const replaced = online?.replaced;
+  const before =
+    online == null || replaced === undefined
+      ? online
+      : { ...online, topPlays: online.topPlays.toSpliced(replaced.at, 0, replaced.score) };
+  const shown = finishedTopPlays({ ...data, online: before });
+  return { ...shown, index: null, gain: null, totalAfter: null };
 }
 
-/** Where this play stands among the best scores once it is over (`ShownTopPlays.index`). */
-export function topPlayPlace(data: SceneData): number | null {
-  return finishedTopPlays(data).index;
-}
-
-function finishedTopPlays(data: SceneData): ShownTopPlays {
+/** {@link shownTopPlays} as it is once the play is over. */
+export function finishedTopPlays(data: SceneData): ShownTopPlays {
   return shownTopPlaysFrom({
     online: data.online,
     own: data.topPlays,

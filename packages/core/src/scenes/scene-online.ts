@@ -182,5 +182,6 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
     countsAs: uploaded
       ? { pp: existing.pp ?? pp, supersededPp: existing.pp ?? pp }
       : { pp, supersededPp: existing === null ? null : (existing.pp ?? 0) },
+    ...(existing === null || uploaded ? {} : { replaced: { score: existing, at: same } }),
   };
 }
