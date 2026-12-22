@@ -449,6 +449,15 @@ describe('library.move', () => {
     expect(moving.moving).toBe(false);
   });
 
+  it('does not move or switch the library while an export runs or waits', async () => {
+    const exporting = service({ exportsUnfinished: () => true });
+    expect(await errorCode(exporting.move(path.join(root, 'target')))).toBe('EXPORT_RUNNING');
+    expect(await errorCode(exporting.use(path.join(root, 'target')))).toBe('EXPORT_RUNNING');
+    expect(exporting.moving).toBe(false);
+    expect(existsSync(path.join(root, 'target'))).toBe(false);
+    expect(switched).toEqual([]);
+  });
+
   it('does not move or switch the library while files are being imported', async () => {
     const importing = service({ importRunning: () => true });
     expect(await errorCode(importing.move(path.join(root, 'target')))).toBe('IMPORT_RUNNING');

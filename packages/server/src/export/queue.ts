@@ -109,6 +109,8 @@ export interface ExportQueueOptions {
    * (checked when a job is queued and again when it starts). None does when absent.
    */
   overlapsOsu?(folder: string): Promise<boolean>;
+  /** Whether the library is being moved or changed: no job is taken meanwhile (LIBRARY_MOVING). */
+  libraryMoving?(): boolean;
   /** Logs a problem that does not fail the job. */
   warn?(message: string, error: unknown): void;
   /** Writes one line about a step of a job to the application's log (never one per frame). */
@@ -132,6 +134,9 @@ export class ExportQueue {
   /** Changes run one after another (each may wait for the disk). */
   private lock: Promise<unknown> = Promise.resolve();
   private closed = false;
+
+  /** Jobs being queued, not in `entries` yet. */
+  private queueing = 0;
 
   /** Jobs of an earlier format that were dropped when the queue was opened; told once (`take`). */
   private droppedOldJobs = 0;
@@ -172,6 +177,11 @@ export class ExportQueue {
     return queue;
   }
 
+  /** Whether a job runs, waits to start or is being queued: the library must stay where it is. */
+  get unfinished(): boolean {
+    return this.queueing > 0 || this.entries.some((entry) => !isFinished(entry));
+  }
+
   state(): ExportQueueState {
     const finished = this.entries
       .filter(isFinished)
@@ -196,7 +206,20 @@ export class ExportQueue {
   }
 
   /** Queues `job`; `notes` (how it was made, if differently from what was asked) go in its log. */
-  enqueue(job: ExportJob, notes: readonly string[] = []): Promise<ExportQueueItem> {
+  async enqueue(job: ExportJob, notes: readonly string[] = []): Promise<ExportQueueItem> {
+    // Checked and counted in one step, so that a move cannot begin while the job is being queued.
+    if (this.options.libraryMoving?.() === true) {
+      throw new OrdError('LIBRARY_MOVING', 'The library is being moved; try again afterwards.');
+    }
+    this.queueing++;
+    try {
+      return await this.add(job, notes);
+    } finally {
+      this.queueing--;
+    }
+  }
+
+  private add(job: ExportJob, notes: readonly string[]): Promise<ExportQueueItem> {
     return this.change(async () => {
       this.checkOpen();
       await this.checkOutputFolder(job);

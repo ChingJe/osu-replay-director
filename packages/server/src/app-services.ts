@@ -306,6 +306,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     cacheDir,
     overlapsOsu: (folder) => local.osuFolders.overlap(folder),
     importRunning: () => imports.running > 0,
+    exportsUnfinished: () => exports.unfinished,
     onSwitch: (moved, kind) => {
       Object.assign(roots, {
         songs: moved.songs,
@@ -382,6 +383,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     tempFolder: path.join(cacheDir, 'export-temp'),
     describe: (job) => describeExportJob(library, job, Date.now()),
     overlapsOsu: (folder) => local.osuFolders.overlap(folder),
+    libraryMoving: () => libraryLocation.moving,
     ffmpeg: () => ffmpeg.status(),
     onChange: (state) => emit('export.changed', state),
     onProgress: (id, progress) => emit('export.progress', { id, progress }),

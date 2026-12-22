@@ -118,6 +118,8 @@ export const API_ERROR_CODES = [
   'LIBRARY_MOVING',
   /** Files are being imported into the library; it cannot be moved until they are done or cancelled. */
   'IMPORT_RUNNING',
+  /** Videos are being exported or wait to be; the library cannot be moved until they are done or cancelled. */
+  'EXPORT_RUNNING',
   /** A library move failed in a way that leaves the library unusable until the app restarts. */
   'RESTART_REQUIRED',
   /**
@@ -329,13 +331,14 @@ export interface IpcContract
    * Fails with the code of the first problem `library.checkMove` would report
    * (`TARGET_NOT_EMPTY`, `NO_SPACE`, otherwise BAD_REQUEST), with `IN_USE` when a file is locked
    * (by another program, or a page still reading it; nothing has moved then), and with
-   * `LIBRARY_MOVING` when a move is already running, and with `IMPORT_RUNNING` while media files
-   * are being imported into the library. While it runs, these channels fail with
+   * `LIBRARY_MOVING` when a move is already running, with `IMPORT_RUNNING` while media files are
+   * being imported into the library, and with `EXPORT_RUNNING` while a job of the export queue
+   * runs or waits (also while the queue is paused). While it runs, these channels fail with
    * `LIBRARY_MOVING`: `library.listBeatmapSets`, `library.listSkins`,
    * `library.beatmapSetManifest`, `library.skinManifest`, `library.listReplays`,
    * `library.import`, `library.listImportVideos`, `library.delete`, `shell.showItem`,
    * `shell.openLibraryFolder`,
-   * `library.move`, `library.resetLocation`, `pp.difficulty`, `pp.play` and the `layoutPresets.*`
+   * `library.move`, `library.resetLocation`, `export.enqueue`, `pp.difficulty`, `pp.play` and the `layoutPresets.*`
    * channels but `layoutPresets.pickFile`; `ord://` requests
    * for imported files fail. The others (`app.info`, `dialog.*`, `sources.*`,
    * `library.location`, `library.checkMove`) answer as usual.
@@ -355,7 +358,8 @@ export interface IpcContract
    * setting is changed and the library opens that folder. Nothing is copied, moved or deleted,
    * in the old folder or the new one; the projects, layout presets, asset files and portable
    * settings of that folder are the ones in use from then on. Fails with BAD_REQUEST when
-   * `library.checkUse` would report a problem, `LIBRARY_MOVING` while the library moves. The
+   * `library.checkUse` would report a problem, and with `LIBRARY_MOVING`, `IMPORT_RUNNING` and
+   * `EXPORT_RUNNING` as `library.move` does. The
    * renderer reloads its page afterwards, as it reads its settings once when it starts.
    */
   'library.use': { request: { token: string }; response: LibraryLocation };

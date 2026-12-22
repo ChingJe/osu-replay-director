@@ -140,6 +140,8 @@ export interface LibraryLocationOptions {
   warn: (message: string, error?: unknown) => void;
   /** Whether files are being imported into the library: it neither moves nor switches meanwhile (IMPORT_RUNNING). */
   importRunning?: () => boolean;
+  /** Whether an export runs or waits to start: its files are the library's, so the same holds (EXPORT_RUNNING). */
+  exportsUnfinished?: () => boolean;
   /** For tests: the free space of the drive of a folder (default: what the system says). */
   freeSpace?: (folder: string) => Promise<number | null>;
   /** For tests: runs before each step (with the file for `copy`, `verify` and `remove`). */
@@ -170,12 +172,21 @@ export class LibraryLocationService {
     return this.#moving;
   }
 
-  /** IMPORT_RUNNING while files are being imported: they are written into the folder that would change. */
-  #refuseWhileImporting(): void {
+  /**
+   * IMPORT_RUNNING while files are being imported (they are written into the folder that would
+   * change), EXPORT_RUNNING while an export is not finished (it reads that folder).
+   */
+  #refuseWhileInUse(): void {
     if (this.#options.importRunning?.() === true) {
       throw new OrdError(
         'IMPORT_RUNNING',
         'Files are being imported. Wait until they are done, or cancel them, then try again.',
+      );
+    }
+    if (this.#options.exportsUnfinished?.() === true) {
+      throw new OrdError(
+        'EXPORT_RUNNING',
+        'Videos are being exported or are waiting to be. Wait until they are done, or cancel them, then try again.',
       );
     }
   }
@@ -342,7 +353,7 @@ export class LibraryLocationService {
     if (this.#moving) {
       throw new OrdError('LIBRARY_MOVING', 'The library is being moved already.');
     }
-    this.#refuseWhileImporting();
+    this.#refuseWhileInUse();
     this.#moving = true;
     try {
       return await this.#options.library.exclusively(async () => {
@@ -383,7 +394,7 @@ export class LibraryLocationService {
     if (this.#moving) {
       throw new OrdError('LIBRARY_MOVING', 'The library is being moved already.');
     }
-    this.#refuseWhileImporting();
+    this.#refuseWhileInUse();
     if (this.#options.fixed) throw problemError('fixed');
     this.#moving = true;
     try {

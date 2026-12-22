@@ -207,6 +207,32 @@ describe('createAppServices', () => {
     ]);
   });
 
+  it('keeps the library where it is until the exports are done, and takes no job while it moves', async () => {
+    const job = await importPlay();
+    const elsewhere = path.join(root, 'elsewhere');
+    const refused = () =>
+      expect(services.libraryLocation.move(elsewhere)).rejects.toMatchObject({
+        code: 'EXPORT_RUNNING',
+      });
+    // Being queued, waiting (also in a paused queue), and running.
+    await services.exports.setPaused(true);
+    const queueing = services.exports.enqueue(job);
+    await refused();
+    const { id } = await queueing;
+    await refused();
+    await services.exports.setPaused(false);
+    await services.exports.next();
+    expect(services.exports.state().items[0]!.state).toBe('running');
+    await refused();
+    await services.exports.cancel(id);
+    await services.exports.fail(id, 'cancelled');
+
+    const move = services.libraryLocation.move(elsewhere);
+    await expect(services.exports.enqueue(job)).rejects.toMatchObject({ code: 'LIBRARY_MOVING' });
+    expect(await move).toMatchObject({ path: elsewhere });
+    await expect(services.exports.enqueue(job)).resolves.toMatchObject({ state: 'queued' });
+  });
+
   it('keeps the queue in the settings folder across starts', async () => {
     const job = await importPlay();
     await services.exports.enqueue(job);

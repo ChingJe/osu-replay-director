@@ -39,6 +39,8 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, string>> = {
   LIBRARY_MOVING: 'The library is being moved. Try again when the move has finished.',
   IMPORT_RUNNING:
     'Files are being imported. Wait until they are done, or cancel them, then try again.',
+  EXPORT_RUNNING:
+    'Videos are being exported or are waiting to be. Wait until they are done, or cancel them, then try again.',
   OLD_LIBRARY_LEFT:
     'The old folder of an earlier library move is still there. Restart the application to remove it, then try again.',
   RESTART_REQUIRED:
