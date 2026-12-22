@@ -34,9 +34,9 @@ export interface FileIdentity {
   hasFile: boolean;
   /**
    * The project of the file, or its time line (or that of a write on its way to it), could not be
-   * used, and the studio shows one made new. The file stays as it is until something is written: it is set aside then,
-   * and a new one made. Another object each time that happens (`setAside` of `saveProject`), until
-   * the new file is there; null when the file is the project the studio shows.
+   * used, and the studio shows one made new. The file stays as it is until something is written: it
+   * is set aside then, and a new one made. Another object each time that happens (`setAside` of
+   * `saveProject`), until the new file is there; null when the file is the project the studio shows.
    */
   unusable: object | null;
   /** When the file the play had at opening was written; null when it had none. */
@@ -180,8 +180,8 @@ export class VersionOps {
   /**
    * Opens the version `id` of the play in the studio, in place of the one open: what waits to be
    * written of this one is written first, and the studio's undo history starts again (the two
-   * are different files). A version that cannot be read (its file is set aside) or used (it is left) is
-   * told, and the studio stays where it was.
+   * are different files). A version that cannot be read (its file is set aside) or used (its file
+   * is left) is told, and the studio stays where it was.
    */
   async switchTo(id: string): Promise<void> {
     const state = this.h.state();

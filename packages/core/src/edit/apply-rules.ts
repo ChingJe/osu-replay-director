@@ -1,7 +1,8 @@
 /**
  * Time line rules and a time line that exists: `timelineRulesOf` reads the rules a time line
- * comes to, for keeping them in a layout preset (`withCardsWithinRules`), and `withFailureStyleAndMix` gives a time line
- * what the rules of a layout preset applied to it carry: the failure effect's style and the mix.
+ * comes to, for keeping them in a layout preset (`withCardsWithinRules`), and
+ * `withFailureStyleAndMix` gives a time line what the rules of a layout preset applied to it carry:
+ * the failure effect's style and the mix.
  * Nothing else of the rules reaches a time line that exists: the cards' lengths, switches,
  * transitions and music are what the user cut, and stay.
  */
