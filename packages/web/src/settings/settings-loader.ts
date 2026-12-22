@@ -67,6 +67,7 @@ export function startSettingsLoader(ctx: SettingsContext): (next: SettingsCatego
           })
           .finally(() => {
             refreshRow('library-location');
+            refreshRow('library-use');
             refreshRow('data-folder');
           }),
       );

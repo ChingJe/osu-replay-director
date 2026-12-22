@@ -10,6 +10,7 @@ import type {
   PerformanceProgress,
   UseProblem,
 } from '@ord/core';
+import { CHOOSE_OSU_AGAIN } from '@ord/core';
 import { IpcCallError } from './ipc.ts';
 import { formatBytes, formatCount, plural } from './text-format.ts';
 
@@ -39,6 +40,8 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, string>> = {
   LIBRARY_MOVING: 'The library is being moved. Try again when the move has finished.',
   IMPORT_RUNNING:
     'Files are being imported. Wait until they are done, or cancel them, then try again.',
+  EXPORT_RUNNING:
+    'Videos are being exported or are waiting to be. Wait until they are done, or cancel them, then try again.',
   OLD_LIBRARY_LEFT:
     'The old folder of an earlier library move is still there. Restart the application to remove it, then try again.',
   RESTART_REQUIRED:
@@ -141,10 +144,15 @@ export function importSummary(
 export const MOVE_PROBLEM_TEXTS: Readonly<Record<MoveProblem, string>> = {
   fixed:
     'The library folder is set by the ORD_DATA_DIR environment variable, so it cannot be moved here.',
+  linkedFolder:
+    'The library holds a link to another folder, whose files would not be moved. Replace the link with the folder itself, then try again:',
+  holdsOsu:
+    'The library folder holds an osu! folder, which is never moved. Move osu! out of it, then try again:',
   same: 'This already is the library folder.',
   insideLibrary: 'The new folder cannot be inside the current library folder.',
   containsLibrary: 'The new folder cannot contain the current library folder.',
   overlapsOsu: 'The new folder cannot be inside an osu! folder, or contain one.',
+  chooseOsu: CHOOSE_OSU_AGAIN,
   overlapsCache: 'The new folder cannot overlap the app’s cache folder.',
   notFolder: 'This is a file, not a folder.',
   notEmpty:
@@ -163,6 +171,7 @@ export const USE_PROBLEM_TEXTS: Readonly<Record<UseProblem, string>> = {
   notLibrary:
     'This folder is not a library: it lacks the songs, skins and replays folders a library has. Choose the folder an osu-replay-director library was kept in.',
   overlapsOsu: 'The library cannot be inside an osu! folder, or hold one.',
+  chooseOsu: CHOOSE_OSU_AGAIN,
   overlapsCache: 'The library cannot overlap the app’s cache folder.',
   overlapsLibrary: 'This folder is inside the library in use, or holds it.',
 };

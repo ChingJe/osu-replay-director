@@ -1,10 +1,11 @@
 /** Pointing the application at an existing library folder (`library.checkUse`, `library.use`). */
 import { existsSync } from 'node:fs';
-import { chmod, mkdir, readdir, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DataPaths } from '../src/data-dir.ts';
 import { OrdError } from '../src/errors.ts';
+import { overlapsAny } from '../src/installs/folder-overlap.ts';
 import { LibraryLocationService } from '../src/library/library-location.ts';
 import { readLibrarySetting } from '../src/library/library-setting.ts';
 import type { LibraryLocationOptions } from '../src/library/library-location.ts';
@@ -36,8 +37,9 @@ function service(options: Partial<LibraryLocationOptions> = {}): LibraryLocation
     settingsFile,
     defaultDir,
     fixed: false,
+    memory: { confirmed: [], passedOver: null },
     cacheDir,
-    osuFolders: async () => [osuDir],
+    overlapsOsu: (folder) => overlapsAny([osuDir], folder),
     onSwitch: (paths, kind) => {
       switched.push(paths);
       switchKinds.push(kind);
@@ -120,6 +122,33 @@ describe('library.checkUse', () => {
       }
       expect(await problem(path.join(folder, 'lib'))).toBe(expected);
     }
+  });
+
+  it.each(['songs', 'replays', 'assets', 'style-drafts'])(
+    'refuses a library whose %s folder is a link into an osu! folder, there or not yet',
+    async (name) => {
+      const before = await readdir(osuDir, { recursive: true });
+      for (const target of [osuDir, path.join(osuDir, 'not yet')]) {
+        await rm(path.join(otherDir, name), { recursive: true, force: true });
+        await symlink(target, path.join(otherDir, name), 'junction');
+        const needed = name === 'songs' || name === 'replays';
+        const expected = needed && target !== osuDir ? 'notLibrary' : 'overlapsOsu';
+        expect((await service().checkUse(otherDir)).problem).toBe(expected);
+        expect(await errorCode(service().use(otherDir))).toBe('BAD_REQUEST');
+      }
+      expect(await readdir(osuDir, { recursive: true })).toEqual(before);
+      expect(library.dataDir()).toBe(defaultDir);
+    },
+  );
+
+  it('accepts a library whose folder is a link to another disk', async () => {
+    const disk = path.join(root, 'big disk');
+    await rename(path.join(otherDir, 'songs'), disk);
+    await symlink(disk, path.join(otherDir, 'songs'), 'junction');
+    expect(await service().checkUse(otherDir)).toMatchObject({
+      problem: null,
+      holds: { songs: 1 },
+    });
   });
 
   it('refuses a folder that holds the library in use, or is inside it', async () => {

@@ -31,7 +31,21 @@ describe('readTree', () => {
   });
 
   it('is empty for a folder that does not exist', async () => {
-    expect(await readTree(path.join(root, 'missing'))).toEqual({ dirs: [], files: [], bytes: 0 });
+    expect(await readTree(path.join(root, 'missing'))).toEqual({
+      dirs: [],
+      files: [],
+      links: [],
+      bytes: 0,
+    });
+  });
+
+  it('names the links to folders, there or not, and does not follow them', async () => {
+    await mkdir(path.join(root, 'outside'));
+    await mkdir(path.join(root, 'lib', 'songs'), { recursive: true });
+    await symlink(path.join(root, 'outside'), path.join(root, 'lib', 'a'), 'junction');
+    await symlink(path.join(root, 'gone'), path.join(root, 'lib', 'songs', 'b'), 'junction');
+    const { links } = await readTree(path.join(root, 'lib'));
+    expect(links).toEqual(['a', path.join('songs', 'b')]);
   });
 
   it('counts a link to a file as the file and does not follow a link to a folder', async () => {

@@ -131,14 +131,20 @@ function writeError(error: unknown): unknown {
 export class ProjectStore {
   readonly #folder: () => string;
   readonly #warn: (message: string, error?: unknown) => void;
+  readonly #refuseWrites: () => Promise<void>;
   readonly #writes = new WriteTracker();
   /** The end of the last save asked for: saves run one after the other, so that the checks of a new project hold. */
   #lastSave: Promise<unknown> = Promise.resolve();
 
   /** `folder` gives the folder (in the library's, which can move). */
-  constructor(folder: () => string, warn: (message: string, error?: unknown) => void) {
+  constructor(
+    folder: () => string,
+    warn: (message: string, error?: unknown) => void,
+    refuseWrites: () => Promise<void> = async () => {},
+  ) {
     this.#folder = folder;
     this.#warn = warn;
+    this.#refuseWrites = refuseWrites;
   }
 
   #file(id: string): string {
@@ -241,6 +247,7 @@ export class ProjectStore {
       if (typeof again !== 'string') return again;
       const file = this.#file(id);
       try {
+        await this.#refuseWrites();
         const aside = await setAside(file);
         this.#warn(
           `The project file ${path.basename(file)} was set aside as ${path.basename(aside)}: ${again}.`,

@@ -499,6 +499,25 @@ describe('PictureStore', () => {
     expect(logs.join('\n')).toContain('too many waiting');
   });
 
+  it('waits a minute at most when the computer’s clock is set back', async () => {
+    const [first, second] = ['https://a.ppy.sh/6000021?1.png', 'https://a.ppy.sh/6000022?1.png'];
+    website.on(`GET ${first}`, picture());
+    website.on(`GET ${second}`, picture());
+    const waits: number[] = [];
+    let time = Date.now();
+    const now = vi.spyOn(Date, 'now').mockImplementation(() => time);
+    try {
+      const pictures = store({ maxPerMinute: 1, sleep: async (ms) => void waits.push(ms) });
+      expect(await pictures.download([first!])).toEqual([SHA256]);
+      time -= 3600_000;
+      expect(await pictures.download([second!])).toEqual([SHA256]);
+    } finally {
+      now.mockRestore();
+    }
+    expect(waits).toHaveLength(1);
+    expect(waits[0]).toBeLessThanOrEqual(60_000);
+  });
+
   it('stops downloading once a session has taken its bytes, but serves what is kept', async () => {
     const [a, b] = ['https://a.ppy.sh/6000011?1.png', 'https://a.ppy.sh/6000012?1.png'];
     website.on(`GET ${a}`, picture());

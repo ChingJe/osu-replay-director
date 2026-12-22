@@ -2,7 +2,7 @@
 // rest) are still being built: what the page asks of them waits, the loading page names the step
 // only after half a second, and it goes away when the library has drawn. The test holds the
 // services back (`ORD_TEST_HOLD_SERVICES`) to look at the window while they are not there yet.
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron } from 'playwright';
@@ -20,6 +20,7 @@ import {
   loadingPageHasLeft,
 } from './launch.ts';
 import { hexOf, tokenColour } from './colours.ts';
+import { answerLinkQuestion, holdLinkQuestion, linkQuestion } from './link-question.ts';
 import { untilValue } from './timing.ts';
 
 interface Held {
@@ -232,6 +233,49 @@ describe('start-up', () => {
     expect(await exit).toBe(1);
     const logged = await findInFiles(tempDir, 'Failed to start');
     expect(logged).toBe(true);
+  }, 120_000);
+
+  /** The app held back, with a link to another place in the library `folder` of its data. */
+  async function launchLinked(folder: string): Promise<Held & { disk: string }> {
+    const tempDir = await newTempDir();
+    const disk = path.join(tempDir, 'disk');
+    const library = path.join(tempDir, folder);
+    await mkdir(disk);
+    await mkdir(library, { recursive: true });
+    await mkdir(path.join(tempDir, 'user-data'), { recursive: true });
+    await symlink(disk, path.join(library, 'songs'), 'junction');
+    await writeFile(
+      path.join(tempDir, 'user-data', 'app-settings.json'),
+      JSON.stringify({ version: 1, libraryDir: library }),
+    );
+    const data = path.join(tempDir, 'xdg');
+    // An empty ORD_DATA_DIR does not fix the folder, so that the setting counts.
+    const env = { ORD_DATA_DIR: '', XDG_DATA_HOME: data, LOCALAPPDATA: data };
+    const held = await launchHeld(tempDir, env);
+    await holdLinkQuestion(held.app);
+    await release(held.app);
+    return { ...held, disk };
+  }
+
+  it('asks about a link of the library first, and opens the default library after a no', async () => {
+    const { app, page, disk } = await launchLinked('mine');
+    const question = await linkQuestion(app);
+    expect(question.buttons).toEqual(['Yes, open the library', 'No, open the default library']);
+    expect(await readdir(disk)).toEqual([]);
+    await answerLinkQuestion(app, 1);
+    await page.waitForSelector('[data-library-problem="unconfirmed"]');
+    expect(await readdir(disk)).toEqual([]);
+  }, 120_000);
+
+  it('quits without an error after a no about the default library', async () => {
+    const { app, tempDir, disk } = await launchLinked('xdg/osu-replay-director/library');
+    const exit = new Promise<number | null>((resolve) => app.process().once('exit', resolve));
+    expect((await linkQuestion(app)).buttons![1]).toBe('No, quit');
+    await answerLinkQuestion(app, 1).catch(() => {});
+    expect(await settlesWithin(exit, 30_000)).toBe(true);
+    expect(await exit).toBe(0);
+    expect(await readdir(disk)).toEqual([]);
+    expect(await findInFiles(path.join(tempDir, 'user-data'), 'Failed to start')).toBe(false);
   }, 120_000);
 });
 

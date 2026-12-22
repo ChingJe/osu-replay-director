@@ -30,6 +30,7 @@ export interface EntryContext extends SourcesContext {
   closed(): boolean;
   /** An index changed: drop the listings for serving files and recompute the lists. */
   indexChanged(): LibraryKind[];
+  folderChanged(): void;
   emitStatus(): void;
   emitChange(kinds: LibraryKind[]): void;
   emitProgress(source: LocalSource, progress: ScanProgress): void;
@@ -259,8 +260,10 @@ export class SourceEntry {
   /** Installs a detection that found `found` (null: nothing). */
   private install(found: string | null, blocked: boolean): void {
     this.#detectionFailed = false;
-    if (found !== this.#path || (blocked && !this.#blocked)) this.forgetFolder(found);
+    const moved = found !== this.#path;
+    if (moved || (blocked && !this.#blocked)) this.forgetFolder(found);
     this.#blocked = blocked;
+    if (moved) this.#context.folderChanged();
     if (found === null) {
       this.#state = this.#context.settings()[this.source].mode === 'off' ? 'off' : 'notFound';
       this.#problem = null;

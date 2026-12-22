@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { OSU_API_DOWNLOAD_INTERVAL_MS, OSU_API_REQUESTS_PER_MINUTE } from '@ord/core';
 import { OrdError } from '../../src/errors.ts';
 import { RateLimiter } from '../../src/osu-api/rate-limit.ts';
@@ -21,7 +21,7 @@ function setup(maxWaitMs = 60_000) {
     limiter.acquire(kind, signal).then(() => {
       sentAt.push(clock.time - start);
     });
-  return { clock, limiter, send, sentAt, start };
+  return { clock, limiter, send, sentAt };
 }
 
 /** The most send times in any half-open window of 60 s. */
@@ -120,9 +120,9 @@ describe('RateLimiter', () => {
   });
 
   it('holds every request until a pause ends', async () => {
-    const { clock, limiter, send, sentAt, start } = setup();
+    const { clock, limiter, send, sentAt } = setup();
     await send();
-    limiter.pauseUntil(start + 20_000);
+    limiter.pauseFor(20_000);
     const all = [send(), send()];
     await clock.advance(19_999);
     expect(sentAt).toEqual([0]);
@@ -132,23 +132,23 @@ describe('RateLimiter', () => {
   });
 
   it('extends the wait of requests already waiting when a pause comes', async () => {
-    const { clock, limiter, send, sentAt, start } = setup();
+    const { clock, limiter, send, sentAt } = setup();
     await Promise.all(Array.from({ length: 30 }, () => send()));
     const waiting = send();
     await clock.advance(10_000);
     // Exactly the longest wait from now: the request keeps waiting.
-    limiter.pauseUntil(start + 70_000);
+    limiter.pauseFor(60_000);
     await clock.runAll();
     await waiting;
     expect(sentAt[30]).toBe(70_000);
   });
 
   it('fails the requests a pause would keep waiting longer than the longest wait', async () => {
-    const { clock, limiter, send, sentAt, start } = setup();
+    const { clock, limiter, send, sentAt } = setup();
     await Promise.all(Array.from({ length: 30 }, () => send()));
     const waiting = [send(), send()];
     await clock.advance(10_000);
-    limiter.pauseUntil(start + 70_001);
+    limiter.pauseFor(60_001);
     for (const request of waiting) {
       await expect(request).rejects.toMatchObject({ code: 'API_RATE_LIMITED' });
     }
@@ -161,12 +161,12 @@ describe('RateLimiter', () => {
   });
 
   it('fails only the requests that a pause pushes past the longest wait', async () => {
-    const { clock, limiter, send, sentAt, start } = setup();
+    const { clock, limiter, send, sentAt } = setup();
     const downloads = [send(DOWNLOAD), send(DOWNLOAD), send(DOWNLOAD)];
     await flush();
     expect(sentAt).toEqual([0]);
     // The second would go out at 54,000 and the third at 60,500: only the third waits too long.
-    limiter.pauseUntil(start + 54_000);
+    limiter.pauseFor(54_000);
     await expect(downloads[2]).rejects.toMatchObject({ code: 'API_RATE_LIMITED' });
     await clock.runAll();
     await Promise.all(downloads.slice(0, 2));
@@ -174,9 +174,27 @@ describe('RateLimiter', () => {
   });
 
   it('fails at once during a pause longer than the longest wait', async () => {
-    const { limiter, start } = setup();
-    limiter.pauseUntil(start + 61_000);
+    const { limiter } = setup();
+    limiter.pauseFor(61_000);
     await expect(limiter.acquire()).rejects.toMatchObject({ code: 'API_RATE_LIMITED' });
+  });
+
+  it('does not wait longer than a minute when the computer’s clock is set back', async () => {
+    let time = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => time);
+    try {
+      const limiter = new RateLimiter({ perMinute: 2, maxWaitMs: 0 });
+      await limiter.acquire();
+      await limiter.acquire(DOWNLOAD);
+      time -= 3600_000;
+      expect(limiter.sentLastMinute()).toBe(2);
+      const refused: unknown = await limiter.acquire(DOWNLOAD).catch((error: unknown) => error);
+      const seconds = Number(/in (\d+) s/.exec((refused as OrdError).message)?.[1]);
+      expect(seconds).toBeGreaterThan(0);
+      expect(seconds).toBeLessThanOrEqual(60);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('counts only the last 60 seconds', async () => {

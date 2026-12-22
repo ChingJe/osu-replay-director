@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rename, symlink, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportJob, IpcEventName } from '@ord/core';
 import { playfieldClipsOf } from '@ord/core/edit';
 import { mediaWorkers } from '../../../test-support/media-workers.ts';
 import { createAppServices } from '../src/app-services.ts';
-import type { AppServices } from '../src/app-services.ts';
+import type { AppServices, AppServicesOptions } from '../src/app-services.ts';
 import { dataPaths } from '../src/data-dir.ts';
 import { describeExportJob } from '../src/export/describe-job.ts';
 import { createStorageService } from '../src/storage-usage.ts';
@@ -27,7 +27,7 @@ let services: AppServices;
 let events: Array<[IpcEventName, unknown]>;
 
 /** Starts the services on fresh folders, with a built-in skin `builtin:clean`. */
-async function start(): Promise<AppServices> {
+async function start(more: Partial<AppServicesOptions> = {}): Promise<AppServices> {
   const builtinSkins = path.join(root, 'builtin');
   await mkdir(path.join(builtinSkins, 'clean'), { recursive: true });
   await writeFile(path.join(builtinSkins, 'clean', 'skin.ini'), '[General]\nName: Clean\n');
@@ -47,6 +47,7 @@ async function start(): Promise<AppServices> {
     },
     emit: (event, payload) => events.push([event, payload]),
     log: { info: () => {}, note: () => {}, warn: () => {}, error: () => {} },
+    ...more,
   });
 }
 
@@ -194,6 +195,21 @@ describe('describeExportJob', () => {
 });
 
 describe('createAppServices', () => {
+  it('does not start with a library or cache folder of the environment inside an osu! folder', async () => {
+    const osu = path.join(root, 'osu');
+    await mkdir(path.join(osu, 'files'), { recursive: true });
+    await writeFile(path.join(osu, 'client.realm'), 'x');
+    const inside = path.join(osu, 'mine');
+    await expect(start({ dataDir: inside, dataDirFixed: true })).rejects.toThrow(/ORD_DATA_DIR/);
+    await expect(start({ cacheDir: inside, cacheDirFixed: true })).rejects.toThrow(/ORD_CACHE_DIR/);
+    const linked = path.join(root, 'linked');
+    await mkdir(linked);
+    await symlink(path.join(osu, 'files'), path.join(linked, 'songs'), 'junction');
+    await expect(start({ dataDir: linked, dataDirFixed: true })).rejects.toThrow(/ORD_DATA_DIR/);
+    expect((await readdir(osu)).sort()).toEqual(['client.realm', 'files']);
+    expect(await readdir(path.join(osu, 'files'))).toEqual([]);
+  });
+
   it('runs a queued export to its file and tells the page and the render window', async () => {
     const job = await importPlay();
     const item = await services.exports.enqueue(job);
@@ -216,6 +232,73 @@ describe('createAppServices', () => {
     expect(await readdir(path.join(root, 'Videos', 'osu-replay-director'))).toEqual([
       work!.fileName,
     ]);
+  });
+
+  it('keeps the library where it is until the exports are done, and takes no job while it moves', async () => {
+    const job = await importPlay();
+    const elsewhere = path.join(root, 'elsewhere');
+    const refused = () =>
+      expect(services.libraryLocation.move(elsewhere)).rejects.toMatchObject({
+        code: 'EXPORT_RUNNING',
+      });
+    await services.exports.setPaused(true);
+    const queueing = services.exports.enqueue(job);
+    await refused();
+    const { id } = await queueing;
+    await refused();
+    await services.exports.setPaused(false);
+    await services.exports.next();
+    expect(services.exports.state().items[0]!.state).toBe('running');
+    await refused();
+    await services.exports.cancel(id);
+    await services.exports.fail(id, 'cancelled');
+
+    const move = services.libraryLocation.move(elsewhere);
+    await expect(services.exports.enqueue(job)).rejects.toMatchObject({ code: 'LIBRARY_MOVING' });
+    expect(await move).toMatchObject({ path: elsewhere });
+    await expect(services.exports.enqueue(job)).resolves.toMatchObject({ state: 'queued' });
+  });
+
+  it('opens the chosen library once it is there, with the jobs made for it still waiting', async () => {
+    const drive = path.join(root, 'drive');
+    const chosen = path.join(drive, 'My library');
+    await services.close();
+    await mkdir(chosen, { recursive: true });
+    const settings = JSON.stringify({ version: 1, libraryDir: chosen });
+    await writeFile(path.join(root, 'settings', 'app-settings.json'), settings);
+    services = await start();
+    const job = await importPlay();
+    await services.exports.enqueue(job);
+    await services.close();
+    await rename(drive, `${drive} away`);
+    services = await start();
+    expect(services.libraryLocation.path).toBe(path.join(root, 'library'));
+    await services.exports.setPaused(false);
+    const other = await importPlay();
+    const queueing = services.exports.enqueue(other);
+    const refused = () =>
+      expect(services.libraryLocation.openChosen()).rejects.toMatchObject({
+        code: 'EXPORT_RUNNING',
+      });
+    await refused();
+    const { id } = await queueing;
+    await services.exports.move(id, 0);
+    const running = await services.exports.next();
+    expect(running?.id).toBe(id);
+    await refused();
+    await services.exports.setPaused(true);
+    await services.exports.cancel(id);
+    await services.exports.fail(id, 'cancelled');
+
+    await rename(`${drive} away`, drive);
+    events.length = 0;
+    const opening = services.libraryLocation.openChosen();
+    await services.exports.setPaused(false);
+    expect(await services.exports.next()).toBeNull();
+    events.length = 0;
+    expect(await opening).toMatchObject({ path: chosen });
+    expect(events.map(([event]) => event)).toContain('exportWorker.wake');
+    expect((await services.exports.next())?.job).toEqual(job);
   });
 
   it('keeps the queue in the settings folder across starts', async () => {

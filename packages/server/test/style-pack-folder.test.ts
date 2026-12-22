@@ -32,7 +32,7 @@ describe('which files lie inside the folder being packed', () => {
 });
 
 describe('packing a style folder', () => {
-  const made = { appVersion: '0.0.0', now: new Date(0) };
+  const made = { appVersion: '0.0.0', now: new Date(0), refuseWrite: async () => {} };
 
   async function styleFolder(): Promise<string> {
     const folder = path.join(root, 'mine');

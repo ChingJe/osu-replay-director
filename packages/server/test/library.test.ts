@@ -37,8 +37,10 @@ describe('toIpcError', () => {
       },
     );
     const error = toIpcError(toExtractError(diskFull));
-    expect(error.code).toBe('INTERNAL');
-    expect(error.message).not.toMatch(/corrupt|\/home/i);
+    expect(error).toEqual({
+      code: 'NO_SPACE',
+      message: 'The drive ran out of space; nothing was imported.',
+    });
   });
 });
 

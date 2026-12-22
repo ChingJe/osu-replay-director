@@ -136,7 +136,7 @@ export type { ExportBoard, ExportOnline } from './export/online.ts';
 export { parseExportJob } from './export/parse-job.ts';
 export { findOfflineMedia, offlineWarning } from './export/offline-media.ts';
 export type { OfflineMedia } from './export/offline-media.ts';
-export { isIpcChannel, isIpcEventName, isPlainObject } from './api.ts';
+export { CHOOSE_OSU_AGAIN, isIpcChannel, isIpcEventName, isPlainObject } from './api.ts';
 export {
   DEFAULT_SKIN_ID,
   builtinSkinId,

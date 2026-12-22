@@ -34,8 +34,11 @@ import type { LocalFileResolver } from '../ord-url.ts';
 import { nodeDetectHost } from './detect.ts';
 import type { DetectHost } from './detect.ts';
 import { LazerAdapter } from './lazer/lazer-adapter.ts';
+import { libraryPlaces } from './library-places.ts';
+import { OsuFolders } from './osu-folders.ts';
+import type { KnownOsu } from './osu-folders.ts';
 import type { ScanProgress } from './scan-progress.ts';
-import { readLocalSourceSettings, writeLocalSourceSettings } from './settings.ts';
+import { readLocalSourceSettings, withoutLoss, writeLocalSourceSettings } from './settings.ts';
 import type { LocalSourceSettings } from './settings.ts';
 import { SourceEntry } from './source-entry.ts';
 import type { EntryContext } from './source-entry.ts';
@@ -59,6 +62,8 @@ export interface LocalSourcesOptions {
   onStatus?: (statuses: LocalSourceStatus[]) => void;
   /** Hears the progress of scans (already throttled per phase). */
   onProgress?: (source: LocalSource, progress: ScanProgress) => void;
+  openLibrary?: () => string;
+  onFoldersChange?: () => Promise<void>;
   /** Hears which lists changed when a scan ends. */
   onChange?: (kinds: LibraryKind[]) => void;
   /**
@@ -80,6 +85,7 @@ export interface SourceConfiguration {
 }
 
 export class LocalSources implements LocalFileResolver {
+  readonly osuFolders: OsuFolders;
   private readonly options: LocalSourcesOptions;
   private readonly host: DetectHost;
   private readonly warn: (message: string, error?: unknown) => void;
@@ -95,6 +101,7 @@ export class LocalSources implements LocalFileResolver {
   private closed = false;
   /** Reading the settings file, once. */
   private settingsRead: Promise<void> | null = null;
+  private settingsUnread = false;
   /** Saving the settings, one change after the other. */
   private settingsSaved: Promise<void> = Promise.resolve();
   /** The start (reading the settings and the cached indexes), once it was asked for. */
@@ -105,6 +112,7 @@ export class LocalSources implements LocalFileResolver {
   constructor(options: LocalSourcesOptions) {
     this.options = options;
     this.host = options.host ?? nodeDetectHost();
+    this.osuFolders = new OsuFolders(this.host, () => this.knownFolders());
     const warn = options.warn ?? (() => {});
     this.warn = (message, error) => {
       try {
@@ -124,6 +132,7 @@ export class LocalSources implements LocalFileResolver {
         this.listings.clear();
         return this.updateLists();
       },
+      folderChanged: () => this.tellFolders(),
       emitStatus: () => this.emitStatus(),
       emitChange: (kinds) => this.emitChange(kinds),
       emitProgress: (source, progress) => this.emitProgress(source, progress),
@@ -166,10 +175,21 @@ export class LocalSources implements LocalFileResolver {
   }
 
   private readSettings(): Promise<void> {
-    this.settingsRead ??= readLocalSourceSettings(this.options.settingsFile).then((settings) => {
-      this.settings = settings;
+    this.settingsRead ??= this.loadSettings().catch((error: unknown) => {
+      this.settingsUnread = true;
+      this.warn(
+        'The settings of the osu! installations cannot be read; both are looked for.',
+        error,
+      );
     });
     return this.settingsRead;
+  }
+
+  private async loadSettings(): Promise<void> {
+    this.settings = await readLocalSourceSettings(this.options.settingsFile, () =>
+      this.warn('The settings of the osu! installations are damaged; both are looked for.'),
+    );
+    this.settingsUnread = false;
   }
 
   /** Runs `task`, known to `close` and `idle` until it ends. */
@@ -200,7 +220,8 @@ export class LocalSources implements LocalFileResolver {
    * (cancelling a scan in progress). Rejects with `BAD_REQUEST` for a manual
    * mode without an absolute path, and `SOURCE_UNAVAILABLE` once closed
    * (also when closed while it waits: then nothing is saved, unless the
-   * settings file was being written already).
+   * settings file was being written already). Rejects with `WRITE_FAILED`, and saves nothing, when
+   * the library that is open would write among osu!'s own files in the folders named.
    *
    * It waits only for the settings file, never for a detection or a scan in
    * progress (which may hang on a slow disk): those are made stale instead.
@@ -222,9 +243,11 @@ export class LocalSources implements LocalFileResolver {
     }
     await this.readSettings();
     const entry = this.entries[source];
-    await this.saveSettings((settings) =>
+    await this.saveSettings(source, (settings) =>
       entry.adapter.configured(settings, { mode, path: folder, songsPath }),
     );
+    // Also where nothing is found: a Songs folder named by hand counts all the same.
+    this.tellFolders();
     const found = entry.reconfigure();
     // Shown as scanning until the new folder is found, which may take a while.
     this.emitStatus();
@@ -242,12 +265,17 @@ export class LocalSources implements LocalFileResolver {
 
   /** Saves the settings `change` makes of the current ones, after any earlier change. */
   private saveSettings(
+    changed: LocalSource,
     change: (settings: LocalSourceSettings) => LocalSourceSettings,
   ): Promise<void> {
     const saved = this.settingsSaved.then(async () => {
       // Closed while waiting (for an earlier change, say): nothing is saved.
       this.refuseWhenClosed();
-      const next = change(this.settings);
+      // What the file says of the other installation must not be written over: it may not have been
+      // read, or have been mended since.
+      if (this.settingsUnread || this.settings[changed].chooseAgain) await this.loadSettings();
+      const next = change(withoutLoss(this.settings, changed));
+      if (next[changed].mode === 'manual') await this.refuseOwnFolders(next);
       await mkdir(path.dirname(this.options.settingsFile), { recursive: true });
       this.refuseWhenClosed();
       await writeLocalSourceSettings(this.options.settingsFile, next);
@@ -258,6 +286,25 @@ export class LocalSources implements LocalFileResolver {
     });
     this.settingsSaved = saved.catch(() => {});
     return saved;
+  }
+
+  private async refuseOwnFolders(next: LocalSourceSettings): Promise<void> {
+    const library = this.options.openLibrary?.();
+    if (library === undefined) return;
+    const { own } = await new OsuFolders(this.host, async () => ({ settings: next })).look(
+      await libraryPlaces(library),
+    );
+    if (own === null) return;
+    throw new OrdError(
+      'WRITE_FAILED',
+      `Your library writes into ${own.folder}, which is, or leads to, a folder of this osu!. osu! folders are never written to, so this one was not taken. Give the library a folder of its own there, or use another library, then choose osu! again.`,
+    );
+  }
+
+  private tellFolders(): void {
+    this.track(async () => this.options.onFoldersChange?.()).catch((error: unknown) =>
+      this.warn('The library could not be compared with the osu! folders.', error),
+    );
   }
 
   /** Reads the given installations (both by default) fully again; see the `sources.rescan` channel. */
@@ -367,15 +414,19 @@ export class LocalSources implements LocalFileResolver {
   }
 
   /**
-   * The folders read from the installations found (see `SourceAdapter.readFolders`), which the
-   * library must keep clear of.
+   * What the settings say, and the folders read now. Throws while the settings, which may name
+   * another folder, cannot be read.
    */
-  async folders(): Promise<string[]> {
-    await this.start();
-    return LOCAL_SOURCES.flatMap((source) => {
+  private async knownFolders(): Promise<KnownOsu> {
+    await this.readSettings();
+    const settings = this.settingsUnread
+      ? await readLocalSourceSettings(this.options.settingsFile)
+      : this.settings;
+    const read = LOCAL_SOURCES.flatMap((source) => {
       const entry = this.entries[source];
       return entry.path === null ? [] : entry.adapter.readFolders(entry.path);
     });
+    return { settings, read };
   }
 
   /** Serves `ord://stable/...` and `ord://lazer/...` (see `LocalFileResolver`). */
@@ -436,6 +487,7 @@ export class LocalSources implements LocalFileResolver {
         replays: counts?.replays ?? 0,
       },
       ...entry.adapter.statusDetails(),
+      ...(setting.chooseAgain ? { chooseAgain: true } : {}),
     };
     if (entry.problem !== null) status.problem = entry.problem;
     return status;

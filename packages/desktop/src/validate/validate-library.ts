@@ -163,4 +163,7 @@ export const LIBRARY_VALIDATORS: { readonly [C in LibraryChannel]: (request: unk
     'library.resetLocation': isEmptyRequest,
     'library.checkUse': isTokenRequest('folder'),
     'library.use': isTokenRequest('token'),
+    'library.problem': (value) =>
+      isEmptyRequest(value) || (hasExactKeys(value, ['again']) && typeof value.again === 'boolean'),
+    'library.openChosen': isEmptyRequest,
   };

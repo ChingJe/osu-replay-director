@@ -14,6 +14,7 @@ import type {
   StoredProject,
 } from '@ord/core';
 import { dataPaths } from '../data-dir.ts';
+import type { DataPaths } from '../data-dir.ts';
 import type { TrashItem } from '../fs/trash.ts';
 import { checkedId, checkedMeta } from './checks.ts';
 import { ProjectStore } from './store.ts';
@@ -24,6 +25,7 @@ import type { ProjectTransferOptions } from './transfer.ts';
 export interface ProjectServiceOptions extends Omit<ProjectTransferOptions, 'store'> {
   /** The library folder (it can move): projects go in `projects`. */
   libraryDir(): string;
+  refuseWrites?(places: readonly (keyof DataPaths)[]): Promise<void>;
 }
 
 export class ProjectService {
@@ -36,6 +38,7 @@ export class ProjectService {
     this.#store = new ProjectStore(
       () => dataPaths(options.libraryDir()).projects,
       (message, error) => options.warn(message, error),
+      () => options.refuseWrites?.(['projects']) ?? Promise.resolve(),
     );
     this.#transfer = new ProjectTransfer({ ...options, store: this.#store });
   }

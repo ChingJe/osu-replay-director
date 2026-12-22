@@ -33,6 +33,8 @@ import type {
   DeleteResult,
   LibraryItemKey,
   LibraryLocation,
+  LibraryProblem,
+  LinkWait,
   MoveProgress,
   OfferedMoveCheck,
   OfferedUseCheck,
@@ -84,6 +86,9 @@ export interface AppInfo {
 // Errors and results
 // ---------------------------------------------------------------------------
 
+export const CHOOSE_OSU_AGAIN =
+  'The file with your osu! folders was damaged, so it is not known which folders are osu!’s. Choose both osu! stable and osu! lazer again in the settings, under osu! folders, also one you do not have, then try again.';
+
 export const API_ERROR_CODES = [
   'UNSUPPORTED_TYPE',
   'INVALID_NAME',
@@ -118,6 +123,7 @@ export const API_ERROR_CODES = [
   'LIBRARY_MOVING',
   /** Files are being imported into the library; it cannot be moved until they are done or cancelled. */
   'IMPORT_RUNNING',
+  'EXPORT_RUNNING',
   /** A library move failed in a way that leaves the library unusable until the app restarts. */
   'RESTART_REQUIRED',
   /**
@@ -329,13 +335,14 @@ export interface IpcContract
    * Fails with the code of the first problem `library.checkMove` would report
    * (`TARGET_NOT_EMPTY`, `NO_SPACE`, otherwise BAD_REQUEST), with `IN_USE` when a file is locked
    * (by another program, or a page still reading it; nothing has moved then), and with
-   * `LIBRARY_MOVING` when a move is already running, and with `IMPORT_RUNNING` while media files
-   * are being imported into the library. While it runs, these channels fail with
+   * `LIBRARY_MOVING` when a move is already running, with `IMPORT_RUNNING` while media files are
+   * being imported into the library, and with `EXPORT_RUNNING` while a job of the export queue
+   * runs or waits (also while the queue is paused). While it runs, these channels fail with
    * `LIBRARY_MOVING`: `library.listBeatmapSets`, `library.listSkins`,
    * `library.beatmapSetManifest`, `library.skinManifest`, `library.listReplays`,
    * `library.import`, `library.listImportVideos`, `library.delete`, `shell.showItem`,
    * `shell.openLibraryFolder`,
-   * `library.move`, `library.resetLocation`, `pp.difficulty`, `pp.play` and the `layoutPresets.*`
+   * `library.move`, `library.resetLocation`, `export.enqueue`, `pp.difficulty`, `pp.play` and the `layoutPresets.*`
    * channels but `layoutPresets.pickFile`; `ord://` requests
    * for imported files fail. The others (`app.info`, `dialog.*`, `sources.*`,
    * `library.location`, `library.checkMove`) answer as usual.
@@ -355,10 +362,25 @@ export interface IpcContract
    * setting is changed and the library opens that folder. Nothing is copied, moved or deleted,
    * in the old folder or the new one; the projects, layout presets, asset files and portable
    * settings of that folder are the ones in use from then on. Fails with BAD_REQUEST when
-   * `library.checkUse` would report a problem, `LIBRARY_MOVING` while the library moves. The
-   * renderer reloads its page afterwards, as it reads its settings once when it starts.
+   * `library.checkUse` would report a problem, and with `LIBRARY_MOVING`, `IMPORT_RUNNING` and
+   * `EXPORT_RUNNING` as `library.move` does. When folders of that library are links out of it, the
+   * main process asks the user whether those places are only for the application: a no is
+   * CANCELLED and changes nothing. The renderer reloads its page afterwards, as it reads its
+   * settings once when it starts.
    */
   'library.use': { request: { token: string }; response: LibraryLocation };
+  /**
+   * May take seconds while a drive does not answer. With `again` the open library is looked at anew, so
+   * that a folder that no longer leads into osu! is written again; the open library stays open.
+   */
+  'library.problem': { request: { again?: boolean }; response: LibraryProblem | null };
+  /**
+   * Opens the folder the next start would; the choice stays as it is. NOT_FOUND while that is not
+   * there, WRITE_FAILED while it leads into osu!, CANCELLED when the user does not confirm its links
+   * (see `library.use`), else fails as `library.move` does. The renderer reloads its page
+   * afterwards.
+   */
+  'library.openChosen': { request: EmptyRequest; response: LibraryLocation };
   /**
    * Star rating, SS pp, strain graph and the build-up of the star rating of a difficulty under
    * some mods. NOT_FOUND for a set or MD5 not in the library; HELPER_UNAVAILABLE.
@@ -401,6 +423,8 @@ export const IPC_CHANNELS = [
   'library.resetLocation',
   'library.checkUse',
   'library.use',
+  'library.problem',
+  'library.openChosen',
   'pp.difficulty',
   'pp.play',
   ...EXPORT_IPC_CHANNELS,
@@ -452,6 +476,8 @@ export interface IpcEvents
   'library.scanProgress': { source: LocalSource; phase: ScanPhase; done: number; total: number };
   /** The state of a local installation changed (a scan started, ended or failed; new settings). */
   'sources.changed': { statuses: LocalSourceStatus[] };
+  'library.problemChanged': { problem: LibraryProblem | null };
+  'library.linkWait': { wait: LinkWait | null };
   /** Progress of `library.move` or `library.resetLocation`. */
   'library.moveProgress': MoveProgress;
   /** Progress of computing the library's star ratings and pp in the background. */
@@ -465,6 +491,8 @@ export const IPC_EVENTS = [
   'library.changed',
   'library.scanProgress',
   'sources.changed',
+  'library.problemChanged',
+  'library.linkWait',
   'library.moveProgress',
   'library.ppProgress',
   'window.fullScreenChanged',
