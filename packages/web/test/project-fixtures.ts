@@ -88,8 +88,7 @@ export function loadProject(
   store?: ProjectMemory | null,
   facts: PlayFacts = FACTS,
 ): StudioProject {
-  return projectOf(openProject(key, scenes, store), LONG_INTRO_RULES, facts, PLAYER_DIM)
-    .project;
+  return projectOf(openProject(key, scenes, store), LONG_INTRO_RULES, facts, PLAYER_DIM).project;
 }
 
 /** The time line of a new project on `tracks` (the default look) for `facts`. */
