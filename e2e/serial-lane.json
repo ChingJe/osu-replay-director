@@ -9,15 +9,11 @@
   },
   {
     "file": "e2e/preview-loudness-pop.e2e.ts",
-    "why": "records the audio output while the preview plays in real time"
+    "why": "records the audio output of the preview and of the player while the preview plays in real time"
   },
   {
     "file": "e2e/preview-loudness-wait.e2e.ts",
     "why": "presses Play while the loudness gain is still being measured; the order of the two is timing"
-  },
-  {
-    "file": "e2e/studio-player-audio.e2e.ts",
-    "why": "records the player's audio output while it plays in real time"
   },
   {
     "file": "e2e/preview.e2e.ts",
