@@ -1,5 +1,6 @@
 import { mkdir, readFile, truncate, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { MEDIA_INDEX_VERSION } from '../../core/src/media/index-file/format.ts';
 import { PEAKS_PER_WINDOW, SOUND_WINDOW_FRAMES, parsePeaksFile } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PeaksStore } from '../src/media/peaks-store.ts';
@@ -22,7 +23,7 @@ function indexWithSound(windows: number): Uint8Array {
   };
   const header = {
     format: 'osu-replay-director/media-index',
-    version: 2,
+    version: MEDIA_INDEX_VERSION,
     key: KEY,
     fileBytes: 0,
     fingerprint: 'x',

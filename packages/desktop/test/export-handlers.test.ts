@@ -36,6 +36,7 @@ const VALUES = {
 let root: string;
 let changes: ExportQueueState[];
 let shown: string[];
+let played: string[];
 let notes: string[];
 
 async function setup(
@@ -72,6 +73,9 @@ async function setup(
     cacheDir: '/cache',
     log: { folder: '/logs', write: () => {} },
     showInFolder: (file) => shown.push(file),
+    playVideo: async (file) => {
+      played.push(file);
+    },
     appInfo: { version: '1', platform: 'linux', dataDir: root, cacheDir: root },
     showOpenDialog: async () => [],
     warn: () => {},
@@ -106,6 +110,7 @@ beforeEach(async () => {
   root = await mkdtemp(path.join(os.tmpdir(), 'ord-export-handlers-'));
   changes = [];
   shown = [];
+  played = [];
   notes = [];
 });
 
@@ -207,6 +212,14 @@ describe('export handlers', () => {
     expect(shown).toEqual([
       path.join(root, 'videos', (await readdir(path.join(root, 'videos')))[0]!),
     ]);
+    expect(await dispatch('export.playFile', { id })).toEqual({ ok: true, value: null });
+    expect(played).toEqual(shown);
+    await rm(shown[0]!);
+    expect(await dispatch('export.playFile', { id })).toMatchObject({
+      ok: false,
+      error: { code: 'NOT_FOUND' },
+    });
+    expect(played).toHaveLength(1);
     expect(await dispatch('export.remove', { ids: [id] })).toEqual({
       ok: true,
       value: { items: [], paused: false },
@@ -270,7 +283,11 @@ describe('export handlers', () => {
       ok: false,
       error: { code: 'NOT_FOUND', message: 'The video is no longer there.' },
     });
-    expect(shown).toEqual([]);
+    expect(await dispatch('export.playFile', { id })).toMatchObject({
+      ok: false,
+      error: { code: 'NOT_FOUND' },
+    });
+    expect([...shown, ...played]).toEqual([]);
   });
 
   it('pause, move, cancel and fail through the queue', async () => {

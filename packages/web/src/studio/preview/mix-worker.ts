@@ -5,6 +5,7 @@
  */
 
 import { EXPORT_SAMPLE_RATE } from '@ord/core';
+import { nextTask } from '../../next-task.ts';
 import { estimateLoudnessAsync } from '../../export/audio/loudness.ts';
 import { IncrementalMeasure, MeasureMemory } from '../../export/audio/incremental-measure.ts';
 import type { MixPlan, MixSound, Pcm } from '../../export/audio/mix-types.ts';
@@ -161,25 +162,12 @@ async function measureChunk(id: number, chunk: MeasureChunk): Promise<void> {
   }
 }
 
-/** Lets the pump and the messages have the thread (between the slices of a long piece of work). */
-const pause = (): Promise<void> =>
-  new Promise((resolve) => {
-    // A message, not a timer: nested timers are held back to 4 ms each, which for a guess of
-    // many slices is a good part of a second of waiting.
-    const channel = new MessageChannel();
-    channel.port1.onmessage = () => {
-      channel.port1.close();
-      resolve();
-    };
-    channel.port2.postMessage(null);
-  });
-
 /**
  * Tells the page what the song alone sounds like, when it came: a guess at the whole mix's
  * loudness. Worked out in slices, so that the mix being fed to the sound is not held up by it.
  */
 async function estimate(song: Pcm): Promise<void> {
-  const measurement = await estimateLoudnessAsync(song, pause);
+  const measurement = await estimateLoudnessAsync(song, nextTask);
   self.postMessage({ type: 'estimate', measurement } satisfies ToPage);
 }
 

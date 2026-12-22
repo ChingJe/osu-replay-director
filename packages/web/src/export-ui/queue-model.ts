@@ -1,11 +1,12 @@
 /**
  * What the export queue panel shows of the queue, as pure functions: each item's state and
- * progress in words, the toolbar ring's share, and the queue with a progress report applied.
+ * progress in words, and the queue with a progress report applied.
  */
 
 import { formatClockTime } from '@ord/core';
 import { formatBytes, formatCount } from '../text-format.ts';
 import type { ExportProgress, ExportQueueItem, ExportQueueState, ExportState } from '@ord/core';
+import { failureReason } from './failure-model.ts';
 
 export const STATE_LABELS: Readonly<Record<ExportState, string>> = Object.freeze({
   queued: 'Waiting',
@@ -26,13 +27,6 @@ const PHASE_LABELS: Readonly<Record<ExportProgress['phase'], string>> = Object.f
 /** `1:05`, `1:02:03` */
 export function formatDuration(seconds: number): string {
   return formatClockTime(seconds, 'round', true);
-}
-
-/** Share of the work done, 0–1 (the frames rendered); 0 before the video phase. */
-export function progressShare(progress: ExportProgress | null): number {
-  if (!progress || progress.frames === 0) return 0;
-  if (progress.phase === 'finishing') return 1;
-  return Math.min(1, progress.frame / progress.frames);
 }
 
 /** What an export says while it starts again with software encoding, before it draws frames. */
@@ -64,7 +58,7 @@ export function itemDetail(item: ExportQueueItem): string {
     case 'running':
       return item.progress ? progressText(item.progress) : 'Starting…';
     case 'failed':
-      return item.error ?? 'The export failed.';
+      return failureReason(item);
     case 'done':
       return item.bytes === null ? 'Done' : `Done · ${formatBytes(item.bytes)}`;
     default:

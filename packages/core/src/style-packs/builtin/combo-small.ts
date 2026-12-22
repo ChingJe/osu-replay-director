@@ -43,7 +43,7 @@ export const COMBO_SMALL = builtinManifest({
         {
           type: 'text',
           id: 'value',
-          text: '{combo}x',
+          text: '{thousands(combo)}x',
           y: TEXT_CENTRE_Y,
           valign: 'middle',
           font: 'theme.numbers',

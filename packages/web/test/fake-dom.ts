@@ -92,6 +92,8 @@ export class FakeElement {
   /** What a list is scrolled to, and the box every element has. */
   scrollTop = 0;
   offsetTop = 0;
+  /** How often it was scrolled into view. */
+  revealed = 0;
   offsetWidth = 120;
   offsetHeight = 90;
   clientHeight = 90;
@@ -158,12 +160,16 @@ export class FakeElement {
         this.text += node;
         continue;
       }
+      if (node.parent !== null) node.remove();
       node.parent = this;
       this.children.push(node);
     }
   }
   prepend(...nodes: FakeElement[]): void {
-    for (const node of nodes) node.parent = this;
+    for (const node of nodes) {
+      if (node.parent !== null) node.remove();
+      node.parent = this;
+    }
     this.children.unshift(...nodes);
   }
   /** The children (the fake keeps the text of an element apart from them). */
@@ -172,6 +178,12 @@ export class FakeElement {
   }
   get firstChild(): FakeElement | null {
     return this.children[0] ?? null;
+  }
+  get childElementCount(): number {
+    return this.children.length;
+  }
+  get lastElementChild(): FakeElement | null {
+    return this.children.at(-1) ?? null;
   }
   get nextSibling(): FakeElement | null {
     const siblings = this.parent?.children ?? [];
@@ -236,8 +248,25 @@ export class FakeElement {
       for (const listener of node.listeners.get(type) ?? []) listener(event);
     }
   }
+  dispatchEvent(event: { type: string }): void {
+    this.dispatch(event.type);
+  }
   click(): void {
     this.dispatch('click');
+  }
+  /** Of a `<dialog>`: `close` is told of after the script that closed it, as in a browser. */
+  get open(): boolean {
+    return this.hasAttribute('open');
+  }
+  showModal(): void {
+    this.setAttribute('open', '');
+  }
+  close(): void {
+    this.removeAttribute('open');
+    queueMicrotask(() => this.dispatch('close'));
+  }
+  scrollIntoView(): void {
+    this.revealed++;
   }
   focus(): void {
     FakeElement.focused = this;
@@ -310,6 +339,7 @@ export function installFakeDom(): void {
       documentListeners.push({ type, signal: options?.signal, listener });
     },
     body: FakeElement.body,
+    querySelectorAll: (selector: string) => FakeElement.body.querySelectorAll(selector),
     createElement: (tag: string) => new FakeElement(tag),
     createElementNS: (_: string, tag: string) => new FakeElement(tag),
     get activeElement() {

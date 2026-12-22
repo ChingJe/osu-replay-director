@@ -1,12 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SKIN_ID, builtinSceneLooks, gameplayOfSeed } from '@ord/core';
 import type { LayoutPresetParts, SkinInfo, StoredLayoutPreset } from '@ord/core';
-import { elementClipsOf, layoutPresetTracksOf, timelineRefusal } from '@ord/core/edit';
+import {
+  elementClipsOf,
+  layoutPresetTracksOf,
+  playfieldClipsOf,
+  timelineRefusal,
+} from '@ord/core/edit';
 import type { LayoutPresetTracks } from '@ord/core/edit';
 import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { playfieldSeed } from '../src/prefs/gameplay-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import { takeAbsentSkins } from '../src/skin/absent-skins.ts';
 import { LayoutsTab } from '../src/studio/layout-presets/layouts-tab.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 
@@ -62,14 +68,18 @@ function open(count: number) {
     applyPrefs,
     toast,
     changed: () => {},
-  }) as unknown as { applyLayoutPreset(stored: StoredLayoutPreset): Promise<void> };
+  }) as unknown as {
+    applyLayoutPreset(stored: StoredLayoutPreset): Promise<void>;
+    readonly skinsRead: Promise<void>;
+    readonly look: { nowParts(): LayoutPresetParts };
+  };
   const apply = (parts: LayoutPresetParts) =>
     tab.applyLayoutPreset({
       id: '1',
       modifiedAt: 0,
       layoutPreset: newLayoutPreset('Mine', parts, '1.0.0', null),
     });
-  return { state, toast, applyPrefs, apply };
+  return { state, toast, applyPrefs, apply, tab };
 }
 
 afterEach(() => {
@@ -108,5 +118,23 @@ describe('applying a layout preset’s skin to a project with many skins', () =>
     expect(toast.mock.calls.at(-1)![1]).not.toBe('error');
     expect(state.undoLabel).toBe('Apply Mine');
     expect(timelineRefusal(state.committed.timeline)).toBeNull();
+  });
+});
+
+describe('saving a layout preset while the project’s skin cannot be read', () => {
+  it('keeps the skin by the name it had, for the clips and the project', async () => {
+    const far = { id: 'stable:Far', name: 'Far' };
+    takeAbsentSkins(new Map([[far.id, { state: 'away', name: far.name, reason: 'off' }]]));
+    const { state, tab } = open(0);
+    const timeline = structuredClone(state.timeline);
+    for (const clip of playfieldClipsOf(timeline)) clip.look.skinId = far.id;
+    for (const clip of elementClipsOf(timeline))
+      if (clip.skinId !== undefined) clip.skinId = far.id;
+    state.commit({ timeline }, 'Skin');
+    await tab.skinsRead;
+    const parts = tab.look.nowParts();
+    expect(parts.skin?.name).toBe('Far');
+    expect(JSON.stringify(parts.tracks)).toContain('"Far"');
+    takeAbsentSkins(new Map([[far.id, { state: 'here', name: far.name }]]));
   });
 });

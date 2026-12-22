@@ -100,7 +100,7 @@ describe('Auto with mods and speeds', () => {
   for (const mods of MOD_SETS) {
     it(`gets all 300s and the full combo with ${label(mods)}`, () => {
       const rules = createRules({ client: 'stable', mods });
-      const beatmap = processBeatmap(parseBeatmap(MAP), { mods: rules.mods });
+      const beatmap = processBeatmap(parseBeatmap(MAP, rules.client), { mods: rules.mods });
       for (const cursor of CURSORS) {
         const inputs = generateAutoInputs(beatmap, { cursor, mods: rules.mods });
         expectPerfect(beatmap, inputs, { rules });
@@ -111,7 +111,7 @@ describe('Auto with mods and speeds', () => {
   it('plays at the speed the mods give: the natural cursor’s human timings are in real time', () => {
     const fast: AppliedMod[] = [{ acronym: 'DT', settings: { speed_change: 2 } }];
     expect(clockRate(fast)).toBe(2);
-    const beatmap = processBeatmap(parseBeatmap(MAP), { mods: fast });
+    const beatmap = processBeatmap(parseBeatmap(MAP, 'stable'), { mods: fast });
     const cursor: AutoCursorOptions = { style: 'natural' };
     const first = (inputs: ReturnType<typeof generateAutoInputs>): number => inputs[0]!.time;
     // The cursor sets off a fixed real time before the first object: twice as long in

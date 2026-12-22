@@ -19,6 +19,7 @@ import type {
 } from '@ord/core';
 import type { DirectoryListings } from '../directory-listings.ts';
 import type { OrdResolution } from '../file-resolution.ts';
+import type { RecordedSkin } from '../model/skin-record.ts';
 import type { DetectHost } from './detect.ts';
 import type { ProgressListener } from './scan-progress.ts';
 import type { LocalSourceSettings } from './settings.ts';
@@ -63,6 +64,13 @@ export interface SourceItems {
   beatmapSetManifest(id: string): Promise<BeatmapSetManifest | null>;
   /** Like {@link beatmapSetManifest}, for a skin. */
   skinManifest(id: string): Promise<SkinManifest | null>;
+  /** Whether the skin `id` is listed and its files can be reached now. */
+  skinReachable(id: string): Promise<boolean>;
+  /**
+   * The ids, folded, of all the skins the installation holds, those that cannot be read among
+   * them; null when that is not certain.
+   */
+  heldSkins(): ReadonlySet<string> | null;
   /**
    * The file or folder of an item, to show in the system's file manager: a set's or skin's
    * folder, a replay's file. Null when there is no such item, and for every item of an
@@ -139,6 +147,10 @@ export interface SourceAdapter {
   readFolders(root: string): string[];
   /** The index of the last run's scan of `root`, from the cache alone. */
   readCached(root: string): Promise<IndexRead>;
+  /** The skins of the last index cached, by id, whatever folder it was made of; none without one. */
+  cachedSkins(): Promise<Map<string, RecordedSkin>>;
+  /** Whether the skin `id` can be seen in `root` with a look at its files, listed or not. */
+  skinThere(root: string, id: string): Promise<boolean>;
   /** Brings the index of `root` up to date (cancelling rejects). */
   scan(request: ScanRequest): Promise<ScanOutcome>;
   /** Before a rescan the user asked for. */

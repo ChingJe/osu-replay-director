@@ -85,6 +85,10 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, Told>> = {
   API_RATE_LIMITED: ['server', 'Too many requests to the osu! website. Try again in a minute.'],
   API_ERROR: ['general', 'The osu! website answered with an error. Try again later.'],
   REPLAY_UNAVAILABLE: ['general', 'The osu! website has no replay for this score.'],
+  NO_PLAYER: [
+    'general',
+    'No program on this computer plays this file. Use Show in folder and open it from there.',
+  ],
   KEYCHAIN_UNAVAILABLE: [
     'general',
     'This system offers no keychain to keep the osu! API secret in, so the API cannot be set up.',

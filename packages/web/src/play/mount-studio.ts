@@ -9,9 +9,7 @@ import type { LayoutRect } from '@ord/core';
 import type { PlayFacts, SkinEnvironment } from '@ord/core/edit';
 import type { SkinSource } from '../render/types.ts';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
-import { call } from '../ipc.ts';
 import { skinName } from '../library/skin-name.ts';
-import { repairModIconSkinsAtOpen } from '../project/mod-icon-repair.ts';
 import type { PlaybackController } from './playback-controller.ts';
 import type { PlayerPanel } from './player-panel.ts';
 import type { MarkersContent } from '../playback/timeline-markers.ts';
@@ -23,8 +21,10 @@ import type { Prefs } from '../prefs/prefs.ts';
 import type { ToastKind } from '../messages.ts';
 import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
 import type { StartSeedSource } from '../layout-presets/start-seed-source.ts';
+import { tellOfStudioSong } from '../audio/long-song.ts';
 import { beatmapVideoFile } from '../assets/beatmap-video-import.ts';
 import { PlayScenesCache, loadPlayScenes } from '../studio/preview/play-scenes.ts';
+import { showSongNotice } from './song-notice.ts';
 import { exposeScenesHook } from './test-hook.ts';
 import { Studio } from '../studio/studio.ts';
 import type { StudioConfig } from '../studio/control/config.ts';
@@ -200,17 +200,10 @@ export function mountStudio(host: StudioHost): Studio {
       else panel.insertControl(studio.button);
       host.wake();
       host.onStudio(open);
+      if (open && data.audioUrl !== null) tellOfStudioSong(data.audioUrl, showSongNotice);
       host.syncLook(open);
     },
   });
-  // Clips whose mod icons are of a skin the library no longer has go back to text badges (one
-  // step the user can undo, with a warning). A list that cannot be read says nothing of them.
-  void repairModIconSkinsAtOpen(
-    project,
-    () => call('library.listSkins', {}),
-    (message, kind) => host.toast(message, kind),
-  );
-
   panel.onTime(() => studio.setTime());
   // The project's name and save state follow the title.
   const title = top.querySelector('.playback-title');

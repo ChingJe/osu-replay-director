@@ -59,7 +59,7 @@ describeWithLocalData(
         for (const record of records) {
           const file = beatmaps.get(record.checksum);
           if ((record.mode ?? 'osu') !== 'osu' || !file) continue;
-          const parsed = parseBeatmap(readFileSync(file, 'utf8'));
+          const text = readFileSync(file, 'utf8');
           for (const mods of [
             [],
             applied('DT'),
@@ -71,7 +71,7 @@ describeWithLocalData(
           ]) {
             for (const client of ['stable', 'lazer'] as const) {
               const rules = createRules({ client, mods });
-              const beatmap = processBeatmap(parsed, { mods: rules.mods });
+              const beatmap = processBeatmap(parseBeatmap(text, client), { mods: rules.mods });
               expect(beatmap.maxCombo, `${record.id}`).toBe(record.max_combo);
               for (const cursor of CURSORS) {
                 const game = createGame(beatmap, { rules });

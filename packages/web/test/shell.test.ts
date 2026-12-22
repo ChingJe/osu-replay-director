@@ -162,6 +162,7 @@ describe('messages', () => {
       API_RATE_LIMITED: ['The osu! website asked to slow down; try again in 300 s.', 'the same'],
       API_ERROR: ['The osu! website answered with an error (HTTP 502).', /Try again later\.$/],
       REPLAY_UNAVAILABLE: ['The osu! website keeps no replay.', /no replay for this score/],
+      NO_PLAYER: ['No program opens this file.', /Use Show in folder/],
       KEYCHAIN_UNAVAILABLE: ['This system offers no keychain.', /so the API cannot be set up\.$/],
       FFMPEG_UNAVAILABLE: ['This ffmpeg cannot encode with these settings.', 'the same'],
       ENCODER_UNAVAILABLE: [
@@ -235,6 +236,7 @@ describe('remembered choices', () => {
       performance: DEFAULT_PERFORMANCE_PREFS,
       updateCheck: true,
       apiRefreshMs: 3600_000,
+      exportNotices: { taskbarProgress: true, flashWhenFinished: true, keepAwake: true },
     });
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
     expect(parsePrefs('not json')).toEqual(DEFAULT_PREFS);
@@ -415,6 +417,7 @@ describe('remembered choices', () => {
       },
       updateCheck: false,
       apiRefreshMs: 15 * 60_000,
+      exportNotices: { taskbarProgress: false, flashWhenFinished: true, keepAwake: false },
     };
     const { portable, machine } = splitPrefs(prefs);
     // Through the files: JSON text.

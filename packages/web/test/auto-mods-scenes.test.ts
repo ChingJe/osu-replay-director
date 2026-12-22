@@ -24,7 +24,7 @@ const MAP = osuFile({
     '256,192,12000,1,0,0:0:0:0:',
   ],
 });
-const PARSED = parseBeatmap(MAP);
+const PARSED = parseBeatmap(MAP, 'stable');
 const CURSOR = {
   style: 'lazer',
   keys: 'single',

@@ -117,7 +117,7 @@ describe('Auto on random maps', () => {
       for (const mods of MODS) {
         const rules = createRules({ client: 'stable', mods: applied(...mods) });
         const beatmap = processBeatmap(
-          parseBeatmap(osuFile({ ...map, general: { StackLeniency: 0.7 } })),
+          parseBeatmap(osuFile({ ...map, general: { StackLeniency: 0.7 } }), rules.client),
           { mods: rules.mods },
         );
         const cursor: AutoCursorOptions = {
@@ -171,7 +171,7 @@ describe('Auto on random maps', () => {
       for (const mods of MODS) {
         const rules = createRules({ client: 'stable', mods: applied(...mods) });
         const beatmap = processBeatmap(
-          parseBeatmap(osuFile({ ...map, general: { StackLeniency: 0.7 } })),
+          parseBeatmap(osuFile({ ...map, general: { StackLeniency: 0.7 } }), rules.client),
           { mods: rules.mods },
         );
         const cursor: AutoCursorOptions = {

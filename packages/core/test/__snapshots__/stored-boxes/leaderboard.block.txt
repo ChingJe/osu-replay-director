@@ -12,11 +12,13 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "A" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
-            text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "702pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
-            text#pp 252,14 0x0 "702pp" numbers 18 w800 right/middle #f4f4f0
             text#accuracy 252,33 0x0 "99.00%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -31,10 +33,12 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #4f6a8a
               text#initial 17,17 0x0 "B" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
-            text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "681pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "681pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "98.60%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -49,10 +53,12 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #8a5a68
               text#initial 17,17 0x0 "C" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
-            text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "660pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "660pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "98.20%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -67,11 +73,13 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
-            text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
-            text#combo 176,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
+              text#pp 252,14 0x0 "515pp" numbers 18 w800 right/middle #000000
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
+              text#combo 176,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
-            text#pp 252,14 0x0 "515pp" numbers 18 w800 right/middle #000000
             text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #555555
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -86,10 +94,12 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "E" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "618pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "618pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "97.40%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -104,10 +114,12 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #8a845a
               text#initial 17,17 0x0 "F" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "597pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "597pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "97.00%" numbers 14 w600 right/middle #8d8d93
       group#row 0,276 304x46
         group#content 0,0 304x46
@@ -119,11 +131,13 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #8a6a4f
               text#initial 17,17 0x0 "G" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "576pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
-            text#pp 252,14 0x0 "576pp" numbers 18 w800 right/middle #f4f4f0
             text#accuracy 252,33 0x0 "96.60%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -138,10 +152,12 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "H" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "555pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "555pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "96.20%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -163,11 +179,13 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "A" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
-            text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
-            text#combo 212,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
+              text#pp 288,14 0x0 "702pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
+              text#combo 212,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
             text#misses 230,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
-            text#pp 288,14 0x0 "702pp" numbers 18 w800 right/middle #f4f4f0
             text#accuracy 288,33 0x0 "99.00%" numbers 14 w600 right/middle #8d8d93
             group#mods 294,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -182,10 +200,12 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #4f6a8a
               text#initial 17,17 0x0 "B" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
-            text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
-            text#combo 212,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
-            text#pp 288,14 0x0 "681pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
+              text#pp 288,14 0x0 "681pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
+              text#combo 212,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 288,33 0x0 "98.60%" numbers 14 w600 right/middle #8d8d93
             group#mods 294,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -200,10 +220,12 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #8a5a68
               text#initial 17,17 0x0 "C" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
-            text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
-            text#combo 212,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
-            text#pp 288,14 0x0 "660pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
+              text#pp 288,14 0x0 "660pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
+              text#combo 212,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 288,33 0x0 "98.20%" numbers 14 w600 right/middle #8d8d93
             group#mods 294,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -218,11 +240,13 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
-            text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
-            text#combo 212,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
+              text#pp 288,14 0x0 "515pp" numbers 18 w800 right/middle #000000
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
+              text#combo 212,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
             text#misses 230,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
-            text#pp 288,14 0x0 "515pp" numbers 18 w800 right/middle #000000
             text#accuracy 288,33 0x0 "97.80%" numbers 14 w600 right/middle #555555
             group#mods 294,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -237,10 +261,12 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "E" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
-            text#combo 212,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
-            text#pp 288,14 0x0 "618pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
+              text#pp 288,14 0x0 "618pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
+              text#combo 212,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 288,33 0x0 "97.40%" numbers 14 w600 right/middle #8d8d93
             group#mods 294,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -255,10 +281,12 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #8a845a
               text#initial 17,17 0x0 "F" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
-            text#combo 212,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
-            text#pp 288,14 0x0 "597pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
+              text#pp 288,14 0x0 "597pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
+              text#combo 212,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 288,33 0x0 "97.00%" numbers 14 w600 right/middle #8d8d93
       group#row 0,276 340x46
         group#content 0,0 340x46
@@ -270,11 +298,13 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #8a6a4f
               text#initial 17,17 0x0 "G" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
-            text#combo 212,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
+              text#pp 288,14 0x0 "576pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
+              text#combo 212,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
             text#misses 230,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
-            text#pp 288,14 0x0 "576pp" numbers 18 w800 right/middle #f4f4f0
             text#accuracy 288,33 0x0 "96.60%" numbers 14 w600 right/middle #8d8d93
             group#mods 294,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -289,10 +319,12 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "H" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
-            text#combo 212,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
-            text#pp 288,14 0x0 "555pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
+              text#pp 288,14 0x0 "555pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
+              text#combo 212,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 288,33 0x0 "96.20%" numbers 14 w600 right/middle #8d8d93
             group#mods 294,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -314,11 +346,13 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "A" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
-            text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "702pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
-            text#pp 252,14 0x0 "702pp" numbers 18 w800 right/middle #f4f4f0
             text#accuracy 252,33 0x0 "99.00%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -333,10 +367,12 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #4f6a8a
               text#initial 17,17 0x0 "B" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
-            text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "681pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "681pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "98.60%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -351,10 +387,12 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #8a5a68
               text#initial 17,17 0x0 "C" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
-            text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "660pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "660pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "98.20%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -369,11 +407,13 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
-            text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
-            text#combo 176,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
+              text#pp 252,14 0x0 "515pp" numbers 18 w800 right/middle #000000
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
+              text#combo 176,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
-            text#pp 252,14 0x0 "515pp" numbers 18 w800 right/middle #000000
             text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #555555
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -388,10 +428,12 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "E" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "618pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "618pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "97.40%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -406,10 +448,12 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #8a845a
               text#initial 17,17 0x0 "F" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "597pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "597pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "97.00%" numbers 14 w600 right/middle #8d8d93
       group#row 0,276 304x46
         group#content 0,0 304x46
@@ -421,11 +465,13 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #8a6a4f
               text#initial 17,17 0x0 "G" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "576pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
-            text#pp 252,14 0x0 "576pp" numbers 18 w800 right/middle #f4f4f0
             text#accuracy 252,33 0x0 "96.60%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -440,10 +486,12 @@ group#fit 0,0 0x0
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "H" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "555pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "555pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "96.20%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -465,11 +513,13 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "A" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
-            text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "702pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
-            text#pp 252,14 0x0 "702pp" numbers 18 w800 right/middle #f4f4f0
             text#accuracy 252,33 0x0 "99.00%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -484,10 +534,12 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
               rect#stand-in 0,0 34x34 fill #4f6a8a
               text#initial 17,17 0x0 "B" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
-            text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "681pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "681pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "98.60%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -502,10 +554,12 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
               rect#stand-in 0,0 34x34 fill #8a5a68
               text#initial 17,17 0x0 "C" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
-            text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "660pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "660pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "98.20%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -520,11 +574,13 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
-            text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
-            text#combo 176,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
+              text#pp 252,14 0x0 "515pp" numbers 18 w800 right/middle #000000
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
+              text#combo 176,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
-            text#pp 252,14 0x0 "515pp" numbers 18 w800 right/middle #000000
             text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #555555
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -539,10 +595,12 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "E" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "618pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "618pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "97.40%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -557,10 +615,12 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
               rect#stand-in 0,0 34x34 fill #8a845a
               text#initial 17,17 0x0 "F" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "597pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "597pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "97.00%" numbers 14 w600 right/middle #8d8d93
       group#row 0,276 304x46
         group#content 0,0 304x46
@@ -572,11 +632,13 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
               rect#stand-in 0,0 34x34 fill #8a6a4f
               text#initial 17,17 0x0 "G" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "576pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
-            text#pp 252,14 0x0 "576pp" numbers 18 w800 right/middle #f4f4f0
             text#accuracy 252,33 0x0 "96.60%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -591,10 +653,12 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "H" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "555pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "555pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "96.20%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -616,11 +680,13 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "A" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
-            text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "702pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
-            text#pp 252,14 0x0 "702pp" numbers 18 w800 right/middle #f4f4f0
             text#accuracy 252,33 0x0 "99.00%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -635,10 +701,12 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
               rect#stand-in 0,0 34x34 fill #4f6a8a
               text#initial 17,17 0x0 "B" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
-            text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "681pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "681pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "98.60%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -653,10 +721,12 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
               rect#stand-in 0,0 34x34 fill #8a5a68
               text#initial 17,17 0x0 "C" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
-            text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "660pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "660pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "98.20%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -671,11 +741,13 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
-            text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
-            text#combo 176,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
+              text#pp 252,14 0x0 "515pp" numbers 18 w800 right/middle #000000
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
+              text#combo 176,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
-            text#pp 252,14 0x0 "515pp" numbers 18 w800 right/middle #000000
             text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #555555
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -690,10 +762,12 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "E" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "618pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "618pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "97.40%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -708,10 +782,12 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
               rect#stand-in 0,0 34x34 fill #8a845a
               text#initial 17,17 0x0 "F" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "597pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "597pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "97.00%" numbers 14 w600 right/middle #8d8d93
       group#row 0,276 304x46
         group#content 0,0 304x46
@@ -723,11 +799,13 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
               rect#stand-in 0,0 34x34 fill #8a6a4f
               text#initial 17,17 0x0 "G" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "576pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
-            text#pp 252,14 0x0 "576pp" numbers 18 w800 right/middle #f4f4f0
             text#accuracy 252,33 0x0 "96.60%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
@@ -742,10 +820,12 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "H" numbers 17 w800 center/middle #f4f4f0
             text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
-            text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
-            text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
-            text#combo 176,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
-            text#pp 252,14 0x0 "555pp" numbers 18 w800 right/middle #f4f4f0
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
+              text#pp 252,14 0x0 "555pp" numbers 18 w800 right/middle #f4f4f0
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
+              text#combo 176,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
             text#accuracy 252,33 0x0 "96.20%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a

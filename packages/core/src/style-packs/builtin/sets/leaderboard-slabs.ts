@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
-import { MODS_TEXT_FLOOR, NAME_TEXT, nameFit, rankRoom } from '../leaderboard-shared.ts';
+import { MODS_TEXT_FLOOR, NAME_TEXT, rankRoom } from '../leaderboard-shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
@@ -9,8 +9,10 @@ import {
   boardRows,
   boardVars,
   dimmedPart,
-  setBoardRoot,
+  endingPair,
+  nameBeforePp,
   ppRoom,
+  setBoardRoot,
   rowContent,
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
@@ -99,20 +101,30 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
           }),
         ],
       },
-      text({
-        id: 'name',
-        text: NAME_TEXT,
-        x: shape.nameX,
-        y: upper,
-        size: shape.nameSize,
-        weight: 900,
-        colour: ink,
-        // The name ends before the pp, which is at most four digits wide; a longer one is
-        // shrunk to fit.
-        ...nameFit(
-          `var(--contentWidth) - ${fromRight.pp} - ${ppRoom(shape.ppSize, true)} - ${shape.nameX} - 8`,
-        ),
-      }),
+      endingPair('name-line', [
+        text({
+          id: 'name',
+          text: NAME_TEXT,
+          x: shape.nameX,
+          y: upper,
+          size: shape.nameSize,
+          weight: 900,
+          colour: ink,
+          ...nameBeforePp(shape.nameX, fromRight.pp + ppRoom(shape.ppSize, true)),
+        }),
+        text({
+          id: 'pp',
+          // The play's row writes the gliding pp of the pp element.
+          text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}pp`,
+          x: right(fromRight.pp),
+          y: upper,
+          align: 'right',
+          size: shape.ppSize,
+          weight: 900,
+          colour: ink,
+          tabular: true,
+        }),
+      ]),
       small({
         id: 'score',
         text: TOTAL_SCORE,
@@ -157,18 +169,6 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
         minShrink: 0.4,
         weight: 900,
         colour: `item.live ? ${onAccent} : item.grade.colour`,
-      }),
-      text({
-        id: 'pp',
-        // The play's row writes the gliding pp of the pp element.
-        text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}pp`,
-        x: right(fromRight.pp),
-        y: upper,
-        align: 'right',
-        size: shape.ppSize,
-        weight: 900,
-        colour: ink,
-        tabular: true,
       }),
       small({
         id: 'accuracy',

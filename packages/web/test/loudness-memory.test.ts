@@ -67,4 +67,17 @@ describe('the memory of a project’s loudness', () => {
     expect(state.saved).toHaveLength(2);
     expect(memory.provisional).toEqual({ integratedLufs: -20, samplePeak: 0.3 });
   });
+
+  it('does not reach the file while a skin the sound is made of cannot be read', () => {
+    const file = holder({ key: KEY, lufs: -25.3, peak: 0.05 });
+    let whole = false;
+    const memory = loudnessMemory(file, () => whole);
+    const measure = { integratedLufs: -12, samplePeak: 0.9 };
+    memory.keep('f'.repeat(64), measure);
+    expect(memory.applied).toBe(measure);
+    expect(file.saved).toEqual([]);
+    whole = true;
+    memory.keep('f'.repeat(64), measure);
+    expect(file.saved).toHaveLength(1);
+  });
 });

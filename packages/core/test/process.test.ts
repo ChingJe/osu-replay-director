@@ -57,7 +57,10 @@ describe('processBeatmap: difficulty', () => {
   });
 
   it('does not modify its input', () => {
-    const parsed = parseBeatmap(osu({ hitObjects: ['100,100,1000,1,0', '100,100,1100,1,0'] }));
+    const parsed = parseBeatmap(
+      osu({ hitObjects: ['100,100,1000,1,0', '100,100,1100,1,0'] }),
+      'stable',
+    );
     const snapshot = structuredClone(parsed);
     processBeatmap(parsed);
     expect(parsed).toEqual(snapshot);
@@ -376,7 +379,7 @@ describe('processBeatmap: formats before v5', () => {
   });
 
   it('keeps the parser output at file values', () => {
-    const parsed = parseBeatmap(osu({ ...options, formatVersion: 4 }));
+    const parsed = parseBeatmap(osu({ ...options, formatVersion: 4 }), 'stable');
     processBeatmap(parsed);
     expect(parsed.hitObjects[0]!.time).toBe(1000);
     expect(parsed.timingPoints[0]!.time).toBe(1000);

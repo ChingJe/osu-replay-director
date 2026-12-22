@@ -40,6 +40,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'app.saveCapture': async () => ({ folder: '/logs/audio-captures/x' }),
     'library.listBeatmapSets': async () => [],
     'library.listSkins': async () => [],
+    'library.skinPresence': async () => [],
     'library.beatmapSetManifest': async ({ id }) => ({ id, files: {} }),
     'library.skinManifest': async ({ id }) => ({ id, files: {}, ini: defaultSkinIni() }),
     'library.listReplays': async () => [],
@@ -65,6 +66,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     }),
     'sources.rescan': async () => [],
     'sources.check': async () => [],
+    'sources.findSkins': async () => null,
     'dialog.pickFolder': async () => null,
     'library.delete': async ({ items }) => items.map(({ kind, id }) => ({ kind, id, ok: true })),
     'shell.showItem': async () => null,
@@ -127,6 +129,7 @@ function rejectingServiceHandlers() {
     'export.move': reject,
     'export.setPaused': reject,
     'export.showFile': reject,
+    'export.playFile': reject,
     'ffmpeg.status': reject,
     'ffmpeg.refresh': reject,
     'ffmpeg.configure': reject,
@@ -386,6 +389,11 @@ describe('request validation', () => {
     }
     expect(isValidRequest('library.import', { tokens: [] })).toBe(true);
     expect(isValidRequest('library.listReplays', {})).toBe(true);
+    // A project may name a skin of a source this version does not know.
+    expect(isValidRequest('library.skinPresence', { ids: ['imported:a', 'cloud:b'] })).toBe(true);
+    expect(isValidRequest('library.skinPresence', { ids: [1] })).toBe(false);
+    expect(isValidRequest('library.skinPresence', { ids: 'imported:a' })).toBe(false);
+    expect(isValidRequest('library.skinPresence', {})).toBe(false);
     expect(
       isValidRequest('library.listReplays', { beatmapMd5: '0123456789abcdef'.repeat(2) }),
     ).toBe(true);
@@ -563,6 +571,7 @@ describe('local source channels', () => {
     expect(isValidRequest('sources.rescan', { sources: ['stable', 'lazer'] })).toBe(true);
     expect(isValidRequest('sources.status', {})).toBe(true);
     expect(isValidRequest('sources.check', {})).toBe(true);
+    expect(isValidRequest('sources.findSkins', { ids: ['stable:a', 'cloud:b'] })).toBe(true);
     expect(isValidRequest('dialog.pickFolder', { title: 'Choose' })).toBe(true);
   });
 
@@ -593,6 +602,8 @@ describe('local source channels', () => {
       expect(isValidRequest('sources.rescan', request), JSON.stringify(request)).toBe(false);
     }
     expect(isValidRequest('sources.check', { now: true })).toBe(false);
+    expect(isValidRequest('sources.check', { sources: ['lazer'] })).toBe(false);
+    expect(isValidRequest('sources.findSkins', { ids: [1] })).toBe(false);
     expect(isValidRequest('dialog.pickFolder', {})).toBe(false);
     expect(isValidRequest('dialog.pickFolder', { title: 'x'.repeat(201) })).toBe(false);
   });

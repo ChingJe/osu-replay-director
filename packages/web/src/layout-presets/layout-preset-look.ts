@@ -65,6 +65,7 @@ import type { Prefs } from '../prefs/prefs.ts';
 import { cardBackgroundOf, layingNotes } from '../project/project.ts';
 import type { StudioProject } from '../project/project.ts';
 import { installedPacks } from '../render/pack/installed-packs.ts';
+import { withAwaySceneSkins } from './unnamed-skins.ts';
 import type { LayoutPresetLibrary } from './layout-preset-library.ts';
 
 /**
@@ -168,19 +169,21 @@ export function orderedParts(parts: LayoutPresetParts): LayoutPresetParts {
  * What a project takes from a layout preset just saved from it, to be one step: the layout preset
  * it is now made with (`layoutPresetId`, when given) and, when the saved `parts` have the cards'
  * look, that as the look of new cards (so that a card put in later is what was saved). Null when
- * that changes nothing.
+ * that changes nothing. A skin `away` says cannot be read now stays the project's.
  */
 export function followingSaved(
-  project: Pick<StudioProject, 'scenes'>,
+  project: Pick<StudioProject, 'scenes' | 'timeline'>,
   parts: Readonly<LayoutPresetParts>,
   layoutPresetId: string | null,
   skins: readonly SkinInfo[] | null = null,
+  away: (skinId: string) => boolean = () => false,
 ): Partial<StudioProject> | null {
   const change: Partial<StudioProject> = {};
   if (layoutPresetId !== null) change.layoutPresetId = layoutPresetId;
   if (parts.scenes !== undefined) {
     // The saved looks name their skins; the project's own are of ids of this library.
-    const scenes = withModIconSkins({ scenes: parts.scenes }, skins).scenes as ProjectScenes;
+    const saved = withModIconSkins({ scenes: parts.scenes }, skins).scenes!;
+    const scenes = withAwaySceneSkins(saved, project, away) as ProjectScenes;
     if (!sameData(scenes, project.scenes)) change.scenes = structuredClone(scenes);
   }
   return Object.keys(change).length > 0 ? change : null;

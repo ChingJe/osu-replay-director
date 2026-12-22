@@ -15,6 +15,7 @@ import type { StoredReplay } from '../../model/replays.ts';
 import { isReplayId, storedReplayFromJson } from '../../model/replays.ts';
 import type { BeatmapSetMeta } from '../../model/songs.ts';
 import { difficultyFromJson } from '../../model/songs.ts';
+import type { RecordedSkin } from '../../model/skin-record.ts';
 import { isReplayRelPath } from './replay-paths.ts';
 
 /** Bump whenever the shape or the meaning of the cache changes. */
@@ -181,6 +182,22 @@ function stableCacheFromJson(value: unknown): StableCache | null {
   return { root, songsPath, osuDb, sets, skins, songsScan, replays };
 }
 
+async function readCacheFile(cacheDir: string): Promise<StableCache | null> {
+  try {
+    return stableCacheFromJson(JSON.parse(await readFile(stableCachePath(cacheDir), 'utf-8')));
+  } catch {
+    return null;
+  }
+}
+
+/** The skins in the cache, by folder, whatever installation it is of. */
+export async function cachedStableSkins(cacheDir: string): Promise<Map<string, RecordedSkin>> {
+  const cache = await readCacheFile(cacheDir);
+  return new Map(
+    cache?.skins.map(({ folder, name }) => [folder, { name, folders: [cache.root] }] as const),
+  );
+}
+
 /**
  * The cache of the installation at `root` with the Songs folder `songsPath`;
  * null when there is none, it cannot be read or parsed, it is of another
@@ -191,13 +208,7 @@ export async function readStableCache(
   root: string,
   songsPath: string,
 ): Promise<StableCache | null> {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(await readFile(stableCachePath(cacheDir), 'utf-8'));
-  } catch {
-    return null;
-  }
-  const cache = stableCacheFromJson(parsed);
+  const cache = await readCacheFile(cacheDir);
   if (cache === null || cache.root !== root || cache.songsPath !== songsPath) return null;
   return cache;
 }

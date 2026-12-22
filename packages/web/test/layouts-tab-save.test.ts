@@ -6,18 +6,22 @@
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILTIN_LAYOUT_PRESETS, builtinSceneLooks } from '@ord/core';
-import type { LayoutPreset, StoredLayoutPreset } from '@ord/core';
+import type { LayoutPreset, LayoutPresetParts, StoredLayoutPreset } from '@ord/core';
+import { skinClipsOf } from '@ord/core/edit';
 import type { ElementClip } from '@ord/core/edit';
 import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import { takeAbsentSkins } from '../src/skin/absent-skins.ts';
 import { LayoutsTab } from '../src/studio/layout-presets/layouts-tab.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 import { quietFor } from '../../../test-support/timing.ts';
 
 const asks = vi.hoisted(() => ({
   apply: vi.fn<(stored: StoredLayoutPreset, run: (parts: string[]) => void) => void>(),
-  save: vi.fn<(input: { replaces(name: string): boolean }) => Promise<unknown>>(),
+  save: vi.fn<
+    (input: { replaces(name: string): boolean; now: LayoutPresetParts }) => Promise<unknown>
+  >(),
 }));
 
 vi.mock('../src/layout-presets-ui/layout-preset-dialogs.ts', async (original) => ({
@@ -78,6 +82,8 @@ function setup(presets: StoredLayoutPreset[], skins: unknown[] = []) {
     toast,
     changed: () => {},
   }) as unknown as {
+    readonly skinsRead: Promise<void>;
+    readonly look: { changesOf(saved: LayoutPresetParts): string[] };
     saveAsNew(): Promise<void>;
     saveTo(stored: StoredLayoutPreset): Promise<void>;
     applyLayoutPreset(stored: StoredLayoutPreset): Promise<void>;
@@ -162,6 +168,90 @@ describe('saving to a layout preset', () => {
     )!;
     expect(out).toMatchObject({ disabled: true });
     expect('clips' in out ? out.clips.map((clip) => clip.id) : []).toEqual(['pp-1', 'pp-cut']);
+  });
+});
+
+describe('saving while the project’s skin cannot be read and its name is not known', () => {
+  const LOST = 'stable:Lost';
+  const ICONS = 'lazer:icons';
+
+  /** The tab on a project whose clips, cards and thumbnail are in such skins, and a preset of it as it was. */
+  async function lost() {
+    const listed = [
+      { id: LOST, name: 'Lost', author: '', builtin: false },
+      { id: ICONS, name: 'Icons', author: '', builtin: false },
+    ];
+    const { state, tab: before, saved: first } = setup([], listed);
+    const timeline = structuredClone(state.project.timeline);
+    for (const clip of skinClipsOf(timeline)) {
+      if (clip.kind === 'playfield') clip.look.skinId = LOST;
+      else if (clip.kind === 'element') clip.skinId = LOST;
+    }
+    const scenes = structuredClone(state.project.scenes);
+    scenes.results[0] = { ...scenes.results[0]!, skinId: ICONS };
+    for (const clip of timeline.video.flatMap((track) => track.clips)) {
+      if (clip.kind === 'scene' && clip.scene === 'results') clip.skinId = ICONS;
+    }
+    const thumbnail = { ...state.project.thumbnail, skinId: ICONS };
+    state.commit({ timeline, scenes, thumbnail }, 'Skin');
+    await before.skinsRead;
+    asks.save.mockImplementation(async (input) => ({ name: 'Mine', parts: input.now, files: [] }));
+    await before.saveAsNew();
+    const mine: StoredLayoutPreset = {
+      id: '7',
+      modifiedAt: 0,
+      layoutPreset: structuredClone(first[0]!.layoutPreset),
+    };
+    takeAbsentSkins(
+      new Map(
+        [LOST, ICONS].map((id) => [id, { state: 'away', name: null, reason: 'off' }] as const),
+      ),
+    );
+    const now = setup([mine]);
+    const { timeline: own, scenes: cards, thumbnail: thumb } = state.project;
+    now.state.commit({ timeline: own, scenes: cards, thumbnail: thumb }, 'Skin');
+    await now.tab.skinsRead;
+    return { ...now, mine };
+  }
+
+  afterEach(() => {
+    takeAbsentSkins(new Map([LOST, ICONS].map((id) => [id, { state: 'here', name: id }] as const)));
+  });
+
+  it('keeps every name the preset has, and every skin the project has', async () => {
+    const { tab, state, saved, mine } = await lost();
+    const before = structuredClone(state.project);
+    expect(JSON.stringify(mine.layoutPreset.parts)).toMatch(/"Lost".*"Icons"/s);
+    expect(tab.look.changesOf(mine.layoutPreset.parts)).toEqual([]);
+    await tab.saveTo(mine);
+    expect(saved[0]!.layoutPreset.parts).toEqual(mine.layoutPreset.parts);
+    const { timeline, scenes, thumbnail } = state.project;
+    expect({ timeline, scenes, thumbnail }).toEqual({
+      timeline: before.timeline,
+      scenes: before.scenes,
+      thumbnail: before.thumbnail,
+    });
+  });
+
+  it('keeps them also when a new layout preset replaces it by its name', async () => {
+    const { tab, saved, mine } = await lost();
+    await tab.saveAsNew();
+    expect(saved[0]!.id).toBe('7');
+    expect(saved[0]!.layoutPreset.parts).toEqual(mine.layoutPreset.parts);
+  });
+
+  it('writes none in a new layout preset, and the project keeps its skins', async () => {
+    const { tab, state, saved } = await lost();
+    const before = structuredClone(state.project);
+    asks.save.mockImplementation(async (input) => ({ name: 'New', parts: input.now, files: [] }));
+    await tab.saveAsNew();
+    const { parts } = saved[0]!.layoutPreset;
+    expect(saved[0]!.id).toBeNull();
+    expect(parts.skin).toBeUndefined();
+    expect(JSON.stringify(parts)).not.toMatch(/Lost|Icons|\\u0000/);
+    expect(state.project.scenes).toEqual(before.scenes);
+    expect(state.project.timeline).toEqual(before.timeline);
+    expect(state.project.thumbnail).toEqual(before.thumbnail);
   });
 });
 

@@ -7,6 +7,7 @@ import { OPENABLE_FOLDERS, isLocalSource, isMd5Hex, isPlainObject } from '@ord/c
 import type { IpcChannel } from '@ord/core';
 import { isOfferToken } from './offered-paths.ts';
 import {
+  MAX_ID_LENGTH,
   MAX_PATH_LENGTH,
   MAX_TITLE_LENGTH,
   hasExactKeys,
@@ -19,11 +20,23 @@ import {
 const MAX_IMPORT_PATHS = 1000;
 /** Most items accepted in one delete request. */
 const MAX_DELETE_ITEMS = 1000;
+/** Most skins asked about in one request. */
+const MAX_PRESENCE_IDS = 1000;
 /** The library kinds, as `LibraryKind` lists them. */
 const LIBRARY_KINDS: readonly string[] = ['songs', 'skins', 'replays'];
 
 /** `{ id }` with a library id (`<source>:<id>`, a known source). */
 const isIdRequest = idRequest(isLibraryId);
+
+/** `{ ids }` with any names of skins: a project may name one of a source this version lacks. */
+function isSkinIdsRequest(value: unknown): boolean {
+  return (
+    hasExactKeys(value, ['ids']) &&
+    Array.isArray(value.ids) &&
+    value.ids.length <= MAX_PRESENCE_IDS &&
+    value.ids.every((id) => typeof id === 'string' && id.length <= MAX_ID_LENGTH)
+  );
+}
 
 /** `{}` or `{ beatmapMd5 }` with an MD5 in lower-case hex. */
 function isListReplaysRequest(value: unknown): boolean {
@@ -141,6 +154,7 @@ export const LIBRARY_VALIDATORS: { readonly [C in LibraryChannel]: (request: unk
   {
     'library.listBeatmapSets': isEmptyRequest,
     'library.listSkins': isEmptyRequest,
+    'library.skinPresence': isSkinIdsRequest,
     'library.beatmapSetManifest': isIdRequest,
     'library.skinManifest': isIdRequest,
     'library.listReplays': isListReplaysRequest,
@@ -152,6 +166,7 @@ export const LIBRARY_VALIDATORS: { readonly [C in LibraryChannel]: (request: unk
     'sources.configure': isConfigureRequest,
     'sources.rescan': isRescanRequest,
     'sources.check': isEmptyRequest,
+    'sources.findSkins': isSkinIdsRequest,
     'dialog.pickFolder': isTitleRequest,
     'library.delete': isDeleteRequest,
     'shell.showItem': isItemKey,

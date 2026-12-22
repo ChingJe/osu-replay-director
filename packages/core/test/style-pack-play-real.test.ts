@@ -64,7 +64,7 @@ describeWithLocalData(
           const file = replay.beatmapMd5 ? beatmaps.get(replay.beatmapMd5) : undefined;
           if (file === undefined || seen.has(file)) continue;
           seen.add(file);
-          const parsed = parseBeatmap(readFileSync(file, 'utf8'));
+          const parsed = parseBeatmap(readFileSync(file, 'utf8'), 'stable');
           const processed = processBeatmap(parsed, { mods: [] });
           const facts = new PackBeatmap(processed);
           const reds = parsed.timingPoints.filter((line) => line.uninherited);

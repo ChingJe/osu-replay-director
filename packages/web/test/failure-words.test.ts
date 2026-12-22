@@ -39,7 +39,11 @@ vi.mock('../src/fetch.ts', async (original) => {
 });
 
 const open = (setId: string) =>
-  loadPlayData({ setId, filename: 'map.osu', skinId: 'builtin:flat' } as never, [], {} as never);
+  loadPlayData(
+    { setId, filename: 'map.osu', skinId: 'builtin:flat' } as never,
+    { client: 'stable', mods: [] },
+    {} as never,
+  );
 
 beforeEach(() => {
   fake.files = { 'map.osu': 'map.osu' };

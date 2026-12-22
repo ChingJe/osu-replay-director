@@ -90,13 +90,13 @@ function board(
 
 /** The numbers of the design at 316 by 424, in px of the 1080p frame (the table of the layout). */
 const DESIGN_316 = {
-  arc: { pitch: 49.8, ppRight: 268, mods: [282, 316], room: 105 },
-  block: { pitch: 48.8, ppRight: 261, mods: [267, 305], room: 100 },
-  hairline: { pitch: 48.8, ppRight: 263, mods: [282, 316], room: 134 },
-  arcade: { pitch: 48.8, ppRight: 307, mods: [212, 257], room: 146 },
-  riso: { pitch: 48.8, ppRight: 267, mods: [276, 310], room: 114 },
-  visor: { pitch: 48.8, ppRight: 250.3, mods: [300, 312], room: 134 },
-  facet: { pitch: 48.8, ppRight: 261, mods: [267, 305], room: 100 },
+  arc: { pitch: 49.8, ppRight: 268, mods: [282, 316] },
+  block: { pitch: 48.8, ppRight: 261, mods: [267, 305] },
+  hairline: { pitch: 48.8, ppRight: 263, mods: [282, 316] },
+  arcade: { pitch: 48.8, ppRight: 307, mods: [212, 257] },
+  riso: { pitch: 48.8, ppRight: 267, mods: [276, 310] },
+  visor: { pitch: 48.8, ppRight: 250.3, mods: [300, 312] },
+  facet: { pitch: 48.8, ppRight: 261, mods: [267, 305] },
 } as const;
 
 /** The options a built-in preset gives a leaderboard of the set. */
@@ -143,23 +143,21 @@ describe('the leaderboard in the layout presets’ box', () => {
       expect(left + width).toBeLessThanOrEqual(316 + 0.5);
     });
 
-    it(`${tokens.id}: gives a name of fifteen wide letters about ${want.room} px, clear of the pp and the mods`, () => {
+    it(`${tokens.id}: gives a name of fifteen full-width letters all the room but 8 px before the pp`, () => {
       const tree = board(
         tokens,
         BOARD,
-        { name: 'WWWWWWWWWWWWWWW', mods: 'HDDT' },
+        { name: '夜'.repeat(15), mods: 'HDDT' },
         presetParams(tokens),
         PESSIMISTIC_MEASURER,
       );
       const name = absolute(tree, 'name')!;
       const frame = name.node as TextFrame;
       const width = frame.textWidth * name.scale;
-      expect(width).toBeGreaterThanOrEqual(want.room - 1.2);
-      expect(frame.shrink).toBeGreaterThanOrEqual(0.4);
+      expect(frame.shrink).toBeGreaterThan(0.3);
       const pp = absolute(tree, 'pp')!;
       const ppWidth = (pp.node as TextFrame).textWidth * pp.scale;
-      expect(name.x + width).toBeLessThan(pp.x - ppWidth);
-      if (tokens.id === 'arcade') expect(width).toBeGreaterThanOrEqual(140);
+      expect(pp.x - ppWidth - name.x - width).toBeCloseTo(8 * name.scale, 6);
     });
   }
 });

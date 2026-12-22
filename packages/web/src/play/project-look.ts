@@ -7,10 +7,6 @@
  * background's dimming) is the clip's at each moment of the play. Pure.
  */
 
-import { DEFAULT_SKIN_ID } from '@ord/core';
-import type { SkinInfo, StyleRegistry } from '@ord/core';
-import { clipSkinOf, skinClipsOf } from '@ord/core/edit';
-import type { EditTimeline } from '@ord/core/edit';
 import type { AutoSettings } from '../prefs/prefs.ts';
 import type { LoadLook, ProjectLook } from '../project/load-look.ts';
 import type { PlaybackOptions } from './playback-types.ts';
@@ -65,44 +61,4 @@ export function lookOfOptions(
     skipIntro: playback.skipIntro,
     autoMods: options.replay === null ? options.auto.mods : [],
   };
-}
-
-/**
- * The skin a project that names `skinId` falls back to when the library lacks it: the default
- * skin, with the name the library gives it; null when the library has `skinId`.
- */
-function skinFallback(
-  skins: readonly SkinInfo[],
-  skinId: string,
-): { skinId: string; name: string } | null {
-  if (skins.some((skin) => skin.id === skinId)) return null;
-  const fallback = skins.find((skin) => skin.id === DEFAULT_SKIN_ID);
-  return { skinId: DEFAULT_SKIN_ID, name: fallback?.name ?? 'the default skin' };
-}
-
-/**
- * `timeline` with the default skin in every clip that has a skin of its own (a playfield clip, a
- * failure effect, a game sound clip, an element that draws the skin's images, in `styles`) whose
- * skin the library lacks (the clips that have one are not touched), with the name the library
- * gives the default skin; null when no such clip names a skin the library lacks.
- */
-export function withSkinsRepaired(
-  timeline: Readonly<EditTimeline>,
-  skins: readonly SkinInfo[],
-  styles?: StyleRegistry,
-): { timeline: EditTimeline; name: string } | null {
-  const missing = skinClipsOf(timeline, styles).filter((clip) => {
-    const skinId = clipSkinOf(clip, styles)?.skinId;
-    return skinId !== undefined && skinFallback(skins, skinId) !== null;
-  });
-  if (missing.length === 0) return null;
-  const repaired = structuredClone(timeline) as EditTimeline;
-  const gone = new Set(missing.map((clip) => clip.id));
-  for (const clip of skinClipsOf(repaired, styles)) {
-    if (!gone.has(clip.id)) continue;
-    if (clip.kind === 'playfield' || clip.kind === 'fail') {
-      clip.look = { ...clip.look!, skinId: DEFAULT_SKIN_ID };
-    } else clip.skinId = DEFAULT_SKIN_ID;
-  }
-  return { timeline: repaired, name: skinFallback(skins, '')!.name };
 }

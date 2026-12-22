@@ -69,6 +69,7 @@ export interface ServicesEnvironment extends Pick<
   };
   pickFolder: HandlerContext['pickFolder'];
   showInFolder: HandlerContext['showInFolder'];
+  playVideo: HandlerContext['playVideo'];
   isFullScreen: HandlerContext['isFullScreen'];
   setFullScreen: HandlerContext['setFullScreen'];
   answerClose: HandlerContext['answerClose'];
@@ -198,6 +199,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
     showSaveDialog: fileDialogs.save,
     pickFolder: env.pickFolder,
     showInFolder: env.showInFolder,
+    playVideo: env.playVideo,
     outputFolders: createOutputFolders(path.join(env.settingsDir, OUTPUT_FOLDERS_FILE)),
     refuseNewFolder: () => osuFolders.refuseNewFolder(),
     isFullScreen: env.isFullScreen,
@@ -242,6 +244,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
           .failNextQueued('The renderer could not start: it stopped several times in a row.')
           .catch((error: unknown) => console.error('Could not fail the export:', error));
       },
+      warn: (message, error) => env.log.warn(message, error),
     });
     env.onRenderWindows(keeper);
     // No render window is made for a quit that is already on its way. (Nothing here waits, so no

@@ -1,6 +1,9 @@
 /** A local osu! stable installation as a source of the library (see `SourceAdapter`). */
 
 import path from 'node:path';
+import { isSafeSegment } from '@ord/core';
+import { isFolder } from '../../fs/is-folder.ts';
+import type { RecordedSkin } from '../../model/skin-record.ts';
 import { detectStable } from '../detect.ts';
 import type {
   AdapterContext,
@@ -16,6 +19,7 @@ import type { LocalSourceSettings } from '../settings.ts';
 import { throttleProgress } from '../scan-progress.ts';
 import { readBackgrounds } from './stable-backgrounds.ts';
 import { resolveStableFile } from './stable-files.ts';
+import { cachedStableSkins } from './stable-cache.ts';
 import { cachedStableIndex, scanStable } from './stable-index.ts';
 import type { StableIndex } from './stable-index.ts';
 
@@ -29,6 +33,11 @@ function stableItems(index: StableIndex): SourceItems {
     listReplays: (beatmapMd5) => index.listReplays(beatmapMd5),
     beatmapSetManifest: (id) => index.beatmapSetManifest(id),
     skinManifest: (id) => index.skinManifest(id),
+    skinReachable: async (id) => {
+      const folder = index.skinFolder(id);
+      return folder !== null && (await isFolder(folder));
+    },
+    heldSkins: () => index.heldSkins,
     itemPath: (kind, id) =>
       kind === 'songs'
         ? index.beatmapSetFolder(id)
@@ -93,6 +102,14 @@ export class StableAdapter implements SourceAdapter {
         this.#items = cached ? stableItems(cached.index) : null;
       },
     };
+  }
+
+  cachedSkins(): Promise<Map<string, RecordedSkin>> {
+    return cachedStableSkins(this.#context.cacheDir);
+  }
+
+  async skinThere(root: string, id: string): Promise<boolean> {
+    return isSafeSegment(id) && (await isFolder(path.join(root, 'Skins', id)));
   }
 
   async scan(request: ScanRequest): Promise<ScanOutcome> {

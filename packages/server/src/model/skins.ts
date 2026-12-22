@@ -1,12 +1,16 @@
 import type { Dirent } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { builtinSkinId, defaultSkinIni, isSafeSegment, parseSkinIni } from '@ord/core';
-import type { SkinInfo, SkinManifest } from '@ord/core';
+import { builtinSkinId, defaultSkinIni, foldName, isSafeSegment, parseSkinIni } from '@ord/core';
+import type { SkinInfo, SkinManifest, SkinPresence } from '@ord/core';
+import { folderLacks } from '../fs/folder-lacks.ts';
+import { isFolder } from '../fs/is-folder.ts';
 import { compareCodeUnits } from '../ordering.ts';
 import { buildFileIndex } from './file-index.ts';
 import { DUPLICATE_ID_MESSAGE, IdMap } from './id-map.ts';
 import { readSkinIni } from './skin-ini-file.ts';
+import { isGone, provenHeld } from './skin-record.ts';
+import type { SkinRecord } from './skin-record.ts';
 
 const SKIN_INI_KEY = 'skin.ini';
 
@@ -54,9 +58,16 @@ function byNameThenId(a: SkinInfo, b: SkinInfo): number {
 export class SkinLibrary {
   private skins = new IdMap<SkinManifest>();
   private readonly skinsDir: string;
+  /** The library folder, as the record names it. */
+  private readonly root: string;
+  private readonly record: SkinRecord;
+  /** The names in the folder when it was last loaded, folded; null when they prove nothing. */
+  private held: ReadonlySet<string> | null = null;
 
-  constructor(skinsDir: string) {
+  constructor(root: string, skinsDir: string, record: SkinRecord) {
+    this.root = root;
     this.skinsDir = skinsDir;
+    this.record = record;
   }
 
   /**
@@ -65,6 +76,7 @@ export class SkinLibrary {
    * order) only in case.
    */
   async load(): Promise<SkinLoadProblem[]> {
+    await this.record.load();
     // Read into a new map, which then replaces the old one: until then, the old one is listed.
     const skins = new IdMap<SkinManifest>();
     const problems: SkinLoadProblem[] = [];
@@ -83,6 +95,10 @@ export class SkinLibrary {
       }
     }
     this.skins = skins;
+    const listed = this.list();
+    const names = new Set(entries.map((entry) => foldName(entry.name)));
+    this.held = provenHeld(listed.length, names);
+    this.record.read(this.root, listed, this.held);
     return problems;
   }
 
@@ -96,8 +112,28 @@ export class SkinLibrary {
     return this.skins.get(skinId);
   }
 
+  /** Where the skin `skinId` stands (see `SkinPresence`), by the rule of the record. */
+  async presence(skinId: string): Promise<SkinPresence> {
+    const entry = this.skins.entry(skinId);
+    if (entry && (await isFolder(path.join(this.skinsDir, entry.id)))) {
+      return { state: 'here', name: skinInfo(entry.value, entry.id, false).name };
+    }
+    const known = this.record.get(skinId);
+    const name = known?.name ?? null;
+    if (isGone(known)) return { state: 'gone', name };
+    const other =
+      known === null
+        ? this.held !== null && !this.held.has(foldName(skinId))
+        : !known.folders.includes(this.root);
+    const elsewhere = other && (await isFolder(this.skinsDir));
+    return elsewhere
+      ? { state: 'away', name, reason: 'elsewhere', folder: known?.folders.at(-1) ?? null }
+      : { state: 'away', name, reason: 'unreadable' };
+  }
+
   set(skinId: string, manifest: SkinManifest): void {
     this.skins.set(skinId, manifest);
+    this.record.read(this.root, [skinInfo(manifest, skinId, false)], null);
   }
 
   /** The folder of the skin `skinId` (in any case); null when there is none. */
@@ -109,6 +145,7 @@ export class SkinLibrary {
   /** Forgets the skin `skinId` (its folder is gone). */
   remove(skinId: string): void {
     this.skins.delete(skinId);
+    this.record.deleted(this.root, skinId);
   }
 }
 
@@ -163,6 +200,18 @@ export class BuiltinSkinLibrary {
     return [...this.skins]
       .map(([, { manifest, name }]) => skinInfo(manifest, name, true))
       .sort(byNameThenId);
+  }
+
+  /** `folder` is the skin's id without its source. */
+  async presence(folder: string): Promise<SkinPresence> {
+    const skin = this.skins.get(builtinSkinId(folder));
+    if (skin === undefined) {
+      if (await folderLacks(this.root, folder)) return { state: 'gone', name: null };
+      return { state: 'away', name: null, reason: 'unreadable' };
+    }
+    const { name } = skinInfo(skin.manifest, skin.name, true);
+    if (await isFolder(path.join(this.root, skin.name))) return { state: 'here', name };
+    return { state: 'away', name, reason: 'unreadable' };
   }
 
   /** The manifest of `skinId` in any case; its `id` is spelled like the folder. */

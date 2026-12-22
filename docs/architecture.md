@@ -68,8 +68,8 @@ stores beatmap sets, skins and replays), `assets/` (the media files a user adds)
 settings store and the check for a newer version); then `import/`, `installs/` (the local osu!
 installations), `osu-api/` and `style-packs/` (the installed style packs); then `library/`, which
 composes the model, the importer and the installations; and on top the services `performance/`,
-`export/`, `layout-presets/`, `projects/` and `style-folders/` (checking and packing a folder of
-styles).
+`export/` (the queue, and what the system shows of it outside the window: `queue-attention.ts`),
+`layout-presets/`, `projects/` and `style-folders/` (checking and packing a folder of styles).
 
 The modules at the top of `packages/server/src` (`data-dir.ts`, `errors.ts`, `ord-url.ts`, ...)
 import no folder. `app-services.ts` and `index.ts` bring them together.
@@ -85,7 +85,7 @@ lowest first: `app/` (the log file, the menu, the paths and URLs of the applicat
 developer tools, the keychain, the `ord://` protocol and the update feed), `files/` (the folders
 and files the user picks or the application writes, the default video folder, the trash and
 opening a folder), `validate/` (the shapes of the IPC requests) and `windows/` (what each window
-may call, the render window and its keeper, and closing and quitting); then `ipc/` (the
+may call, the render window and its keeper, the taskbar button, and closing and quitting); then `ipc/` (the
 dispatcher and the frame channel); then `handlers/` (what each channel does, and
 `build-services.ts`, which builds the services and the handlers over them) and `cli/` (the
 command line). The modules at the top of `packages/desktop/src` (`bridge.ts`, `shared.ts`) import

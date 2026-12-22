@@ -4,14 +4,13 @@
  * showing the playback once it is there.
  */
 
-import { DEFAULT_SKIN_ID, classicThemeWithAccent, skipTargetTime } from '@ord/core';
+import { classicThemeWithAccent, skipTargetTime } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import type { SkinEnvironment } from '@ord/core/edit';
 import { mediaLengths } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
 import { playFactsOf } from '../export/play-facts.ts';
 import { modsWithSpeed, playerLabel } from '../library/replay-model.ts';
-import { call } from '../ipc.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import { AutoGenerator } from '../playback/auto-generator.ts';
 import { setUpPlayback } from '../playback/playback-setup.ts';
@@ -46,6 +45,7 @@ import {
   exposeProjectHook,
   exposeScheduleHook,
 } from './test-hook.ts';
+import { showSongNotice } from './song-notice.ts';
 import { breakSpans, objectDensity } from './timeline-data.ts';
 
 /** Bins of the timeline's density graph. */
@@ -126,23 +126,11 @@ function autoOptions(
   return { options: auto, generator };
 }
 
-/**
- * The skin the playback is loaded with: the project's, or the default skin when the library lacks
- * it (the project keeps what it names until it is repaired, see `mountPlayback`).
- */
-async function loadableSkin(skinId: string): Promise<string> {
-  if (skinId === DEFAULT_SKIN_ID) return skinId;
-  try {
-    const skins = await call('library.listSkins', {});
-    return skins.some((skin) => skin.id === skinId) ? skinId : DEFAULT_SKIN_ID;
-  } catch {
-    // A list that cannot be read says nothing of the skin: loading it says what is wrong.
-    return skinId;
-  }
-}
-
-/** Sets the playback up and makes the studio of its project. */
-export async function loadPlayback(ctx: PlayContext): Promise<{
+/** Sets the playback up and makes the studio of its project, which is opened with it when `opensStudio`. */
+export async function loadPlayback(
+  ctx: PlayContext,
+  opensStudio: boolean,
+): Promise<{
   loaded: Loaded;
   setup: PlaybackSetup;
   look: LoadLook;
@@ -160,8 +148,9 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
   const step = project.step;
   ctx.look = wanted.playback;
   const { auto } = wanted;
+  await ctx.skins.look([wanted.target.skinId]);
   const { setup, skinId } = await setUpWithSkinFallback(
-    await loadableSkin(wanted.target.skinId),
+    wanted.target.skinId,
     (skin) =>
       setUpPlayback({
         target: { ...wanted.target, skinId: skin },
@@ -174,6 +163,8 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
         master: options.master,
         music: ctx.music,
         notice: (message) => showToast(message, 'warning'),
+        songNotice: showSongNotice,
+        opensStudio,
       }),
     () => ctx.disposed,
   );
@@ -220,6 +211,8 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
   if (attached.instead !== null) tellMadeInstead(attached.instead);
   // What of the layout preset's tracks the new time line could not have as the layout preset does.
   if (attached.notes.length > 0) showLongNotice(attached.notes.join(' · '));
+  // The skins of the other clips, before anything of them is loaded.
+  await ctx.skins.look();
   // Each game sound clip of the project hears its own skin's sounds, from the first moment: the
   // sample sets its clips need are loaded before the playback starts.
   const sounds = new PlayerSounds({
@@ -230,11 +223,6 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
     facts,
     frameMs: () => project.frameMs(),
     timeline: () => project.state?.timeline ?? null,
-    skins: () =>
-      call('library.listSkins', {}).then(
-        (list) => new Set(list.map((skin) => skin.id)),
-        (): null => null,
-      ),
     onProblem: (message) => showToast(message, 'warning'),
   });
   const failure =

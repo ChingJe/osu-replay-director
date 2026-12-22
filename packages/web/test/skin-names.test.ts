@@ -22,6 +22,7 @@ vi.mock('../src/ipc.ts', () => ({
 }));
 
 import { skinNames } from '../src/library/skin-name.ts';
+import { takeAbsentSkins } from '../src/skin/absent-skins.ts';
 
 beforeEach(() => {
   // A bridge that can listen: the names listen to the library only once there is one.
@@ -54,5 +55,13 @@ describe('the names of the skins', () => {
     await skinNames();
     hoisted.fail = true;
     expect((await skinNames()).get('a')).toBe('Name A');
+  });
+
+  it('write the default skin’s name for one the project keeps that cannot be read, as its export does', async () => {
+    hoisted.skins = [{ id: 'builtin:clean', name: 'Clean' }];
+    takeAbsentSkins(new Map([['stable:Far', { state: 'away', name: 'Far', reason: 'off' }]]));
+    expect((await skinNames()).get('stable:Far')).toBe('the default skin');
+    takeAbsentSkins(new Map([['stable:Far', { state: 'here', name: 'Far' }]]));
+    expect((await skinNames()).get('stable:Far')).toBeUndefined();
   });
 });

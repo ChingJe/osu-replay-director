@@ -19,6 +19,8 @@ import { filesystemFailure } from '../fs/failures.ts';
 import { scanHashes } from '../fs/hash-scan.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { WriteTracker } from '../fs/write-tracker.ts';
+import { guardedCalls } from '../logging/guarded.ts';
+import type { Guarded } from '../logging/guarded.ts';
 
 /** The portable settings' file in the library folder. */
 export const PORTABLE_SETTINGS_FILE = 'settings.json';
@@ -89,9 +91,12 @@ export class SettingsStore {
   readonly #writes = new WriteTracker();
   /** Could not be read nor set aside: a copy is kept before they are written over. */
   readonly #left = new Set<SettingsKind>();
+  readonly #listeners = new Set<(settings: SettingsObject) => void>();
+  readonly #guarded: Guarded;
 
   constructor(options: SettingsStoreOptions) {
     this.#options = options;
+    this.#guarded = guardedCalls((message, error) => options.warn(message, error));
   }
 
   #file(kind: SettingsKind): string {
@@ -165,8 +170,18 @@ export class SettingsStore {
     return { portable, machine, notices };
   }
 
+  /** Calls `listener` with the settings of this computer when they change, written or not. */
+  onMachineChange(listener: (settings: SettingsObject) => void): void {
+    this.#listeners.add(listener);
+  }
+
   async write(kind: SettingsKind, settings: SettingsObject): Promise<void> {
     const text = checkedText(kind, settings);
+    if (kind === 'machine') {
+      for (const listener of this.#listeners) {
+        this.#guarded('A change of the settings could not be applied.', () => listener(settings));
+      }
+    }
     const file = this.#file(kind);
     await this.#writes.track(async () => {
       try {

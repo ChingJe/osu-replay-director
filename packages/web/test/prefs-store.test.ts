@@ -41,6 +41,7 @@ describe('the two halves of the prefs', () => {
     expect(keys(machine)).toEqual([
       'apiRefreshMs',
       'export',
+      'exportNotices',
       'library',
       'performance',
       'playback',

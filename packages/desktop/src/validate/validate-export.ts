@@ -182,6 +182,7 @@ export const EXPORT_VALIDATORS: {
   'export.setPaused': (value) =>
     hasExactKeys(value, ['paused']) && typeof value.paused === 'boolean',
   'export.showFile': idRequest(isJobId),
+  'export.playFile': idRequest(isJobId),
   'ffmpeg.status': isEmptyRequest,
   'ffmpeg.refresh': isEmptyRequest,
   'ffmpeg.configure': (value) =>

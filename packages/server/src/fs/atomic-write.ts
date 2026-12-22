@@ -19,10 +19,11 @@ function isRenameLock(error: unknown): boolean {
   return process.platform === 'win32' && isLockError(error);
 }
 
-function renameWithRetry(
+/** Renames `from` onto `to`, waiting while Windows refuses it; `before` runs ahead of each attempt. */
+export function renameWithRetry(
   from: string,
   to: string,
-  before: (() => Promise<void>) | undefined,
+  before?: () => Promise<void>,
 ): Promise<void> {
   return retryWhileLocked(
     async () => {

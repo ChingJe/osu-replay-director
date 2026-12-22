@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
-import { MODS_TEXT_FLOOR, NAME_TEXT, nameFit, rankRoom } from '../leaderboard-shared.ts';
+import { MODS_TEXT_FLOOR, NAME_TEXT, rankRoom } from '../leaderboard-shared.ts';
 import { PLACEHOLDER_TONES, standInPicture } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { boxAndPlace } from './geometry.ts';
@@ -10,8 +10,10 @@ import {
   boardRows,
   boardVars,
   dimmedPart,
-  setBoardRoot,
+  endingPair,
+  nameBeforePp,
   ppRoom,
+  setBoardRoot,
   rowContent,
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
@@ -27,9 +29,6 @@ import type { SetTokens } from './token-types.ts';
 
 /** The rows of a leaderboard that have a profile picture: plain, or on blocks. */
 type Rows = LeaderboardPlain | LeaderboardBlocks | LeaderboardCut;
-
-/** The room kept free at each side of the mods' writing inside its plate. */
-const MODS_PADDING = 3;
 
 /** The `Mods gap` option: the space between the pp column and the mods column. */
 const MODS_GAP_KEY = 'modsGap';
@@ -123,12 +122,14 @@ function pictureNodes(tokens: SetTokens, shape: Rows): StyleNode {
 /** One row's content at full size, in a group the row shrinks when many rows are shown. */
 function content(tokens: SetTokens, shape: Rows): StyleNode {
   const { row, upper, lower } = tokens.leaderboard;
-  const { fromRight, mods, rank } = shape;
+  const { fromRight, comboGives, mods, rank } = shape;
   // The columns left of the mods (the pp, the accuracy, the combo, the misses) keep their distance
   // from the mods, so that they move with the option that sets the space between them (plain rows).
   const apart = (from: number): string =>
     shape.kind === 'plain' ? `(${from} + ${GAP_SHIFT})` : String(from);
   const right = (from: number): string => `var(--contentWidth) - ${apart(from)}`;
+  const misses = '(item.count.miss ?? 0)';
+  const comboRight = `${right(fromRight.combo)} - (${misses} >= 1000 ? ${comboGives.thousands} : ${misses} >= 100 ? ${comboGives.hundreds} : 0)`;
   // On blocks the play's row turns them over: its ink goes dark where the others' is light.
   const text =
     shape.kind === 'plain'
@@ -203,42 +204,55 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         align: 'center',
         maxWidth: shape.grade.without.maxWidth,
       }),
-      cell(tokens, {
-        id: 'name',
-        text: NAME_TEXT,
-        x: 'var(--nameX)',
-        y: upper,
-        size: 17,
-        weight: 700,
-        colour: text,
-        // The name ends before the pp, which is at most four digits wide.
-        ...nameFit(
-          `var(--contentWidth) - ${apart(fromRight.pp)} - ${ppRoom(18, true)} - var(--nameX) - 8`,
-        ),
-        ...(tokens.capitals ? { uppercase: true } : {}),
-      }),
-      cell(tokens, {
-        id: 'score',
-        text: TOTAL_SCORE,
-        x: 'var(--nameX)',
-        y: lower,
-        size: 14,
-        colour: muted,
-        tabular: true,
-        // The score ends before the combo, which is at most five digits wide.
-        maxWidth: `var(--contentWidth) - ${apart(fromRight.combo)} - var(--nameX) - ${Math.ceil(14 * 3.9)} - 8`,
-        shrink: 'both',
-      }),
-      cell(tokens, {
-        id: 'combo',
-        text: "{thousands(item.combo.max) + 'x'}",
-        x: right(fromRight.combo),
-        y: lower,
-        align: 'right',
-        size: 14,
-        colour: muted,
-        tabular: true,
-      }),
+      endingPair('name-line', [
+        cell(tokens, {
+          id: 'name',
+          text: NAME_TEXT,
+          x: 'var(--nameX)',
+          y: upper,
+          size: 17,
+          weight: 700,
+          colour: text,
+          ...nameBeforePp('var(--nameX)', `${apart(fromRight.pp)} + ${ppRoom(18, true)}`),
+          ...(tokens.capitals ? { uppercase: true } : {}),
+        }),
+        cell(tokens, {
+          id: 'pp',
+          // The play's row writes the gliding pp of the pp element.
+          text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}pp`,
+          x: right(fromRight.pp),
+          y: upper,
+          align: 'right',
+          size: 18,
+          weight: 800,
+          colour: text,
+          tabular: true,
+        }),
+      ]),
+      endingPair('score-line', [
+        cell(tokens, {
+          id: 'score',
+          text: TOTAL_SCORE,
+          x: 'var(--nameX)',
+          y: lower,
+          size: 14,
+          colour: muted,
+          tabular: true,
+          maxWidth: `${right(fromRight.combo)} - var(--nameX) - ${Math.ceil(14 * 3.9)} - 8`,
+          endBefore: { node: 'combo', gap: 7 },
+          shrink: 'both',
+        }),
+        cell(tokens, {
+          id: 'combo',
+          text: "{thousands(item.combo.max) + 'x'}",
+          x: comboRight,
+          y: lower,
+          align: 'right',
+          size: 14,
+          colour: muted,
+          tabular: true,
+        }),
+      ]),
       cell(tokens, {
         id: 'misses',
         visible: 'item.count.miss > 0',
@@ -249,18 +263,6 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         size: 14,
         weight: 700,
         colour: 'theme.judgement.miss',
-        tabular: true,
-      }),
-      cell(tokens, {
-        id: 'pp',
-        // The play's row writes the gliding pp of the pp element.
-        text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}pp`,
-        x: right(fromRight.pp),
-        y: upper,
-        align: 'right',
-        size: 18,
-        weight: 800,
-        colour: text,
         tabular: true,
       }),
       cell(tokens, {
@@ -300,7 +302,13 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         width: mods.width,
         height: mods.height,
         children: [
-          { type: 'rect', id: 'mods-plate', ...mods, fill: platePalette(tokens).raised },
+          {
+            type: 'rect',
+            id: 'mods-plate',
+            width: mods.width,
+            height: mods.height,
+            fill: platePalette(tokens).raised,
+          },
           setText(tokens, {
             id: 'mods-text',
             // A long combination is shrunk evenly to the plate, then cut with an ellipsis.
@@ -310,7 +318,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
             align: 'center',
             size: 10,
             weight: 800,
-            maxWidth: mods.width - 2 * MODS_PADDING,
+            maxWidth: mods.width - 2 * mods.padding,
             shrink: 'x',
             minShrink: MODS_TEXT_FLOOR,
             overflow: 'ellipsis',

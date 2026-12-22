@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlayFacts } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { loadPlayback } from '../src/play/playback-loader.ts';
+import type { PlaybackSetupOptions } from '../src/playback/playback-setup.ts';
 import type { PlayContext, PlaybackOptions } from '../src/play/playback-types.ts';
 import { nextTurn } from '../../../test-support/timing.ts';
 import { FACTS } from './project-fixtures.ts';
@@ -127,6 +128,7 @@ function contextOfProjectNotStarted(
     chrome: { screen: {}, view: {}, stage: {}, top: {}, exportButton: {}, controlsAnchor: {} },
     music: {},
     startSeed: {},
+    skins: { look: () => Promise.resolve() },
     look: DEFAULT_PREFS.playback,
     volume: DEFAULT_PREFS.volume,
     disposed: false,
@@ -150,7 +152,7 @@ async function settle(): Promise<void> {
 describe('loading the playback of a project that has not started', () => {
   it('asks for no look and mounts nothing until the project is ready, then loads the started look', async () => {
     const { ctx, start } = contextOfProjectNotStarted();
-    const loading = loadPlayback(ctx);
+    const loading = loadPlayback(ctx, false);
     await settle();
     // Before the start: nothing of the look is read, nothing is set up and nothing is mounted.
     expect(steps).toEqual([]);
@@ -174,11 +176,28 @@ describe('loading the playback of a project that has not started', () => {
   it('shows what was changed of the time line in the page, long enough to be read', async () => {
     const { ctx, start } = contextOfProjectNotStarted('fitted', ['One note', 'another']);
     start();
-    await loadPlayback(ctx);
+    await loadPlayback(ctx, false);
     const long = { inPage: true, durationMs: 8000 };
     expect(showToast.mock.calls).toEqual([
       ['The timeline had parts outside this play; they were cut to fit it.', 'warning', long],
       ['One note · another', 'warning', long],
     ]);
+  });
+});
+
+describe('what the set-up tells of a very long song', () => {
+  it('is shown at the bottom of the page for as long as a long text, and names the studio when that opens', async () => {
+    for (const opensStudio of [false, true]) {
+      const { ctx, start } = contextOfProjectNotStarted();
+      start();
+      await loadPlayback(ctx, opensStudio);
+      const options = setUp.mock.lastCall![0] as PlaybackSetupOptions;
+      expect(options.opensStudio).toBe(opensStudio);
+      showToast.mockClear();
+      options.songNotice!('It is long.');
+      expect(showToast.mock.calls).toEqual([
+        ['It is long.', 'warning', { inPage: true, durationMs: 8000 }],
+      ]);
+    }
   });
 });

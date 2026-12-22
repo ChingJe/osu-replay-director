@@ -11,6 +11,7 @@ import { Importer } from '../import/importer.ts';
 import type { ImportLimits } from '../model/limits.ts';
 import { recoverScratch } from '../import/scratch.ts';
 import { ReplayLibrary } from '../model/replays.ts';
+import type { SkinRecord } from '../model/skin-record.ts';
 import { SkinLibrary } from '../model/skins.ts';
 import { SongLibrary } from '../model/songs.ts';
 
@@ -35,6 +36,7 @@ export type LibraryWarn = (message: string, error?: unknown) => void;
 export async function openImportedItems(
   paths: DataPaths,
   limits: ImportLimits,
+  skinRecord: SkinRecord,
   warn: LibraryWarn,
 ): Promise<ImportedItems> {
   await Promise.all([
@@ -46,9 +48,9 @@ export async function openImportedItems(
   await recoverScratch(paths, warn);
 
   const songs = new SongLibrary(paths.songs);
-  const skins = new SkinLibrary(paths.skins);
+  const skins = new SkinLibrary(paths.root, paths.skins, skinRecord);
   const replays = new ReplayLibrary(paths.replays, limits.maxReplayBytes);
-  await loadAll(songs, skins, replays, warn);
+  await loadAll({ songs, skins, replays }, warn);
 
   const importer = new Importer({ paths, limits, songs, skins, replays, warn });
   return { paths, songs, skins, replays, importer };
@@ -59,9 +61,7 @@ export async function openImportedItems(
  * is left out and logged instead of failing the whole.
  */
 async function loadAll(
-  songs: SongLibrary,
-  skins: SkinLibrary,
-  replays: ReplayLibrary,
+  { songs, skins, replays }: Pick<ImportedItems, 'songs' | 'skins' | 'replays'>,
   warn: LibraryWarn,
 ): Promise<void> {
   const [songProblems, skinProblems, replayProblems] = await Promise.all([
@@ -126,7 +126,7 @@ export async function rereadImportedItems(
     mkdir(paths.skins, { recursive: true }),
     mkdir(paths.replays, { recursive: true }),
   ]);
-  await loadAll(items.songs, items.skins, items.replays, warn);
+  await loadAll(items, warn);
   const after = listings(items);
   return (['songs', 'skins', 'replays'] as const).filter((kind) => before[kind] !== after[kind]);
 }

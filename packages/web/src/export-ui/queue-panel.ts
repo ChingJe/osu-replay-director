@@ -1,18 +1,14 @@
-/**
- * The export queue panel: a toolbar button with the running job's progress ring opens a panel
- * listing the jobs (title, file name, state, progress with frames, render speed and time left),
- * with cancel, remove, move up and down, pause and resume, and "Show in folder" for finished
- * ones. It follows `export.changed` and `export.progress`.
- */
+/** The export queue's toolbar button, with the running export's progress ring, and its panel. */
 
-import { hasUnnamedVideo, isFinishedItem } from '@ord/core';
+import { hasUnnamedVideo, isFinishedItem, progressShare } from '@ord/core';
 import type { ExportQueueItem, ExportQueueState } from '@ord/core';
 import { el, placeChildren } from '../dom.ts';
 import { call, onEvent } from '../ipc.ts';
 import { icon } from '../ui/icons.ts';
 import { showLongNotice } from '../ui/long-notice.ts';
 import { showToast } from '../ui/toast.ts';
-import { progressShare, runningItem, withProgress } from './queue-model.ts';
+import { queueFailures } from './queue-failures.ts';
+import { runningItem, withProgress } from './queue-model.ts';
 import { createQueueRow, runOrToast } from './queue-row.ts';
 import type { QueueRow } from './queue-row.ts';
 
@@ -51,7 +47,7 @@ function isClearable(item: ExportQueueItem): boolean {
   return isFinishedItem(item) && !hasUnnamedVideo(item);
 }
 
-export function createQueuePanel(): QueuePanel {
+export function createQueuePanel(failures = queueFailures): QueuePanel {
   const lifetime = new AbortController();
   const listen = { signal: lifetime.signal };
   let state: ExportQueueState = { items: [], paused: false };
@@ -61,18 +57,21 @@ export function createQueuePanel(): QueuePanel {
 
   const ring = progressRing();
   const count = el('span', { class: 'queue-button__count' });
+  const failedMark = el('span', {
+    class: 'queue-button__failed',
+    text: '!',
+    attrs: { 'aria-hidden': 'true' },
+  });
   const button = el('button', {
     class: 'icon-btn queue-button',
     attrs: {
       id: 'export-queue-button',
       type: 'button',
-      'aria-label': 'Export queue',
       'aria-haspopup': 'dialog',
       'aria-expanded': 'false',
-      'data-tip': 'Export queue',
     },
   });
-  button.append(ring.svg, icon('list-video'), count);
+  button.append(ring.svg, icon('list-video'), count, failedMark);
 
   const pauseButton = el('button', {
     class: 'btn btn--sm',
@@ -119,6 +118,11 @@ export function createQueuePanel(): QueuePanel {
     button.classList.toggle('is-running', running !== null);
     count.textContent = waiting > 0 ? String(waiting) : '';
     count.hidden = waiting === 0;
+    const name =
+      failures.unseen === 0 ? 'Export queue' : `Export queue · ${failures.unseen} failed`;
+    failedMark.hidden = failures.unseen === 0;
+    button.setAttribute('aria-label', name);
+    button.setAttribute('data-tip', name);
     // An empty queue keeps its button out of the crowded top bars.
     button.hidden = state.items.length === 0 && !open;
   }
@@ -161,12 +165,16 @@ export function createQueuePanel(): QueuePanel {
     open = next;
     panel.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
+    render();
     if (open) {
       place();
-      renderPanel();
-    } else {
-      renderButton();
+      failures.lookedAt();
     }
+  }
+
+  function showFailed(id: string): void {
+    setOpen(true);
+    rows.get(id)?.element.scrollIntoView({ block: 'nearest' });
   }
 
   button.addEventListener('click', () => setOpen(!open), listen);
@@ -203,8 +211,14 @@ export function createQueuePanel(): QueuePanel {
     { ...listen, capture: true },
   );
   window.addEventListener('resize', () => open && place(), listen);
+  window.addEventListener('focus', () => open && failures.lookedAt(), listen);
 
   const stops = [
+    failures.opensWith(showFailed),
+    failures.onChange(() => {
+      if (open) failures.lookedAt();
+      renderButton();
+    }),
     onEvent(window.ord, 'export.changed', (next) => {
       heard = true;
       state = next;
@@ -225,6 +239,7 @@ export function createQueuePanel(): QueuePanel {
           { durationMs: 12_000 },
         );
       }
+      failures.begin(initial);
       if (initial.newerQueueFile !== undefined) {
         showLongNotice(
           `The export queue has exports made by a newer version of osu-replay-director. Update the app to make them; the list was kept as ${initial.newerQueueFile}.`,

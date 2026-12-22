@@ -3,6 +3,7 @@
  * named by its `skin.ini` (or, without one, by the folder's name).
  */
 
+import type { Dirent } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { foldName, isSafeSegment, parseSkinIni } from '@ord/core';
@@ -13,6 +14,8 @@ import type { StableSkin } from './stable-cache.ts';
 export interface SkinsResult {
   /** In folder name order. */
   skins: StableSkin[];
+  /** Every name in the folder, folded; null when the folder could not be listed. */
+  held: ReadonlySet<string> | null;
   counts: {
     /** Skins read now (the rest came from the cache). */
     readNow: number;
@@ -58,15 +61,16 @@ async function readSkin(
 export async function indexSkins(options: SkinsOptions): Promise<SkinsResult> {
   const { skinsPath, signal, onProgress, warn } = options;
   const counts: SkinsResult['counts'] = { readNow: 0, skipped: 0, unreadable: 0 };
-  let names: string[];
+  let entries: Dirent[];
   try {
-    names = (await readdir(skinsPath, { withFileTypes: true }))
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-      .sort();
+    entries = await readdir(skinsPath, { withFileTypes: true });
   } catch {
-    return { skins: [], counts };
+    return { skins: [], held: null, counts };
   }
+  const names = entries
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
   const cached = new Map(options.cached.map((skin) => [skin.folder, skin]));
   const seen = new Set<string>();
   const skins: StableSkin[] = [];
@@ -96,5 +100,5 @@ export async function indexSkins(options: SkinsOptions): Promise<SkinsResult> {
     }
     onProgress({ phase: 'skins', done: done + 1, total: names.length });
   }
-  return { skins, counts };
+  return { skins, held: new Set(entries.map((entry) => foldName(entry.name))), counts };
 }

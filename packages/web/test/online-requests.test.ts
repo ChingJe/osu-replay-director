@@ -136,7 +136,7 @@ function flowBridge(answers: typeof ANSWERS = {}) {
   return { bridge, calls };
 }
 
-const PARSED = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0'] }));
+const PARSED = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0'] }), 'stable');
 const RULES = createRules({ client: 'stable', mods: [] });
 
 /** The player's playback of the play: its widgets' data, asked as the player asks it. */

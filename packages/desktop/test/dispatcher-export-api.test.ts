@@ -44,6 +44,7 @@ const VALID: Record<string, unknown[]> = {
   'export.move': [{ id: 'a', index: 0 }],
   'export.setPaused': [{ paused: true }],
   'export.showFile': [{ id: 'a' }],
+  'export.playFile': [{ id: 'a' }],
   'ffmpeg.status': [{}],
   'ffmpeg.refresh': [{}],
   // A token of a picked program is covered with the dialog in handlers.test.ts.
@@ -158,6 +159,7 @@ const INVALID: Record<string, unknown[]> = {
   'export.remove': [{ ids: [] }, { ids: ['a b'] }, { ids: 'a' }],
   'export.move': [{ id: 'a', index: -1 }, { id: 'a', index: 1.5 }, { id: 'a' }],
   'export.setPaused': [{ paused: 'yes' }, {}],
+  'export.playFile': [{}, { id: '../x' }, { id: 'a', path: absolute }],
   // The program is named by the token of the file picked, never by path.
   'ffmpeg.configure': [
     {},
@@ -347,6 +349,7 @@ function setup() {
     cacheDir: '/cache',
     log: { folder: '/logs', write: () => {} },
     showInFolder: () => {},
+    playVideo: async () => {},
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data', cacheDir: '/cache' },
     showOpenDialog: async () => [],
     warn: () => {},

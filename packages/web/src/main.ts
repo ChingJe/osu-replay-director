@@ -76,7 +76,8 @@ import { builtinSceneLooks } from '@ord/core';
 import type { ExportQueueState, ProjectPlay, ReplayInfo } from '@ord/core';
 import { initialState, showingProjects } from './shell/screen/library-state.ts';
 import { revealPlay } from './shell/projects/project-groups.ts';
-import { setSettingsHost } from './settings/settings-screen.ts';
+import { queueFailures } from './export-ui/queue-failures.ts';
+import { closeSettings, setSettingsHost } from './settings/settings-screen.ts';
 import { openMoveDialog } from './shell/screen/library-dialogs.ts';
 import { mountLibrary } from './shell/library-view.ts';
 import type { LibraryPosition, MountedLibrary } from './shell/screen/library-types.ts';
@@ -425,6 +426,8 @@ async function start(): Promise<void> {
   mountSaveIndicator();
   onEvent(window.ord, 'window.closeRequested', () => void answerCloseRequest(closeRequestDeps));
   listenToImports(window.ord);
+  queueFailures.uncover = closeSettings;
+  onEvent(window.ord, 'export.changed', (state) => queueFailures.changed(state));
   // Only now can the window be asked before it closes.
   void call('window.closeAnswer', { answer: 'ready' }).catch(() => {});
   showLibrary();

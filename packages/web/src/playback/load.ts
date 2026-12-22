@@ -13,6 +13,7 @@ import type {
   Beatmap,
   BeatmapSetManifest,
   ProcessedBeatmap,
+  RuleSet,
   SkinManifest,
 } from '@ord/core';
 import { fetchText } from '../fetch.ts';
@@ -61,6 +62,7 @@ export type PlayLoadLook = Pick<PlaybackPrefs, 'ignoreBeatmapSkin'>;
 
 export interface PlayData {
   manifest: BeatmapSetManifest;
+  /** As the client whose rules judge the play reads the file. */
   parsed: Beatmap;
   beatmap: ProcessedBeatmap;
   skin: SkinResolver;
@@ -141,13 +143,14 @@ export function playableBeatmap(parsed: Beatmap, mods: readonly AppliedMod[]): P
 }
 
 /**
- * Fetches the difficulty and processes it for the play's mods, and resolves
- * the skin, with the skin elements of the set's folder in front of it unless
- * `look` ignores them. Throws `PlayLoadError` or an IPC error.
+ * Fetches the difficulty, reads it as the client of the play's `rules` does
+ * and processes it for their mods, and resolves the skin, with the skin
+ * elements of the set's folder in front of it unless `look` ignores them.
+ * Throws `PlayLoadError` or an IPC error.
  */
 export async function loadPlayData(
   target: PlayTarget,
-  mods: readonly AppliedMod[],
+  rules: Pick<RuleSet, 'client' | 'mods'>,
   look: PlayLoadLook,
 ): Promise<PlayData> {
   const manifest = await call('library.beatmapSetManifest', { id: target.setId });
@@ -170,7 +173,7 @@ export async function loadPlayData(
   ]);
   let parsed: Beatmap;
   try {
-    parsed = parseBeatmap(osuText);
+    parsed = parseBeatmap(osuText, rules.client);
   } catch (error) {
     if (error instanceof BeatmapParseError) {
       throw new PlayLoadError(`This beatmap file is damaged and cannot be read. ${again}`);
@@ -178,7 +181,7 @@ export async function loadPlayData(
     throw error;
   }
   const { skin, hasBeatmapSkin } = resolvePlaySkin(selected, fallback, manifest, look);
-  const beatmap = playableBeatmap(parsed, mods);
+  const beatmap = playableBeatmap(parsed, rules.mods);
   if (beatmap.hitObjects.length === 0) throw new PlayLoadError('This difficulty has no objects.');
 
   const audioUrl = beatmapSetFileUrlByName(manifest, parsed.general.audioFilename);

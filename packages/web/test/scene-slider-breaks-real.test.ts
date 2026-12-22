@@ -63,7 +63,7 @@ describeWithLocalData(
           const file = replay.beatmapMd5 ? beatmaps.get(replay.beatmapMd5) : undefined;
           if (file === undefined) continue;
           const rules = createRules(replayRulesOptions(replay));
-          const beatmap = processBeatmap(parseBeatmap(readFileSync(file, 'utf8')), {
+          const beatmap = processBeatmap(parseBeatmap(readFileSync(file, 'utf8'), rules.client), {
             mods: rules.mods,
           });
           // A play whose longest combo is the full combo broke it nowhere.

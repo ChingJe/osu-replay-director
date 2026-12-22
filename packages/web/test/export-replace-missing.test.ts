@@ -77,7 +77,7 @@ const filesOf = (state: StudioState): unknown[] =>
 async function open(): Promise<{ state: StudioState; host: ExportDialogHost }> {
   const state = newState(project());
   expect((await place(state, MISSING)).ok).toBe(true);
-  await openProjectExport({ state, stillOpen: () => true, prefs: {} } as never);
+  await openProjectExport({ state, without: new Set(), stillOpen: () => true, prefs: {} } as never);
   const host = openExportDialog.mock.calls[0]!.find(
     (given: unknown): given is ExportDialogHost =>
       given !== null && typeof given === 'object' && 'replace' in given,

@@ -1,7 +1,8 @@
 /**
  * What the player's export button does about the cards of the project: a project with cards has
  * them judged inside the wait for the online data and asks only for the boards of the cards that
- * draw the play's place; a project without cards has nothing to judge.
+ * draw the play's place; a project without cards has nothing to judge. And that an export the
+ * user does not want without a skin leaves nothing.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BoardQuery } from '@ord/core';
@@ -56,7 +57,7 @@ function contextOf(timeline: EditTimeline, judged: () => Promise<void>, drawsPla
     loaded: { studio, playedAt: 1 },
     disposed: false,
     volume: {},
-    repairSkin: () => Promise.resolve(),
+    skins: { hold: () => () => {}, beforeExport: () => Promise.resolve(new Set()) },
   } as unknown as Ctx;
   return { ctx, feed };
 }
@@ -117,5 +118,27 @@ describe('the export of the playback on screen', () => {
     // Asked again: the first one is over.
     await exportVideo();
     expect(calls.previewOnline).toHaveBeenCalledTimes(2);
+  });
+
+  it('makes no job and holds nothing back when the user cancels over a skin', async () => {
+    const { ctx } = contextOf(
+      newTimeline(),
+      () => Promise.resolve(),
+      () => true,
+    );
+    const release = vi.fn();
+    const beforeExport = vi.fn<Ctx['skins']['beforeExport']>().mockResolvedValueOnce(null);
+    Object.assign(ctx.skins, { hold: () => release, beforeExport });
+    const exportVideo = exportVideoOf(ctx);
+    await exportVideo();
+    expect(calls.openProjectExport).not.toHaveBeenCalled();
+    expect(calls.toast).not.toHaveBeenCalled();
+    expect(release).toHaveBeenCalledTimes(1);
+    // The next try can go through.
+    const without = new Set(['stable:Far']);
+    beforeExport.mockResolvedValueOnce(without);
+    await exportVideo();
+    expect(calls.openProjectExport.mock.calls[0]![0].without).toBe(without);
+    expect(release).toHaveBeenCalledTimes(2);
   });
 });

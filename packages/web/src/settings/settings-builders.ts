@@ -67,6 +67,7 @@ import {
   codecControl,
   hardwareControl,
   encoderControl,
+  exportNoticeControl,
   fileNameControl,
   ffmpegControl,
   fpsControl,
@@ -187,6 +188,15 @@ export const BUILDERS: Readonly<
   loudness: { build: loudnessControl, off: ownRulesReason },
   'output-folder': { build: outputFolderControl },
   'file-name': { build: fileNameControl },
+  'taskbar-progress': {
+    build: (ctx) => exportNoticeControl(ctx, 'taskbarProgress', 'Taskbar progress'),
+  },
+  'flash-when-finished': {
+    build: (ctx) => exportNoticeControl(ctx, 'flashWhenFinished', 'Flash when finished'),
+  },
+  'keep-awake': {
+    build: (ctx) => exportNoticeControl(ctx, 'keepAwake', 'Keep the computer awake'),
+  },
   'studio-memory': { build: studioMemoryControl },
   'library-pictures': { build: libraryPicturesControl },
   'preview-rate': { build: previewRateControl, describe: previewRateNote },

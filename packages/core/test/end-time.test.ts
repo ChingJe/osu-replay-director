@@ -7,7 +7,7 @@ import { osu } from './process-fixture.ts';
 
 /** The end `processBeatmap` gives its last object: what `lastObjectEndTime` must reproduce. */
 function processedEnd(text: string): number {
-  return processBeatmap(parseBeatmap(text), { mods: [] }).hitObjects.reduce(
+  return processBeatmap(parseBeatmap(text, 'stable'), { mods: [] }).hitObjects.reduce(
     (end, object) => Math.max(end, object.endTime),
     0,
   );
@@ -15,7 +15,7 @@ function processedEnd(text: string): number {
 
 function expectSameEnd(options: OsuFileOptions): number {
   const text = osu(options);
-  const end = lastObjectEndTime(parseBeatmap(text));
+  const end = lastObjectEndTime(parseBeatmap(text, 'stable'));
   expect(end).toBe(processedEnd(text));
   return end;
 }

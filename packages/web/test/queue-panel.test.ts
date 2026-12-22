@@ -4,11 +4,14 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportProgress, ExportQueueItem, ExportState } from '@ord/core';
+import { QueueFailures } from '../src/export-ui/queue-failures.ts';
 import { createQueuePanel } from '../src/export-ui/queue-panel.ts';
+import { showToast } from '../src/ui/toast.ts';
 import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
 
-const showToast = vi.hoisted(() => vi.fn());
-vi.mock('../src/ui/toast.ts', () => ({ showToast }));
+vi.mock('../src/ui/toast.ts', () => ({
+  showToast: vi.fn(() => ({ dismiss: () => {}, remove: () => {} })),
+}));
 
 const PROGRESS: ExportProgress = {
   phase: 'video',
@@ -35,8 +38,9 @@ function item(id: string, state: ExportState, more: object = {}): ExportQueueIte
 
 let tell: (name: string, payload: unknown) => void;
 let asked: [string, unknown][];
-/** What `export.queue` answers; null: nothing. */
-let answer: object | null;
+let answer: (name: string) => Promise<unknown>;
+let focused: boolean;
+let onWindow: Map<string, () => void>;
 
 /** The panel, open, with `items` in the queue. */
 function openPanel(items: ExportQueueItem[]): void {
@@ -64,11 +68,15 @@ beforeEach(() => {
   installFakeDom();
   const listeners = new Map<string, (payload: unknown) => void>();
   asked = [];
-  answer = null;
+  answer = () => new Promise(() => {});
+  focused = true;
+  onWindow = new Map();
+  vi.mocked(showToast).mockClear();
+  Object.assign(document, { hasFocus: () => focused });
   tell = (name, payload) => listeners.get(name)!(payload);
   vi.stubGlobal('window', {
     innerWidth: 1000,
-    addEventListener: () => {},
+    addEventListener: (type: string, listener: () => void) => onWindow.set(type, listener),
     ord: {
       on: (name: string, listener: (payload: unknown) => void) => {
         listeners.set(name, listener);
@@ -76,10 +84,7 @@ beforeEach(() => {
       },
       invoke: (name: string, request: unknown) => {
         asked.push([name, request]);
-        if (name === 'export.queue' && answer !== null) {
-          return Promise.resolve({ ok: true, value: answer });
-        }
-        return new Promise(() => {});
+        return answer(name);
       },
     },
   });
@@ -155,7 +160,7 @@ describe('the export queue panel', () => {
     expect(FakeElement.focused).toBe(up);
     up.click();
     expect(asked.at(-1)).toEqual(['export.move', { id: 'd', index: 0 }]);
-    expect(actions('a')).toEqual(['show', 'remove']);
+    expect(actions('a')).toEqual(['play', 'show', 'remove']);
     expect(actions('b')).toEqual(['cancel']);
     expect(actions('c')).toEqual(['down', 'cancel']);
   });
@@ -191,10 +196,118 @@ describe('the export queue panel', () => {
   });
 });
 
+describe('Play on a finished export', () => {
+  const play = async (failure: object | null): Promise<unknown[]> => {
+    openPanel([item('a', 'done', { bytes: 1000 }), item('b', 'failed')]);
+    answer = async () =>
+      failure === null ? { ok: true, value: null } : { ok: false, error: failure };
+    expect(action('b', 'play')).toBeNull();
+    expect(action('a', 'play')!.textContent).toBe('Play');
+    action('a', 'play')!.click();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(asked.at(-1)).toEqual(['export.playFile', { id: 'a' }]);
+    return vi.mocked(showToast).mock.calls.map(([text, kind]) => [text, kind]);
+  };
+
+  it('asks for the export by its id and says nothing when the player opens', async () => {
+    expect(await play(null)).toEqual([]);
+  });
+
+  it('says that the file is gone, or that nothing plays it, and no such thing for another failure', async () => {
+    expect(await play({ code: 'NOT_FOUND', message: 'x' })).toEqual([
+      ['The video file is not there any more.', 'error'],
+    ]);
+    vi.mocked(showToast).mockClear();
+    expect(await play({ code: 'NO_PLAYER', message: 'x' })).toEqual([
+      [
+        'No program on this computer plays this file. Use Show in folder and open it from there.',
+        'error',
+      ],
+    ]);
+    vi.mocked(showToast).mockClear();
+    expect(await play({ code: 'INTERNAL', message: 'x' })).toEqual([
+      ['Something went wrong in the application.', 'error'],
+    ]);
+  });
+});
+
+describe('the mark of failed exports on the button', () => {
+  let failures: QueueFailures;
+  let panel: ReturnType<typeof createQueuePanel>;
+  let button: FakeElement;
+
+  /** The queue as the page hears of it: first who tells of failures, then the panel. */
+  function hear(...states: ExportQueueItem[][]): void {
+    for (const items of states) {
+      failures.changed({ items, paused: false });
+      tell('export.changed', { items, paused: false });
+    }
+  }
+  const mark = (): string | null =>
+    button.querySelector('.queue-button__failed')!.hidden ? null : button.getAttribute('data-tip');
+
+  beforeEach(() => {
+    failures = new QueueFailures();
+    panel = createQueuePanel(failures);
+    button = panel.button as unknown as FakeElement;
+  });
+
+  const two = [item('a', 'running'), item('b', 'queued')];
+
+  it('stays until the queue is opened', () => {
+    hear(two);
+    expect(mark()).toBeNull();
+    expect(button.getAttribute('data-tip')).toBe('Export queue');
+    hear([item('a', 'failed'), item('b', 'running')]);
+    expect(mark()).toBe('Export queue · 1 failed');
+    expect(button.getAttribute('aria-label')).toBe('Export queue · 1 failed');
+    hear([item('a', 'failed'), item('b', 'failed')]);
+    expect(mark()).toBe('Export queue · 2 failed');
+    button.click();
+    expect(mark()).toBeNull();
+    button.click();
+    expect(mark()).toBeNull();
+  });
+
+  it('waits for the application to be in front when the queue is open', () => {
+    hear(two);
+    button.click();
+    focused = false;
+    hear([item('a', 'failed'), item('b', 'running')]);
+    expect(mark()).toBe('Export queue · 1 failed');
+    focused = true;
+    onWindow.get('focus')!();
+    expect(mark()).toBeNull();
+    hear([item('a', 'failed'), item('b', 'failed')]);
+    expect(mark()).toBeNull();
+  });
+
+  it('goes over to the panel of the next screen', () => {
+    hear(two, [item('a', 'failed'), item('b', 'running')]);
+    panel.dispose();
+    button = createQueuePanel(failures).button as unknown as FakeElement;
+    expect(mark()).toBe('Export queue · 1 failed');
+  });
+
+  it('is what Show of the notice leads to: the queue, open at the failed export', () => {
+    let uncovered = 0;
+    failures.uncover = () => uncovered++;
+    hear(two, [item('a', 'failed'), item('b', 'running')]);
+    const { action: show } = vi.mocked(showToast).mock.lastCall![2]!;
+    expect(show!.label).toBe('Show');
+    show!.run();
+    expect(uncovered).toBe(1);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(rowOf('a').revealed).toBe(1);
+    expect(rowOf('b').revealed).toBe(0);
+    expect(mark()).toBeNull();
+  });
+});
+
 describe('a queue that cannot be saved', () => {
   it('is told, with what to do', async () => {
-    answer = { items: [], paused: false, unsaved: true };
-    createQueuePanel();
+    answer = async () => ({ ok: true, value: { items: [], paused: false, unsaved: true } });
+    createQueuePanel(new QueueFailures());
     await vi.waitFor(() => expect(showToast).toHaveBeenCalled());
     expect(showToast).toHaveBeenCalledWith(
       'The file of the export queue could not be used, so it was left as it is. What you export now is made, but the queue is not kept when the app closes. Close programs that may have the file open, then start the app again.',
@@ -206,8 +319,9 @@ describe('a queue that cannot be saved', () => {
 
 describe('a queue a newer version wrote', () => {
   it('is told, with the name it was kept under', async () => {
-    answer = { items: [], paused: false, newerQueueFile: 'export-queue.json.newer' };
-    createQueuePanel();
+    const newerQueueFile = 'export-queue.json.newer';
+    answer = async () => ({ ok: true, value: { items: [], paused: false, newerQueueFile } });
+    createQueuePanel(new QueueFailures());
     await vi.waitFor(() => expect(showToast).toHaveBeenCalled());
     expect(showToast).toHaveBeenCalledWith(
       'The export queue has exports made by a newer version of osu-replay-director. Update the app to make them; the list was kept as export-queue.json.newer.',

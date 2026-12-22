@@ -56,8 +56,10 @@ interface LeaderboardPictured {
     readonly combo: number;
     readonly mods: number;
   };
-  /** The mods tag's size. */
-  readonly mods: { readonly width: number; readonly height: number };
+  /** How much farther left the combo ends beside three digits of misses, and beside four. */
+  readonly comboGives: { readonly hundreds: number; readonly thousands: number };
+  /** The mods tag's size, and the room kept free at each side of its writing. */
+  readonly mods: { readonly width: number; readonly height: number; readonly padding: number };
   /**
    * The rank: its centre's x, its size, its middle line with and without a picture, and how wide
    * it may be (`maxWidth`: ranks of one and two digits never fill it) and how wide a rank of
@@ -153,8 +155,9 @@ export interface LeaderboardBracket {
   readonly ppUnitGap: number;
   readonly ppRoom: number;
   readonly accuracyRoom: number;
-  /** What the details leave free at the right of the row, and the room of the name beside the pp. */
+  /** What the details leave free at the right of the row. */
   readonly detailsFree: number;
+  /** What the name of the play's row leaves free there. */
   readonly nameFree: number;
   readonly modsColumn: number;
   /**

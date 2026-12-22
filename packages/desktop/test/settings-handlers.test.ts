@@ -54,6 +54,29 @@ describe('settings channels', () => {
     ).toMatchObject({ kind: 'machine', settings: { volume: 40 } });
   });
 
+  it('tell at once who follows the settings of this computer, although they cannot be written', async () => {
+    const { handlers, context } = setup();
+    const heard: unknown[] = [];
+    context.settings.onMachineChange((settings) => heard.push(settings));
+    await handlers['settings.writePortable']({ settings: { theme: 'b' } });
+    expect(heard).toEqual([]);
+    await writeFile(path.join(root, 'app'), 'a file where the folder goes');
+    await expect(handlers['settings.writeMachine']({ settings: { volume: 40 } })).rejects.toThrow();
+    expect(heard).toEqual([{ volume: 40 }]);
+  });
+
+  it('are written although one who follows them fails', async () => {
+    const { handlers, context } = setup();
+    const heard: unknown[] = [];
+    context.settings.onMachineChange(() => {
+      throw new Error('no taskbar');
+    });
+    context.settings.onMachineChange((settings) => heard.push(settings));
+    await handlers['settings.writeMachine']({ settings: { volume: 40 } });
+    expect(heard).toEqual([{ volume: 40 }]);
+    expect((await handlers['settings.read']({})).machine).toEqual({ volume: 40 });
+  });
+
   it('read nothing from files that are not there', async () => {
     const { handlers } = setup();
     expect(await handlers['settings.read']({})).toEqual({
