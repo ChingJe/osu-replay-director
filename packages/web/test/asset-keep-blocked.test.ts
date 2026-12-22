@@ -29,7 +29,7 @@ describe('the files the page keeps while the settings are not loaded', () => {
     expect(prefsBlocked()).toBe(true);
     // The main process still scans the settings file on disk, so the keep needs nothing more.
     expect(await settleSaves()).toBe(true);
-    expect(await removeUnusedAssets()).toBe(2);
+    expect(await removeUnusedAssets([])).toMatchObject({ moved: 2, problems: [] });
     expect(calls).toContain('assets.removeUnused');
   });
 });

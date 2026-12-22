@@ -2,7 +2,7 @@ import { mkdir, readFile, readdir, stat, utimes, writeFile } from 'node:fs/promi
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
-import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { discard, makeTempRoot, removeTempRoot } from './helpers.ts';
 
 const LINK = `link-${'a'.repeat(32)}`;
 const COPY = 'c'.repeat(64);
@@ -61,7 +61,7 @@ async function removed(): Promise<string[]> {
   const before = await videos();
   const assets = library();
   const { files, kept } = await assets.unusedFiles([]);
-  await assets.removeUnused([]);
+  await assets.removeUnused([], discard);
   const after = await videos();
   const gone = before.filter((name) => !after.includes(name)).map((name) => name.slice(0, 64));
   expect(files.map((file) => file.sha256)).toEqual(gone);

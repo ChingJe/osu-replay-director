@@ -72,9 +72,7 @@ export function createAssetHandlers(
     },
     'assets.addPicture': ({ png, name }) =>
       assets.addPng(png instanceof Uint8Array ? png : new Uint8Array(png), name),
-    'assets.removeUnused': async ({ keep, only }) => ({
-      removed: await assets.removeUnused(keep, only),
-    }),
+    'assets.removeUnused': ({ keep, only }) => assets.removeUnused(keep, context.trashItem, only),
     'assets.unused': ({ keep }) => assets.unusedFiles(keep),
     'assets.usage': ({ sha256, places }) => context.assetUsage(sha256, places),
     'assets.trash': async ({ sha256 }) => {

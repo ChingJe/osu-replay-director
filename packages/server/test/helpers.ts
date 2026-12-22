@@ -20,6 +20,9 @@ export async function settled(sources: LocalSources): Promise<LocalSourceStatus[
   return sources.statuses();
 }
 
+/** A trash that keeps nothing. */
+export const discard = (file: string): Promise<void> => rm(file);
+
 /**
  * Creates a fresh temporary directory that holds one test's files. The path is
  * canonical (symlinks and Windows 8.3 short names resolved) because the code

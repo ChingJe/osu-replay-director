@@ -37,6 +37,7 @@ interface Script {
   /** The answers of `assets.unused`, one for each call; an Error is thrown. */
   unusedAnswers: (ReturnType<typeof unused> | Error)[];
   deleteFails?: boolean;
+  stays?: { sha256: string; inUse: boolean }[];
   removed: string[][];
   calls: string[];
 }
@@ -55,7 +56,8 @@ function page(script: Script): void {
       }
       if (channel === 'assets.removeUnused') {
         script.removed.push(request.only ?? []);
-        return { ok: true, value: { removed: request.only?.length ?? 0 } };
+        const failed = script.stays ?? [];
+        return { ok: true, value: { removed: request.only!.length - failed.length, failed } };
       }
       if (channel === 'layoutPresets.delete') {
         return script.deleteFails
@@ -130,6 +132,19 @@ describe('deleting a layout preset', () => {
     expect(asks.unused).toHaveBeenCalledTimes(1);
     expect(asks.unused.mock.calls[0]![0]!.map((file) => file.sha256)).toEqual(['b']);
     expect(script.removed).toEqual([['b']]);
+  });
+
+  it('says which file could not go to the trash', async () => {
+    const { tab, toast } = setup({
+      unusedAnswers: [unused(), unused('b', 'c')],
+      stays: [{ sha256: 'c', inUse: false }],
+    });
+    await tab.remove(stored);
+    expect(messages(toast)).toEqual([
+      'Deleted Mine',
+      'Could not move “c” to the trash. It is kept.',
+    ]);
+    expect(toast.mock.calls[1]![1]).toBe('error');
   });
 
   it('opens no dialog when the delete freed no file', async () => {

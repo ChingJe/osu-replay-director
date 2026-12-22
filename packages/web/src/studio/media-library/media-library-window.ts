@@ -9,7 +9,6 @@
 
 import type { AssetUsage } from '@ord/core';
 import {
-  forgetAsset,
   knownAssets,
   linkStatus,
   onAssetsChanged,
@@ -18,10 +17,9 @@ import {
 } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import { call, onEvent } from '../../ipc.ts';
-import { describeError } from '../../messages.ts';
 import { formatBytes, plural } from '../../text-format.ts';
 import type { ToastKind } from '../../messages.ts';
-import { judgeLibrary, removeUnusedAssets } from '../../project/asset-keep.ts';
+import { judgeLibrary } from '../../project/asset-keep.ts';
 import type { KeepJudgement } from '../../project/asset-keep.ts';
 import { onImportsChanged, runningImports } from '../../assets/import-jobs.ts';
 import type { RemovalProject } from '../media/library-removal.ts';
@@ -34,7 +32,7 @@ import type { IconName } from '../../ui/icons.ts';
 import { Segmented } from '../../ui/segmented.ts';
 import { runLibraryAction } from './actions.ts';
 import { usedByCell } from './cells.ts';
-import { confirmUnused } from './confirm.ts';
+import { removeUnusedFiles } from './remove-unused.ts';
 import { copyText, fileRow, headRow, selectedSize } from './rows.ts';
 import {
   ACTION_RULES,
@@ -155,7 +153,8 @@ class LibraryWindow {
       attrs: {
         type: 'button',
         'data-library-unused': '',
-        'data-tip': 'Deletes files no project, layout preset, thumbnail or queued export uses',
+        'data-tip':
+          'Moves files no project, layout preset, thumbnail or queued export uses to the trash',
       },
     });
     unused.addEventListener('click', () => void this.#removeUnused(unused));
@@ -317,40 +316,17 @@ class LibraryWindow {
     await this.#readUsage();
   }
 
-  /** "Remove unused files…": lists exactly what would go, and removes just those once confirmed. */
   async #removeUnused(button: HTMLButtonElement): Promise<void> {
     button.disabled = true;
-    try {
-      const judgement = await judgeLibrary();
-      const { files } = judgement;
-      // The list below and this removal are one judgement: show it as it is now.
-      this.#judgement = judgement;
-      this.#rebuild();
-      if (files.length === 0) {
-        const unsure = [...judgement.kept.values()].find((kept) => kept.note !== undefined);
-        if (unsure?.note !== undefined) {
-          this.say(`${unsure.note} No unused file is removed.`, 'error');
-          return;
-        }
-        const recent = [...judgement.kept.values()].filter((kept) => kept.reason === 'recent');
-        this.say(
-          recent.length === 0
-            ? 'No unused files.'
-            : `No unused files to remove · ${plural(recent.length, 'file')} kept for a few minutes after being added`,
-        );
-        return;
-      }
-      if (!(await confirmUnused(files))) return;
-      const removed = await removeUnusedAssets(files.map((file) => file.sha256));
-      for (const file of files) forgetAsset(file.sha256);
-      await refreshAssets();
-      this.say(`Removed ${plural(removed, 'unused file')}`, 'success');
-      await this.#readUsage();
-    } catch (error) {
-      this.say(describeError(error), 'error');
-    } finally {
-      button.disabled = false;
-    }
+    await removeUnusedFiles({
+      say: (message, kind) => this.say(message, kind),
+      judged: (judgement) => {
+        this.#judgement = judgement;
+        this.#rebuild();
+      },
+      readUsage: () => this.#readUsage(),
+    });
+    button.disabled = false;
   }
 
   /** A press in the list: sorts by a header, selects a row (Ctrl toggles, Shift extends), or clears. */

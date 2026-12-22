@@ -20,7 +20,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { ASSET_TYPES, IMAGE_LIMITS, assetTypeOfBytes, isLinkKey } from '@ord/core';
-import type { AssetInfo, AssetType, KeptAsset, LayoutPresetAsset } from '@ord/core';
+import type { AssetChannels, AssetInfo, AssetType, KeptAsset, LayoutPresetAsset } from '@ord/core';
 import { atomicTemporaryTarget, writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { filesystemFailure } from '../fs/failures.ts';
@@ -159,20 +159,8 @@ export class AssetLibrary {
       const record = await this.links.known(key);
       const own = record.copy !== null && record.copyShared !== true ? record.copy : null;
       const file = own === null ? null : await this.#locate(own);
-      if (own !== null && file !== null) {
-        if ([...(this.#options.reading?.() ?? [])].includes(own)) {
-          throw new OrdError('IN_USE', 'An export is reading that file; it cannot be moved now.');
-        }
-        // Before the link is forgotten: a copy that cannot be moved leaves the link as it was.
-        try {
-          await trash(file);
-        } catch (error) {
-          if (isTrashLock(error)) {
-            throw new OrdError('IN_USE', 'That file is in use; close what uses it and try again.');
-          }
-          throw error;
-        }
-      }
+      // Before the link is forgotten: a copy that cannot be moved leaves the link as it was.
+      if (own !== null && file !== null) await this.#moveToTrash(own, file, trash);
       // The copy is in the trash now: every record of it is dropped even if one write fails,
       // so that no record is left pointing at a file that is gone. The first failure is thrown.
       const steps: (() => Promise<void>)[] = [() => this.links.remove(key)];
@@ -502,12 +490,16 @@ export class AssetLibrary {
   }
 
   /**
-   * Removes every file of the folder that neither `keep` nor the library's layout presets nor the export
+   * Moves to the system's trash every file of the folder that neither `keep` nor the library's layout presets nor the export
    * queue use, nor was added or used in the last minutes (see the module's notes), and the
-   * temporary files a crash left behind; how many files were removed. With `only`, just the
-   * files of it (what the user was shown); a file of it that is in use now stays.
+   * temporary files a crash left behind. With `only`, just the files of it (what the user was shown);
+   * a file of it that is in use now stays. One that cannot be moved stays, and the others still go.
    */
-  removeUnused(keep: Iterable<string>, only: readonly string[] | null = null): Promise<number> {
+  removeUnused(
+    keep: Iterable<string>,
+    trash: TrashItem,
+    only: readonly string[] | null = null,
+  ): Promise<AssetChannels['assets.removeUnused']['response']> {
     return this.exclusive(async () => {
       const now = this.#now();
       const chosen = only === null ? null : new Set(only);
@@ -515,26 +507,32 @@ export class AssetLibrary {
         (asset) => chosen === null || chosen.has(asset.sha256),
       );
       await this.#removeTemporaries(now, STALE_TEMPORARY_MS);
-      if (unused.length === 0 && !(await this.listDoubts()).usable) return 0;
-      const gone: string[] = [];
+      if (unused.length === 0 && !(await this.listDoubts()).usable) return { removed: 0 };
+      const gone = new Set<string>();
+      const failed: { sha256: string; inUse: boolean }[] = [];
       for (const asset of unused) {
         // A linked file is only forgotten: the original is never touched.
         if (asset.linked === true) continue;
-        await rm(this.files.file(asset), { force: true });
-        gone.push(asset.sha256);
+        try {
+          await this.#moveToTrash(asset.sha256, this.files.file(asset), trash);
+          gone.add(asset.sha256);
+        } catch (error) {
+          const inUse = error instanceof OrdError && error.code === 'IN_USE';
+          failed.push({ sha256: asset.sha256, inUse });
+          this.#options.warn?.('An unused file could not be moved to the trash.', error);
+        }
       }
-      if (gone.length > 0) {
-        await this.#names.change((names) => {
-          for (const sha256 of gone) delete names[sha256];
-        });
-        await this.links.forgetFiles(gone);
-      }
-      const forgotten = await this.links.removeUnused(
+      const links = await this.links.removeUnused(
         unused.filter((asset) => asset.linked === true).map((asset) => asset.sha256),
       );
-      // The names and records of files that left the folder (the trash was emptied) go too.
-      await this.#forgetMissing(null);
-      return gone.length + forgotten;
+      // The names and records of files that left the folder before go too; those of the files moved
+      // now stay for a restore.
+      await this.#forgetMissing(null, gone);
+      return {
+        removed: gone.size + links,
+        ...(links === 0 ? {} : { links }),
+        ...(failed.length === 0 ? {} : { failed }),
+      };
     });
   }
 
@@ -550,10 +548,13 @@ export class AssetLibrary {
   }
 
   /**
-   * Forgets the records of the files the folder does not hold: at once when `keepMs` is null,
-   * otherwise those missing for `keepMs` or more.
+   * Forgets the records of the files the folder does not hold, but those of `except`: at once when
+   * `keepMs` is null, otherwise those missing for `keepMs` or more.
    */
-  async #forgetMissing(keepMs: number | null): Promise<void> {
+  async #forgetMissing(
+    keepMs: number | null,
+    except: ReadonlySet<string> = new Set(),
+  ): Promise<void> {
     let entries: string[];
     try {
       entries = await readdir(this.#options.folder());
@@ -570,7 +571,9 @@ export class AssetLibrary {
       ...Object.keys(await this.#names.read()),
       ...(await this.links.recordedHashes()),
     ]);
-    const missing = new Set([...recorded].filter((sha256) => !held.has(sha256)));
+    const missing = new Set(
+      [...recorded].filter((sha256) => !held.has(sha256) && !except.has(sha256)),
+    );
     const gone = keepMs === null ? [...missing] : await this.links.sweepMissing(missing, keepMs);
     if (keepMs === null) await this.links.forgetFiles(gone);
     if (gone.length === 0) return;
@@ -595,22 +598,26 @@ export class AssetLibrary {
       }
       const found = await this.#locate(sha256);
       if (found === null) throw new OrdError('NOT_FOUND', 'That file is not in the library.');
-      // An export that starts reading the file between this check and the move is safe: the
-      // move only takes the file away, so the job meets a file that is missing (it draws the
-      // Media offline card and ends with a warning, as for any file gone from the library), and
-      // a file held open by a reader that already has it is refused by the system (IN_USE).
-      if ([...(this.#options.reading?.() ?? [])].includes(sha256)) {
-        throw new OrdError('IN_USE', 'An export is reading that file; it cannot be moved now.');
-      }
-      try {
-        await trash(found);
-      } catch (error) {
-        if (isTrashLock(error)) {
-          throw new OrdError('IN_USE', 'That file is in use; close what uses it and try again.');
-        }
-        throw error;
-      }
+      await this.#moveToTrash(sha256, found, trash);
     });
+  }
+
+  async #moveToTrash(sha256: string, file: string, trash: TrashItem): Promise<void> {
+    // An export that starts reading the file between this check and the move is safe: the
+    // move only takes the file away, so the job meets a file that is missing (it draws the
+    // Media offline card and ends with a warning, as for any file gone from the library), and
+    // a file held open by a reader that already has it is refused by the system (IN_USE).
+    if ([...(this.#options.reading?.() ?? [])].includes(sha256)) {
+      throw new OrdError('IN_USE', 'An export is reading that file; it cannot be moved now.');
+    }
+    try {
+      await trash(file);
+    } catch (error) {
+      if (isTrashLock(error)) {
+        throw new OrdError('IN_USE', 'That file is in use; close what uses it and try again.');
+      }
+      throw error;
+    }
   }
 
   /** The path of the file `sha256` in the folder, whichever its kind; null when it has none. */
@@ -628,7 +635,7 @@ export class AssetLibrary {
 
   /**
    * The files {@link removeUnused} would remove now with `keep` (without the temporary files it
-   * removes too), with what removing each frees, and why each of the others is kept: the media
+   * removes too), with what the library holds of each, and why each of the others is kept: the media
    * library lists both from this one judgement.
    */
   unusedFiles(keep: Iterable<string>): Promise<{
@@ -641,7 +648,6 @@ export class AssetLibrary {
         files: unused.map((asset) => ({
           sha256: asset.sha256,
           name: asset.name,
-          // Forgetting a linked file frees nothing: the library holds none of its bytes.
           bytes: asset.linked === true ? 0 : asset.bytes,
           linked: asset.linked === true,
         })),

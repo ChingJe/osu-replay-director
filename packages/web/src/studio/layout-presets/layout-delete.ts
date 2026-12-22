@@ -51,7 +51,8 @@ export async function deleteLayoutPreset(
     // listed to the user before they are removed.
     const freed = newlyUnused(before, await unusedAssets());
     if (freed.length > 0 && (await confirmUnused(freed))) {
-      await removeUnusedAssets(freed.map((file) => file.sha256));
+      const { problems } = await removeUnusedAssets(freed);
+      if (problems.length > 0) toast(problems.join(' '), 'error');
     }
   } catch (error) {
     console.error(error);

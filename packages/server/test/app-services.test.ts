@@ -14,6 +14,7 @@ import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { until } from '../../../test-support/timing.ts';
 import { osrFile } from '../../../test-support/osr.ts';
 import {
+  discard,
   importBytes,
   makeTempRoot,
   makeZip,
@@ -320,7 +321,7 @@ describe('createAppServices', () => {
     }
     const kept = path.join(root, 'settings', 'export-queue.json.newer');
     await writeFile(kept, JSON.stringify({ look: { assets: [{ sha256: names[0] }] } }));
-    expect(await services.assets.removeUnused([])).toBe(1);
+    expect((await services.assets.removeUnused([], discard)).removed).toBe(1);
     const left = (await readdir(assets)).filter((name) => name.endsWith('.png'));
     expect(left).toEqual([`${names[0]}.png`]);
   });

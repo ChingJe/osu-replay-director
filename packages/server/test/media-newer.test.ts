@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ImportDone } from '@ord/core';
 import { makeMp4 } from '../../../test-support/videos.ts';
 import type { AppServices } from '../src/app-services.ts';
-import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { discard, makeTempRoot, removeTempRoot } from './helpers.ts';
 import { LibraryRig } from './library-rig.ts';
 
 const SENTENCE =
@@ -102,7 +102,7 @@ describe('the list of media files a newer version wrote', () => {
       expect(files.map((asset) => asset.sha256)).toEqual(run === 0 ? [unused] : []);
       expect(kept.map((asset) => asset.sha256)).toContain(copy);
       expect(await services!.assetUsage([copy], false)).toMatchObject([{ unreadable: 1 }]);
-      expect(await assets.removeUnused([])).toBe(run === 0 ? 1 : 0);
+      expect((await assets.removeUnused([], discard)).removed).toBe(run === 0 ? 1 : 0);
     }
     expect(await readFile(copyFile, 'utf8')).toBe('x');
     await expect(readFile(unusedFile)).rejects.toMatchObject({ code: 'ENOENT' });
@@ -138,7 +138,7 @@ it('tells why the use of a file is not known while the list is damaged, and afte
   expect(await usage()).toMatchObject([uses]);
   expect(await importOf(await video(), 'link')).toMatchObject({ error: null });
   expect(await usage()).toMatchObject([uses]);
-  expect(await services!.assets.removeUnused([])).toBe(0);
+  expect((await services!.assets.removeUnused([], discard)).removed).toBe(0);
 });
 
 it.each([

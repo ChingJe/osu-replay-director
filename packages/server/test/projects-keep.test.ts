@@ -1,4 +1,5 @@
 /** The files the projects and the settings name are kept when unused files are removed. */
+import { discard } from './helpers.ts';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -64,7 +65,7 @@ describe('removing the files nothing uses', () => {
     expect((await assets.unusedFiles([])).files).toHaveLength(1);
     await projects.save(ID_A, META, { layout: { picture: TINY_PNG_SHA256 } }, true);
     expect((await assets.unusedFiles([])).files).toEqual([]);
-    expect(await assets.removeUnused([])).toBe(0);
+    expect((await assets.removeUnused([], discard)).removed).toBe(0);
     // Whatever the shape that names it, and in any project.
     await projects.save(ID_A, META, { other: 1 }, false);
     await projects.save(
@@ -73,7 +74,7 @@ describe('removing the files nothing uses', () => {
       { deep: [[{ x: `ord://asset/${TINY_PNG_SHA256}` }]] },
       true,
     );
-    expect(await assets.removeUnused([])).toBe(0);
+    expect((await assets.removeUnused([], discard)).removed).toBe(0);
   });
 
   it('keeps a file a project file of an older form names, and leaves that file as it is', async () => {
@@ -85,19 +86,19 @@ describe('removing the files nothing uses', () => {
     const text = `{"format":"x","version":1,"key":"auto:${'b'.repeat(32)}","project":{"picture":"${TINY_PNG_SHA256}"}}\n`;
     await writeFile(old, text);
     expect((await assets.unusedFiles([])).files).toEqual([]);
-    expect(await assets.removeUnused([])).toBe(0);
+    expect((await assets.removeUnused([], discard)).removed).toBe(0);
     expect(await readFile(old, 'utf-8')).toBe(text);
     // Without it the file would be unused.
     await rm(old);
-    expect(await assets.removeUnused([])).toBe(1);
+    expect((await assets.removeUnused([], discard)).removed).toBe(1);
   });
 
   it('keeps a file the portable settings name', async () => {
     const { settings, assets } = await setup();
     await settings.write('portable', { picture: TINY_PNG_SHA256 });
-    expect(await assets.removeUnused([])).toBe(0);
+    expect((await assets.removeUnused([], discard)).removed).toBe(0);
     await settings.write('portable', {});
-    expect(await assets.removeUnused([])).toBe(1);
+    expect((await assets.removeUnused([], discard)).removed).toBe(1);
   });
 
   it('refuses to remove anything when a project file cannot be read', async () => {
@@ -109,17 +110,17 @@ describe('removing the files nothing uses', () => {
     const file = path.join(root, 'projects', `${entry!.id}.json`);
     await chmod(file, 0o000);
     try {
-      await expect(assets.removeUnused([])).rejects.toThrow();
+      await expect(assets.removeUnused([], discard)).rejects.toThrow();
       await expect(assets.unusedFiles([])).rejects.toThrow();
     } finally {
       await chmod(file, 0o644);
     }
-    expect(await assets.removeUnused([])).toBe(1);
+    expect((await assets.removeUnused([], discard)).removed).toBe(1);
   });
 
   it('does not need the projects folder to exist', async () => {
     const { assets } = await setup();
     await mkdir(path.join(root, 'songs'), { recursive: true });
-    expect(await assets.removeUnused([])).toBe(1);
+    expect((await assets.removeUnused([], discard)).removed).toBe(1);
   });
 });

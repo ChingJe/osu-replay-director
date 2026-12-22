@@ -29,7 +29,7 @@ import { fingerprintOf, isStillWriting, sameFingerprint } from '../src/media/lin
 import { MediaService } from '../src/media/media-service.ts';
 import { resolveOrdUrl } from '../src/ord-url.ts';
 import type { OrdRoots } from '../src/ord-url.ts';
-import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { discard, makeTempRoot, removeTempRoot } from './helpers.ts';
 
 let root: string;
 let folder: string;
@@ -444,9 +444,9 @@ describe('the original is never touched', () => {
     expect((await assets.unusedFiles([key])).files).toEqual([
       { sha256: otherKey, name: 'other.mp4', bytes: 0, linked: true },
     ]);
-    expect(await assets.removeUnused([key], [key])).toBe(0);
-    expect(await assets.removeUnused([key])).toBe(1);
-    expect(await assets.removeUnused([], [key])).toBe(1);
+    expect((await assets.removeUnused([key], discard, [key])).removed).toBe(0);
+    expect((await assets.removeUnused([key], discard)).removed).toBe(1);
+    expect((await assets.removeUnused([], discard, [key])).removed).toBe(1);
     expect(await assets.list()).toEqual([]);
     await assets.removeStaleTemporaries();
 
@@ -488,16 +488,18 @@ describe('removing the unused files the user confirmed', () => {
     const third = await link(jobs, await original('third.mp4', 5000));
     now += 60 * 60 * 1000;
     // All three are unused, none is kept: `only` decides which go.
-    expect(await assets.removeUnused([], [second])).toBe(1);
+    expect((await assets.removeUnused([], discard, [second])).removed).toBe(1);
     expect((await assets.list()).map((asset) => asset.sha256).sort()).toEqual(
       [first, third].sort(),
     );
     // A key that is in `keep` stays even when named; one not in `keep` and not named stays too.
-    expect(await assets.removeUnused([first], [first, 'link-' + '0'.repeat(32)])).toBe(0);
+    expect(
+      (await assets.removeUnused([first], discard, [first, 'link-' + '0'.repeat(32)])).removed,
+    ).toBe(0);
     expect((await assets.list()).map((asset) => asset.sha256).sort()).toEqual(
       [first, third].sort(),
     );
-    expect(await assets.removeUnused([], [third])).toBe(1);
+    expect((await assets.removeUnused([], discard, [third])).removed).toBe(1);
     expect((await assets.list()).map((asset) => asset.sha256)).toEqual([first]);
   });
 });

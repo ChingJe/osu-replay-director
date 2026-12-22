@@ -155,6 +155,14 @@ function usersOf(input: RemovalInput): RemovalUser[] {
   });
 }
 
+/** What happens to `count` copies of the library, `bytes` in all. */
+export function trashFate(count: number, bytes: number): string {
+  const size = formatBytes(bytes);
+  return count === 1
+    ? `The file (${size}) goes to the system’s trash, not deleted for good.`
+    : `The ${count} files (${size}) go to the system’s trash, not deleted for good.`;
+}
+
 /** The sentences of the confirmation of `input`. */
 export function describeRemoval(input: RemovalInput): RemovalFacts {
   const { act, files, currentProjectId } = input;
@@ -175,11 +183,11 @@ export function describeRemoval(input: RemovalInput): RemovalFacts {
   );
   const fate: string[] = [];
   if (act === 'delete') {
-    const bytes = formatBytes(files.reduce((sum, file) => sum + file.onDisk, 0));
     fate.push(
-      many
-        ? `The ${files.length} files (${bytes}) go to the system’s trash, not deleted for good.`
-        : `The file (${bytes}) goes to the system’s trash, not deleted for good.`,
+      trashFate(
+        files.length,
+        files.reduce((sum, file) => sum + file.onDisk, 0),
+      ),
     );
   } else {
     fate.push(

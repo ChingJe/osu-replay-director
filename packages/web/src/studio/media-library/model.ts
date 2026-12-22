@@ -9,6 +9,7 @@ import { SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetInfo, AssetUsage, MediaStatus } from '@ord/core';
 import type { KeepJudgement } from '../../project/asset-keep.ts';
 import { plural } from '../../text-format.ts';
+import { trashFate } from '../media/removal-model.ts';
 
 export type LibraryKind = 'video' | 'picture' | 'sound';
 /** How the library holds a file: only pointed to, a private copy, or a copy made by converting. */
@@ -335,15 +336,23 @@ export function usedByTip(file: LibraryFile): string {
   ].join('\n');
 }
 
-/** What the files that nothing uses add up to (for the confirmation of removing them). */
+/** What the confirmation of removing the files that nothing uses says of them: `fate` is a sentence each for the copies and the links. */
 export function unusedSummary(files: readonly { bytes: number; linked: boolean }[]): {
-  count: number;
-  freed: number;
+  copies: number;
   links: number;
+  fate: string[];
 } {
-  return {
-    count: files.length,
-    freed: files.reduce((sum, file) => sum + file.bytes, 0),
-    links: files.filter((file) => file.linked).length,
-  };
+  const links = files.filter((file) => file.linked).length;
+  const copies = files.length - links;
+  const fate: string[] = [];
+  if (copies > 0)
+    fate.push(
+      trashFate(
+        copies,
+        files.reduce((sum, file) => sum + file.bytes, 0),
+      ),
+    );
+  if (links === 1) fate.push('One link is removed; the original file stays where it is.');
+  if (links > 1) fate.push(`${links} links are removed; the original files stay where they are.`);
+  return { copies, links, fate };
 }

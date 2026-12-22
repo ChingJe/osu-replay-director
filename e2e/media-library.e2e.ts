@@ -452,7 +452,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await page.waitForSelector(libraryFile(key('old.png')), { state: 'detached' });
     const left = (await invoke(page, 'assets.list', {})).map((a) => a.name).sort();
     expect(left).toEqual(['recording.mp4', 'spare.png', 'used.png']);
-    await untilValue(status, (text) => text.includes('Removed 1 unused file'));
+    await untilValue(status, (text) => text.includes('Moved 1 unused file to the trash'));
     await originalsIntact();
     await closeLibrary(page);
   });

@@ -117,15 +117,23 @@ export interface AssetChannels {
    * Removes the files of the asset folder that nothing uses: neither `keep` (the files the page's
    * projects use) nor any layout preset of the library nor any job of the export queue. With
    * `only`, just those of the files listed by `assets.unused` that the user confirmed (a file that
-   * has come into use since is kept); with null, all of them. How many were removed.
+   * has come into use since is kept); with null, all of them. A copy goes to the system's trash;
+   * of a linked file only the registration goes.
    */
   'assets.removeUnused': {
     request: { keep: string[]; only: string[] | null };
-    response: { removed: number };
+    response: {
+      /** How many went, the links included. */
+      removed: number;
+      /** How many of them were links; absent for none. */
+      links?: number;
+      /** The files that could not be moved to the trash, which stay; absent for none. */
+      failed?: { sha256: string; inUse: boolean }[];
+    };
   };
   /**
    * The files `assets.removeUnused` would remove now with the same `keep`: what the media library
-   * lists before the user confirms. `bytes` is what removing it frees (0 for a linked file, of
+   * lists before the user confirms. `bytes` is what the library holds of it (0 for a linked file, of
    * which only the registration goes). `kept` says why each other file stays, so that the list of
    * the library and the removal judge by the same rule.
    */

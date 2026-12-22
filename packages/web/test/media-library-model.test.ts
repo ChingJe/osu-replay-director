@@ -238,15 +238,24 @@ describe('a mixed selection', () => {
 });
 
 describe('the unused files', () => {
-  it('add up what removing them frees and how many only forget a link', () => {
-    expect(
-      unusedSummary([
-        { bytes: 1000, linked: false },
-        { bytes: 0, linked: true },
-        { bytes: 24, linked: false },
-      ]),
-    ).toEqual({ count: 3, freed: 1024, links: 1 });
-    expect(unusedSummary([])).toEqual({ count: 0, freed: 0, links: 0 });
+  const copy = (bytes: number) => ({ bytes, linked: false });
+  const link = { bytes: 0, linked: true };
+
+  it('go to the trash, and of a link only the link goes', () => {
+    expect(unusedSummary([copy(1000), link, copy(24)])).toEqual({
+      copies: 2,
+      links: 1,
+      fate: [
+        'The 2 files (1.0 KB) go to the system’s trash, not deleted for good.',
+        'One link is removed; the original file stays where it is.',
+      ],
+    });
+    expect(unusedSummary([copy(1024)]).fate).toEqual([
+      'The file (1.0 KB) goes to the system’s trash, not deleted for good.',
+    ]);
+    expect(unusedSummary([link, link]).fate).toEqual([
+      '2 links are removed; the original files stay where they are.',
+    ]);
   });
 });
 
