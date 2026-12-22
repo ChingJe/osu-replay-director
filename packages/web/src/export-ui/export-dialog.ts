@@ -15,10 +15,10 @@ import {
   MAX_TEMPLATE_LENGTH,
   MOTION_BLUR_LIMITS,
   NO_FFMPEG_MEDIA,
-  OUTPUT_RESOLUTIONS,
   QUALITY_PRESETS,
   NO_FFMPEG,
   formatFileName,
+  outputSizes,
   rangeToken,
   usableEncoders,
   videoBitrate,
@@ -34,6 +34,7 @@ import type {
   QualityPreset,
   ReplayInfo,
 } from '@ord/core';
+import { shapeOf } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import { helpButton } from '../help/help-button.ts';
 import type { ExportSettingsChoice } from '../prefs/export-prefs.ts';
@@ -55,7 +56,7 @@ import { youtubeRow } from './youtube-row.ts';
 import type { YoutubeFilesMaker } from './youtube-row.ts';
 import { formatLength } from '../ui/time-format.ts';
 import { exportRow } from './export-row.ts';
-import { playEstimate, videoSummary } from './video-summary.ts';
+import { playEstimate, tooLongForShort, videoSummary } from './video-summary.ts';
 import type { PlayEstimate } from './video-summary.ts';
 
 const QUALITY_LABELS: Readonly<Record<QualityPreset, string>> = Object.freeze({
@@ -249,7 +250,7 @@ function pictureSection({ draft, update }: DialogContext) {
   const resolution = new Select<string>({
     label: 'Size',
     name: 'export-resolution',
-    options: OUTPUT_RESOLUTIONS.map(({ width, height }) => ({
+    options: outputSizes(shapeOf(draft.timeline)).map(({ width, height }) => ({
       value: sizeOf(width, height),
       label: `${width} × ${height}`,
     })),
@@ -514,6 +515,11 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
     const youtube = youtubeRow(host.youtube.on, host.youtube.maker, () => update());
     const output = outputSection(context);
     const summary = el('p', { class: 'export-summary', attrs: { 'data-export-summary': '' } });
+    const shortNote = el('p', {
+      class: 'export-note export-warning',
+      text: 'Longer than 3 minutes: YouTube will not treat it as a Short',
+      attrs: { 'data-export-short-note': '' },
+    });
     const errorText = el('p', { class: 'export-error', attrs: { role: 'alert' } });
     errorText.hidden = true;
 
@@ -525,6 +531,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       ...youtube.rows,
       ...output.rows,
       summary,
+      shortNote,
       errorText,
     ]);
     parts.body.append(form);
@@ -573,6 +580,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       picture.refresh();
       const named = output.refresh(fileName(), values === null, youtube.on);
       summary.textContent = videoSummary(draft, play);
+      shortNote.hidden = !tooLongForShort(draft);
       form.inert = busy;
       exportButton.disabled = busy || !named || !encoderUsable;
     }

@@ -23,7 +23,7 @@ The dialog starts from **Settings → Video export**, so you set the usual choic
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | **Encoder**             | **Built-in** is usually the fastest. **ffmpeg** offers more codecs and options.                                                   |
 | **Codec**               | For the built-in encoder: H.264 plays everywhere, AV1 is smaller but slower.                                                      |
-| **Size**                | 1280 × 720, 1920 × 1080, 2560 × 1440 or 3840 × 2160.                                                                              |
+| **Size**                | 1280 × 720, 1920 × 1080, 2560 × 1440 or 3840 × 2160, or the same upright in a vertical project.                                   |
 | **Frame rate**          | 30, 60, 120 or 240 fps.                                                                                                           |
 | **Quality**             | Draft, Balanced, High or Archive: the bitrate, from small to very large.                                                          |
 | **Blend** (motion blur) | Averages several frames into each frame. **Frames blended** sets how many, 2 to 16; rendering takes about that many times longer. |
@@ -48,7 +48,9 @@ The dialog also shows:
 - the loudness the project's master bus sets (a link opens the Mixer to change it),
 - a preview of the file name,
 - the video's length,
-- an estimate of the render time.
+- an estimate of the render time,
+- for a vertical video longer than 3 minutes, that YouTube will not treat it as a Short. You can export
+  it all the same.
 
 ### Thumbnail and text beside the video
 

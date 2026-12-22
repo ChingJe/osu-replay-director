@@ -6,7 +6,7 @@
  */
 
 import { clockRate, frameCount, jobDifficulty, jobReplay } from '@ord/core';
-import { timelineEnd } from '@ord/core/edit';
+import { shapeOf, timelineEnd } from '@ord/core/edit';
 import type { BeatmapSetInfo, ExportJob, ReplayInfo } from '@ord/core';
 import { formatDuration } from './queue-model.ts';
 import { formatCount } from '../text-format.ts';
@@ -30,13 +30,27 @@ export function playEstimate(
   return mods ? { lengthMs: difficulty.lengthMs, clockRate: clockRate(mods) } : null;
 }
 
+/** The length of what the job writes: its range, or the whole video. */
+function writtenMs({ timeline, output: { range } }: ExportJob): number {
+  const total = timelineEnd(timeline);
+  return range === null ? total : Math.max(0, Math.min(range.end, total) - range.start);
+}
+
+/** The longest Short, by https://support.google.com/youtube/answer/15424877. */
+const LONGEST_SHORT_SECONDS = 180;
+
+/** Whether the job writes a vertical video that is too long to be a Short. */
+export function tooLongForShort(job: ExportJob): boolean {
+  if (shapeOf(job.timeline) !== 'vertical') return false;
+  const { fps } = job.video;
+  return frameCount(writtenMs(job), fps) > LONGEST_SHORT_SECONDS * fps;
+}
+
 /** "About 3:12 · 11,520 frames · rendering takes about ×8"; empty while the play is unknown. */
 export function videoSummary(job: ExportJob, play: PlayEstimate | null): string {
   if (play === null) return '';
   const { fps, motionBlur } = job.video;
-  const { range } = job.output;
-  const total = timelineEnd(job.timeline);
-  const durationMs = range === null ? total : Math.max(0, Math.min(range.end, total) - range.start);
+  const durationMs = writtenMs(job);
   const parts = [
     `About ${formatDuration(durationMs / 1000)}`,
     `${formatCount(frameCount(durationMs, fps))} frames`,
