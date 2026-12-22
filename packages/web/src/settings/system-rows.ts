@@ -7,6 +7,7 @@
 
 import type {
   IpcRequest,
+  LibraryProblem,
   LocalSource,
   LocalSourceStatus,
   OpenableFolder,
@@ -17,6 +18,7 @@ import { el } from '../dom.ts';
 import { IpcCallError, call } from '../ipc.ts';
 import { MOVE_PROBLEM_TEXTS, describeError } from '../messages.ts';
 import { formatBytes, plural } from '../text-format.ts';
+import { canReset, libraryProblemWords } from '../library/library-problem.ts';
 import { statusText } from '../library/source-model.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
@@ -102,6 +104,7 @@ function configure(ctx: SettingsContext, request: IpcRequest<'sources.configure'
         entry.source === status.source ? status : entry,
       );
       ctx.refreshRow(status.source);
+      if (status.source !== 'stable') ctx.refreshRow('stable');
     })
     .catch((error: unknown) => ctx.report(error));
 }
@@ -116,6 +119,16 @@ function pickFolder(
       if (folder !== null) then(folder);
     })
     .catch((error: unknown) => ctx.report(error));
+}
+
+function chooseAgainNote(source: LocalSource): HTMLElement {
+  const songs =
+    source === 'stable' ? ' If you had chosen its Songs folder by hand, choose that one too.' : '';
+  const element = note('warning', [
+    `The file with your choice was damaged. Choose again how this osu! is found, also if you do not have it.${songs} Until both are chosen, the library cannot be moved, or another one chosen, and new video folders are refused.`,
+  ]);
+  element.setAttribute('data-field', 'choose-again');
+  return element;
 }
 
 /** One osu! installation: state, folder, Browse…, Rescan, detect or don't read; stable's Songs. */
@@ -143,7 +156,7 @@ export function sourceControl(ctx: SettingsContext, source: LocalSource): HTMLEl
   );
   open.disabled = status.path === null;
   const actions: HTMLElement[] = [browse, rescan, open];
-  if (status.mode !== 'auto') {
+  if (status.mode !== 'auto' || status.chooseAgain) {
     actions.push(
       actionButton(
         'Detect automatically',
@@ -173,8 +186,11 @@ export function sourceControl(ctx: SettingsContext, source: LocalSource): HTMLEl
       pathText(status.path, 'No folder found in the usual places'),
     ]),
     el('div', { class: 'setting-actions' }, actions),
+    ...(status.chooseAgain ? [chooseAgainNote(source)] : []),
   ]);
-  if (source === 'stable' && (status.problem === 'songsMissing' || status.songsPath)) {
+  const toChoose = ctx.data.statuses?.some(({ chooseAgain }) => chooseAgain);
+  const songsShown = status.problem === 'songsMissing' || status.songsPath || toChoose;
+  if (source === 'stable' && songsShown) {
     const songs = actionButton('Choose…', 'change-songs', () => {
       if (status.path === null) return;
       // Without a folder, the installation's folder stays the one it reads now.
@@ -217,6 +233,7 @@ function moveLibrary(
     if (location !== null) ctx.data.location = location;
     ctx.data.moveProblem = lastingMoveProblem(error);
     ctx.refreshRow('library-location');
+    ctx.refreshRow('library-use');
     ctx.refreshRow('data-folder');
     refreshUsage(ctx);
   });
@@ -225,6 +242,15 @@ function moveLibrary(
 function moveProblemNote(problem: NonNullable<SettingsData['moveProblem']>): HTMLElement {
   const element = note('danger', [problem.text]);
   element.setAttribute('data-move-problem', problem.code);
+  return element;
+}
+
+function problemNote(problem: LibraryProblem): HTMLElement {
+  const { lead, path, settingsAdvice } = libraryProblemWords(problem);
+  const element = note('warning', [
+    el('span', {}, [`${lead} `, el('span', { class: 'mono', text: path }), `. ${settingsAdvice}`]),
+  ]);
+  element.setAttribute('data-library-problem', problem.kind);
   return element;
 }
 
@@ -246,7 +272,7 @@ export function locationControl(ctx: SettingsContext): HTMLElement {
   // restart after a move that left the library unusable.
   const fixed = location === null || location.fixed || moveProblem?.code === 'RESTART_REQUIRED';
   change.disabled = fixed;
-  reset.disabled = fixed || location?.isDefault !== false;
+  reset.disabled = fixed || !canReset(location);
   open.disabled = location === null && locationError !== null;
   let detail: HTMLElement;
   if (locationError !== null) {
@@ -271,6 +297,7 @@ export function locationControl(ctx: SettingsContext): HTMLElement {
       reset,
     ]),
     detail,
+    ...(location === null || location.problem === null ? [] : [problemNote(location.problem)]),
     ...(moveProblem === null ? [] : [moveProblemNote(moveProblem)]),
   ]);
 }

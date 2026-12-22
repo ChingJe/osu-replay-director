@@ -5,12 +5,12 @@
 
 import type { SceneLooks } from '@ord/core';
 import { lookKey, skinEnvironmentsOf } from '@ord/core/edit';
-import type { EditTimeline, SkinEnvironment } from '@ord/core/edit';
+import type { BackgroundClip, EditTimeline, PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import type {
   StackedLook,
-  ElementClock,
   ElementsShown,
+  Moment,
   PlayfieldAt,
   SkinAt,
   SkinSource,
@@ -35,13 +35,19 @@ export function sameVideo(before: ProjectVideo, after: ProjectVideo): boolean {
   return before.timeline === after.timeline;
 }
 
-/** What the player's renderer reads of the time line: the element clock, what each clip shows and where the playfield is. */
 export interface VideoTiming {
-  readonly clock: ElementClock;
+  /** `failing`: how far the failure effect is (0–1); null or absent while it does not show. */
+  readonly clock: (time: number, failing?: number | null) => Moment | null;
   readonly shown: ElementsShown;
   readonly playfield: PlayfieldAt;
-  /** The skin drawn at a beatmap time (`VideoLook.skinAt`); null where not known. */
   readonly skinAt: SkinAt;
+  /** Null before the play is loaded. */
+  readonly play: (moment: Moment | null) => DrawnPlay | null;
+}
+
+export interface DrawnPlay {
+  readonly look: Readonly<PlayfieldLook>;
+  readonly background: Readonly<Pick<BackgroundClip, 'dim' | 'blur'>>;
 }
 
 /**

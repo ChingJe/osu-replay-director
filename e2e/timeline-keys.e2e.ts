@@ -57,7 +57,7 @@ describe('the keyframe rows of a clip', () => {
     // The playhead goes to a fixed place on the playfield clip, half a second in (where the Auto
     // play left it depends on timing: a key within a few pixels of the clip's start would be
     // snapped onto the start when another key is dragged onto it, in a few tests below).
-    await page.mouse.click(await xOfTime(page, 10_500), (await rulerBox(page)).y + 8);
+    await page.mouse.click(await xOfTime(page, 6_500), (await rulerBox(page)).y + 8);
     const toggle = page.locator(
       '[data-row="keys"][data-key-prop="opacity"] [data-act="key-toggle"]',
     );
@@ -86,7 +86,7 @@ describe('the keyframe rows of a clip', () => {
   it('adds a keyframe with a double-click on the row, on the frame grid', async () => {
     const lane = page.locator('[data-row="keys"][data-key-prop="opacity"] [data-lane-keys]');
     const box = await stillBox(lane);
-    const x = await xOfTime(page, 12_000);
+    const x = await xOfTime(page, 8_000);
     await page.mouse.dblclick(x + 1, box.y + box.height / 2);
     const timeline = await savedWhen(
       page,
@@ -262,19 +262,19 @@ describe('the keyframe rows of a clip', () => {
   it('jumps the playhead between keyframes with the header buttons', async () => {
     const lane = page.locator('[data-row="keys"][data-key-prop="scale"] [data-lane-keys]');
     const box = await stillBox(lane);
-    for (const ms of [11_000, 13_000]) {
+    for (const ms of [7_000, 9_000]) {
       await page.mouse.dblclick(await xOfTime(page, ms), box.y + box.height / 2);
     }
     await savedWhen(page, (t) => keysOf(clipKeys(t, 'playfield-1', 'scale')).length === 2);
     const next = page.locator('[data-row="keys"][data-key-prop="scale"] [data-act="key-next"]');
     const prev = page.locator('[data-row="keys"][data-key-prop="scale"] [data-act="key-prev"]');
-    await page.mouse.click(await xOfTime(page, 10_100), (await rulerBox(page)).y + 8);
+    await page.mouse.click(await xOfTime(page, 6_100), (await rulerBox(page)).y + 8);
     await next.click();
     const playhead = async () => (await page.locator('.tl-playhead').boundingBox())!.x;
     const first = await playhead();
-    expect(Math.abs(first - (await xOfTime(page, 11_000)))).toBeLessThan(4);
+    expect(Math.abs(first - (await xOfTime(page, 7_000)))).toBeLessThan(4);
     await next.click();
-    expect(Math.abs((await playhead()) - (await xOfTime(page, 13_000)))).toBeLessThan(4);
+    expect(Math.abs((await playhead()) - (await xOfTime(page, 9_000)))).toBeLessThan(4);
     await prev.click();
     expect(Math.abs((await playhead()) - first)).toBeLessThan(4);
     for (let i = 0; i < 2; i++) await page.keyboard.press('Control+KeyZ');

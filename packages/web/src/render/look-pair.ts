@@ -9,40 +9,53 @@ import type { Filter } from 'pixi.js';
 import type { LookTarget, StageLook } from './types.ts';
 
 /** `a` and `b` as one target: read from `a`, written to both (to `b` while it is not destroyed). */
-function pairOf(a: LookTarget, b: LookTarget): LookTarget {
-  return {
-    get y() {
-      return a.y;
-    },
-    set y(pixels: number) {
-      a.y = pixels;
-      if (!b.destroyed) b.y = pixels;
-    },
-    get alpha() {
-      return a.alpha;
-    },
-    set alpha(value: number) {
-      a.alpha = value;
-      if (!b.destroyed) b.alpha = value;
-    },
-    get destroyed() {
-      return a.destroyed;
-    },
-  };
+class Pair<T extends LookTarget> implements LookTarget {
+  protected readonly a: T;
+  protected readonly b: T;
+
+  constructor(a: T, b: T) {
+    this.a = a;
+    this.b = b;
+  }
+
+  get y(): number {
+    return this.a.y;
+  }
+
+  set y(pixels: number) {
+    this.a.y = pixels;
+    if (!this.b.destroyed) this.b.y = pixels;
+  }
+
+  get alpha(): number {
+    return this.a.alpha;
+  }
+
+  set alpha(value: number) {
+    this.a.alpha = value;
+    if (!this.b.destroyed) this.b.alpha = value;
+  }
+
+  get destroyed(): boolean {
+    return this.a.destroyed;
+  }
+}
+
+class StagePair extends Pair<StageLook['stage']> {
+  get filters(): readonly Filter[] {
+    return this.a.filters;
+  }
+
+  set filters(value: Filter[] | null) {
+    this.a.filters = value;
+    if (!this.b.destroyed) this.b.filters = value;
+  }
 }
 
 /** The picture of `host` and of `other` as one. */
 export function lookPair(host: StageLook, other: StageLook): StageLook {
-  const a = host.stage;
-  const b = other.stage;
-  const stage = Object.assign(pairOf(a, b), {
-    get filters(): readonly Filter[] {
-      return a.filters;
-    },
-    set filters(value: Filter[] | null) {
-      a.filters = value;
-      if (!b.destroyed) b.filters = value;
-    },
-  });
-  return { stage, play: pairOf(host.play, other.play) };
+  return {
+    stage: new StagePair(host.stage, other.stage),
+    play: new Pair(host.play, other.play),
+  };
 }

@@ -952,3 +952,48 @@ describe('concurrent imports and recovery', () => {
     await rm(path.join(dataDir, 'songs', 'stray-file.txt'));
   });
 });
+
+describe('a set imported under a name of its own', () => {
+  const own = async (library: LibraryService, content: Buffer) => {
+    const file = path.join(tempRoot, 'download.osz');
+    await writeFile(file, content);
+    const [result] = await library.importPaths([file], { ownName: true });
+    if (!result!.ok) throw new Error(result!.error.message);
+    return { id: result!.id, change: result!.change };
+  };
+
+  it('is found again under its name or the longer one, and never replaces a set', async () => {
+    const library = await open();
+    const name = 'imported:Test Artist - Test Song';
+    expect(await own(library, simpleSet('One'))).toEqual({ id: name, change: 'added' });
+    expect(await own(library, simpleSet('One'))).toEqual({ id: name, change: 'unchanged' });
+    const second = await own(library, simpleSet('Two'));
+    expect(second).toEqual({ id: expect.stringMatching(/ \([0-9a-f]{8}\)$/), change: 'added' });
+    expect(await own(library, simpleSet('Two'))).toEqual({ ...second, change: 'unchanged' });
+    await writeFile(path.join(dataDir, 'songs', second.id.slice(9), 'audio.mp3'), 'mine');
+    const third = await own(library, simpleSet('Two'));
+    expect(third).toEqual({ id: `${second.id} 2`, change: 'added' });
+    const versions = (await library.listBeatmapSets()).map((set) => [
+      set.id,
+      set.difficulties[0]!.version,
+    ]);
+    expect(Object.fromEntries(versions)).toEqual({
+      [name]: 'One',
+      [second.id]: 'Two',
+      [third.id]: 'Two',
+    });
+  });
+
+  it('keeps names apart that are too long for a folder, or have nothing to use', async () => {
+    const library = await open();
+    const titled = (title: string, version: string) =>
+      makeZip([{ name: 'a.osu', data: sampleOsuFile({ title, version }) }]);
+    for (const title of ['𝄞'.repeat(200), 'x'.repeat(300), '???']) {
+      const first = await own(library, titled(title, 'One'));
+      const second = await own(library, titled(title, 'Two'));
+      expect([first.change, second.change]).toEqual(['added', 'added']);
+      expect(second.id).toMatch(/ \([0-9a-f]{8}\)$/);
+    }
+    expect(await library.listBeatmapSets()).toHaveLength(6);
+  });
+});

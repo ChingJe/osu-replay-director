@@ -270,6 +270,28 @@ describe('where a beatmap time is in the video', () => {
     expect(videoTimeOfBeatmap(off.timeline, a.inPoint + 100)).toBeNull();
   });
 
+  it('gives the out-point of a play to the play that goes on from there, else to its own end', () => {
+    const facts = { ...FACTS, play: { ...FACTS.play, failTime: 5000 } };
+    const timeline = newTimeline(undefined, facts);
+    const split = applyEdit(
+      timeline,
+      {
+        op: 'split',
+        clips: ['playfield-1'],
+        at: videoTimeOfBeatmap(timeline, 3000)!,
+        alone: false,
+      },
+      { ...editContext(), frameMs: 20 },
+    );
+    if (!split.ok) throw new Error(split.reason);
+    const main = split.timeline.video.find((t) => t.id === 'playfield')!;
+    const [a, b] = main.clips.filter((c) => c.kind === 'playfield');
+    if (a?.kind !== 'playfield' || b?.kind !== 'playfield') throw new Error('no plays');
+    b.start += 700;
+    expect(videoTimeOfBeatmap(split.timeline, a.outPoint)).toBe(b.start);
+    expect(videoTimeOfBeatmap(split.timeline, b.outPoint)).toBe(b.start + b.outPoint - b.inPoint);
+  });
+
   it('stops at the fail of a failed play', () => {
     const facts = { ...FACTS, play: { ...FACTS.play, failTime: 5000, end: 9000 } };
     const timeline = newTimeline(undefined, facts);

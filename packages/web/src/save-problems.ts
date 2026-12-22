@@ -41,6 +41,18 @@ export function problemOfFailedWrite(what: string, error: unknown): SaveProblem 
   };
 }
 
+let held = 0;
+
+/** Nothing the page saves is written until the function returned is called. */
+export function holdSaves(): () => void {
+  held++;
+  return () => held--;
+}
+
+export function savesHeld(): boolean {
+  return held > 0;
+}
+
 /** Sets (or, with null, clears) what `source` could not keep. */
 export function setSaveProblem(source: SaveSource, problem: SaveProblem | null): void {
   if (problem === null) {

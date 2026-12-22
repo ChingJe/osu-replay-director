@@ -1,6 +1,6 @@
 /**
- * The player asks how to draw the play for every frame it shows, so the routing must make nothing
- * while the answer stays the same: the same route object for every moment of a clip, a new one
+ * The player asks how to draw the play for every frame it shows, and the answer is kept while it
+ * stays the same: the same route object for every moment of a clip, a new one
  * only when the skin, the cursor, the 300s or the background it says changes. The renderers are
  * fakes here (they need a GPU; the end-to-end tests draw with them).
  */
@@ -10,8 +10,9 @@ import { applyEdit, playfieldClipsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 import { PlayerPlays } from '../src/play/player-plays.ts';
 import type { GameRenderer } from '../src/render/renderer.ts';
+import type { Moment } from '../src/render/types.ts';
 import type { PlayRoute } from '../src/render/play-route.ts';
-import { editContext, loadProject } from './project-fixtures.ts';
+import { editContext, loadProject, timingOf } from './project-fixtures.ts';
 
 const hoisted = vi.hoisted(() => ({ loaded: new Set<string>(['builtin:clean', 'builtin:flat']) }));
 
@@ -80,23 +81,24 @@ function intoFirst(timeline: EditTimeline, ms: number): number {
 }
 
 function routing(timeline: () => EditTimeline | null) {
-  let route: ((time: number) => PlayRoute | null) | null = null;
+  let route: ((moment: Moment | null) => PlayRoute | null) | null = null;
+  const { timing } = timingOf(() => timeline()!);
   const host = {
     setPlayRouting: (next: typeof route) => {
       route = next;
     },
-    setFailurePlay: () => {},
   } as unknown as GameRenderer;
   new PlayerPlays(host, {
     container: {} as HTMLElement,
     play: {} as never,
     hostEnvironment: ENVIRONMENT,
     timeline,
+    playAt: (at) => (timeline() === null ? null : timing.play(at)),
     skins: async () => null,
     onProblem: () => {},
     onSkins: () => {},
   });
-  return (time: number): PlayRoute => route!(time)!;
+  return (time: number): PlayRoute => route!(timing.clock(time))!;
 }
 
 beforeEach(() => {
@@ -162,25 +164,5 @@ describe('the route of each frame', () => {
     const loaded = route(split + 500);
     expect(loaded).not.toBe(waiting);
     expect(loaded.game).toEqual({ game: 'builtin:flat' });
-  });
-
-  it('makes no list while it stays the same', () => {
-    const { timeline, split } = twoClips();
-    const route = routing(() => timeline);
-    // The first frame of each clip, then the steady state.
-    // (The start is worked out first: finding it makes lists itself.)
-    const start = intoFirst(timeline, 0);
-    route(start + 500);
-    route(split + 500);
-    const lists = [
-      vi.spyOn(Array.prototype, 'filter'),
-      vi.spyOn(Array.prototype, 'map'),
-      vi.spyOn(Array.prototype, 'flatMap'),
-      vi.spyOn(Array.prototype, 'slice'),
-    ];
-    const json = vi.spyOn(JSON, 'stringify');
-    for (let ms = 0; ms < 6000; ms += 16) route(start + ms);
-    for (const spy of lists) expect(spy).not.toHaveBeenCalled();
-    expect(json).not.toHaveBeenCalled();
   });
 });

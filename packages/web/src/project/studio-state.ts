@@ -8,6 +8,7 @@ import type {
   VideoClip,
 } from '@ord/core/edit';
 import { logToApp } from '../page-log.ts';
+import { dropHalfDone } from './half-done.ts';
 import { EditHistory } from './history.ts';
 import type { InOut, StoredLoudness, StudioProject } from './project.ts';
 
@@ -129,6 +130,7 @@ export class StudioState {
     this.dropMissingSelection();
     // What the line said was about a step of the history that is gone.
     this.say(null);
+    if (!sameProject) dropHalfDone();
     this.notify('project');
   }
 

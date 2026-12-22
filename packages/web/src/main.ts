@@ -62,6 +62,7 @@ import { call, onEvent } from './ipc.ts';
 import { refreshStylePacks } from './project/pack-list.ts';
 import { refreshDrafts } from './render/pack/draft-packs.ts';
 import { onInstalledListChanged } from './render/pack/installed-packs.ts';
+import { prepareBuiltinPresets } from './layout-presets/prepare-presets.ts';
 import { upgradeSavedLayoutPresets } from './layout-presets/upgrade-saved.ts';
 import { setShortcutOverrides, setTimelineKeymap } from './keys/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
@@ -81,7 +82,7 @@ import { mountLibrary } from './shell/library-view.ts';
 import type { LibraryPosition, MountedLibrary } from './shell/screen/library-types.ts';
 import { SYSTEM_LIGHT_QUERY, applyAppearance, watchSystemScheme } from './ui/appearance.ts';
 import { notifyLookChange } from './ui/look-change.ts';
-import { BOOT_STEPS, finishBootAfterFirstFrame, setBootStep } from './boot-screen.ts';
+import { finishBootAfterFirstFrame, libraryStep, setBootStep } from './boot-screen.ts';
 import { pageBackgroundRoot, reportBackground } from './boot-background.ts';
 import { askAboutImports, noImportsRunning } from './close-imports.ts';
 import type { ImportsAtClose } from './close-imports.ts';
@@ -389,7 +390,8 @@ setSettingsHost({
  */
 async function start(): Promise<void> {
   // The first thing asked of the main process waits for the library to open there.
-  setBootStep(document, BOOT_STEPS.library);
+  setBootStep(document, libraryStep(null));
+  onEvent(window.ord, 'library.linkWait', ({ wait }) => setBootStep(document, libraryStep(wait)));
   const notices = await initPrefs();
   prefs = loadPrefs();
   applyMemoryLimit(prefs.performance);
@@ -430,4 +432,7 @@ async function start(): Promise<void> {
 
 logUncaughtErrors();
 // Once the library has drawn, or the start has failed (the loading page must not stay for good).
-void start().finally(() => finishBootAfterFirstFrame(document, window));
+void start().finally(() => {
+  finishBootAfterFirstFrame(document, window);
+  prepareBuiltinPresets(window);
+});

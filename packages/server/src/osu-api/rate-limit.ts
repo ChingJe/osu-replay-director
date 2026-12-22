@@ -4,10 +4,11 @@
  * interval since the previous one of their kind (replay downloads). A request over the limit
  * waits for its turn, in the order requests came; one that would wait longer than `maxWaitMs`
  * fails at once with API_RATE_LIMITED instead of waiting. After a 429 answer the caller calls
- * `pauseUntil` with the time the website asked for, and every request waits until then; the
+ * `pauseFor` with the wait the website asked for, and every request waits until it is over; the
  * requests already waiting that would now wait longer than `maxWaitMs` fail at once too.
  *
- * Time comes from the `now` and `sleep` given, so tests run without real waiting.
+ * Time comes from the `now` and `sleep` given, so tests run without real waiting. `now` is a
+ * monotonic clock: with the system's, setting it back an hour would hold every request for an hour.
  */
 
 import { OrdError } from '../errors.ts';
@@ -17,6 +18,7 @@ export interface RateLimiterOptions {
   perMinute: number;
   /** Longest wait before failing, ms (60,000). */
   maxWaitMs: number;
+  /** Ms from any start; must never go back, as the clock of the computer can. */
   now?: () => number;
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
@@ -55,7 +57,7 @@ export class RateLimiter {
   constructor(options: RateLimiterOptions) {
     this.perMinute = options.perMinute;
     this.maxWaitMs = options.maxWaitMs;
-    this.now = options.now ?? Date.now;
+    this.now = options.now ?? (() => performance.now());
     this.sleep = options.sleep ?? defaultSleep;
   }
 
@@ -98,8 +100,8 @@ export class RateLimiter {
     return this.sent.filter((time) => time > now - WINDOW_MS && time <= now).length;
   }
 
-  /** Holds every request until `time` (ms since 1970-01-01 UTC), after a 429. */
-  pauseUntil(time: number): void {
+  pauseFor(ms: number): void {
+    const time = this.now() + ms;
     if (time <= this.pausedUntil) return;
     this.pausedUntil = time;
     this.dropOverdueWaiters();

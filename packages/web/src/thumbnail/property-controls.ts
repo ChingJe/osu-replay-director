@@ -15,6 +15,7 @@ import { createSwitch } from '../ui/switch.ts';
 export interface ControlEvents<T> {
   /** The value while it is being chosen (shown, not kept). */
   live?(value: T): void;
+  cancel?(): void;
   /** The value chosen: one step of the history. */
   commit(value: T): void;
 }
@@ -64,6 +65,7 @@ export function slider(
     ...(unit === undefined ? {} : { unit }),
     attrs: { 'data-thumb-slider': config.name },
     ...(config.live === undefined ? {} : { live: config.live }),
+    ...(config.cancel === undefined ? {} : { cancel: config.cancel }),
     commit: config.commit,
   });
 }

@@ -478,13 +478,8 @@ describe('a style pack that uses everything', () => {
   ] as const)(
     'shows the same after a fresh update as after the frames before it (%s)',
     (_, list) => {
-      const failures: string[] = [];
-      for (const at of [...checkpoints(list.length), 1, 7, 61, 120, 199]) {
-        const found = differencesAt(make, list, at);
-        if (found.length > 0)
-          failures.push(`at ${list[at]!.time} ms: differs after ${found.join(', ')}`);
-      }
-      expect(failures).toEqual([]);
+      const compared = [...checkpoints(list), 1, 7, 61, 120, 199];
+      expect(differencesAt(make, list, compared)).toEqual([]);
     },
   );
 });

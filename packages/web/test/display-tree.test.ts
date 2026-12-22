@@ -4,10 +4,22 @@
  * The tests of the HUD elements and packs compare such copies, so a difference the copy cannot see
  * is one they cannot see either.
  */
-import { Container, Graphics, NineSliceSprite, Rectangle, Sprite, Text, Texture } from 'pixi.js';
+import {
+  BlurFilter,
+  Container,
+  Graphics,
+  NineSliceSprite,
+  Rectangle,
+  Sprite,
+  Text,
+  Texture,
+} from 'pixi.js';
 import type { Filter } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { treeOf } from './display-tree.ts';
+import { drawsInk, treeOf } from './display-tree.ts';
+import { useRecordingCanvases } from './recording-canvas.ts';
+
+useRecordingCanvases();
 
 function picture(label: string, width: number, height: number): Texture {
   return new Texture({
@@ -202,5 +214,51 @@ describe('the copy of a display tree', () => {
 
   it('does not tell objects apart by the ids Pixi gives them', () => {
     expect(JSON.stringify(treeOf(polygon(10)))).toBe(JSON.stringify(treeOf(polygon(10))));
+  });
+
+  it('sees the strength of a blur, and not what Pixi numbers it by', () => {
+    expectTold([2, 3], (strength) => {
+      const sprite = new Sprite(picture('a', 40, 40));
+      sprite.filters = [new BlurFilter({ strength })];
+      return sprite;
+    });
+  });
+});
+
+describe('whether a display tree draws anything', () => {
+  const holding = (child: Container): Container => {
+    const holder = new Container();
+    holder.addChild(child);
+    return holder;
+  };
+
+  it('is so for a shape, a picture and a text, however deep', () => {
+    const drawn = [
+      polygon(10),
+      new Sprite(picture('a', 40, 40)),
+      new Text({ text: 'text', style: { fontSize: 16 } }),
+    ];
+    for (const node of drawn) expect(drawsInk(holding(holding(node)))).toBe(true);
+  });
+
+  it('is not so for holders, empty parts, masks and what is hidden or clear', () => {
+    const masked = new Container();
+    const mask = new Graphics().rect(0, 0, 10, 10).fill(0xffffff);
+    masked.addChild(mask);
+    masked.mask = mask;
+    const hidden = polygon(10);
+    hidden.visible = false;
+    const clear = polygon(10);
+    clear.alpha = 0;
+    const blank = [
+      new Container(),
+      new Graphics(),
+      new Sprite(Texture.EMPTY),
+      new Text({ text: ' ', style: { fontSize: 16 } }),
+      masked,
+      hidden,
+      clear,
+    ];
+    for (const node of blank) expect(drawsInk(holding(node))).toBe(false);
   });
 });

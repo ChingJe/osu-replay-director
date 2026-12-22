@@ -13,7 +13,7 @@ export default defineConfig({
     include: ['packages/*/test/**/*.test.ts', 'scripts/test/**/*.test.ts', 'e2e/**/*.test.ts'],
     environment: 'node',
     globalSetup: ['test-support/global-setup.ts'],
-    setupFiles: ['test-support/test-hooks-off.ts'],
+    setupFiles: ['test-support/test-hooks-off.ts', 'test-support/undrawn-packs.ts'],
     testTimeout: 60_000,
     maxWorkers,
     // Vitest hands tests empty CSS by default; tests read the design tokens and the themes.

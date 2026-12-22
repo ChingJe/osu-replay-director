@@ -31,8 +31,8 @@ const kinds = new Map<string, AssetType>();
 /** Lengths the page measured by decoding, ms, for sound files whose header does not tell. */
 const measured = new Map<string, number>();
 let loading: Promise<void> | null = null;
-/** Files that were moved to the trash while a listing was under way: that listing still has them. */
-let trashedWhileLoading = new Set<string>();
+/** What became of files since the last listing began, which was read before: a file added, null for one moved to the trash. */
+const sinceListing = new Map<string, AssetInfo | null>();
 /** Counts the changes of the files known, for panels that show them. */
 let version = 0;
 const listeners = new Set<() => void>();
@@ -64,18 +64,22 @@ function rememberNames(assets: readonly { sha256: string; name: string; type: As
 
 /** Reads the asset folder again (once at a time); keeps what was known when it cannot. */
 export function refreshAssets(): Promise<ReadonlyMap<string, AssetInfo>> {
-  if (loading === null) trashedWhileLoading = new Set();
+  if (loading === null) sinceListing.clear();
   loading ??= call('assets.list', {})
     .then(
       (assets) => {
         const before = JSON.stringify([...known.values()]);
-        known = new Map(
-          assets
-            .filter((asset) => !trashedWhileLoading.has(asset.sha256))
-            .map((asset) => [asset.sha256, asset]),
-        );
-        version++;
         rememberNames(assets);
+        known = new Map(assets.map((asset) => [asset.sha256, asset]));
+        for (const [sha256, asset] of sinceListing) {
+          if (asset === null) {
+            known.delete(sha256);
+          } else {
+            known.set(sha256, asset);
+            rememberNames([asset]);
+          }
+        }
+        version++;
         // What shows the files (the Media tab, the timeline) is told when the list is another.
         if (JSON.stringify([...known.values()]) !== before) changed();
       },
@@ -164,14 +168,14 @@ export function knownAssets(): ReadonlyMap<string, AssetInfo> {
 
 /** Adds a file the page was just given (`dialog.pickAsset`). */
 export function rememberAsset(asset: AssetInfo): void {
+  sinceListing.set(asset.sha256, asset);
   known = new Map(known).set(asset.sha256, asset);
   version++;
   rememberNames([asset]);
 }
 
-/** Forgets the file `sha256`, which was moved to the trash (a listing begun before still has it). */
 export function forgetAsset(sha256: string): void {
-  trashedWhileLoading.add(sha256);
+  sinceListing.set(sha256, null);
   if (!known.has(sha256)) return;
   known = new Map(known);
   known.delete(sha256);

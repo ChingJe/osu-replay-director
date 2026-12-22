@@ -44,6 +44,7 @@ import {
   isLocalPath,
 } from '../validate/offered-paths.ts';
 import type { OfferedPaths } from '../validate/offered-paths.ts';
+import { guardLibraryWrites } from './library-writes.ts';
 import { createExportHandlers } from './export-handlers.ts';
 import type { ExportHandlerContext } from './export-handlers.ts';
 import { createAssetHandlers } from './asset-handlers.ts';
@@ -101,7 +102,17 @@ export interface HandlerContext
   /** Where the library folder is, and moving it. */
   libraryLocation: Pick<
     LibraryLocationService,
-    'path' | 'moving' | 'location' | 'checkMove' | 'move' | 'resetLocation' | 'checkUse' | 'use'
+    | 'path'
+    | 'moving'
+    | 'location'
+    | 'checkMove'
+    | 'move'
+    | 'resetLocation'
+    | 'checkUse'
+    | 'use'
+    | 'problem'
+    | 'openChosen'
+    | 'refuseWrites'
   >;
   /** Moves a file or folder to the system's trash (Electron's `shell.trashItem`). */
   trashItem: TrashItem;
@@ -196,6 +207,7 @@ export const REFUSED_WHILE_MOVING = [
   'library.resetLocation',
   'library.checkUse',
   'library.use',
+  'library.openChosen',
   'pp.difficulty',
   'pp.play',
   // Layout presets and their files are kept in the library folder.
@@ -351,7 +363,10 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     ),
   );
   const handlers: IpcHandlers = {
-    'app.info': async () => ({ ...context.appInfo, dataDir: libraryLocation.path }),
+    'app.info': async () => ({
+      ...context.appInfo,
+      dataDir: libraryLocation.path,
+    }),
     'app.log': async ({ level, message, detail }) => {
       // A page that fails in a loop must not keep the main process writing.
       if (!pageEntries.allow()) return null;
@@ -476,6 +491,8 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       return { ...check, token: useTargets.offer(check.target) };
     },
     'library.use': ({ token }) => libraryLocation.use(useTargets.path(token)),
+    'library.problem': ({ again }) => libraryLocation.problem(again === true),
+    'library.openChosen': () => libraryLocation.openChosen(),
     'pp.difficulty': (request) => context.performance.difficulty(request),
     'pp.play': (request) => context.performance.play(request),
     'window.isFullScreen': async () => context.isFullScreen(),
@@ -524,5 +541,8 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     // The check for a newer version (UpdateChannels).
     ...createUpdateHandlers(context),
   };
-  return refuseWhileMoving(handlers, () => libraryLocation.moving);
+  return refuseWhileMoving(
+    guardLibraryWrites(handlers, (places) => libraryLocation.refuseWrites(places)),
+    () => libraryLocation.moving,
+  );
 }

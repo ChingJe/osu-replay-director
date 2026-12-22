@@ -1,8 +1,10 @@
 /** What can take the focus in a panel, in the order of the page. */
 const FOCUSABLE = 'button, input, select, textarea, a[href], [tabindex]';
 
-/** The fields typed in; a box to tick or a choice is a control like a button. */
-const TYPED = 'input:not([type=checkbox]):not([type=radio]), textarea';
+const TYPED = 'input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea';
+
+// A slider dragged with the mouse, given the focus back, would keep the arrows from stepping frames.
+const DRAGGED = 'input[type=range]:not(:focus-visible)';
 
 /**
  * The attribute that tells a control from the others of its panel, set by the control itself (a
@@ -131,7 +133,8 @@ export function keepingFocus(
     before === null ||
     before === root ||
     !root.contains(before) ||
-    (options.fields !== true && before.matches(TYPED))
+    (options.fields !== true && before.matches(TYPED)) ||
+    before.matches(DRAGGED)
   ) {
     draw();
     return;

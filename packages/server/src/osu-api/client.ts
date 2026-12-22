@@ -590,10 +590,10 @@ export class OsuApiClient implements OsuApiService {
     if (response.status >= 200 && response.status < 300) return;
     if (response.status === 429) {
       const now = this.now();
-      const until = retryAfter(response, now);
-      this.limiter.pauseUntil(until);
+      const wait = retryAfter(response, now) - now;
+      this.limiter.pauseFor(wait);
       this.log(`osu! API: ${label} was refused for too many requests (HTTP 429).`);
-      throw rateLimitedError(until - now);
+      throw rateLimitedError(wait);
     }
     this.log(`osu! API: ${label} failed (HTTP ${response.status}).`);
     throw httpError(response.status);

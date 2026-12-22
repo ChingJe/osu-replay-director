@@ -236,6 +236,14 @@ moves the files for you. Set `ORD_DATA_DIR` to use a different folder (see
 [Environment variables](#environment-variables)); the tests always use a
 temporary one.
 
+A folder in the library may be a link to another place. A link into osu!'s own
+folders is never opened; about any other place the app asks once whether it is
+only for the app, and keeps the answer as `linkedFolders` in `app-settings.json`.
+A start waits up to 30 seconds for the drive of a link to answer, and says so
+after 3; a library with a link that does not answer is not opened.
+With `--export` and `ORD_DATA_DIR` nobody is asked: the start ends with a
+message until the question was answered in the app.
+
 Inside it:
 
 - `songs/<id>/` holds each extracted beatmap set (plus a `meta.json` cache of
@@ -452,9 +460,9 @@ tests are run on a machine without a spare display or GPU.
 
 | Variable                   | Used by                                      | Effect                                                                                                                                                                                                       |
 | -------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ORD_DATA_DIR`             | the app                                      | Folder of the library (imported items, projects, media, layout presets) instead of the platform default                                                                                                      |
+| `ORD_DATA_DIR`             | the app                                      | Folder of the library (imported items, projects, media, layout presets) instead of the platform default; not in an osu! folder                                                                               |
 | `ORD_USER_DATA_DIR`        | the app                                      | Electron's own settings folder instead of the platform default (not in a packaged app)                                                                                                                       |
-| `ORD_CACHE_DIR`            | the app                                      | Cache folder (what can be rebuilt: the local installations, osu! API answers, computed pp) instead of the platform default                                                                                   |
+| `ORD_CACHE_DIR`            | the app                                      | Cache folder (what can be rebuilt: the local installations, osu! API answers, computed pp) instead of the platform default; not in an osu! folder                                                            |
 | `ORD_STABLE_PATH`          | the app                                      | osu! stable folder to read, instead of the settings and detection (for tests)                                                                                                                                |
 | `ORD_LAZER_PATH`           | the app                                      | osu!lazer data folder to read, instead of the settings and detection (for tests)                                                                                                                             |
 | `ORD_HELPER_PATH`          | the app                                      | Another helper executable (only when run from the repository, never in a packaged app)                                                                                                                       |

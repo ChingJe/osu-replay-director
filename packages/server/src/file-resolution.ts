@@ -8,6 +8,7 @@
 import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { DirectoryListings } from './directory-listings.ts';
+import { folderContains } from './inside.ts';
 import { isSafeSegment } from '@ord/core';
 
 export type OrdResolution =
@@ -25,11 +26,6 @@ export type OrdResolution =
 
 export function fail(status: 400 | 403 | 404 | 409 | 422, reason: string): OrdResolution {
   return { ok: false, status, reason };
-}
-
-function isInside(root: string, candidate: string): boolean {
-  const relative = path.relative(root, candidate);
-  return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
 }
 
 /**
@@ -62,7 +58,8 @@ export async function resolveBelow(
   } catch {
     return fail(404, 'not found');
   }
-  if (!isInside(realRoot, realFile)) return fail(403, 'path escapes its folder');
+  if (realFile === realRoot || !folderContains(realRoot, realFile, false))
+    return fail(403, 'path escapes its folder');
 
   try {
     const info = await stat(realFile);

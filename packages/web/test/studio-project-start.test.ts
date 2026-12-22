@@ -120,7 +120,9 @@ async function opened(
 
 /** A new project of the default look as the studio makes it: it has the settings' Auto play. */
 function newProjectOf(key: string): StudioProject {
-  return { ...loadProject(key, SCENES, projectMemory()), auto: DEFAULT_PREFS.auto };
+  const open = openProject(key, SCENES, projectMemory());
+  const { project } = projectOf(open, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM);
+  return { ...project, auto: DEFAULT_PREFS.auto };
 }
 
 /** `project` as the user edits it: a clip moved, and a card of the time line deleted. */

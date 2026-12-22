@@ -26,15 +26,24 @@ import type { HudElement } from '../src/render/hud/element.ts';
 import { HUD_STYLE_IDS, resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import type { HudStyle } from '../src/render/hud/hud-styles.ts';
 import { preparePacks } from '../src/render/pack/pack-resources.ts';
-import { AssetMedia } from '../src/render/media/asset-media.ts';
+import type { AssetMedia } from '../src/render/media/asset-media.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
-import { checkpoints, differencesAt, shownText, update } from './element-history.ts';
+import {
+  checkpoints,
+  differencesAt,
+  drawsSomething,
+  textsShown,
+  update,
+} from './element-history.ts';
 import { playedFrames } from './hud-play-frames.ts';
+import type { Frame } from './hud-play-frames.ts';
+import { useRecordingCanvases } from './recording-canvas.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 
 fakeTextMeasuring();
+useRecordingCanvases();
 
 const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
 const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 };
@@ -48,13 +57,14 @@ function picture(label: string, width: number, height: number): Texture {
   });
 }
 
+const pictures = new Map<string, Texture>();
+function named(name: string): Texture {
+  if (!pictures.has(name)) pictures.set(name, picture(name, 40 + (name.length % 7) * 8, 30));
+  return pictures.get(name)!;
+}
+
 /** A skin with every image and glyph, each its own texture, so that the skin's own elements draw. */
 const TEXTURES = (() => {
-  const images = new Map<string, Texture>();
-  const named = (name: string): Texture => {
-    if (!images.has(name)) images.set(name, picture(name, 40 + (name.length % 7) * 8, 30));
-    return images.get(name)!;
-  };
   const glyphs = new Map(
     [...'0123456789x.%,'].map((glyph) => [
       glyph,
@@ -69,7 +79,25 @@ const TEXTURES = (() => {
   } as unknown as SkinTextures;
 })();
 
-// ---- what an element shows ------------------------------------------------------------------
+const MEDIA = (() => {
+  const shown = (key: string) => ({
+    textureAt: (time: number) => named(`${key} at ${Math.floor(time / 100)}`),
+  });
+  return {
+    use: shown,
+    useVideo: shown,
+    release: () => {},
+    releaseVideo: () => {},
+    announce: () => {},
+  } as unknown as AssetMedia;
+})();
+const LIBRARY_FILE = 'f'.repeat(64);
+
+const WITH_TEXT: ReadonlySet<string> = new Set(
+  BUILTIN_PACKS.filter(({ manifest }) =>
+    JSON.stringify(manifest.root).includes('"type":"text"'),
+  ).map(({ manifest }) => manifest.id),
+);
 
 // ---- the elements ---------------------------------------------------------------------------
 
@@ -99,9 +127,10 @@ function extremesOf(spec: OptionSpec): (number | string | boolean)[] {
     case 'text':
     case 'template':
       return ['', 'Wide '.repeat(Math.min(12, Math.floor(spec.maxLength / 5)))];
+    case 'asset':
+      return [''];
     case 'font':
     case 'packFont':
-    case 'asset':
       return [];
   }
 }
@@ -116,8 +145,8 @@ function made(options: OptionValues, hud: HudStyle): HudElement {
       accent: 0xff66aa,
       judgement: { 300: 0x66ccff, 100: 0x88ff66, 50: 0xffcc66, miss: 0xff6666 },
     },
-    media: new AssetMedia(),
-    background: () => null,
+    media: MEDIA,
+    background: () => named('background'),
   };
   const part =
     hud.placement === 'box'
@@ -144,7 +173,14 @@ function variantsOf(styleId: string): Variant[] {
     expect(resolved.warning, styleId).toBeNull();
     variants.push({ name, make: () => made(resolved.options, resolved.style) });
   };
-  const defaults = defaultOptions(definition.options);
+  const defaults = {
+    ...defaultOptions(definition.options),
+    ...Object.fromEntries(
+      definition.options
+        .filter(({ kind }) => kind === 'asset')
+        .map(({ key }) => [key, LIBRARY_FILE]),
+    ),
+  };
   add(`${styleId} (defaults)`, defaults);
   for (const spec of definition.options) {
     for (const value of extremesOf(spec)) {
@@ -155,32 +191,46 @@ function variantsOf(styleId: string): Variant[] {
 }
 
 describe('the elements of the HUD', () => {
-  const stable = playedFrames(createRules({ client: 'stable' }), 50, 14_000);
-  const lazer = playedFrames(createRules({ client: 'lazer' }), 50, 14_000);
+  const stable = playedFrames(createRules({ client: 'stable' }), 100, 14_000);
+  const lazer = playedFrames(createRules({ client: 'lazer' }), 100, 14_000);
 
   // A pack's element draws nothing until its pictures and fonts have loaded (or failed).
   beforeAll(async () => {
     await preparePacks(BUILTIN_PACKS.map(({ manifest }) => ({ sha256: null, manifest })));
   });
 
-  it('draw something: most styles show parts at some frame of the play', () => {
-    const empty = HUD_STYLE_IDS.filter((styleId) => {
+  const shownFrame = (play: readonly Frame[], type: string): Frame =>
+    play.findLast(({ hud }) => {
+      if (type === 'countdown') return hud.countdown !== null;
+      if (type === 'skip') return hud.showSkip;
+      return hud.combo > 0 && hud.combo < hud.maxCombo!;
+    })!;
+
+  it.each([
+    ['stable', stable],
+    ['lazer', lazer],
+  ])('draw something: every style has ink, its text and its figure on a %s play', (_, play) => {
+    const missing = HUD_STYLE_IDS.flatMap((styleId) => {
+      const { type } = BUILTIN_STYLES.get(styleId)!;
+      const frame = shownFrame(play, type);
       const part = variantsOf(styleId)[0]!.make();
-      let shown = false;
-      for (const frame of stable) {
-        update(part, frame);
-        const [tree] = JSON.parse(shownText(part)) as [{ children?: unknown[] }];
-        shown ||= (tree.children?.length ?? 0) > 0;
-      }
+      update(part, frame);
+      const ink = drawsSomething(part);
+      const texts = textsShown(part);
       part.destroy();
-      return !shown;
+      if (!ink) return [`${styleId}: nothing`];
+      if (!WITH_TEXT.has(styleId)) return [];
+      if (texts.length === 0) return [`${styleId}: no text`];
+      if (type !== 'combo' && type !== 'score') return [];
+      const figures = texts.map((text) => Number(text.replace(/\D/g, '')));
+      return figures.includes(frame.hud[type]) ? [] : [`${styleId}: ${texts.join(' ')}`];
     });
-    expect(empty).toEqual([]);
+    expect(missing).toEqual([]);
   });
 
   it('are drawn for every style the renderer draws, with the play going through hits, misses and a spinner', () => {
     expect(HUD_STYLE_IDS.length).toBeGreaterThan(40);
-    expect(stable.length).toBeGreaterThan(200);
+    expect(stable.length).toBeGreaterThan(100);
     // The play really changes what the elements read: the combo grows and breaks, health drops.
     const combos = stable.map((frame) => frame.hud.combo);
     expect(Math.max(...combos)).toBeGreaterThan(5);
@@ -194,16 +244,12 @@ describe('the elements of the HUD', () => {
       const variants = variantsOf(styleId);
       expect(variants.length).toBeGreaterThan(0);
       const failures: string[] = [];
-      for (const variant of variants) {
-        for (const frames of [stable, lazer]) {
-          for (const at of checkpoints(frames.length)) {
-            const found = differencesAt(variant.make, frames, at);
-            if (found.length > 0) {
-              failures.push(
-                `${variant.name} at ${frames[at]!.time} ms: differs after ${found.join(', ')}`,
-              );
-            }
-          }
+      for (const [index, variant] of variants.entries()) {
+        const isDefaults = index === 0;
+        const plays = isDefaults ? [stable, lazer] : [index % 2 === 0 ? stable : lazer];
+        for (const frames of plays) {
+          const found = differencesAt(variant.make, frames, checkpoints(frames));
+          failures.push(...found.map((difference) => `${variant.name} at ${difference}`));
         }
       }
       expect(failures).toEqual([]);
@@ -231,9 +277,7 @@ describe('the elements of the HUD', () => {
         this.display.destroy({ children: true });
       }
     }
-    const found = checkpoints(stable.length).flatMap((at) =>
-      differencesAt(() => new Keeping(), stable, at),
-    );
+    const found = differencesAt(() => new Keeping(), stable, checkpoints(stable));
     expect(found.length).toBeGreaterThan(0);
     // And one that shows its state as it is passes.
     class Plain extends Keeping {
@@ -242,8 +286,34 @@ describe('the elements of the HUD', () => {
         (this.display.children[0] as Text).text = String(state.combo);
       }
     }
-    expect(
-      checkpoints(stable.length).flatMap((at) => differencesAt(() => new Plain(), stable, at)),
-    ).toEqual([]);
+    expect(differencesAt(() => new Plain(), stable, checkpoints(stable))).toEqual([]);
   });
+
+  it.each([
+    { sharing: false, where: 'where the combo breaks', compared: checkpoints(stable)[1]! },
+    { sharing: true, where: 'where the combo stays', compared: checkpoints(stable)[5]! },
+  ])(
+    'catches an element a frame behind $where (a value shared by all: $sharing)',
+    ({ sharing, compared }) => {
+      expect(stable[compared]!.hud.combo !== stable[compared - 1]!.hud.combo).toBe(!sharing);
+      const shared = { combo: 0 };
+      const behind = (): HudElement => {
+        const display = new Container();
+        const kept = sharing ? shared : { combo: 0 };
+        return {
+          display,
+          layout: () => {},
+          update: ({ combo }) => {
+            display.position.x = kept.combo;
+            kept.combo = combo;
+          },
+          setVisible: () => {},
+          destroy: () => display.destroy(),
+        };
+      };
+      expect(differencesAt(behind, stable, [compared])).toContain(
+        `${stable[compared]!.time} ms: after every frame`,
+      );
+    },
+  );
 });

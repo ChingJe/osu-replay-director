@@ -12,15 +12,15 @@ import type {
   PlayfieldClip,
 } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay, fitTimelineToPlayWithMap } from '../src/edit/fit-play.ts';
-import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import { CLIP_FILE, element, facts, videoTrack } from './edit-fixtures.ts';
+import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 
-/** The default time line cut for a play at `rate`, with the clips of `extra` on tracks of their own. */
+/** A time line cut for a play at `rate`, with the clips of `extra` on tracks of their own. */
 function built(rate: number, extra: ElementClip[] = [], play = {}): EditTimeline {
   const value = buildEditTimeline({
     cards: builtinSceneChoices(),
-    rules: DEFAULT_TIMELINE_RULES,
+    rules: LONG_INTRO_RULES,
     tracks: DEFAULT_PRESET_TRACKS,
     facts: facts({ clockRate: rate, ...play }),
   });

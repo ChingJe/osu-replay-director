@@ -53,6 +53,7 @@ import {
 } from '@ord/core/edit';
 import type { ElementClip, LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
 import { FACTS, loadProject, newState, projectMemory, saveProject } from './project-fixtures.ts';
+import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 
 const SCENES = builtinSceneLooks();
 
@@ -308,7 +309,7 @@ describe('a layout preset applied, and the look saved again', () => {
       rules: { base: layoutPreset.parts.timeline!, failed: false },
     });
     // The cards of a project that exists stay as the user has them: both on, five seconds each.
-    const cards = DEFAULT_TIMELINE_RULES.intro;
+    const cards = LONG_INTRO_RULES.intro;
     for (const part of LAYOUT_PRESET_PARTS) {
       const expected =
         part === 'thumb'
@@ -331,7 +332,7 @@ describe('a layout preset applied, and the look saved again', () => {
           ignoreBeatmapSkin: layoutPreset.parts.skin!.gameplay.ignoreBeatmapSkin,
         },
       }).map(({ label, from, to }) => `${label}: ${from} → ${to}`),
-    ).toEqual(['Player card: 3 s → 5 s', 'Beatmap card: off → 5 s']);
+    ).toEqual(['Player card: 2 s → 5 s', 'Beatmap card: off → 5 s']);
   });
 
   describe('the values typed for the thumbnail', () => {
@@ -1096,7 +1097,7 @@ describe('the parts in words', () => {
       ['Scene cards', expect.stringContaining('Results: Arc')],
       [
         'Intro, outro, failure & mix',
-        'Player card 3 s · Beatmap card off · Results 9 s · failure: classic · loudness -14 LUFS',
+        'Player card 2 s · Beatmap card off · Results 9 s · failure: classic · loudness -14 LUFS',
       ],
       [
         'Elements & tracks',

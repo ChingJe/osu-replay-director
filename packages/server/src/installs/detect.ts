@@ -12,7 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { windowsLocalAppData } from '../data-dir.ts';
 import { windowsSystemProgram } from '../fs/windows-system.ts';
-import type { LazerSetting, StableSetting } from './settings.ts';
+import type { LazerSetting, LocalSourceSettings, StableSetting } from './settings.ts';
 
 /** Test override of the stable folder; it takes precedence over the settings and detection. */
 const STABLE_PATH_ENV = 'ORD_STABLE_PATH';
@@ -195,6 +195,39 @@ async function stableCandidates(host: DetectHost): Promise<string[]> {
   return candidates;
 }
 
+const STABLE_PARTS = [
+  'Songs',
+  'Skins',
+  'Replays',
+  'Data',
+  'Screenshots',
+  'Exports',
+  'Downloads',
+  'Chat',
+  'Logs',
+  'Localisation',
+] as const;
+
+export function osuDataFolders(root: string): string[] {
+  return [root, ...[...STABLE_PARTS, 'files'].map((part) => path.join(root, part))];
+}
+
+async function stableFolders(setting: StableSetting, host: DetectHost): Promise<string[]> {
+  const p = pathOf(host);
+  const override = host.env[STABLE_PATH_ENV];
+  const roots = new Set<string>();
+  for (const candidate of override
+    ? [override]
+    : [setting.path, ...(await stableCandidates(host))]) {
+    const root = await usable(host, candidate, isStableFolder);
+    if (root !== null) roots.add(root);
+  }
+  return [
+    ...[...roots].flatMap((root) => [root, ...STABLE_PARTS.map((part) => p.join(root, part))]),
+    ...(setting.songsPath ? [setting.songsPath] : []),
+  ];
+}
+
 /**
  * The stable folder to read, or null when there is none (or the setting is
  * `off`). `ORD_STABLE_PATH` wins over everything; a `manual` setting uses
@@ -257,4 +290,49 @@ export async function detectLazer(setting: LazerSetting, host: DetectHost): Prom
     folder = defaultLazerFolder(host);
   }
   return usable(host, await followStorageIni(host, folder), isLazerFolder);
+}
+
+/**
+ * Also the folder whose `storage.ini` says that the data is elsewhere: lazer keeps its settings
+ * there.
+ */
+async function lazerFolders(setting: LazerSetting, host: DetectHost): Promise<string[]> {
+  const p = pathOf(host);
+  const override = host.env[LAZER_PATH_ENV];
+  const folders = new Set<string>();
+  for (const candidate of override ? [override] : [setting.path, defaultLazerFolder(host)]) {
+    if (!candidate || !p.isAbsolute(candidate)) continue;
+    const data = await followStorageIni(host, candidate);
+    if (data !== candidate) folders.add(p.resolve(candidate));
+    const root = await usable(host, data, isLazerFolder);
+    if (root !== null) folders.add(root).add(p.join(root, 'files'));
+  }
+  return [...folders];
+}
+
+export async function allOsuFolders(
+  settings: LocalSourceSettings,
+  host: DetectHost,
+): Promise<string[]> {
+  const [stable, lazer] = await Promise.all([
+    stableFolders(settings.stable, host),
+    lazerFolders(settings.lazer, host),
+  ]);
+  return [...stable, ...lazer];
+}
+
+/**
+ * Two of stable's files are asked for: a backup or a new installation lacks one of them, and one
+ * alone says nothing (the application's own library has a `songs` folder).
+ */
+export async function looksLikeOsu(host: DetectHost, folder: string): Promise<boolean> {
+  const p = pathOf(host);
+  const [db, program, songs, lazer] = await Promise.all([
+    host.kind(p.join(folder, 'osu!.db')),
+    host.kind(p.join(folder, 'osu!.exe')),
+    host.kind(p.join(folder, 'Songs')),
+    isLazerFolder(host, folder),
+  ]);
+  const parts = [db === 'file', program === 'file', songs === 'directory'];
+  return lazer || parts.filter(Boolean).length >= 2;
 }

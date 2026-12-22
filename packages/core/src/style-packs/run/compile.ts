@@ -100,38 +100,49 @@ export function compileExpression(expr: Expr): Evaluator {
   return isStatic(expr) ? constant(compiled(EMPTY_SCOPE)) : compiled;
 }
 
-/**
- * Whether `expr` is worked out from the item it is evaluated for alone: its value follows from
- * the item, its place in the list and the ends of what is drawn from the list, and nothing of the
- * frame (the time, the box, the play, the params, a variable). A series built from such
- * expressions is the same in every frame as long as its list is.
- */
-export function readsOnlyItem(expr: Expr): boolean {
-  switch (expr.kind) {
-    case 'num':
-    case 'str':
-    case 'colour':
-    case 'bool':
-    case 'null':
-      return true;
-    case 'name':
-      return (
-        expr.name === 'index' ||
-        expr.name === 'count' ||
-        expr.name.startsWith('item.') ||
-        ENDS.includes(expr.name)
-      );
-    case 'var':
-      return false;
-    case 'unary':
-      return readsOnlyItem(expr.arg);
-    case 'binary':
-      return readsOnlyItem(expr.left) && readsOnlyItem(expr.right);
-    case 'cond':
-      return readsOnlyItem(expr.test) && readsOnlyItem(expr.then) && readsOnlyItem(expr.otherwise);
-    case 'call':
-      return expr.name !== 'transition' && expr.name !== 'since' && expr.args.every(readsOnlyItem);
-  }
+function isOfItem(name: string): boolean {
+  return name === 'index' || name === 'count' || name.startsWith('item.');
+}
+
+/** Null when an expression follows the clock itself (`since`, `transition`). */
+export function polygonReads(exprs: {
+  /** `pointX` and `pointY`: `item`, `index` and `count` are of the polygon's own list. */
+  readonly ofPoints: readonly Expr[];
+  /** `untilX`, `before` and `after`: there they are of the `repeat` around the polygon. */
+  readonly around: readonly Expr[];
+}): readonly Evaluator[] | null {
+  const reads = new Map<string, Evaluator>();
+  const collect = (expr: Expr, ofPoints: boolean): boolean => {
+    const inside = (part: Expr): boolean => collect(part, ofPoints);
+    switch (expr.kind) {
+      case 'num':
+      case 'str':
+      case 'colour':
+      case 'bool':
+      case 'null':
+        return true;
+      case 'name':
+        if (!ENDS.includes(expr.name) && !(ofPoints && isOfItem(expr.name))) {
+          reads.set(expr.name, compile(expr));
+        }
+        return true;
+      case 'var':
+        reads.set(`--${expr.name}`, compile(expr));
+        return true;
+      case 'unary':
+        return inside(expr.arg);
+      case 'binary':
+        return inside(expr.left) && inside(expr.right);
+      case 'cond':
+        return inside(expr.test) && inside(expr.then) && inside(expr.otherwise);
+      case 'call':
+        return expr.name !== 'transition' && expr.name !== 'since' && expr.args.every(inside);
+    }
+  };
+  const known =
+    exprs.ofPoints.every((expr) => collect(expr, true)) &&
+    exprs.around.every((expr) => collect(expr, false));
+  return known ? [...reads.values()] : null;
 }
 
 /** Whether `expr` gives the same value in every frame. */

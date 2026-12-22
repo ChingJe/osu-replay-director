@@ -130,8 +130,7 @@ describe('the inspector of a card clip', () => {
     expect(inspector).toContain('Card clip');
     expect(inspector).toContain('Player card');
     expect(await page.textContent('.studio-insp__kind')).toContain('playerCard');
-    // The default card is 5 s, the card's natural length 4.5 s: no speed-up.
-    expect(await lengthText()).toBe(`5.0 s · natural ${(BUILTIN_NATURAL / 1000).toFixed(1)} s`);
+    expect(await lengthText()).toBe(`3.0 s · animations ×${(BUILTIN_NATURAL / 3000).toFixed(2)}`);
     // The length is not typed here: it is dragged on the timeline.
     expect(await page.locator('[data-studio="clip-length"] input').count()).toBe(0);
     const tip = await page
@@ -161,13 +160,12 @@ describe('the inspector of a card clip', () => {
     const clip = sceneClip(saved, 'player-card');
     const px = Number(await page.locator('[data-studio="lanes"]').getAttribute('data-px-per-ms'));
     const at = Number(await mark.getAttribute('data-settle'));
-    // As long as the style's natural length or longer: the style's own settle time.
     expect(at).toBeGreaterThan(0);
-    expect(at).toBeLessThanOrEqual(BUILTIN_NATURAL);
+    expect(at).toBeLessThanOrEqual(clip.duration);
     const box = await stillBox(mark);
     const clipBox = await stillBox(page.locator('[data-clip="player-card"]'));
     expect(Math.abs(box.x - clipBox.x - at * px)).toBeLessThan(2);
-    expect(clip.duration).toBeGreaterThan(BUILTIN_NATURAL);
+    expect(clip.duration).toBeLessThan(BUILTIN_NATURAL);
     // Only the selected clip has one.
     expect(await page.locator('.tl-settle').count()).toBe(1);
     await showCard('beatmap-card');
@@ -215,7 +213,7 @@ describe('a pack of a card', () => {
     const about = (await page.getAttribute(`[data-style="${PACK_ID}"]`, 'data-tip'))!;
     for (const text of [PACK_ID, 'Needs']) expect(about).toContain(text);
     // The length now reads against the pack's natural length.
-    expect(await lengthText()).toBe(`5.0 s · natural ${(NATURAL / 1000).toFixed(1)} s`);
+    expect(await lengthText()).toBe(`3.0 s · animations ×${(NATURAL / 3000).toFixed(2)}`);
     // The tile is the picture the pack draws: the bar of the pack, red, under the name.
     const tile = await page.locator(`[data-style="${PACK_ID}"] canvas`).evaluate(async (node) => {
       const canvas = node as HTMLCanvasElement;
@@ -269,18 +267,17 @@ describe('a pack of a card', () => {
   });
 
   it('says how much faster the animations run in a clip shorter than the natural length, and marks the entrance earlier', async () => {
-    // Drag the end of the card 3 s towards its start: about 2 s are left.
     const px = Number(await page.locator('[data-studio="lanes"]').getAttribute('data-px-per-ms'));
     const edge = await stillBox(page.locator('[data-clip="player-card"] [data-edge="end"]'));
     await dragTo(
       page,
       edge.x + edge.width / 2,
       edge.y + edge.height / 2,
-      edge.x + edge.width / 2 - 3000 * px,
+      edge.x + edge.width / 2 - 1000 * px,
     );
     const saved = await savedProjectWhen(
       page,
-      (project) => sceneClip(project, 'player-card').duration < NATURAL,
+      (project) => sceneClip(project, 'player-card').duration < 2500,
     );
     const { duration } = sceneClip(saved, 'player-card');
     expect(duration).toBeGreaterThanOrEqual(1000);
@@ -295,10 +292,9 @@ describe('a pack of a card', () => {
     const clipBox = await stillBox(page.locator('[data-clip="player-card"]'));
     expect(Math.abs(box.x - clipBox.x - at * px)).toBeLessThan(2);
     await saveShot(page, 'scene-inspector-short');
-    // Undo the trim: the length reads against the natural length again.
     await page.keyboard.press('Control+KeyZ');
-    await savedProjectWhen(page, (project) => sceneClip(project, 'player-card').duration >= 5000);
-    expect(await lengthText()).toBe(`5.0 s · natural ${(NATURAL / 1000).toFixed(1)} s`);
+    await savedProjectWhen(page, (project) => sceneClip(project, 'player-card').duration >= 3000);
+    expect(await lengthText()).toBe(`3.0 s · animations ×${(NATURAL / 3000).toFixed(2)}`);
   });
 
   it('is installed but not taken from the "+" of another card, which says what it is for', async () => {
@@ -335,7 +331,7 @@ describe('a pack of a card', () => {
       'example:beatmapCard.plain',
     ]);
     // Drawn in the default (the length reads against its natural length); no tile is the card's.
-    expect(await lengthText()).toBe(`5.0 s · natural ${(BUILTIN_NATURAL / 1000).toFixed(1)} s`);
+    expect(await lengthText()).toBe(`3.0 s · animations ×${(BUILTIN_NATURAL / 3000).toFixed(2)}`);
     expect(await page.locator('[data-studio="style-picker"] [aria-pressed="true"]').count()).toBe(
       0,
     );

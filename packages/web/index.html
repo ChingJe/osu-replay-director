@@ -43,6 +43,9 @@
       .boot__step {
         margin: 0;
         min-height: 16px;
+        max-width: min(560px, 90vw);
+        overflow-wrap: anywhere;
+        text-align: center;
         color: var(--boot-fg, #93939d);
         opacity: 0;
         animation: boot-step-show 0s linear 500ms forwards;

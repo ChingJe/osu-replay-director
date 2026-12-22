@@ -22,7 +22,7 @@ const STATISTICS = {
 };
 
 /** A website score of the sample player (or another one) on some beatmap. */
-function sampleScore(
+export function sampleScore(
   pp: number,
   options: { title?: string; userId?: number; username?: string; beatmapId?: number } = {},
 ): OsuScore {

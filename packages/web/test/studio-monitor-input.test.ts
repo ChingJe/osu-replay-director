@@ -5,9 +5,11 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { elementClipsOf } from '@ord/core/edit';
+import { leaveHalfDone } from '../src/project/half-done.ts';
 import { hitsAt } from '../src/studio/monitor/monitor-pick.ts';
 import type { PickSurface } from '../src/studio/monitor/monitor-pick.ts';
 import { MonitorInput } from '../src/studio/monitor/monitor-input.ts';
+import type { FramingHandle } from '../src/studio/monitor/monitor-framing.ts';
 import type { MonitorView } from '../src/studio/monitor/monitor-view.ts';
 import { RowSelection } from '../src/studio/panel/row-selection.ts';
 import type { RowPick } from '../src/studio/monitor/monitor-rows.ts';
@@ -63,6 +65,56 @@ function pointer(type: string, x: number, y: number, buttons = 1): Event {
   });
 }
 
+/** An input over the default project, and a spot on its front-most clip. */
+function monitorWithClip() {
+  const timeline = newTimeline(undefined, FACTS);
+  const state = newState(project(timeline));
+  const frame = new FakeFrame();
+  const backdrop = new FakeFrame();
+  const view = {
+    frame,
+    backdrop,
+    point: (event: { clientX: number; clientY: number }) => ({
+      x: event.clientX,
+      y: event.clientY,
+    }),
+    showGuides: () => {},
+    showHover: () => {},
+  } as unknown as MonitorView;
+  const targets = targetsOf(timeline);
+  const input = new MonitorInput({
+    state,
+    view,
+    targets: () => targets,
+    surface: SURFACE,
+    playhead: () => T,
+    rows: NO_ROWS,
+  });
+  // A spot at the middle of the front-most clip that can be picked.
+  const spot = targets
+    .map((target) => {
+      const xs = target.quad.map((corner) => corner.x);
+      const ys = target.quad.map((corner) => corner.y);
+      return {
+        x: (Math.min(...xs) + Math.max(...xs)) / 2,
+        y: (Math.min(...ys) + Math.max(...ys)) / 2,
+      };
+    })
+    .find((point) => hitsAt(targets, point, SURFACE).length > 0)!;
+  const press = () => frame.dispatchEvent(pointer('pointerdown', spot.x, spot.y));
+  const drag = () => frame.dispatchEvent(pointer('pointermove', spot.x + 30, spot.y + 20));
+  return {
+    state,
+    frame,
+    backdrop,
+    spot,
+    input,
+    press,
+    drag,
+    up: () => frame.dispatchEvent(pointer('pointerup', spot.x + 30, spot.y + 20, 0)),
+  };
+}
+
 describe('a drag on the monitor that loses its pointer', () => {
   const win = new EventTarget();
 
@@ -74,58 +126,8 @@ describe('a drag on the monitor that loses its pointer', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  /** An input over the default project, and a spot on its front-most clip. */
-  function setup() {
-    const timeline = newTimeline(undefined, FACTS);
-    const state = newState(project(timeline));
-    const frame = new FakeFrame();
-    const backdrop = new FakeFrame();
-    const view = {
-      frame,
-      backdrop,
-      point: (event: { clientX: number; clientY: number }) => ({
-        x: event.clientX,
-        y: event.clientY,
-      }),
-      showGuides: () => {},
-      showHover: () => {},
-    } as unknown as MonitorView;
-    const targets = targetsOf(timeline);
-    const input = new MonitorInput({
-      state,
-      view,
-      targets: () => targets,
-      surface: SURFACE,
-      playhead: () => T,
-      rows: NO_ROWS,
-    });
-    // A spot at the middle of the front-most clip that can be picked.
-    const spot = targets
-      .map((target) => {
-        const xs = target.quad.map((corner) => corner.x);
-        const ys = target.quad.map((corner) => corner.y);
-        return {
-          x: (Math.min(...xs) + Math.max(...xs)) / 2,
-          y: (Math.min(...ys) + Math.max(...ys)) / 2,
-        };
-      })
-      .find((point) => hitsAt(targets, point, SURFACE).length > 0)!;
-    const press = () => frame.dispatchEvent(pointer('pointerdown', spot.x, spot.y));
-    const drag = () => frame.dispatchEvent(pointer('pointermove', spot.x + 30, spot.y + 20));
-    return {
-      state,
-      frame,
-      backdrop,
-      spot,
-      input,
-      press,
-      drag,
-      up: () => frame.dispatchEvent(pointer('pointerup', spot.x + 30, spot.y + 20, 0)),
-    };
-  }
-
   it('is taken back when the capture is lost, and the next press starts a drag', () => {
-    const { state, frame, input, press, drag } = setup();
+    const { state, frame, input, press, drag } = monitorWithClip();
     press();
     drag();
     expect(state.dragging).toBe(true);
@@ -137,7 +139,7 @@ describe('a drag on the monitor that loses its pointer', () => {
   });
 
   it('is taken back when the window loses the focus', () => {
-    const { state, frame, press, drag } = setup();
+    const { state, frame, press, drag } = monitorWithClip();
     press();
     drag();
     expect(state.dragging).toBe(true);
@@ -148,7 +150,7 @@ describe('a drag on the monitor that loses its pointer', () => {
   });
 
   it('keeps a drag that ended with its button-up, the lost capture after it included', () => {
-    const { state, frame, press, drag, up } = setup();
+    const { state, frame, press, drag, up } = monitorWithClip();
     const cancel = vi.spyOn(state, 'cancel');
     press();
     drag();
@@ -162,6 +164,149 @@ describe('a drag on the monitor that loses its pointer', () => {
     expect(cancel).not.toHaveBeenCalled();
     expect(state.undoLabel).toBe(label);
     expect(JSON.stringify(state.timeline)).toBe(moved);
+  });
+});
+
+describe('a press on the monitor when what it was made for goes', () => {
+  beforeEach(() => {
+    vi.stubGlobal('window', new EventTarget());
+    vi.stubGlobal('document', new EventTarget());
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('moves nothing of another version opened before the pointer moved', () => {
+    const { state, press, drag, up } = monitorWithClip();
+    press();
+    state.reset(project(newTimeline(undefined, FACTS)));
+    drag();
+    up();
+    expect(state.dragging).toBe(false);
+    expect(state.undoLabel).toBeNull();
+  });
+
+  it('ends a drag when another version is opened under it', () => {
+    const { state, frame, input, press, drag } = monitorWithClip();
+    press();
+    drag();
+    state.reset(project(newTimeline(undefined, FACTS)));
+    expect(input.dragging).toBe(false);
+    drag();
+    expect(state.dragging).toBe(false);
+    press();
+    expect(frame.captures).toBe(2);
+  });
+
+  it('takes the drag back when the screen is taken down', () => {
+    const { state, press, drag } = monitorWithClip();
+    press();
+    drag();
+    leaveHalfDone();
+    expect(state.dragging).toBe(false);
+    expect(state.undoLabel).toBeNull();
+  });
+});
+
+describe('a zoom of a picture by the wheel that is not yet kept', () => {
+  const win = new EventTarget();
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('window', win);
+    vi.stubGlobal('document', new EventTarget());
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const AVATAR = { sha256: 'a'.repeat(64), type: 'png', name: 'a.png' } as const;
+
+  /** The clip each outlined picture is of. */
+  const OF = { avatar: 'results', cover: 'player-card' } as const;
+
+  /** The monitor with a picture of each of two cards outlined; the wheel turns over one. */
+  function zooming() {
+    const monitor = monitorWithClip();
+    const picture = { asset: AVATAR, frame: { x: 0, y: 0, scale: 1 } };
+    const fields = ['avatar', 'cover'] as const;
+    monitor.input.setFrames(
+      fields.map((field) => ({ clipId: OF[field], field, ...picture }) as unknown as FramingHandle),
+      fields.map((field) => ({ clipId: OF[field], field, picture })),
+    );
+    const wheel = (field: 'avatar' | 'cover' = 'avatar'): void => {
+      monitor.frame.parts['[data-framing]'] = {
+        dataset: { framing: field, framingClip: OF[field] },
+      };
+      monitor.frame.dispatchEvent(
+        Object.assign(new Event('wheel', { cancelable: true }), { deltaY: -200, ctrlKey: false }),
+      );
+      delete monitor.frame.parts['[data-framing]'];
+    };
+    const scaleOf = (field: 'avatar' | 'cover' = 'avatar'): number | undefined => {
+      const clip = monitor.state.committed.timeline.video
+        .flatMap((track) => track.clips)
+        .find((entry) => entry.id === OF[field]);
+      return clip?.kind === 'scene' ? clip.player?.[field]?.frame.scale : undefined;
+    };
+    return { ...monitor, wheel, scaleOf };
+  }
+
+  it('is kept when the picture is clicked before the wheel is still', () => {
+    const { state, frame, wheel, scaleOf, press, up } = zooming();
+    wheel();
+    press();
+    up();
+    frame.lose();
+    vi.runAllTimers();
+    expect(state.dragging).toBe(false);
+    expect(scaleOf()).toBeGreaterThan(1);
+  });
+
+  it('is kept when the window loses the focus', () => {
+    const { state, wheel, scaleOf } = zooming();
+    wheel();
+    win.dispatchEvent(new Event('blur'));
+    expect(state.dragging).toBe(false);
+    expect(scaleOf()).toBeGreaterThan(1);
+  });
+
+  it('is kept when the wheel turns on over another picture', () => {
+    const { wheel, scaleOf } = zooming();
+    wheel('avatar');
+    wheel('cover');
+    vi.runAllTimers();
+    expect(scaleOf('avatar')).toBeGreaterThan(1);
+    expect(scaleOf('cover')).toBeGreaterThan(1);
+  });
+
+  it('is kept when the screen is taken down', () => {
+    const { state, wheel, scaleOf } = zooming();
+    wheel();
+    leaveHalfDone();
+    expect(state.dragging).toBe(false);
+    expect(scaleOf()).toBeGreaterThan(1);
+  });
+
+  it('is taken back by Esc', () => {
+    const { state, input, wheel } = zooming();
+    wheel();
+    expect(input.cancel()).toBe(true);
+    vi.runAllTimers();
+    expect(state.dragging).toBe(false);
+    expect(state.undoLabel).toBeNull();
+  });
+
+  it('is forgotten when another version is opened', () => {
+    const { state, input, wheel } = zooming();
+    wheel();
+    state.reset(project(newTimeline(undefined, FACTS)));
+    expect(input.cancel()).toBe(false);
+    vi.runAllTimers();
+    expect(state.undoLabel).toBeNull();
   });
 });
 

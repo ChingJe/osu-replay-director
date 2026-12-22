@@ -4,7 +4,7 @@
  * selection (`library-selection.ts`). `mountLibrary` (`library-view.ts`) makes one.
  */
 
-import type { LibraryLocation, LocalSourceStatus } from '@ord/core';
+import type { LibraryLocation, LibraryProblem, LocalSourceStatus } from '@ord/core';
 import { audibleVolume } from '../../audio/volume.ts';
 import { currentMutes } from '../../audio/volume-sync.ts';
 import { el } from '../../dom.ts';
@@ -29,6 +29,8 @@ import { initialState, libraryPrefsOf, readingFirstTime, withScroll } from './li
 import type { ScreenState } from './library-state.ts';
 import { LibraryTabs } from './library-tabs.ts';
 import type { LibraryViewOptions } from './library-types.ts';
+import { openMoveDialog } from './library-dialogs.ts';
+import { libraryNotice } from './library-notice.ts';
 import { PreviewPlayer } from '../detail/preview-audio.ts';
 
 /** How long the prefs wait for more changes before they are saved, ms. */
@@ -58,9 +60,11 @@ export class LibraryScreen {
     return readingFirstTime(this.statuses);
   }
 
+  readonly #notice = el('div', { attrs: { 'data-notice': 'library' } });
   #saveTimer = 0;
   #stopListening: () => void = () => {};
   #stopProgress: () => void = () => {};
+  #stopProblems: () => void = () => {};
 
   constructor(root: HTMLElement, options: LibraryViewOptions) {
     this.options = options;
@@ -136,6 +140,7 @@ export class LibraryScreen {
       el('header', { class: 'library-top' }, [
         this.tabs.topBar.element,
         this.tabs.chips.element,
+        this.#notice,
         this.tabs.sourcesBar.scanLine,
       ]),
       this.tabs.body,
@@ -256,8 +261,18 @@ export class LibraryScreen {
     this.data.moving = false;
     if (location !== null) {
       this.footer.querySelector('[data-field="dataDir"]')?.replaceChildren(location.path);
+      this.#showProblem(location.problem);
     }
     this.data.refresh().catch((error) => this.reportError(error));
+  }
+
+  #showProblem(problem: LibraryProblem | null): void {
+    const move = (): void =>
+      openMoveDialog({
+        prepare: () => this.prepareMove(),
+        onFinished: (location) => this.moved(location),
+      });
+    this.#notice.replaceChildren(...(problem === null ? [] : [libraryNotice(problem, move)]));
   }
 
   /** Takes prefs changed in the settings; the screen's own part (its tab, filter…) stays. */
@@ -296,6 +311,15 @@ export class LibraryScreen {
       },
       (error) => this.reportError(error),
     );
+    call('library.problem', {}).then(
+      (problem) => {
+        if (!this.disposed) this.#showProblem(problem);
+      },
+      (error) => this.reportError(error),
+    );
+    this.#stopProblems = onEvent(window.ord, 'library.problemChanged', ({ problem }) =>
+      this.#showProblem(problem),
+    );
     this.render();
     this.data.refresh().catch((error) => this.reportError(error));
     this.tabs.sourcesBar.start();
@@ -327,6 +351,7 @@ export class LibraryScreen {
     this.data.dispose();
     this.#stopListening();
     this.#stopProgress();
+    this.#stopProblems();
     this.tabs.sourcesBar.dispose();
     this.tabs.queuePanel.dispose();
     this.lifetime.abort();

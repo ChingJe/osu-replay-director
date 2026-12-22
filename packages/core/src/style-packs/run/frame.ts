@@ -43,11 +43,11 @@ import {
   lineStrokeOf,
   strokeOf,
 } from './raw-values.ts';
-import type { EvalScope } from './scope.ts';
+import type { EvalScope, PolygonPoints } from './scope.ts';
 import type { TextMeasurer } from './text-measure.ts';
 import { ALIGN_SHARE, textHeight } from './text-lines.ts';
-import { isGradient, isImage } from './values.ts';
-import type { Colour, Item } from './values.ts';
+import { isGradient, isImage, sameValue } from './values.ts';
+import type { Colour, Item, Value } from './values.ts';
 
 interface Parent {
   readonly width: number;
@@ -476,7 +476,7 @@ class FrameBuilder {
   }
 
   /** The outline of a polygon, and the points of its own (without those `before` and `after` add). */
-  #points(node: CompiledNode): { outline: number[]; line: number[] } | null {
+  #points(node: CompiledNode): PolygonPoints | null {
     const { points } = node;
     if (points === null) return null;
     const scope = this.#scope;
@@ -486,20 +486,28 @@ class FrameBuilder {
       return { outline: flat, line: flat };
     }
     const list = points.each!(scope);
-    // The same list gives the same points: a chart of thousands of sections is worked out once,
-    // not in every frame, and its points are then the same arrays (which is how a view can tell
-    // that nothing changed without comparing them).
-    if (points.fromList && points.memo?.list === list) return points.memo.points;
+    const { reads } = points;
+    const memo = scope.pointsMemos?.get(points);
+    if (
+      reads !== null &&
+      memo?.list === list &&
+      reads.every((read, at) => sameValue(read(scope), memo.read[at]!))
+    ) {
+      return memo.points;
+    }
     const made = this.#pointsOf(points, list);
-    if (points.fromList && made !== null) points.memo = { list, points: made };
+    if (reads !== null && made !== null) {
+      scope.pointsMemos?.set(points, {
+        list,
+        read: reads.map((read) => read(scope)),
+        points: made,
+      });
+    }
     return made;
   }
 
   /** The points of a polygon drawn from `list` (see {@link FrameBuilder.#points}). */
-  #pointsOf(
-    points: NonNullable<CompiledNode['points']>,
-    list: unknown,
-  ): { outline: number[]; line: number[] } | null {
+  #pointsOf(points: NonNullable<CompiledNode['points']>, list: Value): PolygonPoints | null {
     const scope = this.#scope;
     const flat: number[] = [];
     const items = Array.isArray(list) ? (list as readonly Item[]) : [];

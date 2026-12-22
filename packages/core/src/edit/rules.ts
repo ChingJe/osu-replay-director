@@ -84,8 +84,8 @@ const DEFAULT_MIX_RULES: Readonly<TimelineMixRules> = Object.freeze({
 
 export const DEFAULT_TIMELINE_RULES: Readonly<TimelineRules> = Object.freeze({
   intro: Object.freeze({
-    playerCard: Object.freeze({ enabled: true, duration: 5000 }),
-    beatmapCard: Object.freeze({ enabled: true, duration: 5000 }),
+    playerCard: Object.freeze({ enabled: true, duration: 3000 }),
+    beatmapCard: Object.freeze({ enabled: true, duration: 3000 }),
     music: 'none',
   }),
   outro: Object.freeze({

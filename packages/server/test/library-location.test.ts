@@ -18,14 +18,14 @@ import { snapshotTree } from '../../../test-support/stable-install.ts';
 import type { DataPaths } from '../src/data-dir.ts';
 import { OrdError } from '../src/errors.ts';
 import { spaceMargin } from '../src/fs/free-space.ts';
-import { caseInsensitiveAt } from '../src/installs/folder-overlap.ts';
+import { caseInsensitiveAt, overlapsAny } from '../src/installs/folder-overlap.ts';
 import { LIBRARY_SUBFOLDER, LibraryLocationService } from '../src/library/library-location.ts';
 import {
   isAsideOf,
   readLibrarySetting,
   readLibrarySettings,
-  resolveLibraryDir,
 } from '../src/library/library-setting.ts';
+import { resolveLibraryDir } from '../src/library/library-entry.ts';
 import type { LibraryLocationOptions, MoveStep } from '../src/library/library-location.ts';
 import type { LibraryService } from '../src/library/library.ts';
 import {
@@ -54,8 +54,9 @@ function service(options: Partial<LibraryLocationOptions> = {}): LibraryLocation
     settingsFile,
     defaultDir,
     fixed: false,
+    memory: { confirmed: [], passedOver: null },
     cacheDir,
-    osuFolders: async () => [osuDir],
+    overlapsOsu: (folder) => overlapsAny([osuDir], folder),
     onSwitch: (paths) => switched.push(paths),
     onProgress: (step) => progress.push(step),
     warn: (message) => warnings.push(message),
@@ -449,6 +450,38 @@ describe('library.move', () => {
     expect(moving.moving).toBe(false);
   });
 
+  it('does not move a library that holds a link to a folder, and names it', async () => {
+    const disk = path.join(root, 'big disk');
+    const songs = path.join(defaultDir, 'songs');
+    await rename(songs, disk);
+    await symlink(disk, songs, 'junction');
+    const before = await snapshotTree(disk);
+    const target = path.join(root, 'target');
+    for (const there of [true, false]) {
+      if (!there) await rename(disk, `${disk} away`);
+      expect(await service().checkMove(target)).toMatchObject({
+        problem: 'linkedFolder',
+        place: songs,
+      });
+      await expect(service().move(target)).rejects.toMatchObject({
+        code: 'WRITE_FAILED',
+        message: expect.stringContaining(songs),
+      });
+    }
+    expect(await snapshotTree(`${disk} away`)).toEqual(before);
+    expect(existsSync(target)).toBe(false);
+    expect(library.dataDir()).toBe(defaultDir);
+  });
+
+  it('does not move or switch the library while an export runs or waits', async () => {
+    const exporting = service({ exportsUnfinished: () => true });
+    expect(await errorCode(exporting.move(path.join(root, 'target')))).toBe('EXPORT_RUNNING');
+    expect(await errorCode(exporting.use(path.join(root, 'target')))).toBe('EXPORT_RUNNING');
+    expect(exporting.moving).toBe(false);
+    expect(existsSync(path.join(root, 'target'))).toBe(false);
+    expect(switched).toEqual([]);
+  });
+
   it('does not move or switch the library while files are being imported', async () => {
     const importing = service({ importRunning: () => true });
     expect(await errorCode(importing.move(path.join(root, 'target')))).toBe('IMPORT_RUNNING');
@@ -651,6 +684,7 @@ describe('library.move', () => {
       settingsFile,
       defaultDir,
       fixed: false,
+      memory: { confirmed: [], passedOver: null },
       warn: (message) => warnings.push(message),
     });
     expect(opened).toBe(target);
@@ -683,6 +717,7 @@ describe('library.move', () => {
       settingsFile,
       defaultDir,
       fixed: false,
+      memory: { confirmed: [], passedOver: null },
       warn: (message) => warnings.push(message),
     });
     expect(opened).toBe(target);
@@ -796,6 +831,7 @@ describe('resolveLibraryDir', () => {
       settingsFile,
       defaultDir,
       fixed,
+      memory: { confirmed: [], passedOver: null },
       warn: (message) => warnings.push(message),
     });
 

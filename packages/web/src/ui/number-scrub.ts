@@ -7,6 +7,7 @@
  * back.
  */
 
+import { holdHalfDone } from '../project/half-done.ts';
 import { NumberDrag } from './number-drag-math.ts';
 
 /** How a number field is dragged. */
@@ -23,8 +24,10 @@ export interface ScrubConfig {
   live?(value: number): void;
   /** The drag ended on `value`: one step of the history. Without it the field's own commit runs. */
   end?(value: number): void;
+  /** What `live` writes over, for `cancel` to put back; without it, the drag's start value. */
+  shown?(): number;
   /** The drag was taken back (Esc): drops what `live` showed. */
-  cancel?(): void;
+  cancel?(was: number): void;
 }
 
 let scrubbing = false;
@@ -65,6 +68,7 @@ export function attachScrub(
     const typed = input.value;
     const read = config.read?.() ?? input.valueAsNumber;
     const startValue = read !== null && Number.isFinite(read) ? read : 0;
+    const was = config.shown?.() ?? startValue;
     const drag = new NumberDrag({
       start: startValue,
       perPixel: config.perPixel,
@@ -78,6 +82,7 @@ export function attachScrub(
     const listen = { capture: true, signal: abort.signal };
 
     const finish = (): void => {
+      release();
       abort.abort();
       if (began && document.pointerLockElement === input) document.exitPointerLock();
       if (began) {
@@ -93,11 +98,16 @@ export function attachScrub(
       input.classList.remove('is-scrubbing');
       scrubbing = false;
     };
-    const take = (): void => {
+    const putBack = (): void => {
       finish();
       input.value = typed;
-      config.cancel?.();
     };
+    const take = (): void => {
+      putBack();
+      // A press that has not moved showed nothing, and `cancel` would end what others show.
+      if (began) config.cancel?.(was);
+    };
+    const release = holdHalfDone({ drop: putBack, leave: take });
 
     document.addEventListener(
       'pointermove',

@@ -121,6 +121,37 @@ describe('a page that is gone', () => {
     }
   });
 
+  it('is asked again once it answers after it had stopped responding', async () => {
+    const { guard, asked, closed, event, close } = setup();
+    const listeners = new Map<string, () => void>();
+    watchPage({ on: (name, listener) => listeners.set(name, listener) }, guard);
+    listeners.get('unresponsive')!();
+    listeners.get('responsive')!();
+    guard.onClose(event, close);
+    await flush();
+    expect(asked).toEqual([1]);
+    expect(closed).toEqual([]);
+    guard.answer('close');
+    await flush();
+    expect(closed).toEqual([1]);
+  });
+
+  it('is not waited for while it does not respond, and is asked again after it loaded anew', async () => {
+    const hung = setup();
+    hung.guard.stalled(true);
+    hung.guard.onClose(hung.event, hung.close);
+    await flush();
+    expect(hung.asked).toEqual([]);
+    expect(hung.closed).toEqual([1]);
+
+    const reloaded = setup();
+    reloaded.guard.stalled(true);
+    reloaded.guard.loading();
+    reloaded.guard.answer('ready');
+    reloaded.guard.onClose(reloaded.event, reloaded.close);
+    expect(reloaded.asked).toEqual([1]);
+  });
+
   it('is not asked while it loads again', async () => {
     const { guard, asked, event, close } = setup();
     const listeners = new Map<string, () => void>();

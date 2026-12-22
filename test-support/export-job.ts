@@ -1,6 +1,6 @@
 /**
  * Complete, valid export jobs for tests: Auto on a made-up difficulty with every setting at its
- * default and the default edit time line of {@link SAMPLE_FACTS}, or a replay job. Tests change one
+ * default and an edit time line of {@link SAMPLE_FACTS}, or a replay job. Tests change one
  * field at a time to check what is accepted.
  */
 import {
@@ -14,7 +14,6 @@ import {
 import { defaultPresetTracks } from '../packages/core/src/layout-presets/builtin-layout-presets.ts';
 import { cardClipsOf } from '../packages/core/src/edit/card-look.ts';
 import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
-import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
 import type { PlayfieldSeed } from '../packages/core/src/edit/playfield-look.ts';
 import { validateStylePack } from '../packages/core/src/index.ts';
@@ -27,6 +26,7 @@ import type {
 import { scenePackManifest } from './scene-pack.ts';
 import type { ScenePackOptions } from './scene-pack.ts';
 import { EMPTY_ONLINE } from './scene-data.ts';
+import { LONG_INTRO_RULES } from './long-intro-rules.ts';
 
 /** A deep copy of plain data, so that tests can change a job freely. */
 function copy<T>(value: T): T {
@@ -59,7 +59,7 @@ const SAMPLE_SEED: PlayfieldSeed = Object.freeze({
   ignoreBeatmapHitsounds: false,
 });
 
-/** Auto with the natural cursor on {@link SAMPLE_BEATMAP}, default settings, the default time line. */
+/** Auto with the natural cursor on {@link SAMPLE_BEATMAP}, default settings. */
 export function sampleExportJob(): ExportJob {
   return copy<ExportJob>({
     version: EXPORT_JOB_VERSION,
@@ -78,7 +78,7 @@ export function sampleExportJob(): ExportJob {
     },
     timeline: buildEditTimeline({
       cards: builtinSceneChoices(),
-      rules: DEFAULT_TIMELINE_RULES,
+      rules: LONG_INTRO_RULES,
       tracks: defaultPresetTracks(CLASSIC_THEME),
       facts: SAMPLE_FACTS,
       seed: SAMPLE_SEED,

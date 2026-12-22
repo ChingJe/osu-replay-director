@@ -3,27 +3,18 @@
  * the pointer does after that may reach that version.
  */
 
-import type { StudioState } from '../../project/studio-state.ts';
+import { holdHalfDone } from '../../project/half-done.ts';
 import type { Drag } from './pointer.ts';
 
 export class HeldDrag {
-  private held: { readonly drag: Drag; readonly whose: object } | null = null;
-  private readonly state: StudioState;
-  private readonly stop: () => void;
+  private held: { readonly drag: Drag; readonly release: () => void } | null = null;
+  private readonly dropped: () => void;
 
-  constructor(state: StudioState, dropped: () => void) {
-    this.state = state;
-    this.stop = state.subscribe(() => {
-      if (this.held === null || this.held.whose === state.lineage) return;
-      const drag = this.take()!;
-      if (drag.drop === undefined) drag.cancel();
-      else drag.drop();
-      dropped();
-    });
+  constructor(dropped: () => void) {
+    this.dropped = dropped;
   }
 
   dispose(): void {
-    this.stop();
     // The state outlives the screen, and would go on showing the project half-dragged.
     this.take()?.cancel();
   }
@@ -33,12 +24,28 @@ export class HeldDrag {
   }
 
   set(drag: Drag | null): void {
-    this.held = drag === null ? null : { drag, whose: this.state.lineage };
+    this.held?.release();
+    if (drag === null) this.held = null;
+    else {
+      const release = holdHalfDone({
+        drop: () => this.drop(),
+        leave: () => this.dispose(),
+      });
+      this.held = { drag, release };
+    }
   }
 
   take(): Drag | null {
     const drag = this.current;
+    this.held?.release();
     this.held = null;
     return drag;
+  }
+
+  private drop(): void {
+    const drag = this.take()!;
+    if (drag.drop === undefined) drag.cancel();
+    else drag.drop();
+    this.dropped();
   }
 }

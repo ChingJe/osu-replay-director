@@ -113,7 +113,8 @@ async function snapshot(): Promise<Record<string, string>> {
 }
 
 /** The files of the application that changes by itself while it runs (its own logs and caches). */
-const OWN_CHANGES = /(^|[\\/])(logs?|Preferences|Local State|Cookies|Network)([\\/.]|$)/;
+const OWN_CHANGES =
+  /(^|[\\/])(logs?|performance|Preferences|Local State|Cookies|Network)([\\/.]|$)/;
 
 function settled(files: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(files).filter(([name]) => !OWN_CHANGES.test(name)));

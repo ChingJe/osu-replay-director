@@ -17,6 +17,7 @@ import { BOARD_DATA_KEYS, paramValues } from '@ord/core';
 import type { ComponentTheme, OptionValues } from '@ord/core';
 import type { ElementLook } from '@ord/core/edit';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
+import { takeUndrawnPacks } from '../../../test-support/undrawn-packs.ts';
 import { PackElement } from '../src/render/pack/pack-element.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import { liveTemplates } from '../src/render/pack/pack-params.ts';
@@ -410,7 +411,6 @@ describe('the lines of a pack element', () => {
   });
 
   it('are those of the frame drawn last, and none after a frame that failed', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const measure = vi.spyOn(CanvasTextMetrics, 'measureText');
     try {
       const element = await packElementOf([
@@ -422,12 +422,13 @@ describe('the lines of a pack element', () => {
       });
       // A text not measured before, so that the measuring is called.
       element.update({ ...STATE, accuracy: 0.5 }, 0);
-      expect(warn).toHaveBeenCalledTimes(1);
+      expect(takeUndrawnPacks()).toEqual([
+        'The style pack test:text.lines could not be drawn. Error: no fonts',
+      ]);
       expect(element.lineBoxes()).toEqual([]);
       element.destroy();
     } finally {
       measure.mockRestore();
-      warn.mockRestore();
     }
   });
 

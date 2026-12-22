@@ -10,8 +10,10 @@ import { applyEdit, playfieldClipsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 import { PlayerPlays } from '../src/play/player-plays.ts';
 import type { GameRenderer } from '../src/render/renderer.ts';
+import type { Moment } from '../src/render/types.ts';
 import type { PlayRoute } from '../src/render/play-route.ts';
-import { editContext, loadProject } from './project-fixtures.ts';
+import { fail } from '../../core/test/edit-fixtures.ts';
+import { editContext, loadProject, timingOf } from './project-fixtures.ts';
 
 const hoisted = vi.hoisted(() => ({
   ensured: [] as string[][],
@@ -97,12 +99,12 @@ function plays(
   skins: ReadonlySet<string> | null = null,
   onProblem: (message: string) => void = () => {},
 ) {
-  let routing: ((time: number) => PlayRoute | null) | null = null;
+  let routing: ((moment: Moment | null) => PlayRoute | null) | null = null;
+  const { timing } = timingOf(() => timeline()!);
   const host = {
     setPlayRouting: vi.fn((next: typeof routing) => {
       routing = next;
     }),
-    setFailurePlay: vi.fn(),
   } as unknown as GameRenderer;
   const onSkins = vi.fn();
   const made = new PlayerPlays(host, {
@@ -110,6 +112,7 @@ function plays(
     play: {} as never,
     hostEnvironment: ENVIRONMENT,
     timeline,
+    playAt: (at) => (timeline() === null ? null : timing.play(at)),
     skins: async () => skins,
     onProblem,
     onSkins,
@@ -118,7 +121,8 @@ function plays(
     host,
     made,
     onSkins,
-    route: (time: number): PlayRoute => routing!(time)!,
+    route: (time: number, failing: number | null = null): PlayRoute =>
+      routing!(timing.clock(time, failing))!,
     routing: () => routing,
   };
 }
@@ -223,37 +227,19 @@ describe('the player drawing the project', () => {
     expect(hoisted.ensuredPictures).toEqual([['builtin:neon']]);
   });
 
-  it('tells the host to draw the failure’s play in the failure effect’s own skin and cursor', () => {
+  it('draws the failure’s play in the failure effect’s own skin and cursor while it shows', () => {
     hoisted.loaded = new Set(['builtin:clean', 'builtin:arcade']);
     const { timeline } = twoClips();
+    const last = playfieldClipsOf(timeline).at(-1)!;
     const failing = structuredClone(timeline) as EditTimeline;
-    failing.video[0]!.clips.push({
-      kind: 'fail',
-      id: 'fail',
-      start: 40_000,
-      disabled: false,
-      look: { ...playfieldClipsOf(timeline)[0]!.look, skinId: 'builtin:arcade', cursorSize: 2 },
-    } as never);
-    const { made, host } = plays(() => failing);
-    made.follow();
-    expect(host.setFailurePlay).toHaveBeenLastCalledWith({
+    const look = { ...last.look, skinId: 'builtin:arcade', cursorSize: 2 };
+    failing.video[0]!.clips.push({ ...fail('fail', 40_000), look });
+    const { route } = plays(() => failing);
+    expect(route(last.outPoint, 0.5)).toMatchObject({
       game: { game: 'builtin:arcade' },
-      look: { cursorSize: 2, automaticCursorSize: false, hideHit300: true },
+      look: { cursorSize: 2, automaticCursorSize: false, hideHit300: false },
     });
-    // The effect has the first skin: the host draws it, with the effect's own cursor.
-    (failing.video[0]!.clips.at(-1) as unknown as { look: unknown }).look = {
-      ...playfieldClipsOf(timeline)[0]!.look,
-      cursorSize: 3,
-    } as never;
-    made.follow();
-    expect(host.setFailurePlay).toHaveBeenLastCalledWith({
-      game: null,
-      look: { cursorSize: 3, automaticCursorSize: false, hideHit300: true },
-    });
-    // No failure effect: the routing's look stands.
-    const none = plays(() => timeline);
-    none.made.follow();
-    expect(none.host.setFailurePlay).toHaveBeenLastCalledWith(null);
+    expect(route(last.outPoint).look.cursorSize).toBe(1.5);
   });
 
   it('takes its renderers down with it, and the host’s routing', () => {
@@ -304,7 +290,7 @@ describe('the player drawing the project', () => {
 
   it('routes nothing before there is a project', async () => {
     const { routing, made } = plays(() => null);
-    expect(routing()!(1000)).toBeNull();
+    expect(routing()!(null)).toBeNull();
     made.follow();
     await settle();
     expect(hoisted.ensured).toEqual([]);

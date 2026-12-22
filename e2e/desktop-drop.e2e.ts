@@ -206,7 +206,7 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
 
   it('offers Copy into library for a linked file: the clips stay and the library holds a copy', async () => {
     const before = await savedTimeline(page);
-    await drop([sample('aac-44k.mp4')], await onTimeline(25_000));
+    await drop([sample('aac-44k.mp4')], await onTimeline(21_000));
     await savedWhen(page, (t) => newClips(before, t).length >= 2);
     await page.waitForSelector('.toast .msg:has-text("linked")');
     await page.click('[data-toast-action="copy into library"]');

@@ -4,6 +4,8 @@
  * the history once they stop (a key of another kind, a click, the key released, or a pause).
  */
 
+import { holdHalfDone } from '../project/half-done.ts';
+
 /** How long after the last arrow key its moves become one step of the history, ms. */
 const NUDGE_IDLE_MS = 500;
 
@@ -22,6 +24,7 @@ interface Run<T> {
   dx: number;
   dy: number;
   timer: number;
+  readonly release: () => void;
 }
 
 export class Nudge<T> {
@@ -47,7 +50,8 @@ export class Nudge<T> {
     if (run === null) {
       const from = start();
       if (from === undefined) return;
-      run = { id, start: from, dx: 0, dy: 0, timer: 0 };
+      const release = holdHalfDone({ drop: () => this.take(), leave: () => this.end() });
+      run = { id, start: from, dx: 0, dy: 0, timer: 0, release };
       this.run = run;
     }
     run.dx += dx;
@@ -59,26 +63,24 @@ export class Nudge<T> {
 
   /** Keeps the moves shown as one step. */
   end(): void {
-    const run = this.run;
-    if (run === null) return;
-    this.run = null;
-    window.clearTimeout(run.timer);
-    this.config.finish(run.id);
+    const run = this.take();
+    if (run !== null) this.config.finish(run.id);
   }
 
   /** Takes the moves shown back (Esc); returns whether there were any. */
   cancel(): boolean {
-    const run = this.run;
-    if (run === null) return false;
-    this.run = null;
-    window.clearTimeout(run.timer);
+    if (this.take() === null) return false;
     this.config.cancel();
     return true;
   }
 
-  /** Stops the timer without keeping or taking back anything (the owner is going away). */
-  dispose(): void {
-    if (this.run !== null) window.clearTimeout(this.run.timer);
+  /** Ends the run with nothing kept or taken back; returns it. */
+  private take(): Run<T> | null {
+    const run = this.run;
+    if (run === null) return null;
     this.run = null;
+    window.clearTimeout(run.timer);
+    run.release();
+    return run;
   }
 }

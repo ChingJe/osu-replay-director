@@ -3,8 +3,10 @@
  * node is, where, how it is blended and filtered, and down to what a text says and a shape draws.
  * Two trees with equal copies draw the same pixels.
  */
-import { Container, Graphics, NineSliceSprite, Sprite, Text, Texture } from 'pixi.js';
+import { BlurFilter, Container, Graphics, NineSliceSprite, Sprite, Text, Texture } from 'pixi.js';
+import type { Filter } from 'pixi.js';
 import { cutOf } from './cut-of.ts';
+import { RecordedCanvas } from './recording-canvas.ts';
 
 /** The properties of a text's style that change the pixels it draws. */
 const TEXT_STYLE_FIELDS = [
@@ -70,6 +72,15 @@ function plain(value: unknown): unknown {
   return walk(value, new WeakSet());
 }
 
+/** A blur's settings; the rest of Pixi's object is the numbers and hashes it is bound by. */
+function filterOf(filter: Filter): unknown {
+  if (!(filter instanceof BlurFilter)) return plain(filter);
+  const { strengthX, strengthY, quality, padding, enabled } = filter;
+  const { repeatEdgePixels, blendMode, resolution } = filter;
+  const strength = [strengthX, strengthY, quality];
+  return { strength, padding, enabled, repeatEdgePixels, blendMode, resolution };
+}
+
 /**
  * The display tree of `node` as the screen shows it. A hidden node is not shown, so its parts are
  * left out (a node that is shown later is compared then).
@@ -87,7 +98,7 @@ export function treeOf(node: Container): unknown {
     rotation: node.rotation,
     tint: node.tint,
     filters: (Array.isArray(node.filters) ? node.filters : node.filters ? [node.filters] : []).map(
-      (filter) => [filter.constructor.name, plain(filter)],
+      (filter) => [filter.constructor.name, filterOf(filter)],
     ),
   };
   if (!node.visible) return own;
@@ -117,4 +128,27 @@ export function treeOf(node: Container): unknown {
     .filter((child) => child.visible)
     .map((child) => treeOf(child as Container));
   return own;
+}
+
+function inkOfItsOwn(node: Container): boolean {
+  if (node instanceof Text) return node.text.trim() !== '';
+  if (node instanceof Graphics) return node.context.instructions.length > 0;
+  if (!(node instanceof Sprite || node instanceof NineSliceSprite)) return false;
+  const { resource } = node.texture.source;
+  if (resource instanceof RecordedCanvas && resource.painted.length === 0) return false;
+  return node.texture !== Texture.EMPTY && node.width > 0 && node.height > 0;
+}
+
+function inked(node: Container): Container[] {
+  if (!node.visible || !node.renderable || !node.includeInBuild || !(node.alpha > 0)) return [];
+  const parts = node.children.flatMap((child) => inked(child as Container));
+  return inkOfItsOwn(node) ? [node, ...parts] : parts;
+}
+
+export function drawsInk(node: Container): boolean {
+  return inked(node).length > 0;
+}
+
+export function textsIn(node: Container): string[] {
+  return inked(node).flatMap((part) => (part instanceof Text ? [part.text] : []));
 }

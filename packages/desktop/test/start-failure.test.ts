@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LinksUnconfirmed, OrdError } from '@ord/server';
 import { failStart } from '../src/app/start-failure.ts';
 import type { StartFailureDeps } from '../src/app/start-failure.ts';
 
@@ -15,14 +16,14 @@ function setup(overrides: Partial<StartFailureDeps> = {}) {
       calls.push('close');
     },
     showError: (title, message) => calls.push(`box: ${title} | ${message}`),
-    exit: (code) => calls.push(`exit ${code}`),
+    exit: (outcome) => calls.push(`exit ${outcome}`),
     ...overrides,
   };
   return { calls, deps };
 }
 
 describe('failStart', () => {
-  it('logs the failure, ends the services, flushes the log, tells the person and exits with 1, in that order', async () => {
+  it('logs the failure, ends the services, flushes the log, tells the person and exits as failed, in that order', async () => {
     const { calls, deps } = setup();
     await failStart(new Error('The library could not be opened.'), deps);
     expect(calls).toEqual([
@@ -30,7 +31,7 @@ describe('failStart', () => {
       'close',
       'flush',
       'box: osu-replay-director could not start | The library could not be opened.',
-      'exit 1',
+      'exit failed',
     ]);
   });
 
@@ -50,7 +51,7 @@ describe('failStart', () => {
     const { calls, deps } = setup({ showError: null });
     await failStart(new Error('x'), deps);
     expect(calls.some((call) => call.startsWith('box:'))).toBe(false);
-    expect(calls.at(-1)).toBe('exit 1');
+    expect(calls.at(-1)).toBe('exit failed');
   });
 
   it('goes on to the log, the box and the exit when ending the services fails', async () => {
@@ -62,8 +63,21 @@ describe('failStart', () => {
       'log: Failed to start x',
       'flush',
       'box: osu-replay-director could not start | x',
-      'exit 1',
+      'exit failed',
     ]);
+  });
+
+  it('exits without a word when the person chose to quit', async () => {
+    const { calls, deps } = setup();
+    await failStart(new OrdError('CANCELLED', 'x'), deps);
+    expect(calls).toEqual(['close', 'flush', 'exit ok']);
+  });
+
+  it('exits as a wrong use when the links of the library were not confirmed', async () => {
+    const { calls, deps } = setup({ showError: null });
+    await failStart(new LinksUnconfirmed('Open the app once.'), deps);
+    expect(calls[0]).toContain('Open the app once.');
+    expect(calls.at(-1)).toBe('exit usage');
   });
 
   it('exits even when the message box fails', async () => {
@@ -73,6 +87,6 @@ describe('failStart', () => {
       },
     });
     await expect(failStart(new Error('x'), deps)).rejects.toThrow('no display');
-    expect(calls.at(-1)).toBe('exit 1');
+    expect(calls.at(-1)).toBe('exit failed');
   });
 });

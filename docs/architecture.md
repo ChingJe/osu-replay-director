@@ -93,7 +93,8 @@ no folder; `main.ts` and `preload.ts` bring them together.
 
 - The main process (`main.ts`) creates the windows, registers the `ord://` protocol
   (`app/protocol.ts`) and answers the renderer's `window.ord.invoke` calls. `preload.ts` runs in
-  the sandboxed preload context and exposes `window.ord`.
+  the sandboxed preload context and exposes `window.ord`. Every window loads it before its page, so
+  it takes what it needs of `core` from the small entry `@ord/core/bridge`.
 - The main window is made and shown as soon as Electron is ready, with the loading page that
   `packages/web/index.html` starts with, while the services are still being built (the command
   line builds them first, as there is no window). What needs the services waits at a gate for a

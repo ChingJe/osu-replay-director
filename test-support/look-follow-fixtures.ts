@@ -29,8 +29,8 @@ import type {
 import { placesOfTracks } from '../packages/core/src/edit/look-follow.ts';
 import type { PlacedClip } from '../packages/core/src/edit/look-follow.ts';
 import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
-import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import type { ThumbnailDesign } from '../packages/core/src/thumbnail/design.ts';
+import { LONG_INTRO_RULES } from './long-intro-rules.ts';
 
 /** A play from 1 s to 61 s at rate 1, no fail. */
 const FACTS: PlayFacts = {
@@ -227,7 +227,7 @@ export function projectIn(version: Version): LookProject {
   ) as Record<SceneKind, SceneChoice>;
   const timeline = buildEditTimeline({
     cards,
-    rules: structuredClone(DEFAULT_TIMELINE_RULES),
+    rules: structuredClone(LONG_INTRO_RULES),
     tracks: version.parts.tracks!,
     facts: FACTS,
   });

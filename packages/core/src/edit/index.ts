@@ -63,14 +63,10 @@ export type { ThemedClip } from './clip-theme.ts';
 export {
   DEFAULT_PLAYFIELD_LOOK,
   DEFAULT_PLAYFIELD_SEED,
-  NO_BACKGROUND,
-  backgroundClipAt,
-  failureLook,
+  failureClip,
   newPlayfieldSeed,
   storedPlayfieldSeed,
   playfieldClipsOf,
-  playfieldLookAt,
-  playfieldLookAtVideoTime,
   drawnPlayfieldLook,
   primaryPlayfieldLook,
   skinEnvironmentKey,
@@ -102,6 +98,7 @@ export { gameSoundIndex } from './audio-game-sound.ts';
 export type { GameSoundIndex } from './audio-game-sound.ts';
 export { masterGain } from './audio-levels.ts';
 export { clipLayers, framePlanAt } from './frame-plan.ts';
+export { placementOf } from './plan/placement.ts';
 export { FramePlanner } from './plan/planner.ts';
 export type { FrameAdvance } from './plan/advance.ts';
 export { cropAt, numberAt, vec2At } from './keyframes.ts';
@@ -120,7 +117,7 @@ export {
 } from './links.ts';
 export { clipDuration, clipEnd, clipPlaces } from './clips.ts';
 export type { ClipPlace } from './clips.ts';
-export { slowedTime } from './fail-clock.ts';
+export { failureProgress, slowedTime } from './fail-clock.ts';
 export { fitTimelineToPlay, fitTimelineToPlayWithMap } from './fit-play.ts';
 export { trackTransitions } from './transition-windows.ts';
 export type { TransitionWindow } from './transition-windows.ts';
