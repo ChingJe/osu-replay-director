@@ -20,6 +20,7 @@ import { sameData } from '../same-data.ts';
 import {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
+  shapeOfLayoutPreset,
 } from '../layout-presets/layout-preset.ts';
 import type {
   LayoutPreset,
@@ -363,6 +364,7 @@ export function presetToLookFolder(
           ),
         }),
   };
+  if (shapeOfLayoutPreset(preset) === 'vertical') unheld.push('the vertical shape');
   unheld.push(...whatIsLost(preset, layout, held));
   return { layout, unheld };
 }
