@@ -257,17 +257,16 @@ export function checkLayoutPreset(
   registry: StyleRegistry = BUILTIN_STYLES,
 ): string | null {
   return firstProblem(() => {
-    const fields = object(value, 'layoutPreset', [
-      'format',
-      'version',
-      'manifest',
-      'parts',
-      'assets',
-      'stylePacks',
-    ]);
+    const fields = object(
+      value,
+      'layoutPreset',
+      ['format', 'version', 'manifest', 'parts', 'assets', 'stylePacks'],
+      ['shape'],
+    );
     if (fields.format !== LAYOUT_PRESET_FORMAT) fail('layoutPreset.format', LAYOUT_PRESET_FORMAT);
     if (fields.version !== LAYOUT_PRESET_FORMAT_VERSION)
       fail('layoutPreset.version', String(LAYOUT_PRESET_FORMAT_VERSION));
+    if (Object.hasOwn(fields, 'shape')) oneOf(fields.shape, 'layoutPreset.shape', ['vertical']);
     checkManifest(fields.manifest, 'manifest');
     // The files first: the saved tracks name sound files among them.
     const assets = checkAssetList(fields.assets, 'assets');

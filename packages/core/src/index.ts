@@ -505,6 +505,8 @@ export {
   LAYOUT_PRESET_FORMAT_VERSION,
   LAYOUT_PRESET_LIMITS,
   LAYOUT_PRESET_PARTS,
+  layoutPresetOfShape,
+  shapeOfLayoutPreset,
 } from './layout-presets/layout-preset.ts';
 export type {
   LayoutPreset,

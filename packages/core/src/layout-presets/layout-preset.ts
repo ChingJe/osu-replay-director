@@ -18,6 +18,7 @@ import type { GameplayLook, VideoSettings } from '../export/job.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
 import type { TimelineRules } from '../edit/rules.ts';
 import type { SceneLooks } from '../style-packs/scene-styles.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { ThumbnailDesign } from '../thumbnail/design.ts';
 import { YOUTUBE_TEMPLATE_LIMITS } from '../thumbnail/youtube-text.ts';
@@ -129,6 +130,8 @@ export interface LayoutPresetStylePack {
 export interface LayoutPreset {
   format: typeof LAYOUT_PRESET_FORMAT;
   version: typeof LAYOUT_PRESET_FORMAT_VERSION;
+  /** Absent: horizontal, as every layout preset stored before there were vertical ones. */
+  shape?: 'vertical';
   manifest: LayoutPresetManifest;
   parts: LayoutPresetParts;
   /**
@@ -142,6 +145,20 @@ export interface LayoutPreset {
    * pack is not listed was not installed where the layout preset was made.
    */
   stylePacks: LayoutPresetStylePack[];
+}
+
+/** The shape of the projects `layoutPreset` is for: its boxes are in that shape's reference frame. */
+export function shapeOfLayoutPreset(layoutPreset: Pick<LayoutPreset, 'shape'>): FrameShape {
+  return layoutPreset.shape ?? 'horizontal';
+}
+
+/** `layoutPreset` as one of `shape`. */
+export function layoutPresetOfShape(
+  layoutPreset: Readonly<LayoutPreset>,
+  shape: FrameShape,
+): LayoutPreset {
+  const { shape: _shape, ...rest } = layoutPreset;
+  return shape === 'vertical' ? { ...rest, shape } : rest;
 }
 
 /** The limits of a layout preset; data beyond them is refused, never cut. */

@@ -136,6 +136,27 @@ describe('the layout preset store', () => {
   });
 });
 
+describe('a vertical layout preset', () => {
+  it('stays vertical when it is saved, renamed, copied, exported and imported', async () => {
+    const layoutPresets = service();
+    const saved = await layoutPresets.save(null, {
+      ...sampleLayoutPreset('Tall'),
+      shape: 'vertical',
+    });
+    expect(saved.layoutPreset.shape).toBe('vertical');
+    expect((await layoutPresets.list()).map((entry) => entry.layoutPreset.shape)).toEqual([
+      'vertical',
+    ]);
+    expect((await layoutPresets.rename(saved.id, 'Taller')).layoutPreset.shape).toBe('vertical');
+    expect((await layoutPresets.duplicate(saved.id)).layoutPreset.shape).toBe('vertical');
+    const file = path.join(root, 'tall.ordlayout');
+    await writeLayoutPresetArchive(file, saved.layoutPreset, () => '');
+    expect((await layoutPresets.previewImport(file)).layoutPreset.shape).toBe('vertical');
+    const imported = await layoutPresets.import(file, await fileHash(file), ['tracks'], 'Part');
+    expect(imported.stored!.layoutPreset.shape).toBe('vertical');
+  });
+});
+
 describe('.ordlayout files', () => {
   it('give back every part as written, and only the parts chosen', async () => {
     const layoutPresets = service();
