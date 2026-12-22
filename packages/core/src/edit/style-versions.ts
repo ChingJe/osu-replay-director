@@ -12,17 +12,14 @@ import { carryOptions } from '../scenes/carry-options.ts';
 import type { SceneLooks } from '../style-packs/scene-styles.ts';
 import { keptBoxOf, samePlace, sameBox, withKeptBox } from './kept-box.ts';
 import type { KeptBox } from './kept-box.ts';
-import {
-  REFERENCE_FRAMES,
-  boxAfterStyleChange,
-  resizedInPlace,
-} from '../styles/reference-frame.ts';
+import { boxAfterStyleChange, resizedInPlace } from '../styles/reference-frame.ts';
 import type { LayoutRect, StylePlace } from '../styles/reference-frame.ts';
 import type { OptionSchema, OptionValues } from '../styles/option-schema.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { ThumbnailDesign } from '../thumbnail/design.ts';
 import type { EditTimeline, ElementClip, SceneClip } from './edit-timeline.ts';
+import { frameOfTimeline } from './frame-shape.ts';
 
 /**
  * Which style a clip is to be drawn in: the style's id, or null for a clip to leave as it is. A
@@ -158,7 +155,7 @@ export function swapTimelineStyles(
   pick: StylePick,
   context: StyleVersionContext,
 ): EditTimeline {
-  const frame = REFERENCE_FRAMES.horizontal;
+  const frame = frameOfTimeline(timeline);
   let changed = false;
   const video = timeline.video.map((track) => {
     let trackChanged = false;

@@ -34,6 +34,8 @@ export const TRACK_ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
 export const TRACK_ID_LENGTH = 32;
 
 export interface EditTimeline {
+  /** Absent: horizontal, which is never written (every file before there were shapes has none). */
+  shape?: 'vertical';
   /**
    * The play's clock rate (DT 1.5…): a playfield clip lasts its beatmap range divided by it. It
    * equals the play facts' rate; when they differ, `fitTimelineToPlay` makes it so.
@@ -476,7 +478,7 @@ export interface ElementClip extends ClipBase {
 
 export interface ClipTransform {
   /**
-   * The static box, in pixels of the 1920×1080 reference frame (the same box an element clip's look gives); null:
+   * The static box, in pixels of the reference frame (the same box an element clip's look gives); null:
    * the style's own place and size (the skin's elements, the playfield's default, full-frame
    * cards).
    */

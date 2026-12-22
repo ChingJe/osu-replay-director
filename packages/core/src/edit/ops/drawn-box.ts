@@ -3,9 +3,9 @@
  */
 
 import type { LayoutRect } from '../../styles/reference-frame.ts';
-import { REFERENCE_FRAME } from '../../styles/reference-frame.ts';
 import type { VideoClip } from '../edit-timeline.ts';
 import { lookKey } from '../clip-look.ts';
+import { frameOfTimeline } from '../frame-shape.ts';
 import { quoted, refuse } from './draft.ts';
 import type { Draft } from './draft.ts';
 
@@ -21,17 +21,9 @@ export function boxOf(draft: Draft, clip: Readonly<VideoClip>): LayoutRect {
     clip.kind === 'background' ||
     clip.kind === 'storyboard'
   ) {
-    return REFERENCE_FRAME_RECT;
+    return frameOfTimeline(draft.tl);
   }
   const rect = draft.ctx.resolvedRects.get(clip.kind === 'element' ? lookKey(clip) : 'playfield');
   if (rect === undefined) refuse(`${quoted(clip)} has no place on the picture to start from`);
   return rect;
 }
-
-/** The frame of the reference picture: the box of cards and failure effects. */
-const REFERENCE_FRAME_RECT: Readonly<LayoutRect> = Object.freeze({
-  x: 0,
-  y: 0,
-  width: REFERENCE_FRAME.width,
-  height: REFERENCE_FRAME.height,
-});
