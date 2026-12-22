@@ -23,7 +23,16 @@ import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { defaultOptions } from '../src/styles/option-schema.ts';
 import type { LayoutRect } from '../src/styles/reference-frame.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
-import { background, element, scene, transform } from './edit-fixtures.ts';
+import {
+  background,
+  element,
+  fail,
+  gameplay,
+  scene,
+  timeline as projectTimeline,
+  transform,
+  videoTrack,
+} from './edit-fixtures.ts';
 import { BARE_TRACKS, PROJECT_TRACKS, projectOf } from './project-fixtures.ts';
 
 const PLAYFIELD = { x: 384, y: 126, width: 1152, height: 864 };
@@ -386,6 +395,40 @@ describe('a time line with a horizontal picture in the middle', () => {
     expect(own[0]!.transform.rect).toBeNull();
   });
 
+  it('has the failure effect and the video of the beatmap in the middle, unless they were placed', () => {
+    const own = transform(rect(100, 200, 300, 400));
+    const video = (id: string, start: number, at: ClipTransform) =>
+      element(id, 'video', start, 1000, { styleId: 'builtin:video.plain', transform: at });
+    const line = projectTimeline({
+      shape: 'vertical',
+      video: [
+        videoTrack(
+          'v',
+          [video('whole', 0, transform(rect(0, 0, 1080, 1920))), video('own', 1000, own)],
+          {
+            beatmapVideo: true,
+          },
+        ),
+        videoTrack('playfield', [
+          gameplay('play', 0, 1000, 5000),
+          fail('failed', 4000),
+          { ...fail('placed', 5500), transform: own },
+        ]),
+      ],
+    });
+    const places = (t: EditTimeline) =>
+      Object.fromEntries(t.video.flatMap(({ clips }) => clips).map((c) => [c.id, c.transform]));
+    const result = withHorizontalPicture(line, context);
+    expect(places(result)).toMatchObject({
+      whole: { rect: BAND },
+      own,
+      failed: shrunkPlay(transform(), PLAYFIELD),
+      placed: own,
+    });
+    const back = withoutHorizontalPicture(result, PLAYFIELD, new Set());
+    expect(places(back)).toEqual(places(line));
+  });
+
   it('is as it was once a vertical layout takes it away', () => {
     const timeline = verticalOf();
     const { timeline: applied } = applyLayoutPresetTracks(
@@ -438,6 +481,29 @@ describe('a horizontal time line made vertical', () => {
       'vertical-title',
       'vertical-player',
     ]);
+  });
+
+  it('has a card in the vertical style of its group, cut only where the user cut it', () => {
+    const own = BUILTIN_STYLES.get('builtin:results.arc')!;
+    const tall = { ...own, id: 'test:results.arc-vertical', orientation: 'vertical' } as const;
+    const styles = registryWithPacks(BUILTIN_STYLES, [{ ...own, id: 'test:results.arc' }, tall]);
+    const at = transform();
+    at.position.value = [0, 320];
+    const card = (id: string, start: number, styleId: string) =>
+      scene(id, start, 1000, { scene: 'results', styleId, transform: at });
+    const line = projectTimeline({
+      video: [videoTrack('cards', [card('a', 0, 'test:results.arc'), card('b', 1000, own.id)])],
+    });
+    const result = shrunkTimeline(line, { ...context, styles });
+    const cards = result.video.find(({ id }) => id === 'cards')!.clips;
+    expect(cards.map((clip) => ('styleId' in clip ? clip.styleId : null))).toEqual([
+      tall.id,
+      own.id,
+    ]);
+    const moved = { ...at.position, value: [0, 180] };
+    expect(cards[0]!.transform).toEqual({ ...at, position: moved });
+    expect(cards[1]!.transform).toEqual({ ...shrunkCard(at), position: moved });
+    expect(cards[1]!.transform.crop).not.toEqual(at.crop);
   });
 
   it('is what it was when it is vertical already', () => {
