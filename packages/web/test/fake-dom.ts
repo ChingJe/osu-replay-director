@@ -103,7 +103,9 @@ export class FakeElement {
     this.tagName = tagName.toUpperCase();
     // `dataset.fooBar` is the attribute `data-foo-bar`.
     this.dataset = new Proxy({} as Record<string, string>, {
-      get: (_, key: string) => this.attributes.get(`data-${kebab(key)}`),
+      // A failed comparison that prints the element asks for symbols too.
+      get: (_, key: string | symbol) =>
+        typeof key === 'symbol' ? undefined : this.attributes.get(`data-${kebab(key)}`),
       set: (_, key: string, value: string) => {
         this.attributes.set(`data-${kebab(key)}`, String(value));
         return true;
