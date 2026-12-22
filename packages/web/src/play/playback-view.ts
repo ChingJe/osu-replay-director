@@ -239,7 +239,7 @@ function mountOnce(
       play: loaded,
       hostEnvironment: environment,
       timeline: () => project.state?.timeline ?? null,
-      playAt: (moment) => ctx.timing.play(moment),
+      lookAt: (moment) => ctx.timing.look(moment),
       // Every skin is loaded: one that cannot be read is the default one (`ProjectSkins`).
       skins: () => Promise.resolve(null),
       onProblem: (message) => showToast(message, 'warning'),

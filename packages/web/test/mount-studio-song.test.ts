@@ -10,7 +10,7 @@ const made = vi.hoisted(() => ({ config: null as unknown }));
 vi.mock('../src/studio/studio.ts', () => ({
   Studio: class {
     workspaces = { element: {} };
-    constructor(config: unknown) {
+    constructor(_playerClock: unknown, config: unknown) {
       made.config = config;
     }
   },
@@ -42,6 +42,7 @@ it('is told when the studio opens, not when it closes', async () => {
     top: bar,
     panel: { insertControl: () => {}, onTime: () => {} },
     controller: {},
+    timing: {},
     setup: { data: { audioUrl: 'ord://song', beatmap: { breaks: [] } }, range: {} },
     wake: () => {},
     onStudio: () => {},

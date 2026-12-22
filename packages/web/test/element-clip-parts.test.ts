@@ -96,7 +96,7 @@ describe('the looks of the element clips', () => {
     const moved = copyUnder.video.pop()!;
     copyUnder.video.splice(playfield, 0, moved);
     const stacked = clipLooks(copyUnder).filter((look) => look.type === 'pp');
-    expect(stacked.map((look) => look.below).sort()).toEqual([false, true]);
+    expect(stacked.map((look) => look.track > playfield).sort()).toEqual([false, true]);
   });
 
   it('are two when a clip has another option or style, even of the same type', () => {

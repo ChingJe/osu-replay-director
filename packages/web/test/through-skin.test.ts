@@ -1,8 +1,8 @@
 /**
- * A frame whose play another renderer draws is drawn in three steps over one WebGL context: the
- * background and what is behind the playfield, the play (by the other renderer), then the HUD
- * over it. What each step shows is the layers' visibility; it comes back as it was, and the steps
- * make no list of the stage's children for each frame.
+ * A frame whose play another renderer draws is drawn in three steps over one WebGL context: what is
+ * behind the play, the play (by the other renderer), then the failure effect and what is over it.
+ * What each step shows is the layers' visibility; it comes back as it was, and the steps make no
+ * list for each frame.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Container, WebGLRenderer } from 'pixi.js';
@@ -16,22 +16,21 @@ function layer(name: string, visible = true): Container {
   return { name, visible } as unknown as Container;
 }
 
-function scene() {
-  const background = layer('background');
-  const behind = layer('behind');
-  const playfield = layer('playfield');
-  const spinners = layer('spinners');
-  const hud = layer('hud');
-  const hidden = layer('hidden', false);
-  const stage = { children: [background, behind, playfield, spinners, hud, hidden] };
-  const overlay = layer('overlay');
+function scene(playShown = true) {
+  const parts = {
+    stage: layer('stage'),
+    play: layer('play', playShown),
+    overlay: layer('overlay'),
+    front: layer('front'),
+  };
+  const { stage, play, overlay, front } = parts;
   /** The names of what shows at each draw. */
   const drawn: string[][] = [];
   const showing = (): string[] => {
     // Written with a loop: the test counts the lists the steps make.
     const names: string[] = [];
-    for (const child of stage.children) if (child.visible) names.push(child.name);
-    if (overlay.visible) names.push(overlay.name);
+    for (const each of [stage, overlay, front]) if (each.visible) names.push(each.name);
+    if (stage.visible && play.visible) names.push(play.name);
     return names;
   };
   const renderer = {
@@ -42,9 +41,9 @@ function scene() {
   const host: ThroughHost = {
     renderer,
     root: {} as Container,
-    stage: stage as unknown as Container,
-    playLayers: [playfield, spinners],
-    hudLayer: () => hud,
+    stage,
+    play,
+    overEffect: front,
     overlay: () => overlay,
     updateHud: () => {},
     drawPlayOver: () => {
@@ -53,7 +52,8 @@ function scene() {
   };
   const through = new ThroughSkins({} as GameRenderer, host);
   const other = { isDestroyed: false, reset: () => {} } as unknown as GameRenderer;
-  return { through, other, drawn, stage, overlay };
+  const visible = (): boolean[] => [stage, play, overlay, front].map((each) => each.visible);
+  return { through, other, drawn, visible };
 }
 
 const FRAME = { time: 0 } as unknown as RenderFrame;
@@ -63,46 +63,26 @@ afterEach(() => {
 });
 
 describe('drawing a frame through another renderer', () => {
-  it('draws the background first, the other renderer’s play, then the HUD over it', () => {
+  it('draws what is behind the play first, the other renderer’s play, then the effect and what is over it', () => {
     const { through, other, drawn } = scene();
     through.draw(FRAME, other);
-    expect(drawn).toEqual([
-      // Not the play, not the HUD, and not the failure effect.
-      ['background', 'behind'],
-      // The other renderer draws while the same layers are hidden.
-      ['other: background,behind'],
-      // Only the HUD, and the failure effect over it.
-      ['hud', 'overlay'],
-    ]);
+    expect(drawn).toEqual([['stage'], ['other: stage'], ['overlay', 'front']]);
   });
 
-  it('leaves every layer as visible as it was, also when a step throws', () => {
-    const { through, other, stage, overlay } = scene();
-    through.draw(FRAME, other);
-    expect(stage.children.map((child) => child.visible)).toEqual([
-      true,
-      true,
-      true,
-      true,
-      true,
-      false,
-    ]);
-    expect(overlay.visible).toBe(true);
-    const broken = scene();
-    (broken.through as unknown as { host: ThroughHost }).host.renderer.render = () => {
-      throw new Error('lost');
-    };
-    expect(() => broken.through.draw(FRAME, broken.other)).toThrow('lost');
-    expect(broken.stage.children.map((child) => child.visible)).toEqual([
-      true,
-      true,
-      true,
-      true,
-      true,
-      false,
-    ]);
-    expect(broken.overlay.visible).toBe(true);
-  });
+  it.each([true, false])(
+    'leaves every layer as visible as it was (%s), also when a step throws',
+    (shown) => {
+      const { through, other, visible } = scene(shown);
+      through.draw(FRAME, other);
+      expect(visible()).toEqual([true, shown, true, true]);
+      const broken = scene(shown);
+      (broken.through as unknown as { host: ThroughHost }).host.renderer.render = () => {
+        throw new Error('lost');
+      };
+      expect(() => broken.through.draw(FRAME, broken.other)).toThrow('lost');
+      expect(broken.visible()).toEqual([true, shown, true, true]);
+    },
+  );
 
   it('makes no list or set of the stage for the frames after the first', () => {
     const { through, other } = scene();

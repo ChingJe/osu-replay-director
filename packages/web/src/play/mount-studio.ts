@@ -16,7 +16,7 @@ import type { MarkersContent } from '../playback/timeline-markers.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import type { PlaybackSetup } from '../playback/playback-setup.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
-import type { VideoTiming } from '../playback/video-look.ts';
+import type { PlayerTiming } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { ToastKind } from '../messages.ts';
 import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
@@ -48,7 +48,7 @@ export interface StudioHost {
   readonly markers: MarkersContent;
   /** The project's frame length now, ms. */
   frameMs(): number;
-  readonly timing: VideoTiming;
+  readonly timing: PlayerTiming;
   /** The loaded skin of an environment a HUD part draws with; null where the first skin's serves. */
   skinOf(environment: SkinEnvironment): SkinSource | null;
   /** The player's settings now. */
@@ -138,7 +138,7 @@ export function mountStudio(host: StudioHost): Studio {
     board: () => controller.current?.session.widgetFeed?.boardsVersion ?? 0,
   });
   exposeScenesHook(scenes);
-  const studio: Studio = new Studio({
+  const studio: Studio = new Studio(host.timing.clock, {
     screen: host.screen,
     view: host.view,
     stage: host.stage,

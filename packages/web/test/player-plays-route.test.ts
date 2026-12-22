@@ -1,7 +1,7 @@
 /**
  * The player asks how to draw the play for every frame it shows, and the answer is kept while it
  * stays the same: the same route object for every moment of a clip, a new one
- * only when the skin, the cursor, the 300s or the background it says changes. The renderers are
+ * only when the skin, the cursor or the 300s it says changes. The renderers are
  * fakes here (they need a GPU; the end-to-end tests draw with them).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -93,7 +93,7 @@ function routing(timeline: () => EditTimeline | null) {
     play: {} as never,
     hostEnvironment: ENVIRONMENT,
     timeline,
-    playAt: (at) => (timeline() === null ? null : timing.play(at)),
+    lookAt: (at) => (timeline() === null ? null : timing.look(at)),
     skins: async () => null,
     onProblem: () => {},
     onSkins: () => {},
@@ -144,13 +144,13 @@ describe('the route of each frame', () => {
       video: timeline.video.map((track) => ({
         ...track,
         clips: track.clips.map((clip) =>
-          clip.kind === 'background' ? { ...clip, dim: 0.11, blur: 3 } : clip,
+          clip.kind === 'playfield' ? { ...clip, look: { ...clip.look, cursorSize: 0.7 } } : clip,
         ),
       })),
     };
     const after = route(at);
     expect(after).not.toBe(before);
-    expect(after.background).toEqual({ dim: 0.11, blur: 3 });
+    expect(after.look.cursorSize).toBe(0.7);
     expect(route(at)).toBe(after);
   });
 

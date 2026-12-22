@@ -122,7 +122,7 @@ interface Saved {
 type Filtered = StageLook['stage'];
 
 abstract class BaseEffect implements FailureEffect {
-  readonly display = new Container();
+  readonly display = new Container({ label: 'failure' });
   filterBelow: Filter | null = null;
   private readonly saved = new Map<LookTarget, Saved>();
   private picture: StageLook | null = null;
@@ -257,7 +257,7 @@ class FreezeEffect extends BaseEffect {
   update(gameplay: StageLook, progress: number, frame: FrameSize, opacity = 1): void {
     this.use(gameplay);
     const elapsed = clampUnit(progress) * this.effectMs;
-    this.filter ??= new ColorMatrixFilter();
+    this.filter ??= new ColorMatrixFilter({ resolution: 'inherit' });
     this.filter.matrix = freezeMatrix(easeOut(clampUnit(elapsed / DESATURATE_MS)));
     if (this.below) {
       this.filterBelow = this.filter;

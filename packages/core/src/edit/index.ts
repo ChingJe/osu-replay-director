@@ -99,6 +99,7 @@ export type { GameSoundIndex } from './audio-game-sound.ts';
 export { masterGain } from './audio-levels.ts';
 export { clipLayers, framePlanAt } from './frame-plan.ts';
 export { placementOf } from './plan/placement.ts';
+export { clipAt } from './plan/presence.ts';
 export { FramePlanner } from './plan/planner.ts';
 export type { FrameAdvance } from './plan/advance.ts';
 export { cropAt, numberAt, vec2At } from './keyframes.ts';

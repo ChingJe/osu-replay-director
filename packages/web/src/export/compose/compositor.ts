@@ -419,8 +419,6 @@ export class Compositor {
     game.setPlayfield(rect, 'auto');
     game.setPlayLook(look);
     game.drawTo(capturedFrame(shot.captured, time), target, {
-      hud: 'hidden',
-      hudOpacity: 0,
       shot: shot.index,
       clear: false,
     });

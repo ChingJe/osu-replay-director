@@ -108,7 +108,7 @@ interface Picture {
   playfield: LayoutRect | null;
   skin: string;
   play: PlayRoute['look'];
-  background: PlayRoute['background'];
+  background: { dim: number; blur: number };
 }
 
 const SETTINGS_THEME = { ...CLASSIC_THEME };
@@ -220,6 +220,7 @@ function rig({
       clockRate: facts.play.clockRate,
     }),
     boxes: () => new Map([['playfield', PLAYFIELD]]),
+    failing: (moment) => video.timing.failing(moment),
   });
   const video = timingOf(() => project!, facts);
   const player = createPlayContext({ options: {}, controller: {}, chrome: {} } as never);
@@ -233,7 +234,7 @@ function rig({
     play: {} as never,
     hostEnvironment: {} as never,
     timeline: () => project,
-    playAt: (at) => timing.play(at),
+    lookAt: (at) => timing.look(at),
     skins: async () => null,
     onProblem: () => {},
     onSkins: () => {},

@@ -16,7 +16,7 @@ export type ShotIndex = number;
 
 export class RendererShots {
   /** Holds the cursor of the shot drawn now; the renderer places it in its scene. */
-  readonly layer = new Container();
+  readonly layer = new Container({ label: 'cursor' });
 
   private readonly textures: SkinTextures;
   private readonly ini: SkinIni;

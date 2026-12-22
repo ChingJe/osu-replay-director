@@ -53,10 +53,11 @@ import type { StudioChange, StudioState } from '../project/studio-state.ts';
 import type { StudioWorkspaces } from './workspace/workspaces.ts';
 import { buildStudio } from './build-studio.ts';
 import { sameVideo } from '../playback/video-look.ts';
-import type { ProjectVideo, VideoTiming } from '../playback/video-look.ts';
+import type { PlayerTiming, ProjectVideo } from '../playback/video-look.ts';
 import type { StudioConfig } from './control/config.ts';
 import type { Mixer } from './mixer/mixer-panel.ts';
 import type { StudioTimeline } from './timeline/timeline.ts';
+import { placeAtPlayer } from './timeline/playhead.ts';
 import { sceneName } from './timeline/labels.ts';
 
 /** How often the inspector follows the playhead while it plays, ms. */
@@ -121,8 +122,8 @@ export class Studio {
     workspaces: false,
   };
   private looping = false;
-  /** What the player's renderer reads of the time line (see `studioTiming`). */
-  readonly timing: VideoTiming;
+  /** What the player's renderer reads of the time line (see `playerTiming`). */
+  readonly timing: PlayerTiming;
   /** The project the video was last drawn from. */
   private drawn: ProjectVideo | null = null;
   private frame = 0;
@@ -133,8 +134,11 @@ export class Studio {
   /** Whether the monitor header last said how far an exact frame is. */
   private exactShown = false;
 
-  constructor(config: StudioConfig) {
+  private readonly playerClock: PlayerTiming['clock'];
+
+  constructor(playerClock: PlayerTiming['clock'], config: StudioConfig) {
     this.config = config;
+    this.playerClock = playerClock;
     const parts = buildStudio(config, {
       isOpen: () => this.open,
       isLooping: () => this.looping,
@@ -221,7 +225,8 @@ export class Studio {
     return listenGain(this.config.prefs().volume.listen);
   }
 
-  toggle(): void {
+  /** `goingOn`: {@link resumeAt} puts the playhead back, unless it is moved before that. */
+  toggle({ goingOn = false } = {}): void {
     this.open = !this.open;
     const { screen } = this.config;
     screen.toggleAttribute('data-studio', this.open);
@@ -249,7 +254,8 @@ export class Studio {
       this.updateStatus();
       this.updateMarks();
       // The playhead starts where the playback is, and the preview is made (or shown).
-      this.playhead.fromPlayer(this.time());
+      const time = this.time();
+      placeAtPlayer(this.playhead, time, goingOn ? null : this.playerClock(time));
       this.preview.open();
     }
     this.mixer.setVisible(this.open && this.timeline.view === 'mixer');

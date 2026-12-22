@@ -31,7 +31,6 @@ import { VersionMenu } from './versions/version-menu.ts';
 import { Inspector } from './panel/inspector.ts';
 import { StudioPlayhead } from './control/playhead.ts';
 import { PlanSource } from './preview/plan-source.ts';
-import { studioTiming } from './control/timing.ts';
 import type { LibraryItem } from './library/library-add.ts';
 import type { ItemContext } from './drop/item-drop.ts';
 import { FileDrops } from './drop/file-drops.ts';
@@ -49,7 +48,8 @@ import { StudioKeys } from './control/keys.ts';
 import { createPickSurface } from './monitor/pick-surface.ts';
 import type { StudioChange } from '../project/studio-state.ts';
 import { StudioWorkspaces } from './workspace/workspaces.ts';
-import type { VideoTiming } from '../playback/video-look.ts';
+import { playerTiming } from './player-timing.ts';
+import type { PlayerTiming } from '../playback/video-look.ts';
 import type { StudioConfig } from './control/config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
@@ -108,7 +108,7 @@ export interface StudioParts {
   readonly versionMenu: VersionMenu;
   readonly saved: SaveStatusChip;
   readonly plans: PlanSource;
-  readonly timing: VideoTiming;
+  readonly timing: PlayerTiming;
   readonly playhead: StudioPlayhead;
   readonly monitor: Monitor;
   readonly inspector: Inspector;
@@ -410,7 +410,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     frameMs: () => config.frameMs(),
     boxes: () => preview.boxes(),
   });
-  const timing = studioTiming({ state, plans });
+  const timing = playerTiming({ state, plans });
   const playhead = new StudioPlayhead({
     state,
     plans,

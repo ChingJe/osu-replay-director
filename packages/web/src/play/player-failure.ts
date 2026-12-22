@@ -7,6 +7,7 @@ import { failedPlay } from '../scenes/build-scene-data.ts';
 import type { FailSources } from '../scenes/build-scene-data.ts';
 import { createFailureEffect } from '../scenes/failure-effect.ts';
 import type { FailureEffect } from '../scenes/failure-effect.ts';
+import type { PlayerTiming } from '../playback/video-look.ts';
 import type { StageLook } from '../render/types.ts';
 import { momentShown } from '../studio/timeline/playhead.ts';
 import type { FailPlan, FailingPlay } from './playback-controller.ts';
@@ -24,6 +25,7 @@ export interface PlayerFailureInput {
   sources(): FailSources | null;
   /** The boxes drawn, reference pixels (the playfield's under `playfield`). */
   boxes(): ReadonlyMap<string, LayoutRect>;
+  readonly failing: PlayerTiming['failing'];
 }
 
 export class PlayerFailure implements FailPlan {
@@ -77,15 +79,17 @@ export class PlayerFailure implements FailPlan {
     picture: StageLook,
     frame: { width: number; height: number },
   ): void {
-    const progress = this.progress ?? 0;
+    const reached = this.progress ?? 0;
     const timeline = this.input.timeline();
-    const moment = timeline === null ? null : momentShown(timeline, this.time, progress);
+    const moment = timeline === null ? null : momentShown(timeline, this.time, reached);
+    const failing = moment === null || this.input.failing(moment);
+    const progress = failing ? reached : 0;
     if (timeline === null || moment?.clip.kind !== 'fail') {
       effect.update(picture, progress, frame);
       return;
     }
     const placement = { ...placementOf(moment.clip, timeline.clockRate, moment.at), rotation: 0 };
-    effect.update(picture, progress, frame, placement.opacity);
+    effect.update(picture, progress, frame, failing ? placement.opacity : 1);
     picture.play.y *= placement.scale;
     const centre = centreOf(boxOfPlay(placement.rect, this.input.boxes()));
     const map = placementMap(placement, centre, frame.height / REFERENCE_FRAME.height);
