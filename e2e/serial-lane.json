@@ -1,19 +1,11 @@
 [
   {
-    "file": "e2e/preview-loudness.e2e.ts",
-    "why": "plays a long project in real time while the loudness is measured; the measure and the gain depend on the machine's pace"
-  },
-  {
     "file": "e2e/preview-loudness-edits.e2e.ts",
     "why": "drags a fader while a real play runs and reads the loudness measured meanwhile"
   },
   {
     "file": "e2e/preview-loudness-pop.e2e.ts",
     "why": "records the audio output of the preview and of the player while the preview plays in real time"
-  },
-  {
-    "file": "e2e/preview-loudness-wait.e2e.ts",
-    "why": "presses Play while the loudness gain is still being measured; the order of the two is timing"
   },
   {
     "file": "e2e/preview.e2e.ts",
@@ -58,9 +50,5 @@
   {
     "file": "e2e/layout-preset-export.e2e.ts",
     "why": "seven exports and ffmpeg together peak at about 3.5 GB resident (2.6 GB proportional): alone until it is measured beside three workers"
-  },
-  {
-    "file": "e2e/audio-capture.e2e.ts",
-    "why": "writes what the preview and the player played in real time (the audio capture the audio files use)"
   }
 ]

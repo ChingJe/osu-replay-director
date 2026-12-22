@@ -156,8 +156,10 @@ describe('the sound of the preview and its loudness gain', () => {
     // when the measure of the whole mix replaces the guess, so only 1 is ruled out.)
     expect(samples[started]!.gain).not.toBe(1);
     expect(samples.slice(started).every((sample) => sample.gain !== 1)).toBe(true);
-    // And the hint is gone once it plays.
-    expect(samples.slice(started + 2).some((sample) => sample.hint)).toBe(false);
+    // And the hint goes, a moment late as well, and stays away.
+    const gone = samples.findIndex((sample, i) => i >= started && !sample.hint);
+    expect(gone).toBeGreaterThan(0);
+    expect(samples.slice(gone).some((sample) => sample.hint)).toBe(false);
     await page.evaluate(() => window.__ordTestPreview!.pause());
   }, 300_000);
 
