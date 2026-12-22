@@ -168,6 +168,39 @@ describe('a version whose time line could not be used', () => {
     expect(state.committed.timeline).toEqual(timeline);
   });
 
+  it.each([
+    ['that replaces the file of the version', true],
+    ['that makes the file of a new version', false],
+  ])('is kept beside the new one when the write %s is on its way', async (_name, hasFile) => {
+    const { files, aside, state: main } = page();
+    const projects = host();
+    await projects.ready();
+    const { state } = projects.attach(FACTS, context, LOAD_LOOK);
+    if (hasFile) {
+      state.commit({ layoutPresetId: 'edited' }, 'Edit');
+      await flushProjects();
+    }
+    const { timeline } = withElement(state.committed.timeline, 'text', null, MAX_VIDEO_MS - 6000);
+    state.commit({ timeline }, 'Add a text');
+    const skipIntro = !state.committed.skipIntro;
+    state.commit({ skipIntro }, 'Skip intro');
+    let release = (): void => {};
+    main.saveGate = new Promise((resolve) => (release = resolve));
+    await vi.advanceTimersByTimeAsync(1100);
+    const slower = { ...FACTS, play: { ...FACTS.play, clockRate: 0.5 } };
+    expect(projects.attach(slower, context, { ...LOAD_LOOK, skipIntro }).origin).toBe('rebuilt');
+    main.saveGate = null;
+    release();
+    await flushProjects();
+    expect(aside).toEqual([expect.objectContaining({ timeline })]);
+    expect(files.get(projects.id!)).toMatchObject({ skipIntro });
+    // The edits after it replace the file made for it.
+    state.commit({ layoutPresetId: 'later' }, 'Edit');
+    await flushProjects();
+    expect(aside).toHaveLength(1);
+    expect(files.get(projects.id!)).toMatchObject({ layoutPresetId: 'later' });
+  });
+
   it('sets the file aside before writing over a time line that could not be used', async () => {
     const { calls, files } = page();
     const first = host();
@@ -236,5 +269,70 @@ describe('a version whose time line could not be used', () => {
       'projects.save',
     ]);
     expect(saveProblem()).toBeNull();
+  });
+});
+
+describe('a write that is waiting while another is on its way', () => {
+  const ONE = {};
+  const TWO = {};
+  type Asked = [create: boolean, keepTime: boolean, setAside: object | null];
+  const EDIT: Asked = [false, false, null];
+  const NEW: Asked = [true, false, null];
+  const remade = (whose: object): Asked => [true, false, whose];
+  const SAVE = ['projects.save'];
+  const REMAKE = ['projects.setAside', 'projects.save'];
+
+  // What was sent, whether the project has a file by then, what waits, and what is done for that.
+  const PAIRS: [string, Asked, boolean, string, Asked, string[]][] = [
+    ['an edit', EDIT, true, 'an edit', EDIT, SAVE],
+    ['an edit', EDIT, true, 'a measure', [false, true, null], SAVE],
+    ['an edit', EDIT, true, 'a time line made again', remade(ONE), REMAKE],
+    ['an upgrade', [false, true, null], true, 'a time line made again', remade(ONE), REMAKE],
+    ['a new file', NEW, false, 'an edit asked for as a new file', NEW, SAVE],
+    ['a new file', NEW, false, 'a time line made again', remade(ONE), REMAKE],
+    ['a time line made again', remade(ONE), true, 'an edit of it', remade(ONE), SAVE],
+    ['a time line made again', remade(ONE), true, 'one made again since', remade(TWO), REMAKE],
+  ];
+  it.each(PAIRS)(
+    '%s (%j, file: %s), then %s (%j)',
+    async (_a, sent, hasFile, _b, waiting, done) => {
+      const { calls, files, state, aside } = page();
+      if (hasFile) files.set(ID_A, { v: 0 });
+      saveProject(ID_A, META, { v: 1 }, ...sent);
+      let release = (): void => {};
+      state.saveGate = new Promise((resolve) => (release = resolve));
+      await vi.advanceTimersByTimeAsync(1100);
+      calls.length = 0;
+      saveProject(ID_A, META, { v: 2 }, ...waiting);
+      state.saveGate = null;
+      release();
+      await flushProjects();
+      expect(calls.map((call) => call.channel)).toEqual(done);
+      expect(calls.at(-1)!.request).toMatchObject({ create: done === REMAKE });
+      expect(files.get(ID_A)).toEqual({ v: 2 });
+      // What the write on its way had is kept beside the file when that is made again.
+      if (done === REMAKE) expect(aside.at(-1)).toEqual({ v: 1 });
+      expect(saveProblem()).toBeNull();
+    },
+  );
+
+  it('is written as it was asked for when the one on its way fails', async () => {
+    const { calls, files, state, aside } = page();
+    files.set(ID_A, { v: 0 });
+    saveProject(ID_A, META, { v: 1 }, ...EDIT);
+    let release = (): void => {};
+    state.saveGate = new Promise((resolve) => (release = resolve));
+    state.fail = true;
+    await vi.advanceTimersByTimeAsync(1100);
+    saveProject(ID_A, META, { v: 2 }, ...remade(ONE));
+    release();
+    await vi.advanceTimersByTimeAsync(10);
+    state.saveGate = null;
+    state.fail = false;
+    calls.length = 0;
+    await flushProjects();
+    expect(calls.map((call) => call.channel)).toEqual(REMAKE);
+    expect(aside).toEqual([{ v: 0 }]);
+    expect(files.get(ID_A)).toEqual({ v: 2 });
   });
 });

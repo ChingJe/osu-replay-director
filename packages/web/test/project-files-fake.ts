@@ -36,6 +36,8 @@ export function page() {
   const calls: Call[] = [];
   /** The projects by id. */
   const files = new Map<string, unknown>();
+  /** What each file set aside held, in order. */
+  const aside: unknown[] = [];
   /** What the list shows of a project; by default the facts of {@link META}. */
   const metas = new Map<string, ProjectMeta>();
   /** When each was saved last (the list answers newest first). */
@@ -129,6 +131,7 @@ export function page() {
       if (channel === 'projects.setAside') {
         await state.asideGate;
         if (state.failAside) return { ok: false, error: { code: 'INTERNAL', message: 'busy' } };
+        if (files.has(request.id)) aside.push(files.get(request.id));
         files.delete(request.id);
         return { ok: true, value: { fileName: 'abc.json.damaged' } };
       }
@@ -162,5 +165,5 @@ export function page() {
     ord,
     addEventListener: (_event: string, listener: () => void) => listeners.push(listener),
   };
-  return { calls, files, metas, saved, state, refuse, listeners, emit };
+  return { calls, files, aside, metas, saved, state, refuse, listeners, emit };
 }

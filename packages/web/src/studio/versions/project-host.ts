@@ -150,7 +150,7 @@ export class ProjectHost {
     name: null,
     createdAt: null,
     hasFile: false,
-    unusable: false,
+    unusable: null,
     storedAt: null,
   };
   private opened: OpenedProject;
@@ -488,7 +488,7 @@ export class ProjectHost {
         if (change === 'project' && settled === 'changed') this.write(state, false);
         // A measure is no edit: the file takes it, and keeps the time of the last edit.
         else if (change === 'stored') {
-          if (this.ident.hasFile && !this.ident.unusable) this.write(state, true);
+          if (this.ident.hasFile && this.ident.unusable === null) this.write(state, true);
           // The first write of a new project is queued or under way: it holds the project as it
           // was when it was queued, so the measure is written once that file exists.
           else if (this.ident.id !== null) this.follow.measureWaitsFor = this.ident.id;
@@ -499,7 +499,7 @@ export class ProjectHost {
       this.links.sync(false);
       this.noteShown(state);
       this.attachedLook = loadedWith;
-      this.ident.unusable = origin === 'rebuilt';
+      this.ident.unusable = origin === 'rebuilt' ? {} : null;
       return { state, origin, notes, videoMap: identity };
     }
     const state = this.current;
@@ -550,8 +550,9 @@ export class ProjectHost {
       // line with it, so that one undo gives back both. Any other change of the play starts the
       // history anew.
       const byLook = this.attachedLook === null || !sameLook(loadedWith, this.attachedLook);
-      // What the file has is kept beside the time line made in its place.
-      if (origin === 'rebuilt' && this.ident.hasFile) this.ident.unusable = true;
+      // What the file has, or a write on its way gives it, is kept beside the time line made in
+      // its place.
+      if (origin === 'rebuilt' && this.ident.id !== null) this.ident.unusable = {};
       // The refit is part of the step, so the file takes it too (no `asFitting`).
       if (byLook) state.refit(project);
       else this.asFitting(() => state.reset(project, true));
@@ -672,7 +673,7 @@ export class ProjectHost {
       this.ident.id,
       meta,
       state.committed,
-      !this.ident.hasFile || this.ident.unusable,
+      !this.ident.hasFile || this.ident.unusable !== null,
       keepTime,
       this.ident.unusable,
     );

@@ -33,10 +33,12 @@ export interface FileIdentity {
   /** Whether the version has a file: a write makes the file when it has not. */
   hasFile: boolean;
   /**
-   * The time line in the file could not be used, and the studio shows one made new. The file stays
-   * as it is until something is written: it is set aside then, and a new one made.
+   * The time line of the file (or of a write on its way to it) could not be used, and the studio
+   * shows one made new. The file stays as it is until something is written: it is set aside then,
+   * and a new one made. Another object each time that happens (`setAside` of `saveProject`), until
+   * the new file is there; null when the file is the project the studio shows.
    */
-  unusable: boolean;
+  unusable: object | null;
   /** When the file the play had at opening was written; null when it had none. */
   storedAt: number | null;
 }
@@ -144,7 +146,7 @@ export class VersionOps {
       ident.name = meta.name;
       ident.createdAt = meta.createdAt;
       ident.hasFile = true;
-      ident.unusable = false;
+      ident.unusable = null;
       ident.storedAt = meta.createdAt;
       this.h.changed();
     } finally {
@@ -161,11 +163,11 @@ export class VersionOps {
     const { ident } = this.h;
     // A write that makes the file is on its way: it carries the name it was asked with, which a
     // rename now would not change (the file keeps its name). It is waited for, then the file is renamed.
-    const newFile = !ident.hasFile || ident.unusable;
+    const newFile = !ident.hasFile || ident.unusable !== null;
     if (ident.id !== null && newFile && isBeingWritten(ident.id)) await flushProjects();
     const id = ident.id;
     // So does the write of an edit that waits to make the file of an unusable one anew.
-    if (id === null || !ident.hasFile || (ident.unusable && writeStatusOf(id).edited)) {
+    if (id === null || !ident.hasFile || (ident.unusable !== null && writeStatusOf(id).edited)) {
       if (this.h.state() === null) throw new Error('The project has not loaded yet');
       ident.name = wanted;
       await this.h.keep();
@@ -229,10 +231,10 @@ export class VersionOps {
       ident.name = stored.meta.name;
       ident.createdAt = stored.meta.createdAt;
       ident.hasFile = true;
-      ident.unusable = origin === 'rebuilt';
+      ident.unusable = origin === 'rebuilt' ? {} : null;
       ident.storedAt = stored.modifiedAt;
       this.h.changed(true);
-      if (ident.unusable) tellTimelineRebuilt();
+      if (ident.unusable !== null) tellTimelineRebuilt();
     } finally {
       this.endOperation(state);
     }

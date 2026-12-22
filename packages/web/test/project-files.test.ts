@@ -149,7 +149,7 @@ describe('writing projects', () => {
     const { files, state } = page();
     files.set(ID_A, { old: 1 });
     state.failAside = true;
-    saveProject(ID_A, META, { a: 1 }, true, false, true);
+    saveProject(ID_A, META, { a: 1 }, true, false, {});
     saveProject(ID_B, OTHER_META, { b: 1 }, true);
     await flushProjects();
     expect(files.get(ID_A)).toEqual({ old: 1 });
@@ -376,7 +376,13 @@ describe('writing projects', () => {
     await flushProjects();
     stop();
     expect(events).toEqual([
-      { kind: 'written', id: ID_A, meta: { ...META, name: 'Song 2' }, created: true },
+      {
+        kind: 'written',
+        id: ID_A,
+        meta: { ...META, name: 'Song 2' },
+        created: true,
+        setAside: null,
+      },
     ]);
   });
 

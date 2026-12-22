@@ -29,8 +29,11 @@ interface Pending {
   readonly project: unknown;
   /** The write makes the project's file (it has none yet) instead of replacing it. */
   readonly create: boolean;
-  /** The file there now is set aside before this write makes the project's file. */
-  readonly setAside: boolean;
+  /**
+   * The file there now is set aside before this write makes the project's file: which use of it
+   * that is for (see `saveProject`). Null: no file is set aside.
+   */
+  readonly setAside: object | null;
   /**
    * Every change waiting, the ones being sent included, is no edit of the user's (see
    * `projects.save`).
@@ -74,12 +77,14 @@ export type ProjectFileEvent =
   /**
    * A write made (`created`) or replaced the file. `meta` is what the write carried: of a new
    * file, its name may not be the one asked for (it was taken); a replaced file keeps its own.
+   * `setAside` is what the write was asked with (see `saveProject`).
    */
   | {
       readonly kind: 'written';
       readonly id: string;
       readonly meta: ProjectMeta;
       readonly created: boolean;
+      readonly setAside: object | null;
     }
   /**
    * A write found the file deleted (the version was deleted elsewhere); the change is not kept.
@@ -151,7 +156,7 @@ async function send(id: string, entry: Pending): Promise<ProjectMeta> {
     keepTime: entry.keepTime,
   };
   // Before every try: a file already set aside by an earlier one is not there, and that is no error.
-  if (entry.setAside) await call('projects.setAside', { id });
+  if (entry.setAside !== null) await call('projects.setAside', { id });
   try {
     await call('projects.save', request);
     return entry.meta;
@@ -179,22 +184,24 @@ async function writePending(): Promise<void> {
       statusChanged();
       trace('page', 'project write start');
       const meta = await send(id, entry);
-      // Kept if it changed while it was written; the file is there now, so it replaces it, and
-      // what is left is only what came after the write was sent.
+      // Kept if it changed while it was written: what is left is only what came after the write
+      // was sent. The file is there now, so it is replaced, or set aside (and made) when that was
+      // asked for since: this write has done it only for its own `setAside`.
       const newer = pending.get(id);
       if (newer === entry) pending.delete(id);
       else if (newer !== undefined) {
+        const setAside = newer.setAside === entry.setAside ? null : newer.setAside;
         pending.set(id, {
           ...newer,
-          create: false,
-          setAside: false,
+          create: setAside !== null,
+          setAside,
           keepTime: newer.keepTimeSinceSend ?? newer.keepTime,
           keepTimeSinceSend: null,
         });
       }
       savedAt.set(id, Date.now());
       failedIds.delete(id);
-      fileEvent({ kind: 'written', id, meta, created: entry.create });
+      fileEvent({ kind: 'written', id, meta, created: entry.create, setAside: entry.setAside });
     } catch (error) {
       if (error instanceof IpcCallError && error.code === 'NOT_FOUND' && !entry.create) {
         // The version was deleted elsewhere: nothing is written, and it is not a failed write.
@@ -315,8 +322,11 @@ function keepTimeSinceSend(
  * {@link WRITE_INTERVAL_MS}. With `create` the write makes the project's file (the first write of a
  * project); a change that comes before that write has been made is still part of it. `keepTime`:
  * the change is no edit of the user's, so the file keeps the time it was saved last, unless an
- * edit is waiting with it. `setAside` (with `create`): the project has a file, whose project could
- * not be used; it is set aside before the new one is made, and nothing is written until it has been.
+ * edit is waiting with it. `setAside` (with `create`): the project takes the place of one that
+ * could not be used, whose file (if it has one by then) is set aside before the new one is made;
+ * nothing is written until it has been. It is an object of the caller's that stands for that one
+ * replacing: the changes that follow are given the same one until it has been written, and the
+ * file is set aside once for it.
  */
 export function saveProject(
   id: string,
@@ -324,7 +334,7 @@ export function saveProject(
   project: unknown,
   create: boolean,
   keepTime = false,
-  setAside = false,
+  setAside: object | null = null,
 ): void {
   if (!hasBridge()) return;
   queued++;
@@ -334,7 +344,7 @@ export function saveProject(
     meta,
     project: JSON.parse(JSON.stringify(project)) as unknown,
     create: create || waiting?.create === true,
-    setAside: setAside || waiting?.setAside === true,
+    setAside: setAside ?? waiting?.setAside ?? null,
     keepTime: keepTime && (waiting?.keepTime ?? true),
     keepTimeSinceSend: keepTimeSinceSend(waiting, sent.get(id), keepTime),
   });
