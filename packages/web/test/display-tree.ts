@@ -75,8 +75,10 @@ function plain(value: unknown): unknown {
 /** A blur's settings; the rest of Pixi's object is the numbers and hashes it is bound by. */
 function filterOf(filter: Filter): unknown {
   if (!(filter instanceof BlurFilter)) return plain(filter);
-  const { strengthX, strengthY, quality, repeatEdgePixels, blendMode, resolution } = filter;
-  return { strengthX, strengthY, quality, repeatEdgePixels, blendMode, resolution };
+  const { strengthX, strengthY, quality, padding, enabled } = filter;
+  const { repeatEdgePixels, blendMode, resolution } = filter;
+  const strength = [strengthX, strengthY, quality];
+  return { strength, padding, enabled, repeatEdgePixels, blendMode, resolution };
 }
 
 /**
@@ -137,8 +139,17 @@ function inkOfItsOwn(node: Container): boolean {
   return node.texture !== Texture.EMPTY && node.width > 0 && node.height > 0;
 }
 
-/** Whether `node` or a part of it puts something on the screen; a holder or a mask does not. */
+/** The parts of `node`, itself too, that put something on the screen (a mask does not). */
+function inked(node: Container): Container[] {
+  if (!node.visible || !node.renderable || !node.includeInBuild || !(node.alpha > 0)) return [];
+  const parts = node.children.flatMap((child) => inked(child as Container));
+  return inkOfItsOwn(node) ? [node, ...parts] : parts;
+}
+
 export function drawsInk(node: Container): boolean {
-  if (!node.visible || !node.renderable || !node.includeInBuild || !(node.alpha > 0)) return false;
-  return inkOfItsOwn(node) || node.children.some((child) => drawsInk(child as Container));
+  return inked(node).length > 0;
+}
+
+export function textsIn(node: Container): string[] {
+  return inked(node).flatMap((part) => (part instanceof Text ? [part.text] : []));
 }

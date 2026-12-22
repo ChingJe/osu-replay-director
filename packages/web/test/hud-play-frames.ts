@@ -38,7 +38,6 @@ const RIVALS = [
   { username: 'Delta', pp: 165 },
 ];
 
-/** What is known of the play: every kind of data an element can show, with a live row that climbs. */
 function playSources(client: WidgetSources['client']): WidgetSources {
   const moments = Array.from({ length: 33 }, (_, k) => 1000 + k * 400);
   const scores = RIVALS.map(({ username, pp }, index) => ({

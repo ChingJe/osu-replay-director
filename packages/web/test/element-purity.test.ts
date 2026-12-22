@@ -30,15 +30,20 @@ import type { AssetMedia } from '../src/render/media/asset-media.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
-import { checkpoints, differencesAt, drawsSomething, update } from './element-history.ts';
+import {
+  checkpoints,
+  differencesAt,
+  drawsSomething,
+  textsShown,
+  update,
+} from './element-history.ts';
 import { playedFrames } from './hud-play-frames.ts';
+import type { Frame } from './hud-play-frames.ts';
 import { useRecordingCanvases } from './recording-canvas.ts';
-import { failOnUndrawnPacks } from './undrawn-packs.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 
 fakeTextMeasuring();
 useRecordingCanvases();
-failOnUndrawnPacks();
 
 const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
 const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 };
@@ -74,7 +79,6 @@ const TEXTURES = (() => {
   } as unknown as SkinTextures;
 })();
 
-/** A library in which every picture and video is loaded; both show another frame every 100 ms. */
 const MEDIA = (() => {
   const shown = (key: string) => ({
     textureAt: (time: number) => named(`${key} at ${Math.floor(time / 100)}`),
@@ -88,6 +92,12 @@ const MEDIA = (() => {
   } as unknown as AssetMedia;
 })();
 const LIBRARY_FILE = 'f'.repeat(64);
+
+const WITH_TEXT: ReadonlySet<string> = new Set(
+  BUILTIN_PACKS.filter(({ manifest }) =>
+    JSON.stringify(manifest.root).includes('"type":"text"'),
+  ).map(({ manifest }) => manifest.id),
+);
 
 // ---- the elements ---------------------------------------------------------------------------
 
@@ -189,17 +199,34 @@ describe('the elements of the HUD', () => {
     await preparePacks(BUILTIN_PACKS.map(({ manifest }) => ({ sha256: null, manifest })));
   });
 
-  it('draw something: every style puts ink on the screen at some frame of the play', () => {
-    const empty = HUD_STYLE_IDS.filter((styleId) => {
+  /** A frame an element of `type` shows on: the intro, or a combo below the highest so far. */
+  const shownFrame = (play: readonly Frame[], type: string): Frame =>
+    play.findLast(({ hud }) => {
+      if (type === 'countdown') return hud.countdown !== null;
+      if (type === 'skip') return hud.showSkip;
+      return hud.combo > 0 && hud.combo < hud.maxCombo!;
+    })!;
+
+  it.each([
+    ['stable', stable],
+    ['lazer', lazer],
+  ])('draw something: every style has ink, its text and its figure on a %s play', (_, play) => {
+    const missing = HUD_STYLE_IDS.flatMap((styleId) => {
+      const { type } = BUILTIN_STYLES.get(styleId)!;
+      const frame = shownFrame(play, type);
       const part = variantsOf(styleId)[0]!.make();
-      const shown = stable.some((frame) => {
-        update(part, frame);
-        return drawsSomething(part);
-      });
+      update(part, frame);
+      const ink = drawsSomething(part);
+      const texts = textsShown(part);
       part.destroy();
-      return !shown;
+      if (!ink) return [`${styleId}: nothing`];
+      if (!WITH_TEXT.has(styleId)) return [];
+      if (texts.length === 0) return [`${styleId}: no text`];
+      if (type !== 'combo' && type !== 'score') return [];
+      const figures = texts.map((text) => Number(text.replace(/\D/g, '')));
+      return figures.includes(frame.hud[type]) ? [] : [`${styleId}: ${texts.join(' ')}`];
     });
-    expect(empty).toEqual([]);
+    expect(missing).toEqual([]);
   });
 
   it('are drawn for every style the renderer draws, with the play going through hits, misses and a spinner', () => {
@@ -222,7 +249,7 @@ describe('the elements of the HUD', () => {
         const isDefaults = index === 0;
         const plays = isDefaults ? [stable, lazer] : [index % 2 === 0 ? stable : lazer];
         for (const frames of plays) {
-          const found = differencesAt(variant.make, frames, checkpoints(frames.length));
+          const found = differencesAt(variant.make, frames, checkpoints(frames));
           failures.push(...found.map((difference) => `${variant.name} at ${difference}`));
         }
       }
@@ -251,7 +278,7 @@ describe('the elements of the HUD', () => {
         this.display.destroy({ children: true });
       }
     }
-    const found = differencesAt(() => new Keeping(), stable, checkpoints(stable.length));
+    const found = differencesAt(() => new Keeping(), stable, checkpoints(stable));
     expect(found.length).toBeGreaterThan(0);
     // And one that shows its state as it is passes.
     class Plain extends Keeping {
@@ -260,6 +287,34 @@ describe('the elements of the HUD', () => {
         (this.display.children[0] as Text).text = String(state.combo);
       }
     }
-    expect(differencesAt(() => new Plain(), stable, checkpoints(stable.length))).toEqual([]);
+    expect(differencesAt(() => new Plain(), stable, checkpoints(stable))).toEqual([]);
   });
+
+  it.each([
+    { sharing: false, where: 'where the combo breaks', compared: checkpoints(stable)[1]! },
+    { sharing: true, where: 'where the combo stays', compared: checkpoints(stable)[5]! },
+  ])(
+    'catches an element a frame behind $where (a value shared by all: $sharing)',
+    ({ sharing, compared }) => {
+      expect(stable[compared]!.hud.combo !== stable[compared - 1]!.hud.combo).toBe(!sharing);
+      const shared = { combo: 0 };
+      const behind = (): HudElement => {
+        const display = new Container();
+        const kept = sharing ? shared : { combo: 0 };
+        return {
+          display,
+          layout: () => {},
+          update: ({ combo }) => {
+            display.position.x = kept.combo;
+            kept.combo = combo;
+          },
+          setVisible: () => {},
+          destroy: () => display.destroy(),
+        };
+      };
+      expect(differencesAt(behind, stable, [compared])).toContain(
+        `${stable[compared]!.time} ms: after every frame`,
+      );
+    },
+  );
 });

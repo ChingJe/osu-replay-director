@@ -32,11 +32,9 @@ import { PackElement } from '../src/render/pack/pack-element.ts';
 import { packResources, preparePacks } from '../src/render/pack/pack-resources.ts';
 import { checkpoints, differencesAt, shownText, update } from './element-history.ts';
 import { playedFrames } from './hud-play-frames.ts';
-import { failOnUndrawnPacks } from './undrawn-packs.ts';
 import type { Frame } from './hud-play-frames.ts';
 
 fakeTextMeasuring();
-failOnUndrawnPacks();
 
 const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
 const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 };
@@ -289,7 +287,7 @@ describe('a leaderboard pack that follows the play', () => {
       expect(index, `a frame at ${time} ms`).toBeGreaterThan(0);
       return index;
     });
-    const compared = [...checkpoints(played.length), ...swapping];
+    const compared = [...checkpoints(played), ...swapping];
     expect(differencesAt(make, played, compared)).toEqual([]);
   });
 
