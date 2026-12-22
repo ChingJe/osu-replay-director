@@ -359,7 +359,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await page.waitForSelector(libraryFile(key('logo.png')), { state: 'detached' });
     expect(await inTrash()).toHaveLength(1);
     // The row leaves the list a moment before the status line says what was done.
-    await untilValue(status, (text) => text.includes('Deleted 1 file'));
+    await untilValue(status, (text) => /Moved 1 file \(.*\) to the trash/.test(text));
     await originalsIntact();
   });
 
