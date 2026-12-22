@@ -32,6 +32,7 @@ export interface PropertiesConfig {
   undrawn(id: string): UndrawnState | null;
   accent(): string;
   preview(id: string, change: Partial<ThumbnailElement>): void;
+  cancel(): void;
   finish(label: string): void;
   commit(id: string, change: Partial<ThumbnailElement>, label: string): void;
   act(action: ElementAction): void;
@@ -52,6 +53,7 @@ export type Editor<E extends ThumbnailElement> = {
   current(): E;
   set(change: Partial<E>, label: string): void;
   live(change: Partial<E>): void;
+  cancel(): void;
   done(label: string): void;
 };
 
@@ -67,6 +69,7 @@ export function editor<E extends ThumbnailElement>(
     },
     set: (change, label) => config.commit(element.id, change, `${label} of ${element.name}`),
     live: (change) => config.preview(element.id, change),
+    cancel: () => config.cancel(),
     done: (label) => config.finish(`${label} of ${element.name}`),
   };
 }
@@ -86,6 +89,7 @@ export function numberSlider<E extends ThumbnailElement>(
       value,
       ...range,
       live: (next) => edit.live(change(next)),
+      cancel: () => edit.cancel(),
       commit: (next) => {
         edit.live(change(next));
         edit.done(label);

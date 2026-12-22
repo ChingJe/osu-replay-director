@@ -110,6 +110,8 @@ export function rangeControl(config: {
   /** The values differ across the targets: the number field is empty and says `Mixed`; the slider rests at `value`. */
   readonly mixed?: boolean;
   live?(value: number): void;
+  /** Takes back what `live` showed; without it `live` gets the value from before the drag. */
+  cancel?(): void;
   commit(value: number): void;
 }): HTMLElement {
   const { min, max, step } = config;
@@ -136,6 +138,12 @@ export function rangeControl(config: {
   slider.addEventListener('change', () => config.commit(slider.valueAsNumber));
   // A drag across about 300 pixels covers the whole range; a value is kept on the slider's step.
   const decimals = Math.max(0, Math.ceil(-Math.log10(step * scale)) + 1);
+  /** Where the slider was when the drag of the number began; null while none shows anything. */
+  let before: number | null = null;
+  const commit = (shown: number): void => {
+    before = null;
+    config.commit(onStep(shown / scale, min, max, step));
+  };
   const field = numberField({
     value: config.mixed === true ? null : config.value * scale,
     name: config.name,
@@ -148,13 +156,22 @@ export function rangeControl(config: {
       decimals,
       live: (next) => {
         const value = onStep(next / scale, min, max, step);
+        before ??= slider.valueAsNumber;
         slider.value = String(value);
         fill();
         config.live?.(value);
       },
-      end: (next) => config.commit(onStep(next / scale, min, max, step)),
+      end: commit,
+      cancel: () => {
+        if (before === null) return;
+        slider.value = String(before);
+        fill();
+        if (config.cancel) config.cancel();
+        else config.live?.(before);
+        before = null;
+      },
     },
-    onCommit: (next) => config.commit(onStep(next / scale, min, max, step)),
+    onCommit: commit,
   });
   if (config.mixed === true) field.querySelector('input')!.placeholder = 'Mixed';
   return el('div', { class: 'studio-slider' }, [slider, field]);

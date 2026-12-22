@@ -574,6 +574,7 @@ export class ThumbnailWorkspace {
       undrawn: (id) => this.scene().undrawn.get(id) ?? null,
       accent: () => state.project.thumbnail.theme.accent,
       preview: (id, change) => this.preview(id, change),
+      cancel: () => void state.cancel(),
       finish: (label) => state.finish(label),
       commit: (id, change, label) => this.change(id, change, label),
       act: (action) => this.act(action),
