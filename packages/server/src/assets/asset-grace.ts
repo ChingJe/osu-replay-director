@@ -8,9 +8,15 @@ import type { KeptAsset } from '@ord/core';
 /** How long after it was added or last used a file is kept even when nothing refers to it, ms. */
 const GRACE_MS = 10 * 60 * 1000;
 
-/** A file something names (or whose age cannot be told): kept, with no end time. */
-export function keptInUse(sha256: string): KeptAsset {
-  return { sha256, reason: 'used', sinceMs: null, untilMs: null };
+/** A file something names (or whose age cannot be told, or that may be named, as `note` says): kept, with no end time. */
+export function keptInUse(sha256: string, note?: string): KeptAsset {
+  return {
+    sha256,
+    reason: 'used',
+    sinceMs: null,
+    untilMs: null,
+    ...(note === undefined ? {} : { note }),
+  };
 }
 
 /**

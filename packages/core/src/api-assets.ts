@@ -67,6 +67,8 @@ export interface AssetUsage {
    * that cannot be read as one (damaged, or made by another version), and the settings.
    */
   unreadable: number;
+  /** Why other uses may be missing here (a sentence for the user); absent when none can be. */
+  note?: string;
 }
 
 /** Why a file nothing uses stays when the unused files are removed. */
@@ -83,6 +85,8 @@ export interface KeptAsset {
   readonly sinceMs: number | null;
   /** When it may be removed, ms since the epoch; null unless `recent`. */
   readonly untilMs: number | null;
+  /** Why it cannot be told whether anything uses it (a sentence for the user); absent when it can. */
+  readonly note?: string;
 }
 
 export interface AssetChannels {

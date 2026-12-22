@@ -35,6 +35,8 @@ import type { AddOptions } from './file-io.ts';
 import type { AssetImport } from './asset-files.ts';
 import { checkAudioFile } from './audio-check.ts';
 import { checkImage } from './image-check.ts';
+import { listDoubts } from '../media/doubtful-lists.ts';
+import type { ListDoubts } from '../media/doubtful-lists.ts';
 import { LinkRegistry, MEDIA_FILE } from '../media/link-registry.ts';
 import type { FileRecord, LinkRecord } from '../media/link-registry.ts';
 import { checkMediaFile, inProcessChecks } from './media-check.ts';
@@ -193,6 +195,11 @@ export class AssetLibrary {
       }
       if (failure !== null) throw failure.error;
     });
+  }
+
+  /** What the lists of media files that cannot be used whole say of the files. */
+  listDoubts(): Promise<ListDoubts> {
+    return listDoubts(this.#options.folder());
   }
 
   /** The file `key` (a SHA-256 or a link key) as `list` gives it; NOT_FOUND when the library has no such file. */
@@ -508,6 +515,7 @@ export class AssetLibrary {
         (asset) => chosen === null || chosen.has(asset.sha256),
       );
       await this.#removeTemporaries(now, STALE_TEMPORARY_MS);
+      if (unused.length === 0 && !(await this.listDoubts()).usable) return 0;
       const gone: string[] = [];
       for (const asset of unused) {
         // A linked file is only forgotten: the original is never touched.
@@ -535,7 +543,7 @@ export class AssetLibrary {
    * or more (the first time a file is seen missing is kept, so that restoring it from the system's
    * trash within that time still finds its name). Only records change, never a file. Does
    * nothing when the folder cannot be read (a drive that is not there now), or a newer version
-   * wrote the records.
+   * wrote the records, or they are damaged.
    */
   forgetLongMissing(): Promise<void> {
     return this.exclusive(() => this.#forgetMissing(MISSING_KEEP_MS));
@@ -552,7 +560,7 @@ export class AssetLibrary {
     } catch {
       return;
     }
-    if ((await this.links.newerKeys()) !== null) return;
+    if (!(await this.listDoubts()).usable) return;
     const held = new Set<string>();
     for (const entry of entries) {
       const asset = assetOfName(entry);
@@ -652,16 +660,23 @@ export class AssetLibrary {
     now: number,
   ): Promise<{ unused: AssetInfo[]; kept: KeptAsset[] }> {
     const used = new Set([...keep, ...(await this.#options.inUse())]);
+    const { named, why: unsure } = await this.listDoubts();
+    for (const key of named) used.add(key);
     // The copy a link reads is in use as long as the link is.
-    for (const link of (await this.links.links()).values()) {
-      if (link.copy !== null) used.add(link.copy);
+    if (unsure === null) {
+      for (const link of (await this.links.links()).values()) {
+        if (link.copy !== null) used.add(link.copy);
+      }
     }
-    for (const key of (await this.links.newerKeys()) ?? []) used.add(key);
     const unused: AssetInfo[] = [];
     const kept: KeptAsset[] = [];
     for (const asset of await this.list()) {
       if (used.has(asset.sha256)) {
         kept.push(keptInUse(asset.sha256));
+        continue;
+      }
+      if (unsure !== null) {
+        kept.push(keptInUse(asset.sha256, unsure));
         continue;
       }
       let sinceMs: number;

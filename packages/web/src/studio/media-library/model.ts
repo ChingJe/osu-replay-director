@@ -24,14 +24,15 @@ export interface LibraryUser {
  * Why a file no saved project or layout preset names is listed as it is: the removal of the
  * unused files would take it (`unused`), or it stays (`recent`: added or used a moment ago, until
  * `untilMs`; `open`: only what is open in the studio names it; `queued`: the export queue;
- * `used`: something else names it).
+ * `used`: something else names it; `unsure`: that cannot be told, as `note` says).
  */
 export type LibraryKeep =
   | { readonly kind: 'unused' }
   | { readonly kind: 'recent'; readonly sinceMs: number; readonly untilMs: number }
   | { readonly kind: 'open' }
   | { readonly kind: 'queued' }
-  | { readonly kind: 'used' };
+  | { readonly kind: 'used' }
+  | { readonly kind: 'unsure'; readonly note: string };
 
 /** One file of the library as the window lists it. */
 export interface LibraryFile {
@@ -130,7 +131,8 @@ function keepOf(
     return { kind: 'recent', sinceMs: kept.sinceMs, untilMs: kept.untilMs };
   }
   if (judgement.held.has(key)) return { kind: 'open' };
-  return queuedJobs > 0 ? { kind: 'queued' } : { kind: 'used' };
+  if (queuedJobs > 0) return { kind: 'queued' };
+  return kept.note === undefined ? { kind: 'used' } : { kind: 'unsure', note: kept.note };
 }
 
 export type LibrarySortKey = 'name' | 'type' | 'size' | 'last';

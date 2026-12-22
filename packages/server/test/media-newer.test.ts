@@ -125,6 +125,22 @@ describe('the list of media files a newer version wrote', () => {
   });
 });
 
+it('tells why the use of a file is not known while the list is damaged, and after it was set aside', async () => {
+  const copy = 'c'.repeat(64);
+  await writeFile(
+    registry(),
+    registryOf({ version: 1 }, { links: { [LINK]: { copy } } }).slice(0, -1),
+  );
+  await oldAsset(copy);
+  await start();
+  const usage = (): Promise<unknown> => services!.assetUsage([copy], false);
+  const uses = { unreadable: 1, note: expect.stringContaining('media.json') as string };
+  expect(await usage()).toMatchObject([uses]);
+  expect(await importOf(await video(), 'link')).toMatchObject({ error: null });
+  expect(await usage()).toMatchObject([uses]);
+  expect(await services!.assets.removeUnused([])).toBe(0);
+});
+
 it.each([
   ['no version', {}],
   ['a version that is not whole', { version: 1.5 }],

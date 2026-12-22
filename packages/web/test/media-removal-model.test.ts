@@ -78,6 +78,12 @@ describe('what a removal from the library says', () => {
     expect(facts.users).toHaveLength(1);
   });
 
+  it('says that uses may be missing, and why', () => {
+    const note = 'The list of media files (media.json) is damaged, so any file may be in use.';
+    expect(ask({ usage: [usage(COPY.sha256, { note })] }).unsure).toBe(note);
+    expect(ask({ usage: [usage(COPY.sha256)] }).unsure).toBeNull();
+  });
+
   it('says nothing about others when nothing else uses the file', () => {
     const facts = ask({ currentProjectId: 'here', usage: [usage(COPY.sha256)] });
     expect(facts).toMatchObject({

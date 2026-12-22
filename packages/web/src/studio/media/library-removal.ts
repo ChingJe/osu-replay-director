@@ -202,6 +202,7 @@ async function confirmFacts(
   if (facts.usersLead !== null) body.push(el('p', { text: facts.usersLead }), usersList(facts));
   if (facts.offline !== null) body.push(line(facts.offline, 'data-warning', true));
   if (facts.unlisted !== null) body.push(line(facts.unlisted, 'data-unlisted', false));
+  if (facts.unsure !== null) body.push(line(facts.unsure, 'data-unsure', true));
   if (facts.held !== null) body.push(line(facts.held, 'data-held', true));
   if (facts.queued !== null) body.push(line(facts.queued, 'data-queued', false));
   for (const sentence of facts.fate)

@@ -250,11 +250,14 @@ function unusable(why: string, cause?: unknown): OrdError {
  * Thrown for a file that is not a registry: not JSON at all (a write cut short, a damaged disk), or
  * without a version of one. It is set aside and started over.
  */
-class NotThisRegistry extends Error {
+export class NotThisRegistry extends Error {
   readonly reason: string;
-  constructor(reason: string) {
+  /** Its text is that of a registry whose end is there: it names every file it ever named. */
+  readonly whole: boolean;
+  constructor(reason: string, whole: boolean) {
     super(reason);
     this.reason = reason;
+    this.whole = whole;
   }
 }
 
@@ -267,19 +270,22 @@ function emptyLoaded(asideReason: string | null = null): Loaded {
   };
 }
 
-function parseRecords(text: string): Loaded {
+export function parseRecords(text: string): Loaded {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new NotThisRegistry('damaged');
+    throw new NotThisRegistry('damaged', false);
   }
-  if (!isRecord(parsed) || parsed.format !== FORMAT) throw new NotThisRegistry('damaged');
+  if (!isRecord(parsed) || parsed.format !== FORMAT) throw new NotThisRegistry('damaged', false);
   if (isLaterVersion(parsed.version, VERSION)) {
     return { ...emptyLoaded(), newerKeys: new Set(assetKeysIn(text)) };
   }
   if (parsed.version !== VERSION) {
-    throw new NotThisRegistry(parsed.version === 0 ? 'version-0' : 'damaged');
+    throw new NotThisRegistry(parsed.version === 0 ? 'version-0' : 'damaged', true);
+  }
+  if ([parsed.files, parsed.links].some((part) => part !== undefined && !isRecord(part))) {
+    throw new NotThisRegistry('damaged', true);
   }
   const loaded = emptyLoaded();
   if (isRecord(parsed.files)) {

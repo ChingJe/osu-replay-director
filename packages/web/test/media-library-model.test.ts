@@ -352,6 +352,21 @@ describe('Used by and the removal of the unused files judge as one', () => {
     expect(usedByCell(other[0]!, 0).text).toBe('In use');
   });
 
+  it('say why it cannot be told whether a file is used', () => {
+    const note = 'The list of media files (media.json) is damaged, so any file may be in use.';
+    const kept = { sha256: HASH(8), reason: 'used', sinceMs: null, untilMs: null, note } as const;
+    const [row] = libraryFiles([{ ...COPIED, sha256: HASH(8) }], [], status, {
+      ...KEEP,
+      files: [],
+      kept: new Map([[HASH(8), kept]]),
+    });
+    expect(usedByCell(row!, 0)).toEqual({
+      text: 'May be in use',
+      muted: true,
+      tip: `${note} Remove unused files leaves it.`,
+    });
+  });
+
   it('say who uses a file when saved projects name it, whatever the judgement says', () => {
     expect(cell('logo.png')).toBe('1 project');
   });

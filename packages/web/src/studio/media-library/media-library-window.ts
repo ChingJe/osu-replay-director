@@ -327,6 +327,11 @@ class LibraryWindow {
       this.#judgement = judgement;
       this.#rebuild();
       if (files.length === 0) {
+        const unsure = [...judgement.kept.values()].find((kept) => kept.note !== undefined);
+        if (unsure?.note !== undefined) {
+          this.say(`${unsure.note} No unused file is removed.`, 'error');
+          return;
+        }
         const recent = [...judgement.kept.values()].filter((kept) => kept.reason === 'recent');
         this.say(
           recent.length === 0

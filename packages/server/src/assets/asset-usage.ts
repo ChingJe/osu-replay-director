@@ -5,6 +5,7 @@
  * to a project.
  */
 
+import { isLinkKey } from '@ord/core';
 import type { AssetUsage } from '@ord/core';
 
 /** Where the uses are read from. */
@@ -15,6 +16,8 @@ export interface AssetUsageSources {
   layoutPresets(): Promise<{ id: string; name: string; hashes: ReadonlySet<string> }[]>;
   /** The hashes in files that cannot be named: damaged projects and layout presets, the settings. */
   unreadable(): Promise<readonly ReadonlySet<string>[]>;
+  /** Why any copy may be in use beyond what the others say (a sentence for the user); null when none can. */
+  unsure?(): Promise<string | null>;
   /** The hashes each unfinished job of the export queue lists, those kept for a newer version too. */
   queuedJobs(): Promise<readonly (readonly string[])[]>;
   /**
@@ -42,11 +45,12 @@ export async function assetUsage(
   requested: readonly string[] | null,
   withPlaces = false,
 ): Promise<AssetUsage[]> {
-  const [projects, layoutPresets, unreadable, jobs] = await Promise.all([
+  const [projects, layoutPresets, unreadable, jobs, unsure] = await Promise.all([
     sources.projects(),
     sources.layoutPresets(),
     sources.unreadable(),
     sources.queuedJobs(),
+    sources.unsure?.() ?? null,
   ]);
   const files = requested ?? [
     ...new Set([
@@ -101,6 +105,7 @@ export async function assetUsage(
       queuedJobs: jobs.filter((hashes) => aliases.get(sha256)!.some((h) => hashes.includes(h)))
         .length,
       unreadable: unreadable.filter((hashes) => names(sha256, hashes)).length,
+      ...(unsure === null || isLinkKey(sha256) ? {} : { note: unsure }),
     })),
   );
 }

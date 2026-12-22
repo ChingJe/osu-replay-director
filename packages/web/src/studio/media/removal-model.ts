@@ -48,6 +48,8 @@ export interface RemovalFacts {
   readonly offline: string | null;
   /** Files that cannot be read as a project or layout preset that name them, as a sentence; null for none. */
   readonly unlisted: string | null;
+  /** Why uses may be missing above, as a sentence; null when none can be. */
+  readonly unsure: string | null;
   /** The export queue, as a sentence; null when no job uses the files. */
   readonly queued: string | null;
   /** The files only what the page holds names (an open studio's history), as a sentence; null for none. */
@@ -219,6 +221,7 @@ export function describeRemoval(input: RemovalInput): RemovalFacts {
       unreadable === 0
         ? null
         : `${plural(unreadable, 'file')} that could not be read, or the settings, also ${unreadable === 1 ? 'names' : 'name'} ${them}; not listed above.`,
+    unsure: input.usage.find((entry) => entry.note !== undefined)?.note ?? null,
     queued:
       queuedJobs === 0
         ? null

@@ -604,8 +604,9 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
             ...(await projects.unreadableUses()),
             ...(await layoutPresets.unreadableUses()),
             await settings.hashes(),
-            (await assets.links.newerKeys()) ?? new Set(),
+            (await assets.listDoubts()).named,
           ],
+          unsure: async () => (await assets.listDoubts()).why,
           queuedJobs: async () => {
             const { items } = exports.state();
             const ids = new Set(items.map((item) => item.id));
