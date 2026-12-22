@@ -10,7 +10,7 @@ import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-trac
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
-import { clipEnd, timelineEnd, TIME_EPSILON } from '../src/edit/clips.ts';
+import { clipEnd, TIME_EPSILON } from '../src/edit/clips.ts';
 import { linkOf } from '../src/edit/links.ts';
 import type { AnyClip } from '../src/edit/ops/draft.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
