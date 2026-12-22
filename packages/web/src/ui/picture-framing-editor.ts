@@ -26,6 +26,7 @@ import type {
   PictureWrite,
 } from '@ord/core';
 import { pictureSizeOf } from '../assets/picture-size.ts';
+import { holdHalfDone } from '../project/half-done.ts';
 import { el } from '../dom.ts';
 import { numberField, rangeControl, shownNumber } from './options-form.ts';
 
@@ -166,10 +167,16 @@ export function framingEditor(config: FramingEditorConfig): HTMLElement | null {
     config.frames(writes);
   };
 
-  let wheel: ReturnType<typeof setTimeout> | null = null;
+  let wheel: { timer: ReturnType<typeof setTimeout>; release: () => void } | null = null;
   const stopWheel = (): void => {
-    if (wheel !== null) clearTimeout(wheel);
+    if (wheel === null) return;
+    clearTimeout(wheel.timer);
+    wheel.release();
     wheel = null;
+  };
+  const keepZoom = (): void => {
+    stopWheel();
+    keep({ scale: frame.scale });
   };
 
   // Drag: the picture follows the pointer; the sides it moved along are kept when it is let go.
@@ -197,10 +204,15 @@ export function framingEditor(config: FramingEditorConfig): HTMLElement | null {
       );
       place();
     };
-    const end = (): void => {
+    const stop = (): void => {
+      release();
       view.removeEventListener('pointermove', move);
       view.removeEventListener('pointerup', end);
       view.removeEventListener('pointercancel', end);
+    };
+    const release = holdHalfDone({ drop: stop, leave: stop });
+    const end = (): void => {
+      stop();
       keep({ ...(zoomed ? { scale: frame.scale } : {}), ...changedFramePart(from.frame, frame) });
     };
     view.addEventListener('pointermove', move);
@@ -216,10 +228,10 @@ export function framingEditor(config: FramingEditorConfig): HTMLElement | null {
       frame.scale = zoomedPictureFrame(frame, event.deltaY).scale;
       place();
       stopWheel();
-      wheel = setTimeout(() => {
-        wheel = null;
-        keep({ scale: frame.scale });
-      }, WHEEL_QUIET_MS);
+      wheel = {
+        timer: setTimeout(keepZoom, WHEEL_QUIET_MS),
+        release: holdHalfDone({ drop: stopWheel, leave: keepZoom }),
+      };
     },
     { passive: false },
   );

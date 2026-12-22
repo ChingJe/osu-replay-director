@@ -8,6 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FramedPicture, PictureWrite } from '@ord/core';
 import { allOf, installFakeDom } from './fake-dom.ts';
 import type { FakeElement } from './fake-dom.ts';
+import { leaveHalfDone } from '../src/project/half-done.ts';
+import { newState, project } from './monitor-fixtures.ts';
+import { newTimeline } from './project-fixtures.ts';
 
 /** The pixel sizes of the stand-in pictures, by sha256. */
 const sizes = vi.hoisted(() => new Map<string, { w: number; h: number }>());
@@ -171,7 +174,13 @@ function preview() {
   const { root } = build([picture('a')], (made) => writes.push(made));
   const view = allOf(root, '[data-studio="player-frame-avatar"]')[0]!;
   Object.assign(allOf(view, 'img')[0]!, { naturalWidth: 400, naturalHeight: 200 });
-  Object.assign(view, { setPointerCapture: () => {} });
+  Object.assign(view, {
+    setPointerCapture: () => {},
+    removeEventListener: (type: string, listener: unknown): void => {
+      const rest = (view.listeners.get(type) ?? []).filter((entry) => entry !== listener);
+      view.listeners.set(type, rest);
+    },
+  });
   const fire = (type: string, more: object): void => {
     for (const listener of view.listeners.get(type) ?? []) {
       listener({ preventDefault: () => {}, button: 0, pointerId: 1, ...more } as never);
@@ -209,5 +218,44 @@ describe('a picture dragged in the preview right after it was zoomed', () => {
     up();
     expect(last().scale).toBeGreaterThan(1);
     expect(last().x).not.toBe(0);
+  });
+});
+
+describe('a picture being framed in the preview when what it was drawn for goes', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const anotherVersion = (): void => {
+    const state = newState(project(newTimeline()));
+    state.reset(project(newTimeline()));
+  };
+
+  it('writes no zoom or drag to another version', () => {
+    const zoomed = preview();
+    zoomed.wheel();
+    anotherVersion();
+    vi.runAllTimers();
+    expect(zoomed.writes).toEqual([]);
+    const dragged = preview();
+    dragged.press();
+    anotherVersion();
+    dragged.move();
+    dragged.up();
+    expect(dragged.writes).toEqual([]);
+  });
+
+  it('keeps a zoom and takes a drag back when the screen is taken down', () => {
+    const zoomed = preview();
+    zoomed.wheel();
+    leaveHalfDone();
+    expect(zoomed.writes).toHaveLength(1);
+    vi.runAllTimers();
+    expect(zoomed.writes).toHaveLength(1);
+    const dragged = preview();
+    dragged.press();
+    dragged.move();
+    leaveHalfDone();
+    dragged.up();
+    expect(dragged.writes).toEqual([]);
   });
 });
