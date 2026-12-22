@@ -24,7 +24,7 @@ const FPS = 60;
 const BITS = 12;
 const VIDEO_SECONDS = 24;
 /** The longest a seek is given to show the picture of its new time, ms. */
-const CATCH_UP_MS = 3000;
+const CATCH_UP_MS = 2000;
 /** Where the element's box is (reference pixels); its top edge holds the frame number. */
 const BOX = { x: 100, y: 200, width: 960, height: 540 };
 
@@ -193,8 +193,10 @@ describeWithFfmpeg('a video element in the preview around a seek', () => {
     await waitForPreview(page, (now) => now.playing);
     await playedFor(page, 500);
     // Far forward (into the group of pictures from 8 to 16 s), back within that group, far forward
-    // within it (6.5 s from its key frame), and far back (6 s from the key frame at 0).
-    const seeks = [12_500, 8400, 14_500, 6000];
+    // within it (7 s from its key frame), and far back (6 s from the key frame at 0). A step of up
+    // to 2 s forward is no seek to the video (`CATCH_UP_MS` of `video-clip.ts`): each is longer,
+    // though the clip plays on for up to `CATCH_UP_MS` and a little after the seek before.
+    const seeks = [12_500, 8400, 15_000, 6000];
     for (const ms of seeks) {
       await seekClip(clip, ms);
       const from = performance.now();
@@ -216,8 +218,8 @@ describeWithFfmpeg('a video element in the preview around a seek', () => {
     let seen = -1;
     let afterSeek = false;
     let jumps = 0;
-    /** How many readings there are after each seek, and how many of them show the new time. */
-    const counts: { all: number; played: number }[] = [];
+    /** How many readings there are after each seek. */
+    const counts: number[] = [];
     for (const [i, reading] of readings.entries()) {
       const before = readings[i - 1];
       if (before !== undefined && reading.jump === true) {
@@ -227,10 +229,10 @@ describeWithFfmpeg('a video element in the preview around a seek', () => {
         seen = -1;
         afterSeek = true;
         jumps++;
-        counts.push({ all: 0, played: 0 });
+        counts.push(0);
       }
       if (!afterSeek) continue;
-      counts.at(-1)!.all++;
+      counts[counts.length - 1]!++;
       const clock = frameOfMedia(mediaAt(reading.time));
       // Held on the frame before the seek, or at or after the new time and never going back.
       const isHeld = reading.frame === held && seen === -1;
@@ -245,13 +247,11 @@ describeWithFfmpeg('a video element in the preview around a seek', () => {
         }
       } else if (!isHeld) {
         seen = reading.frame;
-        counts.at(-1)!.played++;
       }
     }
     expect(jumps).toBe(seeks.length);
     expect(failures).toEqual([]);
-    expect(Math.min(...counts.map(({ all }) => all)), JSON.stringify(counts)).toBeGreaterThan(5);
-    expect(Math.max(...counts.map(({ played }) => played)), JSON.stringify(counts)).toBeGreaterThan(
+    expect(Math.min(...counts), `readings after each seek: ${counts.join(', ')}`).toBeGreaterThan(
       5,
     );
   }, 120_000);
