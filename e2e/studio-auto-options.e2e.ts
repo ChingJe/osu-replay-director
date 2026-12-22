@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
+import { settledBox, waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
 import { playStart, waitForPreview } from './preview-rig.ts';
@@ -115,10 +115,9 @@ describe("Auto's options in the studio", () => {
 
   it('takes a drag of a slider back on Esc, the panel still open and nothing to undo', async () => {
     const slider = page.locator('[data-option="waitActivity"]');
-    await slider.scrollIntoViewIfNeeded();
+    const box = await settledBox(slider);
     const was = await slider.inputValue();
     const steps = await page.getAttribute('[data-studio="undo"]', 'data-tip');
-    const box = (await slider.boundingBox())!;
     const y = box.y + box.height / 2;
     await page.mouse.move(box.x + box.width / 4, y);
     await page.mouse.down();
@@ -135,9 +134,8 @@ describe("Auto's options in the studio", () => {
 
   it('makes no step of a drag of the thumb that is let go where it began', async () => {
     const slider = page.locator('[data-option="waitActivity"]');
-    await slider.scrollIntoViewIfNeeded();
+    const box = await settledBox(slider);
     const was = await slider.inputValue();
-    const box = (await slider.boundingBox())!;
     const y = box.y + box.height / 2;
     const tipOf = (button: string) => page.getAttribute(`[data-studio="${button}"]`, 'data-tip');
     // From the slider's start, which the way back reaches exactly.

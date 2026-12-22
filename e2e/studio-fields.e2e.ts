@@ -8,6 +8,7 @@ import { allowPointerLock, dragField, fieldCentre } from './field-drag.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForInspector } from './inspector.ts';
+import { settledBox } from './layout.ts';
 import { addElement, openAutoStudio, savedElementClip } from './studio-elements.ts';
 
 let launched: LaunchedApp;
@@ -58,9 +59,8 @@ describe('a slider that is dragged when Esc is pressed', () => {
     const [value, saved] = [await slider.first().inputValue(), await options()];
     /** Drags from the middle of the slider to the right; whether Esc comes before the release. */
     const drag = async (escaped: boolean): Promise<void> => {
-      await slider.first().scrollIntoViewIfNeeded();
-      const { x, y } = await fieldCentre(slider.first());
-      const { width } = (await slider.first().boundingBox())!;
+      const { x: left, y: top, width, height } = await settledBox(slider.first());
+      const [x, y] = [left + width / 2, top + height / 2];
       await page.mouse.move(x, y);
       await page.mouse.down();
       await page.mouse.move(x + width / 4, y, { steps: 3 });
