@@ -177,15 +177,16 @@ export class TrackPeaks implements WaveParts {
   private async run(): Promise<void> {
     if (this.running) return;
     this.running = true;
+    const before = this.madeCount();
     let track: OpenTrack | null = null;
     try {
       track = await this.open();
       if (this.closed) return;
-      if (track === null) this.fail();
+      if (track === null) this.fail(false);
       else await this.fill(track);
     } catch (error) {
       console.warn('The waveform of a sound track cannot be made:', error);
-      if (!this.closed) this.fail();
+      if (!this.closed) this.fail(this.madeCount() > before);
     } finally {
       track?.close();
       this.running = false;
@@ -222,13 +223,20 @@ export class TrackPeaks implements WaveParts {
     }
   }
 
-  /** Nothing more can be made: a track with no peaks at all has no waveform, else it stays as it is. */
-  private fail(): void {
+  private madeCount(): number {
+    return this.made.reduce((sum, one) => sum + one, 0);
+  }
+
+  /**
+   * What was asked for could not be made: a track with no peaks at all has no waveform. Else what
+   * there is stays, and the windows missing are asked for again when their clip is next drawn; it
+   * is drawn at once only when some were `added`, so that a file that cannot be read is not asked
+   * over and over.
+   */
+  private fail(added: boolean): void {
     const told = [...this.asked.values()];
     this.asked.clear();
-    if (this.made.includes(1)) {
-      for (const { shown } of told) for (const w of this.missingOf(shown)) this.made[w] = 1;
-    } else this.failed = true;
-    for (const { onReady } of told) onReady();
+    this.failed = !this.made.includes(1);
+    if (this.failed || added) for (const { onReady } of told) onReady();
   }
 }

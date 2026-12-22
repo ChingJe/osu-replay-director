@@ -9,7 +9,7 @@ import { waveSourceOf } from '../src/studio/timeline/wave/wave-sources.ts';
 import type { WaveAnswer, WavePeaks, WaveSource } from '../src/studio/timeline/wave/wave-store.ts';
 import { assetContentChanged } from '../src/render/media/asset-content.ts';
 import { WINDOW_FRAMES } from '../src/render/media/sparse-pcm.ts';
-import { nextTurn, until } from '../../../test-support/timing.ts';
+import { nextTurn, quietFor, until } from '../../../test-support/timing.ts';
 
 const RATE = 48_000;
 /** The length of a window, ms. */
@@ -206,5 +206,31 @@ describe('the waveforms of a container’s sound', () => {
     expect(store.get(source, ready)).toBeNull();
     await until(() => ready.mock.calls.length === 2);
     expect(seen).toMatchObject({ opened: 2, decoded: [0, 0] });
+  });
+
+  it('get a window that could not be read when it is asked for again', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const store = new WaveformStore(() => null);
+    let broken = true;
+    const { seen, open } = fakeTrack(async () => {
+      if (broken && seen.decoded.at(-1) === 1) throw new Error('read');
+    });
+    const source = sourceOf(clipOf({ duration: WINDOW_MS + 1000 }), open);
+    // As the timeline does: drawn again whenever it is told to.
+    const drawn: WaveAnswer[] = [];
+    const draw = (): void => void drawn.push(store.get(source, draw));
+    draw();
+    await until(() => seen.closed === 2);
+    await quietFor(50);
+    // Told once, for the window that was made; the one that fails is not asked for over and over.
+    expect(seen).toMatchObject({ opened: 2, closed: 2, decoded: [0, 1, 1] });
+    expect(drawn).toHaveLength(2);
+    expect(drawn[1]).toMatchObject({ partial: true });
+    broken = false;
+    draw();
+    await until(() => drawn.length === 4);
+    expect(drawn[3]).not.toHaveProperty('partial');
+    expect(peakAt(drawn[3]!, 1)).toBeCloseTo(0.002);
+    vi.restoreAllMocks();
   });
 });
