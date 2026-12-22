@@ -178,7 +178,9 @@ describe('a confirmed removal', () => {
       state.lineage = {};
       return [KEY];
     });
-    expect(done.problem).toMatch(/another version was opened/);
+    expect(done.problem).toBe(
+      '“logo.png” was not removed from the project: another version was opened.',
+    );
     expect(committed).toEqual([]);
   });
 });

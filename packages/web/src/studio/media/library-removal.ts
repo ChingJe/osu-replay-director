@@ -185,18 +185,17 @@ async function carryOut(
   if (refused !== null) return { removed: [], problem: refused };
   const removed = await remove();
   if (removed.length === 0) return { removed, problem: null };
+  const gone = files.filter((file) => removed.includes(file.sha256));
+  const kept = `${gone.length === 1 ? `“${gone[0]!.name}” was` : 'The files were'} not removed from the project`;
   const ready = await work.ready();
   if (ready !== 'here') {
     return {
       removed,
-      problem:
-        ready === 'closed'
-          ? null
-          : 'It was not removed from the project: another version was opened.',
+      problem: ready === 'closed' ? null : `${kept}: another version was opened.`,
     };
   }
-  const gone = files.filter((file) => removed.includes(file.sha256));
-  return { removed, problem: commitRemoval(state, gone) };
+  const reason = commitRemoval(state, gone);
+  return { removed, problem: reason === null ? null : `${kept}. ${reason}` };
 }
 
 /** Shows the confirmation of `facts`; null when cancelled, else whether the project box is ticked. */
