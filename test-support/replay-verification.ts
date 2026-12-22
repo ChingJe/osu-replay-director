@@ -307,7 +307,7 @@ export function playReplay(
     ...replayRulesOptions(replay),
     ...(displayInterval !== undefined ? { displayInterval } : {}),
   });
-  const beatmap = processBeatmap(parseBeatmap(beatmapText), { mods: rules.mods });
+  const beatmap = processBeatmap(parseBeatmap(beatmapText, replay.client), { mods: rules.mods });
   const frames = assistedFrames(
     replayFrames(replay, beatmap.timeOffset),
     beatmap,

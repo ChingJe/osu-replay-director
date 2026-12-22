@@ -407,6 +407,47 @@ describe('parseBeatmap: synthetic input', () => {
     ]);
   });
 
+  // [line, meter and whether it is a red line in lazer; null where lazer drops the line]
+  it.each<[string, [number, boolean] | null]>([
+    ['1000,500,-1,1,0,100,1,0', null],
+    ['1000,-50,-4,1,0,100,0,0', null],
+    ['1000,500,-0,1,0,100,1,0', null],
+    ['1000,500, 0,1,0,100,1,0', null],
+    ['1000,500,,1,0,100,1,0', null],
+    ['1000,500,4.5,1,0,100,1,0', null],
+    ['1000,500,four,1,0,100,1,0', null],
+    ['1000,500,2147483648,1,0,100,1,0', null],
+    ['1000,500,0,1,0,100,1,0', [4, true]],
+    ['1000,500,0.5,1,0,100,1,0', [4, true]],
+    ['1000,500,08,1,0,100,1,0', [4, true]],
+    ['1000,500, +3 ,1,0,100,1,0', [3, true]],
+    ['1000,500,4,1.5,0,100,1,0', null],
+    ['1000,500,4,1,x,100,1,0', null],
+    ['1000,500,4,1,0,,1,0', null],
+    ['1000,500,4,1,0,100,,0', null],
+    ['1000,500,4,1,0,100,1,', null],
+    ['1000,500,4,1,0,100,2,0', [4, false]],
+    ['1000,500,4,1,0,100,1,0 // note', [4, true]],
+    ['1000,500,4,1,0,100,1, // note', null],
+    ['2147483648,500,4,1,0,100,1,0', null],
+    ['1000,2147483648,4,1,0,100,1,0', null],
+    ['1000,500', [4, true]],
+    ['1000,NaN,4,1,0,100,1,0', null],
+    ['1000,NaN,4,1,0,100,0,0', [4, false]],
+  ])('reads the timing line %j as lazer does', (line, expected) => {
+    const { timingPoints } = parseBeatmap(minimal(`[TimingPoints]\n${line}\n`), 'lazer');
+    expect(timingPoints.map(({ meter, uninherited }) => [meter, uninherited])).toEqual(
+      expected === null ? [] : [expected],
+    );
+  });
+
+  it("keeps timing lines only lazer refuses with stable's rules", () => {
+    const { timingPoints } = parseBeatmap(
+      minimal('[TimingPoints]\n0,500,-1,1,0,100,1,0\n1000,-50,,1.5,x,,0,\n'),
+    );
+    expect(timingPoints.map((point) => point.time)).toEqual([0, 1000]);
+  });
+
   it('fills defaults for short timing point lines from old formats', () => {
     const beatmap = parseBeatmap(
       minimal('[TimingPoints]\n1000,500\n2000,-50,3,2,5,40,0,1\nbroken\n'),
