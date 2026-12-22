@@ -26,6 +26,7 @@ import {
 } from '../src/edit/shrink-transform.ts';
 import type { ShrinkContext } from '../src/edit/shrink-transform.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
+import { shapeOfLayoutPreset } from '../src/layout-presets/layout-preset.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { defaultOptions } from '../src/styles/option-schema.ts';
@@ -622,11 +623,13 @@ describe('a folder with the cards in it', () => {
     (_, below, folder) => {
       const wide = withFolder(below);
       const tall = shrunkTimeline(wide, context);
-      for (const { id, parts } of BUILTIN_LAYOUT_PRESETS) {
+      for (const preset of BUILTIN_LAYOUT_PRESETS) {
+        const { id, parts } = preset;
+        const vertical = shapeOfLayoutPreset(preset) === 'vertical';
         for (const [timeline, tracks] of [
-          [wide, parts.tracks],
-          [tall, shrunkTracks(parts.tracks, context)],
-        ] as const) {
+          ...(vertical ? [] : [[wide, parts.tracks] as const]),
+          [tall, vertical ? parts.tracks : shrunkTracks(parts.tracks, context)] as const,
+        ]) {
           const result = applyLayoutPresetTracks(timeline, tracks, { appears: {} }).timeline;
           const members = result.video.filter(({ group }) => group === 'mine');
           expect(
@@ -634,7 +637,10 @@ describe('a folder with the cards in it', () => {
             id,
           ).toEqual(folder);
           const text = order(result).indexOf('vertical-player');
-          if (timeline === tall) expect(text).toBe(order(result).indexOf(folder[0]) - 1);
+          // Only a horizontal preset made smaller leaves room for the two lines of text.
+          if (vertical)
+            expect(tracks.video.some((track) => track.id === 'vertical-player')).toBe(false);
+          else if (timeline === tall) expect(text).toBe(order(result).indexOf(folder[0]) - 1);
         }
       }
     },
