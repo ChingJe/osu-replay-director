@@ -6,6 +6,10 @@ vi.mock('../src/style-packs/validate.ts', async (importOriginal) => {
   const original = await importOriginal<typeof Validate>();
   return {
     ...original,
+    validateStylePack: (...input: Parameters<typeof original.validateStylePack>) => {
+      asked.push((input[0] as { id: string }).id);
+      return original.validateStylePack(...input);
+    },
     packNeeds: (manifest: Parameters<typeof original.packNeeds>[0]) => {
       asked.push(manifest.id);
       return original.packNeeds(manifest);
