@@ -17,9 +17,9 @@
  */
 
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdir, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
+import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { ASSET_TYPES, IMAGE_LIMITS, SHA256_HEX, assetTypeOfBytes, isLinkKey } from '@ord/core';
+import { ASSET_TYPES, IMAGE_LIMITS, assetTypeOfBytes, isLinkKey } from '@ord/core';
 import type { AssetInfo, AssetType, KeptAsset, LayoutPresetAsset } from '@ord/core';
 import { atomicTemporaryTarget, writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
@@ -27,6 +27,7 @@ import { isTrashLock } from '../fs/file-locks.ts';
 import { hashFile } from '../fs/file-hash.ts';
 import type { TrashItem } from '../fs/trash.ts';
 import { AssetFiles, TEMPORARY_PREFIX } from './asset-files.ts';
+import { AssetNames, NAMES_FILE } from './asset-names.ts';
 import { keptByGrace, keptInUse } from './asset-grace.ts';
 import { copyHashed, readHead, readLimited, throwIfAborted, untilAborted } from './file-io.ts';
 import type { AddOptions } from './file-io.ts';
@@ -50,8 +51,6 @@ import {
   refuseOther,
 } from './asset-kinds.ts';
 
-/** The file of names in the asset folder. */
-const NAMES_FILE = 'names.json';
 /**
  * How long the name and the record of a file that is no longer in the folder are kept, ms: a file
  * the user moved to the system's trash and restores within this time is named as before.
@@ -79,6 +78,8 @@ export interface AssetLibraryOptions {
   media?: MediaChecks;
   /** Removes what was made for the linked file `key` (its media index and peaks) when its registration is removed or the file behind it is another. */
   forgetCaches?: (key: string) => Promise<void>;
+  /** Logs that a damaged file of names was set aside. */
+  warn?: (message: string, error?: unknown) => void;
   /** The path of a file as the system spells it, for the linked files (tests pass their own). */
   realpath?: (file: string) => Promise<string>;
 }
@@ -87,8 +88,7 @@ export class AssetLibrary {
   /** The files by hash, for layout presets. */
   readonly files: AssetFiles;
   readonly #options: AssetLibraryOptions;
-  /** Changes of the names file, one after another. */
-  #names: Promise<unknown> = Promise.resolve();
+  readonly #names: AssetNames;
   /** The last of the additions and removals, which run one at a time. */
   #turn: Promise<unknown> = Promise.resolve();
   /** How long each file plays, by hash: a file's content never changes under its hash. */
@@ -102,6 +102,7 @@ export class AssetLibrary {
     this.#options = options;
     this.media = options.media ?? inProcessChecks;
     this.files = new AssetFiles(options.folder);
+    this.#names = new AssetNames(options.folder, options.warn ?? (() => {}));
     this.links = new LinkRegistry({
       folder: options.folder,
       ...(options.now === undefined ? {} : { now: options.now }),
@@ -171,7 +172,7 @@ export class AssetLibrary {
       if (own !== null) {
         steps.push(
           () =>
-            this.#changeNames((names) => {
+            this.#names.change((names) => {
               delete names[own];
             }),
           () => this.links.forgetFiles([own]),
@@ -205,7 +206,7 @@ export class AssetLibrary {
     } catch {
       return [];
     }
-    const names = await this.#readNames();
+    const names = await this.#names.read();
     // A record that cannot be read (a disk that fails) leaves the files that are
     // held in the library listed, without what is recorded of them or the links; changes are refused.
     const records = await this.links.fileRecords().catch(() => new Map<string, FileRecord>());
@@ -404,10 +405,10 @@ export class AssetLibrary {
     bytes: number,
   ): Promise<AssetInfo> {
     const name = keptName(path.basename(file));
-    await this.#addNames([{ sha256: asset.sha256, name }]);
+    await this.#names.add([{ sha256: asset.sha256, name }]);
     return {
       ...asset,
-      name: (await this.#readNames())[asset.sha256] ?? name,
+      name: (await this.#names.read())[asset.sha256] ?? name,
       bytes,
       lastUsedMs: Math.floor((await stat(this.files.file(asset))).mtimeMs),
       durationMs: await this.#lengthOf(asset),
@@ -449,7 +450,7 @@ export class AssetLibrary {
       },
       keep: async () => {
         await adding.keep();
-        await this.#addNames(assets.map(({ sha256, name }) => ({ sha256, name: keptName(name) })));
+        await this.#names.add(assets.map(({ sha256, name }) => ({ sha256, name: keptName(name) })));
       },
       drop: () => adding.drop(),
     };
@@ -477,7 +478,7 @@ export class AssetLibrary {
         gone.push(asset.sha256);
       }
       if (gone.length > 0) {
-        await this.#changeNames((names) => {
+        await this.#names.change((names) => {
           for (const sha256 of gone) delete names[sha256];
         });
         await this.links.forgetFiles(gone);
@@ -518,14 +519,14 @@ export class AssetLibrary {
       if (asset !== null) held.add(asset.sha256);
     }
     const recorded = new Set([
-      ...Object.keys(await this.#readNames()),
+      ...Object.keys(await this.#names.read()),
       ...(await this.links.recordedHashes()),
     ]);
     const missing = new Set([...recorded].filter((sha256) => !held.has(sha256)));
     const gone = keepMs === null ? [...missing] : await this.links.sweepMissing(missing, keepMs);
     if (keepMs === null) await this.links.forgetFiles(gone);
     if (gone.length === 0) return;
-    await this.#changeNames((names) => {
+    await this.#names.change((names) => {
       for (const sha256 of gone) delete names[sha256];
     });
   }
@@ -686,43 +687,5 @@ export class AssetLibrary {
         // Gone meanwhile.
       }
     }
-  }
-
-  async #readNames(): Promise<Record<string, string>> {
-    try {
-      const value: unknown = JSON.parse(
-        await readFile(path.join(this.#options.folder(), NAMES_FILE), 'utf8'),
-      );
-      if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
-      const names: Record<string, string> = {};
-      for (const [sha256, name] of Object.entries(value)) {
-        if (SHA256_HEX.test(sha256) && typeof name === 'string') names[sha256] = keptName(name);
-      }
-      return names;
-    } catch {
-      return {};
-    }
-  }
-
-  /** Names files that have none yet. */
-  #addNames(entries: readonly { sha256: string; name: string }[]): Promise<void> {
-    if (entries.length === 0) return Promise.resolve();
-    return this.#changeNames((names) => {
-      for (const { sha256, name } of entries) names[sha256] ??= name;
-    });
-  }
-
-  #changeNames(change: (names: Record<string, string>) => void): Promise<void> {
-    const next = this.#names.then(async () => {
-      const names = await this.#readNames();
-      change(names);
-      await mkdir(this.#options.folder(), { recursive: true });
-      await writeFileAtomic(
-        path.join(this.#options.folder(), NAMES_FILE),
-        `${JSON.stringify(names, null, 2)}\n`,
-      );
-    });
-    this.#names = next.catch(() => undefined);
-    return next;
   }
 }

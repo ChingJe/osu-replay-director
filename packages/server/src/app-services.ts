@@ -424,6 +424,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   // queued job uses them.
   const assets = new AssetLibrary({
     folder: () => roots.assets,
+    warn: (message, error) => log.warn(message, error),
     // What was made for a linked file is no longer right when its link is removed or points elsewhere.
     forgetCaches: async (key) => {
       await Promise.all([mediaIndexer.forget(key), peaks.forget(key)]);
