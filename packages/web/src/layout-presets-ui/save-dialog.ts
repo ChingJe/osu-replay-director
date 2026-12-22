@@ -29,6 +29,8 @@ export interface SaveDialogInput {
   draft: LayoutPreset;
   /** Whether a layout preset of the user's has this name (saving then replaces it). */
   replaces(name: string): boolean;
+  /** Why nothing can be saved under this name; null when it can. */
+  refusal(name: string): string | null;
   /** Works out what saving `parts` would do (asked at every change). */
   preview(parts: readonly LayoutPresetPart[]): SavePreview;
 }
@@ -74,6 +76,10 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
       class: 'layout-preset-note layout-preset-note--warn',
       attrs: { 'data-save-note': 'replace', hidden: '' },
     });
+    const refused = el('div', {
+      class: 'layout-preset-note layout-preset-note--warn',
+      attrs: { 'data-save-note': 'refused', hidden: '' },
+    });
     const summary = el('div', { class: 'faint save-summary', attrs: { 'data-save-summary': '' } });
     const notes = el('div', { class: 'save-notes', attrs: { 'data-save-notes': '' } });
     const block = partsBlock(input.draft);
@@ -92,7 +98,10 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
     const redraw = (): void => {
       const preview = input.preview(block.chosen());
       const replaces = input.replaces(name.value);
+      const refusal = input.refusal(name.value);
       go.textContent = replaces ? 'Replace' : 'Save';
+      refused.hidden = refusal === null;
+      refused.replaceChildren(icon('triangle-alert', 'sm'), el('span', { text: refusal ?? '' }));
       exists.hidden = !replaces;
       exists.replaceChildren(
         icon('triangle-alert', 'sm'),
@@ -140,7 +149,10 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
       }
       notes.replaceChildren(...lines);
       go.disabled =
-        preview.problem !== null || name.value.trim() === '' || block.chosen().length === 0;
+        preview.problem !== null ||
+        refusal !== null ||
+        name.value.trim() === '' ||
+        block.chosen().length === 0;
     };
     name.addEventListener('input', redraw);
     block.onChange(redraw);
@@ -156,6 +168,7 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
     dialog.body.append(
       el('label', { class: 'input' }, [name]),
       exists,
+      refused,
       summary,
       block.element,
       notes,

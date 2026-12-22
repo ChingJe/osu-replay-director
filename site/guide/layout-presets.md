@@ -168,6 +168,8 @@ kept here, and the playfield's transform.
 - Files too big to pack are only referred to, and the dialog says so.
 - If the name is one of your own layout presets (capitals and spaces do not count), the button reads
   **Replace** and saving overwrites that preset. A built-in preset's name does not count.
+- A horizontal and a vertical layout preset never overwrite each other. If the name belongs to one
+  of the other shape, the dialog says so and asks for another name.
 - Saving does not change which layout preset new projects start from (see
   [New projects](#new-projects)).
 

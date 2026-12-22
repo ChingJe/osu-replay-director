@@ -409,23 +409,30 @@ export class LayoutsTab {
       await this.skinsRead;
       if (!this.maySave(work)) return;
       const now = this.look.nowParts();
+      const shape = shapeOf(this.config.state.project.timeline);
       const chosen = await chooseLookToSave({
         now,
         shortened: this.look.shortenedCards(),
         appVersion: this.appVersion,
-        replaces: (name) => layoutPresets.findByName(name) !== null,
+        replaces: (name) => layoutPresets.findByName(name, shape) !== null,
+        refusal: (name) => layoutPresets.nameRefusal(name, shape),
       });
       if (chosen === null) return;
       const name = chosen.name;
+      const refusal = layoutPresets.nameRefusal(name, shape);
+      if (refusal !== null) {
+        this.config.toast(refusal, 'error');
+        return;
+      }
       // A name the user's layout preset has: that one is replaced (it keeps its id, author and description).
-      const replaced = layoutPresets.findByName(name);
+      const replaced = layoutPresets.findByName(name, shape);
       const parts =
         replaced === null
           ? chosen.parts
           : partsSavedOver(chosen.parts, now, this.look.nowParts(replaced.layoutPreset.parts));
       const made = layoutPresetOfShape(
         newLayoutPreset(name, parts, this.appVersion, this.baseLayoutPreset(), chosen.files),
-        shapeOf(this.config.state.project.timeline),
+        shape,
       );
       const layoutPreset: LayoutPreset =
         replaced === null

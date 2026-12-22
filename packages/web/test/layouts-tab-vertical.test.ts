@@ -356,6 +356,29 @@ describe('a vertical layout preset', () => {
   });
 });
 
+describe('saving a look as a name that is taken', () => {
+  const named = (id: string, shape: FrameShape): StoredLayoutPreset =>
+    stored(id, ' brand NEW', { tracks: DEFAULT_PRESET_TRACKS }, shape);
+
+  it.each([
+    ['vertical', 'horizontal'],
+    ['horizontal', 'vertical'],
+  ] as const)('by one of the other shape saves nothing in a %s project', async (shape, other) => {
+    const { tab, toast, saves } = open(shape, [named('1', other)]);
+    await tab.saveAsNew();
+    expect(saves).toEqual([]);
+    expect(toast.mock.calls).toEqual([[expect.stringMatching(`a ${other} layout`), 'error']]);
+  });
+
+  it('replaces the one of its own shape', async () => {
+    const { tab, saves } = open('vertical', [named('1', 'horizontal'), named('2', 'vertical')]);
+    await tab.saveAsNew();
+    expect(saves.map(({ id, layoutPreset }) => [id, layoutPreset.shape])).toEqual([
+      ['2', 'vertical'],
+    ]);
+  });
+});
+
 describe('a horizontal project', () => {
   it('takes a horizontal layout preset as it did, reading no skin', async () => {
     const preset = boxed('1');

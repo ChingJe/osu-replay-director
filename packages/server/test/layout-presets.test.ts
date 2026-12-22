@@ -8,6 +8,7 @@ import {
   LAYOUT_PRESET_PARTS,
   checkLayoutPreset,
   classicThemeWithAccent,
+  layoutPresetOfShape,
   layoutPresetWithParts,
 } from '@ord/core';
 import type { LayoutPreset, LayoutPresetPart, SkinInfo } from '@ord/core';
@@ -154,6 +155,30 @@ describe('a vertical layout preset', () => {
     expect((await layoutPresets.previewImport(file)).layoutPreset.shape).toBe('vertical');
     const imported = await layoutPresets.import(file, await fileHash(file), ['tracks'], 'Part');
     expect(imported.stored!.layoutPreset.shape).toBe('vertical');
+  });
+});
+
+describe('an imported layout preset with the name of one of the other shape', () => {
+  it.each([
+    ['vertical', 'horizontal'],
+    ['horizontal', 'vertical'],
+  ] as const)('is a new one: %s next to %s', async (shape, other) => {
+    const layoutPresets = service();
+    const kept = await layoutPresets.save(
+      null,
+      layoutPresetOfShape(sampleLayoutPreset('Same'), other),
+    );
+    const file = path.join(root, 'same.ordlayout');
+    await writeLayoutPresetArchive(
+      file,
+      layoutPresetOfShape(sampleLayoutPreset('Same'), shape),
+      () => '',
+    );
+    const sha256 = await fileHash(file);
+    const { stored } = await layoutPresets.import(file, sha256, ['tracks'], 'Same');
+    expect(stored!.id).not.toBe(kept.id);
+    expect((await layoutPresets.list()).find(({ id }) => id === kept.id)).toEqual(kept);
+    await expect(layoutPresets.forCommandLine('Same')).rejects.toThrow(/Several/);
   });
 });
 

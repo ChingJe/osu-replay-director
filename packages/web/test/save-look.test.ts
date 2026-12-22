@@ -22,7 +22,7 @@ it('names the cards kept at 60 s while their part is chosen', async () => {
     return null;
   });
   const now = { timeline: structuredClone(DEFAULT_TIMELINE_RULES) };
-  const input = { now, appVersion: '1.0.0', replaces: () => false };
+  const input = { now, appVersion: '1.0.0', replaces: () => false, refusal: () => null };
   await chooseLookToSave({ ...input, shortened: ['beatmapCard', 'results'] });
   expect(told).toEqual([
     'A layout preset keeps a card for at most 60 s: Beatmap card, Results.',
