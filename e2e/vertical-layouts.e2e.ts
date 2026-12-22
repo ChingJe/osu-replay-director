@@ -414,6 +414,23 @@ describe('a look folder in a vertical project', () => {
     await untilAt('pp', layout.elements.pp!.box!, '#3dff8a');
     expect(await page.locator('[data-studio="folder-modified"]').count()).toBe(0);
     await saveShot(page, 'vertical-look-folder');
+
+    // For another frame: left alone, until the whole look is put in as one step.
+    const before = (await savedProject(page)).project.timeline;
+    const place = { x: 420, y: 1500, width: 240, height: 56 };
+    const combos = { ...layout.elements, combo: { ...layout.elements.combo, box: place } };
+    await save({ ...orange, shape: 'vertical', elements: combos });
+    await versionShown('Version 4 of 4');
+    await page.waitForSelector(`${ROW} [data-studio="folder-reshaped"]`);
+    expect((await savedProject(page)).project.timeline).toEqual(before);
+    await saveShot(page, 'vertical-look-folder-reshaped');
+    await page.click(`${ROW} [data-studio="folder-apply"]`);
+    const { project } = await savedProjectWhen(page, (saved) =>
+      saved.project.timeline.video.every(({ id }) => id !== 'vertical-backdrop'),
+    );
+    const now = elementClipsOf(project.timeline).find(({ type }) => type === 'combo')!;
+    expect(now.transform.rect).toEqual(place);
+    await page.waitForSelector(`${ROW} [data-studio="folder-reshaped"]`, { state: 'detached' });
   }, 300_000);
 
   it('is a vertical one when it is made from the project as it looks now', async () => {
