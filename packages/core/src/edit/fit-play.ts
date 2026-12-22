@@ -10,6 +10,7 @@
  */
 
 import { copyData } from '../field-checks.ts';
+import { playMomentAt } from './replay.ts';
 import type { ReplayRange } from './replay.ts';
 import { clipDuration, clipEnd, fitFades, TIME_EPSILON } from './clips.ts';
 import { isBeatmapVideoTrack } from './beatmap-video.ts';
@@ -20,6 +21,7 @@ import type {
   EditTimeline,
   ElementClip,
   PlayfieldClip,
+  SceneClip,
   StoryboardAudioClip,
   StoryboardClip,
   VideoClip,
@@ -141,6 +143,19 @@ function refitCardStart(
   // At or past the end of the play: as far past the new one.
   if (inPoint > was.end - TIME_EPSILON) return now.end + (inPoint - was.end);
   return Math.min(now.end, Math.max(now.start, inPoint));
+}
+
+type ReplayCard = SceneClip & { replay: { inPoint: number } };
+
+/** A card the one before it pushed on from `start` reads as much later as the play is there. */
+function movePushedCard(timeline: Readonly<EditTimeline>, card: ReplayCard, start: number): void {
+  if (card.start === start) return;
+  const from = playMomentAt(timeline, start);
+  const to = playMomentAt(timeline, card.start);
+  if (from === null || to === null) return;
+  const { inPoint } = card.replay;
+  const { end } = timeline.playExtent;
+  card.replay.inPoint = Math.max(inPoint, Math.min(end, inPoint + (to - from)));
 }
 
 /** A time line fitted to a play, and where the video times of the old one went. */
@@ -285,7 +300,12 @@ export function fitTimelineToPlayWithMap(
     });
   }
 
+  const cards = after.video
+    .flatMap((track) => track.clips)
+    .filter((clip) => clip.kind === 'scene' && clip.replay !== undefined) as ReplayCard[];
+  const starts = new Map(cards.map((card) => [card, card.start]));
   for (const track of tracks) settleTrack(track.clips as (VideoClip | AudioClip)[], rate);
+  for (const [card, start] of starts) movePushedCard(after, card, start);
   if (rates.from !== rates.to) retimeContents(before, after, map, rates);
   settleTimelineRounding(after);
   settleTimelineTransitions(after);

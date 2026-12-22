@@ -226,6 +226,22 @@ describe('a card that reads the replay when the play changes', () => {
     expect([card(fast).start, card(fast).duration]).toEqual([text.start, text.duration]);
   });
 
+  it('stays in step when the card before it pushes it on', () => {
+    // At twice the speed a card of the shortest length has no room to be stretched with the play.
+    const base = project([
+      results('p', 20_000, { duration: 1000, replay: { inPoint: 18_000 } }),
+      results('r', 21_000, { replay: { inPoint: 19_000 } }),
+      results('s', 62_500, { duration: 1000, replay: { inPoint: 60_500 } }),
+      results('t', 63_500, { replay: { inPoint: 61_000 } }),
+    ]);
+    const fast = fitTimelineToPlay(base, facts({ clockRate: 2 }));
+    const [pushed, last] = [card(fast), card(fast, 't')];
+    expect(pushed.start).toBeGreaterThan(3000 + (19_000 - 1000) / 2);
+    expect(step(fast)).toBeCloseTo(0, 6);
+    expect(last.replay!.inPoint).toBe(61_000);
+    expect(problemOf(fast)).toBeNull();
+  });
+
   it('keeps the length of a card, and stays after the play it follows', () => {
     const base = project([results('r', 63_000, { replay: { inPoint: 61_000 } })]);
     const fast = fitTimelineToPlay(base, facts({ clockRate: 1.5, end: 65_000 }));
