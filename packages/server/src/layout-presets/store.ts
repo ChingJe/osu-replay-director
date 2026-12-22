@@ -257,7 +257,6 @@ export class LayoutPresetStore {
     return sets;
   }
 
-  /** Throws when a newer version wrote the preset `id`, which is then not written over. */
   async #refuseNewer(id: string): Promise<void> {
     const raw = await this.#readRaw(id);
     if (isNewerFile(raw?.value, LAYOUT_PRESET_FORMAT, LAYOUT_PRESET_FORMAT_VERSION)) {

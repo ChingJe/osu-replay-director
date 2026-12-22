@@ -114,7 +114,6 @@ export type PageEditContext = Omit<
   | 'fallbackSkin'
 >;
 
-/** Why a stored project was not opened, and what was done instead. */
 const NOT_OPENED = {
   damaged:
     'The saved project of this play could not be read (the file was kept beside it), so it starts afresh',

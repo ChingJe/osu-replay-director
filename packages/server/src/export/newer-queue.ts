@@ -5,7 +5,6 @@ import { keepCopy } from '../fs/aside.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { STORE_VERSION } from './queue-store.ts';
 
-/** Whether a newer version wrote the queue `data`, or a job in it. */
 function hasNewer(data: unknown): boolean {
   if (!isRecord(data)) return false;
   if (isLaterVersion(data.version, STORE_VERSION)) return true;

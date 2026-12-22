@@ -68,7 +68,6 @@ function parseSettingsFile(
   return { settings: parsed.settings };
 }
 
-/** Throws when a newer version wrote the file `file`, which is then not written over. */
 async function refuseNewer(file: string, kind: SettingsKind): Promise<void> {
   const text = await readFile(file, 'utf-8').catch(() => null);
   if (text !== null && 'newer' in parseSettingsFile(text, kind)) {

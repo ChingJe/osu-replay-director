@@ -11,7 +11,6 @@ const START_FAILURE_TITLE = 'osu-replay-director could not start';
 
 export interface StartFailureDeps {
   log: { error(message: string, error?: unknown): void; flush(): void };
-  /** The folder of the log files. */
   logs: string;
   /** Ends the services started so far, as far as they are there; never rejects. */
   closeServices(): Promise<void>;

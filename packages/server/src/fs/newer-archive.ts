@@ -3,7 +3,6 @@ import { isNewerFile, madeByNewer } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import { readEntryBytes, utf8Strict } from './zip.ts';
 
-/** The JSON file that says of which format an archive is. */
 interface FormatEntry {
   name: string;
   limit: number;
@@ -13,7 +12,6 @@ interface FormatEntry {
   what: string;
 }
 
-/** Throws when `value`, the parsed JSON of an archive, is of a later format than is read. */
 export function refuseNewer(value: unknown, { format, version, what }: FormatEntry): void {
   if (isNewerFile(value, format, version)) throw new OrdError('INVALID_ARCHIVE', madeByNewer(what));
 }

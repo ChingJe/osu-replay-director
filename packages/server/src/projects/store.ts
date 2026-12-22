@@ -131,13 +131,11 @@ async function readFirstLine(file: string): Promise<Header | 'newer' | null> {
   }
 }
 
-/** The header of the file `file`; null when it has none this version can read. */
 async function readHeader(file: string): Promise<Header | null> {
   const first = await readFirstLine(file);
   return first === 'newer' ? null : first;
 }
 
-/** Throws when a newer version wrote the file `file`: it is then neither changed nor moved. */
 async function refuseNewer(file: string): Promise<void> {
   if ((await readFirstLine(file).catch(() => null)) === 'newer') {
     throw new OrdError('WRITE_FAILED', madeByNewer('This project'));

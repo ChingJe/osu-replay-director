@@ -21,7 +21,6 @@ async function queueExport(): Promise<void> {
   await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
 }
 
-/** Closes the window as the user does, and waits for the question. */
 async function closeWindow(): Promise<string> {
   await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
   await page.waitForSelector(`${QUESTION}[open]`, { timeout: 30_000 });

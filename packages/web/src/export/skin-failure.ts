@@ -1,6 +1,5 @@
 import { ExportFailure } from './export-failure.ts';
 
-/** The failure for a skin of the video that could not be loaded, by its name in the library. */
 export function skinFailure(
   names: ReadonlyMap<string, string> | undefined,
   skinId: string,

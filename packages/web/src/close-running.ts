@@ -7,7 +7,6 @@
 import type { ExportQueueState } from '@ord/core';
 import { plural } from './text-format.ts';
 
-/** What the application is doing that closing ends. */
 export interface Running {
   /** The title of the video being made (the queue makes one at a time); null when none is. */
   readonly video: string | null;
