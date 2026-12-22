@@ -82,6 +82,8 @@ export function createQueuePanel(): QueuePanel {
     class: 'queue-panel__empty faint',
     text: 'No exports yet. Export a video from the playback screen or the studio (Ctrl+E).',
   });
+  /** Whether the pause button shows the queue as paused; null before it shows anything. */
+  let pauseShown: boolean | null = null;
   /** The rows of the listed exports, by id: a row stays the same element while it is listed. */
   let rows = new Map<string, QueueRow>();
   const panel = el(
@@ -117,10 +119,14 @@ export function createQueuePanel(): QueuePanel {
 
   function renderPanel(): void {
     if (!open) return;
-    pauseButton.replaceChildren(
-      icon(state.paused ? 'play' : 'pause'),
-      state.paused ? 'Resume' : 'Pause',
-    );
+    if (pauseShown !== state.paused) {
+      // Only then: a press whose icon is replaced before it ends is no click.
+      pauseShown = state.paused;
+      pauseButton.replaceChildren(
+        icon(state.paused ? 'play' : 'pause'),
+        state.paused ? 'Resume' : 'Pause',
+      );
+    }
     panel.classList.toggle('is-paused', state.paused);
     clearButton.hidden = !state.items.some(isFinishedItem);
     const queued = state.items.filter((item) => item.state === 'queued');

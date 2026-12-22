@@ -79,6 +79,21 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the export queue panel', () => {
+  it('keeps the icon of the pause button until the queue is paused or goes on', () => {
+    openPanel([item('a', 'running')]);
+    const pause = (): FakeElement =>
+      allOf(FakeElement.body, 'button').find((button) =>
+        /^(Pause|Resume)$/.test(button.textContent.trim()),
+      )!;
+    const [button, shown] = [pause(), pause().firstChild];
+    tell('export.changed', { items: [item('a', 'running')], paused: false });
+    expect(pause() === button).toBe(true);
+    expect(pause().firstChild === shown).toBe(true);
+    tell('export.changed', { items: [item('a', 'running')], paused: true });
+    expect(pause().textContent.trim()).toBe('Resume');
+    expect(pause().firstChild === shown).toBe(false);
+  });
+
   it('keeps its buttons and the focus while an export reports its progress', () => {
     openPanel([item('a', 'running'), item('b', 'queued')]);
     const running = action('a', 'cancel')!;
