@@ -291,9 +291,9 @@ describe('createAppServices', () => {
     await services.exports.fail(id, 'cancelled');
 
     await rename(`${drive} away`, drive);
-    events.length = 0;
-    const opening = services.libraryLocation.openChosen();
     await services.exports.setPaused(false);
+    const opening = services.libraryLocation.openChosen();
+    // Asked at once: with a wait for the disk in between, the library may be open already.
     expect(await services.exports.next()).toBeNull();
     events.length = 0;
     expect(await opening).toMatchObject({ path: chosen });
