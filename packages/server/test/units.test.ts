@@ -79,15 +79,18 @@ describe('toExtractError', () => {
       path: '/srv/secret/data/tmp/x/y',
     });
 
-  it.each(['ENOSPC', 'EACCES', 'EROFS', 'EMFILE', 'EIO'])(
-    'reports %s as a local error, not a broken archive',
-    (code) => {
-      const error = toExtractError(errno(code));
-      expect(error).toMatchObject({ code: 'INTERNAL' });
-      expect(error.message).not.toContain('/srv');
-      expect(error.cause).toMatchObject({ code });
-    },
-  );
+  it.each([
+    ['ENOSPC', 'NO_SPACE'],
+    ['EACCES', 'WRITE_FAILED'],
+    ['EROFS', 'WRITE_FAILED'],
+    ['EMFILE', 'INTERNAL'],
+    ['EIO', 'INTERNAL'],
+  ])('reports %s as a local error, not a broken archive', (code, reported) => {
+    const error = toExtractError(errno(code));
+    expect(error).toMatchObject({ code: reported });
+    expect(error.message).not.toContain('/srv');
+    expect(error.cause).toMatchObject({ code });
+  });
 
   it.each(['EEXIST', 'ENOTDIR', 'EISDIR', 'ENAMETOOLONG'])(
     'reports %s as a fault of the archive',

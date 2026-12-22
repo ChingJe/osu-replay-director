@@ -23,6 +23,7 @@ import { ASSET_TYPES, IMAGE_LIMITS, assetTypeOfBytes, isLinkKey } from '@ord/cor
 import type { AssetInfo, AssetType, KeptAsset, LayoutPresetAsset } from '@ord/core';
 import { atomicTemporaryTarget, writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
+import { filesystemFailure } from '../fs/failures.ts';
 import { isTrashLock } from '../fs/file-locks.ts';
 import { hashFile } from '../fs/file-hash.ts';
 import type { TrashItem } from '../fs/trash.ts';
@@ -264,12 +265,25 @@ export class AssetLibrary {
   /**
    * Adds the picture, video or sound `file` (one of `types`) to the folder once it passed the checks; a
    * file the folder already has is kept as it was (its name too). UNSUPPORTED_TYPE when it is not
-   * a file of those kinds, is damaged or is beyond the limits; NOT_FOUND when it cannot be read.
+   * a file of those kinds, is damaged or is beyond the limits; NOT_FOUND when it cannot be read;
+   * NO_SPACE or WRITE_FAILED when the folder cannot take it.
    */
   async addFile(
     file: string,
     types: readonly AssetType[],
     options: AddOptions = {},
+  ): Promise<AssetInfo> {
+    try {
+      return await this.#addFile(file, types, options);
+    } catch (error) {
+      throw filesystemFailure(error, 'the file was not added', 'both') ?? error;
+    }
+  }
+
+  async #addFile(
+    file: string,
+    types: readonly AssetType[],
+    options: AddOptions,
   ): Promise<AssetInfo> {
     // The kind by the first bytes decides which check reads it (and the limits of that kind).
     const kind = assetTypeOfBytes(await readHead(file));

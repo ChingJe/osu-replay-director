@@ -3,6 +3,7 @@
 // making selected renames fail.
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { osrFile } from '../../../test-support/osr.ts';
 import type { LibraryService } from '../src/index.ts';
 import {
   deadProcessId,
@@ -150,6 +151,32 @@ describe('replacing an existing entry', () => {
     const restarted = (await openTestLibrary(dataDir)).library;
     expect(await storedVersions(restarted)).toEqual(['Old']);
     expect(await readdir(scratch)).toEqual([]);
+  });
+});
+
+describe('an import the drive refuses', () => {
+  it.each([
+    ['ENOSPC', 'NO_SPACE', /ran out of space; nothing was imported/],
+    ['EROFS', 'WRITE_FAILED', /could not be read or written .*; nothing was imported/],
+  ])('says so (%s)', async (code, reported, message) => {
+    const replay = osrFile({ beatmapMd5: 'a'.repeat(32) });
+    hooks.rename = (_from, to) => (to.startsWith(dataDir) ? fsError(code) : undefined);
+    for (const [name, bytes] of [
+      ['set.osz', setArchive('New')],
+      ['play.osr', replay],
+    ] as const) {
+      const result = await importBytes(library, tempRoot, name, bytes);
+      expect(result).toMatchObject({ ok: false, error: { code: reported } });
+      if (!result.ok) expect(result.error.message).toMatch(message);
+    }
+    expect(
+      await library.importDownloadedReplay(replay, { fileName: 'play.osr', apiScoreId: 1 }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: reported },
+    });
+    hooks.rename = null;
+    expect(await storedVersions()).toEqual(['Old']);
   });
 });
 

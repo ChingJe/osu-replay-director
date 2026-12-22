@@ -15,7 +15,7 @@ import { isOwnFile, scanBeatmapSet, writeMeta } from '../model/songs.ts';
 import type { SongLibrary } from '../model/songs.ts';
 import { compareArchiveToFolder } from './archive-match.ts';
 import type { MissingFile } from './archive-match.ts';
-import { extractArchive, NO_VIDEOS } from './extract.ts';
+import { NOT_IMPORTED, NO_VIDEOS, extractArchive } from './extract.ts';
 import type { KeptVideos } from './extract.ts';
 import { extractVideos, findBeatmapVideos, keptVideos } from './beatmap-videos.ts';
 import type { BeatmapVideos } from './beatmap-videos.ts';
@@ -121,7 +121,7 @@ async function checkSourceFile(filePath: string): Promise<void> {
     const code = (err as NodeJS.ErrnoException).code;
     if (code === 'ENOENT' || code === 'ENOTDIR')
       throw new OrdError('NOT_FOUND', 'The file does not exist.', err);
-    throw filesystemFailure(err, 'nothing was imported', 'read') ?? err;
+    throw filesystemFailure(err, NOT_IMPORTED, 'read') ?? err;
   }
   if (!info.isFile()) throw new OrdError('BAD_REQUEST', 'Only files can be imported, not folders.');
 }
@@ -149,6 +149,11 @@ export interface ImportOutcome {
   type: ImportKind;
   id: string;
   change: ImportChange;
+}
+
+/** `error`, or what it means for the user when the drive is full or refuses the files. */
+function importFailure(error: unknown): unknown {
+  return filesystemFailure(error, NOT_IMPORTED, 'both') ?? error;
 }
 
 /**
@@ -195,7 +200,7 @@ export class Importer {
         // Replaced data that could not be put back is still parked in the
         // work folder; keep it so that the next start restores it.
         if (error instanceof RestoreFailedError) keepWorkDir = true;
-        throw error;
+        throw importFailure(error);
       } finally {
         if (!keepWorkDir) await removeWorkDir(workDir, this.options.warn);
       }
@@ -234,6 +239,8 @@ export class Importer {
       try {
         await mkdir(workDir, { recursive: true });
         return await this.installReplay(bytes, fileName, workDir, apiScoreId);
+      } catch (error) {
+        throw importFailure(error);
       } finally {
         await removeWorkDir(workDir, this.options.warn);
       }
