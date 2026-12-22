@@ -371,8 +371,9 @@ export interface IpcContract
   /**
    * Opens the library folder the user chose, which was not there when the application started
    * (`AppInfo.missingLibraryDir`) and may be now. The choice and both folders stay as they are.
-   * NOT_FOUND while it is still not there; LIBRARY_MOVING, IMPORT_RUNNING and EXPORT_RUNNING as
-   * `library.move`. The renderer reloads its page afterwards, as for `library.use`.
+   * NOT_FOUND while it is still not there; LIBRARY_MOVING and IMPORT_RUNNING as `library.move`;
+   * EXPORT_RUNNING while a job of the export queue runs (those that wait stay in the queue). The
+   * renderer reloads its page afterwards, as for `library.use`.
    */
   'library.openChosen': { request: EmptyRequest; response: LibraryLocation };
   /**

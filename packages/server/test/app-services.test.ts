@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, symlink, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rename, symlink, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportJob, IpcEventName } from '@ord/core';
@@ -236,6 +236,50 @@ describe('createAppServices', () => {
     await expect(services.exports.enqueue(job)).rejects.toMatchObject({ code: 'LIBRARY_MOVING' });
     expect(await move).toMatchObject({ path: elsewhere });
     await expect(services.exports.enqueue(job)).resolves.toMatchObject({ state: 'queued' });
+  });
+
+  it('opens the chosen library once it is there, with the jobs made for it still waiting', async () => {
+    const drive = path.join(root, 'drive');
+    const chosen = path.join(drive, 'My library');
+    await services.close();
+    await mkdir(chosen, { recursive: true });
+    const settings = JSON.stringify({ version: 1, libraryDir: chosen });
+    await writeFile(path.join(root, 'settings', 'app-settings.json'), settings);
+    services = await start();
+    const job = await importPlay();
+    await services.exports.enqueue(job);
+    await services.close();
+    await rename(drive, `${drive} away`);
+    services = await start();
+    expect(services.libraryLocation.path).toBe(path.join(root, 'library'));
+    // Jobs of the default library may be waiting too, and one of them running or being queued.
+    await services.exports.setPaused(false);
+    const other = await importPlay();
+    const queueing = services.exports.enqueue(other);
+    const refused = () =>
+      expect(services.libraryLocation.openChosen()).rejects.toMatchObject({
+        code: 'EXPORT_RUNNING',
+      });
+    await refused();
+    const { id } = await queueing;
+    await services.exports.move(id, 0);
+    const running = await services.exports.next();
+    expect(running?.id).toBe(id);
+    await refused();
+    await services.exports.setPaused(true);
+    await services.exports.cancel(id);
+    await services.exports.fail(id, 'cancelled');
+
+    await rename(`${drive} away`, drive);
+    events.length = 0;
+    const opening = services.libraryLocation.openChosen();
+    // Resumed meanwhile, the queue waits for the library, and is told to go on afterwards.
+    await services.exports.setPaused(false);
+    expect(await services.exports.next()).toBeNull();
+    events.length = 0;
+    expect(await opening).toMatchObject({ path: chosen });
+    expect(events.map(([event]) => event)).toContain('exportWorker.wake');
+    expect((await services.exports.next())?.job).toEqual(job);
   });
 
   it('keeps the queue in the settings folder across starts', async () => {

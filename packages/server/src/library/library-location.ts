@@ -144,6 +144,10 @@ export interface LibraryLocationOptions {
   importRunning?: () => boolean;
   /** Whether an export runs or waits to start: its files are the library's, so the same holds (EXPORT_RUNNING). */
   exportsUnfinished?: () => boolean;
+  /** Whether an export runs or is being queued: the chosen library is not opened meanwhile (EXPORT_RUNNING). */
+  exportsBusy?: () => boolean;
+  /** A move or switch of the library has ended, done or not: what waited for it can go on. */
+  onSettled?(): void;
   /** For tests: the free space of the drive of a folder (default: what the system says). */
   freeSpace?: (folder: string) => Promise<number | null>;
   /** For tests: runs before each step (with the file for `copy`, `verify` and `remove`). */
@@ -176,16 +180,16 @@ export class LibraryLocationService {
 
   /**
    * IMPORT_RUNNING while files are being imported (they are written into the folder that would
-   * change), EXPORT_RUNNING while an export is not finished (it reads that folder).
+   * change), EXPORT_RUNNING while `exporting` says so (an export reads that folder).
    */
-  #refuseWhileInUse(): void {
+  #refuseWhileInUse(exporting: (() => boolean) | undefined): void {
     if (this.#options.importRunning?.() === true) {
       throw new OrdError(
         'IMPORT_RUNNING',
         'Files are being imported. Wait until they are done, or cancel them, then try again.',
       );
     }
-    if (this.#options.exportsUnfinished?.() === true) {
+    if (exporting?.() === true) {
       throw new OrdError(
         'EXPORT_RUNNING',
         'Videos are being exported or are waiting to be. Wait until they are done, or cancel them, then try again.',
@@ -391,7 +395,10 @@ export class LibraryLocationService {
     return dir;
   }
 
-  /** See `library.openChosen`: as the next start would, without waiting for it. */
+  /**
+   * See `library.openChosen`: as the next start would, without waiting for it. As then, exports
+   * that wait stay in the queue: those made before the folder went missing are of this library.
+   */
   openChosen(): Promise<LibraryLocation> {
     return this.#change(async () => {
       const dir = await resolveLibraryDir(this.#options);
@@ -402,7 +409,7 @@ export class LibraryLocationService {
         throw new OrdError('BAD_REQUEST', USE_PROBLEM_MESSAGES.overlapsOsu);
       }
       this.#options.onSwitch(await this.#options.library.relocate(dir), 'use');
-    });
+    }, this.#options.exportsBusy);
   }
 
   async #moveTo(target: string): Promise<LibraryLocation> {
@@ -420,13 +427,17 @@ export class LibraryLocationService {
 
   /**
    * Runs `task`, which opens the library in another folder: one at a time, with nothing else
-   * changing the library or reading its files. Resolves to where the library is then.
+   * changing the library or reading its files. Refused while `exporting` says that an export is in
+   * the way. Resolves to where the library is then.
    */
-  async #change(task: () => Promise<void>): Promise<LibraryLocation> {
+  async #change(
+    task: () => Promise<void>,
+    exporting = this.#options.exportsUnfinished,
+  ): Promise<LibraryLocation> {
     if (this.#moving) {
       throw new OrdError('LIBRARY_MOVING', 'The library is being moved already.');
     }
-    this.#refuseWhileInUse();
+    this.#refuseWhileInUse(exporting);
     this.#moving = true;
     try {
       return await this.#options.library.exclusively(async () => {
@@ -443,6 +454,7 @@ export class LibraryLocationService {
       });
     } finally {
       this.#moving = false;
+      this.#options.onSettled?.();
     }
   }
 

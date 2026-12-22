@@ -109,7 +109,10 @@ export interface ExportQueueOptions {
    * (checked when a job is queued and again when it starts). None does when absent.
    */
   overlapsOsu?(folder: string): Promise<boolean>;
-  /** Whether the library is being moved or changed: no job is taken meanwhile (LIBRARY_MOVING). */
+  /**
+   * Whether the library is being moved or changed: no job is taken (LIBRARY_MOVING) or started
+   * meanwhile. {@link ExportQueue.libraryReady} is to be called afterwards.
+   */
   libraryMoving?(): boolean;
   /** Logs a problem that does not fail the job. */
   warn?(message: string, error: unknown): void;
@@ -179,7 +182,17 @@ export class ExportQueue {
 
   /** Whether a job runs, waits to start or is being queued: the library must stay where it is. */
   get unfinished(): boolean {
-    return this.queueing > 0 || this.entries.some((entry) => !isFinished(entry));
+    return this.busy || this.entries.some((entry) => !isFinished(entry));
+  }
+
+  /** Whether a job runs or is being queued: it is reading the library that is open. */
+  get busy(): boolean {
+    return this.queueing > 0 || this.entries.some(isRunning);
+  }
+
+  /** The library can be read again (see {@link ExportQueueOptions.libraryMoving}): a job may start. */
+  libraryReady(): void {
+    this.wakeIfDue();
   }
 
   state(): ExportQueueState {
@@ -330,6 +343,7 @@ export class ExportQueue {
 
   next(): Promise<ExportWork | null> {
     return this.change(async () => {
+      if (this.options.libraryMoving?.() === true) return null;
       while (!this.closed && !this.paused && !this.entries.some(isRunning)) {
         const entry = this.entries.find((candidate) => candidate.item.state === 'queued');
         if (!entry) return null;

@@ -309,6 +309,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     overlapsOsu: (folder) => local.osuFolders.overlap(folder),
     importRunning: () => imports.running > 0,
     exportsUnfinished: () => exports.unfinished,
+    exportsBusy: () => exports.busy,
+    onSettled: () => exports.libraryReady(),
     onSwitch: (moved, kind) => {
       Object.assign(roots, {
         songs: moved.songs,

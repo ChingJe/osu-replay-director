@@ -105,7 +105,7 @@ it('is back by itself at the next start with the drive connected', async () => {
 });
 
 it('is not opened under a running import or export', async () => {
-  const location = await start({ exportsUnfinished: () => true });
+  const location = await start({ exportsUnfinished: () => true, exportsBusy: () => true });
   await connectDrive();
   await expect(location.openChosen()).rejects.toMatchObject({ code: 'EXPORT_RUNNING' });
   expect(location.path).toBe(defaultDir);
