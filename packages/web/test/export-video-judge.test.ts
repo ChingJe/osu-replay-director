@@ -56,7 +56,7 @@ function contextOf(timeline: EditTimeline, judged: () => Promise<void>, drawsPla
     loaded: { studio, playedAt: 1 },
     disposed: false,
     volume: {},
-    repairSkin: () => Promise.resolve(),
+    skins: { hold: () => () => {}, beforeExport: () => Promise.resolve(new Set()) },
   } as unknown as Ctx;
   return { ctx, feed };
 }

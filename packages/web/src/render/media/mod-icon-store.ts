@@ -173,6 +173,14 @@ export class ModIconStore {
     };
   }
 
+  /** Reads the icons of `skinId` again when none came of the last read (its files were away). */
+  readAgain(skinId: string): void {
+    const entry = this.held.get(skinId);
+    if (entry === undefined || (entry.icons?.size ?? 0) > 0) return;
+    this.release(skinId);
+    if (this.pins.has(skinId)) this.entry(skinId);
+  }
+
   private entry(skinId: string): Held {
     const entry = this.held.get(skinId);
     if (entry !== undefined) {

@@ -13,7 +13,10 @@ import { withExportChoice } from '../prefs/export-prefs.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import { libraryFileChooser } from '../ui/asset-chooser.ts';
+import type { StudioProject } from '../project/project.ts';
+import { withoutSkins } from '../project/skin-replacement.ts';
 import type { StudioState } from '../project/studio-state.ts';
+import { currentStyles } from '../render/pack/installed-packs.ts';
 import { showToast } from '../ui/toast.ts';
 import type { ExportDialogHost } from './export-dialog.ts';
 import { openExportDialog } from './export-dialog.ts';
@@ -53,10 +56,16 @@ export interface ProjectExport {
   /** Keeps `next` as the player's settings (what the dialog was queued with is among them). */
   onPrefsChange(next: Prefs): void;
   readonly state: StudioState;
+  /** The skins that cannot be read, which the video is made without; the project keeps them. */
+  readonly without: ReadonlySet<string>;
   /** Shows the studio's Mixer tab (the dialog's link to the master's loudness). */
   openMixer(): void;
   /** Whether the playback the export was asked of is still there (a job is made only then). */
   stillOpen(): boolean;
+}
+
+function projectWithout(project: StudioProject, skins: ReadonlySet<string>): StudioProject {
+  return { ...project, ...withoutSkins(project, skins, currentStyles())?.changes };
 }
 
 /** Opens the export dialog on the project as it is; resolves when it closes. */
@@ -67,7 +76,7 @@ export async function openProjectExport(input: ProjectExport): Promise<void> {
     buildExportJob({
       source: input.source,
       prefs: input.prefs,
-      project: input.state.committed,
+      project: projectWithout(input.state.committed, input.without),
       assets: knownAssets(),
       online: input.online,
       local: input.local ?? null,

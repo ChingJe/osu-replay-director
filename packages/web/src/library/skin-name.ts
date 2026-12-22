@@ -4,6 +4,7 @@
  */
 
 import { call, onLibraryChanged } from '../ipc.ts';
+import { absentSkinIds, defaultSkinName } from '../skin/absent-skins.ts';
 
 /** The names of the library's skins by id, kept up to date; the one map every caller is given. */
 const names = new Map<string, string>();
@@ -18,6 +19,8 @@ async function refresh(): Promise<void> {
     const skins = await call('library.listSkins', {});
     names.clear();
     for (const skin of skins) names.set(skin.id, skin.name);
+    // As the export writes it, which is made without them.
+    for (const id of absentSkinIds()) names.set(id, defaultSkinName());
   } catch {
     // Keep the names known.
   }

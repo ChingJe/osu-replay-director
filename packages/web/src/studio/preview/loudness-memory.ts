@@ -51,8 +51,14 @@ export interface LoudnessHolder {
   setLoudness(loudness: StoredLoudness): void;
 }
 
-/** The memory of a project's loudness: its file's measure first, every new one kept to the file. */
-export function loudnessMemory(holder: LoudnessHolder): LoudnessMemory {
+/**
+ * The memory of a project's loudness: its file's measure first, every new one kept to the file
+ * while `heardAsMade` says that what is heard is the project's own sound.
+ */
+export function loudnessMemory(
+  holder: LoudnessHolder,
+  heardAsMade: () => boolean = () => true,
+): LoudnessMemory {
   const cache = new LoudnessCache();
   let applied: LoudnessMeasurement | null = null;
   const stored = holder.project.loudness;
@@ -68,6 +74,7 @@ export function loudnessMemory(holder: LoudnessHolder): LoudnessMemory {
     },
     keep(key, measure) {
       applied = measure;
+      if (!heardAsMade()) return;
       const next = storedOf(key, measure);
       const kept = holder.project.loudness;
       if (kept?.key === next.key && kept.lufs === next.lufs && kept.peak === next.peak) return;

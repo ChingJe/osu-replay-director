@@ -34,6 +34,7 @@ import {
 } from '@ord/core';
 import type { BeatmapSetManifest, FileIndex, SkinFileRules, SkinManifest } from '@ord/core';
 import { call } from '../ipc.ts';
+import { readableSkinId } from './absent-skins.ts';
 import { beatmapSetFileUrl, skinFileUrl } from '../library/files.ts';
 import { findStoryboardSample } from '../audio/storyboard-samples.ts';
 import type { SkinImage, SkinImageSource, SkinResolver } from './types.ts';
@@ -237,13 +238,17 @@ export function createSkinResolver(
   };
 }
 
-/** The manifest of the selected skin and, when it is a different skin, of the fallback skin. */
+/**
+ * The manifest of the selected skin (of the default one while the selected cannot be read) and,
+ * when it is a different skin, of the fallback skin.
+ */
 export async function loadSkinManifests(
   skinId: string,
   fallbackSkinId: string | null,
 ): Promise<[SkinManifest, SkinManifest | null]> {
   const manifest = (id: string) => call('library.skinManifest', { id });
-  if (fallbackSkinId === null || fallbackSkinId === skinId) return [await manifest(skinId), null];
-  const [selected, fallback] = await Promise.all([manifest(skinId), manifest(fallbackSkinId)]);
+  const read = readableSkinId(skinId);
+  if (fallbackSkinId === null || fallbackSkinId === read) return [await manifest(read), null];
+  const [selected, fallback] = await Promise.all([manifest(read), manifest(fallbackSkinId)]);
   return [selected, fallback];
 }

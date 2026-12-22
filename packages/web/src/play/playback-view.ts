@@ -10,19 +10,13 @@ import { MusicPlayer } from '../audio/music-player.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
 import { followVolume } from '../audio/volume-sync.ts';
 import { DEFAULT_SKIN_ID } from '@ord/core';
-import type { AppliedMod, SkinInfo } from '@ord/core';
+import type { AppliedMod } from '@ord/core';
 import type { SkinEnvironment } from '@ord/core/edit';
-import { LaterEdit } from '../project/later-edit.ts';
 import { sameLook } from '../project/load-look.ts';
 import type { LoadLook } from '../project/load-look.ts';
-import {
-  lookOfOptions,
-  withProjectAuto,
-  withProjectLook,
-  withSkinsRepaired,
-} from './project-look.ts';
+import { lookOfOptions, withProjectAuto, withProjectLook } from './project-look.ts';
+import { ProjectSkins } from './project-skins.ts';
 import { PlayerPlays } from './player-plays.ts';
-import { call } from '../ipc.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import { currentDisplayRate, previewRateOf } from '../studio/preview/display-rate.ts';
 import type { AutoSettings, Prefs } from '../prefs/prefs.ts';
@@ -105,39 +99,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     withProjectAuto(withProjectLook(tracked(), project.look), project);
   /** The look a playback is loaded with: the project's, as it is (no round trip through the settings). */
   const wantedLook = (): LoadLook => lookOfOptions(wanted());
-  /**
-   * A playfield clip whose skin the library no longer has takes the default skin, all of them as
-   * one step of the project's history and with a warning: the playback and an export could not be
-   * made with it.
-   */
-  const repairSkin = async (): Promise<void> => {
-    const state = project.state;
-    if (state === null) return;
-    let skins: SkinInfo[];
-    try {
-      skins = await call('library.listSkins', {});
-    } catch {
-      return;
-    }
-    const repair = () => withSkinsRepaired(state.committed.timeline, skins, currentStyles());
-    if (repair() === null || (await new LaterEdit(state).ready()) !== 'here') return;
-    const repaired = repair();
-    if (repaired === null) return;
-    const made = state.commit(
-      { timeline: repaired.timeline },
-      `Skin not found: using ${repaired.name}`,
-    );
-    if (!made.ok) return;
-    // After the playback is mounted again for the new skin, which takes its toast slot down.
-    setTimeout(
-      () =>
-        showToast(
-          `A skin of this project is not in the library; using ${repaired.name} instead.`,
-          'warning',
-        ),
-      0,
-    );
-  };
+  const skins = new ProjectSkins({ state: () => project.state, projectId: () => project.id });
   const reload = (resume: Resume): void => {
     mounted.dispose();
     mounted = mountOnce(root, wanted(), resume, looks);
@@ -162,7 +124,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     startSeed,
     wanted,
     wantedLook,
-    repairSkin,
+    skins,
     reload,
     applyPrefs,
     changeAuto: (auto) => autoCommit.set(auto),
@@ -185,6 +147,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   return {
     dispose() {
       mounted.dispose();
+      skins.dispose();
       project.dispose();
     },
     setPrefs(playback, volume) {
@@ -218,8 +181,8 @@ interface Looks {
   wanted(): PlaybackOptions;
   /** The skin and gameplay look of `wanted()`, as they are (no round trip through the settings). */
   wantedLook(): LoadLook;
-  /** Gives a project whose skin is gone the default skin (see `mountPlayback`). */
-  repairSkin(): Promise<void>;
+  /** The skins of the project that cannot be read. */
+  readonly skins: ProjectSkins;
   /** Mounts the playback again, where `resume` says. */
   reload(resume: Resume): void;
   applyPrefs(next: Prefs): void;
@@ -277,11 +240,8 @@ function mountOnce(
       hostEnvironment: environment,
       timeline: () => project.state?.timeline ?? null,
       playAt: (moment) => ctx.timing.play(moment),
-      skins: () =>
-        call('library.listSkins', {}).then(
-          (list) => new Set(list.map((skin) => skin.id)),
-          (): null => null,
-        ),
+      // Every skin is loaded: one that cannot be read is the default one (`ProjectSkins`).
+      skins: () => Promise.resolve(null),
       onProblem: (message) => showToast(message, 'warning'),
       // A skin loaded or let go of: the HUD parts that draw its pictures are made again with it.
       onSkins: () => {
@@ -324,7 +284,7 @@ function mountOnce(
     modsUndo: looks.modsUndo,
     // Not at once: what asks (a toggle) goes on with the rest of its work first.
     syncLook: (open) => queueMicrotask(() => void (open ? settleLook() : syncLook())),
-    repairSkin: () => looks.repairSkin(),
+    skins: looks.skins,
     skinOf: (environment) => plays?.skinOf(environment) ?? null,
     dispose: () => dispose(),
   });
@@ -370,6 +330,11 @@ function mountOnce(
       return;
     }
     if (loadedAs === null) return;
+    if (looks.skins.unasked) {
+      // Another version was opened, say: its skins are looked for before they are loaded.
+      void looks.skins.look().then(() => (ctx.loaded?.studio.active ? settleLook() : syncLook()));
+      return;
+    }
     if (!sameLook(looks.wantedLook(), loadedAs)) {
       reload(ctx.here());
       return;
@@ -383,9 +348,9 @@ function mountOnce(
     skinMenu?.refresh();
     ctx.wake();
   };
-  /** {@link syncLook}, after a project has a skin the library has (the studio's opening says it). */
+  /** {@link syncLook}, after the skins of the project that cannot be read were seen to. */
   const settleLook = async (): Promise<void> => {
-    await looks.repairSkin();
+    await looks.skins.settle();
     syncLook();
   };
   /** Follows the project's changes (from the start, so that a skin chosen after a failed load loads again). */
@@ -419,6 +384,10 @@ function mountOnce(
       ctx.loaded = loaded;
       makePlays(setup.renderer);
       showLoadedPlayback(ctx, loaded, setup, resume, watchContext);
+      looks.skins.shown({
+        reload: () => reload(ctx.here()),
+        studioOpen: () => ctx.loaded?.studio.active ?? false,
+      });
       follow();
       skinMenu?.refresh();
       // A change that came while this mount was loading is not lost.
@@ -442,6 +411,7 @@ function mountOnce(
   function dispose(): void {
     if (ctx.disposed) return;
     ctx.disposed = true;
+    looks.skins.shown(null);
     const live = controller.current;
     controller.dispose();
     lifetime.abort();
