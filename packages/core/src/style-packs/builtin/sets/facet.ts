@@ -197,7 +197,12 @@ export const FACET_TOKENS: SetTokens = {
         arrow: { half: 4.2, x: 4, cell: 17.4 },
         padding: 4,
         drop: 0.2,
-        far: { fill: CUT_COLOURS.dim, aboveArrow: CUT_COLOURS.light },
+        far: {
+          fill: CUT_COLOURS.dim,
+          ink: '#f3efff',
+          aboveArrow: CUT_COLOURS.light,
+          belowArrow: '#a49dbb',
+        },
         near: { fill: CUT_COLOURS.light, ink: '#15111f' },
       },
     },

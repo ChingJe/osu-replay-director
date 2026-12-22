@@ -193,6 +193,7 @@ export const ARCADE_TOKENS: SetTokens = {
         fade: 0.02,
         lean: 5,
         farFill: '#333333',
+        farInk: '#ffffff',
         padding: 14,
         right: 8,
         arrow: { half: 4.2 },

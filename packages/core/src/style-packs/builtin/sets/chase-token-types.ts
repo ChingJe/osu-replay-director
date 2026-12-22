@@ -71,6 +71,10 @@ export interface ChaseBlocks extends ChaseSizes {
   readonly belowFill: string;
   /** The gap's block while it is far; near it is the text colour. */
   readonly farFill: string;
+  /** The gap on the far block, which no theme changes. */
+  readonly farInk: string;
+  /** The ink on the text colour. */
+  readonly ink: PlateInk;
   /** The room either side of the gap in its block. */
   readonly padding: number;
   /** How far under the chip's middle line both blocks are. */
@@ -100,6 +104,8 @@ export interface ChaseSlabs extends ChaseSizes {
   readonly lean: number;
   /** The plate while the gap is far; near it is the text colour. */
   readonly farFill: string;
+  /** The gap and the lower arrow on the far plate, which no theme changes. */
+  readonly farInk: string;
   /** The room either side of the gap that the plate is wider by; the gap ends `right` px before the box's right edge. */
   readonly padding: number;
   readonly right: number;
@@ -134,7 +140,7 @@ export interface ChaseBracket extends ChaseSizes {
   readonly gap: number;
   /** How far above the chip's middle line the gap is: more while no cell is around it. */
   readonly rise: { readonly far: number; readonly near: number };
-  /** The thin edge while the gap is far, and the ink on the accent. */
+  /** The thin edge while the gap is far, and one of the two inks for the accent. */
   readonly edge: string;
 }
 
@@ -148,6 +154,11 @@ export interface ChaseCut extends ChaseSizes {
   readonly padding: number;
   /** How far under the chip's middle line the plate is. */
   readonly drop: number;
-  readonly far: { readonly fill: string; readonly aboveArrow: string };
+  readonly far: {
+    readonly fill: string;
+    readonly ink: string;
+    readonly aboveArrow: string;
+    readonly belowArrow: string;
+  };
   readonly near: { readonly fill: string; readonly ink: string };
 }

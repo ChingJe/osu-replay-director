@@ -17,15 +17,14 @@ import type { SetTokens } from './token-types.ts';
 /** How high an arrow is for its width. */
 const RATIO = 0.75;
 
-/** The top of a chip's plate, from the chip's middle line. */
 const PLATE_TOP = '-var(--chipPlate) / 2';
 
-/** The name of a node of the chip of `side`. */
 const idOf = (side: Side, name: string): string => `chip-${name}${side.suffix}`;
 
 export function blocksChip(tokens: SetTokens, shape: ChaseBlocks, side: Side): StyleNode[] {
   const near = nearOf(side);
   const { onLight } = platePalette(tokens);
+  const onText = plateInk('theme.text', shape.ink);
   return [
     chipContent(side, {
       right: shape.padding,
@@ -54,7 +53,7 @@ export function blocksChip(tokens: SetTokens, shape: ChaseBlocks, side: Side): S
         {
           ...chipText(shape, side, {
             id: 'chip-gap',
-            colour: `${near} ? ${onLight} : theme.text`,
+            colour: `${near} ? ${onText} : ${shape.farInk}`,
           }),
           y: shape.drop,
           plate: {
@@ -122,10 +121,10 @@ export function slabsChip(shape: ChaseSlabs, side: Side): StyleNode[] {
         arrow(side, {
           half: shape.arrow.half,
           ratio: RATIO,
-          fill: `${near} ? ${onText} : ${side.above} ? theme.accent : theme.text`,
+          fill: `${near} ? ${onText} : ${side.above} ? theme.accent : ${shape.farInk}`,
         }),
         {
-          ...chipText(shape, side, { id: 'chip-gap', colour: `${near} ? ${onText} : theme.text` }),
+          ...chipText(shape, side, { id: 'chip-gap', colour: `${near} ? ${onText} : ${shape.farInk}` }),
           y: shape.drop,
         },
       ],
@@ -168,10 +167,19 @@ export function paperChip(shape: ChasePaper, side: Side): StyleNode[] {
   ];
 }
 
+/**
+ * The ink on the accent: the edge's colour or the text's, the darker of the two on a light accent
+ * and the lighter on a dark one, so that it stays readable when the theme turns light.
+ */
+function onAccent(edge: string): string {
+  const darker = `luma(${edge}) < luma(theme.text)`;
+  return `(luma(theme.accent) > 0.18 ? (${darker} ? ${edge} : theme.text) : (${darker} ? theme.text : ${edge}))`;
+}
+
 export function bracketChip(shape: ChaseBracket, side: Side): StyleNode[] {
   const near = nearOf(side);
   const { cell, edge } = shape;
-  const colour = `${near} ? ${edge} : ${side.above} ? theme.accent : theme.muted`;
+  const colour = `${near} ? ${onAccent(edge)} : ${side.above} ? theme.accent : theme.muted`;
   const outline = { width: 1, colour: `${near} ? theme.accent : ${edge}` };
   const y = `${near} ? ${-shape.rise.near} : ${-shape.rise.far}`;
   return [
@@ -249,7 +257,7 @@ export function cutChipOf(shape: ChaseCut, side: Side): StyleNode[] {
               ...arrow(side, {
                 half: shape.arrow.half,
                 ratio: RATIO,
-                fill: `${near} ? ${shape.near.ink} : ${side.above} ? ${far.aboveArrow} : theme.muted`,
+                fill: `${near} ? ${shape.near.ink} : ${side.above} ? ${far.aboveArrow} : ${far.belowArrow}`,
               }),
               x: shape.arrow.x,
             },
@@ -258,7 +266,7 @@ export function cutChipOf(shape: ChaseCut, side: Side): StyleNode[] {
         {
           ...chipText(shape, side, {
             id: 'chip-gap',
-            colour: `${near} ? ${shape.near.ink} : theme.text`,
+            colour: `${near} ? ${shape.near.ink} : ${far.ink}`,
           }),
           y: drop,
           plate: { fill, padding: [padding, 0], height },

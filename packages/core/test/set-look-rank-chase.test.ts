@@ -169,3 +169,27 @@ describe.each(OTHERS)('the $id rank chase', (look) => {
     expect(chips('pp', [600, 590, 580], 515.4, [], outside)).toEqual([]);
   });
 });
+
+describe.each(CHASES)('the $id rank chase on a light theme', (look) => {
+  const { theme } = look;
+  const light: ChaseLook = {
+    ...look,
+    theme: { ...theme, colours: { ...theme.colours, text: '#14141a', surface: '#f4f2ea' } },
+  };
+
+  it.each([
+    ['far', 0.5],
+    ['near', 10],
+  ])('reads on its plates, %s', (_, near) => {
+    const at = chaseBoard('pp', [600, 520], 515.4, [503], { params: { near } });
+    const chips = shownChips(draw(at, undefined, light), light);
+    expect(chips).toHaveLength(2);
+    for (const chip of chips) {
+      if (chip.fill === null) continue;
+      expect(
+        contrast(chip.ink as Colour, chip.fill as Colour),
+        chip.up ? 'up' : 'down',
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

@@ -169,6 +169,12 @@ export const BLOCK_TOKENS: SetTokens = {
         arrow: { half: 4.4, x: 3.6, cell: 16 },
         belowFill: '#8d8d92',
         farFill: '#2f2f34',
+        farInk: '#f4f4f0',
+        ink: {
+          threshold: 0.18,
+          dark: { ink: '#000000', muted: '#222222' },
+          light: { ink: '#f4f4f0', muted: '#dddddd' },
+        },
         padding: 6,
         drop: 0.4,
       },
