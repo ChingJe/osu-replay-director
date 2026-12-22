@@ -20,15 +20,18 @@ export type SourceMode = 'auto' | 'manual' | 'off';
 
 export interface StableSetting {
   mode: SourceMode;
-  /** The stable folder; only used (and always set) when `mode` is `manual`. */
+  /**
+   * The stable folder; always set when `mode` is `manual`. Read from only then, but kept in every
+   * mode: nothing is ever written into it (see `osu-folders.ts`).
+   */
   path?: string;
-  /** The Songs folder, when it is not `<stable folder>/Songs`; only used when `mode` is `manual`. */
+  /** The Songs folder, when it is not `<stable folder>/Songs`; read from and kept as `path`. */
   songsPath?: string | null;
 }
 
 export interface LazerSetting {
   mode: SourceMode;
-  /** The lazer data folder; only used (and always set) when `mode` is `manual`. */
+  /** The lazer data folder; always set when `mode` is `manual`, read from and kept as stable's. */
   path?: string;
 }
 
@@ -50,17 +53,18 @@ function isAbsolutePath(value: unknown): value is string {
 function modeAndPath(value: unknown): { mode: SourceMode; path?: string } | null {
   if (!isRecord(value)) return null;
   const { mode } = value;
-  if (mode === 'auto' || mode === 'off') return { mode };
-  if (mode === 'manual' && isAbsolutePath(value.path)) return { mode, path: value.path };
-  return null;
+  if (mode !== 'auto' && mode !== 'off' && mode !== 'manual') return null;
+  if (isAbsolutePath(value.path)) return { mode, path: value.path };
+  return mode === 'manual' ? null : { mode };
 }
 
 function stableFromJson(value: unknown): StableSetting | null {
   const base = modeAndPath(value);
-  if (base === null || base.mode !== 'manual') return base;
+  if (base === null) return null;
   const songsPath = (value as Record<string, unknown>).songsPath;
   if (songsPath === undefined || songsPath === null) return base;
-  return isAbsolutePath(songsPath) ? { ...base, songsPath } : null;
+  if (isAbsolutePath(songsPath)) return { ...base, songsPath };
+  return base.mode === 'manual' ? null : base;
 }
 
 /**
@@ -93,10 +97,10 @@ export async function readLocalSourceSettings(
 /**
  * Writes the settings file through a temporary file and a rename, so that a
  * crash never leaves half a file. What is written is the settings as
- * {@link localSourceSettingsFromJson} reads them: only the fields the mode
- * uses, nothing else. A damaged file is kept beside it (`.damaged`). Throws
- * when the settings are malformed (for example a manual mode without an
- * absolute path), and when the file is there and cannot be read.
+ * {@link localSourceSettingsFromJson} reads them, nothing else. A damaged file
+ * is kept beside it (`.damaged`). Throws when the settings are malformed (for
+ * example a manual mode without an absolute path), and when the file is there
+ * and cannot be read.
  */
 export async function writeLocalSourceSettings(
   file: string,

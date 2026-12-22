@@ -149,6 +149,22 @@ describe('the folders of osu!', () => {
     expect(await sources.osuFolders.contain(path.join(root, 'games', 'a.png'))).toBe(false);
   });
 
+  it.each(['off', 'auto'] as const)(
+    'include a Songs folder named by hand after the source is set to %s',
+    async (mode) => {
+      const songs = path.join(root, 'disk2', 'Beatmaps');
+      await mkdir(path.join(songs, '1 a - b'), { recursive: true });
+      const stable = await makeStable(path.join(root, 'games', 'osu!'));
+      const manual = { source: 'stable', mode: 'manual', path: stable, songsPath: songs } as const;
+      await sources.configure(manual);
+      await sources.configure({ source: 'stable', mode });
+      await sources.idle();
+      const target = path.join(songs, 'osu-replay-director');
+      expect(await sources.osuFolders.overlap(target)).toBe(true);
+      expect(sources.statuses()[0]).toMatchObject({ mode, path: null, songsPath: null });
+    },
+  );
+
   it('are known by any two of the database, the program and Songs', async () => {
     const parts = { 'osu!.db': false, 'osu!.exe': false, Songs: true };
     const names = Object.keys(parts) as (keyof typeof parts)[];

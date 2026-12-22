@@ -106,7 +106,7 @@ export class LazerAdapter implements SourceAdapter {
 
   configured(settings: LocalSourceSettings, change: SettingChange): LocalSourceSettings {
     const { mode, path } = change;
-    return { ...settings, lazer: mode === 'manual' ? { mode, path } : { mode } };
+    return { ...settings, lazer: mode === 'manual' ? { mode, path } : { ...settings.lazer, mode } };
   }
 
   statusDetails(): StatusDetails {
