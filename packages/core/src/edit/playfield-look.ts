@@ -11,11 +11,9 @@
 
 import { copyData } from '../field-checks.ts';
 import type { ClipLayer, Layer } from './frame-plan.ts';
-import { clipAt } from './plan/presence.ts';
 import { checkPlayfieldLook } from './check-playfield-look.ts';
 import { DEFAULT_SKIN_ID } from '../library/ids.ts';
 import type {
-  BackgroundClip,
   EditTimeline,
   FailClip,
   GameplayAudioClip,
@@ -90,9 +88,7 @@ function earliest<T extends { start: number }>(clips: readonly T[]): T | null {
 
 /**
  * The playfield clip that starts first (of two that start together, the one met first): among
- * those drawn (enabled, on a track that is), or among all when `drawnOnly` is false. These
- * selectors run for every frame the player draws, so they walk the time line without making
- * lists.
+ * those drawn (enabled, on a track that is), or among all when `drawnOnly` is false.
  */
 function earliestPlayfield(
   timeline: Pick<EditTimeline, 'video'>,
@@ -123,48 +119,6 @@ export function primaryPlayfieldLook(
 }
 
 /**
- * The playfield clip that draws the play at beatmap time `time`: among the drawn clips whose range
- * `[inPoint, outPoint)` holds it, the one on the topmost track (the one drawn over the others);
- * null where none does (a part cut out, or after the last clip).
- */
-export function playfieldClipAt(
-  timeline: Pick<EditTimeline, 'video'>,
-  time: number,
-): PlayfieldClip | null {
-  let found: PlayfieldClip | null = null;
-  // Tracks run bottom to top, so a later match is drawn over an earlier one.
-  for (const track of timeline.video) {
-    if (track.disabled) continue;
-    for (const clip of track.clips) {
-      if (clip.kind !== 'playfield' || clip.disabled) continue;
-      if (time >= clip.inPoint && time < clip.outPoint) found = clip;
-    }
-  }
-  return found;
-}
-
-/**
- * How the video draws the play at video time `time` (the time line's own clock): the look of the
- * topmost drawn playfield clip shown there, chosen as the picture chooses a track's clip
- * (`clipAt`: clips that touch within rounding leave no gap); else, where none is,
- * `primaryPlayfieldLook`. A transition window is not looked at: the clip's span decides (the
- * export reads the frame's own layers instead, see `drawnPlayfieldLook`).
- */
-export function playfieldLookAtVideoTime(
-  timeline: Pick<EditTimeline, 'video' | 'clockRate'>,
-  time: number,
-): Readonly<PlayfieldLook> {
-  let found: PlayfieldClip | null = null;
-  // Tracks run bottom to top, so a later match is drawn over an earlier one.
-  for (const track of timeline.video) {
-    if (track.disabled) continue;
-    const clip = clipAt(track, timeline.clockRate, time);
-    if (clip?.kind === 'playfield') found = clip;
-  }
-  return found?.look ?? primaryPlayfieldLook(timeline);
-}
-
-/**
  * How the picture of a frame draws the play: the look of the last (front-most) play layer of its
  * `layers` (of a dissolve, the clip it goes to), else, with no play layer, `primaryPlayfieldLook`.
  * The layers are what the plan chose by the frame's own time, so this is the picture's rule
@@ -188,18 +142,6 @@ export function drawnPlayfieldLook(
 }
 
 /**
- * How the video draws the play at beatmap time `time`: the look of the clip that plays it
- * (`playfieldClipAt`), else, where no clip does, `primaryPlayfieldLook`. This is what a viewer
- * that draws the project (the player) draws a moment of the replay with.
- */
-export function playfieldLookAt(
-  timeline: Pick<EditTimeline, 'video'>,
-  time: number,
-): Readonly<PlayfieldLook> {
-  return playfieldClipAt(timeline, time)?.look ?? primaryPlayfieldLook(timeline);
-}
-
-/**
  * The failure effect a video shows: of the failure effect clips drawn (enabled, on an enabled
  * track), the one that starts first. Null for a time line with none.
  */
@@ -210,52 +152,6 @@ export function failureClip(timeline: Pick<EditTimeline, 'video'>): Readonly<Fai
       : track.clips.filter((clip): clip is FailClip => clip.kind === 'fail' && !clip.disabled),
   );
   return earliest(effects);
-}
-
-/**
- * The look the play of the failure effect is drawn with, which is `failureClip`'s own and not the
- * playfield clips'. Null for a time line with no failure effect (the play is drawn as it is where
- * it fails), and for an effect an earlier version stored with no look.
- */
-export function failureLook(timeline: Pick<EditTimeline, 'video'>): Readonly<PlayfieldLook> | null {
-  return failureClip(timeline)?.look ?? null;
-}
-
-/** How dark and how blurred the video's background is at a moment of the play. */
-export interface BackgroundDimming {
-  /** 0–1: how dark the picture is under black. */
-  readonly dim: number;
-  /** In pixels of the 1080 high reference frame; 0 draws the picture sharp. */
-  readonly blur: number;
-}
-
-/** The background of a video that has none: nothing is drawn behind the play, which is black. */
-export const NO_BACKGROUND: BackgroundDimming = Object.freeze({ dim: 1, blur: 0 });
-
-/**
- * The background clip behind the play at beatmap time `time`: the one that covers the moment the
- * play is shown at (the topmost one), else the one that starts first among those drawn; null for
- * a video with no background clip (it draws none, so its background is black: `NO_BACKGROUND`).
- * Makes no list and no object (the player asks for every frame).
- */
-export function backgroundClipAt(
-  timeline: Pick<EditTimeline, 'video' | 'clockRate'>,
-  time: number,
-): BackgroundClip | null {
-  const play = playfieldClipAt(timeline, time);
-  const at = play === null ? null : play.start + (time - play.inPoint) / timeline.clockRate;
-  let covering: BackgroundClip | null = null;
-  let first: BackgroundClip | null = null;
-  // Tracks run bottom to top, so a later match is drawn over an earlier one.
-  for (const track of timeline.video) {
-    if (track.disabled) continue;
-    for (const clip of track.clips) {
-      if (clip.kind !== 'background' || clip.disabled) continue;
-      if (at !== null && at >= clip.start && at < clip.start + clip.duration) covering = clip;
-      if (first === null || clip.start < first.start) first = clip;
-    }
-  }
-  return covering ?? first;
 }
 
 /** What a playfield clip and a game sound clip start with when they are put in. */
