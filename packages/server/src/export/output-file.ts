@@ -73,7 +73,7 @@ export class UnnamedVideoError extends OrdError {
   constructor(fileName: string, partPath: string, bytes: number, cause: unknown) {
     super(
       'WRITE_FAILED',
-      `The video is complete, but it could not be renamed to "${fileName}" (another program may have it open). It is in the folder for videos as "${path.basename(partPath)}": rename it there. Removing this export from the list deletes it.`,
+      `The video is complete, but it could not be renamed to "${fileName}" (another program may have it open). It is in the folder for videos as "${path.basename(partPath)}": rename it there to keep it. Until you do, removing this export from the list deletes it.`,
       cause,
     );
     this.bytes = bytes;
