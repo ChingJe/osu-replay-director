@@ -1,4 +1,4 @@
-import { appendFile, mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { SkinPresence } from '@ord/core';
@@ -11,6 +11,7 @@ import type { LibraryService } from '../src/index.ts';
 import { nodeDetectHost } from '../src/installs/detect.ts';
 import { writeLocalSourceSettings } from '../src/installs/settings.ts';
 import { LocalSources } from '../src/installs/sources.ts';
+import { scanLazer } from '../src/installs/lazer/lazer-scan.ts';
 import { makeTempRoot, removeTempRoot, settled } from './helpers.ts';
 
 const FAKE_HELPER = fileURLToPath(
@@ -18,6 +19,9 @@ const FAKE_HELPER = fileURLToPath(
 );
 const LAZER_SKIN = '2a000000-0000-4000-8000-000000000002';
 const OTHER_LAZER_SKIN = '2a000000-0000-4000-8000-000000000003';
+
+/** A skin the folder read does not hold, of which it is not known where it was. */
+const ELSEWHERE = { state: 'away', name: null, reason: 'elsewhere', folder: null };
 
 let root: string;
 let stable: string;
@@ -53,9 +57,9 @@ afterEach(async () => {
   await removeTempRoot(root);
 });
 
-async function writeLazer(ids: string[]): Promise<void> {
-  await rm(lazer, { recursive: true, force: true });
-  const { indexText } = await makeFakeLazerInstall(lazer, {
+async function writeLazer(ids: string[], folder = lazer): Promise<void> {
+  await rm(folder, { recursive: true, force: true });
+  const { indexText } = await makeFakeLazerInstall(folder, {
     sets: [],
     skins: ids.map((id) => ({ id, name: `Lazer ${id.at(-1)}`, files: { 'cursor.png': id } })),
     scores: [],
@@ -112,11 +116,13 @@ describe('the skins of a local installation', () => {
     expect(await ask('stable:Clean Skin')).toEqual({ state: 'here', name: 'Clean' });
     expect(await ask('stable:clean skin')).toEqual({ state: 'here', name: 'Clean' });
     expect(await ask(`lazer:${LAZER_SKIN}`)).toEqual({ state: 'here', name: 'Lazer 2' });
-    expect(await ask('stable:Never There')).toEqual({ state: 'gone', name: null });
+    // Never listed, as far as is known: it may be of another installation.
+    expect(await ask('stable:Never There')).toEqual(ELSEWHERE);
 
     await rm(path.join(stable, 'Skins', 'Clean Skin'), { recursive: true });
     await writeLazer([OTHER_LAZER_SKIN]);
-    // The index is older than the change: it proves nothing about this skin.
+    // The indexes are older than the change: they prove nothing about these skins.
+    expect(await ask('stable:Clean Skin')).toMatchObject({ state: 'away', reason: 'unreadable' });
     expect(await ask(`lazer:${LAZER_SKIN}`)).toEqual({ state: 'here', name: 'Lazer 2' });
     await sources.rescan();
     await settled(sources);
@@ -179,7 +185,7 @@ describe('the skins of a local installation', () => {
     expect(await ask('stable:Clean Skin')).toEqual({ state: 'here', name: 'Clean' });
     for (const release of holds) release();
     await settled(sources);
-    expect(await ask('stable:Never There')).toEqual({ state: 'gone', name: null });
+    expect(await ask('stable:Never There')).toEqual(ELSEWHERE);
   });
 
   it('are away when the Skins folder is missing or the skin is there but unread', async () => {
@@ -208,7 +214,146 @@ describe('the skins of a local installation', () => {
     await sources.start();
     await settled(sources);
     expect(await ask(`lazer:${LAZER_SKIN}`)).toMatchObject({ state: 'away' });
-    expect(await ask(`lazer:${LAZER_SKIN.replace(/2$/, '9')}`)).toMatchObject({ state: 'gone' });
+    expect(await ask(`lazer:${LAZER_SKIN.replace(/2$/, '9')}`)).toEqual(ELSEWHERE);
+  });
+});
+
+/** A second stable installation, whose only skin is `Other Skin`. */
+async function otherStable(): Promise<string> {
+  const folder = path.join(root, 'other-osu');
+  await makeFakeStableInstall(folder);
+  await rename(path.join(folder, 'Skins', 'Clean Skin'), path.join(folder, 'Skins', 'Other Skin'));
+  return folder;
+}
+
+describe('the skins of an installation when another one is read', () => {
+  const recordFile = () => path.join(root, 'cache', 'local', 'stable-skins.json');
+
+  it('are not gone, in this run and the next, and are here again with their own', async () => {
+    const other = await otherStable();
+    const first = await run();
+    await first.sources.start();
+    await settled(first.sources);
+    const elsewhere = { state: 'away', name: 'Clean', reason: 'elsewhere', folder: stable };
+    await first.library.configureSource({ source: 'stable', mode: 'manual', path: other });
+    await settled(first.sources);
+    expect(await first.ask('stable:Other Skin')).toMatchObject({ state: 'here' });
+    expect(await first.ask('stable:Clean Skin')).toEqual(elsewhere);
+    await first.sources.close();
+
+    const second = await run();
+    await second.sources.start();
+    await settled(second.sources);
+    expect(await second.ask('stable:Clean Skin')).toEqual(elsewhere);
+    await second.library.configureSource({ source: 'stable', mode: 'manual', path: stable });
+    await settled(second.sources);
+    expect(await second.ask('stable:Clean Skin')).toEqual({ state: 'here', name: 'Clean' });
+    expect(await second.ask('stable:Other Skin')).toMatchObject({
+      reason: 'elsewhere',
+      folder: other,
+    });
+    // Its own folder, read again without it, is the proof.
+    await rm(path.join(stable, 'Skins', 'Clean Skin'), { recursive: true });
+    await second.library.checkSources();
+    await settled(second.sources);
+    expect(await second.ask('stable:Clean Skin')).toEqual({ state: 'gone', name: 'Clean' });
+  });
+
+  it('are not gone when detection takes the other one while the first is unplugged', async () => {
+    const home = path.join(root, 'home');
+    const usual = path.join(home, '.local', 'share', 'osu!');
+    await mkdir(path.dirname(usual), { recursive: true });
+    await rename(stable, usual);
+    await rename(await otherStable(), path.join(home, '.osu'));
+    await writeLocalSourceSettings(path.join(root, 'settings', 'local-sources.json'), {
+      stable: { mode: 'auto' },
+      lazer: { mode: 'off' },
+    });
+    const { sources, library, ask } = await run();
+    await sources.start();
+    await settled(sources);
+    expect(await ask('stable:Clean Skin')).toMatchObject({ state: 'here' });
+    await rename(usual, `${usual}-unplugged`);
+    await library.checkSources(['stable']);
+    await settled(sources);
+    expect(await ask('stable:Clean Skin')).toMatchObject({ reason: 'elsewhere', folder: usual });
+    await rename(`${usual}-unplugged`, usual);
+    await library.checkSources(['stable']);
+    await settled(sources);
+    expect(await ask('stable:Clean Skin')).toMatchObject({ state: 'here' });
+  });
+
+  it('are not gone for lazer either', async () => {
+    const { sources, library, ask } = await run();
+    await sources.start();
+    await settled(sources);
+    const other = path.join(root, 'other-lazer');
+    await writeLazer([OTHER_LAZER_SKIN], other);
+    await library.configureSource({ source: 'lazer', mode: 'manual', path: other });
+    await settled(sources);
+    expect(await ask(`lazer:${OTHER_LAZER_SKIN}`)).toMatchObject({ state: 'here' });
+    expect(await ask(`lazer:${LAZER_SKIN}`)).toEqual({
+      state: 'away',
+      name: 'Lazer 2',
+      reason: 'elsewhere',
+      folder: lazer,
+    });
+  });
+
+  it('are not those of a lazer database whose read was cut short', async () => {
+    const helper = new HelperClient({
+      executable: process.execPath,
+      args: [FAKE_HELPER, JSON.stringify({ indexFile, record: path.join(root, 'record') })],
+      cacheDir: path.join(root, 'lazer-cache'),
+    });
+    const scan = (folder: string, onPartial?: () => void) =>
+      scanLazer({
+        root: folder,
+        cacheDir: path.join(root, 'lazer-cache'),
+        client: helper,
+        ...(onPartial ? { onPartial } : {}),
+      });
+    try {
+      await scan(lazer);
+      const text = await readFile(indexFile, 'utf-8');
+      const other = path.join(root, 'other-lazer');
+      await writeLazer([OTHER_LAZER_SKIN], other);
+      await expect(
+        scan(other, () => {
+          throw new Error('cut short');
+        }),
+      ).rejects.toThrow('cut short');
+      await writeFile(indexFile, text);
+      const { index } = await scan(lazer);
+      expect(index!.listSkins().map((skin) => skin.name)).toEqual(['Lazer 2', 'Lazer 3']);
+    } finally {
+      await helper.close();
+    }
+  });
+
+  it('are away when the record is lost or damaged', async () => {
+    await earlierRun();
+    await rm(path.join(stable, 'Skins', 'Clean Skin'), { recursive: true });
+    await rm(path.join(root, 'cache', 'local', 'stable-index.json'));
+    await writeFile(recordFile(), '{"format":1,"folders":{"x":[]}}');
+    const damaged = await run();
+    await damaged.sources.start();
+    await settled(damaged.sources);
+    expect(await damaged.ask('stable:Clean Skin')).toEqual(ELSEWHERE);
+  });
+
+  it('are known from the index an earlier version cached', async () => {
+    await earlierRun();
+    await rm(recordFile());
+    const other = await otherStable();
+    await writeLocalSourceSettings(path.join(root, 'settings', 'local-sources.json'), {
+      stable: { mode: 'manual', path: other },
+      lazer: { mode: 'off' },
+    });
+    const { sources, ask } = await run();
+    await sources.start();
+    await settled(sources);
+    expect(await ask('stable:Clean Skin')).toMatchObject({ name: 'Clean', folder: stable });
   });
 });
 
@@ -222,6 +367,15 @@ describe('the application’s own skins', () => {
     );
     expect(await ask('imported:Own')).toMatchObject({ state: 'gone' });
     expect(await ask('imported:Other')).toMatchObject({ state: 'here' });
+  });
+
+  it('are away while an import replaces the folder of one that is listed', async () => {
+    const { ask } = await run();
+    const folder = path.join(dataDir, 'skins', 'Own');
+    await rename(folder, path.join(root, 'parked'));
+    expect(await ask('imported:Own')).toEqual({ state: 'away', name: 'Own', reason: 'unreadable' });
+    await rename(path.join(root, 'parked'), folder);
+    expect(await ask('imported:Own')).toMatchObject({ state: 'here' });
   });
 
   it('are away when the library folder cannot be reached', async () => {

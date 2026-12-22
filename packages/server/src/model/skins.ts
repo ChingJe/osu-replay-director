@@ -54,8 +54,10 @@ async function ownSkinPresence(
   folder: string,
   name: string | null,
 ): Promise<SkinPresence> {
-  if (await folderLacks(dir, folder)) return { state: 'gone', name };
-  if (name !== null && (await isFolder(path.join(dir, folder)))) return { state: 'here', name };
+  if (name !== null) {
+    // One listed whose folder is not there is on its way back when an import is replacing it.
+    if (await isFolder(path.join(dir, folder))) return { state: 'here', name };
+  } else if (await folderLacks(dir, folder)) return { state: 'gone', name };
   return { state: 'away', name, reason: 'unreadable' };
 }
 

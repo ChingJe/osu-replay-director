@@ -18,10 +18,11 @@ import type {
   StatusDetails,
 } from '../source-adapter.ts';
 import type { LocalSourceSettings } from '../settings.ts';
+import type { RecordedSkin } from '../skin-record.ts';
 import { resolveLazerFile } from './lazer-files.ts';
 import { lazerFilePath } from './lazer-index.ts';
 import type { LazerIndex } from './lazer-index.ts';
-import { cachedLazerIndex, cachedLazerSkinNames, lazerCacheDir, scanLazer } from './lazer-scan.ts';
+import { cachedLazerIndex, cachedLazerSkins, lazerCacheDir, scanLazer } from './lazer-scan.ts';
 import type { LazerScanResult } from './lazer-scan.ts';
 
 export interface LazerAdapterOptions {
@@ -140,8 +141,8 @@ export class LazerAdapter implements SourceAdapter {
     };
   }
 
-  cachedSkinNames(): Promise<Map<string, string>> {
-    return cachedLazerSkinNames(this.cacheDir());
+  cachedSkins(): Promise<Map<string, RecordedSkin>> {
+    return cachedLazerSkins(this.cacheDir());
   }
 
   async scan(request: ScanRequest): Promise<ScanOutcome> {

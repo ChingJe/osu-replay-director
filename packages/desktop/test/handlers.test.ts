@@ -387,6 +387,7 @@ describe('local source channels', () => {
     await handlers['sources.rescan']({});
     await handlers['sources.rescan']({ sources: ['stable'] });
     await handlers['sources.check']({});
+    await handlers['sources.check']({ sources: ['lazer'] });
     expect(library.sources).toHaveBeenCalledTimes(1);
     expect(library.configureSource).toHaveBeenNthCalledWith(1, {
       source: 'lazer',
@@ -398,7 +399,7 @@ describe('local source channels', () => {
     expect(library.rescan).toHaveBeenNthCalledWith(2, ['stable']);
     // Rescanning everything reads the library's own folder again too, and tells what changed.
     expect(library.rereadImported).toHaveBeenCalledTimes(1);
-    expect(library.checkSources).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(library.checkSources).mock.calls).toEqual([[undefined], [['lazer']]]);
     expect(context.pickFolder).toHaveBeenCalledWith('Pick');
     // The reread is not waited for; it tells what changed when it is done.
     await vi.waitFor(() => expect(events).toEqual([['library.changed', { kinds: ['songs'] }]]));

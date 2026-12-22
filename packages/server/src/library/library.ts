@@ -71,7 +71,7 @@ export interface LibraryService {
    */
   rereadImported(): Promise<LibraryKind[]>;
   /** See the `sources.check` channel. */
-  checkSources(): Promise<LocalSourceStatus[]>;
+  checkSources(sources?: readonly LocalSource[]): Promise<LocalSourceStatus[]>;
   /**
    * Imports `.osz` / `.osk` archives and `.osr` replays; one result per path, in order, with the
    * library id of each imported item. Never rejects for a single bad file.
@@ -302,7 +302,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       if (kinds.length > 0) options.onChange?.();
       return kinds;
     },
-    checkSources: async () => (local === null ? [] : local.check()),
+    checkSources: async (sources) => (local === null ? [] : local.check(sources)),
     listImportVideos: async (filePaths) => {
       const offers: ({ name: string; bytes: number } | null)[] = [];
       for (const filePath of filePaths) {

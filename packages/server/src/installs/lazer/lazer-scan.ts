@@ -11,7 +11,7 @@
  * ever read.
  */
 
-import { mkdir, readFile, stat } from 'node:fs/promises';
+import { mkdir, readFile, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { LocalSourceProblem } from '@ord/core';
 import { writeFileAtomic } from '../../fs/atomic-write.ts';
@@ -19,6 +19,7 @@ import type { HelperClient } from '../../helper/client.ts';
 import { DEFAULT_IMPORT_LIMITS } from '../../model/limits.ts';
 import { isFiniteNumber, isRecord, isString } from '../../fs/json-guards.ts';
 import type { ProgressListener } from '../scan-progress.ts';
+import type { RecordedSkin } from '../skin-record.ts';
 import { throttleProgress } from '../scan-progress.ts';
 import { LazerIndex, readLazerIndexFile } from './lazer-index.ts';
 import { readLazerReplays } from './lazer-replays.ts';
@@ -179,11 +180,13 @@ export async function cachedLazerIndex(
   }
 }
 
-/** The names of the skins in the cached index, by id; none when there is no index. */
-export async function cachedLazerSkinNames(cacheDir: string): Promise<Map<string, string>> {
+/** The skins in the cached index, by id, whatever installation it is of; none without one. */
+export async function cachedLazerSkins(cacheDir: string): Promise<Map<string, RecordedSkin>> {
+  const meta = await readMeta(cacheDir);
+  if (meta === null) return new Map();
   try {
     const { skins } = await readLazerIndexFile(path.join(cacheDir, LAZER_INDEX_FILE));
-    return new Map([...skins].map(([id, skin]) => [id, skin.name]));
+    return new Map([...skins].map(([id, { name }]) => [id, { name, folder: meta.root }]));
   } catch {
     return new Map();
   }
@@ -238,6 +241,8 @@ export async function scanLazer(options: LazerScanOptions): Promise<LazerScanRes
 
   if (options.client === null) return fallback('helperMissing');
   await mkdir(cacheDir, { recursive: true });
+  // A read cut short leaves its index behind, which must not pass for the other installation's.
+  if (!known) await rm(path.join(cacheDir, META_FILE), { force: true });
   onProgress({ phase: 'lazerCopy', done: 0, total: 1 });
   let copied = false;
   const read = await readLazerRealm({

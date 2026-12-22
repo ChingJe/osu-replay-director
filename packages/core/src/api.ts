@@ -283,12 +283,13 @@ export interface IpcContract
    */
   'sources.rescan': { request: { sources?: LocalSource[] }; response: LocalSourceStatus[] };
   /**
-   * Checks both installations for changes cheaply (file sizes, times and
+   * Checks the given installations (both by default) for changes cheaply (file sizes, times and
    * folder listings) and updates what changed; nothing happens for one that
    * is being read. The library screen calls it when the window gains focus
-   * and every minute while it is shown.
+   * and every minute while it is shown, and the player while a skin of the project cannot be read,
+   * for the installation of that skin.
    */
-  'sources.check': { request: EmptyRequest; response: LocalSourceStatus[] };
+  'sources.check': { request: { sources?: LocalSource[] }; response: LocalSourceStatus[] };
   /**
    * Shows a folder picker; resolves to the chosen folder (a token for the channels that use
    * it, and its path to show), or null when cancelled.

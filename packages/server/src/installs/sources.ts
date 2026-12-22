@@ -38,7 +38,8 @@ import { LazerAdapter } from './lazer/lazer-adapter.ts';
 import { libraryPlaces } from './library-places.ts';
 import { OsuFolders } from './osu-folders.ts';
 import type { KnownOsu } from './osu-folders.ts';
-import { SkinNames, localSkinPresence } from './skin-presence.ts';
+import { localSkinPresence } from './skin-presence.ts';
+import { SkinRecord } from './skin-record.ts';
 import type { ScanProgress } from './scan-progress.ts';
 import { readLocalSourceSettings, withoutLoss, writeLocalSourceSettings } from './settings.ts';
 import type { LocalSourceSettings } from './settings.ts';
@@ -97,7 +98,7 @@ export class LocalSources implements LocalFileResolver {
     stable: EMPTY_LISTS,
     lazer: EMPTY_LISTS,
   };
-  private readonly skinNames: Record<LocalSource, SkinNames>;
+  private readonly skins: Record<LocalSource, SkinRecord>;
   private settings: LocalSourceSettings = { stable: { mode: 'auto' }, lazer: { mode: 'auto' } };
   /** Listings for serving files, dropped whenever an index changes. */
   private readonly listings = new DirectoryListings();
@@ -150,10 +151,9 @@ export class LocalSources implements LocalFileResolver {
         context,
       ),
     };
-    this.skinNames = {
-      stable: new SkinNames(this.entries.stable.adapter),
-      lazer: new SkinNames(this.entries.lazer.adapter),
-    };
+    const recordOf = (source: LocalSource): SkinRecord =>
+      new SkinRecord(this.entries[source].adapter, options.cacheDir, this.warn);
+    this.skins = { stable: recordOf('stable'), lazer: recordOf('lazer') };
   }
 
   /**
@@ -163,7 +163,10 @@ export class LocalSources implements LocalFileResolver {
    */
   start(): Promise<void> {
     this.started ??= this.track(async () => {
-      await this.readSettings();
+      await Promise.all([
+        this.readSettings(),
+        ...LOCAL_SOURCES.map((source) => this.skins[source].load()),
+      ]);
       // A configuration during the start (while another installation is
       // still being found, say) takes over its installation: it finds and
       // scans the new folder itself, and the old one must not be scanned.
@@ -332,12 +335,12 @@ export class LocalSources implements LocalFileResolver {
     });
   }
 
-  /** Looks for changes in both installations (cheap); see the `sources.check` channel. */
-  check(): Promise<LocalSourceStatus[]> {
+  /** Looks for changes in the given installations (both by default), cheaply; see the `sources.check` channel. */
+  check(sources: readonly LocalSource[] = LOCAL_SOURCES): Promise<LocalSourceStatus[]> {
     return this.track(async () => {
       await this.start();
       await Promise.all(
-        LOCAL_SOURCES.map(async (source) => {
+        sources.map(async (source) => {
           const entry = this.entries[source];
           // Answered by a detection made after it, even during a scan (which it joins).
           if ((await entry.redetect()) && entry.readable()) entry.schedule(false);
@@ -377,6 +380,7 @@ export class LocalSources implements LocalFileResolver {
     await Promise.all([...this.pending]);
     abort();
     await Promise.all(LOCAL_SOURCES.map((source) => this.entries[source].scans));
+    await Promise.all(LOCAL_SOURCES.map((source) => this.skins[source].saved()));
   }
 
   // ---- Items ---------------------------------------------------------------------
@@ -413,7 +417,7 @@ export class LocalSources implements LocalFileResolver {
   async skinPresence(source: LocalSource, id: string): Promise<SkinPresence> {
     await this.start();
     const off = this.settings[source].mode === 'off';
-    return localSkinPresence(this.entries[source], this.skinNames[source], id, off);
+    return localSkinPresence(this.entries[source], this.skins[source].get(id), id, off);
   }
 
   /**
@@ -474,7 +478,8 @@ export class LocalSources implements LocalFileResolver {
     const changed = new Set<LibraryKind>();
     for (const source of LOCAL_SOURCES) {
       const skins = this.listSkins(source);
-      this.skinNames[source].remember(skins);
+      const folder = this.entries[source].path;
+      if (folder !== null) this.skins[source].remember(folder, skins);
       const next = listsFingerprint(this.listBeatmapSets(source), skins, this.listReplays(source));
       for (const kind of ['songs', 'skins', 'replays'] as const) {
         if (this.lists[source][kind] !== next[kind]) changed.add(kind);

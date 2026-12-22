@@ -22,6 +22,7 @@ import type { OrdResolution } from '../file-resolution.ts';
 import type { DetectHost } from './detect.ts';
 import type { ProgressListener } from './scan-progress.ts';
 import type { LocalSourceSettings } from './settings.ts';
+import type { RecordedSkin } from './skin-record.ts';
 
 /** What both an adapter and its `SourceEntry` need from the `LocalSources` that holds them. */
 export interface SourcesContext {
@@ -143,8 +144,8 @@ export interface SourceAdapter {
   readFolders(root: string): string[];
   /** The index of the last run's scan of `root`, from the cache alone. */
   readCached(root: string): Promise<IndexRead>;
-  /** The names of the skins of the last index cached, by id, whatever folder it was made of. */
-  cachedSkinNames(): Promise<Map<string, string>>;
+  /** The skins of the last index cached, by id, whatever folder it was made of; none without one. */
+  cachedSkins(): Promise<Map<string, RecordedSkin>>;
   /** Brings the index of `root` up to date (cancelling rejects). */
   scan(request: ScanRequest): Promise<ScanOutcome>;
   /** Before a rescan the user asked for. */

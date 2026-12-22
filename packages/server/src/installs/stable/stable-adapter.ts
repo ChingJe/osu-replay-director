@@ -15,10 +15,11 @@ import type {
   StatusDetails,
 } from '../source-adapter.ts';
 import type { LocalSourceSettings } from '../settings.ts';
+import type { RecordedSkin } from '../skin-record.ts';
 import { throttleProgress } from '../scan-progress.ts';
 import { readBackgrounds } from './stable-backgrounds.ts';
 import { resolveStableFile } from './stable-files.ts';
-import { cachedStableSkinNames } from './stable-cache.ts';
+import { cachedStableSkins } from './stable-cache.ts';
 import { cachedStableIndex, scanStable } from './stable-index.ts';
 import type { StableIndex } from './stable-index.ts';
 
@@ -36,7 +37,9 @@ function stableItems(index: StableIndex): SourceItems {
       const folder = index.skinFolder(id);
       return folder !== null && (await isFolder(folder));
     },
-    lacksSkin: (id) => folderLacks(index.skinsPath, id),
+    // One listed whose folder is not there may be on its way back (being replaced, say).
+    lacksSkin: async (id) =>
+      index.skinFolder(id) === null && (await folderLacks(index.skinsPath, id)),
     itemPath: (kind, id) =>
       kind === 'songs'
         ? index.beatmapSetFolder(id)
@@ -103,8 +106,8 @@ export class StableAdapter implements SourceAdapter {
     };
   }
 
-  cachedSkinNames(): Promise<Map<string, string>> {
-    return cachedStableSkinNames(this.#context.cacheDir);
+  cachedSkins(): Promise<Map<string, RecordedSkin>> {
+    return cachedStableSkins(this.#context.cacheDir);
   }
 
   async scan(request: ScanRequest): Promise<ScanOutcome> {

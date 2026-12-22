@@ -65,7 +65,7 @@ function isConfigureRequest(value: unknown): boolean {
 }
 
 /** `{}` or `{ sources }` with distinct local sources. */
-function isRescanRequest(value: unknown): boolean {
+function isSourcesRequest(value: unknown): boolean {
   if (hasExactKeys(value, [])) return true;
   if (!hasExactKeys(value, ['sources']) || !Array.isArray(value.sources)) return false;
   const { sources } = value;
@@ -164,8 +164,8 @@ export const LIBRARY_VALIDATORS: { readonly [C in LibraryChannel]: (request: unk
     'dialog.openImportFiles': isEmptyRequest,
     'sources.status': isEmptyRequest,
     'sources.configure': isConfigureRequest,
-    'sources.rescan': isRescanRequest,
-    'sources.check': isEmptyRequest,
+    'sources.rescan': isSourcesRequest,
+    'sources.check': isSourcesRequest,
     'dialog.pickFolder': isTitleRequest,
     'library.delete': isDeleteRequest,
     'shell.showItem': isItemKey,

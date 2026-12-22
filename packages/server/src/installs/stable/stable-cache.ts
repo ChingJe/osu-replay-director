@@ -15,6 +15,7 @@ import type { StoredReplay } from '../../model/replays.ts';
 import { isReplayId, storedReplayFromJson } from '../../model/replays.ts';
 import type { BeatmapSetMeta } from '../../model/songs.ts';
 import { difficultyFromJson } from '../../model/songs.ts';
+import type { RecordedSkin } from '../skin-record.ts';
 import { isReplayRelPath } from './replay-paths.ts';
 
 /** Bump whenever the shape or the meaning of the cache changes. */
@@ -189,10 +190,12 @@ async function readCacheFile(cacheDir: string): Promise<StableCache | null> {
   }
 }
 
-/** The names of the skins in the cache, by folder, whatever installation it is of. */
-export async function cachedStableSkinNames(cacheDir: string): Promise<Map<string, string>> {
+/** The skins in the cache, by folder, whatever installation it is of. */
+export async function cachedStableSkins(cacheDir: string): Promise<Map<string, RecordedSkin>> {
   const cache = await readCacheFile(cacheDir);
-  return new Map(cache?.skins.map((skin) => [skin.folder, skin.name]));
+  return new Map(
+    cache?.skins.map(({ folder, name }) => [folder, { name, folder: cache.root }] as const),
+  );
 }
 
 /**
