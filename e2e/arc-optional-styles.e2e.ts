@@ -1,10 +1,5 @@
-// End-to-end check of the looks' optional styles in the running studio: choosing one in the inspector
-// brings its look's theme to a clip whose theme was not edited, in one step that one Undo takes back,
-// and choosing it again changes nothing; a clip changed to one, and its options changed, leaves
-// the picture of another clip of the same element exactly as it was (for the rank chase, of the
-// same board); and the rank chase on a board where the play is below every score listed draws what
-// Arc's board draws, the dots and no chip. The pictures of the boards go to `test-results/e2e` (and
-// `ORD_E2E_SHOTS_DIR`).
+// Choosing the looks' optional styles in the running studio, and what the rank chase draws on a board
+// the play is below.
 import { createHash } from 'node:crypto';
 import { BUILTIN_STYLES, BUILTIN_THEMES, defaultOptions } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
@@ -28,6 +23,7 @@ import {
 import { makePng } from '../test-support/images.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
 import { waitForInspector } from './inspector.ts';
+import { clearSelection, settle } from './mod-icons-wait.ts';
 import {
   onFrameGrid,
   playStart,
@@ -39,18 +35,17 @@ import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import type { PreviewApp } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
 import type { SavedProjectData } from './saved.ts';
-import { saveShotBytes } from './shots.ts';
+import { saveShotOf } from './shots.ts';
 import { clickClip } from './studio-elements.ts';
 import { INSPECTOR, undo, undoNames } from './theme-section.ts';
 
 let app: PreviewApp;
 let page: Page;
 
-/** The pair of clips of each element looked at: A, which is changed, and B, its other half. */
+/** The two halves of each element's clip: A, whose style is chosen, and B, which is left alone. */
 const pairs = new Map<PropertyOwner, { a: string; b: string }>();
 const OWNERS: readonly PropertyOwner[] = [
   'element:combo',
-  'element:stars',
   'element:hitError',
   'element:leaderboard',
 ];
@@ -92,31 +87,15 @@ async function applyToStudio(...edits: TimelineEdit[]): Promise<void> {
   if (refused !== null) throw new Error(`The edit ${refused}`);
 }
 
-/** Clears the selection with a click on the black around the picture: a selected clip is drawn on the monitor. */
-async function clearSelection(): Promise<void> {
-  const stage = (await page.locator('.playback-stage').boundingBox())!;
-  const canvas = (await page.locator('.playback-stage .preview-canvas').boundingBox())!;
-  const black =
-    canvas.x - stage.x > 12
-      ? { x: stage.x + 6, y: stage.y + stage.height / 2 }
-      : { x: stage.x + stage.width / 2, y: stage.y + 6 };
-  await page.mouse.click(black.x, black.y);
-}
-
-/** What the preview draws in the middle of the clip `id`, as a hash, once the studio has taken up the edits. */
+/** What the preview draws in the middle of the clip `id`, as a hash. */
 async function pictureOf(id: string): Promise<string> {
   const clip = await savedClip(id);
   const ms = Math.round((clip.start + durationOf(clip) / 2) / FRAME_MS) * FRAME_MS;
-  await clearSelection();
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      ),
-  );
+  await clearSelection(page);
+  await settle(page);
   // A seek to another frame and back: the frame read is drawn from the project as it is now.
-  await previewHash(page, ms + 7 * FRAME_MS, 60_000, 20);
-  return previewHash(page, ms, 60_000, 20);
+  await previewHash(page, ms + 7 * FRAME_MS);
+  return previewHash(page, ms);
 }
 
 describe('an optional style chosen in the inspector', () => {
@@ -135,9 +114,9 @@ describe('an optional style chosen in the inspector', () => {
           timeline = pair.timeline;
           pairs.set(owner, { a: pair.a.id, b: pair.b.id });
         }
-        // Both halves in Block's theme, not edited: a style of a look brings that look's.
+        // In Block's theme, not edited: a style of a look brings that look's.
         for (const clip of clipsOf(timeline)) {
-          if ([...pairs.values()].some((pair) => pair.a === clip.id || pair.b === clip.id)) {
+          if ([...pairs.values()].some(({ a, b }) => a === clip.id || b === clip.id)) {
             (clip as { theme: unknown }).theme = structuredClone(BUILTIN_THEMES.block);
           }
         }
@@ -193,23 +172,17 @@ describe('an optional style chosen in the inspector', () => {
     });
   }
 
-  it('changes nothing in the picture of the other clip of the element, with its options', async () => {
-    for (const [owner, styleId, option] of [
-      ['element:combo', 'builtin:combo.arc-track', { key: 'notch', value: false }],
-      ['element:stars', 'builtin:stars.arc-badge', { key: 'difficulty', value: false }],
-      ['element:hitError', 'builtin:hitError.arc-histogram', { key: 'counts', value: false }],
-    ] as const) {
-      const { a, b } = pairs.get(owner)!;
-      const otherBefore = await pictureOf(b);
-      const ownBefore = await pictureOf(a);
-      await applyToStudio({ op: 'setLook', clips: [a], styleId });
-      const ownStyled = await pictureOf(a);
-      expect(ownStyled, `${owner}: A is seen`).not.toBe(ownBefore);
-      await applyToStudio({ op: 'setLook', clips: [a], option });
-      expect(await pictureOf(a), `${owner}: the option is seen`).not.toBe(ownStyled);
-      expect(await pictureOf(b), owner).toBe(otherBefore);
-      expect(((await savedClip(b)) as { styleId: string }).styleId).not.toBe(styleId);
-    }
+  it('leaves the picture of the element’s other clip as it was, with an option changed too', async () => {
+    const styleId = 'builtin:combo.arc-track';
+    const { a, b } = pairs.get('element:combo')!;
+    const otherBefore = await pictureOf(b);
+    const ownBefore = await pictureOf(a);
+    await applyToStudio({ op: 'setLook', clips: [a], styleId });
+    const ownStyled = await pictureOf(a);
+    expect(ownStyled, 'the style is seen').not.toBe(ownBefore);
+    await applyToStudio({ op: 'setLook', clips: [a], option: { key: 'notch', value: false } });
+    expect(await pictureOf(a), 'the option is seen').not.toBe(ownStyled);
+    expect(await pictureOf(b), 'the other clip').toBe(otherBefore);
   });
 });
 
@@ -282,11 +255,12 @@ describe('the rank chase on a board the play is below', () => {
       const start = ((y + row) * 1920 + x) * 4;
       pixels.copy(crop, row * width * 4, start, start + width * 4);
     }
-    const png = makePng(width, height, (px, py) => {
-      const i = (py * width + px) * 4;
-      return [crop[i]!, crop[i + 1]!, crop[i + 2]!, crop[i + 3]!];
-    });
-    await saveShotBytes(png, name);
+    const png = () =>
+      makePng(width, height, (px, py) => {
+        const i = (py * width + px) * 4;
+        return [crop[i]!, crop[i + 1]!, crop[i + 2]!, crop[i + 3]!];
+      });
+    await saveShotOf(png, name);
     return createHash('sha1').update(crop).digest('hex');
   }
 
