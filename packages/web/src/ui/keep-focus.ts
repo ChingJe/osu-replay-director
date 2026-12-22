@@ -1,8 +1,8 @@
 /** What can take the focus in a panel, in the order of the page. */
 const FOCUSABLE = 'button, input, select, textarea, a[href], [tabindex]';
 
-/** The fields typed in; a box to tick or a choice is a control like a button. */
-const TYPED = 'input:not([type=checkbox]):not([type=radio]), textarea';
+/** The fields typed in; a box to tick, a choice or a slider is a control like a button. */
+const TYPED = 'input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea';
 
 /**
  * The attribute that tells a control from the others of its panel, set by the control itself (a

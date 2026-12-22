@@ -175,6 +175,17 @@ describe('keeping the focus on a control as its panel is drawn again', () => {
     expect(focusedAmong('input')).toBe(1);
   });
 
+  it('keeps it on a slider, which the arrow keys move one step at a time', () => {
+    const row = () =>
+      new FakeElement('div', { 'data-prop': 'x', 'data-focus-key': 'x' }, [
+        new FakeElement('input', { type: 'range' }),
+      ]);
+    root.replaceChildren(row());
+    root.querySelectorAll('input')[0]!.focus();
+    redraw(row());
+    expect(focusedAmong('input')).toBe(0);
+  });
+
   it('leaves a field being typed in, a focus outside the panel and one the drawing moved', () => {
     root.replaceChildren(new FakeElement('input', { type: 'text', 'data-field': 'x' }));
     root.querySelectorAll('input')[0]!.focus();
