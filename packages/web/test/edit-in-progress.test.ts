@@ -24,6 +24,14 @@ describe('an edit in progress', () => {
     expect(progress.settle(project({ timeline: { other: 1 } }), false, false)).toBe('changed');
   });
 
+  it('is taken back when the first drag in a version that was just put in is', () => {
+    const progress = new EditInProgress(project());
+    const other = project();
+    expect(progress.settle(other, true, false)).toBe('busy');
+    expect(progress.settle(other, true, true)).toBe('busy');
+    expect(progress.settle(other, false, false)).toBe('taken back');
+  });
+
   it('is not a drag when only a fit went on', () => {
     const written = project();
     const progress = new EditInProgress(written);

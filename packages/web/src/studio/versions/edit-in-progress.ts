@@ -33,6 +33,8 @@ export class EditInProgress {
   /** Called for each change of the project: `busy` while a drag or a fit goes on (`dragging`: it is a drag). */
   settle(committed: StudioProject, busy: boolean, dragging: boolean): Settled {
     if (busy) {
+      // A project put in (another version opened) is the one a later drag may be taken back to.
+      if (!dragging) this.written = committed;
       this.drafted ||= dragging;
       return 'busy';
     }
