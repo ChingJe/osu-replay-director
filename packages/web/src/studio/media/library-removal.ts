@@ -10,10 +10,11 @@ import { knownAssets } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import { describeError } from '../../messages.ts';
 import { usageForRemoval } from '../../project/asset-keep.ts';
+import { LaterEdit } from '../../project/later-edit.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { confirmDialog } from '../../ui/confirm-dialog.ts';
 import { icon } from '../../ui/icons.ts';
-import { commitRemoval, projectWithoutAll } from './media-remove.ts';
+import { commitRemoval, projectWithoutAll, removalRefusal } from './media-remove.ts';
 import { useText } from './media-rows.ts';
 import { BEATMAP_VIDEO_COMES_BACK, describeRemoval } from './removal-model.ts';
 import type { RemovalAct, RemovalFacts, RemovalFile } from './removal-model.ts';
@@ -34,12 +35,21 @@ export type RemovalAnswer =
       /** Who else is left with Media offline ("2 other projects"); null when none. */
       readonly affects: string | null;
       /**
-       * Takes the files out of the project as one step when the user ticked the box (nothing
-       * otherwise); null when it is done or not asked for, else why it could not be. `only`
-       * limits it to the files with those hashes (the ones whose removal worked).
+       * Takes the files out of the library with `remove`, which tells of its own failures and
+       * gives the hashes of the files that went, then those files, and no others, out of the
+       * project as one step when the user ticked the box. Nothing is removed at all when the
+       * project would refuse that (a locked track).
        */
-      removeFromProject(only?: readonly string[]): string | null;
+      carryOut(remove: () => Promise<readonly string[]>): Promise<RemovalDone>;
     };
+
+/** What a confirmed removal came to. */
+export interface RemovalDone {
+  /** The hashes of the files that are not in the library any more. */
+  readonly removed: readonly string[];
+  /** Why the project was to be changed and was not; null when it was, or was not to be. */
+  readonly problem: string | null;
+}
 
 /** What the box of "Also remove it from this project" says, or null when there is nothing to remove. */
 interface ProjectBox {
@@ -155,17 +165,38 @@ export async function askRemoval(
       return {
         status: 'confirmed',
         affects: shown.affects,
-        removeFromProject: (only) =>
-          project === null || !drawn.checked()
-            ? null
-            : commitRemoval(
-                project.state,
-                only === undefined ? files : files.filter((file) => only.includes(file.sha256)),
-              ),
+        carryOut: (remove) =>
+          carryOut(files, drawn.checked() ? (project?.state ?? null) : null, remove),
       };
     }
     facts = now;
   }
+}
+
+/** See `RemovalAnswer`; `state`: the project to take the files out of too, null for none. */
+async function carryOut(
+  files: readonly RemovalFile[],
+  state: StudioState | null,
+  remove: () => Promise<readonly string[]>,
+): Promise<RemovalDone> {
+  if (state === null) return { removed: await remove(), problem: null };
+  const work = new LaterEdit(state);
+  const refused = removalRefusal(state, files);
+  if (refused !== null) return { removed: [], problem: refused };
+  const removed = await remove();
+  if (removed.length === 0) return { removed, problem: null };
+  const ready = await work.ready();
+  if (ready !== 'here') {
+    return {
+      removed,
+      problem:
+        ready === 'closed'
+          ? null
+          : 'It was not removed from the project: another version was opened.',
+    };
+  }
+  const gone = files.filter((file) => removed.includes(file.sha256));
+  return { removed, problem: commitRemoval(state, gone) };
 }
 
 /** Shows the confirmation of `facts`; null when cancelled, else whether the project box is ticked. */

@@ -72,13 +72,13 @@ async function removeLinks(
   const answer = await askRemoval('unlink', files.map(removalFile), host.project);
   if (answer.status === 'failed') host.say(answer.message, 'error');
   if (answer.status !== 'confirmed') return;
-  const removed = await forgetLinks(
-    { toast: (message, kind) => host.say(message, kind) },
-    files.map((file) => ({ key: file.key, name: file.name })),
+  const { removed, problem } = await answer.carryOut(() =>
+    forgetLinks(
+      { toast: (message, kind) => host.say(message, kind) },
+      files.map((file) => ({ key: file.key, name: file.name })),
+    ),
   );
-  // The clips go only for the links that were removed: a file that stayed keeps its clips.
-  const edit = removed.length > 0 ? answer.removeFromProject(removed) : null;
-  if (edit !== null) host.say(edit, 'error');
+  if (problem !== null) host.say(problem, 'error');
   if (removed.length > 0) {
     host.say(
       `Removed ${plural(removed.length, 'link')}${removed.length < files.length ? ` (${files.length - removed.length} could not be removed)` : ''}${skippedNote(skipped)}`,
@@ -97,18 +97,19 @@ async function deleteFiles(
   if (answer.status === 'failed') host.say(answer.message, 'error');
   if (answer.status !== 'confirmed') return;
   let freed = 0;
-  const trashed: string[] = [];
   const problems: string[] = [];
-  for (const file of files) {
-    const problem = await trashAsset(file.key, file.name);
-    if (problem === null) {
-      trashed.push(file.key);
-      freed += file.onDisk;
-    } else problems.push(problem);
-  }
-  // The clips go only for the files that were trashed; a file that stayed keeps its clips.
-  const edit = trashed.length > 0 ? answer.removeFromProject(trashed) : null;
-  if (edit !== null) host.say(edit, 'error');
+  const { removed: trashed, problem } = await answer.carryOut(async () => {
+    const gone: string[] = [];
+    for (const file of files) {
+      const failed = await trashAsset(file.key, file.name);
+      if (failed === null) {
+        gone.push(file.key);
+        freed += file.onDisk;
+      } else problems.push(failed);
+    }
+    return gone;
+  });
+  if (problem !== null) host.say(problem, 'error');
   else if (problems.length > 0) host.say(problems[0]!, 'error');
   if (trashed.length > 0) {
     host.say(

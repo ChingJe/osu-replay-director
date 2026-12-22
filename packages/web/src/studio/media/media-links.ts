@@ -114,14 +114,9 @@ export async function removeLink(
     return;
   }
   if (answer.status === 'cancelled') return;
-  const edit = answer.removeFromProject();
-  if (edit !== null) {
-    host.toast(edit, 'error');
-    return;
-  }
-  if ((await forgetLinks(host, [{ key, name }])).length === 1) {
-    host.toast(`The link to ${name} was removed.`, 'success');
-  }
+  const { removed, problem } = await answer.carryOut(() => forgetLinks(host, [{ key, name }]));
+  if (problem !== null) host.toast(problem, 'error');
+  else if (removed.length === 1) host.toast(`The link to ${name} was removed.`, 'success');
 }
 
 /** Shows the file in the system's file manager. */

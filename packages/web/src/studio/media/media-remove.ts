@@ -201,11 +201,25 @@ export function commitRemoval(
     state.committed,
     assets.map((asset) => asset.sha256),
   );
-  if (!now.ok) {
-    return `${now.reason}: unlock it to remove ${assets.length === 1 ? `“${assets[0]!.name}”` : 'the files'}.`;
-  }
+  if (!now.ok) return lockedText(now.reason, assets);
   const made = state.commit(now.change, removalLabel(assets));
   return made.ok ? null : made.reason;
+}
+
+function lockedText(reason: string, assets: readonly Pick<AssetRef, 'name'>[]): string {
+  return `${reason}: unlock it to remove ${assets.length === 1 ? `“${assets[0]!.name}”` : 'the files'}.`;
+}
+
+/** Why {@link commitRemoval} would refuse to take `assets` out of the project now; null when it would not. */
+export function removalRefusal(
+  state: StudioState,
+  assets: readonly Pick<AssetRef, 'sha256' | 'name'>[],
+): string | null {
+  const now = projectWithoutAll(
+    state.committed,
+    assets.map((asset) => asset.sha256),
+  );
+  return now.ok ? null : lockedText(now.reason, assets);
 }
 
 /**

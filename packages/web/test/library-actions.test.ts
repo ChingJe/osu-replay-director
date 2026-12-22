@@ -1,6 +1,7 @@
 /**
- * Delete and Remove link in the media library window: the files are dealt with first, and the
- * project's clips go only for the files that really went.
+ * Delete and Remove link in the media library window and in the Media tab: the confirmed removal
+ * is told which files really went (what it does with them is in `library-removal.test.ts`), and
+ * the user what failed.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LibraryFile } from '../src/studio/media-library/model.ts';
@@ -8,7 +9,7 @@ import type { LibraryFile } from '../src/studio/media-library/model.ts';
 const state = {
   trashed: [] as string[],
   failing: new Set<string>(),
-  removedFromProject: [] as (readonly string[] | undefined)[],
+  removedFromProject: [] as (readonly string[])[],
   order: [] as string[],
 };
 
@@ -24,10 +25,11 @@ vi.mock('../src/studio/media/library-removal.ts', () => ({
   askRemoval: async () => ({
     status: 'confirmed',
     affects: null,
-    removeFromProject: (only?: readonly string[]) => {
+    carryOut: async (remove: () => Promise<readonly string[]>) => {
+      const removed = await remove();
       state.order.push('project');
-      state.removedFromProject.push(only);
-      return null;
+      state.removedFromProject.push(removed);
+      return { removed, problem: null };
     },
   }),
 }));
@@ -41,6 +43,12 @@ vi.mock('../src/studio/media/media-links.ts', () => ({
 }));
 vi.mock('../src/assets/asset-catalogue.ts', () => ({ knownAssets: () => new Map() }));
 
+const toasts: string[] = [];
+vi.mock('../src/ui/toast.ts', () => ({
+  showToast: (message: string) => void toasts.push(message),
+}));
+
+const { deleteFromLibrary } = await import('../src/studio/media/media-delete.ts');
 const { runLibraryAction } = await import('../src/studio/media-library/actions.ts');
 
 const file = (key: string): LibraryFile =>
@@ -55,6 +63,7 @@ beforeEach(() => {
   state.removedFromProject = [];
   state.order = [];
   said.length = 0;
+  toasts.length = 0;
 });
 
 describe('library removal order', () => {
@@ -84,7 +93,24 @@ describe('library removal order', () => {
     state.failing.add('b');
     await runLibraryAction(host, 'delete', [file('a'), file('b')], 0);
     await runLibraryAction(host, 'unlink', [file('a'), file('b')], 0);
-    expect(state.removedFromProject).toEqual([]);
+    expect(state.removedFromProject).toEqual([[], []]);
     expect(said.join('\n')).toContain('Could not move a');
+  });
+});
+
+describe('Delete file from library in the Media tab', () => {
+  const asset = { sha256: 'a', type: 'png', name: 'a.png' } as const;
+
+  it('tells the removal that a file the trash refused did not go', async () => {
+    state.failing.add('a');
+    await deleteFromLibrary({} as never, asset);
+    expect(state.removedFromProject).toEqual([[]]);
+    expect(toasts).toEqual(['Could not move a']);
+  });
+
+  it('says that the file went, once it did', async () => {
+    await deleteFromLibrary({} as never, asset);
+    expect(state.order).toEqual(['trash a', 'project']);
+    expect(toasts).toEqual(['Moved “a.png” to the trash']);
   });
 });
