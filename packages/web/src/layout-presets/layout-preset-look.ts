@@ -40,6 +40,7 @@ import type {
 } from '@ord/core';
 import {
   DEFAULT_PLAYFIELD_SEED,
+  TOO_MANY_SKINS,
   applyLayoutPresetScenes,
   applyLayoutPresetTracks,
   cardLooksOf,
@@ -277,6 +278,7 @@ export class LayoutPresetApplyError extends Error {}
 
 /** Why a layout preset does not fit a time line, in words for the user. */
 function plainReason(detail: string): string {
+  if (/\bdifferent skins\b/.test(detail)) return TOO_MANY_SKINS;
   const what = /\bkeys\b/.test(detail)
     ? 'the time line would have too many keyframes'
     : /\bwithin \d+\b/.test(detail)

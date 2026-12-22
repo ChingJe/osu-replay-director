@@ -378,7 +378,7 @@ export class LayoutsTab {
   /**
    * Applies the parts of `parts`: those of the project (its Auto cursor and skin included) as one
    * step of its history, the video export settings to the settings. Returns null, having changed
-   * nothing and told why, when the tracks cannot be applied; else what the user is told besides:
+   * nothing and told why, when the project cannot take them; else what the user is told besides:
    * the skin the library lacks, if any, what could not be applied as the layout preset has it
    * (clips that could not be placed), and what applying the tracks did (`said`: keyframes kept, tracks added and removed).
    */
@@ -391,11 +391,16 @@ export class LayoutsTab {
     const prefs = this.config.prefs();
     const notes: string[] = [];
     const said: string[] = [];
+    // The skin goes into every playfield and game sound clip, in the same step as the rest of the
+    // look (each clip keeps its own copy afterwards). It goes in first: the tracks are checked with
+    // the skins the project has in the end.
+    const skin = skinFromParts(parts, this.skins);
+    const given = skin === null ? {} : withSkinGiven(state.project, skin.skin);
     let project: Partial<StudioProject>;
     try {
       project = projectFromParts(
         parts,
-        state.project,
+        { ...state.project, ...given },
         prefs,
         state.editContext(),
         (message) => notes.push(message),
@@ -407,23 +412,15 @@ export class LayoutsTab {
       this.config.toast(error.message, 'error');
       return null;
     }
-    // The skin goes into every playfield and game sound clip, in the same step as the rest of the
-    // look (each clip keeps its own copy afterwards).
-    const skin = skinFromParts(parts, this.skins);
-    const change: Partial<StudioProject> = { ...project };
-    if (skin !== null) {
-      Object.assign(
-        change,
-        withSkinGiven(
-          {
-            timeline: project.timeline ?? state.project.timeline,
-            skipIntro: state.project.skipIntro,
-          },
-          skin.skin,
-        ),
-      );
+    const change: Partial<StudioProject> = { ...given, ...project };
+    const made = state.commit(
+      layoutPresetId === null ? change : { ...change, layoutPresetId },
+      label,
+    );
+    if (!made.ok) {
+      this.config.toast(made.reason, 'error');
+      return null;
     }
-    state.commit(layoutPresetId === null ? change : { ...change, layoutPresetId }, label);
     const next = prefsFromParts(parts, prefs);
     if (next !== prefs) this.config.applyPrefs(next);
     return { missingSkin: skin?.missingSkin ?? null, notes, said };
