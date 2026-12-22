@@ -16,7 +16,8 @@ import { FACTS } from './project-fixtures.ts';
 const steps = vi.hoisted(() => [] as string[]);
 
 // What the loader makes besides the project, which needs a browser: stood in for.
-vi.mock('../src/ui/toast.ts', () => ({ showToast: () => ({ dismiss: () => {} }) }));
+const showToast = vi.hoisted(() => vi.fn(() => ({ dismiss: () => {} })));
+vi.mock('../src/ui/toast.ts', () => ({ showToast }));
 const setUp = vi.hoisted(() => vi.fn());
 vi.mock('../src/playback/playback-setup.ts', () => ({ setUpPlayback: setUp }));
 vi.mock('../src/playback/auto-generator.ts', () => ({
@@ -67,6 +68,7 @@ const optionsWith = (skinId: string): PlaybackOptions =>
 
 beforeEach(() => {
   steps.length = 0;
+  showToast.mockClear();
   setUp.mockReset();
   setUp.mockImplementation((options: { target: { skinId: string } }) => {
     steps.push(`set up with ${options.target.skinId}`);
@@ -92,7 +94,10 @@ beforeEach(() => {
  * A playback's context whose project starts when `start` is called: until then it shows the look
  * of the layout preset read before the start, and from then the started project's.
  */
-function contextOfProjectNotStarted(): { ctx: PlayContext; start: () => void } {
+function contextOfProjectNotStarted(
+  origin = 'kept',
+  notes: string[] = [],
+): { ctx: PlayContext; start: () => void } {
   let started = false;
   let start!: () => void;
   const ready = new Promise<void>((resolve) => {
@@ -112,7 +117,7 @@ function contextOfProjectNotStarted(): { ctx: PlayContext; start: () => void } {
     frameMs: () => 1000 / 60,
     attach: () => {
       steps.push('attach the time line');
-      return { origin: 'kept', notes: [], state: {}, videoMap: new Map() };
+      return { origin, instead: null, notes, state: {}, videoMap: new Map() };
     },
   };
   const ctx = {
@@ -164,5 +169,16 @@ describe('loading the playback of a project that has not started', () => {
     // The look from before the start never reached the player.
     expect(steps).not.toContain('set up with listed-skin');
     expect(look.skinId).toBe('started');
+  });
+
+  it('shows what was changed of the time line in the page, long enough to be read', async () => {
+    const { ctx, start } = contextOfProjectNotStarted('fitted', ['One note', 'another']);
+    start();
+    await loadPlayback(ctx);
+    const long = { inPage: true, durationMs: 8000 };
+    expect(showToast.mock.calls).toEqual([
+      ['The timeline had parts outside this play; they were cut to fit it.', 'warning', long],
+      ['One note · another', 'warning', long],
+    ]);
   });
 });

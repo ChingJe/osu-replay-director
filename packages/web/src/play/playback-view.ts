@@ -27,6 +27,7 @@ import { loadPrefs } from '../prefs/prefs-store.ts';
 import { currentDisplayRate, previewRateOf } from '../studio/preview/display-rate.ts';
 import type { AutoSettings, Prefs } from '../prefs/prefs.ts';
 import { describeError } from '../messages.ts';
+import { showLongNotice } from '../ui/long-notice.ts';
 import { setToastSlot, showToast } from '../ui/toast.ts';
 import { contextRecovery } from '../playback/context-recovery.ts';
 import { PlaybackController } from './playback-controller.ts';
@@ -131,9 +132,8 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     // After the playback is mounted again for the new skin, which takes its toast slot down.
     setTimeout(
       () =>
-        showToast(
+        showLongNotice(
           `A skin of this project is not in the library; using ${repaired.name} instead.`,
-          'warning',
         ),
       0,
     );

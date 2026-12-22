@@ -25,6 +25,7 @@ import type { AutoSettings } from '../prefs/prefs.ts';
 import type { LoadLook } from '../project/load-look.ts';
 import { openSettings } from '../settings/settings-screen.ts';
 import { icon } from '../ui/icons.ts';
+import { showLongNotice } from '../ui/long-notice.ts';
 import { showToast } from '../ui/toast.ts';
 import { PlayerFailure } from './player-failure.ts';
 import { AutoModsVideo } from './auto-mods-video.ts';
@@ -214,11 +215,11 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
     { step, wanted: () => lookOfOptions(ctx.wanted()) },
   );
   if (attached.origin === 'fitted') {
-    showToast('The timeline had parts outside this play; they were cut to fit it.', 'warning');
+    showLongNotice('The timeline had parts outside this play; they were cut to fit it.');
   }
   if (attached.instead !== null) tellMadeInstead(attached.instead);
   // What of the layout preset's tracks the new time line could not have as the layout preset does.
-  if (attached.notes.length > 0) showToast(attached.notes.join(' · '), 'warning');
+  if (attached.notes.length > 0) showLongNotice(attached.notes.join(' · '));
   // Each game sound clip of the project hears its own skin's sounds, from the first moment: the
   // sample sets its clips need are loaded before the playback starts.
   const sounds = new PlayerSounds({
