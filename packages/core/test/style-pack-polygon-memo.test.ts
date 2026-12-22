@@ -1,13 +1,13 @@
 /**
- * A polygon drawn from a list whose points follow from the list alone is worked out once for a
- * list, not in every frame (a strain chart of hundreds of points is drawn in every frame of a
- * card); one whose points read anything of the frame is worked out in every frame.
+ * The points of a polygon drawn from a list (a strain graph of hundreds of points) are worked out
+ * again only when the list or something its expressions read of the frame changes.
  */
 import { describe, expect, it } from 'vitest';
 import { FrameScope } from '../src/style-packs/run/frame-scope.ts';
 import { evaluateFrame } from '../src/style-packs/run/frame.ts';
 import type { PolygonFrame } from '../src/style-packs/run/frame-types.ts';
 import { compilePack } from '../src/style-packs/run/program.ts';
+import type { PackProgram } from '../src/style-packs/run/program.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import { MEASURER, only, packWith } from './style-pack-run-fixtures.ts';
@@ -19,14 +19,24 @@ const STRAINS = [
 ];
 
 /** Draws `polygon` (over `strains`) again and again as a pack renderer does: one program, one scope. */
-function drawer(polygon: Record<string, unknown>) {
+function drawer(polygon: Record<string, unknown>, parts: Record<string, unknown> = {}) {
   const program = compilePack(
-    packWith({ root: [{ type: 'polygon', each: 'strains', ...polygon }] }, 'strainGraph'),
+    packWith({ root: [{ type: 'polygon', each: 'strains', ...polygon }], ...parts }, 'strainGraph'),
   );
-  const scope = new FrameScope(program.vars);
-  scope.params = new Map();
-  scope.box = { width: 100, height: 50 };
-  return (strains: unknown, position = 0): PolygonFrame => {
+  return drawerOf(program, new FrameScope(program.vars));
+}
+
+interface Frame {
+  readonly width?: number;
+  readonly params?: Record<string, Value>;
+  readonly theme?: Record<string, Value>;
+}
+
+function drawerOf(program: PackProgram, scope: FrameScope) {
+  return (strains: unknown, position = 0, frame: Frame = {}): PolygonFrame => {
+    scope.box = { width: frame.width ?? 100, height: 50 };
+    scope.params = new Map(Object.entries(frame.params ?? {}));
+    scope.theme = new Map(Object.entries(frame.theme ?? {}));
     scope.values = new Map<string, Value>([
       ['strains', strains as Value],
       ['strains.position', position],
@@ -63,19 +73,73 @@ describe('the points of a polygon drawn from a list', () => {
     expect([...draw(STRAINS).points]).toEqual([...first.points]);
   });
 
-  it('are worked out in every frame when a point reads a value of the frame or the box', () => {
-    const byPosition = drawer({
-      pointX: 'item.x * 100',
-      pointY: '50 - item.aim * 20 + strains.position',
-    });
-    expect([...byPosition(STRAINS, 0).points]).toEqual([10, 40, 20, 30, 30, 35]);
-    expect([...byPosition(STRAINS, 5).points]).toEqual([10, 45, 20, 35, 30, 40]);
-    const byBox = drawer({ pointX: 'item.x * box.width', pointY: '10' });
-    expect(byBox(STRAINS).points[0]).toBe(10);
+  it('follow a value, the box, a parameter, the theme and a variable the points read', () => {
+    const draw = drawer(
+      {
+        pointX: 'item.x * var(--span)',
+        pointY: 'item.aim * var(--rise) + strains.position + theme.letterSpacing',
+      },
+      {
+        params: [
+          { key: 'rise', kind: 'number', label: 'Rise', default: 20, min: 0, max: 50, step: 1 },
+        ],
+        vars: { span: 'box.width * 1' },
+      },
+    );
+    const usual = { width: 100, params: { rise: 20 }, theme: { 'theme.letterSpacing': 0 } };
+    const first = draw(STRAINS, 0, usual);
+    expect([...first.points]).toEqual([10, 10, 20, 20, 30, 15]);
+    expect(draw(STRAINS, 0, structuredClone(usual)).points).toBe(first.points);
+    const frames: readonly [string, number, Frame, number[]][] = [
+      ['value', 5, usual, [10, 15, 20, 25, 30, 20]],
+      ['box', 0, { ...usual, width: 200 }, [20, 10, 40, 20, 60, 15]],
+      ['parameter', 0, { ...usual, params: { rise: 40 } }, [10, 20, 20, 40, 30, 30]],
+      ['theme', 0, { ...usual, theme: { 'theme.letterSpacing': 1 } }, [10, 11, 20, 21, 30, 16]],
+    ];
+    for (const [name, position, frame, points] of frames) {
+      expect([...draw(STRAINS, position, frame).points], name).toEqual(points);
+      expect([...draw(STRAINS, 0, usual).points], `back from another ${name}`).toEqual([
+        ...first.points,
+      ]);
+    }
   });
 
-  it('are worked out in every frame when they are cut', () => {
-    const cut = drawer({ ...FOLLOWS, untilX: '15' });
-    expect(cut(STRAINS).points).not.toBe(cut(STRAINS).points);
+  it('follow what only the branch not taken, the added points or the cut read', () => {
+    const branch = drawer({
+      pointX: 'item.x * 100',
+      pointY: 'item.x > 0.9 ? strains.position : 1',
+    });
+    const high = [{ x: 0.95, aim: 1 }];
+    expect([...branch(high, 3).points]).toEqual([95, 3]);
+    expect([...branch(high, 4).points]).toEqual([95, 4]);
+    const added = drawer({ ...FOLLOWS, before: [[0, 'strains.position']] });
+    expect([...added(STRAINS, 3).points].slice(0, 2)).toEqual([0, 3]);
+    expect([...added(STRAINS, 4).points].slice(0, 2)).toEqual([0, 4]);
+    const cut = drawer({ ...FOLLOWS, untilX: 'strains.position * 100' });
+    const early = cut(STRAINS, 0.15).points;
+    expect([...early]).toEqual([10, 40, 15, 35]);
+    expect(cut(STRAINS, 0.15).points).toBe(early);
+    expect([...cut(STRAINS, 0.2).points]).toEqual([10, 40, 20, 30, 20, 30]);
+  });
+
+  it('are worked out in every frame when they follow the clock', () => {
+    const draw = drawer({ ...FOLLOWS, pointY: 'transition(hp, 100ms, linear) ?? 1' });
+    expect(draw(STRAINS).points).not.toBe(draw(STRAINS).points);
+  });
+
+  it('are kept apart for two elements drawn from one program', () => {
+    const program = compilePack(
+      packWith(
+        {
+          root: [{ type: 'polygon', each: 'strains', pointX: 'item.x * box.width', pointY: '10' }],
+        },
+        'strainGraph',
+      ),
+    );
+    const one = drawerOf(program, new FrameScope(program.vars));
+    const two = drawerOf(program, new FrameScope(program.vars));
+    const first = one(STRAINS, 0, { width: 100 });
+    expect(two(STRAINS, 0, { width: 200 }).points[0]).toBe(20);
+    expect(one(STRAINS, 0, { width: 100 }).points).toBe(first.points);
   });
 });

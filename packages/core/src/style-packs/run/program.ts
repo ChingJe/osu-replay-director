@@ -14,7 +14,7 @@ import { parseExpression, parseTemplate } from '../expression.ts';
 import type { Expr } from '../expression.ts';
 import { PARAMETER_REFERENCE, PARAMETRIC_KEYWORDS } from '../keyword-parameters.ts';
 import type { StyleNode, StylePackManifest } from '../types.ts';
-import { compileEasing, compileExpression, readsOnlyItem } from './compile.ts';
+import { compileEasing, compileExpression, frameReads } from './compile.ts';
 import type { Easing } from './easing.ts';
 import type { EvalScope, Evaluator } from './scope.ts';
 
@@ -104,12 +104,10 @@ export interface CompiledNode {
     readonly before: readonly (readonly [Evaluator, Evaluator])[];
     readonly after: readonly (readonly [Evaluator, Evaluator])[];
     /**
-     * Whether the points follow from the list alone (no `untilX`, and no point reads anything of
-     * the frame): then they are worked out again only when the list is another.
+     * What the points read of the frame besides the list: they stay the same while the list and
+     * these do. Null when they have to be worked out in every frame.
      */
-    readonly fromList: boolean;
-    /** The points last worked out, with the list they are of; used when `fromList`. */
-    memo: { readonly list: unknown; readonly points: { outline: number[]; line: number[] } } | null;
+    readonly reads: readonly Evaluator[] | null;
   } | null;
 }
 
@@ -521,15 +519,11 @@ class Builder {
         ...((source.before ?? []) as unknown[]),
         ...((source.after ?? []) as unknown[]),
       ];
-      const written = [source.pointX, source.pointY, ...ends.flat()];
-      const fromList =
-        source.untilX === undefined &&
-        written.every(
-          (part) => typeof part === 'number' || readsOnlyItem(parseExpression(part as string)),
-        );
+      const written = [source.pointX, source.pointY, source.untilX, ...ends.flat()].filter(
+        (part) => typeof part === 'string',
+      );
       return {
-        fromList,
-        memo: null,
+        reads: frameReads(written.map((part) => parseExpression(part))),
         fixed: null,
         each: this.expression(source.each),
         pointX: this.#evaluator(source.pointX as string | number),
@@ -542,8 +536,7 @@ class Builder {
       };
     }
     return {
-      fromList: false,
-      memo: null,
+      reads: null,
       fixed: this.#pairs(source.points),
       each: null,
       pointX: null,
