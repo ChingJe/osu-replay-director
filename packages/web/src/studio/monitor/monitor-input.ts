@@ -18,6 +18,7 @@ import type { RowSelection } from '../panel/row-selection.ts';
 import { zoomedPictureFrame } from '@ord/core';
 import { frameEdit, frameSession } from './monitor-framing.ts';
 import type { FramingHandle, FramingPeer } from './monitor-framing.ts';
+import { holdHalfDone } from '../../project/half-done.ts';
 import { moveClips, scaleClips, sizeClip } from './monitor-sessions.ts';
 import type { DragSession } from './monitor-sessions.ts';
 import type { MonitorView } from './monitor-view.ts';
@@ -55,6 +56,8 @@ interface Press {
   moved: boolean;
   /** What a release without a move does. */
   readonly click: (() => void) | null;
+  /** Lets go of it as half done. */
+  readonly release: () => void;
 }
 
 /** What of the selection's own drawing `node` is part of: a handle, or the box shared by several clips. */
@@ -182,6 +185,7 @@ export class MonitorInput {
       client: { x: event.clientX, y: event.clientY },
       moved: false,
       click,
+      release: holdHalfDone({ drop: () => this.cancelPress(), leave: () => this.cancelPress() }),
     };
   }
 
@@ -409,6 +413,7 @@ export class MonitorInput {
     const press = this.press;
     if (press === null || event.pointerId !== press.pointerId) return;
     this.press = null;
+    press.release();
     this.config.view.showGuides([]);
     if (press.moved) this.config.state.finish(press.session.label);
     else press.click?.();
@@ -422,9 +427,14 @@ export class MonitorInput {
       this.config.state.cancel();
       return true;
     }
+    return this.cancelPress();
+  }
+
+  private cancelPress(): boolean {
     const press = this.press;
     if (press === null) return false;
     this.press = null;
+    press.release();
     const { view, state } = this.config;
     view.showGuides([]);
     if (view.frame.hasPointerCapture(press.pointerId)) {
@@ -518,6 +528,7 @@ export class MonitorInput {
 
   dispose(): void {
     if (this.zoom !== null) clearTimeout(this.zoom.timer);
+    this.cancelPress();
     this.lifetime.abort();
     cancelAnimationFrame(this.hoverFrame);
   }

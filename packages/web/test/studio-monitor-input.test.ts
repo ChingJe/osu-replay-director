@@ -63,6 +63,56 @@ function pointer(type: string, x: number, y: number, buttons = 1): Event {
   });
 }
 
+/** An input over the default project, and a spot on its front-most clip. */
+function monitorWithClip() {
+  const timeline = newTimeline(undefined, FACTS);
+  const state = newState(project(timeline));
+  const frame = new FakeFrame();
+  const backdrop = new FakeFrame();
+  const view = {
+    frame,
+    backdrop,
+    point: (event: { clientX: number; clientY: number }) => ({
+      x: event.clientX,
+      y: event.clientY,
+    }),
+    showGuides: () => {},
+    showHover: () => {},
+  } as unknown as MonitorView;
+  const targets = targetsOf(timeline);
+  const input = new MonitorInput({
+    state,
+    view,
+    targets: () => targets,
+    surface: SURFACE,
+    playhead: () => T,
+    rows: NO_ROWS,
+  });
+  // A spot at the middle of the front-most clip that can be picked.
+  const spot = targets
+    .map((target) => {
+      const xs = target.quad.map((corner) => corner.x);
+      const ys = target.quad.map((corner) => corner.y);
+      return {
+        x: (Math.min(...xs) + Math.max(...xs)) / 2,
+        y: (Math.min(...ys) + Math.max(...ys)) / 2,
+      };
+    })
+    .find((point) => hitsAt(targets, point, SURFACE).length > 0)!;
+  const press = () => frame.dispatchEvent(pointer('pointerdown', spot.x, spot.y));
+  const drag = () => frame.dispatchEvent(pointer('pointermove', spot.x + 30, spot.y + 20));
+  return {
+    state,
+    frame,
+    backdrop,
+    spot,
+    input,
+    press,
+    drag,
+    up: () => frame.dispatchEvent(pointer('pointerup', spot.x + 30, spot.y + 20, 0)),
+  };
+}
+
 describe('a drag on the monitor that loses its pointer', () => {
   const win = new EventTarget();
 
@@ -74,58 +124,8 @@ describe('a drag on the monitor that loses its pointer', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  /** An input over the default project, and a spot on its front-most clip. */
-  function setup() {
-    const timeline = newTimeline(undefined, FACTS);
-    const state = newState(project(timeline));
-    const frame = new FakeFrame();
-    const backdrop = new FakeFrame();
-    const view = {
-      frame,
-      backdrop,
-      point: (event: { clientX: number; clientY: number }) => ({
-        x: event.clientX,
-        y: event.clientY,
-      }),
-      showGuides: () => {},
-      showHover: () => {},
-    } as unknown as MonitorView;
-    const targets = targetsOf(timeline);
-    const input = new MonitorInput({
-      state,
-      view,
-      targets: () => targets,
-      surface: SURFACE,
-      playhead: () => T,
-      rows: NO_ROWS,
-    });
-    // A spot at the middle of the front-most clip that can be picked.
-    const spot = targets
-      .map((target) => {
-        const xs = target.quad.map((corner) => corner.x);
-        const ys = target.quad.map((corner) => corner.y);
-        return {
-          x: (Math.min(...xs) + Math.max(...xs)) / 2,
-          y: (Math.min(...ys) + Math.max(...ys)) / 2,
-        };
-      })
-      .find((point) => hitsAt(targets, point, SURFACE).length > 0)!;
-    const press = () => frame.dispatchEvent(pointer('pointerdown', spot.x, spot.y));
-    const drag = () => frame.dispatchEvent(pointer('pointermove', spot.x + 30, spot.y + 20));
-    return {
-      state,
-      frame,
-      backdrop,
-      spot,
-      input,
-      press,
-      drag,
-      up: () => frame.dispatchEvent(pointer('pointerup', spot.x + 30, spot.y + 20, 0)),
-    };
-  }
-
   it('is taken back when the capture is lost, and the next press starts a drag', () => {
-    const { state, frame, input, press, drag } = setup();
+    const { state, frame, input, press, drag } = monitorWithClip();
     press();
     drag();
     expect(state.dragging).toBe(true);
@@ -137,7 +137,7 @@ describe('a drag on the monitor that loses its pointer', () => {
   });
 
   it('is taken back when the window loses the focus', () => {
-    const { state, frame, press, drag } = setup();
+    const { state, frame, press, drag } = monitorWithClip();
     press();
     drag();
     expect(state.dragging).toBe(true);
@@ -148,7 +148,7 @@ describe('a drag on the monitor that loses its pointer', () => {
   });
 
   it('keeps a drag that ended with its button-up, the lost capture after it included', () => {
-    const { state, frame, press, drag, up } = setup();
+    const { state, frame, press, drag, up } = monitorWithClip();
     const cancel = vi.spyOn(state, 'cancel');
     press();
     drag();
@@ -162,6 +162,47 @@ describe('a drag on the monitor that loses its pointer', () => {
     expect(cancel).not.toHaveBeenCalled();
     expect(state.undoLabel).toBe(label);
     expect(JSON.stringify(state.timeline)).toBe(moved);
+  });
+});
+
+describe('a press on the monitor when what it was made for goes', () => {
+  beforeEach(() => {
+    vi.stubGlobal('window', new EventTarget());
+    vi.stubGlobal('document', new EventTarget());
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('moves nothing of another version opened before the pointer moved', () => {
+    const { state, press, drag, up } = monitorWithClip();
+    press();
+    state.reset(project(newTimeline(undefined, FACTS)));
+    drag();
+    up();
+    expect(state.dragging).toBe(false);
+    expect(state.undoLabel).toBeNull();
+  });
+
+  it('ends a drag when another version is opened under it', () => {
+    const { state, frame, input, press, drag } = monitorWithClip();
+    press();
+    drag();
+    state.reset(project(newTimeline(undefined, FACTS)));
+    expect(input.dragging).toBe(false);
+    drag();
+    expect(state.dragging).toBe(false);
+    press();
+    expect(frame.captures).toBe(2);
+  });
+
+  it('takes the drag back when the monitor is taken down', () => {
+    const { state, input, press, drag } = monitorWithClip();
+    press();
+    drag();
+    input.dispose();
+    expect(state.dragging).toBe(false);
+    expect(state.undoLabel).toBeNull();
   });
 });
 
