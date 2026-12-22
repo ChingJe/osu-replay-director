@@ -18,6 +18,7 @@ import {
   checkLayoutPreset,
   layoutPresetWithParts,
   savedElementClips,
+  shapeOfLayoutPreset,
   shownName,
   skinByName,
 } from '@ord/core';
@@ -619,9 +620,13 @@ export class LayoutPresetService {
       throw new OrdError('NOT_FOUND', `There is no layout preset called "${nameOrFile}".`);
     }
     if (matches.length > 1) {
+      const vertical = matches.filter((entry) => shapeOfLayoutPreset(entry) === 'vertical').length;
+      const horizontal = matches.length - vertical;
+      const shapes =
+        vertical > 0 && horizontal > 0 ? ` (${horizontal} horizontal, ${vertical} vertical)` : '';
       throw new OrdError(
         'BAD_REQUEST',
-        `Several layout presets are called "${nameOrFile}"; rename one, or give its .ordlayout file.`,
+        `Several layout presets are called "${nameOrFile}"${shapes}; rename one, or give its .ordlayout file.`,
       );
     }
     await accept(matches[0]!);

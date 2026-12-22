@@ -178,8 +178,23 @@ describe('an imported layout preset with the name of one of the other shape', ()
     const { stored } = await layoutPresets.import(file, sha256, ['tracks'], 'Same');
     expect(stored!.id).not.toBe(kept.id);
     expect((await layoutPresets.list()).find(({ id }) => id === kept.id)).toEqual(kept);
-    await expect(layoutPresets.forCommandLine('Same')).rejects.toThrow(/Several/);
+    await expect(layoutPresets.forCommandLine('Same')).rejects.toThrow(
+      'Several layout presets are called "Same" (1 horizontal, 1 vertical); rename one, or give its .ordlayout file.',
+    );
   });
+
+  it.each(['horizontal', 'vertical'] as const)(
+    'is not told apart by its shape on the command line when all are %s',
+    async (shape) => {
+      const layoutPresets = service();
+      for (let made = 0; made < 2; made++) {
+        await layoutPresets.save(null, layoutPresetOfShape(sampleLayoutPreset('Same'), shape));
+      }
+      await expect(layoutPresets.forCommandLine('Same')).rejects.toThrow(
+        'Several layout presets are called "Same"; rename one, or give its .ordlayout file.',
+      );
+    },
+  );
 });
 
 describe('.ordlayout files', () => {
