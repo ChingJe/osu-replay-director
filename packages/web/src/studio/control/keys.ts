@@ -95,8 +95,12 @@ export class StudioKeys {
         event.repeat &&
         timelineKey.action.type !== 'frame' &&
         timelineKey.action.type !== 'nudge'
-      )
+      ) {
+        // Not left to the player's keys, which may have the same one.
+        event.preventDefault();
+        event.stopPropagation();
         return;
+      }
       event.preventDefault();
       event.stopPropagation();
       this.h.runTimeline(timelineKey.action, timelineKey.alone);
@@ -124,8 +128,16 @@ export class StudioKeys {
       event.stopPropagation();
       return;
     }
-    if (event.repeat && action.type !== 'undo' && action.type !== 'redo' && action.type !== 'nudge')
+    if (
+      event.repeat &&
+      action.type !== 'undo' &&
+      action.type !== 'redo' &&
+      action.type !== 'nudge'
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
       return;
+    }
     // Delete acts on the timeline's clips.
     if (action.type === 'delete') {
       const timeline = matchTimelineKey(event);

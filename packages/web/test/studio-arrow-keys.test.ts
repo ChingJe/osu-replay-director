@@ -56,6 +56,23 @@ function arrow(code: string, shiftKey = false, target: object | null = null) {
   return event;
 }
 
+describe('a studio key held down', () => {
+  it.each([
+    // Snap: the player has a key of its own there (the next marker).
+    ['a key of the timeline', 'KeyN', false],
+    ['the key that plays the whole video', 'KeyP', false],
+  ])('acts once and is not left to the player: %s', (_name, code, shift) => {
+    setTimelineKeymap('resolve');
+    const { keys, runTimeline, act } = setup();
+    keys.key(arrow(code, shift) as unknown as KeyboardEvent);
+    const again = { ...arrow(code, shift), repeat: true };
+    keys.key(again as unknown as KeyboardEvent);
+    expect(runTimeline.mock.calls.length + act.mock.calls.length).toBe(1);
+    expect(again.stopPropagation).toHaveBeenCalled();
+    expect(again.preventDefault).toHaveBeenCalled();
+  });
+});
+
 describe('the arrow keys in the studio', () => {
   it('step a frame from anywhere, and take the key from the player', () => {
     const { keys, runTimeline } = setup();
