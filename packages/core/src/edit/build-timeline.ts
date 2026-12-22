@@ -105,9 +105,7 @@ export interface BuildInput {
  * playfield track.
  */
 function sequenceClips(
-  rules: Readonly<TimelineRules>,
-  cards: BuildInput['cards'],
-  facts: Readonly<PlayFacts>,
+  { rules, cards, facts, shape }: Readonly<BuildInput>,
   seed: Readonly<PlayfieldSeed>,
 ) {
   const { play } = facts;
@@ -116,7 +114,9 @@ function sequenceClips(
   let at = 0;
   const card = (id: string, scene: SceneKind, rule: Readonly<CardRule>): void => {
     if (!rule.enabled) return;
-    clips.push({ id, ...sceneClip(scene, cards[scene], at, rule.duration) });
+    const made = sceneClip(scene, cards[scene], at, rule.duration);
+    if (shape === 'vertical' && scene === 'results') made.finalTag = true;
+    clips.push({ id, ...made });
     at += rule.duration;
   };
   card('player-card', 'playerCard', rules.intro.playerCard);
@@ -200,7 +200,7 @@ export function buildEditTimeline(
     throw new RangeError(`The play must last at least ${MIN_SEGMENT_MS} ms`);
   }
   const seed = input.seed ?? DEFAULT_PLAYFIELD_SEED;
-  const sequence = sequenceClips(rules, input.cards, facts, seed);
+  const sequence = sequenceClips(input, seed);
   const links: Link[] = [];
   const link = (video: VideoClip, ...others: readonly { id: string }[]): void => {
     const clips = [video.id, ...others.map((other) => other.id)].sort();

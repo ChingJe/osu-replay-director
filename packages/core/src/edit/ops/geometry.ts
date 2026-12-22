@@ -103,7 +103,13 @@ export function trimClip(
   if (length > limits.maxVideoMs + TIME_EPSILON)
     fail(`would be longer than ${seconds(limits.maxVideoMs)}`);
   const dv = edge === 'start' ? to - clip.start : 0;
-  const extent = draft.tl.playExtent;
+  /** Where in the replay the clip starts once trimmed. */
+  const replayFrom = (was: number): number => {
+    const inPoint = was + dv * rate;
+    if (inPoint < draft.tl.playExtent.start - TIME_EPSILON)
+      fail('cannot start earlier: the replay begins there');
+    return inPoint;
+  };
   switch (clip.kind) {
     case 'playfield':
     case 'gameplayAudio': {
@@ -114,10 +120,7 @@ export function trimClip(
       }
       const source = clip as { inPoint: number; outPoint: number };
       if (edge === 'start') {
-        const inPoint = source.inPoint + dv * rate;
-        if (inPoint < extent.start - TIME_EPSILON)
-          fail('cannot start earlier: the replay begins there');
-        source.inPoint = inPoint;
+        source.inPoint = replayFrom(source.inPoint);
       } else {
         // The end may pass the replay's: what is past it holds the last state.
         source.outPoint = source.inPoint + length * rate;
@@ -142,6 +145,7 @@ export function trimClip(
       if (edge === 'start') {
         if (clip.inPoint + dv < 0) fail('cannot start earlier: the card begins there');
         clip.inPoint += dv;
+        if (clip.replay !== undefined) clip.replay.inPoint = replayFrom(clip.replay.inPoint);
       }
       clip.duration = length;
       break;
@@ -162,11 +166,7 @@ export function trimClip(
       }
       if (clip.replay !== null) {
         // Its range starts inside the replay, as a playfield's; its end may pass the replay's.
-        const inPoint = edge === 'start' ? clip.replay.inPoint + dv * rate : clip.replay.inPoint;
-        if (inPoint < extent.start - TIME_EPSILON) {
-          fail('cannot start earlier: the replay begins there');
-        }
-        clip.replay.inPoint = inPoint;
+        clip.replay.inPoint = replayFrom(clip.replay.inPoint);
       }
       clip.duration = length;
       break;

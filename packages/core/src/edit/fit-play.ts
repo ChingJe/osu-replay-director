@@ -131,6 +131,18 @@ function refitRange(
   return { in: start, out: start + minimum, fits: false };
 }
 
+/** Where a card that reads the replay from `inPoint` reads it in the new extent. */
+function refitCardStart(
+  inPoint: number,
+  was: Readonly<ReplayRange>,
+  now: Readonly<ReplayRange>,
+): number {
+  if (Math.abs(inPoint - was.start) <= TIME_EPSILON) return now.start;
+  // At or past the end of the play: as far past the new one.
+  if (inPoint > was.end - TIME_EPSILON) return now.end + (inPoint - was.end);
+  return Math.min(now.end, Math.max(now.start, inPoint));
+}
+
 /** A time line fitted to a play, and where the video times of the old one went. */
 export interface PlayFit {
   readonly timeline: EditTimeline;
@@ -167,6 +179,8 @@ export function fitTimelineToPlay(
  *   that reads the replay starts where the map puts its start and lasts its range over the new
  *   rate; every other clip has its start and end mapped, so an edge inside a reading clip stays at
  *   the same beatmap time and a clip after the replay moves as a whole.
+ * - A results card that reads the replay keeps the length of a card and starts reading at the same
+ *   beatmap time, within the new extent; it never sets the map.
  * - A clip that would now overlap the one before it on its track starts where that one ends.
  * - A new rate also moves what lies inside the clips: the keys of a video clip's properties are
  *   mapped like the clip's edges (they stay at the same beatmap time, and strictly in order), and
@@ -263,6 +277,9 @@ export function fitTimelineToPlayWithMap(
       track.clips.forEach((clip: VideoClip | AudioClip, n: number) => {
         const old = olds[index]!.clips[n]! as VideoClip | AudioClip;
         fitClip(clip, old, ranges.get(clip.id), map, rates);
+        if (clip.kind === 'scene' && clip.replay !== undefined) {
+          clip.replay.inPoint = refitCardStart(clip.replay.inPoint, was, now);
+        }
       });
     });
   }

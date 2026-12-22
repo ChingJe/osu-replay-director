@@ -1,8 +1,8 @@
 /**
  * The properties of the catalogue (see `clip-properties.ts`) that are values of the data a clip
  * shows: the player values of a clip whose style shows the player, the rows of a leaderboard and
- * the best scores of a results card (which are ticked, typed for and added), and what a card does to
- * the picture under it. The values of a row
+ * the best scores of a results card (which are ticked, typed for and added), what a card does to
+ * the picture under it, and where a clip reads the replay from. The values of a row
  * are listed from the list's own fields, so a value a row gains is in the catalogue without
  * another place being changed; whether a clip's style shows a value does not matter here, as a
  * value the inspector greys is stored on the clip all the same.
@@ -20,7 +20,9 @@ import type { TOP_PLAY_VALUE_FIELDS } from '../scenes/top-plays.ts';
 import type { AddedTopPlay, TopPlayEdit } from '../scenes/top-plays.ts';
 import type { AnyClip, ClipProperty, PropertyOwner } from './clip-properties.ts';
 import type { ElementClip, SceneClip } from './edit-timeline.ts';
-import type { TimelineEdit } from './ops/timeline-edit.ts';
+import type { ReplayPatch, TimelineEdit } from './ops/timeline-edit.ts';
+import { REPLAY_ELEMENT_TYPES } from './clips.ts';
+import { readsReplay, replayInPoint } from './replay.ts';
 import { playerFieldsOf } from '../scenes/stored-options.ts';
 
 /** What the catalogue shares with these properties (a module cannot import its own importer's values). */
@@ -294,6 +296,41 @@ function topPlayProperties(shared: SharedSamples): ClipProperty[] {
   });
 }
 
+/** The clips that show the play's result or the replay, as their user chooses. */
+export const SOURCE_OWNERS: readonly PropertyOwner[] = [
+  ...REPLAY_ELEMENT_TYPES.flatMap((type): PropertyOwner[] =>
+    type === 'playfield' ? [] : [`element:${type}`],
+  ),
+  'scene:results',
+];
+
+function replayProperties(): ClipProperty[] {
+  const edit = (clip: string, patch: ReplayPatch): TimelineEdit => ({
+    op: 'setReplay',
+    clips: [clip],
+    patch,
+  });
+  return [
+    {
+      id: 'replayIn',
+      row: 'replayIn',
+      owners: SOURCE_OWNERS,
+      applies: (clip) => readsReplay(clip),
+      samples: (clip) =>
+        [12_340, 23_450].filter((ms) => !readsReplay(clip) || ms !== replayInPoint(clip)),
+      edit: (target, value) => edit(target.clip.id, { startsAt: value as number }),
+    },
+    {
+      id: 'finalTag',
+      row: 'finalTag',
+      owners: ['scene:results'],
+      applies: (clip) => !readsReplay(clip),
+      samples: (clip) => [(clip as SceneClip).finalTag !== true],
+      edit: (target, value) => edit(target.clip.id, { finalTag: value as boolean }),
+    },
+  ];
+}
+
 function behindProperties(): ClipProperty[] {
   const samples = { dim: [0, 0.3], blur: [0, 12] };
   return (['dim', 'blur'] as const).map((field) => {
@@ -321,5 +358,6 @@ export function shownProperties(shared: SharedSamples): ClipProperty[] {
     ...rowProperties(shared),
     ...topPlayProperties(shared),
     ...behindProperties(),
+    ...replayProperties(),
   ];
 }

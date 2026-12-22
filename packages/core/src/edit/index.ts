@@ -107,8 +107,10 @@ export { FramePlanner } from './plan/planner.ts';
 export type { FrameAdvance } from './plan/advance.ts';
 export { cropAt, numberAt, vec2At } from './keyframes.ts';
 export { MEDIA_ELEMENT_TYPES, REPLAY_ELEMENT_TYPES, timelineEnd } from './clips.ts';
-export { readsReplay, replayInPoint } from './replay.ts';
-export { playEnd } from './play-facts.ts';
+export { playMomentAt, readsReplay, replayInPoint } from './replay.ts';
+export { heldInReplay, stepWithPlay } from './ops/set-replay.ts';
+export { playEnd, playIsDecided } from './play-facts.ts';
+export { startsBeforePlayIsOver } from './final-tag.ts';
 export { timelineAssets } from './media-assets.ts';
 export {
   clickedClips,

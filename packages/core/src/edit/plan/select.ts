@@ -8,6 +8,7 @@
 import { clipEnd } from '../clips.ts';
 import type { VideoClip, VideoTrack } from '../edit-timeline.ts';
 import type { PlanInput } from '../frame-plan.ts';
+import { readsReplay } from '../replay.ts';
 import { trackTransitions } from '../transition-windows.ts';
 import type { TransitionWindow } from '../transition-windows.ts';
 import { clipAt } from './presence.ts';
@@ -47,6 +48,11 @@ export function clipsOf(pick: TrackPick): VideoClip[] {
   return pick.window.transition.kind === 'crossDissolve' ? [pick.from, pick.to] : [pick.shown];
 }
 
+/** Whether the layer of `clip` is made after the plays', whose times it takes. */
+function waitsForPlays(clip: Readonly<VideoClip>): boolean {
+  return clip.kind === 'element' || (clip.kind === 'scene' && readsReplay(clip));
+}
+
 /**
  * What `track` shows at `frameTime`: its clip, or what its transition at the frame makes of its
  * clips. `windows` gives the track's transition windows (`trackTransitions`).
@@ -63,11 +69,10 @@ function pickOf(
   if (window === null) {
     const clip = clipAt(track, input.timeline.clockRate, frameTime);
     if (clip === null) return null;
-    // Elements wait for the plays' times.
-    return { kind: 'clip', index, pass: clip.kind === 'element' ? 2 : 1, clip };
+    return { kind: 'clip', index, pass: waitsForPlays(clip) ? 2 : 1, clip };
   }
   const { transition, left, right } = window;
-  const pass = [left, right].some((clip) => clip?.kind === 'element') ? 2 : 1;
+  const pass = [left, right].some((clip) => clip !== null && waitsForPlays(clip)) ? 2 : 1;
   if (transition.at.edge !== 'join') {
     return { kind: 'edge', index, pass, clip: (left ?? right)!, window };
   }

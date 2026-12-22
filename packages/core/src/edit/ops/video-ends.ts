@@ -4,12 +4,14 @@ import { linkOf } from '../links.ts';
 import { lengthLimits } from '../length-limits.ts';
 import { ELEMENT_TYPE_INFO } from '../../styles/element-types.ts';
 import { playfieldClipsOf } from '../playfield-look.ts';
+import { startsBeforePlayIsOver } from '../final-tag.ts';
 import { followSound, replayedEnd } from './card-song.ts';
 import { endOf, placeOf, refuse, removeClips, snap, touch, trackLabel } from './draft.ts';
 import type { AnyClip, AnyTrack, Draft } from './draft.ts';
 import { trimClip } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
 import { takeOut } from './ripple.ts';
+import { stepWithPlay } from './set-replay.ts';
 
 export type VideoEnd = 'start' | 'end';
 
@@ -203,6 +205,10 @@ export function videoEndsRefusal(
 function endsAlready(timeline: Readonly<EditTimeline>, plan: EndPlan): boolean {
   const { card, at } = plan;
   if (card !== null && !near(at, card.card.start)) return false;
+  const replay = card?.card.replay;
+  if (replay !== undefined && !near(replay.inPoint, stepWithPlay(timeline, card!.card))) {
+    return false;
+  }
   return tracksOf(timeline).every((track) => {
     const clips: readonly AnyClip[] = track.locked ? [] : track.clips;
     return clips.every((clip) => {
@@ -230,6 +236,20 @@ export function lockedPastEnd(timeline: Readonly<EditTimeline>): string[] {
       );
     })
     .map((track) => trackLabel(timeline, track, true));
+}
+
+/** What the card shows of the play at its new place: the same moment, and whether that is before the end. */
+function settleResult(draft: Draft, was: Carried['card']): void {
+  const { clip } = placeOf(draft, was.id);
+  if (clip.kind !== 'scene') return;
+  if (clip.replay !== undefined) clip.replay.inPoint = stepWithPlay(draft.tl, clip);
+  const { facts } = draft.ctx;
+  if (
+    !startsBeforePlayIsOver(draft.before, was, facts) &&
+    startsBeforePlayIsOver(draft.tl, clip, facts)
+  ) {
+    clip.finalTag = true;
+  }
 }
 
 export function endVideoAt(draft: Draft, rawAt: number): Outcome {
@@ -280,7 +300,10 @@ export function endVideoAt(draft: Draft, rawAt: number): Outcome {
     }
   }
   removeClips(draft, gone);
-  if (card !== null) followSound(draft, card.card, { start: plan.at, end: newEnd }, card.with);
+  if (card !== null) {
+    settleResult(draft, card.card);
+    followSound(draft, card.card, { start: plan.at, end: newEnd }, card.with);
+  }
   return { label: 'End video here' };
 }
 
