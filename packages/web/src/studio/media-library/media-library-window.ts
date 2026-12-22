@@ -29,6 +29,7 @@ import { relink } from '../media/media-links.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { openContextMenu } from '../../ui/dropdown.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
+import { ListSelection } from '../../ui/list-selection.ts';
 import { icon } from '../../ui/icons.ts';
 import type { IconName } from '../../ui/icons.ts';
 import { Segmented } from '../../ui/segmented.ts';
@@ -40,13 +41,10 @@ import {
   ACTION_RULES,
   actionState,
   actionTargets,
-  afterHeaderBox,
   deleteKeyAction,
   firstDirection,
   libraryFiles,
   libraryTotals,
-  rangeBetween,
-  selectionOfShown,
   visibleFiles,
 } from './model.ts';
 import type {
@@ -114,11 +112,7 @@ class LibraryWindow {
   #usage: AssetUsage[] = [];
   /** What the main process judges of the files nothing saved uses; null when it could not be read. */
   #judgement: KeepJudgement | null = null;
-  #selected = new Set<string>();
-  /** Where a Shift+click starts from. */
-  #anchor: string | null = null;
-  /** The row the last click or key landed on: what Space ticks. */
-  #focused: string | null = null;
+  readonly #selected = new ListSelection();
   #filter: LibraryFilter = 'all';
   #search = '';
   #sort: { key: LibrarySortKey; direction: 1 | -1 } = { key: 'last', direction: -1 };
@@ -240,11 +234,14 @@ class LibraryWindow {
     this.#list.addEventListener('keydown', (event) => {
       if (event.ctrlKey && event.key.toLowerCase() === 'a') {
         event.preventDefault();
-        this.#selected = new Set(this.#visible().map((file) => file.key));
+        this.#selected.setAll(this.#visibleKeys());
         this.#showSelection();
       } else if (event.key === ' ' && !(event.target instanceof HTMLInputElement)) {
         event.preventDefault();
-        if (this.#focused !== null) this.#toggle(this.#focused);
+        if (this.#selected.cursor !== null) {
+          this.#selected.toggle(this.#selected.cursor);
+          this.#showSelection();
+        }
       } else if (event.key === 'Delete' || event.key === 'Backspace') {
         event.preventDefault();
         void this.#run(deleteKeyAction(this.#selection()));
@@ -284,6 +281,10 @@ class LibraryWindow {
       key: this.#sort.key,
       direction: this.#sort.direction,
     });
+  }
+
+  #visibleKeys(): string[] {
+    return this.#visible().map((file) => file.key);
   }
 
   #selection(): LibraryFile[] {
@@ -372,34 +373,8 @@ class LibraryWindow {
       return;
     }
     const key = row.dataset.libraryFile!;
-    this.#focused = key;
-    if (event.button === 2) {
-      if (!this.#selected.has(key)) {
-        this.#selected = new Set([key]);
-        this.#anchor = key;
-        this.#showSelection();
-      }
-      return;
-    }
-    const keys = this.#visible().map((file) => file.key);
-    if (event.shiftKey && this.#anchor !== null && keys.includes(this.#anchor)) {
-      if (!event.ctrlKey) this.#selected.clear();
-      for (const inRange of rangeBetween(keys, this.#anchor, key)) this.#selected.add(inRange);
-    } else if (event.ctrlKey) {
-      if (!this.#selected.delete(key)) this.#selected.add(key);
-      this.#anchor = key;
-    } else {
-      this.#selected = new Set([key]);
-      this.#anchor = key;
-    }
-    this.#showSelection();
-  }
-
-  /** Ticks or clears one row, as Ctrl+click does; its box shows it. */
-  #toggle(key: string): void {
-    if (!this.#selected.delete(key)) this.#selected.add(key);
-    this.#anchor = key;
-    this.#focused = key;
+    if (event.button === 2) this.#selected.pressForMenu(key);
+    else this.#selected.press(key, this.#visibleKeys(), event);
     this.#showSelection();
   }
 
@@ -410,19 +385,15 @@ class LibraryWindow {
    */
   #tick(event: MouseEvent): void {
     if (!(event.target instanceof HTMLInputElement) || event.target.type !== 'checkbox') return;
-    const keys = this.#visible().map((file) => file.key);
     if (event.target.hasAttribute('data-library-all')) {
-      this.#selected = afterHeaderBox(this.#selected, keys);
+      this.#selected.tickAll(this.#visibleKeys());
       this.#showSelection();
       return;
     }
     const key = event.target.closest<HTMLElement>('[data-library-file]')?.dataset.libraryFile;
     if (key === undefined) return;
-    if (event.shiftKey && this.#anchor !== null && keys.includes(this.#anchor)) {
-      for (const inRange of rangeBetween(keys, this.#anchor, key)) this.#selected.add(inRange);
-      this.#focused = key;
-      this.#showSelection();
-    } else this.#toggle(key);
+    this.#selected.tick(key, this.#visibleKeys(), event.shiftKey);
+    this.#showSelection();
   }
 
   /** Brings the "Kept 7 more min" of the rows up to date, and reads the judgement again once one ran out. */
@@ -498,10 +469,7 @@ class LibraryWindow {
   #draw(): void {
     const rows = this.#visible();
     // Only the rows shown stay selected (and focused): an action reaches what the user sees.
-    this.#selected = selectionOfShown(this.#selected, rows);
-    const shownKeys = new Set(rows.map((file) => file.key));
-    if (this.#focused !== null && !shownKeys.has(this.#focused)) this.#focused = null;
-    if (this.#anchor !== null && !shownKeys.has(this.#anchor)) this.#anchor = null;
+    this.#selected.keepShown(rows.map((file) => file.key));
     const now = Date.now();
     const copying = new Map(
       runningImports().flatMap((job) => (job.copyOf === null ? [] : [[job.copyOf, job] as const])),
@@ -548,11 +516,9 @@ class LibraryWindow {
     }
     const all = this.#list.querySelector<HTMLInputElement>('input[data-library-all]');
     if (all !== null) {
-      const shown = this.#visible();
-      const ticked = shown.filter((file) => this.#selected.has(file.key)).length;
+      const shown = this.#visibleKeys();
       all.disabled = shown.length === 0;
-      all.checked = shown.length > 0 && ticked === shown.length;
-      all.indeterminate = ticked > 0 && ticked < shown.length;
+      Object.assign(all, this.#selected.boxOf(shown));
     }
     const selected = this.#selection();
     const context = this.#context();
