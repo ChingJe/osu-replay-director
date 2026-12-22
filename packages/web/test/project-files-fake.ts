@@ -59,6 +59,8 @@ export function page() {
     getGate: null,
     saveGate: null,
   };
+  /** The projects whose writes fail, whatever `state.fail` says. */
+  const refuse = new Set<string>();
   const events = new Map<string, Set<() => void>>();
   const emit = (event: string): void => {
     for (const listener of events.get(event) ?? []) listener();
@@ -68,6 +70,7 @@ export function page() {
     invoke: async (channel: string, request: Call['request']) => {
       // The style folders the open project is linked to: none, and not part of what these tests count.
       if (channel.startsWith('styleFolders.')) return { ok: true, value: [] };
+      if (channel === 'app.log') return { ok: true, value: null };
       calls.push({ channel, request });
       if (channel === 'projects.list') {
         return {
@@ -83,7 +86,8 @@ export function page() {
       }
       if (channel === 'projects.save') {
         await state.saveGate;
-        if (state.fail) return { ok: false, error: { code: 'WRITE_FAILED', message: 'read-only' } };
+        if (state.fail || refuse.has(request.id))
+          return { ok: false, error: { code: 'WRITE_FAILED', message: 'read-only' } };
         if (request.create === true && files.has(request.id)) {
           return { ok: false, error: { code: 'CONFLICT', message: 'taken' } };
         }
@@ -158,5 +162,5 @@ export function page() {
     ord,
     addEventListener: (_event: string, listener: () => void) => listeners.push(listener),
   };
-  return { calls, files, metas, saved, state, listeners, emit };
+  return { calls, files, metas, saved, state, refuse, listeners, emit };
 }

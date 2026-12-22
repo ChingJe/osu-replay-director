@@ -43,7 +43,6 @@ import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { call } from '../../ipc.ts';
 import {
   flushProjects,
-  holdProjectWrites,
   loadStoredProject,
   saveProject,
   writeStatusOf,
@@ -151,6 +150,7 @@ export class ProjectHost {
     name: null,
     createdAt: null,
     hasFile: false,
+    unusable: false,
     storedAt: null,
   };
   private opened: OpenedProject;
@@ -482,12 +482,13 @@ export class ProjectHost {
           state.dragging,
         );
         if (settled === 'busy') return;
-        // A measure of the loudness is kept with a project that has a file; one that has none (a play
-        // nobody edited) gets it with its first write, which takes the project as it is.
+        // A measure of the loudness is kept with a project that has a file; one that has none, or
+        // one that could not be used (nobody edited it), gets it with its first write, which takes
+        // the project as it is.
         if (change === 'project' && settled === 'changed') this.write(state, false);
         // A measure is no edit: the file takes it, and keeps the time of the last edit.
         else if (change === 'stored') {
-          if (this.ident.hasFile) this.write(state, true);
+          if (this.ident.hasFile && !this.ident.unusable) this.write(state, true);
           // The first write of a new project is queued or under way: it holds the project as it
           // was when it was queued, so the measure is written once that file exists.
           else if (this.ident.id !== null) this.follow.measureWaitsFor = this.ident.id;
@@ -498,12 +499,7 @@ export class ProjectHost {
       this.links.sync(false);
       this.noteShown(state);
       this.attachedLook = loadedWith;
-      // A time line made again replaces one that could not be used: that file is set aside first.
-      if (origin === 'rebuilt') {
-        const id = this.ident.id;
-        if (id !== null) holdProjectWrites(() => call('projects.setAside', { id }));
-        this.ident.hasFile = false;
-      }
+      this.ident.unusable = origin === 'rebuilt';
       return { state, origin, notes, videoMap: identity };
     }
     const state = this.current;
@@ -670,6 +666,13 @@ export class ProjectHost {
     const meta = this.metaOf(state.committed);
     this.ident.name = meta.name;
     this.ident.createdAt = meta.createdAt;
-    saveProject(this.ident.id, meta, state.committed, !this.ident.hasFile, keepTime);
+    saveProject(
+      this.ident.id,
+      meta,
+      state.committed,
+      !this.ident.hasFile || this.ident.unusable,
+      keepTime,
+      this.ident.unusable,
+    );
   }
 }

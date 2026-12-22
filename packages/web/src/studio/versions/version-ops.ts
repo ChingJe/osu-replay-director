@@ -12,14 +12,15 @@ import { IpcCallError, call } from '../../ipc.ts';
 import {
   createProjectNow,
   flushProjects,
-  holdProjectWrites,
   isBeingWritten,
   loadStoredProject,
+  writeStatusOf,
 } from '../../project/project-files.ts';
 import { playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import { openProject, projectOf } from '../../project/project.ts';
 import type { SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import { showToast } from '../../ui/toast.ts';
 
 /** Which file the open project is, and what is known of it. */
 export interface FileIdentity {
@@ -31,6 +32,11 @@ export interface FileIdentity {
   createdAt: number | null;
   /** Whether the version has a file: a write makes the file when it has not. */
   hasFile: boolean;
+  /**
+   * The time line in the file could not be used, and the studio shows one made new. The file stays
+   * as it is until something is written: it is set aside then, and a new one made.
+   */
+  unusable: boolean;
   /** When the file the play had at opening was written; null when it had none. */
   storedAt: number | null;
 }
@@ -59,6 +65,16 @@ export interface VersionOpsHost {
   /** Writes what the studio holds as a new version, when no file holds it (its version was deleted). */
   keepOrphan(): void;
   changed(switched?: boolean): void;
+}
+
+/** Tells the user that the time line of the version opened could not be used, and what becomes of its file. */
+export function tellTimelineRebuilt(): void {
+  showToast(
+    'The timeline kept for this video could not be used; a new one was made from the defaults. The saved file stays as it is until you edit, and is then kept with “.damaged” at the end of its name.',
+    'warning',
+    // Too long for the top bar's slot, and worth being read to the end.
+    { inPage: true, durationMs: 8000 },
+  );
 }
 
 /** How many times the changes made while another version is read are written before it gives up. */
@@ -128,6 +144,7 @@ export class VersionOps {
       ident.name = meta.name;
       ident.createdAt = meta.createdAt;
       ident.hasFile = true;
+      ident.unusable = false;
       ident.storedAt = meta.createdAt;
       this.h.changed();
     } finally {
@@ -144,9 +161,11 @@ export class VersionOps {
     const { ident } = this.h;
     // A write that makes the file is on its way: it carries the name it was asked with, which a
     // rename now would not change (the file keeps its name). It is waited for, then the file is renamed.
-    if (ident.id !== null && !ident.hasFile && isBeingWritten(ident.id)) await flushProjects();
+    const newFile = !ident.hasFile || ident.unusable;
+    if (ident.id !== null && newFile && isBeingWritten(ident.id)) await flushProjects();
     const id = ident.id;
-    if (id === null || !ident.hasFile) {
+    // So does the write of an edit that waits to make the file of an unusable one anew.
+    if (id === null || !ident.hasFile || (ident.unusable && writeStatusOf(id).edited)) {
       if (this.h.state() === null) throw new Error('The project has not loaded yet');
       ident.name = wanted;
       await this.h.keep();
@@ -205,15 +224,15 @@ export class VersionOps {
         await flushProjects();
       }
       const { project, origin } = projectOf(opened, this.h.rules(), facts, playerBackgroundDim());
-      // A time line that cannot be used is made again, and its file set aside before that is written.
-      if (origin === 'rebuilt') holdProjectWrites(() => call('projects.setAside', { id }));
       this.h.asFitting(() => state.reset(project));
       ident.id = id;
       ident.name = stored.meta.name;
       ident.createdAt = stored.meta.createdAt;
-      ident.hasFile = origin !== 'rebuilt';
+      ident.hasFile = true;
+      ident.unusable = origin === 'rebuilt';
       ident.storedAt = stored.modifiedAt;
       this.h.changed(true);
+      if (ident.unusable) tellTimelineRebuilt();
     } finally {
       this.endOperation(state);
     }

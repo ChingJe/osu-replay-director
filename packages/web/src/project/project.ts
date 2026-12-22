@@ -65,6 +65,7 @@ import type {
   PlayfieldSeed,
   TimelineRules,
 } from '@ord/core/edit';
+import { logToApp } from '../page-log.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import { playfieldSeed } from '../prefs/gameplay-look.ts';
 import { DEFAULT_PREFS, parseAutoSettings } from '../prefs/prefs.ts';
@@ -616,6 +617,7 @@ export function projectOf(
     // Only a time line that does not pass or fit is made again (made by another version, edited
     // by hand); anything else is a bug and is not hidden.
     if (!(error instanceof RangeError)) throw error;
+    logToApp('warn', 'The time line of a project could not be used; a new one is made.', error);
     const project = fresh();
     return { project, origin: 'rebuilt', notes };
   }

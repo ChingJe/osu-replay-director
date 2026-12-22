@@ -36,6 +36,7 @@ import { setUpWithSkinFallback } from './skin-fallback.ts';
 import { mountStudio } from './mount-studio.ts';
 import { addBeatmapVideoToNewProject } from './new-project-video.ts';
 import { addStoryboardToNewProject } from './new-project-storyboard.ts';
+import { tellTimelineRebuilt } from '../studio/versions/version-ops.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { setScreenState } from './playback-chrome.ts';
 import type { Loaded, PlayContext, Resume } from './playback-types.ts';
@@ -216,10 +217,7 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
   if (attached.origin === 'fitted') {
     showToast('The timeline had parts outside this play; they were cut to fit it.', 'warning');
   } else if (attached.origin === 'rebuilt') {
-    showToast(
-      'The timeline kept for this video could not be used; a new one was made from the defaults.',
-      'warning',
-    );
+    tellTimelineRebuilt();
   }
   // What of the layout preset's tracks the new time line could not have as the layout preset does.
   if (attached.notes.length > 0) showToast(attached.notes.join(' · '), 'warning');

@@ -29,6 +29,8 @@ interface Pending {
   readonly project: unknown;
   /** The write makes the project's file (it has none yet) instead of replacing it. */
   readonly create: boolean;
+  /** The file there now is set aside before this write makes the project's file. */
+  readonly setAside: boolean;
   /**
    * Every change waiting, the ones being sent included, is no edit of the user's (see
    * `projects.save`).
@@ -49,8 +51,6 @@ const sent = new Map<string, Pending>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 /** The writes in order, so that a flush waits for those under way. */
 let writing: Promise<void> = Promise.resolve();
-/** Things to finish before the next write: a file set aside, so that the write does not replace it. */
-const barriers: (() => Promise<unknown>)[] = [];
 /** The page that listens for `pagehide` (there is one in the app; tests make several). */
 let listeningOn: unknown = null;
 
@@ -150,6 +150,8 @@ async function send(id: string, entry: Pending): Promise<ProjectMeta> {
     create: entry.create,
     keepTime: entry.keepTime,
   };
+  // Before every try: a file already set aside by an earlier one is not there, and that is no error.
+  if (entry.setAside) await call('projects.setAside', { id });
   try {
     await call('projects.save', request);
     return entry.meta;
@@ -166,19 +168,6 @@ async function send(id: string, entry: Pending): Promise<ProjectMeta> {
 }
 
 async function writePending(): Promise<void> {
-  // What must happen to a file before a project is written over it (setting it aside): until it
-  // has, nothing is written, so that no file is replaced that has no copy.
-  for (const run of [...barriers]) {
-    try {
-      await run();
-      barriers.splice(barriers.indexOf(run), 1);
-    } catch (error) {
-      setSaveProblem('projects', problemOfFailedWrite('The project', error));
-      for (const id of pending.keys()) failedIds.add(id);
-      statusChanged();
-      return;
-    }
-  }
   for (const id of [...pending.keys()]) {
     // What is waiting now, which may be newer than what was when this write began.
     const entry = pending.get(id);
@@ -197,6 +186,7 @@ async function writePending(): Promise<void> {
         pending.set(id, {
           ...newer,
           create: false,
+          setAside: false,
           keepTime: newer.keepTimeSinceSend ?? newer.keepTime,
           keepTimeSinceSend: null,
         });
@@ -247,14 +237,6 @@ export async function createProjectNow(
   await call('projects.save', { id, meta, project: copy, create: true });
   savedAt.set(id, Date.now());
   statusChanged();
-}
-
-/**
- * Has the next write wait until `run` has succeeded (a file that must be set aside first); it is
- * tried again by every write until it does, and no project is written meanwhile.
- */
-export function holdProjectWrites(run: () => Promise<unknown>): void {
-  barriers.push(run);
 }
 
 /** The projects waiting to be written (a failed write's included), as plain data. */
@@ -333,7 +315,8 @@ function keepTimeSinceSend(
  * {@link WRITE_INTERVAL_MS}. With `create` the write makes the project's file (the first write of a
  * project); a change that comes before that write has been made is still part of it. `keepTime`:
  * the change is no edit of the user's, so the file keeps the time it was saved last, unless an
- * edit is waiting with it.
+ * edit is waiting with it. `setAside` (with `create`): the project has a file, whose project could
+ * not be used; it is set aside before the new one is made, and nothing is written until it has been.
  */
 export function saveProject(
   id: string,
@@ -341,6 +324,7 @@ export function saveProject(
   project: unknown,
   create: boolean,
   keepTime = false,
+  setAside = false,
 ): void {
   if (!hasBridge()) return;
   queued++;
@@ -350,6 +334,7 @@ export function saveProject(
     meta,
     project: JSON.parse(JSON.stringify(project)) as unknown,
     create: create || waiting?.create === true,
+    setAside: setAside || waiting?.setAside === true,
     keepTime: keepTime && (waiting?.keepTime ?? true),
     keepTimeSinceSend: keepTimeSinceSend(waiting, sent.get(id), keepTime),
   });
