@@ -45,8 +45,9 @@ Like everything else in a clip, **Mod icons** is the clip's own: changing the sk
 clip, or the Mod icons of another clip, never changes it. With several clips selected (a leaderboard
 and a results card, say) the row writes to each clip that draws icons, says **Mixed** when their
 choices differ, and is one step you can undo. A new clip starts with **Text badges**. If the skin
-is no longer in the library when you open the project, the clips go back to text badges in one step
-you can undo, with a warning. A [layout preset](/guide/layout-presets) keeps the skin by its name.
+is no longer in the library when you open the studio, the clips go back to text badges in one step
+you can undo, with a warning; for a skin that cannot be read just now see
+[Skin & gameplay](#skin-gameplay). A [layout preset](/guide/layout-presets) keeps the skin by its name.
 The thumbnail has a **Mod icons** choice of its own (see [Thumbnail](/guide/export#thumbnail)).
 
 ### Skin & gameplay
@@ -104,6 +105,12 @@ It does what changing **Skin** in this panel does with all those clips selected,
 clip, whose **Dim** you set in the inspector. A layout preset that has a skin part gives its skin and
 gameplay look to every playfield clip and game sound clip once; the clips keep their own copies
 afterwards.
+
+A skin can be out of reach for a while: its osu! folder is off in **Settings → osu! folders**, or on a
+drive that is not plugged in. The studio then says so and uses the default skin (and text badges for
+**Mod icons**), while the project keeps your choice; the skin is shown again as soon as it can be read.
+**Export** asks first, as the video would be made without it. A skin that is no longer in the library
+is replaced with the default one, in one step you can undo.
 
 ## The monitor
 
