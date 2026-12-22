@@ -20,7 +20,7 @@ import type { LibraryService } from '../src/index.ts';
 import { nodeDetectHost } from '../src/installs/detect.ts';
 import { writeLocalSourceSettings } from '../src/installs/settings.ts';
 import { LocalSources } from '../src/installs/sources.ts';
-import { scanLazer } from '../src/installs/lazer/lazer-scan.ts';
+import { cachedLazerIndex, scanLazer } from '../src/installs/lazer/lazer-scan.ts';
 import { until } from '../../../test-support/timing.ts';
 import { makeTempRoot, removeTempRoot, settled } from './helpers.ts';
 
@@ -334,6 +334,13 @@ describe('the skins of an installation when another one is read', () => {
           throw new Error('cut short');
         }),
       ).rejects.toThrow('cut short');
+      const cacheDir = path.join(root, 'lazer-cache');
+      expect((await cachedLazerIndex({ root: lazer, cacheDir }))!.index.counts.skins).toBe(2);
+      expect(await cachedLazerIndex({ root: other, cacheDir })).toBeNull();
+      expect((await readdir(cacheDir)).sort()).toEqual(['lazer-index.ndjson', 'lazer-meta.json']);
+      await rm(path.join(other, 'client.realm'));
+      expect(await scan(other)).toMatchObject({ index: null });
+      expect((await cachedLazerIndex({ root: lazer, cacheDir }))!.index.counts.skins).toBe(2);
       await writeFile(indexFile, text);
       const { index } = await scan(lazer);
       expect(index!.listSkins().map((skin) => skin.name)).toEqual(['Lazer 2', 'Lazer 3']);

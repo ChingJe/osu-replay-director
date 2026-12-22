@@ -17,7 +17,7 @@ export const LAZER_INDEX_FILE = 'lazer-index.ndjson';
 export type LazerRealmRead =
   | {
       status: 'ok';
-      /** `<cacheDir>/lazer-index.ndjson`. */
+      /** `<cacheDir>/<indexFile>`. */
       indexPath: string;
       result: HelperMethods['lazer.readIndex']['result'];
     }
@@ -55,6 +55,8 @@ export interface ReadLazerRealmOptions {
    * since the helper writes nowhere else.
    */
   cacheDir: string;
+  /** The index's file name in it (default: {@link LAZER_INDEX_FILE}). */
+  indexFile?: string;
   signal?: AbortSignal;
   onProgress?: (progress: HelperProgressParams) => void;
   /** Receives notes for the log (retries, files that could not be removed). */
@@ -77,7 +79,7 @@ function missingOf(data: unknown): string[] {
  * removes the copies it finds there and writes the same index). The caller serialises them.
  */
 export async function readLazerRealm(options: ReadLazerRealmOptions): Promise<LazerRealmRead> {
-  const indexPath = path.join(options.cacheDir, LAZER_INDEX_FILE);
+  const indexPath = path.join(options.cacheDir, options.indexFile ?? LAZER_INDEX_FILE);
   const log = (message: string): void => {
     try {
       options.log?.(message);

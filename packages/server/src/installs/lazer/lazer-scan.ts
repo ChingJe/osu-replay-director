@@ -14,7 +14,7 @@
 import { mkdir, readFile, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { LocalSourceProblem } from '@ord/core';
-import { writeFileAtomic } from '../../fs/atomic-write.ts';
+import { renameWithRetry, writeFileAtomic } from '../../fs/atomic-write.ts';
 import type { HelperClient } from '../../helper/client.ts';
 import { DEFAULT_IMPORT_LIMITS } from '../../model/limits.ts';
 import type { RecordedSkin } from '../../model/skin-record.ts';
@@ -29,6 +29,8 @@ import type { LazerRealmRead } from './read-realm.ts';
 /** Bump whenever the shape or the meaning of the meta file changes. */
 const META_FORMAT = 1;
 const META_FILE = 'lazer-meta.json';
+/** The index being made; it replaces the cached one when it is whole. */
+const NEW_INDEX_FILE = 'lazer-index.new.ndjson';
 
 /** lazer's cache folder inside the application's cache folder. */
 export function lazerCacheDir(cacheDir: string): string {
@@ -55,6 +57,31 @@ async function readMeta(cacheDir: string): Promise<LazerMeta | null> {
   } catch {
     return null;
   }
+}
+
+function writeMeta(cacheDir: string, meta: LazerMeta): Promise<void> {
+  const json = JSON.stringify({ format: META_FORMAT, ...meta });
+  return writeFileAtomic(path.join(cacheDir, META_FILE), json);
+}
+
+/** Makes the index just read the cached one; when that fails, the one there (`before`) stays. */
+async function replaceCached(
+  cacheDir: string,
+  before: LazerMeta | null,
+  meta: LazerMeta,
+): Promise<void> {
+  // Cut short between the two files, neither may pass for the other's.
+  await rm(path.join(cacheDir, META_FILE), { force: true });
+  try {
+    await renameWithRetry(
+      path.join(cacheDir, NEW_INDEX_FILE),
+      path.join(cacheDir, LAZER_INDEX_FILE),
+    );
+  } catch (error) {
+    if (before !== null) await writeMeta(cacheDir, before);
+    throw error;
+  }
+  await writeMeta(cacheDir, meta);
 }
 
 async function realmInfo(root: string): Promise<{ size: number; mtimeMs: number } | null> {
@@ -131,11 +158,9 @@ async function indexFrom(
   cacheOnly: boolean,
   warn: (message: string, error?: unknown) => void,
   onProgress?: ProgressListener,
+  file = LAZER_INDEX_FILE,
 ): Promise<{ index: LazerIndex; helperVersion: string; complete: boolean }> {
-  const contents = await readLazerIndexFile(
-    path.join(options.cacheDir, LAZER_INDEX_FILE),
-    options.signal,
-  );
+  const contents = await readLazerIndexFile(path.join(options.cacheDir, file), options.signal);
   if (contents.skippedLines > 0) {
     warn(`${contents.skippedLines} entries of the lazer index were not understood and left out.`);
   }
@@ -241,53 +266,52 @@ export async function scanLazer(options: LazerScanOptions): Promise<LazerScanRes
 
   if (options.client === null) return fallback('helperMissing');
   await mkdir(cacheDir, { recursive: true });
-  // A read cut short leaves its index behind, which must not pass for the other installation's.
-  if (!known) await rm(path.join(cacheDir, META_FILE), { force: true });
-  onProgress({ phase: 'lazerCopy', done: 0, total: 1 });
-  let copied = false;
-  const read = await readLazerRealm({
-    client: options.client,
-    lazerDir: root,
-    cacheDir,
-    log: (message) => warn(message),
-    onProgress: (progress) => {
-      if (!copied) {
-        copied = true;
-        onProgress({ phase: 'lazerCopy', done: 1, total: 1 });
+  try {
+    onProgress({ phase: 'lazerCopy', done: 0, total: 1 });
+    let copied = false;
+    const read = await readLazerRealm({
+      client: options.client,
+      lazerDir: root,
+      cacheDir,
+      indexFile: NEW_INDEX_FILE,
+      log: (message) => warn(message),
+      onProgress: (progress) => {
+        if (!copied) {
+          copied = true;
+          onProgress({ phase: 'lazerCopy', done: 1, total: 1 });
+        }
+        onProgress({ phase: 'lazerRead', done: progress.done, total: progress.total });
+      },
+      ...(signal ? { signal } : {}),
+    });
+    if (read.status !== 'ok') {
+      if (read.status === 'unsupported') {
+        warn(`lazer's database cannot be read (${read.reason}): ${read.detail.join(', ')}`);
+      } else if (read.status === 'failed') {
+        warn(`Reading lazer's database failed: ${read.message}`);
       }
-      onProgress({ phase: 'lazerRead', done: progress.done, total: progress.total });
-    },
-    ...(signal ? { signal } : {}),
-  });
-  if (read.status !== 'ok') {
-    if (read.status === 'unsupported') {
-      warn(`lazer's database cannot be read (${read.reason}): ${read.detail.join(', ')}`);
-    } else if (read.status === 'failed') {
-      warn(`Reading lazer's database failed: ${read.message}`);
+      return fallback(problemOf(read));
     }
-    // The index file may have been replaced only by a successful read, so the old one is intact.
-    return fallback(problemOf(read));
-  }
 
-  const readAt = Date.now();
-  const { index, helperVersion, complete } = await indexFrom(options, false, warn, onProgress);
-  // The time of the file as it was before the copy: a write since then means a new read next time.
-  const after = realm ?? (await realmInfo(root));
-  if (after !== null) {
-    try {
-      await writeFileAtomic(
-        path.join(cacheDir, META_FILE),
-        JSON.stringify({
-          format: META_FORMAT,
-          root,
-          realm: after,
-          helperVersion,
-          readAt,
-        }),
-      );
-    } catch (error) {
-      warn('The lazer index could not be cached; the database is read again next time.', error);
+    const readAt = Date.now();
+    const { index, helperVersion, complete } = await indexFrom(
+      options,
+      false,
+      warn,
+      onProgress,
+      NEW_INDEX_FILE,
+    );
+    // The time of the file as it was before the copy: a write since then means a new read next time.
+    const after = realm ?? (await realmInfo(root));
+    if (after !== null) {
+      try {
+        await replaceCached(cacheDir, meta, { root, realm: after, helperVersion, readAt });
+      } catch (error) {
+        warn('The lazer index could not be cached; the database is read again next time.', error);
+      }
     }
+    return { index, problem: null, readAt, complete };
+  } finally {
+    await rm(path.join(cacheDir, NEW_INDEX_FILE), { force: true }).catch(() => {});
   }
-  return { index, problem: null, readAt, complete };
 }
