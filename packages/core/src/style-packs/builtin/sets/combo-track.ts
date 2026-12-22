@@ -100,7 +100,7 @@ export function comboTrackSet(tokens: SetTokens, shape: ComboTrackPlain): StyleP
       {
         ...setText(tokens, {
           id: 'value',
-          text: '{combo}',
+          text: '{thousands(combo)}',
           y: number.y,
           size: tokens.ramp.primary,
           weight: tokens.primaryWeight,
