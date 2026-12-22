@@ -18,7 +18,13 @@ import { EDIT_LIMITS } from './limits.ts';
 import { backgroundClip } from './media-clips.ts';
 import { timelineStructure } from './preset-tracks.ts';
 import { BACKDROP_TRACK, SHRUNK_FRAME, isShrunkFrame } from './shrink-frame.ts';
-import { ADDED_TEXT_TRACKS, addedTextClipId, addedTexts, isAddedText } from './shrink-tracks.ts';
+import {
+  ADDED_TEXT_TRACKS,
+  addedTextClipId,
+  addedTexts,
+  isAddedText,
+  textsBeside,
+} from './shrink-tracks.ts';
 import {
   inVerticalStyle,
   shrunkCard,
@@ -157,14 +163,15 @@ function shrunkClip(clip: Readonly<VideoClip>, context: ShrinkContext): VideoCli
   }
 }
 
-function addTexts(timeline: EditTimeline): void {
+function addTexts(timeline: EditTimeline, context: ShrinkContext): void {
   const { gameplay } = timelineStructure(timeline);
   if (gameplay === null) return;
-  const first = timeline.video.flatMap(({ clips }) => clips).find((c) => c.kind === 'element');
-  const tracks = addedTexts(first?.theme).map(({ track, clip }) =>
-    videoTrack(track.id, track.name, [
-      { ...clip, start: gameplay.start, duration: gameplay.end - gameplay.start },
-    ]),
+  const elements = timeline.video.flatMap(({ clips }) => clips).filter((c) => c.kind === 'element');
+  const tracks = addedTexts(textsBeside(elements, context), elements[0]?.theme).map(
+    ({ track, clip }) =>
+      videoTrack(track.id, track.name, [
+        { ...clip, start: gameplay.start, duration: gameplay.end - gameplay.start },
+      ]),
   );
   const taken = takenIds(timeline);
   if (tracks.some((track) => taken.has(track.id) || taken.has(addedTextClipId(track.id)))) return;
@@ -182,6 +189,6 @@ export function shrunkTimeline(
   const result = copyData(timeline) as EditTimeline;
   result.shape = 'vertical';
   for (const track of result.video) track.clips = track.clips.map((c) => shrunkClip(c, context));
-  addTexts(result);
+  addTexts(result, context);
   return withHorizontalPicture(result, context);
 }

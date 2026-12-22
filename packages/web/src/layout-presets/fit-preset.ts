@@ -105,6 +105,7 @@ export class PresetFitter {
       styles: this.styles(),
       placeOf: stylePlaceOf,
       boxOf: (clip) => styleDefaultBox(clip, 'horizontal') ?? skinBoxOf(clip),
+      verticalBoxOf: (clip) => styleDefaultBox(clip, 'vertical'),
       playfield: HORIZONTAL_PLAYFIELD,
     };
   }

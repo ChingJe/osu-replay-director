@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
-import type { ClipTransform, Curve, EditTimeline, Vec2 } from '../src/edit/edit-timeline.ts';
+import type {
+  ClipTransform,
+  Curve,
+  EditTimeline,
+  ElementClip,
+  Vec2,
+} from '../src/edit/edit-timeline.ts';
 import { cropAt, numberAt, vec2At } from '../src/edit/keyframes.ts';
 import { MAX_KEYS_PER_PROPERTY } from '../src/edit/limits.ts';
 import { applyLayoutPresetTracks } from '../src/edit/preset-tracks-apply.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
-import { timelineStructure } from '../src/edit/preset-tracks.ts';
+import { savedElementClips, timelineStructure } from '../src/edit/preset-tracks.ts';
 import { shrunkTimeline } from '../src/edit/index.ts';
 import { withHorizontalPicture, withoutHorizontalPicture } from '../src/edit/shrink-timeline.ts';
 import { shrunkTracks } from '../src/edit/shrink-tracks.ts';
@@ -19,6 +25,7 @@ import {
 } from '../src/edit/shrink-transform.ts';
 import type { ShrinkContext } from '../src/edit/shrink-transform.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
+import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { defaultOptions } from '../src/styles/option-schema.ts';
 import type { LayoutRect } from '../src/styles/reference-frame.ts';
@@ -47,6 +54,12 @@ const context: ShrinkContext = {
       ? { placement: 'fill', defaultBox: { width: 400, height: 200 } }
       : { placement: 'box', defaultBox: { width: 100, height: 50 } },
   boxOf: () => SKIN_BOX,
+  verticalBoxOf: ({ styleId }) => {
+    const pack = BUILTIN_PACKS.find(({ manifest }) => manifest.id === styleId);
+    if (pack === undefined) return null;
+    const { box, place } = pack.manifest;
+    return rect(place.x, place.y, box.width, box.height);
+  },
   playfield: PLAYFIELD,
 };
 
@@ -330,6 +343,54 @@ describe('the tracks of a horizontal layout preset for a vertical project', () =
     expect(again.video).toHaveLength(tracks.video.length);
   });
 
+  /** Where the vertical styles and the added texts stand in the layout `id` made smaller. */
+  const outsidePicture = (id: string): [string, LayoutRect][] => {
+    const { parts } = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === id)!;
+    const saved = savedElementClips(shrunkTracks(parts.tracks, context));
+    const onTimeline = shrunkTimeline(projectOf(parts.tracks), context)
+      .video.flatMap(({ clips }) => clips)
+      .filter((clip) => clip.kind === 'element');
+    const boxes = (
+      clips: readonly Pick<ElementClip, 'type' | 'styleId' | 'options' | 'transform'>[],
+    ) =>
+      clips
+        .filter(({ type, styleId }) => type === 'text' || styleId.endsWith('-vertical'))
+        .map((clip): [string, LayoutRect] => [
+          clip.type,
+          clip.transform.rect ?? { ...context.verticalBoxOf(clip as ElementClip)! },
+        ]);
+    expect(boxes(onTimeline)).toEqual(boxes(saved));
+    return boxes(saved);
+  };
+
+  it('keeps the texts and the vertical styles of a group clear of each other and of the picture', () => {
+    const boxes = outsidePicture('builtin:arc');
+    expect(boxes.map(([type]) => type).toSorted()).toEqual([
+      'combo',
+      'leaderboard',
+      'playerInfo',
+      'pp',
+      'text',
+    ]);
+    for (const [index, [type, box]] of boxes.entries()) {
+      for (const [other, second] of [...boxes.slice(index + 1), ['picture', BAND] as const]) {
+        const apart =
+          box.x + box.width <= second.x ||
+          second.x + second.width <= box.x ||
+          box.y + box.height <= second.y ||
+          second.y + second.height <= box.y;
+        expect(apart, `${type} and ${other}`).toBe(true);
+      }
+    }
+  });
+
+  it('has both texts where they always were when no element is in a vertical style', () => {
+    expect(outsidePicture('builtin:block')).toEqual([
+      ['text', rect(60, 160, 960, 440)],
+      ['text', rect(60, 1313, 960, 220)],
+    ]);
+  });
+
   it('keeps the sounds, groups, links and locks, and does not change what it is given', () => {
     const given = structuredClone(DEFAULT_PRESET_TRACKS);
     for (const track of given.video) if ('clips' in track) track.locked = true;
@@ -504,7 +565,7 @@ describe('a horizontal time line made vertical', () => {
   });
 
   it('has a card in the vertical style of its group, cut only where the user cut it', () => {
-    const own = BUILTIN_STYLES.get('builtin:results.arc')!;
+    const own = BUILTIN_STYLES.get('builtin:results.block')!;
     const tall = { ...own, id: 'test:results.arc-vertical', orientation: 'vertical' } as const;
     const styles = registryWithPacks(BUILTIN_STYLES, [{ ...own, id: 'test:results.arc' }, tall]);
     const at = transform();
@@ -533,7 +594,7 @@ describe('a horizontal time line made vertical', () => {
 });
 
 describe('an element whose group has a vertical style', () => {
-  const own = BUILTIN_STYLES.get('builtin:combo.arc')!;
+  const own = BUILTIN_STYLES.get('builtin:combo.block')!;
   const tall = {
     ...own,
     id: 'test:combo.arc-vertical',
@@ -592,6 +653,7 @@ describe('the looks of the cards', () => {
   });
 
   it('stay as they are where the group has none', () => {
+    scenes.beatmapCard[0]!.styleId = 'builtin:beatmapCard.block';
     const shrunk = shrunkScenes(scenes, styles);
     expect(shrunk.playerCard).toEqual(scenes.playerCard);
     expect(shrunk.beatmapCard).toEqual(scenes.beatmapCard);

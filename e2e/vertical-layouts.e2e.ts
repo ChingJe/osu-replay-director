@@ -6,6 +6,7 @@ import {
   BUILTIN_LAYOUT_PRESETS,
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
+  REFERENCE_FRAMES,
   layoutPresetOfShape,
 } from '@ord/core';
 import type { FrameShape, LayoutPreset, StoredLayoutPreset } from '@ord/core';
@@ -14,6 +15,8 @@ import type { EditTimeline, LayoutPresetTracks } from '@ord/core/edit';
 import { newFolder } from '@ord/core/style-commands';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { makePng } from '../test-support/images.ts';
+import type { Rgba } from '../test-support/images.ts';
 import { stylePackZip } from '../test-support/style-packs.ts';
 import type { Manifest } from '../test-support/style-packs.ts';
 import { answerImportDialog, invoke } from './launch.ts';
@@ -22,7 +25,7 @@ import { onFrameGrid, playStart, previewPixels, waitForPreview } from './preview
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { layoutPresetNamed, savedProject, savedProjectWhen } from './saved.ts';
 import { answerSaveDialog } from './save-dialog.ts';
-import { saveShot } from './shots.ts';
+import { saveShot, saveShotBytes } from './shots.ts';
 import { selectClip } from './studio-elements.ts';
 import { chooseStyleMenuItem } from './style-menu.ts';
 
@@ -51,6 +54,14 @@ const BACKDROP = [
   { x: 0, y: 0, width: 1080, height: 150 },
   { x: 0, y: 1560, width: 1080, height: 360 },
 ];
+
+/** Where `Arc Vertical` writes: the boxes of its vertical styles that need no leaderboard. */
+const ARC_VERTICAL_PARTS = {
+  song: { x: 120, y: 212, width: 346, height: 108 },
+  player: { x: 470, y: 202, width: 490, height: 140 },
+  combo: { x: 120, y: 1361, width: 415, height: 136 },
+  pp: { x: 545, y: 1361, width: 415, height: 136 },
+};
 
 interface Box {
   readonly x: number;
@@ -253,10 +264,14 @@ describe('a horizontal layout preset in a vertical project', () => {
           page,
           `vertical-layouts-${id === edge ? 'edge' : id.replace('builtin:', '')}-${n}`,
         );
+        // The results card is not made smaller: its group has a vertical one.
+        if (n === 2) continue;
         const { worst, mean } = differenceOf(wide.get(id)![n]!, upright);
         expect(worst, `${id} at ${at} ms: the worst square`).toBeLessThan(SQUARE_TOLERANCE);
         expect(mean, `${id} at ${at} ms: all squares`).toBeLessThan(MEAN_TOLERANCE);
       }
+      const results = cardClipsOf(timeline).find((card) => card.scene === 'results')!;
+      expect(results.styleId, id).toBe('builtin:results.arc-vertical');
       tall.set(id, frames);
     }
     // What the horizontal frame cuts off an element is not drawn below the picture.
@@ -314,6 +329,29 @@ describe('a horizontal layout preset in a vertical project', () => {
   }, 300_000);
 });
 
+describe('Arc Vertical', () => {
+  it('draws its own playfield and every element round it, and none of the added texts', async () => {
+    await reopenAs('vertical');
+    const timeline = await applyRow('builtin:arc-vertical');
+    expect(elementClipsOf(timeline).filter(({ type }) => type === 'text')).toEqual([]);
+    const styles = elementClipsOf(timeline).map(({ styleId }) => styleId);
+    expect(styles.filter((id) => id.endsWith('.arc-vertical'))).toHaveLength(5);
+    const at = momentsOf(timeline)[1]!;
+    const frame = await previewPixels(page, at);
+    const { width, height } = REFERENCE_FRAMES.vertical;
+    const pixel = (x: number, y: number): Rgba => {
+      const offset = (y * width + x) * 4;
+      return [frame[offset]!, frame[offset + 1]!, frame[offset + 2]!, frame[offset + 3]!];
+    };
+    await saveShotBytes(makePng(width, height, pixel), 'vertical-layouts-arc-vertical');
+    for (const [name, box] of Object.entries(ARC_VERTICAL_PARTS)) {
+      const { least, most } = whitenessOf(frame, 1080, box);
+      expect(most - least, name).toBeGreaterThan(100);
+    }
+    expect(render.errors).toEqual([]);
+  }, 300_000);
+});
+
 describe('the list of layout presets', () => {
   it('leaves the vertical ones out of a horizontal project and has them first in a vertical one', async () => {
     const wide = await layoutPresetNamed(page, 'Wide look');
@@ -326,7 +364,7 @@ describe('the list of layout presets', () => {
     await page.waitForSelector(`[data-layout-preset="layoutPreset:${wide.id}"]`);
     expect(await page.locator(tallRow).count()).toBe(0);
     expect(await page.textContent('[data-studio="vertical-layouts"]')).toBe(
-      '1 vertical layout is in 9:16 projects',
+      '2 vertical layouts are in 9:16 projects',
     );
     await saveShot(page, 'vertical-layouts-list-horizontal');
 
@@ -334,7 +372,8 @@ describe('the list of layout presets', () => {
     await page.waitForSelector(`[data-bin-body="layouts-vertical"] ${tallRow}`);
     const horizontal = page.locator('[data-bin-body="layouts-horizontal"]');
     const rows = await horizontal.locator('[data-layout-preset]').count();
-    expect(rows).toBe(BUILTIN_LAYOUT_PRESETS.length + 2);
+    const wideLooks = BUILTIN_LAYOUT_PRESETS.filter(({ shape }) => shape === undefined);
+    expect(rows).toBe(wideLooks.length + 2);
     expect(await horizontal.getByText('Shrinks to 56%').count()).toBe(rows);
     // The name of a row and the line about its size are one under the other, however narrow the tab.
     const covered = await horizontal.locator('.studio-layout-preset__text').evaluateAll(
@@ -494,7 +533,7 @@ describe('a style made for vertical videos', () => {
   it('needs version 5 of the format, and is offered to both shapes, its own first', async () => {
     await reopenAs('horizontal');
     await selectCombo();
-    expect(await headings()).toEqual([]);
+    expect(await page.locator(`[data-style="${PACK_ID}"]`).count()).toBe(0);
     await importPack(4);
     await page.waitForSelector('dialog[data-dialog="style-pack-refused"][open]');
     expect(await page.locator('[data-field="pack-errors"] li').allTextContents()).toEqual([
