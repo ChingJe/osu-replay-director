@@ -22,6 +22,9 @@ const MIN_TICK_TIME_FROM_END = 10;
 /** Sliders longer than this still only get ticks up to this distance. */
 const MAX_TICK_LENGTH = 100000;
 
+/** A slider gets no more ticks than this; real ones have hundreds. */
+const MAX_TICKS = 100_000;
+
 export interface SliderTiming {
   /** osu! pixels per millisecond. */
   velocity: number;
@@ -95,6 +98,8 @@ export function generateSliderEvents(
   const clampedTickDistance = Math.min(length, Math.max(0, tickDistance));
   const minDistanceFromEnd = velocity * MIN_TICK_TIME_FROM_END;
 
+  let ticksLeft = MAX_TICKS;
+
   events.push({ kind: 'head', time: startTime, spanIndex: 0, pathProgress: 0 });
 
   for (let span = 0; span < spanCount; span++) {
@@ -104,7 +109,7 @@ export function generateSliderEvents(
     if (clampedTickDistance !== 0) {
       const ticks: SliderEventDescriptor[] = [];
       for (let d = clampedTickDistance; d <= length; d += clampedTickDistance) {
-        if (d >= length - minDistanceFromEnd) break;
+        if (d >= length - minDistanceFromEnd || ticksLeft-- <= 0) break;
         const pathProgress = d / length;
         const timeProgress = reversed ? 1 - pathProgress : pathProgress;
         ticks.push({

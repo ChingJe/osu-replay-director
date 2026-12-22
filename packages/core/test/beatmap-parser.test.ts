@@ -518,6 +518,25 @@ describe('parseBeatmap: synthetic input', () => {
     ]);
   });
 
+  it('drops an object placed absurdly far away, and reads the rest', () => {
+    const beatmap = parseBeatmap(
+      minimal(
+        [
+          '[HitObjects]',
+          // The far points of real beatmaps stay well inside the limit.
+          '100,100,1000,2,0,B|-160000:0|0:160000,1,320000',
+          '100,100,2000,2,0,L|1000001:0,1,100',
+          '100,100,3000,2,0,L|0:-1000001,1,100',
+          '100,100,4000,2,0,L|200:100,1,1000001',
+          '1000001,100,5000,1,0',
+          '100,-1000001,6000,12,0,7000',
+          '100,100,8000,1,0',
+        ].join('\n'),
+      ),
+    );
+    expect(beatmap.hitObjects.map((object) => object.time)).toEqual([1000, 8000]);
+  });
+
   it('falls back to the slider own sound and sets for edges the file omits', () => {
     const beatmap = parseBeatmap(
       minimal('[HitObjects]\n0,0,1000,2,2,L|100:0,2,100,8,3:1,2:3:0:0:\n'),

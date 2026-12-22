@@ -44,6 +44,9 @@ const TYPE_COLOUR_SKIP_SHIFT = 4;
 /** Upper bound on slider traversals; guards against absurd values in broken files. */
 const MAX_SLIDES = 9000;
 
+/** An object with a position, a control point or a length beyond this is dropped, osu! pixels. */
+const MAX_DISTANCE = 1_000_000;
+
 const HEADER_PATTERN = /^osu file format v(\d+)/;
 
 function createEmptyBeatmap(formatVersion: number): Beatmap {
@@ -384,6 +387,10 @@ function parseHitSample(value: string | undefined): HitSample {
   };
 }
 
+function isTooFar(distance: number): boolean {
+  return Math.abs(distance) > MAX_DISTANCE;
+}
+
 function parseCurve(value: string): { curveType: SliderCurveType; curvePoints: Vec2[] } | null {
   const tokens = value.split('|');
   const typeToken = tokens[0]!.trim().charAt(0).toUpperCase();
@@ -397,6 +404,7 @@ function parseCurve(value: string): { curveType: SliderCurveType; curvePoints: V
     const x = parseNumber(coords[0], Number.NaN);
     const y = parseNumber(coords[1], Number.NaN);
     if (Number.isNaN(x) || Number.isNaN(y)) continue;
+    if (isTooFar(x) || isTooFar(y)) return null;
     curvePoints.push({ x, y });
   }
   return { curveType: typeToken, curvePoints };
@@ -411,6 +419,7 @@ function parseHitObject(line: string): HitObjectData | null {
   if (Number.isNaN(x) || Number.isNaN(y) || Number.isNaN(time) || Number.isNaN(type)) {
     return null;
   }
+  if (isTooFar(x) || isTooFar(y)) return null;
 
   const common = {
     x,
@@ -432,6 +441,7 @@ function parseHitObject(line: string): HitObjectData | null {
 
     const slides = Math.min(MAX_SLIDES, Math.max(1, parseInteger(parts[6], 1)));
     const length = Math.max(0, parseNumber(parts[7], 0));
+    if (isTooFar(length)) return null;
     const hitSample = parseHitSample(parts[10]);
 
     const edgeSoundTokens = parts[8] ? parts[8].split('|') : [];

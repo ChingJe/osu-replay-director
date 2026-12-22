@@ -191,6 +191,14 @@ describe('generateSliderEvents', () => {
     expect(events[1]!.time).toBe(1000);
   });
 
+  it('stops adding ticks when a slider asks for an absurd number of them', () => {
+    // 1,000 ticks a span, 200 spans.
+    const events = generateSliderEvents(0, 1000, 1, 10, 10_010, 200);
+    expect(ofKind(events, 'tick')).toHaveLength(100_000);
+    expect(ofKind(events, 'repeat')).toHaveLength(199);
+    expect(events.at(-1)!.kind).toBe('tail');
+  });
+
   it('counts ticks for a high tick rate', () => {
     // 35 px apart on 350 px: 9 ticks (the 10th would be on the end).
     const events = generateSliderEvents(0, 1250, 0.28, 35, 350, 2);
