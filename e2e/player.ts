@@ -26,6 +26,12 @@ export async function waitForPlayback(
   return state!;
 }
 
+/** Pauses the playback, which a view opened from a paused studio already is: there, Space would start it. */
+export async function pausePlayback(page: Page): Promise<PlaybackSnapshot> {
+  if ((await playbackSnapshot(page))?.playing) await page.keyboard.press('Space');
+  return waitForPlayback(page, (now) => !now.playing);
+}
+
 /** How far from the asked time the timeline may land (ms; a click lands on a pixel of the bar). */
 const SEEK_TOLERANCE_MS = 60;
 

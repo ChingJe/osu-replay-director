@@ -98,7 +98,6 @@ beforeAll(async () => {
     const sound = soundOf(timeline);
     return videoClipOf(timeline) !== undefined && sound !== undefined;
   });
-  await page.click('[data-tab="timeline"]').catch(() => undefined);
 }, 240_000);
 
 afterAll(async () => {

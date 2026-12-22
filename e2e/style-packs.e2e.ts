@@ -277,7 +277,6 @@ describe('a layout preset file that carries the pack of a card', () => {
     // The other cards are the preset's too (the Arc cards of the preset it is made from).
     expect(sceneOf(saved, 'playerCard').styleId).toBe('builtin:playerCard.arc');
     // The card clip's panel shows the pack in use, with the options the preset gave.
-    await page.click('[data-tab="timeline"]').catch(() => {});
     await selectClipAndShow(page, '[data-clip="results"]');
     await page.waitForSelector(`[data-style="${CARD_PACK_ID}"][aria-pressed="true"]`);
     expect(await page.locator('[data-switch="option-bar"]').getAttribute('aria-checked')).toBe(
