@@ -241,6 +241,8 @@ it('asks about a link before it opens the library, and takes no input meanwhile'
 it('asks to choose each osu! again after the file with them was damaged', async () => {
   const { page, tempDir } = await launchWith(async (dir) => {
     await writeFile(path.join(dir, 'user-data', 'local-sources.json'), '{"half');
+    // A cache folder that ORD_CACHE_DIR names is only taken now when it was used before.
+    await mkdir(path.join(dir, 'cache', 'local'), { recursive: true });
     return JSON.stringify({ version: 1 });
   });
   const row = (source: string) => `.settings [data-folder="${source}"]`;
