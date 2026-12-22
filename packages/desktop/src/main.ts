@@ -375,6 +375,7 @@ function sendEvent<E extends IpcEventName>(event: E, payload: IpcEvents[E]): voi
   if (event === 'export.changed') {
     renderWindows?.queueChanged(payload as IpcEvents['export.changed']);
   }
+  if (event === 'exportWorker.wake') renderWindows?.wake();
   for (const window of [mainWindow, renderWindows?.current ?? null]) {
     if (!window || window.isDestroyed()) continue;
     const frame = window.webContents.mainFrame;

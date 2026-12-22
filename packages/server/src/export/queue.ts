@@ -105,7 +105,10 @@ export interface ExportQueueOptions {
   onChange(state: ExportQueueState): void;
   /** Progress of the running job; already limited to 4 a second by the render window. */
   onProgress(id: string, progress: ExportProgress): void;
-  /** Tells the render window a job may be due (`exportWorker.wake`). */
+  /**
+   * Tells the render window a job may be due (`exportWorker.wake`). What it throws (the window
+   * cannot be made) is told to who queued a job or resumed the queue.
+   */
   wake(): void;
   /**
    * Whether a folder overlaps an osu! folder (`OsuFolders`), which videos are never written into
@@ -332,7 +335,7 @@ export class ExportQueue {
         this.paused = paused;
         await this.changed();
       }
-      if (!paused) this.wakeIfDue();
+      if (!paused && this.isDue()) this.options.wake();
       return this.state();
     });
   }
@@ -743,9 +746,16 @@ export class ExportQueue {
     this.options.note?.(jobLine(id, message));
   }
 
+  private isDue(): boolean {
+    if (this.closed || this.paused || this.entries.some(isRunning)) return false;
+    return this.entries.some((entry) => entry.item.state === 'queued');
+  }
+
   private wakeIfDue(): void {
-    if (this.closed || this.paused || this.entries.some(isRunning)) return;
-    if (this.entries.some((entry) => entry.item.state === 'queued')) this.options.wake();
+    if (!this.isDue()) return;
+    this.guarded('The render window could not be told of an export that is due.', () =>
+      this.options.wake(),
+    );
   }
 
   private save(): Promise<void> {

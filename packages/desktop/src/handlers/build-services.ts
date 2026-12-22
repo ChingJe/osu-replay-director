@@ -249,6 +249,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
           .failNextQueued('The renderer could not start: it stopped several times in a row.')
           .catch((error: unknown) => console.error('Could not fail the export:', error));
       },
+      warn: (message, error) => env.log.warn(message, error),
     });
     env.onRenderWindows(keeper);
     // No render window is made for a quit that is already on its way. (Nothing here waits, so no
