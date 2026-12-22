@@ -1,6 +1,6 @@
 /**
- * The right-click menus of the timeline: of a clip, of a track's header and of a group's row. Each
- * lists what can be done with it and runs the same edits the buttons and keys do.
+ * The right-click menus of the timeline: of a clip, of a track's header, of a group's row and of
+ * the ruler. Each lists what can be done with it and runs the same edits the buttons and keys do.
  */
 
 import { clickedClips, clipPlaces, clipsShowingPlayer, isWholeLink, linkOf } from '@ord/core/edit';
@@ -35,6 +35,8 @@ export interface MenuHost {
    * nothing needs waiting for, so the menu can open at once.
    */
   prepare(id: string): Promise<void> | null;
+  /** The menu of the ruler at `clientX`. */
+  rulerMenu(clientX: number): DropdownItem[];
 }
 
 const item = (
@@ -187,10 +189,18 @@ function groupMenu(host: MenuHost, id: string): DropdownItem[] {
   ];
 }
 
-/** The menu of what a right-click landed on (a clip, a group row, a track header); null for none. */
-export function menuFor(host: MenuHost, target: HTMLElement, alt = false): DropdownItem[] | null {
+/**
+ * The menu of what the right-click `event` landed on (a clip, a group row, a track header, the
+ * ruler); null for none.
+ */
+export function menuFor(
+  host: MenuHost,
+  target: HTMLElement,
+  event: Pick<MouseEvent, 'altKey' | 'clientX'>,
+): DropdownItem[] | null {
   const clip = target.closest<HTMLElement>('[data-clip]');
-  if (clip) return clipMenu(host, clip.dataset.clip!, alt);
+  if (clip) return clipMenu(host, clip.dataset.clip!, event.altKey);
+  if (target.closest('.tl-ruler')) return host.rulerMenu(event.clientX);
   const group = target.closest<HTMLElement>('[data-group-head]');
   if (group) return groupMenu(host, group.dataset.groupHead!);
   const head = target.closest<HTMLElement>('.tl-head[data-track]');

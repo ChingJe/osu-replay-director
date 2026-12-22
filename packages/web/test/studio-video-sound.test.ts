@@ -129,6 +129,7 @@ describe('adding the video’s sound', () => {
       fileOf: () => null,
       revealMedia: () => {},
       prepare: () => null,
+      rulerMenu: () => [],
     };
     const entry = () => clipMenu(host, id).find((candidate) => candidate.name === 'video-sound');
     expect(entry()).toMatchObject({ label: "Add the video's sound" });

@@ -45,19 +45,23 @@ afterEach(() => {
 });
 
 describe('the presets', () => {
-  it('have the same actions, each row with an unique studio.* id and a key (Resolve has none for cutting all tracks)', () => {
+  it('have the same actions, each row with an unique studio.* id and a key, save a few that have none', () => {
     const [a, b] = KEYMAP_PRESETS.map((preset) => timelineShortcuts(preset));
     expect(a!.rows.map((row) => row.id)).toEqual(b!.rows.map((row) => row.id));
     const actionsOf = (table: typeof a) =>
       table!.rows.map((row) => new Set(row.bindings.map((x) => JSON.stringify(x.action))).size);
-    expect(actionsOf(a)).toEqual(b!.rows.map(() => 1));
-    expect(actionsOf(b)).toEqual(b!.rows.map((row) => (row.id === 'studio.splitAll' ? 0 : 1)));
+    // The keys of these are for the user to choose.
+    const free = ['studio.startVideoHere', 'studio.endVideoHere'];
+    const keyless = { premiere: free, resolve: [...free, 'studio.splitAll'] };
+    const expected = (none: readonly string[]) =>
+      a!.rows.map((row) => (none.includes(row.id!) ? 0 : 1));
+    expect(actionsOf(a)).toEqual(expected(keyless.premiere));
+    expect(actionsOf(b)).toEqual(expected(keyless.resolve));
     const ids = a!.rows.map((row) => row.id!);
     expect(new Set(ids).size).toBe(ids.length);
     for (const table of [a!, b!]) {
       for (const row of table.rows) {
         expect(row.id).toMatch(/^studio\.[A-Za-z]+$/);
-        if (row.id !== 'studio.splitAll') expect(row.bindings.length, row.id).toBeGreaterThan(0);
         expect(row.scope).toBe('timeline');
       }
     }

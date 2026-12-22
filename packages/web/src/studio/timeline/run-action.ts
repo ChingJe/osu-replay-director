@@ -1,7 +1,8 @@
 /**
  * What a timeline action of a key or a button does: the tool, split, delete, enable, nudge, snap,
- * link, group, collapse and zoom actions, each handed to the edit that makes it (`actions.ts`) or
- * to the part of the timeline that owns the state it changes.
+ * link, group, collapse and zoom actions, and starting or ending the video at the playhead, each
+ * handed to the edit that makes it (`actions.ts`, `video-ends.ts`) or to the part of the timeline
+ * that owns the state it changes.
  */
 
 import { onFrame } from './axis.ts';
@@ -19,6 +20,7 @@ import {
   ungroupSelection,
 } from './actions.ts';
 import type { PanelView } from './panel-tabs.ts';
+import { videoEndHere } from './video-ends.ts';
 
 /** What the actions need of the timeline: its state, and the parts that hold the view's own state. */
 export interface ActionHost {
@@ -28,6 +30,8 @@ export interface ActionHost {
   /** The playhead, video ms. */
   readonly playhead: number;
   frameMs(): number;
+  /** Moves the playhead to video time `ms`. */
+  seek(ms: number): void;
   setRazor(on: boolean): void;
   toggleSnap(): void;
   zoom(mode: 'in' | 'out' | 'fit'): void;
@@ -54,6 +58,9 @@ export function runAction(host: ActionHost, action: TimelineAction, alone: boole
       return true;
     case 'splitAll':
       cutAllTracks(state, onFrame(host.playhead, host.frameMs()));
+      return true;
+    case 'videoEnd':
+      videoEndHere(host, action.which, host.playhead);
       return true;
     case 'delete': {
       const transition = state.selected.transition;

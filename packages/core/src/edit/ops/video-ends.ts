@@ -106,9 +106,8 @@ interface EndPlan {
 /**
  * The tracks end with the card when it lies over the play (`behind`), else where it starts; a
  * track that has a clip going with the card is cut where that clip starts (its song's: where the
- * card does). A clip that stopped
- * with the video before (at the card's start or end, or where its own track was cut) stops with
- * it again, so that a later end gives back what an earlier one took.
+ * card does). A clip that stopped with the video before stops with it again, so that a later end
+ * gives back what an earlier one took.
  */
 function endPlan(timeline: Readonly<EditTimeline>, rawAt: number, frameMs: number): EndPlan {
   const card = endingCard(timeline);

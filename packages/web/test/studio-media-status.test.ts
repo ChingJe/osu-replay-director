@@ -106,6 +106,7 @@ describe('the clip menu’s Reveal in Media', () => {
         fileOf: () => file,
         revealMedia: (sha256: string) => void revealed.push(sha256),
         prepare: () => null,
+        rulerMenu: () => [],
       },
     };
   };

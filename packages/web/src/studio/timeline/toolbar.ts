@@ -1,23 +1,28 @@
 /**
  * The timeline's toolbar, on one line: each button is an icon (with its name and key in the tip)
  * and, when there is room, its name beside it. When the line is too narrow the names go first,
- * then the less used buttons move into the "⋯" menu, one by one: Preview, Ungroup, Group, Link and Loop. The selection and razor tools, Undo and
- * Redo, Split, Snap and the zoom always stay. The video's length is at the right end. The menu
- * also has the height of the tracks (compact or regular).
+ * then the less used buttons move into the "⋯" menu, one by one: Preview, Ungroup, Group, Link,
+ * Loop, Start here and End here. The selection and razor tools, Undo and Redo, Split, Snap and the
+ * zoom always stay. The video's length is at the right end. The menu also has the height of the
+ * tracks (compact or regular).
  */
 
 import { el } from '../../dom.ts';
 import { openContextMenu } from '../../ui/dropdown.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 import { icon } from '../../ui/icons.ts';
 import type { IconName } from '../../ui/icons.ts';
+import { linkKeyUnlinks } from './actions.ts';
 import { hideUntilFits } from './toolbar-fit.ts';
+import { VIDEO_ENDS } from './video-ends.ts';
 
 /** What the buttons do. */
 export interface ToolbarHandlers {
   select(): void;
   razor(): void;
   split(): void;
+  videoEnd(which: 'start' | 'end'): void;
   snap(): void;
   loop(): void;
   link(): void;
@@ -93,16 +98,29 @@ export function buildToolbar(handlers: ToolbarHandlers, extra: StudioTools): Too
     options: { pressed?: boolean; order?: number } = {},
   ): HTMLButtonElement => {
     const button = tool(name, label, tip, iconName, shortcut, options.pressed);
-    button.addEventListener('click', onClick);
+    const off = (): boolean => button.getAttribute('aria-disabled') === 'true';
+    button.addEventListener('click', () => {
+      if (!off()) onClick();
+    });
     buttons.set(name, button);
     if (options.order !== undefined) {
       fitting.push({
         node: button,
         order: options.order,
-        menu: () => ({ name, label: `${label}`, icon: iconName, run: () => button.click() }),
+        menu: () => ({
+          name,
+          label,
+          icon: iconName,
+          run: () => button.click(),
+          ...(off() ? { disabled: true, tip: button.dataset.tip! } : {}),
+        }),
       });
     }
     return button;
+  };
+  const videoEnd = (which: 'start' | 'end', order: number): HTMLButtonElement => {
+    const { name, button, tip, icon, shortcut } = VIDEO_ENDS[which];
+    return make(name, button, tip, icon, shortcut, () => handlers.videoEnd(which), { order });
   };
   const divider = (): HTMLElement =>
     el('span', { class: 'tl-divider', attrs: { 'aria-hidden': 'true' } });
@@ -148,6 +166,8 @@ export function buildToolbar(handlers: ToolbarHandlers, extra: StudioTools): Too
       'studio.split',
       handlers.split,
     ),
+    videoEnd('start', 9),
+    videoEnd('end', 10),
     make('snap', 'Snap', 'Snapping on / off', 'magnet', 'studio.snap', handlers.snap, {
       pressed: true,
     }),
@@ -233,4 +253,13 @@ export function buildToolbar(handlers: ToolbarHandlers, extra: StudioTools): Too
   });
   new ResizeObserver(fit).observe(element);
   return { element, buttons, fit };
+}
+
+/** The Link button says what its key does now: it unlinks when every selected clip is linked. */
+export function updateLinkTool(
+  buttons: ReadonlyMap<string, HTMLButtonElement>,
+  state: StudioState,
+): void {
+  const label = buttons.get('link')!.querySelector('span')!;
+  label.textContent = linkKeyUnlinks(state, state.selected.clips) ? 'Unlink' : 'Link';
 }
