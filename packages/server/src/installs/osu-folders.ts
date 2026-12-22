@@ -9,17 +9,16 @@ import { OrdError } from '../errors.ts';
 import { allOsuFolders, looksLikeOsu, nodeDetectHost } from './detect.ts';
 import type { DetectHost } from './detect.ts';
 import { insideAny, overlapsAny, realPathOf } from './folder-overlap.ts';
-import {
-  LOCAL_SOURCES_FILE,
-  defaultLocalSourceSettings,
-  readLocalSourceSettings,
-} from './settings.ts';
+import { LOCAL_SOURCES_FILE, readLocalSourceSettings } from './settings.ts';
 
 export class OsuFolders {
   readonly #host: DetectHost;
   readonly #found: () => Promise<readonly string[]>;
 
-  /** `found`: the folders of the installations found on the machine, asked each time. */
+  /**
+   * `found`: the folders of the installations found on the machine, asked each time. When it
+   * throws (where osu! is cannot be told), so do the questions, and nothing is written.
+   */
   constructor(host: DetectHost, found: () => Promise<readonly string[]>) {
     this.#host = host;
     this.#found = found;
@@ -63,8 +62,5 @@ export class OsuFolders {
 export function osuFoldersOf(settingsDir: string, pathOverrides: boolean): OsuFolders {
   const host = nodeDetectHost({ pathOverrides });
   const file = path.join(settingsDir, LOCAL_SOURCES_FILE);
-  return new OsuFolders(host, async () => {
-    const settings = await readLocalSourceSettings(file).catch(defaultLocalSourceSettings);
-    return allOsuFolders(settings, host);
-  });
+  return new OsuFolders(host, async () => allOsuFolders(await readLocalSourceSettings(file), host));
 }

@@ -6,6 +6,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nodeDetectHost } from '../src/installs/detect.ts';
+import { osuFoldersOf } from '../src/installs/osu-folders.ts';
 import { readLocalSourceSettings, writeLocalSourceSettings } from '../src/installs/settings.ts';
 import { LocalSources } from '../src/installs/sources.ts';
 import { LibraryLocationService } from '../src/library/library-location.ts';
@@ -125,6 +126,22 @@ describe('the file that names the osu! installations', () => {
     expect(warnings.join()).toContain('damaged');
     expect(await readFile(`${file()}.damaged`, 'utf8')).toBe('{ "half');
     expect((await readLocalSourceSettings(file())).stable.mode).toBe('off');
+  });
+
+  it('lets nothing be written where it may name osu! while it cannot be read', async () => {
+    const songs = path.join(root, 'disk2', 'Beatmaps');
+    const stable = { mode: 'off', path: path.join(root, 'osu'), songsPath: songs } as const;
+    await writeLocalSourceSettings(file(), { stable, lazer: { mode: 'auto' } });
+    held.file = file();
+    const rules = [sources().osuFolders, osuFoldersOf(settings, false)];
+    for (const rule of rules) {
+      await expect(rule.refuse(path.join(songs, 'a.png'))).rejects.toMatchObject({
+        code: 'IN_USE',
+      });
+      await expect(rule.overlap(songs)).rejects.toMatchObject({ code: 'IN_USE' });
+    }
+    held.file = null;
+    for (const rule of rules) expect(await rule.contain(path.join(songs, 'a.png'))).toBe(true);
   });
 
   it('keeps the choice for lazer when stable is set after a start that could not read it', async () => {

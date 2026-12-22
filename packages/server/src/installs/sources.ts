@@ -385,14 +385,20 @@ export class LocalSources implements LocalFileResolver {
     return found;
   }
 
-  /** The folders of every installation on the machine, and those read now. */
+  /**
+   * The folders of every installation on the machine, and those read now. Throws while the
+   * settings, which may name another one, cannot be read.
+   */
   private async allFolders(): Promise<string[]> {
     await this.readSettings();
+    const settings = this.settingsUnread
+      ? await readLocalSourceSettings(this.options.settingsFile)
+      : this.settings;
     const read = LOCAL_SOURCES.flatMap((source) => {
       const entry = this.entries[source];
       return entry.path === null ? [] : entry.adapter.readFolders(entry.path);
     });
-    return [...read, ...(await allOsuFolders(this.settings, this.host))];
+    return [...read, ...(await allOsuFolders(settings, this.host))];
   }
 
   /** Serves `ord://stable/...` and `ord://lazer/...` (see `LocalFileResolver`). */
