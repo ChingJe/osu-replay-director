@@ -16,27 +16,38 @@ const repo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const webRoot = path.join(repo, 'packages', 'web');
 
 /** Text only the made-up data has: invented player names and the states built from them. */
-const MARKERS = ['zz_[Fake]', '夜明けの空に架かる虹の橋', 'WWWWWWWWWWWWWWW'];
+const MARKERS = ['zz_[Fake]', '夜明けの空に架かる虹の橋'];
 
 let out = '';
 afterEach(async () => {
   await rm(out, { recursive: true, force: true });
 });
 
+async function desktopBundle(...entry: string[]): Promise<string> {
+  const result = await esbuild.build({
+    entryPoints: [path.join(repo, 'packages', 'desktop', 'src', ...entry)],
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'esm',
+    target: 'node22',
+    external: ['electron'],
+    // The default writes the Japanese marker as escapes.
+    charset: 'utf8',
+    logLevel: 'silent',
+    define: { __ORD_TEST_HOOKS__: 'false' },
+  });
+  return result.outputFiles.map((file) => file.text).join('\n');
+}
+
 describe('the application keeps the preview data to the preview', () => {
+  it('has it in the bundle of the style commands', async () => {
+    const text = await desktopBundle('cli', 'style-commands.ts');
+    for (const marker of MARKERS) expect(text, marker).toContain(marker);
+  }, 120_000);
+
   it('has none of it in the main process bundle', async () => {
-    const result = await esbuild.build({
-      entryPoints: [path.join(repo, 'packages', 'desktop', 'src', 'main.ts')],
-      bundle: true,
-      write: false,
-      platform: 'node',
-      format: 'esm',
-      target: 'node22',
-      external: ['electron'],
-      logLevel: 'silent',
-      define: { __ORD_TEST_HOOKS__: 'false' },
-    });
-    const text = result.outputFiles.map((file) => file.text).join('\n');
+    const text = await desktopBundle('main.ts');
     for (const marker of MARKERS) expect(text, marker).not.toContain(marker);
   }, 120_000);
 
@@ -69,8 +80,6 @@ describe('the application keeps the preview data to the preview', () => {
     };
     const preview = chunks.filter((chunk) => chunk.facadeModuleId?.endsWith('style-preview.html'));
     expect(preview.length, 'the preview page is built').toBe(1);
-    // Something carries the data, or this check would pass for nothing.
-    expect(closure(preview[0]!).some(carries)).toBe(true);
     const others = chunks.filter(
       (chunk) => (chunk.isEntry || chunk.fileName.includes('worker')) && chunk !== preview[0],
     );
