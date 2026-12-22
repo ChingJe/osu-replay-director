@@ -1,23 +1,29 @@
-import { AlphaFilter, Container } from 'pixi.js';
+import { AlphaFilter, Container, Rectangle } from 'pixi.js';
+import type { FrameSize } from './layout.ts';
 
-/** One of the two pictures a cross dissolve on `track` mixes, `share` (0–1) of the mix. */
 export interface DissolveSide {
   readonly track: number;
   readonly to: boolean;
+  /** 0–1 of the mix. */
   readonly share: number;
 }
 
-/** Adds up two pictures, each made whole first, before the mix is laid on what is under it. */
+/** PixiJS measures what a filter is on without the blur of a filter within, and would cut it off. */
+export const filterAreaOf = ({ width, height }: FrameSize): Rectangle =>
+  new Rectangle(0, 0, width, height);
+
 class Dissolve {
   readonly display: Container;
   private readonly sides: readonly { readonly display: Container; readonly fade: AlphaFilter }[];
   private readonly whole: AlphaFilter;
 
-  constructor(track: number) {
+  constructor(track: number, frame: FrameSize) {
     const whole = { alpha: 1, resolution: 'inherit', antialias: 'inherit' } as const;
     this.sides = (['normal', 'add'] as const).map((blendMode) => {
       const fade = new AlphaFilter({ blendMode, ...whole });
-      return { display: new Container({ filters: [fade] }), fade };
+      const display = new Container({ filters: [fade] });
+      display.filterArea = filterAreaOf(frame);
+      return { display, fade };
     });
     this.whole = new AlphaFilter(whole);
     this.display = new Container({
@@ -25,6 +31,7 @@ class Dissolve {
       filters: [this.whole],
       zIndex: track,
     });
+    this.display.filterArea = filterAreaOf(frame);
   }
 
   private sideOf({ to }: DissolveSide) {
@@ -56,10 +63,15 @@ export class TrackStack {
   /** Behind the play: what is on its track or on a lower one. */
   readonly under = new Container({ sortableChildren: true });
   readonly over = new Container({ sortableChildren: true });
+  private readonly frame: FrameSize;
   private play = -1;
   /** In the order they were added, which those of one track keep. */
   private readonly sides = new Map<Container, DissolveSide | null>();
   private readonly dissolves = new Map<number, Dissolve>();
+
+  constructor(frame: FrameSize) {
+    this.frame = frame;
+  }
 
   add(node: Container, track: number): void {
     node.zIndex = track;
@@ -74,7 +86,6 @@ export class TrackStack {
     this.arrange();
   }
 
-  /** Makes `node` a part of one side of a dissolve, or (null) a picture of its own again. */
   dissolve(node: Container, side: DissolveSide | null): void {
     const before = this.sides.get(node) ?? null;
     this.sides.set(node, side);
@@ -85,7 +96,7 @@ export class TrackStack {
   private dissolveOn(track: number): Dissolve {
     let made = this.dissolves.get(track);
     if (made === undefined) {
-      made = new Dissolve(track);
+      made = new Dissolve(track, this.frame);
       this.dissolves.set(track, made);
     }
     return made;

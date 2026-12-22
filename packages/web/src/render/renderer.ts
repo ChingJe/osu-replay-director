@@ -68,7 +68,7 @@ import type { ShotIndex } from './shots.ts';
 import { createSkinSource } from './skin-source.ts';
 import { SliderBodyFactory } from './slider-body.ts';
 import { ThroughSkins } from './through-skin.ts';
-import { TrackStack } from './track-stack.ts';
+import { TrackStack, filterAreaOf } from './track-stack.ts';
 import type {
   LookOptions,
   Moment,
@@ -123,7 +123,7 @@ export class GameRenderer {
    * export's failure effect changes) apply; those of the container a render starts from do not.
    */
   private readonly root: Container;
-  private readonly tracks = new TrackStack();
+  private readonly tracks: TrackStack;
   /** Null when the time line draws the backgrounds (`RendererConfig.drawBackground`). */
   private readonly backdrop: Backdrop | null;
   private overlay: Container | null = null;
@@ -197,7 +197,10 @@ export class GameRenderer {
     backgroundTexture: Texture | null,
   ) {
     const { beatmap, skin } = config;
+    this.frame = config.frame ?? OUTPUT_FRAME;
+    this.tracks = new TrackStack(this.frame);
     this.stage.addChild(this.tracks.under, this.play);
+    this.stage.filterArea = filterAreaOf(this.frame);
     this.overEffect.addChild(this.tracks.over);
     this.root = new Container({ children: [this.stage, this.overEffect] });
     this.host = config.container;
@@ -208,7 +211,6 @@ export class GameRenderer {
     this.skin = createSkinSource(textures, skin.ini);
     this.backgroundTexture = backgroundTexture;
     this.objects = beatmap.hitObjects;
-    this.frame = config.frame ?? OUTPUT_FRAME;
     this.fixed = config.fixedSize === true;
     const video: VideoLook = config.video ?? defaultVideoLook();
     this.layout = this.base = this.layoutOf();

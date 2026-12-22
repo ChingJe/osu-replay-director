@@ -563,6 +563,15 @@ describe.each(['freeze', 'classic'] as const)('every moment of a %s failure effe
     },
   );
 
+  it('changes the whole frame, with what a blurred background spreads past its bounds', () => {
+    const { renderer, failing } = player(failed());
+    failing([0.5], () => {
+      const { width, height } = REFERENCE_FRAME;
+      const stage = renderer.stageLook.stage as Container;
+      expect(stage.filterArea).toMatchObject({ x: 0, y: 0, width, height });
+    });
+  });
+
   const dippedIn = (align: Align): EditTimeline => {
     const line = failed();
     const at = { edge: 'join', left: 'main', right: 'fail', align } as const;

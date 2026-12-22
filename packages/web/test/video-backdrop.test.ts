@@ -26,7 +26,7 @@ afterEach(() => vi.restoreAllMocks());
 
 it('draws a colour and a crop again only when they change', () => {
   const rect = vi.spyOn(Graphics.prototype, 'rect');
-  const backdrop = new Backdrop(new TrackStack(), null);
+  const backdrop = new Backdrop(new TrackStack(FRAME), null);
   const drawnFor = (...look: Parameters<typeof shown>): number => {
     rect.mockClear();
     backdrop.show([shown(...look)], [], FRAME, 1);
