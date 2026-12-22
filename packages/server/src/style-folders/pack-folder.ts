@@ -7,8 +7,7 @@
  * somebody else made, or the folder's own work, is never written over.
  */
 
-import { mkdtemp, open, readdir, rename, rm } from 'node:fs/promises';
-import { randomBytes } from 'node:crypto';
+import { mkdtemp, open, rename, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { lookFolderToPreset } from '@ord/core/style-folders';
@@ -18,6 +17,7 @@ import { removeFailedWrite } from '../fs/zip.ts';
 import { writeLayoutPresetArchive } from '../layout-presets/archive.ts';
 import type { FolderProblem } from '../style-packs/folder.ts';
 import { MADE_BY, writeStyleArchive } from '../style-packs/write-archive.ts';
+import { removeLeftovers, temporaryFor } from './pack-temporary.ts';
 import { checkStyleTarget } from './style-check.ts';
 
 export interface PackResult {
@@ -64,17 +64,6 @@ export function isInside(
   const relative = paths.relative(folder, file);
   if (relative === '' || paths.isAbsolute(relative)) return relative === '';
   return relative.split(paths.sep)[0] !== '..';
-}
-
-/** Removes what an earlier run of this command left beside `file` when it stopped half way. */
-async function removeLeftovers(file: string): Promise<void> {
-  const prefix = `${path.basename(file)}.ord-tmp-`;
-  const names = await readdir(path.dirname(file)).catch(() => [] as string[]);
-  for (const name of names) {
-    if (name.startsWith(prefix)) {
-      await rm(path.join(path.dirname(file), name), { force: true }).catch(() => {});
-    }
-  }
 }
 
 /** Where the file goes when no place is given: beside the folder, named after it. */
@@ -129,7 +118,7 @@ export async function packStyleFolder(
   }
   await removeLeftovers(file);
   const scratch = await mkdtemp(path.join(os.tmpdir(), 'ord-style-pack-'));
-  const temporary = `${file}.ord-tmp-${randomBytes(6).toString('hex')}`;
+  const temporary = temporaryFor(file);
   try {
     if (kind === 'style') {
       const [pack] = [...folder.packs.values()];
