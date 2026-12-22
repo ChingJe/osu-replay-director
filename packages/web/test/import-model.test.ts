@@ -143,6 +143,11 @@ describe('what the panel says', () => {
     const choice: ImportChoice = { ...initialChoice(converting()), quality: 'high', size: 'half' };
     expect(estimateOf(converting(), choice)).toEqual({ bytes: 28e6 });
     expect(estimateOf(inspection(), choice)).toBeNull();
+    const unknown = inspection({
+      outcome: 'convert',
+      conversion: { label: 'AVI → H.264 MP4', also: [], estimates: null },
+    });
+    expect(estimateOf(unknown, choice)).toBeNull();
   });
 });
 

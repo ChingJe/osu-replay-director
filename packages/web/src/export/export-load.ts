@@ -1,6 +1,6 @@
 /**
  * Loads what an export draws (`loadExport`): the job's pictures (the files of its elements and
- * the players' profile pictures it lists), the job's play and the facts its time line is drawn
+ * the website's pictures it lists), the job's play and the facts its time line is drawn
  * from, what the information widgets show, and the scene data and the player's avatar when the
  * time line shows scenes or a failure effect. What the osu! website told of the play is the
  * job's (`ExportJob.online`): the export asks the website nothing.
@@ -18,6 +18,7 @@ import type {
   BoardQuery,
   ExportJob,
   OfflineMedia,
+  PictureRef,
   SceneData,
   WidgetSources,
 } from '@ord/core';
@@ -69,8 +70,8 @@ export interface LoadedExport {
   /** What the video draws otherwise than the job says (a lost picture), for the user. */
   readonly warnings: readonly string[];
   /**
-   * Lets go of the pictures of the job's elements and its profile pictures (loaded into the
-   * window's asset media, where the HUD draws them from); whoever loaded the export calls it
+   * Lets go of the pictures of the job's elements and the website's (loaded into the window's
+   * asset media, where the HUD and the cards draw them from); whoever loaded the export calls it
    * when the export ends.
    */
   readonly releasePictures: () => void;
@@ -104,6 +105,8 @@ interface LoadedPictures {
   release: () => void;
   /** The job's profile pictures that are kept (a lost one's player gets their initial). */
   avatars: AvatarRef[];
+  /** The other pictures of the website that are kept (a card is drawn without a lost one). */
+  website: PictureRef[];
   /** Why the video draws less than the job names (a lost picture), for the user. */
   warnings: string[];
   /** The hashes of the files that are not in the library. */
@@ -162,11 +165,29 @@ async function loadFiles(assets: readonly AssetRef[], absent: Set<string>): Prom
   };
 }
 
+/** What the export tells of the website's pictures that are no longer kept; none when all are. */
+function lostPictures(avatars: number, others: number): string[] {
+  const cleared = 'no longer kept (the osu! API cache was cleared)';
+  const warnings: string[] = [];
+  if (avatars > 0) {
+    warnings.push(
+      `${avatars === 1 ? 'A profile picture was' : `${avatars} profile pictures were`} ${cleared}: drawn with the players’ initials.`,
+    );
+  }
+  if (others > 0) {
+    warnings.push(
+      `${others === 1 ? 'A cover or badge was' : `${others} covers and badges were`} ${cleared}: the cards are drawn without ${others === 1 ? 'it' : 'them'}.`,
+    );
+  }
+  return warnings;
+}
+
 /**
- * Loads the pictures of the job's elements and its profile pictures, so that every frame draws
- * them. A file of an element that is not in the library any more does not fail the job (see
- * `findOfflineMedia`). A profile picture no longer kept (the API cache was cleared) is drawn as
- * the preview draws a player without one, with their initial, and said in a warning.
+ * Loads the pictures of the job's elements and the website's pictures it lists (profile pictures,
+ * covers, badges), so that every frame draws them. A file of an element that is not in the
+ * library any more does not fail the job (see `findOfflineMedia`). A picture of the website no
+ * longer kept (the API cache was cleared) is drawn as the preview draws one it does not have (a
+ * player's initial, a card without a cover), and said in a warning.
  */
 async function loadPictures(job: ExportJob): Promise<LoadedPictures> {
   const media = windowAssetMedia();
@@ -176,30 +197,26 @@ async function loadPictures(job: ExportJob): Promise<LoadedPictures> {
       ? []
       : job.look.assets.map((asset) => asset.sha256).filter((hash) => !present.has(hash)),
   );
-  const releaseAssets = await loadFiles(job.look.assets, absent);
-  let avatars: Awaited<ReturnType<typeof media.loadAvatars>>;
+  const releases = [await loadFiles(job.look.assets, absent)];
+  const release = (): void => {
+    for (const each of releases) each();
+  };
   try {
-    avatars = await media.loadAvatars(job.online.avatars);
+    const avatars = await media.loadWebsite(job.online.avatars, 'profile picture');
+    releases.push(avatars.release);
+    const others = await media.loadWebsite(job.online.pictures, 'cover or badge');
+    releases.push(others.release);
+    return {
+      release,
+      avatars: avatars.loaded,
+      website: others.loaded,
+      warnings: lostPictures(avatars.lost.length, others.lost.length),
+      absent,
+    };
   } catch (error) {
-    releaseAssets();
+    release();
     throw error;
   }
-  const { loaded, lost, release } = avatars;
-  const warnings =
-    lost.length === 0
-      ? []
-      : [
-          `${lost.length === 1 ? 'A profile picture was' : `${lost.length} profile pictures were`} no longer kept (the osu! API cache was cleared): drawn with the players’ initials.`,
-        ];
-  return {
-    release: () => {
-      releaseAssets();
-      release();
-    },
-    avatars: loaded,
-    warnings,
-    absent,
-  };
 }
 
 /** What the export tells when a card that draws its place has no board in its job: it is drawn without it. */
@@ -228,7 +245,9 @@ export async function loadExport(job: ExportJob): Promise<LoadedExport> {
   const pictures = await loadPictures(job);
   try {
     const offline = findOfflineMedia(job, (hash) => !pictures.absent.has(hash));
-    const parts = await loadExportParts(job, pictures.avatars, offline, pictures.absent);
+    // What the website told of the play is the job's, with the pictures still kept.
+    const online = { ...job.online, avatars: pictures.avatars, pictures: pictures.website };
+    const parts = await loadExportParts(job, online, offline, pictures.absent);
     const missing = offlineWarning(offline);
     const styles = currentStyles();
     const unranked =
@@ -259,7 +278,7 @@ export async function loadExport(job: ExportJob): Promise<LoadedExport> {
 
 async function loadExportParts(
   job: ExportJob,
-  avatars: AvatarRef[],
+  online: ExportJob['online'],
   offline: OfflineMedia,
   absent: ReadonlySet<string>,
 ): Promise<Omit<LoadedExport, 'releasePictures' | 'warnings'>> {
@@ -278,8 +297,6 @@ async function loadExportParts(
   // The song's length is not read by the plan or the schedule (only a new time line is built with it).
   const facts = exportPlayFacts(play);
   const playerName = replay === null ? 'Auto' : (replayInfo?.playerName ?? replay.playerName ?? '');
-  // What the website told of the play is the job's, with the pictures still kept.
-  const online = { ...job.online, avatars };
   const boards = new BoardPool(
     online.beatmap,
     rules.mods.map((mod) => mod.acronym),

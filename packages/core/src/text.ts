@@ -1,4 +1,4 @@
-/** Low-level helpers shared by the `.osu` and `skin.ini` line-based parsers. */
+/** Low-level text helpers: those shared by the `.osu` and `skin.ini` line-based parsers, and the length of a text in bytes. */
 
 import type { Rgb } from './types.ts';
 
@@ -117,4 +117,14 @@ export function formatWholeNumber(value: number): string {
   const rounded = Math.round(value);
   const digits = groupThousands(String(Math.abs(rounded)));
   return rounded < 0 ? `-${digits}` : digits;
+}
+
+/** The length of `text` in UTF-8, bytes (a lone surrogate counts as the 3 bytes of U+FFFD). */
+export function utf8Length(text: string): number {
+  let bytes = 0;
+  for (const character of text) {
+    const code = character.codePointAt(0)!;
+    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+  }
+  return bytes;
 }

@@ -1,9 +1,10 @@
 /**
  * Reading a file with the user's ffmpeg when the application's own reader cannot (it fails on a
- * detail it does not know, or does not know the format). `ffmpeg -hide_banner -i <file>` prints
- * what it finds (the format, the length, each stream) and then complains that it has no output;
- * the exit code says nothing, the text does. A file counts as read when ffmpeg finds a picture or
- * a sound stream and a length, or a single still picture (which has no length).
+ * detail it does not know, does not know the format, or only recognises it).
+ * `ffmpeg -hide_banner -i <file>` prints what it finds (the format, the length, each stream) and
+ * then complains that it has no output; the exit code says nothing, the text does. A file counts
+ * as read when ffmpeg finds a picture or a sound stream and a length, or a single still picture
+ * (which has no length); one of a format the application recognised needs no length.
  *
  * What a file ffmpeg reads is then converted like any other format the application does not read
  * itself: only conversion has to understand it, and ffmpeg does.
@@ -38,7 +39,7 @@ export interface FfmpegRead {
   hasVideo: boolean;
   /** Set when the file is a single still picture (a stream of one frame and no sound); it is converted to a PNG. */
   picture: FfmpegPicture | null;
-  /** The sound streams, in order. */
+  /** The sound streams, numbered as `-map 0:a:<n>` numbers them. */
   sounds: readonly { codec: string; channels: number | null; sampleRate: number | null }[];
 }
 
@@ -157,8 +158,15 @@ function isAllowedFormat(format: string): boolean {
   return ALLOWED_FORMATS.has(format) || format.endsWith('_pipe');
 }
 
-/** What ffmpeg's output says of the file, or the reason it gives for not reading it. */
-export function parseProbe(output: string, file: string): FfmpegProbe {
+/**
+ * What ffmpeg's output says of the file, or the reason it gives for not reading it. `demuxer` is
+ * the one the file was read with when the application recognised its format, null when ffmpeg chose.
+ */
+export function parseProbe(
+  output: string,
+  file: string,
+  demuxer: string | null = null,
+): FfmpegProbe {
   const lines = output.split(/\r?\n/);
   const input = /^Input #0, (.+?), (?:from|to) /.exec(
     lines.find((line) => line.startsWith('Input #0')) ?? '',
@@ -168,26 +176,28 @@ export function parseProbe(output: string, file: string): FfmpegProbe {
   );
   let hasVideo = false;
   const videos: { codec: string; line: string }[] = [];
-  const sounds: FfmpegRead['sounds'][number][] = [];
+  const soundAt = new Map<number, FfmpegRead['sounds'][number]>();
   for (const line of lines) {
-    const stream = /^\s*Stream #0:\d+(?:\[[^\]]*\])?(?:\([^)]*\))?: (Video|Audio): (\S+)(.*)$/.exec(
-      line,
-    );
+    const stream =
+      /^\s*Stream #0:(\d+)(?:\[[^\]]*\])?(?:\([^)]*\))?: (Video|Audio): (\S+)(.*)$/.exec(line);
     if (stream === null) continue;
-    if (stream[1] === 'Video') {
+    if (stream[2] === 'Video') {
       // A cover picture of a sound file is not a video.
       if (!/\(attached pic\)/.test(line)) {
         hasVideo = true;
-        videos.push({ codec: stream[2]!.replace(/,$/, ''), line });
+        videos.push({ codec: stream[3]!.replace(/,$/, ''), line });
       }
     } else {
-      sounds.push({
-        codec: stream[2]!.replace(/,$/, ''),
-        channels: channelsOf(stream[3] ?? ''),
-        sampleRate: Number(/(\d+) Hz/.exec(stream[3] ?? '')?.[1]) || null,
+      soundAt.set(Number(stream[1]), {
+        codec: stream[3]!.replace(/,$/, ''),
+        channels: channelsOf(stream[4] ?? ''),
+        sampleRate: Number(/(\d+) Hz/.exec(stream[4] ?? '')?.[1]) || null,
       });
     }
   }
+  // The streams of a transport stream are listed program by program: one that two programs share
+  // is listed twice, and one can come before another with a lower number.
+  const sounds = [...soundAt.keys()].sort((a, b) => a - b).map((at) => soundAt.get(at)!);
   if (input !== null && !isAllowedFormat(input[1]!.split(',')[0]!.trim().toLowerCase())) {
     return {
       readable: false,
@@ -208,6 +218,7 @@ export function parseProbe(output: string, file: string): FfmpegProbe {
     const only = videos[0];
     const size = only === undefined ? null : /,\s*(\d{1,5})x(\d{1,5})(?=[\s,[]|$)/.exec(only.line);
     if (
+      demuxer === null &&
       only !== undefined &&
       videos.length === 1 &&
       sounds.length === 0 &&
@@ -232,8 +243,18 @@ export function parseProbe(output: string, file: string): FfmpegProbe {
         };
       }
     }
-    if (durationMs !== null && durationMs > 0) {
-      return { readable: true, read: { format, durationMs, hasVideo, picture: null, sounds } };
+    const hasLength = durationMs !== null && durationMs > 0;
+    if (hasLength || demuxer !== null) {
+      return {
+        readable: true,
+        read: {
+          format,
+          durationMs: hasLength ? durationMs : null,
+          hasVideo,
+          picture: null,
+          sounds,
+        },
+      };
     }
     // Streams without a length that are not one picture: not damaged, but not something to convert.
     const codecs = [...videos.map((video) => video.codec), ...sounds.map((sound) => sound.codec)];
@@ -259,30 +280,32 @@ export function parseProbe(output: string, file: string): FfmpegProbe {
  * `pipe:`, a network address or `subfile:`. The path is made absolute, so that a name starting
  * with `-` is never read as an option or as `-` (standard input).
  */
-export function probeArguments(file: string): string[] {
+export function probeArguments(file: string, demuxer: string | null = null): string[] {
   return [
     ...['-hide_banner', '-nostdin', '-protocol_whitelist', 'file'],
+    ...(demuxer === null ? [] : ['-f', demuxer]),
     ...['-i', path.resolve(file)],
   ];
 }
 
-/** Asks `ffmpeg` to read `file`. */
+/** Asks `ffmpeg` to read `file`, as the format of `demuxer` or, with null, as whatever ffmpeg takes it for. */
 export async function probeWithFfmpeg(
   ffmpeg: FfmpegInfo,
   file: string,
   run: RunProgram = runProgram,
+  demuxer: string | null = null,
 ): Promise<FfmpegProbe> {
   if (!ffmpeg.found || ffmpeg.path === null) {
     return { readable: false, reason: 'There is no ffmpeg.', started: false, streams: null };
   }
   try {
-    const { code, stderr } = await run(ffmpeg.path, probeArguments(file), {
+    const { code, stderr } = await run(ffmpeg.path, probeArguments(file, demuxer), {
       timeoutMs: PROBE_TIMEOUT_MS,
     });
     if (code === null) {
       return { readable: false, reason: 'It took too long to read.', started: true, streams: null };
     }
-    return parseProbe(stderr, file);
+    return parseProbe(stderr, file, demuxer);
   } catch {
     return {
       readable: false,
@@ -336,8 +359,7 @@ export function factsFromRead(read: FfmpegRead): MediaFacts {
     fragmented: false,
     durationMs: read.durationMs,
     video: null,
-    // ffmpeg picks the sound tracks of an `other` file by itself.
-    sounds: read.hasVideo ? [] : sounds,
+    sounds,
     image: null,
     problem: null,
   };

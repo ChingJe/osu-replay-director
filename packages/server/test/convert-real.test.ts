@@ -12,7 +12,7 @@ import { appendFileSync } from 'node:fs';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { inspectMedia, judgeMedia, NO_FFMPEG_MEDIA } from '@ord/core';
-import type { ImportDone, MediaFacts } from '@ord/core';
+import type { ImportDone, MediaFacts, MediaInspection } from '@ord/core';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { until } from '../../../test-support/timing.ts';
 import { FFMPEG, describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
@@ -22,6 +22,7 @@ import { inProcessChecks } from '../src/assets/media-check.ts';
 import { createFfmpegService } from '../src/ffmpeg/detect.ts';
 import { openFileBytes } from '../src/fs/file-bytes.ts';
 import { ImportJobs } from '../src/media/import-jobs.ts';
+import { MediaService } from '../src/media/media-service.ts';
 import type { ImportRequest } from '../src/media/import-jobs.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
@@ -104,6 +105,19 @@ function readAsItIs(facts: MediaFacts): boolean {
   );
 }
 
+/** What the import panel shows of `file`, and the choices it starts with. */
+async function offered(file: string): Promise<MediaInspection> {
+  const { assets } = await setup();
+  const media = new MediaService({
+    assets,
+    inspector: inProcessChecks,
+    ffmpeg: createFfmpegService({ settingsFile: path.join(root, 'ffmpeg.json') }),
+    folder: () => folder,
+    indexed: async () => false,
+  });
+  return media.inspect(file, 'token', { linkMode: 'never', sounds: 'each', quality: 'balanced' });
+}
+
 /** Makes `name` in the temporary folder with ffmpeg (input options, then the output's). */
 function make(name: string, args: string[]): string {
   const file = path.join(root, name);
@@ -177,10 +191,11 @@ describeWithFfmpeg('converting files with ffmpeg', () => {
     });
 
     it('converts MPEG-4 in an AVI, which only ffmpeg reads', async () => {
-      const result = await importOne(path.join(SAMPLES, 'mpeg4.avi'), {
-        sounds: { tracks: [0], mix: false },
-      });
+      const file = path.join(SAMPLES, 'mpeg4.avi');
+      const { defaults } = await offered(file);
+      const result = await importOne(file, { sounds: defaults.sounds });
       expect(result.error).toBeNull();
+      expect(result.asset!.sounds).toEqual({ tracks: [0], mix: false });
       const facts = factsOf(result.asset!.sha256, 'mp4');
       expect(readAsItIs(facts)).toBe(true);
       expect(facts.video).toMatchObject({ codec: 'h264', width: 320, height: 180 });
@@ -330,6 +345,69 @@ setTimeout(() => { copyFileSync(fixture, args.at(-1)); }, Number(delay));
     const second = await importOne(source, { sounds: { tracks: [1], mix: false } });
     expect(factsOf(second.asset!.sha256, 'mp4').sounds).toHaveLength(1);
   }, 120_000);
+
+  it.each([
+    ['clip.avi', 'mpeg4', 'mp3'],
+    ['clip.flv', 'flv', 'mp3'],
+    ['clip.ts', 'mpeg2video', 'mp2'],
+    ['clip.wmv', 'wmv2', 'wmav2'],
+  ])(
+    'offers and keeps the sound of %s, which only ffmpeg reads',
+    async (name, video, audio) => {
+      const source = make(name, [
+        ...['-f', 'lavfi', '-i', 'testsrc=size=160x90:rate=25:duration=2'],
+        ...['-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=44100:duration=2'],
+        ...['-ac', '2', '-c:v', video, '-c:a', audio],
+      ]);
+      const shown = await offered(source);
+      expect(shown).toMatchObject({ kind: 'other', outcome: 'convert' });
+      expect(shown.sounds).toMatchObject([
+        { index: 0, name: 'Track 1', codec: audio, channels: 2, sampleRate: 44_100 },
+      ]);
+      expect(shown.defaults.sounds).toEqual({ tracks: [0], mix: false });
+
+      const kept = await importOne(source, { sounds: shown.defaults.sounds });
+      expect(kept.error).toBeNull();
+      expect(kept.asset!.sounds).toEqual({ tracks: [0], mix: false });
+      expect(factsOf(kept.asset!.sha256, 'mp4').sounds).toMatchObject([
+        { codec: 'aac', channels: 2, sampleRate: 48_000 },
+      ]);
+
+      done = [];
+      const silent = await importOne(source, { sounds: { tracks: [], mix: false } });
+      expect(silent.asset!.sounds).toEqual({ tracks: [], mix: false });
+      expect(factsOf(silent.asset!.sha256, 'mp4').sounds).toEqual([]);
+    },
+    60_000,
+  );
+
+  it('offers a sound that two programs of a transport stream share once, and keeps the one picked', async () => {
+    const source = make('programs.ts', [
+      ...['-f', 'lavfi', '-i', 'testsrc=size=160x90:rate=25:duration=2'],
+      ...['-f', 'lavfi', '-i', 'sine=frequency=440:duration=2'],
+      ...['-f', 'lavfi', '-i', 'sine=frequency=880:duration=2'],
+      ...['-map', '0:v', '-map', '1:a', '-map', '2:a', '-c:v', 'mpeg2video', '-c:a', 'mp2'],
+      ...['-ac:a:0', '1', '-ac:a:1', '2'],
+      ...['-program', 'title=one:st=0:st=1', '-program', 'title=two:st=0:st=1:st=2'],
+    ]);
+    const shown = await offered(source);
+    expect(shown.sounds.map((sound) => sound.channels)).toEqual([1, 2]);
+    const second = await importOne(source, { sounds: { tracks: [1], mix: false } });
+    expect(second.error).toBeNull();
+    expect(factsOf(second.asset!.sha256, 'mp4').sounds).toMatchObject([{ channels: 2 }]);
+  }, 60_000);
+
+  it('converts Windows Media with sound only to an M4A', async () => {
+    const source = make('voice.wma', [
+      ...['-f', 'lavfi', '-i', 'sine=frequency=440:duration=2', '-c:a', 'wmav2'],
+    ]);
+    const shown = await offered(source);
+    expect(shown).toMatchObject({ kind: 'audio', outcome: 'convert' });
+    const result = await importOne(source, { sounds: shown.defaults.sounds });
+    expect(result.error).toBeNull();
+    expect(result.asset).toMatchObject({ type: 'm4a', name: 'voice.m4a' });
+    expect(factsOf(result.asset!.sha256, 'm4a').sounds).toHaveLength(1);
+  }, 60_000);
 
   it('scales a video past 3,840 pixels down, halves on request and caps 480 fps at 240', async () => {
     const wide = make('wide.mov', [

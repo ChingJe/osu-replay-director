@@ -6,7 +6,7 @@
  * Peaks are a cache: deleting the folder only means they are made again.
  */
 
-import { mkdir, open, readdir, rm, stat } from 'node:fs/promises';
+import { mkdir, open, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_PEAK_WINDOWS,
@@ -19,6 +19,7 @@ import {
   parseHeader,
   peaksAt,
   peaksBytes,
+  peaksHead,
   soundWindowCount,
 } from '@ord/core';
 import type { MediaIndexHeader } from '@ord/core';
@@ -120,19 +121,27 @@ export class PeaksStore {
     }
     const file = this.fileOf(key, stream);
     await mkdir(this.options.folder, { recursive: true });
-    let exists = true;
+    const kept = await startsWith(file, peaksHead(windows, track.sampleRate));
+    const handle = await open(file, kept ? 'r+' : 'w+');
     try {
-      await stat(file);
-    } catch {
-      exists = false;
-    }
-    const handle = await open(file, exists ? 'r+' : 'w+');
-    try {
-      if (!exists) await handle.write(emptyPeaksFile(windows, track.sampleRate));
+      if (!kept) await handle.write(emptyPeaksFile(windows, track.sampleRate));
       await handle.write(peaksBytes(peaks), 0, PEAKS_PER_WINDOW * 4, peaksAt(windows, window));
       await handle.write(Uint8Array.of(1), 0, 1, flagAt(window));
     } finally {
       await handle.close();
     }
+  }
+}
+
+/** Whether `file` is there and its first bytes are `head`. */
+async function startsWith(file: string, head: Uint8Array): Promise<boolean> {
+  const handle = await open(file, 'r').catch(() => null);
+  if (handle === null) return false;
+  try {
+    const bytes = Buffer.alloc(head.length);
+    await handle.read(bytes, 0, head.length, 0);
+    return bytes.equals(head);
+  } finally {
+    await handle.close();
   }
 }

@@ -88,12 +88,12 @@ export function resultWord(inspection: MediaInspection): string {
   }
 }
 
-/** The size converting the file with `choice` makes, from the estimates; null for a file that is not converted. */
+/** The size converting the file with `choice` makes, from the estimates; null when there is none (nothing is converted, or it is not known). */
 export function estimateOf(
   inspection: MediaInspection,
   choice: ImportChoice,
 ): { bytes: number } | null {
-  return inspection.conversion?.estimates[choice.quality][choice.size] ?? null;
+  return inspection.conversion?.estimates?.[choice.quality][choice.size] ?? null;
 }
 
 /** The names of the properties on the panel's list of what is in the file. */

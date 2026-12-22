@@ -48,6 +48,7 @@ import { SKIN_HEALTH_STYLE } from '../../render/hud/element-layers.ts';
 import type { ElementLayers, ShownElement } from '../../render/hud/element-layers.ts';
 import type { PlayGames } from '../play-games.ts';
 import type { HudState } from '../../render/types.ts';
+import { ExportFailure } from '../export-failure.ts';
 import { capturedFrame } from '../shot-capture.ts';
 import { IDENTITY, croppedBox, isRest, placementMap } from '../../geometry/affine.ts';
 import { REFERENCE_FRAME, boxOfPlay, centreOf } from '../../geometry/layer-place.ts';
@@ -92,6 +93,14 @@ export interface CompositorInput {
 /** Whether anything has been drawn onto the target of the plan being composed. */
 interface Canvas {
   cleared: boolean;
+}
+
+/** Fails when the WebGL context `game` draws in was lost: nothing is drawn any more. */
+function checkContext(game: { readonly contextLost: boolean }): void {
+  if (!game.contextLost) return;
+  throw new ExportFailure(
+    'The graphics driver stopped drawing (its WebGL context was lost); the video was not finished.',
+  );
 }
 
 export class Compositor {
@@ -187,9 +196,13 @@ export class Compositor {
     this.pool.beginFrame();
   }
 
-  /** Ends the frame: what it did not use starts fresh next time. */
+  /**
+   * Ends the frame: what it did not use starts fresh next time. Fails when the WebGL context was
+   * lost, whatever the frame shows: it would be black.
+   */
   endFrame(): void {
     this.pool.endFrame();
+    checkContext(this.input.games.host);
   }
 
   /** The lines of the text each clip drew last, in its own coordinates (see `textLinesOf`). */
@@ -413,11 +426,7 @@ export class Compositor {
       shot: shot.index,
       clear: false,
     });
-    if (game.contextLost) {
-      throw new Error(
-        'The graphics driver stopped drawing (its WebGL context was lost); the video was not finished.',
-      );
-    }
+    checkContext(game);
   }
 
   /** What a frame that is gone through does of drawing a play: the cursor's trail and the shakes. */

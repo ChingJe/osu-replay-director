@@ -85,9 +85,8 @@ export interface FfmpegLocatorOptions {
 }
 
 const VERSION_TIMEOUT_MS = 5_000;
-const ENCODERS_TIMEOUT_MS = 5_000;
 // The first run of ffmpeg on Windows can be held up by a virus scan: the lists get longer.
-const FILTERS_TIMEOUT_MS = 15_000;
+const LIST_TIMEOUT_MS = 15_000;
 const TEST_TIMEOUT_MS = 10_000;
 
 async function isFileOnDisk(file: string): Promise<boolean> {
@@ -259,8 +258,8 @@ async function readCapabilities(
   isFile: (file: string) => Promise<boolean>,
 ): Promise<Pick<FfmpegInfo, 'encoders' | 'aac' | 'media'>> {
   const [encodersListed, filtersListed] = await Promise.all([
-    listed(file, run, ['-hide_banner', '-encoders'], ENCODERS_TIMEOUT_MS, listedEncoders),
-    listed(file, run, ['-hide_banner', '-filters'], FILTERS_TIMEOUT_MS, listedFilters),
+    listed(file, run, ['-hide_banner', '-encoders'], LIST_TIMEOUT_MS, listedEncoders),
+    listed(file, run, ['-hide_banner', '-filters'], LIST_TIMEOUT_MS, listedFilters),
   ]);
   const encoders = FFMPEG_VIDEO_ENCODERS.map((encoder): FfmpegEncoderSupport => ({
     encoder,
@@ -314,24 +313,26 @@ export async function locateFfmpeg(options: FfmpegLocatorOptions): Promise<Ffmpe
   return notFound(options.chosen !== null);
 }
 
-/** Whether `encoder` can encode one frame on this computer. */
+/** Whether `encoder` can encode one frame on this computer; `untested` when the test took too long to tell. */
 async function tryEncoder(
   file: string,
   encoder: FfmpegVideoEncoder,
   run: RunProgram,
-): Promise<boolean> {
+): Promise<'available' | 'failed' | 'untested'> {
   const args = [
     ...['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=black:s=256x256:r=1'],
     ...['-frames:v', '1', '-c:v', encoder, '-f', 'null', '-'],
   ];
   try {
-    return (await run(file, args, { timeoutMs: TEST_TIMEOUT_MS })).code === 0;
+    const { code } = await run(file, args, { timeoutMs: TEST_TIMEOUT_MS });
+    if (code === null) return 'untested';
+    return code === 0 ? 'available' : 'failed';
   } catch {
-    return false;
+    return 'failed';
   }
 }
 
-/** `info` with every listed encoder tried (`available` or `failed`). */
+/** `info` with every listed encoder tried (`available`, `failed`, or `untested` when its test took too long). */
 export async function testEncoders(info: FfmpegInfo, run: RunProgram): Promise<FfmpegInfo> {
   const file = info.path;
   if (!info.found || file === null) return info;
@@ -342,15 +343,18 @@ export async function testEncoders(info: FfmpegInfo, run: RunProgram): Promise<F
       encoders.push(support);
       continue;
     }
-    const works = await tryEncoder(file, support.encoder, run);
-    encoders.push({ encoder: support.encoder, state: works ? 'available' : 'failed' });
+    encoders.push({
+      encoder: support.encoder,
+      state: await tryEncoder(file, support.encoder, run),
+    });
   }
   return { ...info, encoders };
 }
 
 /**
  * The ffmpeg the application uses: the user's choice is kept in `settingsFile` (JSON, the path
- * only) and the last `FfmpegInfo` in memory until `configure` or `testEncoders`.
+ * only) and the last `FfmpegInfo` in memory until `configure` or `testEncoders`. An answer for
+ * which a program took too long is not kept: the next call asks again.
  */
 export interface FfmpegService {
   status(): Promise<FfmpegInfo>;
@@ -378,6 +382,12 @@ async function readChosen(settingsFile: string): Promise<string | null> {
   }
 }
 
+/** What a lookup found, and whether the programs it rests on answered in time. */
+interface Answer {
+  info: FfmpegInfo;
+  inTime: boolean;
+}
+
 export function createFfmpegService(options: {
   settingsFile: string;
   /** How programs are run (default `runProgram`; a fake in tests). */
@@ -386,35 +396,49 @@ export function createFfmpegService(options: {
   const { settingsFile, run = runProgram } = options;
   // The latest lookup; replaced by `configure` and `testEncoders`, so that a slow lookup
   // started before them never overwrites their result.
-  let current: Promise<FfmpegInfo> | null = null;
+  let current: Promise<Answer> | null = null;
 
-  function lookUp(): Promise<FfmpegInfo> {
-    const lookup = readChosen(settingsFile).then((chosen) => locateFfmpeg({ chosen, run }));
-    current = lookup;
-    // A failed lookup is not kept: the next call tries again.
-    lookup.catch(() => {
-      if (current === lookup) current = null;
-    });
-    return lookup;
+  /** Makes `answer` the latest; the next call looks again when it fails or was not in time. */
+  function keep(answer: Promise<Answer>): Promise<FfmpegInfo> {
+    current = answer;
+    const forget = (): void => {
+      if (current === answer) current = null;
+    };
+    answer.then(({ inTime }) => {
+      if (!inTime) forget();
+    }, forget);
+    return answer.then(({ info }) => info);
+  }
+
+  async function find(): Promise<Answer> {
+    const late = new Set<string>();
+    const watched: RunProgram = async (file, ...rest) => {
+      const result = await run(file, ...rest);
+      if (result.code === null) late.add(file);
+      return result;
+    };
+    const info = await locateFfmpeg({ chosen: await readChosen(settingsFile), run: watched });
+    // A program passed over for the one found does not matter, however slow it is.
+    const inTime = info.found && info.path !== null ? !late.has(info.path) : late.size === 0;
+    return { info, inTime };
   }
 
   const service: FfmpegService = {
-    status: () => current ?? lookUp(),
-    refresh: () => lookUp(),
+    status: () => (current === null ? keep(find()) : current.then(({ info }) => info)),
+    refresh: () => keep(find()),
     async configure(chosen) {
       current = null;
       await mkdir(path.dirname(settingsFile), { recursive: true });
       await writeFileAtomic(settingsFile, `${JSON.stringify({ path: chosen }, null, 2)}\n`);
-      return lookUp();
+      return keep(find());
     },
-    testEncoders() {
-      const tested = service.status().then((info) => testEncoders(info, run));
-      current = tested;
-      tested.catch(() => {
-        if (current === tested) current = null;
-      });
-      return tested;
-    },
+    testEncoders: () =>
+      keep(
+        (current ?? find()).then(async ({ info, inTime }) => ({
+          info: await testEncoders(info, run),
+          inTime,
+        })),
+      ),
     async executable() {
       const info = await service.status();
       if (!info.found || info.path === null) {

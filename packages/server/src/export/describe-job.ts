@@ -4,9 +4,9 @@
  * date). Shared by the desktop application and the command line.
  */
 
-import { jobDifficulty, jobReplay, playFileNameValues, rangeToken } from '@ord/core';
+import { jobDifficulty, jobReplay, jobStyles, playFileNameValues, rangeToken } from '@ord/core';
 import type { ExportJob, FileNameValues } from '@ord/core';
-import { playfieldClipsOf } from '@ord/core/edit';
+import { playfieldClipsOf, skinEnvironmentsOf } from '@ord/core/edit';
 import { OrdError } from '../errors.ts';
 import type { LibraryService } from '../library/library.ts';
 
@@ -18,6 +18,22 @@ export class NotInLibraryError extends OrdError {
     super('NOT_FOUND', `The ${missing} is not in the library.`);
     this.missing = missing;
   }
+}
+
+/**
+ * The skins the export of `job` fails without: those of the playfields, and of the failure
+ * effects, skin elements and game sounds it draws and plays.
+ */
+function loadedSkins(job: ExportJob): string[] {
+  const { drawn, elementsOnly, sounds } = skinEnvironmentsOf(
+    job.timeline,
+    jobStyles(job.look.stylePacks),
+  );
+  return [
+    ...playfieldClipsOf(job.timeline).map((clip) => clip.look.skinId),
+    ...[...drawn, ...elementsOnly].map((environment) => environment.skinId),
+    ...sounds,
+  ];
 }
 
 /**
@@ -33,12 +49,8 @@ export async function describeExportJob(
   const sets = await library.listBeatmapSets();
   const difficulty = jobDifficulty(job, sets);
   if (!difficulty) throw new NotInLibraryError('beatmap');
-  const skins = await library.listSkins();
-  // Every playfield clip draws with a skin of its own: each must be in the library.
-  const known = new Set(skins.map((skin) => skin.id));
-  if (playfieldClipsOf(job.timeline).some((clip) => !known.has(clip.look.skinId))) {
-    throw new NotInLibraryError('skin');
-  }
+  const known = new Set((await library.listSkins()).map((skin) => skin.id));
+  if (loadedSkins(job).some((skinId) => !known.has(skinId))) throw new NotInLibraryError('skin');
 
   let fileNameValues: FileNameValues;
   if (source.kind === 'replay') {

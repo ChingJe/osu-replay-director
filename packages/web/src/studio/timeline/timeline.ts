@@ -12,6 +12,7 @@ import type { PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, linkStatus, mediaLengths } from '../../assets/asset-catalogue.ts';
 import { drawnSceneTiming } from '../../scenes/drawn-timing.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
+import { placeChildren } from '../../dom.ts';
 import type { TimelineDrag } from '../../ui/timeline-drag.ts';
 import type { MarkersContent } from '../../playback/timeline-markers.ts';
 import { openContextMenu } from '../../ui/dropdown.ts';
@@ -46,7 +47,6 @@ import {
   groupsMarked,
   keepRows,
   laneWidth,
-  placeChildren,
   renderRows,
   rulerLane,
   setCompactRows,

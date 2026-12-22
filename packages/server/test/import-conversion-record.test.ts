@@ -1,15 +1,17 @@
 /**
  * What the registry says of a converted file: the sound the stored file really holds, in its own
- * numbering, not the tracks that were picked in the original. A program stands for ffmpeg.
+ * numbering, not the tracks that were picked in the original; and that a conversion cancelled
+ * before it is added leaves no file. A program stands for ffmpeg.
  */
-import { writeFile } from 'node:fs/promises';
+import { readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { FfmpegInfo, ImportDone, MediaFacts, SoundChoice } from '@ord/core';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeMp4 } from '../../../test-support/videos.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { inProcessChecks } from '../src/assets/media-check.ts';
 import { ImportJobs } from '../src/media/import-jobs.ts';
+import { Lane } from '../src/media/lane.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 let root: string;
@@ -88,10 +90,12 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await removeTempRoot(root);
 });
 
-async function convert(sounds: SoundChoice, amix = true) {
+/** The jobs of a library whose files are all movies to convert, once `inspected` lets a file through. */
+async function setup(amix = true, inspected: (file: string) => Promise<void> = async () => {}) {
   const original = path.join(root, 'movie.mov');
   await writeFile(original, new Uint8Array(64));
   const fixture = path.join(root, 'converted.mp4');
@@ -116,13 +120,25 @@ copyFileSync(fixture, args.at(-1));
   const jobs = new ImportJobs({
     assets,
     folder: () => folder,
-    inspector: { inspect: async () => ({ facts: movie(), bytes: 64 }) },
+    inspector: {
+      inspect: async (file) => {
+        await inspected(file);
+        return { facts: movie(), bytes: 64 };
+      },
+    },
     ffmpeg: { status: async () => info, testEncoders: async () => info },
     progress: () => {},
     done: (entry) => done.push(entry),
     runner: { executable: process.execPath, args: [script, fixture] },
   });
-  jobs.start({ file: original, store: 'copy', quality: 'balanced', size: 'full', sounds });
+  const start = (sounds: SoundChoice, file = original): string =>
+    jobs.start({ file, store: 'copy', quality: 'balanced', size: 'full', sounds });
+  return { assets, jobs, start };
+}
+
+async function convert(sounds: SoundChoice, amix = true) {
+  const { assets, jobs, start } = await setup(amix);
+  start(sounds);
   await jobs.idle();
   expect(done.at(-1)?.error).toBeNull();
   const record = await assets.links.fileRecord(done.at(-1)!.asset!.sha256);
@@ -148,5 +164,35 @@ describe('the sound recorded for a converted file', () => {
       tracks: [0, 1],
       mix: false,
     });
+  });
+});
+
+describe('a conversion cancelled while it waits for the disk', () => {
+  it('leaves no file', async () => {
+    let release = (): void => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const other = path.join(root, 'other.mov');
+    await writeFile(other, new Uint8Array(65));
+    const { jobs, start } = await setup(true, (file) =>
+      file === other ? held : Promise.resolve(),
+    );
+    const turns = vi.spyOn(Lane.prototype, 'run');
+    const id = start({ tracks: [0], mix: false });
+    // The other file is looked at, which takes the disk, while the first one is converted.
+    start({ tracks: [0], mix: false }, other);
+    // The first file asks for the disk to be looked at, for the processor, and for the disk
+    // again to be added; the other one once.
+    await vi.waitFor(() => expect(turns).toHaveBeenCalledTimes(4), { timeout: 10_000 });
+    const temporary = async (): Promise<string[]> =>
+      (await readdir(folder)).filter((name) => name.startsWith('.ord-import-'));
+    expect(await temporary()).toHaveLength(1);
+    jobs.cancel(id);
+    await vi.waitFor(() => expect(done.map((entry) => entry.jobId)).toEqual([id]));
+    expect(done[0]!.error).toMatchObject({ code: 'CANCELLED' });
+    expect(await temporary()).toEqual([]);
+    release();
+    await jobs.idle();
   });
 });

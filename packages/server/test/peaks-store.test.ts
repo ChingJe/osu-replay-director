@@ -22,7 +22,7 @@ function indexWithSound(windows: number): Uint8Array {
   };
   const header = {
     format: 'osu-replay-director/media-index',
-    version: 1,
+    version: 2,
     key: KEY,
     fileBytes: 0,
     fingerprint: 'x',
@@ -77,6 +77,23 @@ describe('peaks store', () => {
     await store.save(KEY, 0, 1, peaks(0.75));
     const again = parsePeaksFile(new Uint8Array(await readFile(store.fileOf(KEY, 0))))!;
     expect(again.peaks[PEAKS_PER_WINDOW]).toBe(0.75);
+  });
+
+  it('makes the file again when the one kept is of another version or of a track of another length', async () => {
+    const file = store.fileOf(KEY, 0);
+    await store.save(KEY, 0, 0, peaks(0.25));
+    const older = await readFile(file);
+    older[4] = 1;
+    await writeFile(file, older);
+    await store.save(KEY, 0, 1, peaks(0.5));
+    const made = parsePeaksFile(new Uint8Array(await readFile(file)))!;
+    expect([...made.written]).toEqual([0, 1, 0]);
+    // The index now says that the track is longer.
+    await writeFile(path.join(root, 'index.ordidx'), indexWithSound(5));
+    await store.save(KEY, 0, 4, peaks(0.75));
+    const longer = parsePeaksFile(new Uint8Array(await readFile(file)))!;
+    expect([...longer.written]).toEqual([0, 0, 0, 0, 1]);
+    expect(longer.peaks[4 * PEAKS_PER_WINDOW]).toBe(0.75);
   });
 
   it('reads only the header of the index, however large the pages after it are', async () => {
