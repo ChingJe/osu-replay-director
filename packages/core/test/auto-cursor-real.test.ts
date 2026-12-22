@@ -220,7 +220,7 @@ async function loadOsz(file: string): Promise<Map<string, ProcessedBeatmap>> {
   const result = new Map<string, ProcessedBeatmap>();
   const files = await readZipTextEntries(file, (name) => name.endsWith('.osu'));
   for (const text of files.values()) {
-    const parsed = parseBeatmap(text);
+    const parsed = parseBeatmap(text, 'stable');
     result.set(parsed.metadata.version, processBeatmap(parsed));
   }
   return result;

@@ -175,7 +175,7 @@ export interface LeaderboardPaper extends PaperInk {
     readonly y: number;
     readonly size: number;
     readonly weight: number;
-    /** What the name leaves to the pp (the pp's room and the margin), px from the content's right edge. */
+    /** What the name of the play's row leaves at the content's right edge, px. */
     readonly keepRight: number;
   };
   readonly pp: { readonly size: number; readonly right: number };

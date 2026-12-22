@@ -160,7 +160,7 @@ describe("Auto's frames between threads", () => {
       '300,200,1500,2,0,L|400:200,2,100',
       '200,300,3000,1,0',
     ].join('\n');
-    const parsed = parseBeatmap(text);
+    const parsed = parseBeatmap(text, 'stable');
     const choice = {
       style: 'natural',
       keys: 'single',

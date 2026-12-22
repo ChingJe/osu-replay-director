@@ -29,7 +29,7 @@ describeWithLocalData(
         name.endsWith('.osu'),
       );
       for (const text of files.values()) {
-        const beatmap = parseBeatmap(text);
+        const beatmap = parseBeatmap(text, 'stable');
         byVersion.set(beatmap.metadata.version, beatmap);
       }
     });
@@ -207,13 +207,14 @@ describe('parseBeatmap: synthetic input', () => {
   const minimal = (body: string): string => `osu file format v14\n${body}`;
 
   it('rejects content without a format header', () => {
-    expect(() => parseBeatmap('')).toThrow(BeatmapParseError);
-    expect(() => parseBeatmap('[General]\nMode: 0\n')).toThrow(BeatmapParseError);
+    expect(() => parseBeatmap('', 'stable')).toThrow(BeatmapParseError);
+    expect(() => parseBeatmap('[General]\nMode: 0\n', 'stable')).toThrow(BeatmapParseError);
   });
 
   it('handles a BOM, CRLF line endings and comments', () => {
     const beatmap = parseBeatmap(
       '﻿osu file format v9\r\n\r\n[General]\r\n// a comment\r\nAudioFilename: a b.mp3\r\nMode: 0\r\n',
+      'stable',
     );
     expect(beatmap.formatVersion).toBe(9);
     expect(beatmap.general.audioFilename).toBe('a b.mp3');
@@ -221,7 +222,7 @@ describe('parseBeatmap: synthetic input', () => {
 
   it('parses PreviewTime as integer milliseconds', () => {
     const preview = (line: string): number =>
-      parseBeatmap(minimal(`[General]\nAudioFilename: a.mp3\n${line}\nMode: 0\n`)).general
+      parseBeatmap(minimal(`[General]\nAudioFilename: a.mp3\n${line}\nMode: 0\n`), 'stable').general
         .previewTime;
     expect(preview('PreviewTime: 12345')).toBe(12345);
     expect(preview('PreviewTime:678')).toBe(678);
@@ -236,12 +237,12 @@ describe('parseBeatmap: synthetic input', () => {
   });
 
   it('reads PreviewTime only from [General]', () => {
-    const beatmap = parseBeatmap(minimal('[Metadata]\nPreviewTime: 5000\n'));
+    const beatmap = parseBeatmap(minimal('[Metadata]\nPreviewTime: 5000\n'), 'stable');
     expect(beatmap.general.previewTime).toBe(-1);
   });
 
   it('applies defaults for missing values', () => {
-    const beatmap = parseBeatmap(minimal(''));
+    const beatmap = parseBeatmap(minimal(''), 'stable');
     expect(beatmap.general).toEqual({
       audioFilename: '',
       audioLeadIn: 0,
@@ -263,29 +264,42 @@ describe('parseBeatmap: synthetic input', () => {
   });
 
   it('uses OD as AR when ApproachRate is absent, regardless of key order', () => {
-    const beatmap = parseBeatmap(minimal('[Difficulty]\nCircleSize:4\nOverallDifficulty:8\n'));
+    const beatmap = parseBeatmap(
+      minimal('[Difficulty]\nCircleSize:4\nOverallDifficulty:8\n'),
+      'stable',
+    );
     expect(beatmap.difficulty.approachRate).toBe(8);
 
-    const explicit = parseBeatmap(minimal('[Difficulty]\nApproachRate:9.3\nOverallDifficulty:8\n'));
+    const explicit = parseBeatmap(
+      minimal('[Difficulty]\nApproachRate:9.3\nOverallDifficulty:8\n'),
+      'stable',
+    );
     expect(explicit.difficulty.approachRate).toBe(9.3);
   });
 
   it('keeps colons inside metadata values', () => {
     const beatmap = parseBeatmap(
       minimal('[Metadata]\nTitle:Re:Start // not a comment\nVersion:A:B\n'),
+      'stable',
     );
     expect(beatmap.metadata.title).toBe('Re:Start // not a comment');
     expect(beatmap.metadata.version).toBe('A:B');
   });
 
   it('keeps the website ids of the metadata, none for unsubmitted ones', () => {
-    const beatmap = parseBeatmap(minimal('[Metadata]\nBeatmapID:2345\nBeatmapSetID: 678\n'));
+    const beatmap = parseBeatmap(
+      minimal('[Metadata]\nBeatmapID:2345\nBeatmapSetID: 678\n'),
+      'stable',
+    );
     expect(beatmap.metadata.beatmapId).toBe(2345);
     expect(beatmap.metadata.beatmapSetId).toBe(678);
-    const unsubmitted = parseBeatmap(minimal('[Metadata]\nBeatmapID:0\nBeatmapSetID:-1\n'));
+    const unsubmitted = parseBeatmap(
+      minimal('[Metadata]\nBeatmapID:0\nBeatmapSetID:-1\n'),
+      'stable',
+    );
     expect(unsubmitted.metadata.beatmapId).toBeNull();
     expect(unsubmitted.metadata.beatmapSetId).toBeNull();
-    expect(parseBeatmap(minimal('')).metadata.beatmapSetId).toBeNull();
+    expect(parseBeatmap(minimal(''), 'stable').metadata.beatmapSetId).toBeNull();
   });
 
   it('parses events, ignoring storyboard lines', () => {
@@ -303,6 +317,7 @@ describe('parseBeatmap: synthetic input', () => {
           'Sample,5,0,"clap.wav",80',
         ].join('\n'),
       ),
+      'stable',
     );
     expect(beatmap.events.background).toEqual({
       filename: 'bg image.jpg',
@@ -317,7 +332,7 @@ describe('parseBeatmap: synthetic input', () => {
 
   describe('video events', () => {
     const events = (...lines: string[]) =>
-      parseBeatmap(minimal(['[Events]', ...lines].join('\n'))).events;
+      parseBeatmap(minimal(['[Events]', ...lines].join('\n')), 'stable').events;
 
     it('reads the named form with its offset', () => {
       expect(events('Video,-250,"intro.mp4"').video).toEqual({
@@ -364,6 +379,7 @@ describe('parseBeatmap: synthetic input', () => {
   it('converts backslashes in file references to forward slashes', () => {
     const beatmap = parseBeatmap(
       minimal('[General]\nAudioFilename: music\\song.mp3\n[Events]\n0,0,"SB\\bg.jpg",0,0\n'),
+      'stable',
     );
     expect(beatmap.general.audioFilename).toBe('music/song.mp3');
     expect(beatmap.events.background?.filename).toBe('SB/bg.jpg');
@@ -385,6 +401,7 @@ describe('parseBeatmap: synthetic input', () => {
           '-8,+12.5,2000,1,0',
         ].join('\n'),
       ),
+      'stable',
     );
     expect(beatmap.difficulty).toMatchObject({
       circleSize: 5,
@@ -399,6 +416,7 @@ describe('parseBeatmap: synthetic input', () => {
   it('keeps a green line whose beat length is NaN, but no red one', () => {
     const beatmap = parseBeatmap(
       minimal('[TimingPoints]\n0,500\n1000,NaN,4,1,0,40,0,1\n2000, nan ,4,1,0,40,0,0\n3000,NaN\n'),
+      'stable',
     );
     expect(beatmap.timingPoints.map(({ time, beatLength }) => [time, beatLength])).toEqual([
       [0, 500],
@@ -407,9 +425,52 @@ describe('parseBeatmap: synthetic input', () => {
     ]);
   });
 
+  // [line, meter and whether it is a red line in lazer; null where lazer drops the line]
+  it.each<[string, [number, boolean] | null]>([
+    ['1000,500,-1,1,0,100,1,0', null],
+    ['1000,-50,-4,1,0,100,0,0', null],
+    ['1000,500,-0,1,0,100,1,0', null],
+    ['1000,500, 0,1,0,100,1,0', null],
+    ['1000,500,,1,0,100,1,0', null],
+    ['1000,500,4.5,1,0,100,1,0', null],
+    ['1000,500,four,1,0,100,1,0', null],
+    ['1000,500,2147483648,1,0,100,1,0', null],
+    ['1000,500,0,1,0,100,1,0', [4, true]],
+    ['1000,500,0.5,1,0,100,1,0', [4, true]],
+    ['1000,500,08,1,0,100,1,0', [4, true]],
+    ['1000,500, +3 ,1,0,100,1,0', [3, true]],
+    ['1000,500,4,1.5,0,100,1,0', null],
+    ['1000,500,4,1,x,100,1,0', null],
+    ['1000,500,4,1,0,,1,0', null],
+    ['1000,500,4,1,0,100,,0', null],
+    ['1000,500,4,1,0,100,1,', null],
+    ['1000,500,4,1,0,100,2,0', [4, false]],
+    ['1000,500,4,1,0,100,1,0 // note', [4, true]],
+    ['1000,500,4,1,0,100,1, // note', null],
+    ['2147483648,500,4,1,0,100,1,0', null],
+    ['1000,2147483648,4,1,0,100,1,0', null],
+    ['1000,500', [4, true]],
+    ['1000,NaN,4,1,0,100,1,0', null],
+    ['1000,NaN,4,1,0,100,0,0', [4, false]],
+  ])('reads the timing line %j as lazer does', (line, expected) => {
+    const { timingPoints } = parseBeatmap(minimal(`[TimingPoints]\n${line}\n`), 'lazer');
+    expect(timingPoints.map(({ meter, uninherited }) => [meter, uninherited])).toEqual(
+      expected === null ? [] : [expected],
+    );
+  });
+
+  it("keeps timing lines only lazer refuses with stable's rules", () => {
+    const { timingPoints } = parseBeatmap(
+      minimal('[TimingPoints]\n0,500,-1,1,0,100,1,0\n1000,-50,,1.5,x,,0,\n'),
+      'stable',
+    );
+    expect(timingPoints.map((point) => point.time)).toEqual([0, 1000]);
+  });
+
   it('fills defaults for short timing point lines from old formats', () => {
     const beatmap = parseBeatmap(
       minimal('[TimingPoints]\n1000,500\n2000,-50,3,2,5,40,0,1\nbroken\n'),
+      'stable',
     );
     expect(beatmap.timingPoints).toEqual([
       {
@@ -440,6 +501,7 @@ describe('parseBeatmap: synthetic input', () => {
       minimal(
         '[Colours]\nCombo2 : 0,255,0\nCombo1 : 255,0,0\nSliderBorder : 1,2,3\nSliderTrackOverride : 4,5,6,128\nBogus : 9,9,9\n',
       ),
+      'stable',
     );
     expect(beatmap.colours).toEqual({
       combo: [
@@ -465,6 +527,7 @@ describe('parseBeatmap: synthetic input', () => {
           '1,2',
         ].join('\n'),
       ),
+      'stable',
     );
     expect(beatmap.hitObjects).toEqual([
       {
@@ -546,8 +609,30 @@ describe('parseBeatmap: synthetic input', () => {
           '100,100,8000,1,0',
         ].join('\n'),
       ),
+      'stable',
     );
     expect(beatmap.hitObjects.map((object) => object.time)).toEqual([1000, 8000]);
+  });
+
+  it("leaves out what is beyond lazer's limit with lazer's rules only", () => {
+    const text = minimal(
+      [
+        '[HitObjects]',
+        '100,100,1000,2,0,B|-131072:0|0:131072,1,131072',
+        '100,100,2000,2,0,L|131073:0,1,100',
+        '100,100,3000,2,0,B|100:0|0:-131073|200:0,1,100',
+        '100,100,4000,2,0,L|200:100,1,131073',
+        '131073,100,5000,1,0',
+        '100,-131073,6000,12,0,7000',
+        '100,100,7000,2,0,L|200:100,1,-131073',
+        '100,100,8000,2,0,L|200:100,1,-131072',
+      ].join('\n'),
+    );
+    const times = (beatmap: Beatmap) => beatmap.hitObjects.map((object) => object.time);
+    expect(times(parseBeatmap(text, 'lazer'))).toEqual([1000, 8000]);
+    expect(times(parseBeatmap(text, 'stable'))).toEqual([
+      1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000,
+    ]);
   });
 
   it('keeps the sounds and sets of the edges the file lists, and of no others', () => {
@@ -559,6 +644,7 @@ describe('parseBeatmap: synthetic input', () => {
           '0,0,2000,2,2,L|100:0,1,100,1|2|4|8,1:1|2:2|3:3,0:0:0:0:',
         ].join('\n'),
       ),
+      'stable',
     );
     const [long, short] = beatmap.hitObjects as SliderData[];
     // What cannot be read is the slider's own sound.

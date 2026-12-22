@@ -58,8 +58,9 @@ export interface Track {
   dolbyVision: boolean;
   /** Video: the roll of the projection (degrees, counter-clockwise), the way a file turns its picture. */
   roll: number | null;
-  /** Opus: how long its decoder's delay is, and how long before a point it must be started to be right there, ns; 0 when not given. */
+  /** How much sound the encoder put in front of the first sample, ns; 0 when not given. */
   codecDelay: number;
+  /** How long before a point the decoder must be started to be right there, ns; 0 when not given. */
   seekPreRoll: number;
   /** Sound: the channels, the sample rate (the output rate of HE-AAC) and the bit depth; 0 when not given. */
   channels: number;

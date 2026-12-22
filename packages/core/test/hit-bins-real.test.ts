@@ -78,9 +78,12 @@ describeWithLocalData(
           taken[kind]++;
 
           const rules = createRules(replayRulesOptions(replay));
-          const beatmap = processBeatmap(parseBeatmap(readFileSync(beatmapPath, 'utf8')), {
-            mods: rules.mods,
-          });
+          const beatmap = processBeatmap(
+            parseBeatmap(readFileSync(beatmapPath, 'utf8'), rules.client),
+            {
+              mods: rules.mods,
+            },
+          );
           const frames = assistedFrames(
             replayFrames(replay, beatmap.timeOffset),
             beatmap,

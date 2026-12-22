@@ -53,6 +53,7 @@ const PARSED = parseBeatmap(
       (_, i) => `${64 + i * 40},${48 + i * 30},${1000 + i * SPACING},1,0,0:0:0:0:`,
     ),
   }),
+  'stable',
 );
 
 const TARGET_A: PlayTarget = { setId: 'imported:set', filename: 'a.osu', skinId: 'builtin:clean' };

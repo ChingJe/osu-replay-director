@@ -7,7 +7,7 @@
  */
 
 import { SampleSet } from '../types.ts';
-import type { Rgb } from '../types.ts';
+import type { Rgb, RulesClient } from '../types.ts';
 import {
   normalizePathSeparators,
   parseInteger,
@@ -46,10 +46,16 @@ const MAX_SLIDES = 9000;
 
 /**
  * An object with a position, a control point or a length beyond this is dropped, osu! pixels.
- * osu!lazer's limit is 131,072 (`Parsing.MAX_COORDINATE_VALUE`), but real beatmaps have sliders
- * farther out.
+ * Lazer's is `Parsing.MAX_COORDINATE_VALUE` of osu!lazer; real beatmaps have sliders farther out,
+ * and what stable does with those is not known.
  */
-const MAX_DISTANCE = 1_000_000;
+const MAX_DISTANCE: Readonly<Record<RulesClient, number>> = {
+  stable: 1_000_000,
+  lazer: 131_072,
+};
+
+/** The largest number osu!lazer reads in a timing line (`Parsing.MAX_PARSE_VALUE`). */
+const LAZER_MAX_VALUE = 2_147_483_647;
 
 /** An object with a B-spline of a higher degree is dropped; osu!lazer's editor writes 4. */
 const MAX_SPLINE_DEGREE = 32;
@@ -92,8 +98,12 @@ function createEmptyBeatmap(formatVersion: number): Beatmap {
   };
 }
 
-/** Parses the content of a `.osu` file. Throws {@link BeatmapParseError} when it has no format header. */
-export function parseBeatmap(text: string): Beatmap {
+/**
+ * Parses the content of a `.osu` file. Throws {@link BeatmapParseError} when it has no format
+ * header. With `client` `'lazer'`, the timing lines and far objects only osu!lazer refuses are
+ * left out.
+ */
+export function parseBeatmap(text: string, client: RulesClient): Beatmap {
   const lines = splitLines(text);
 
   let lineIndex = 0;
@@ -139,7 +149,7 @@ export function parseBeatmap(text: string): Beatmap {
         parseEventLine(beatmap, line);
         break;
       case 'TimingPoints': {
-        const point = parseTimingPoint(line);
+        const point = client === 'lazer' ? parseLazerTimingPoint(line) : parseTimingPoint(line);
         if (point) beatmap.timingPoints.push(point);
         break;
       }
@@ -147,7 +157,7 @@ export function parseBeatmap(text: string): Beatmap {
         parseColourLine(beatmap, comboColours, line);
         break;
       case 'HitObjects': {
-        const object = parseHitObject(line);
+        const object = parseHitObject(line, client);
         if (object) beatmap.hitObjects.push(object);
         break;
       }
@@ -349,15 +359,18 @@ function parseEventLine(beatmap: Beatmap, line: string): void {
   }
 }
 
+/** Some beatmaps write NaN on a green line on purpose (see `TimingPoint.beatLength`). */
+function isWrittenNaN(value: string | undefined): boolean {
+  return value !== undefined && /^[+-]?nan$/i.test(value.trim());
+}
+
 function parseTimingPoint(line: string): TimingPoint | null {
   const parts = line.split(',');
   const time = parseNumber(parts[0], Number.NaN);
   const beatLength = parseNumber(parts[1], Number.NaN);
   const uninherited = parseInteger(parts[6], 1) !== 0;
   if (Number.isNaN(time)) return null;
-  // Some beatmaps write NaN on a green line on purpose (see `TimingPoint.beatLength`).
-  if (Number.isNaN(beatLength) && (uninherited || !/^[+-]?nan$/i.test(parts[1]!.trim())))
-    return null;
+  if (Number.isNaN(beatLength) && (uninherited || !isWrittenNaN(parts[1]))) return null;
   return {
     time,
     beatLength,
@@ -367,6 +380,46 @@ function parseTimingPoint(line: string): TimingPoint | null {
     volume: parseInteger(parts[5], 100),
     uninherited,
     effects: parseInteger(parts[7], 0),
+  };
+}
+
+/** `fallback` for a field the line does not have; NaN for one `Parsing.ParseInt` refuses. */
+function parseLazerInteger(value: string | undefined, fallback: number): number {
+  if (value === undefined) return fallback;
+  if (!/^\s*[+-]?\d+\s*$/.test(value)) return Number.NaN;
+  const n = Number(value);
+  return Math.abs(n) <= LAZER_MAX_VALUE ? n : Number.NaN;
+}
+
+/**
+ * A timing line as `handleTimingPoint` of osu!lazer's `LegacyBeatmapDecoder` reads it (Copyright
+ * (c) ppy Pty Ltd, MIT Licence): one field it cannot read drops the whole line, and so do less
+ * than 1 beats (`TimeSignature`), but a number of beats that begins with `0` is 4.
+ */
+function parseLazerTimingPoint(line: string): TimingPoint | null {
+  const comment = line.indexOf('//');
+  const parts = (comment < 0 ? line : line.slice(0, comment)).trimEnd().split(',');
+  const time = parseNumber(parts[0], Number.NaN);
+  const beatLength = parseNumber(parts[1], Number.NaN);
+  const meter = parts[2]?.startsWith('0') ? 4 : parseLazerInteger(parts[2], 4);
+  const sampleSet = parseLazerInteger(parts[3], 0);
+  const sampleIndex = parseLazerInteger(parts[4], 0);
+  const volume = parseLazerInteger(parts[5], 100);
+  const uninherited = parts[6]?.startsWith('1') ?? true;
+  const effects = parseLazerInteger(parts[7], 0);
+  if ([time, meter, sampleSet, sampleIndex, volume, effects].some(Number.isNaN)) return null;
+  if (Number.isNaN(beatLength) && (uninherited || !isWrittenNaN(parts[1]))) return null;
+  if (Math.abs(time) > LAZER_MAX_VALUE || Math.abs(beatLength) > LAZER_MAX_VALUE) return null;
+  if (meter < 1 || parts[6] === '') return null;
+  return {
+    time,
+    beatLength,
+    meter,
+    sampleSet: toSampleSet(sampleSet),
+    sampleIndex,
+    volume,
+    uninherited,
+    effects,
   };
 }
 
@@ -398,10 +451,6 @@ function parseHitSample(value: string | undefined): HitSample {
   };
 }
 
-function isTooFar(distance: number): boolean {
-  return Math.abs(distance) > MAX_DISTANCE;
-}
-
 /** The start of a curve segment (`L`, `B3`), without its points; null for anything else. */
 function parseCurveType(token: string): SliderCurveSegment | null {
   const type = token.charAt(0).toUpperCase();
@@ -415,7 +464,7 @@ function parseCurveType(token: string): SliderCurveSegment | null {
  * `ConvertHitObjectParser` reads them. Stable takes the last type for the whole curve instead, by
  * a comment in osu!lazer's `LegacyBeatmapExporter`. Null when the curve cannot be read.
  */
-function parseCurve(value: string): SliderCurveSegment[] | null {
+function parseCurve(value: string, maxDistance: number): SliderCurveSegment[] | null {
   const [first, ...tokens] = value.split('|');
   const head = parseCurveType(first!.trim());
   if (head === null) return null;
@@ -431,7 +480,7 @@ function parseCurve(value: string): SliderCurveSegment[] | null {
     const x = parseNumber(coords[0], Number.NaN);
     const y = parseNumber(coords[1], Number.NaN);
     if (Number.isNaN(x) || Number.isNaN(y)) continue;
-    if (isTooFar(x) || isTooFar(y)) return null;
+    if (Math.abs(x) > maxDistance || Math.abs(y) > maxDistance) return null;
     curve.at(-1)!.points.push({ x, y });
   }
   if (curve.some(({ degree = 0 }) => degree > MAX_SPLINE_DEGREE)) return null;
@@ -452,7 +501,8 @@ function parseEdgeSet(value: string): SliderEdgeSet {
   };
 }
 
-function parseHitObject(line: string): HitObjectData | null {
+function parseHitObject(line: string, client: RulesClient): HitObjectData | null {
+  const maxDistance = MAX_DISTANCE[client];
   const parts = line.split(',');
   const x = parseNumber(parts[0], Number.NaN);
   const y = parseNumber(parts[1], Number.NaN);
@@ -461,7 +511,7 @@ function parseHitObject(line: string): HitObjectData | null {
   if (Number.isNaN(x) || Number.isNaN(y) || Number.isNaN(time) || Number.isNaN(type)) {
     return null;
   }
-  if (isTooFar(x) || isTooFar(y)) return null;
+  if (Math.abs(x) > maxDistance || Math.abs(y) > maxDistance) return null;
 
   const common = {
     x,
@@ -478,12 +528,15 @@ function parseHitObject(line: string): HitObjectData | null {
 
   if (type & TYPE_SLIDER) {
     if (parts[5] === undefined) return null;
-    const curve = parseCurve(parts[5]);
+    const curve = parseCurve(parts[5], maxDistance);
     if (!curve) return null;
 
     const slides = Math.min(MAX_SLIDES, Math.max(1, parseInteger(parts[6], 1)));
-    const length = Math.max(0, parseNumber(parts[7], 0));
-    if (isTooFar(length)) return null;
+    const writtenLength = parseNumber(parts[7], 0);
+    if (writtenLength > maxDistance) return null;
+    // osu!lazer's `ConvertHitObjectParser` checks the length before it raises it to 0.
+    if (client === 'lazer' && writtenLength < -maxDistance) return null;
+    const length = Math.max(0, writtenLength);
     const hitSample = parseHitSample(parts[10]);
 
     return {

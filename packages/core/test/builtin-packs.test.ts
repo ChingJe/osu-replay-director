@@ -435,17 +435,17 @@ describe('the classic combo', () => {
     expect(suffix!.y).toBe(40.375);
   });
 
-  it('puts the x after the digits, 0.64453125 of the size for each, and no further than the box allows', () => {
+  it('puts the x after the digits and the comma, 0.64453125 and 0.2445 of the size, and no further than the box allows', () => {
     const suffixAt = (combo: number) => frame(combo)[2]!.x;
     for (const [combo, digits] of [
       [0, 1],
       [9, 1],
       [10, 2],
       [365, 3],
-      [1234, 4],
     ] as const) {
       expect(suffixAt(combo), String(combo)).toBe(digits * 0.64453125 * 64);
     }
+    expect(suffixAt(1234)).toBeCloseTo((4 * 0.64453125 + 0.2445) * 64, 9);
     // Five digits and more would put the x past the box: it ends at the box's edge, 22 px wide.
     expect(suffixAt(99_999)).toBe(220 - 24);
     expect(suffixAt(123_456)).toBe(220 - 24);

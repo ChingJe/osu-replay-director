@@ -37,6 +37,8 @@ import type {
 } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import { filesystemFailure } from '../fs/failures.ts';
+import { guardedCalls } from '../logging/guarded.ts';
+import type { Guarded } from '../logging/guarded.ts';
 import { ActiveJob, audioFileOf, writeFailure } from './active-job.ts';
 import { jobLine, jobSummary, onlineSummary } from './job-log.ts';
 import { OutputFile, UnnamedVideoError } from './output-file.ts';
@@ -103,7 +105,10 @@ export interface ExportQueueOptions {
   onChange(state: ExportQueueState): void;
   /** Progress of the running job; already limited to 4 a second by the render window. */
   onProgress(id: string, progress: ExportProgress): void;
-  /** Tells the render window a job may be due (`exportWorker.wake`). */
+  /**
+   * Tells the render window a job may be due (`exportWorker.wake`). What it throws (the window
+   * cannot be made) is told to who queued a job or resumed the queue.
+   */
   wake(): void;
   /**
    * Whether a folder overlaps an osu! folder (`OsuFolders`), which videos are never written into
@@ -134,6 +139,7 @@ export class ExportQueue {
   /** Changes run one after another (each may wait for the disk). */
   private lock: Promise<unknown> = Promise.resolve();
   private closed = false;
+  private readonly guarded: Guarded;
 
   private queueing = 0;
 
@@ -145,6 +151,7 @@ export class ExportQueue {
     this.now = options.now ?? Date.now;
     this.entries = entries;
     this.paused = paused;
+    this.guarded = guardedCalls((...args) => options.warn?.(...args));
   }
 
   /** Reads the saved queue (a missing or damaged file is an empty queue) and applies the rules above. */
@@ -261,7 +268,7 @@ export class ExportQueue {
       this.log(item.id, `queued: ${jobSummary(job)}`);
       this.log(item.id, `online data: ${onlineSummary(job.online)}`);
       for (const note of notes) this.log(item.id, `note: ${note}`);
-      this.options.onChange(this.state());
+      this.tell();
       if (!this.paused) this.options.wake();
       return toQueueItem(item);
     });
@@ -328,7 +335,7 @@ export class ExportQueue {
         this.paused = paused;
         await this.changed();
       }
-      if (!paused) this.wakeIfDue();
+      if (!paused && this.isDue()) this.options.wake();
       return this.state();
     });
   }
@@ -380,7 +387,9 @@ export class ExportQueue {
     const entry = this.entry(id);
     if (entry.item.state !== 'running') return { cancelled: true };
     entry.item.progress = { ...progress };
-    this.options.onProgress(id, { ...progress });
+    this.guarded('The progress of an export could not be told.', () =>
+      this.options.onProgress(id, { ...progress }),
+    );
     return { cancelled: false };
   }
 
@@ -737,9 +746,16 @@ export class ExportQueue {
     this.options.note?.(jobLine(id, message));
   }
 
+  private isDue(): boolean {
+    if (this.closed || this.paused || this.entries.some(isRunning)) return false;
+    return this.entries.some((entry) => entry.item.state === 'queued');
+  }
+
   private wakeIfDue(): void {
-    if (this.closed || this.paused || this.entries.some(isRunning)) return;
-    if (this.entries.some((entry) => entry.item.state === 'queued')) this.options.wake();
+    if (!this.isDue()) return;
+    this.guarded('The render window could not be told of an export that is due.', () =>
+      this.options.wake(),
+    );
   }
 
   private save(): Promise<void> {
@@ -759,9 +775,15 @@ export class ExportQueue {
     }
   }
 
+  private tell(): void {
+    this.guarded('A change of the export queue could not be told.', () =>
+      this.options.onChange(this.state()),
+    );
+  }
+
   /** Saves and tells the page. */
   private async changed(): Promise<void> {
     await this.keep();
-    this.options.onChange(this.state());
+    this.tell();
   }
 }

@@ -287,6 +287,8 @@ export interface ExportChannels {
   'export.setPaused': { request: { paused: boolean }; response: ExportQueueState };
   /** Shows a finished video in the system's file manager. NOT_FOUND when the file is gone. */
   'export.showFile': { request: { id: string }; response: null };
+  /** Opens a finished video in the system's player. NOT_FOUND when the file is gone. */
+  'export.playFile': { request: { id: string }; response: null };
   /**
    * Finds ffmpeg (the chosen file, else PATH and the usual places) and reads its version and
    * encoders; the result is kept until `ffmpeg.configure`. Does not test the encoders.
@@ -401,6 +403,7 @@ export const EXPORT_IPC_CHANNELS = [
   'export.move',
   'export.setPaused',
   'export.showFile',
+  'export.playFile',
   'ffmpeg.status',
   'ffmpeg.refresh',
   'ffmpeg.configure',

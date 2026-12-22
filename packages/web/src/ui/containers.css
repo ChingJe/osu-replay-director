@@ -402,6 +402,9 @@ dialog.dialog[open] {
   flex-direction: column;
   animation: dialog-in var(--duration-slow) var(--ease-out);
 }
+dialog.dialog--still[open] {
+  animation-name: fade-in;
+}
 dialog.dialog::backdrop {
   background: var(--color-overlay);
 }

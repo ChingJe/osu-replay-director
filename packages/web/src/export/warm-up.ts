@@ -7,6 +7,7 @@
  */
 
 import type { FrameKeys } from '@ord/core';
+import { nextTask } from '../next-task.ts';
 
 /**
  * The search for the first frame to go through (without drawing it) before drawing frame
@@ -111,7 +112,7 @@ const SLICE_MS = 8;
 export function createPace(
   sliceMs: number = SLICE_MS,
   now: () => number = () => performance.now(),
-  giveBack: () => Promise<void> = yieldToMain,
+  giveBack: () => Promise<void> = nextTask,
 ): () => Promise<void> | null {
   let since = now();
   return () => {
@@ -120,23 +121,6 @@ export function createPace(
       since = now();
     });
   };
-}
-
-/**
- * Lets the page handle its events and draw before the code goes on: the code goes on in a
- * message event, which waits behind the tasks already queued (input, timers, the frame). (Not
- * `scheduler.yield`: its continuation is put before the queued tasks of its priority, so a loop
- * that yields every few milliseconds with it keeps timers and the page's own messages waiting.)
- */
-function yieldToMain(): Promise<void> {
-  return new Promise((resolve) => {
-    const channel = new MessageChannel();
-    channel.port1.onmessage = () => {
-      channel.port1.close();
-      resolve();
-    };
-    channel.port2.postMessage(null);
-  });
 }
 
 /**

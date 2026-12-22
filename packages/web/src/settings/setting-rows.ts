@@ -638,6 +638,28 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     help: 'settings-file-name',
     wide: true,
   },
+  {
+    id: 'taskbar-progress',
+    category: 'video',
+    group: 'Queue',
+    label: 'Taskbar progress',
+    keywords: 'task bar button progress export queue paused failed yellow red',
+    help: 'settings-taskbar-progress',
+  },
+  {
+    id: 'flash-when-finished',
+    category: 'video',
+    label: 'Flash when finished',
+    keywords: 'flash blink notify notification taskbar export queue finished done failed',
+    help: 'settings-flash-when-finished',
+  },
+  {
+    id: 'keep-awake',
+    category: 'video',
+    label: 'Keep the computer awake',
+    keywords: 'sleep suspend standby power screen export queue night',
+    help: 'settings-keep-awake',
+  },
   // ---- Performance
   {
     id: 'studio-memory',

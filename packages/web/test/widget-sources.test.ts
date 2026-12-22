@@ -118,6 +118,7 @@ async function input(
       timingPoints: ['0,500,4,2,0,100,1,0', '1500,-50,4,2,0,100,0,0', '3000,250,4,2,0,100,1,0'],
       hitObjects: ['100,100,1000,1,0', '100,200,2000,2,0,L|300:200,1,200'],
     }),
+    'stable',
   );
   const rules = createRules({ client: 'stable', mods: [{ acronym: 'CL' }] });
   const beatmap = processBeatmap(parsed, { mods: rules.mods });

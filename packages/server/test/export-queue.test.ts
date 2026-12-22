@@ -333,6 +333,67 @@ describe('ExportQueue: queueing and rendering', () => {
   });
 });
 
+describe('ExportQueue: a listener that throws', () => {
+  it('stops no export, and is logged once', async () => {
+    const thrower = (): never => {
+      throw new Error('no window');
+    };
+    const queue = await ExportQueue.open({
+      ...options(),
+      onChange: thrower,
+      onProgress: thrower,
+    });
+    const first = await queue.enqueue(jobNamed('{title} 1'));
+    const second = await queue.enqueue(jobNamed('{title} 2'));
+    expect(wakes).toBe(2);
+    expect((await queue.next())?.id).toBe(first.id);
+    expect(queue.progress(first.id, PROGRESS)).toEqual({ cancelled: false });
+    expect(queue.progress(first.id, PROGRESS)).toEqual({ cancelled: false });
+    await queue.fail(first.id, 'The disk is full.');
+    expect(states(queue.state())).toEqual(['failed', 'queued']);
+    expect((await queue.next())?.id).toBe(second.id);
+    expect(warnings).toEqual([
+      'A change of the export queue could not be told.',
+      'The progress of an export could not be told.',
+    ]);
+  });
+});
+
+describe('ExportQueue: a render window that cannot be made', () => {
+  /** A queue whose `wake` throws while `broken` is on. */
+  async function open() {
+    const window = { broken: true };
+    const queue = await ExportQueue.open({
+      ...options(),
+      wake: () => {
+        if (window.broken) throw new Error('no window');
+      },
+    });
+    return { queue, window };
+  }
+
+  it('is told to who queued the export or resumed the queue, and the page has the change', async () => {
+    const { queue } = await open();
+    await expect(queue.enqueue(jobNamed('{title}'))).rejects.toThrow('no window');
+    expect(states(changes.at(-1)!)).toEqual(['queued']);
+    await queue.setPaused(true);
+    await expect(queue.setPaused(false)).rejects.toThrow('no window');
+    expect(changes.at(-1)!.paused).toBe(false);
+  });
+
+  it('is only logged when an export ends and the next is due', async () => {
+    const { queue, window } = await open();
+    window.broken = false;
+    const { id } = await queue.enqueue(jobNamed('{title} 1'));
+    await queue.enqueue(jobNamed('{title} 2'));
+    await queue.next();
+    window.broken = true;
+    await queue.fail(id, 'The disk is full.');
+    expect(states(queue.state())).toEqual(['failed', 'queued']);
+    expect(warnings).toEqual(['The render window could not be told of an export that is due.']);
+  });
+});
+
 describe('ExportQueue: cancelling and failing', () => {
   it('sends and saves an item without its job once it has ended, and the others with it', async () => {
     const queue = await openQueue();

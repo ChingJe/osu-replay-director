@@ -278,7 +278,7 @@ describe('loading an Auto project', () => {
     const made = await projectMadeWithDt();
     const { ctx, project, options } = await contextOf(made.id);
     const attach = vi.spyOn(project, 'attach');
-    const { look } = await loadPlayback(ctx);
+    const { look } = await loadPlayback(ctx, false);
     // The play was set up with the project's mods and cursor, the studio open or not.
     expect(setUp).toHaveBeenCalledTimes(1);
     expect(setUp.mock.calls[0]![0]).toMatchObject({
@@ -298,7 +298,7 @@ describe('loading an Auto project', () => {
   it('builds the options panel to ask the context for each change, not to keep a handler', async () => {
     const made = await projectMadeWithDt();
     const { ctx, changeAuto } = await contextOf(made.id);
-    await loadPlayback(ctx);
+    await loadPlayback(ctx, false);
     expect(panels).toHaveLength(1);
     expect((panels[0]!.settings as AutoSettings).mods).toEqual(DT);
     // What the context does with a change is read when the change is made.

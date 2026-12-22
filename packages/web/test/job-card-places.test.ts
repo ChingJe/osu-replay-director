@@ -16,7 +16,10 @@ import type { PlayData } from '../src/playback/load.ts';
 import { clipsOf, contextFor, pairOf } from './clip-independence-pairs.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 
-const PARSED = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0', '200,200,61000,1,0'] }));
+const PARSED = parseBeatmap(
+  osuFile({ hitObjects: ['100,100,1000,1,0', '200,200,61000,1,0'] }),
+  'stable',
+);
 const GAME = {
   score: 123_456,
   accuracy: 0.97,

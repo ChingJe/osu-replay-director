@@ -4,15 +4,15 @@
  * press that spans an update is a click.
  */
 
-import { hasUnnamedVideo, isFinishedItem } from '@ord/core';
+import { hasUnnamedVideo, isFinishedItem, progressShare } from '@ord/core';
 import type { ExportQueueItem, IpcChannel, IpcRequest } from '@ord/core';
 import { el, placeChildren } from '../dom.ts';
-import { call } from '../ipc.ts';
+import { IpcCallError, call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { icon } from '../ui/icons.ts';
 import type { IconName } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
-import { STATE_LABELS, itemDetail, loudnessNote, progressShare } from './queue-model.ts';
+import { STATE_LABELS, itemDetail, loudnessNote } from './queue-model.ts';
 
 export interface QueueRow {
   readonly element: HTMLElement;
@@ -35,6 +35,17 @@ export function runOrToast<C extends IpcChannel>(channel: C, request: IpcRequest
     console.error(error);
     showToast(describeError(error), 'error');
   });
+}
+
+/** Opens the finished video `id` in the system's player. */
+async function play(id: string): Promise<void> {
+  try {
+    await call('export.playFile', { id });
+  } catch (error) {
+    console.warn('The video was not played:', error);
+    const gone = error instanceof IpcCallError && error.code === 'NOT_FOUND';
+    showToast(gone ? 'The video file is not there any more.' : describeError(error), 'error');
+  }
 }
 
 /** Writes `text` into `element`, leaving it alone when it says so already. */
@@ -62,6 +73,19 @@ export function createQueueRow(): QueueRow {
   const show = button('show', 'Show in folder', 'folder', () =>
     runOrToast('export.showFile', { id }),
   );
+  const playButton = el(
+    'button',
+    {
+      class: 'btn btn--sm',
+      attrs: {
+        type: 'button',
+        'data-tip': 'Plays the video in the system’s player',
+        'data-queue-action': 'play',
+      },
+    },
+    [icon('play', 'solid'), 'Play'],
+  );
+  playButton.addEventListener('click', () => void play(id));
   const cancel = button('cancel', 'Cancel', 'x', () => runOrToast('export.cancel', { id }));
   const remove = button('remove', 'Remove from the list', 'trash-2', () =>
     runOrToast('export.remove', { ids: [id] }),
@@ -122,7 +146,7 @@ export function createQueueRow(): QueueRow {
       placeChildren(actions, [
         ...(waits && queuedIndex > 0 ? [up] : []),
         ...(waits && queuedIndex < queuedCount - 1 ? [down] : []),
-        ...(item.state === 'done' ? [show] : []),
+        ...(item.state === 'done' ? [playButton, show] : []),
         ...(waits || item.state === 'running' ? [cancel] : []),
         ...(isFinishedItem(item) ? [remove] : []),
       ]);

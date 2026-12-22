@@ -10,8 +10,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "A" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "702pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "702pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "9.1M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -29,8 +30,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "B" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "681pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "681pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "8.5M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -47,8 +49,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "C" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "660pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "660pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "7.9M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -67,8 +70,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "P" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "515pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "515pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "7.3M" body 12 w700 left/middle #1d1b18
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #1d1b18
@@ -86,8 +90,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "E" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "618pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "618pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "6.7M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -104,8 +109,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "F" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "597pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "597pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "6.1M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -119,8 +125,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "G" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "576pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "576pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "5.5M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -138,8 +145,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "H" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "555pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "555pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "4.9M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -163,8 +171,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "A" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #1d1b18
-            text#pp 294,14.5 0x0 "702pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #1d1b18
+              text#pp 294,14.5 0x0 "702pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 168x16
               text#score 0,0 0x0 "9.1M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -182,8 +191,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "B" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #1d1b18
-            text#pp 294,14.5 0x0 "681pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #1d1b18
+              text#pp 294,14.5 0x0 "681pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 168x16
               text#score 0,0 0x0 "8.5M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -200,8 +210,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "C" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #1d1b18
-            text#pp 294,14.5 0x0 "660pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #1d1b18
+              text#pp 294,14.5 0x0 "660pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 168x16
               text#score 0,0 0x0 "7.9M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -220,8 +231,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "P" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #1d1b18
-            text#pp 294,14.5 0x0 "515pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #1d1b18
+              text#pp 294,14.5 0x0 "515pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 168x16
               text#score 0,0 0x0 "7.3M" body 12 w700 left/middle #1d1b18
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #1d1b18
@@ -239,8 +251,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "E" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #1d1b18
-            text#pp 294,14.5 0x0 "618pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #1d1b18
+              text#pp 294,14.5 0x0 "618pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 168x16
               text#score 0,0 0x0 "6.7M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -257,8 +270,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "F" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #1d1b18
-            text#pp 294,14.5 0x0 "597pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #1d1b18
+              text#pp 294,14.5 0x0 "597pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 168x16
               text#score 0,0 0x0 "6.1M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -272,8 +286,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "G" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #1d1b18
-            text#pp 294,14.5 0x0 "576pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #1d1b18
+              text#pp 294,14.5 0x0 "576pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 168x16
               text#score 0,0 0x0 "5.5M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -291,8 +306,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "H" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #1d1b18
-            text#pp 294,14.5 0x0 "555pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #1d1b18
+              text#pp 294,14.5 0x0 "555pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 168x16
               text#score 0,0 0x0 "4.9M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -316,8 +332,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "A" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "702pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "702pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "9.1M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -335,8 +352,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "B" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "681pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "681pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "8.5M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -353,8 +371,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "C" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "660pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "660pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "7.9M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -373,8 +392,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "P" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "515pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "515pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "7.3M" body 12 w700 left/middle #1d1b18
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #1d1b18
@@ -392,8 +412,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "E" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "618pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "618pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "6.7M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -410,8 +431,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "F" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "597pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "597pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "6.1M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -425,8 +447,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "G" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "576pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "576pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "5.5M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -444,8 +467,9 @@ group#fit 0,0 0x0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "H" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "555pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "555pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "4.9M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -469,8 +493,9 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "A" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "702pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "702pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "9.1M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -488,8 +513,9 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "B" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "681pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "681pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "8.5M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -506,8 +532,9 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "C" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "660pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "660pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "7.9M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -526,8 +553,9 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "P" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "515pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "515pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "7.3M" body 12 w700 left/middle #1d1b18
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #1d1b18
@@ -545,8 +573,9 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "E" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "618pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "618pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "6.7M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -563,8 +592,9 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "F" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "597pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "597pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "6.1M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -578,8 +608,9 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "G" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "576pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "576pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "5.5M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -597,8 +628,9 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "H" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "555pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "555pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "4.9M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -622,8 +654,9 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "A" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "702pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "702pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "9.1M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -641,8 +674,9 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "B" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "681pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "681pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "8.5M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -659,8 +693,9 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "C" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "660pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "660pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "7.9M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -679,8 +714,9 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "P" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "515pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "515pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "7.3M" body 12 w700 left/middle #1d1b18
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #1d1b18
@@ -698,8 +734,9 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "E" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "618pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "618pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "6.7M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -716,8 +753,9 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "F" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "597pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "597pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "6.1M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -731,8 +769,9 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "G" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "576pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "576pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "5.5M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e
@@ -750,8 +789,9 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
             group#picture 30,7 32x32
               rect#stand-in 0,0 32x32 fill #2f5bea
               text#initial 16,16.5 0x0 "H" display 17 w900 center/middle #eee5d3
-            text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #1d1b18
-            text#pp 258,14.5 0x0 "555pp" numbers 17 w900 right/middle #1d1b18
+            group#name-line 0,0 0x0
+              text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #1d1b18
+              text#pp 258,14.5 0x0 "555pp" numbers 17 w900 right/middle #1d1b18
             group#details 68,32 132x16
               text#score 0,0 0x0 "4.9M" body 12 w700 left/middle #6f685e
               text#dot 29,0 0x0 "·" body 12 w700 left/middle #6f685e

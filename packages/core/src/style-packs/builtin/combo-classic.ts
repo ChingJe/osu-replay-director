@@ -17,6 +17,7 @@ export const COMBO_CLASSIC = builtinManifest({
   vars: {
     digits:
       '1 + (combo >= 10 ? 1 : 0) + (combo >= 100 ? 1 : 0) + (combo >= 1000 ? 1 : 0) + (combo >= 10000 ? 1 : 0) + (combo >= 100000 ? 1 : 0) + (combo >= 1000000 ? 1 : 0)',
+    separators: '(combo >= 1000 ? 1 : 0) + (combo >= 1000000 ? 1 : 0)',
   },
   root: [
     {
@@ -47,7 +48,7 @@ export const COMBO_CLASSIC = builtinManifest({
           // is squeezed in width to end before it.
           type: 'text',
           id: 'value',
-          text: '{combo}',
+          text: '{thousands(combo)}',
           y: 13.25,
           font: 'inter',
           size: 64,
@@ -58,12 +59,13 @@ export const COMBO_CLASSIC = builtinManifest({
           shrink: 'x',
         },
         {
-          // The `x` follows the digits, 0.64453125 of the size for each, so that it does not move
-          // as the digits change; it goes no further than where it still ends inside the box.
+          // The `x` follows the digits, 0.64453125 of the size for each and 0.2445 for a comma,
+          // so that it does not move as the digits change; it goes no further than where it still
+          // ends inside the box.
           type: 'text',
           id: 'suffix',
           text: 'x',
-          x: `min(var(--digits) * 0.64453125 * 64, box.width - ${SUFFIX_ROOM})`,
+          x: `min((var(--digits) * 0.64453125 + var(--separators) * 0.2445) * 64, box.width - ${SUFFIX_ROOM})`,
           y: 40.375,
           font: 'inter',
           size: 36,

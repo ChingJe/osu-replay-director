@@ -6,12 +6,25 @@
 
 import { el } from '../dom.ts';
 import { icon } from './icons.ts';
+import { followDialogs } from './toast.ts';
 
 export interface DialogParts {
   dialog: HTMLDialogElement;
   body: HTMLElement;
   footer: HTMLElement;
   close(): void;
+}
+
+/** The dialogs that are open, the one on top last. */
+const opened: DialogParts[] = [];
+
+/** Leaves every dialog as its own Cancel does, from the top; false when one has to stay just now. */
+export function leaveDialogs(): boolean {
+  for (const { dialog, close } of [...opened].reverse()) {
+    close();
+    if (dialog.open) return false;
+  }
+  return true;
 }
 
 /** Opens a dialog titled `title`; `onClose` runs once when it closes in any way. */
@@ -49,11 +62,18 @@ export function openDialog(options: {
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) close();
   });
+  const parts = { dialog, body, footer, close };
   dialog.addEventListener('close', () => {
+    opened.splice(opened.indexOf(parts), 1);
+    followDialogs();
     dialog.remove();
     options.onClose?.();
   });
   document.body.append(dialog);
   dialog.showModal();
-  return { dialog, body, footer, close };
+  opened.push(parts);
+  followDialogs();
+  // An element that moves takes the toasts in it along.
+  dialog.classList.toggle('dialog--still', dialog.querySelector('.toast') !== null);
+  return parts;
 }

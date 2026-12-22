@@ -43,6 +43,9 @@ function statistics(counts: Partial<ScoreStatistics>): ScoreStatistics {
   };
 }
 
+/** From 2000 on sliders are twice as fast, so with fewer ticks, until a line that is read says otherwise. */
+const FASTER_SLIDERS = ['0,500,4,1,0,100,1,0', '2000,-50,4,1,0,100,0,0'];
+
 describeWithHelper('pp methods of the real helper', () => {
   it('report the version of the calculator', async () => {
     const { calculatorVersion } = await client.ppInfo();
@@ -118,12 +121,53 @@ describeWithHelper('pp methods of the real helper', () => {
         ],
       }),
     },
+    ...['-1', '-0', '', ' 0', '4.5', 'x', '2147483648', '0', '0.5', ' +3 '].map((meter) => ({
+      name: `a timing line with ${JSON.stringify(meter)} beats`,
+      text: osuFile({
+        timingPoints: [...FASTER_SLIDERS, `3000,500,${meter},1,0,100,1,0`],
+        hitObjects: ['0,0,4000,2,0,L|450:0,1,440'],
+      }),
+    })),
+    ...[
+      '3000,-25,-1,1,0,100,0,0',
+      '3000,500,4,1.5,0,100,1,0',
+      '3000,500,4,1,x,100,1,0',
+      '3000,500,4,1,0,,1,0',
+      '3000,500,4,1,0,100,,0',
+      '3000,500,4,1,0,100,2,0',
+      '3000,500,4,1,0,100,1,',
+      '3000,500,4,1,0,100,1,0 // note',
+      '3000,500,4,1,0,100,1, // note',
+      '3000,2147483648,4,1,0,100,1,0',
+    ].map((line) => ({
+      name: `the timing line ${JSON.stringify(line)}`,
+      text: osuFile({
+        timingPoints: [...FASTER_SLIDERS, line],
+        hitObjects: ['0,0,4000,2,0,L|450:0,1,440'],
+      }),
+    })),
+    {
+      name: "objects at and beyond lazer's limit of a coordinate",
+      text: osuFile({
+        hitObjects: [
+          '100,100,1000,2,0,L|131072:0,1,400',
+          '100,100,20000,2,0,L|131073:0,1,400',
+          '100,100,30000,2,0,B|100:0|0:-131073|200:0,1,400',
+          '100,100,40000,2,0,L|500:100,1,131073',
+          '131073,100,50000,1,0',
+          '100,-131073,60000,12,0,61000',
+          '-131072,100,70000,1,0',
+          '303,393,80000,2,0,P|377:231|469:112|407:363,1,-131073',
+          '303,393,90000,2,0,P|377:231|469:112|407:363,1,-131072',
+        ],
+      }),
+    },
   ])('agree with the application on the maximum combo of $name', async ({ text }) => {
     const { maxCombo } = await client.ppDifficulty({
       path: await write('map.osu', text),
       mods: [],
     });
-    expect(processBeatmap(parseBeatmap(text)).maxCombo).toBe(maxCombo);
+    expect(processBeatmap(parseBeatmap(text, 'lazer')).maxCombo).toBe(maxCombo);
   });
 
   it('compute a difficulty and a play over time', async () => {

@@ -5,6 +5,8 @@
  * the window may call is in `window-access.ts`.
  */
 import type { ExportQueueState } from '@ord/core';
+import { guardedCalls } from '@ord/server';
+import type { Guarded } from '@ord/server';
 
 /** Whether the queue has work for the render window: a job running, or one due to start. */
 export function queueHasWork(state: ExportQueueState): boolean {
@@ -45,6 +47,7 @@ export interface RenderWindowKeeperOptions<W extends RenderWindowLike> {
    * gets its chance and nothing loops.
    */
   gaveUp(): void;
+  warn(message: string, error: unknown): void;
   /** Calls `callback` after `ms`; returns the function that cancels it. */
   setTimer?(callback: () => void, ms: number): () => void;
 }
@@ -61,6 +64,7 @@ function defaultTimer(callback: () => void, ms: number): () => void {
  */
 export class RenderWindowKeeper<W extends RenderWindowLike> {
   private readonly options: RenderWindowKeeperOptions<W>;
+  private readonly guarded: Guarded;
   private window: W | null = null;
   private cancelIdle: (() => void) | null = null;
   /** The queue as last seen. */
@@ -72,6 +76,7 @@ export class RenderWindowKeeper<W extends RenderWindowLike> {
 
   constructor(options: RenderWindowKeeperOptions<W>) {
     this.options = options;
+    this.guarded = guardedCalls((message, error) => options.warn(message, error));
   }
 
   /** The render window, when there is one. */
@@ -118,8 +123,7 @@ export class RenderWindowKeeper<W extends RenderWindowLike> {
     if (doneCount(state) > doneCount(this.state)) this.losses = 0;
     this.state = state;
     if (queueHasWork(state)) {
-      // After a window went away, the next one waits for its delay.
-      if (this.cancelRestart === null) this.ensure();
+      this.tryWake();
       return;
     }
     if (this.current === null || this.cancelIdle !== null) return;
@@ -127,6 +131,16 @@ export class RenderWindowKeeper<W extends RenderWindowLike> {
       this.cancelIdle = null;
       this.close();
     }, RENDER_WINDOW_IDLE_MS);
+  }
+
+  /** Makes the window when there is work and none; throws when it cannot be made. */
+  wake(): void {
+    // After a window went away, the next one waits for its delay.
+    if (queueHasWork(this.state) && this.cancelRestart === null) this.ensure();
+  }
+
+  private tryWake(): void {
+    this.guarded('The render window could not be made.', () => this.wake());
   }
 
   /** Closes the window now. */
@@ -145,7 +159,7 @@ export class RenderWindowKeeper<W extends RenderWindowLike> {
     const delay = RENDER_WINDOW_RESTART_MS * 2 ** Math.max(0, this.losses - 1);
     this.cancelRestart = (this.options.setTimer ?? defaultTimer)(() => {
       this.cancelRestart = null;
-      if (queueHasWork(this.state)) this.ensure();
+      this.tryWake();
     }, delay);
   }
 

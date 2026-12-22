@@ -50,7 +50,7 @@ export function makeMap(options: MapOptions, mods: readonly AppliedMod[] = []): 
     ...(options.timingPoints ? { timingPoints: options.timingPoints } : {}),
     hitObjects: options.hitObjects,
   });
-  return processBeatmap(parseBeatmap(text), { mods });
+  return processBeatmap(parseBeatmap(text, 'stable'), { mods });
 }
 
 /** The score processor of a game that plays by stable's rules. */

@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { exportWorker } from './export-worker.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
@@ -194,6 +195,83 @@ describe('Exporting a video', () => {
     await page.keyboard.press('Escape');
     await page.waitForSelector('#export-queue-button', { state: 'hidden' });
     expect(await exportWorker(launched.app, 'exportWorker.next', {})).toBeNull();
+  });
+
+  it('shows a failed export on the taskbar button and in the page, as the settings say', async () => {
+    // What the window and the wake lock are told; the window is said to be behind another one.
+    await launched.app.evaluate(({ BrowserWindow, powerSaveBlocker }) => {
+      const told: string[] = [];
+      (globalThis as { ordTestTold?: string[] }).ordTestTold = told;
+      const window = BrowserWindow.getAllWindows()[0]!;
+      window.setProgressBar = (share, options) => told.push(`bar ${share} ${options?.mode ?? ''}`);
+      window.flashFrame = (on) => told.push(`flash ${on}`);
+      const { start, stop } = powerSaveBlocker;
+      powerSaveBlocker.start = (type) => {
+        told.push('awake');
+        return start.call(powerSaveBlocker, type);
+      };
+      powerSaveBlocker.stop = (id) => {
+        told.push('asleep');
+        return stop.call(powerSaveBlocker, id);
+      };
+      window.emit('blur');
+    });
+    const told = (): Promise<string[]> =>
+      launched.app.evaluate(() =>
+        (globalThis as unknown as { ordTestTold: string[] }).ordTestTold.splice(0),
+      );
+
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    await page.click('#export-start');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+    const work = await exportWorker<ExportWork>(launched.app, 'exportWorker.next', {});
+    expect(await told()).toEqual(['bar 0 normal', 'awake']);
+
+    await page.click('#player-settings-button');
+    await page.click('[data-category="video"]');
+    const heard: string[] = [];
+    for (const name of ['keepAwake', 'taskbarProgress', 'taskbarProgress']) {
+      await page.click(`[data-switch="${name}"]`);
+      heard.push(...(await untilValue(told, (calls) => calls.length > 0)));
+    }
+    expect(heard).toEqual(['asleep', 'bar -1 ', 'bar 0 normal']);
+    await page.locator('[data-setting="keep-awake"]').scrollIntoViewIfNeeded();
+    await screenshot('settings-export-queue');
+
+    await exportWorker(launched.app, 'exportWorker.fail', { id: work.id, message: 'No space.' });
+    expect(await untilValue(told, (calls) => calls.length > 0)).toEqual([
+      'bar 1 error',
+      'flash true',
+    ]);
+    // Its time does not run under the pointer.
+    await page.hover('.toast-region .toast--error .msg');
+    await screenshot('export-failed-notice');
+    // A dialog over the settings: it takes the notice in, and Show leaves both.
+    await page.keyboard.press('F1');
+    await page.hover('dialog[data-dialog="shortcuts"] .toast-region .toast--error .msg');
+    await screenshot('export-failed-notice-dialog');
+    const covered = await page.$eval('dialog[data-dialog="shortcuts"]', (dialog) => {
+      const toast = dialog.querySelector('.toast')!.getBoundingClientRect();
+      const buttons = dialog.querySelectorAll('.dialog__head button, .dialog__foot button');
+      const free = [...buttons].filter((button) => {
+        const { left, right, top, bottom } = button.getBoundingClientRect();
+        return (
+          left >= toast.right || right <= toast.left || top >= toast.bottom || bottom <= toast.top
+        );
+      });
+      return { buttons: buttons.length, free: free.length, top: toast.top };
+    });
+    expect(covered).toEqual({ buttons: 2, free: 2, top: 8 });
+    await page.click('.toast-region [data-toast-action="show"]');
+    await page.waitForSelector('dialog[data-dialog="shortcuts"]', { state: 'detached' });
+    await page.waitForSelector('[data-settings="screen"]', { state: 'detached' });
+    await page.waitForSelector('#export-queue:not([hidden]) .queue-item[data-state="failed"]');
+    await screenshot('export-failed-queue');
+    await launched.app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]!.emit('focus');
+    });
+    expect(await told()).toEqual(['bar -1 ', 'flash false']);
     expect(launched.consoleErrors).toEqual([]);
   });
 });

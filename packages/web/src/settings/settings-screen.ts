@@ -40,7 +40,7 @@ export function setSettingsHost(next: SettingsHost): void {
 }
 
 /** The settings while they are open. */
-let open: { show(category: SettingsCategory): void } | null = null;
+let open: { show(category: SettingsCategory): void; close(): void } | null = null;
 /** The category shown last, to open at the next time. */
 let lastCategory: SettingsCategory = 'general';
 
@@ -54,10 +54,15 @@ export function openSettings(category?: SettingsCategory): void {
   open = mountSettings(host, category ?? lastCategory);
 }
 
+/** Closes the settings if they are open. */
+export function closeSettings(): void {
+  open?.close();
+}
+
 function mountSettings(
   owner: SettingsHost,
   first: SettingsCategory,
-): { show(category: SettingsCategory): void } {
+): { show(category: SettingsCategory): void; close(): void } {
   const lifetime = new AbortController();
   const data: SettingsData = {
     app: null,
@@ -181,5 +186,5 @@ function mountSettings(
     if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
   }
 
-  return { show: (category) => page.show(category) };
+  return { show: (category) => page.show(category), close: dispose };
 }

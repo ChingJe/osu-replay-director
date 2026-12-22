@@ -85,7 +85,7 @@ async function writeAutoReplays(sets: readonly SiteMap[], folder: string): Promi
       if (!Buffer.from(osu, 'utf8').equals(bytes)) {
         throw new Error(`${difficulty.file} is not valid UTF-8 text`);
       }
-      const beatmap = processBeatmap(parseBeatmap(osu));
+      const beatmap = processBeatmap(parseBeatmap(osu, 'stable'));
       const file = path.join(folder, `auto-${index}-${files.length}.osr`);
       await writeFile(
         file,
@@ -106,7 +106,7 @@ async function writeAutoReplays(sets: readonly SiteMap[], folder: string): Promi
 async function playedOnline(sets: SiteMaps): Promise<FakeOnline> {
   const { set, difficulty } = sets.play;
   const bytes = await readArchiveFile(set.archive, difficulty.file);
-  const beatmap = processBeatmap(parseBeatmap(bytes.toString('utf8')));
+  const beatmap = processBeatmap(parseBeatmap(bytes.toString('utf8'), 'stable'));
   const facts = {
     md5: md5Hex(bytes),
     version: difficulty.name,

@@ -23,8 +23,10 @@ import type { Prefs } from '../prefs/prefs.ts';
 import type { ToastKind } from '../messages.ts';
 import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
 import type { StartSeedSource } from '../layout-presets/start-seed-source.ts';
+import { tellOfStudioSong } from '../audio/long-song.ts';
 import { beatmapVideoFile } from '../assets/beatmap-video-import.ts';
 import { PlayScenesCache, loadPlayScenes } from '../studio/preview/play-scenes.ts';
+import { showSongNotice } from './song-notice.ts';
 import { exposeScenesHook } from './test-hook.ts';
 import { Studio } from '../studio/studio.ts';
 import type { StudioConfig } from '../studio/control/config.ts';
@@ -200,6 +202,7 @@ export function mountStudio(host: StudioHost): Studio {
       else panel.insertControl(studio.button);
       host.wake();
       host.onStudio(open);
+      if (open && data.audioUrl !== null) tellOfStudioSong(data.audioUrl, showSongNotice);
       host.syncLook(open);
     },
   });

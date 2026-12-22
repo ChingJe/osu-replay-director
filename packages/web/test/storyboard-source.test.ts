@@ -12,7 +12,7 @@ async function sourceOf(events: string[]) {
   const osuText = osuFile({ events, hitObjects: ['100,100,1000,1,0,0:0:0:0:'] });
   return loadStoryboardSource({
     osuText,
-    parsed: parseBeatmap(osuText),
+    parsed: parseBeatmap(osuText, 'stable'),
     manifest: MANIFEST,
     fetchText: () => Promise.reject(new Error('no .osb')),
   });
