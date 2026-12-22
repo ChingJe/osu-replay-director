@@ -7,6 +7,7 @@
  */
 
 import { el } from '../../dom.ts';
+import { holdHalfDone } from '../../project/half-done.ts';
 import {
   TRACK_SCALE,
   dbToPlace,
@@ -44,6 +45,8 @@ export interface FaderConfig {
   live(db: number, gesture: Gesture): void;
   /** The gesture ended: make it one step. */
   end(): void;
+  /** Takes back what `live` showed. */
+  cancel(): void;
   /** Double-click: back to 0 dB, as one step. */
   reset(): void;
 }
@@ -54,7 +57,7 @@ export class Fader {
   private readonly cap: HTMLElement;
   private readonly range: HTMLElement;
   private readonly marks: HTMLElement;
-  private drag: { offset: number; gesture: Gesture } | null = null;
+  private drag: { offset: number; gesture: Gesture; release: () => void } | null = null;
   private short = false;
   private readonly scale: FaderScale;
 
@@ -203,7 +206,15 @@ export class Fader {
     const at = event.clientY - box.top;
     // A press on the cap keeps where on the cap it was; elsewhere the cap jumps to the pointer.
     const offset = Math.abs(at - capY) < 9 ? capY - at : 0;
-    this.drag = { offset, gesture: { alt: event.altKey, base: spread.value } };
+    this.endDrag();
+    const release = holdHalfDone({
+      drop: () => this.endDrag(),
+      leave: () => {
+        this.endDrag();
+        this.config.cancel();
+      },
+    });
+    this.drag = { offset, gesture: { alt: event.altKey, base: spread.value }, release };
     this.config.begin?.();
     // A press on the cap changes nothing until the pointer moves.
     if (offset === 0) this.config.live(this.dbAt(event, 0), this.drag.gesture);
@@ -216,8 +227,7 @@ export class Fader {
   }
 
   private up(event: PointerEvent): void {
-    if (this.drag === null) return;
-    this.drag = null;
+    if (!this.endDrag()) return;
     if (this.element.hasPointerCapture(event.pointerId)) {
       this.element.releasePointerCapture(event.pointerId);
     }
@@ -225,8 +235,14 @@ export class Fader {
   }
 
   private cancelDrag(): void {
-    if (this.drag === null) return;
+    if (this.endDrag()) this.config.end();
+  }
+
+  /** Ends the press with nothing written; returns whether there was one. */
+  private endDrag(): boolean {
+    if (this.drag === null) return false;
+    this.drag.release();
     this.drag = null;
-    this.config.end();
+    return true;
   }
 }

@@ -158,6 +158,7 @@ export class ThumbnailWorkspace {
       selected: () => (this.selected === STYLE_LAYER ? null : this.selected),
       styleTag: () => `Style · ${this.styleName()} (locked)`,
       select: (id) => this.select(id),
+      pressed: () => this.nudging.end(),
       preview: (id, change) => this.preview(id, change),
       finish: (label) => state.finish(label),
       cancel: () => state.cancel(),
@@ -574,6 +575,7 @@ export class ThumbnailWorkspace {
       undrawn: (id) => this.scene().undrawn.get(id) ?? null,
       accent: () => state.project.thumbnail.theme.accent,
       preview: (id, change) => this.preview(id, change),
+      cancel: () => void state.cancel(),
       finish: (label) => state.finish(label),
       commit: (id, change, label) => this.change(id, change, label),
       act: (action) => this.act(action),
@@ -767,8 +769,6 @@ export class ThumbnailWorkspace {
   }
 
   destroy(): void {
-    this.nudging.end();
-    this.nudging.dispose();
     this.resize.disconnect();
     this.stopPacks();
     this.modIcons.dispose();
