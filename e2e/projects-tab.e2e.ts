@@ -360,7 +360,9 @@ describe('the Projects tab', () => {
     ]);
     await shot('delete-several');
     await page.click(`${dialog} [data-action="confirm"]`);
-    await page.waitForSelector('.toast:has-text("“Neon cut 2” and “Neon cut” moved to the trash.")');
+    await page.waitForSelector(
+      '.toast:has-text("“Neon cut 2” and “Neon cut” moved to the trash.")',
+    );
     await page.waitForSelector(`${LIST}[data-count="2"]`);
     expect(await playKeys()).toEqual([realKey]);
     expect(await names(realKey)).toEqual([`${title} 2`, title]);
