@@ -22,7 +22,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { formatFileName, hasUnnamedVideo, isFinishedItem } from '@ord/core';
+import { NO_FFMPEG, formatFileName, hasUnnamedVideo, isFinishedItem } from '@ord/core';
 import type {
   ExportJob,
   ExportProgress,
@@ -695,7 +695,7 @@ export class ExportQueue {
   private async ffmpegExecutable(job: ExportJob): Promise<string> {
     const info = await this.options.ffmpeg();
     if (!info.found || info.path === null) {
-      throw new OrdError('FFMPEG_UNAVAILABLE', 'No working ffmpeg was found.');
+      throw new OrdError('FFMPEG_UNAVAILABLE', NO_FFMPEG);
     }
     const { encoder } = job.video;
     const support = info.encoders.find(

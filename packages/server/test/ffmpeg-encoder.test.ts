@@ -3,7 +3,7 @@ import path from 'node:path';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 import type { RawFrameFormat } from '@ord/core';
-import { rawFrameBytes } from '@ord/core';
+import { NO_FFMPEG, rawFrameBytes } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FfmpegEncoder } from '../src/ffmpeg/encoder.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
@@ -258,7 +258,7 @@ describe('FfmpegEncoder', () => {
     expect(error).toMatchObject({ code: 'ENCODER_UNAVAILABLE' });
   });
 
-  it('rejects with ENCODER_UNAVAILABLE when ffmpeg does not start', async () => {
+  it('says where to choose ffmpeg when it does not start, and why in the cause', async () => {
     const error = await FfmpegEncoder.start({
       executable: path.join(root, 'no-such-ffmpeg'),
       encoder: 'libx264',
@@ -269,10 +269,9 @@ describe('FfmpegEncoder', () => {
       outputFile,
     }).catch((caught: unknown) => caught);
     expect(error).toMatchObject({
-      code: 'ENCODER_UNAVAILABLE',
-      message: 'ffmpeg could not be started (ENOENT).',
+      code: 'FFMPEG_UNAVAILABLE',
+      message: NO_FFMPEG,
+      cause: { code: 'ENOENT' },
     });
-    // The system's message names the executable; neither it nor that error is passed on.
-    expect((error as Error).cause).toBeUndefined();
   });
 });

@@ -10,7 +10,7 @@ import type {
   PerformanceProgress,
   UseProblem,
 } from '@ord/core';
-import { CHOOSE_OSU_AGAIN } from '@ord/core';
+import { CHOOSE_OSU_AGAIN, NO_FFMPEG } from '@ord/core';
 import { IpcCallError } from './ipc.ts';
 import { formatBytes, formatCount, plural } from './text-format.ts';
 
@@ -88,10 +88,7 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, Told>> = {
     'general',
     'This system offers no keychain to keep the osu! API secret in, so the API cannot be set up.',
   ],
-  FFMPEG_UNAVAILABLE: [
-    'general',
-    'No working ffmpeg was found. Choose it in Settings → Video export.',
-  ],
+  FFMPEG_UNAVAILABLE: ['server', NO_FFMPEG],
   ENCODER_UNAVAILABLE: ['general', 'The chosen video encoder does not work on this computer.'],
   WRITE_FAILED: [
     'server',

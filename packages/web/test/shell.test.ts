@@ -163,7 +163,7 @@ describe('messages', () => {
       API_ERROR: ['The osu! website answered with an error (HTTP 502).', /Try again later\.$/],
       REPLAY_UNAVAILABLE: ['The osu! website keeps no replay.', /no replay for this score/],
       KEYCHAIN_UNAVAILABLE: ['This system offers no keychain.', /so the API cannot be set up\.$/],
-      FFMPEG_UNAVAILABLE: ['ffmpeg was not found.', /Settings → Video export/],
+      FFMPEG_UNAVAILABLE: ['This ffmpeg cannot encode with these settings.', 'the same'],
       ENCODER_UNAVAILABLE: [
         'ffmpeg stopped unexpectedly.\n[h264_nvenc @ 0x55] OpenEncodeSessionEx failed',
         /^The chosen video encoder does not work on this computer\.$/,

@@ -11,7 +11,7 @@ import type { ChildProcessByStdio } from 'node:child_process';
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { Readable, Writable } from 'node:stream';
-import { rawFrameBytes } from '@ord/core';
+import { NO_FFMPEG, rawFrameBytes } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import type { FfmpegExportArguments } from './args.ts';
 import { ffmpegExportArgs, parseFfmpegProgress } from './args.ts';
@@ -97,16 +97,13 @@ export class FfmpegEncoder {
   }
 
   /**
-   * Starts ffmpeg. Rejects with ENCODER_UNAVAILABLE when it does not start; the error names the
-   * reason (`ENOENT`, `EACCES`, …) but not the executable, and carries no cause, since the
-   * system's message holds the path.
+   * Starts ffmpeg. Rejects with FFMPEG_UNAVAILABLE when it does not start; the cause names the
+   * reason (`ENOENT`, `EACCES`, …).
    */
   static start(options: FfmpegEncoderOptions): Promise<FfmpegEncoder> {
     return new Promise((resolve, reject) => {
       const notStarted = (error: unknown) => {
-        const code = (error as NodeJS.ErrnoException | null)?.code;
-        const reason = typeof code === 'string' && /^[A-Z0-9_]+$/.test(code) ? ` (${code})` : '';
-        reject(new OrdError('ENCODER_UNAVAILABLE', `ffmpeg could not be started${reason}.`));
+        reject(new OrdError('FFMPEG_UNAVAILABLE', NO_FFMPEG, error));
       };
       let child: FfmpegProcess;
       try {

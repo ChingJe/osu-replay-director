@@ -89,6 +89,9 @@ export interface AppInfo {
 export const CHOOSE_OSU_AGAIN =
   'The file with your osu! folders was damaged, so it is not known which folders are osu!’s. Choose both osu! stable and osu! lazer again in the settings, under osu! folders, also one you do not have, then try again.';
 
+export const NO_FFMPEG =
+  'No working ffmpeg was found. Choose it in Settings → Video export, then try again.';
+
 export const API_ERROR_CODES = [
   'UNSUPPORTED_TYPE',
   'INVALID_NAME',
