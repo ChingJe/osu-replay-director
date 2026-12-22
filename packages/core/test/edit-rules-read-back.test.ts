@@ -6,13 +6,14 @@
  */
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { describe, expect, it } from 'vitest';
-import { timelineRulesOf } from '../src/edit/apply-rules.ts';
+import { timelineRulesOf, withCardsWithinRules } from '../src/edit/apply-rules.ts';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
-import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
+import { checkTimelineRules, DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
+import { firstProblem } from '../src/field-checks.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { facts, FACTS, song } from './edit-fixtures.ts';
@@ -346,5 +347,31 @@ describe('the failure effect and the mix, read back', () => {
     built.audio = built.audio.filter((track) => track.id !== 'card-music');
     const base = rules((r) => (r.mix.cardMusic.volumeDb = -7));
     expect(timelineRulesOf(built, base, false).mix.cardMusic.volumeDb).toBe(-7);
+  });
+});
+
+describe('the rules with no card longer than rules keep', () => {
+  it('have each card that is longer at 60 s, and name those', () => {
+    const long = rules((r) => {
+      r.intro.playerCard.duration = 61_000;
+      r.intro.beatmapCard.duration = 60_000;
+      r.outro.results.duration = 3_600_000;
+    });
+    const before = structuredClone(long);
+    const { rules: within, shortened } = withCardsWithinRules(long);
+    expect(shortened).toEqual(['playerCard', 'results']);
+    expect(within).toEqual(
+      rules((r) => {
+        r.intro.playerCard.duration = 60_000;
+        r.intro.beatmapCard.duration = 60_000;
+        r.outro.results.duration = 60_000;
+      }),
+    );
+    expect(firstProblem(() => checkTimelineRules(within, 'timeline'))).toBeNull();
+    expect(long).toEqual(before);
+  });
+
+  it('are as they were when none is', () => {
+    expect(withCardsWithinRules(rules())).toEqual({ rules: rules(), shortened: [] });
   });
 });

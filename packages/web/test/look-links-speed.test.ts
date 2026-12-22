@@ -38,13 +38,13 @@ describe('a save of a look folder in a big project', () => {
     const v1 = folder.save(SPEC);
     folder.applied = folder.appliedAs(1);
     const project = studioProjectIn(v1);
-    // Many clips on the combo track (cuts of the play), and many more on tracks of their own.
+    // Many clips on the combo track, after the play's own, and many more on a track of their own.
     const base = comboOf(project);
     const crowd: VideoClip[] = Array.from({ length: CLIPS }, (_, index) => ({
       ...structuredClone(base),
       id: `crowd-${index}`,
-      start: base.start + index * 10,
-      duration: 5,
+      start: base.start + base.duration + (index + 1) * 200,
+      duration: 100,
     }));
     const video = project.timeline.video.map((track) =>
       track.clips.some((clip) => clip.id === base.id)
@@ -82,6 +82,7 @@ describe('a save of a look folder in a big project', () => {
           }) as ElementClip,
       );
     }
+    expect(state.status).toBeNull();
     expect(state.projects.length).toBeGreaterThan(STEPS);
 
     const started = performance.now();

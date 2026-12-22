@@ -16,7 +16,7 @@ import { lockedChange } from './look-put-in.ts';
 /**
  * `Apply folder changes`: every clip, card and thumbnail of the link takes the values the version
  * shown gives, the person's changes given up, and a track the folder has that the project lacks
- * is put back; one step. The reason when it is refused (a locked track), else null.
+ * is put back; one step. The reason when it is refused (a locked track, say), else null.
  */
 export function applyFolderChanges(
   links: StyleLinks,
@@ -31,10 +31,11 @@ export function applyFolderChanges(
   if (project !== state.committed) {
     const refused = lockedChange(state.committed.timeline, project.timeline);
     if (refused !== null) return refused;
-    state.commit(
+    const made = state.commit(
       { timeline: project.timeline, scenes: project.scenes, thumbnail: project.thumbnail },
       'Apply folder changes',
     );
+    if (!made.ok) return made.reason;
   }
   // The tracks of this version are in the project now: their places are given.
   const places = placesGivenBy(plan);
@@ -48,7 +49,7 @@ export function applyFolderChanges(
  * Puts the styles `installed` gives in place of the versions of the folder, then stops watching
  * it. The folder is taken as the link is when the clips are changed, not as the row the person
  * clicked was drawn: every clip of the family, in whatever version it is drawn, is given the
- * installed style.
+ * installed style. Throws, still watching it, when the project refuses the change.
  */
 export async function installedLook(
   links: StyleLinks,
@@ -65,10 +66,11 @@ export async function installedLook(
   if (to.size === 0) return false;
   const next = swapProjectStyles(state.committed, (styleId) => to.get(styleId) ?? null);
   if (next !== state.committed) {
-    state.commit(
+    const made = state.commit(
       { timeline: next.timeline, scenes: next.scenes, thumbnail: next.thumbnail },
       `Install ${folder.name}`,
     );
+    if (!made.ok) throw new Error(made.reason);
   }
   await links.stop(folder.link);
   return true;

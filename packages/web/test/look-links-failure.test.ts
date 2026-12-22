@@ -153,7 +153,13 @@ function fullProject(version: Parameters<typeof studioProjectIn>[0]) {
         ...project.timeline.video,
         ...Array.from(
           { length: EDIT_LIMITS.videoTracks - project.timeline.video.length },
-          (_, index) => ({ ...filler, id: `filler-${index}`, name: `Filler ${index}`, clips: [] }),
+          (_, index) => ({
+            ...filler,
+            id: `filler-${index}`,
+            name: `Filler ${index}`,
+            clips: [],
+            transitions: [],
+          }),
         ),
       ],
     },
@@ -441,15 +447,7 @@ describe('the places a track was given for', () => {
     await settle();
     expect(state.committed.timeline.video.some((track) => track.id === 'pp')).toBe(true);
     // The person deletes that track; then the link fails once.
-    state.commit(
-      {
-        timeline: {
-          ...state.committed.timeline,
-          video: state.committed.timeline.video.filter((t) => t.id !== 'pp'),
-        },
-      },
-      'Delete track',
-    );
+    expect(state.edit({ op: 'removeTrack', track: 'pp' }).ok).toBe(true);
     broken.registry = true;
     folder.save(spec((s) => (s.layout.accent = '#445566')));
     link.emit(folder.state);

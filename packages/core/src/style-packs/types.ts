@@ -33,12 +33,19 @@ export const FORMAT_VERSION_3 = 3;
 export const FONT_SINCE: Readonly<Record<string, number>> = { 'jetbrains-mono': FORMAT_VERSION_3 };
 
 /**
+ * The format version that added the list value `hitError.bins`. A pack of version 1 to 3 reads
+ * and draws as it always did. The value names the version through this constant, so a later
+ * version does not move it.
+ */
+export const FORMAT_VERSION_4 = 4;
+
+/**
  * The newest version of the format this program reads; a newer file is refused. It is the version
- * `FORMAT_VERSION_3` names, which is why the two share a value.
+ * `FORMAT_VERSION_4` names, which is why the two share a value.
  *
  * @alias
  */
-export const STYLE_PACK_FORMAT_VERSION = FORMAT_VERSION_3;
+export const STYLE_PACK_FORMAT_VERSION = FORMAT_VERSION_4;
 
 export interface StyleParamBase {
   key: string;

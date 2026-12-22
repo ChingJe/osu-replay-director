@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES, builtinSceneLooks } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, elementClipsOf } from '@ord/core/edit';
-import type { TimelineEdit } from '@ord/core/edit';
+import type { EditTimeline, TimelineEdit } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
 import { FACTS, LOAD_LOOK, SKIN_LOOK, newState, newTimeline } from './project-fixtures.ts';
@@ -259,6 +259,77 @@ describe('the edits of the time line', () => {
     expect(state.selected.gap).not.toBeNull();
     state.undo();
     expect(state.selected.gap).toBeNull();
+  });
+});
+
+describe('a time line made outside the edits', () => {
+  /** The time line of `state` with its last clip before the start of the video: no project opens with it. */
+  const broken = (state: ReturnType<typeof newState>): EditTimeline => {
+    const timeline = structuredClone(state.committed.timeline);
+    timeline.video.flatMap((t) => t.clips).find((c) => c.id === 'results')!.start = -500;
+    return timeline;
+  };
+  const reasonLike = /^That would make the time line invalid: /;
+
+  it('makes no step when it could not be opened again: the line says why and nothing else changes', () => {
+    const state = newState(project());
+    const before = state.committed;
+    const heard: string[] = [];
+    state.subscribe((change) => heard.push(change));
+    const outcome = state.commit({ timeline: broken(state), skipIntro: true }, 'Broken');
+    expect(outcome).toEqual({ ok: false, reason: expect.stringMatching(reasonLike) as string });
+    expect(state.status).toMatch(reasonLike);
+    expect(state.committed).toBe(before);
+    expect(state.undoLabel).toBeNull();
+    // The panels show what the project has; no change of the project is told, so none is written.
+    expect(heard).toEqual(['status']);
+    expect(state.commit({ timeline: structuredClone(before.timeline) }, 'Copy')).toEqual({
+      ok: true,
+      label: 'Copy',
+    });
+  });
+
+  it('takes the edit in progress back when it was shown as one', () => {
+    const state = newState(project());
+    const before = state.committed.timeline;
+    state.preview({ timeline: broken(state) });
+    expect(state.commit({ timeline: broken(state) }, 'Broken').ok).toBe(false);
+    expect(state.dragging).toBe(false);
+    expect(state.timeline).toBe(before);
+    state.preview({ timeline: broken(state) });
+    state.finish('Broken');
+    expect(state.dragging).toBe(false);
+    expect(state.timeline).toBe(before);
+    expect(state.status).toMatch(reasonLike);
+    expect(state.undoLabel).toBeNull();
+  });
+
+  it('refuses the whole step when what is changed after an edit makes it', () => {
+    const state = newState(project());
+    const move: TimelineEdit = { op: 'move', clips: ['results'], delta: 200, alone: false };
+    const before = state.committed;
+    const outcome = state.edit(move, {}, (made) => ({ ...made, timeline: broken(state) }));
+    expect(outcome.ok).toBe(false);
+    expect(state.status).toMatch(reasonLike);
+    expect(state.committed).toBe(before);
+  });
+
+  it('leaves the step of the history it would replace', () => {
+    const state = newState(project());
+    state.edit({ op: 'move', clips: ['results'], delta: 200, alone: false });
+    const last = state.committed;
+    // Only the first step is given a sound one.
+    const first = state.projects[0]!;
+    expect(
+      state.rewrite((made) =>
+        made === first
+          ? { ...made, skipIntro: !made.skipIntro }
+          : { ...made, timeline: broken(state), skipIntro: !made.skipIntro },
+      ),
+    ).toBe(true);
+    expect(state.committed).toBe(last);
+    state.undo();
+    expect(state.committed.skipIntro).toBe(!first.skipIntro);
   });
 });
 

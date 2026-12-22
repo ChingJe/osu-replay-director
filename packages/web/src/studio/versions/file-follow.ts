@@ -127,8 +127,9 @@ export class FileFollow {
     if (event.kind === 'written') {
       // The file is there now (a write only queued does not make one that can be renamed).
       ident.hasFile = true;
+      if (event.setAside === ident.unusable) ident.unusable = null;
       const state = this.h.state();
-      if (this.measureWaitsFor === event.id && state !== null) {
+      if (this.measureWaitsFor === event.id && state !== null && ident.unusable === null) {
         this.measureWaitsFor = null;
         this.h.write(state, true);
       }
@@ -153,6 +154,7 @@ export class FileFollow {
     if (id !== ident.id) return;
     ident.id = null;
     ident.hasFile = false;
+    ident.unusable = null;
     ident.name = null;
     ident.createdAt = null;
     ident.storedAt = null;

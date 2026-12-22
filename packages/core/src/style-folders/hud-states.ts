@@ -14,6 +14,7 @@ import type { PlaceTimeline } from '../style-packs/run/follow-places.ts';
 import type { TextMeasurer } from '../style-packs/run/text-measure.ts';
 import type { StylePackManifest } from '../style-packs/types.ts';
 import { extremeFor } from './extreme-data.ts';
+import { moundBins } from './hit-bins-sample.ts';
 
 const colour = (hex: string): Value => colourOfHex(hex);
 
@@ -177,6 +178,7 @@ export function middle(): Record<string, Value> {
       result: Math.abs(offset) < 40 ? 300 : 100,
       fade: index / 10,
     })),
+    'hitError.bins': moundBins(),
     'hitWindow.great': 40,
     'hitWindow.ok': 80,
     'hitWindow.meh': 120,

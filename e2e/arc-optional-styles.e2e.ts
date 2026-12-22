@@ -48,7 +48,7 @@ let page: Page;
 
 /** The pair of clips of each element looked at: A, which is changed, and B, its other half. */
 const pairs = new Map<PropertyOwner, { a: string; b: string }>();
-const OWNERS: readonly PropertyOwner[] = ['element:combo', 'element:stars'];
+const OWNERS: readonly PropertyOwner[] = ['element:combo', 'element:stars', 'element:hitError'];
 
 /** The play's facts as the saved time line says them (the synthetic map is 40 s long). */
 function factsOf(timeline: EditTimeline) {
@@ -146,44 +146,52 @@ describe('an optional style of Arc chosen in the inspector', () => {
     await app?.launched.close();
   });
 
-  it('brings Arc’s theme to an unedited theme in one step, which one Undo takes back', async () => {
-    const { a } = pairs.get('element:combo')!;
-    const before = await savedClip(a);
-    expect((before as { theme: unknown }).theme).toEqual(BUILTIN_THEMES.block);
-    await clickClip(page, a);
-    await waitForInspector(page);
-    await page.click(`${INSPECTOR} [data-style="builtin:combo.arc-track"]`);
-    await undoNames(page, 'Style of');
-    await waitForInspector(page);
-    const chosen = (await savedClip(a)) as { styleId: string; theme: unknown };
-    expect(chosen.styleId).toBe('builtin:combo.arc-track');
-    expect(chosen.theme).toEqual(BUILTIN_THEMES.arc);
-    // Chosen again: nothing changes.
-    await page.click(`${INSPECTOR} [data-style="builtin:combo.arc-track"]`);
-    await waitForInspector(page);
-    expect(await savedClip(a)).toEqual(chosen);
-    // One Undo gives back the style and the theme together.
-    await undo(page);
-    await page.waitForFunction(
-      (id) => {
-        const live = window.__ordTestProject?.()?.project as
-          { timeline: { video: { clips: { id: string; styleId?: string }[] }[] } } | undefined;
-        const clip = live?.timeline.video.flatMap((track) => track.clips).find((c) => c.id === id);
-        return clip !== undefined && clip.styleId !== 'builtin:combo.arc-track';
-      },
-      a,
-      { timeout: 10_000 },
-    );
-    await waitForInspector(page);
-    const undone = (await savedClip(a)) as { styleId: string; theme: unknown };
-    expect(undone.styleId).toBe((before as { styleId: string }).styleId);
-    expect(undone.theme).toEqual(BUILTIN_THEMES.block);
-  });
+  for (const [owner, styleId] of [
+    ['element:combo', 'builtin:combo.arc-track'],
+    ['element:hitError', 'builtin:hitError.arc-histogram'],
+  ] as const) {
+    it(`brings Arc’s theme to an unedited theme in one step, which one Undo takes back (${styleId})`, async () => {
+      const { a } = pairs.get(owner)!;
+      const before = await savedClip(a);
+      expect((before as { theme: unknown }).theme).toEqual(BUILTIN_THEMES.block);
+      await clickClip(page, a);
+      await waitForInspector(page);
+      await page.click(`${INSPECTOR} [data-style="${styleId}"]`);
+      await undoNames(page, 'Style of');
+      await waitForInspector(page);
+      const chosen = (await savedClip(a)) as { styleId: string; theme: unknown };
+      expect(chosen.styleId).toBe(styleId);
+      expect(chosen.theme).toEqual(BUILTIN_THEMES.arc);
+      // Chosen again: nothing changes.
+      await page.click(`${INSPECTOR} [data-style="${styleId}"]`);
+      await waitForInspector(page);
+      expect(await savedClip(a)).toEqual(chosen);
+      // One Undo gives back the style and the theme together.
+      await undo(page);
+      await page.waitForFunction(
+        ([id, wanted]) => {
+          const live = window.__ordTestProject?.()?.project as
+            { timeline: { video: { clips: { id: string; styleId?: string }[] }[] } } | undefined;
+          const clip = live?.timeline.video
+            .flatMap((track) => track.clips)
+            .find((c) => c.id === id);
+          return clip !== undefined && clip.styleId !== wanted;
+        },
+        [a, styleId] as const,
+        { timeout: 10_000 },
+      );
+      await waitForInspector(page);
+      const undone = (await savedClip(a)) as { styleId: string; theme: unknown };
+      expect(undone.styleId).toBe((before as { styleId: string }).styleId);
+      expect(undone.theme).toEqual(BUILTIN_THEMES.block);
+    });
+  }
 
   it('changes nothing in the picture of the other clip of the element, with its options', async () => {
     for (const [owner, styleId, option] of [
       ['element:combo', 'builtin:combo.arc-track', { key: 'notch', value: false }],
       ['element:stars', 'builtin:stars.arc-badge', { key: 'difficulty', value: false }],
+      ['element:hitError', 'builtin:hitError.arc-histogram', { key: 'counts', value: false }],
     ] as const) {
       const { a, b } = pairs.get(owner)!;
       const otherBefore = await pictureOf(b);

@@ -89,7 +89,8 @@ export async function placeBeatmapVideo(
     context: state.editContext(),
   });
   if (placed.status !== 'placed') return placed;
-  state.commit({ timeline: placed.timeline, media: placed.media }, placed.label);
+  const made = state.commit({ timeline: placed.timeline, media: placed.media }, placed.label);
+  if (!made.ok) return { status: 'failed', problem: made.reason };
   if (options.select) state.select({ clips: [...placed.select] });
   return { status: 'placed' };
 }

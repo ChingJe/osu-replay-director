@@ -166,8 +166,11 @@ function valuesSection() {
   ].join('\n');
 }
 
-/** What a pack of the newest version needs besides the program's version. */
-const NEWEST_VERSION_NEEDS = 'a pack of this version needs osu-replay-director 0.3.0 or later';
+/** What a pack of a version needs of the program besides understanding the version, by version. */
+const VERSION_NEEDS = new Map([
+  [3, 'osu-replay-director 0.3.0 or later'],
+  [4, 'a release of osu-replay-director after 0.3.0'],
+]);
 
 /** What each format version added to what a pack may read, after the first, as markdown. */
 function versionAdditions() {
@@ -215,7 +218,10 @@ function formatVersionDescription() {
   const lines = versions.map(
     (since) => `version ${since} adds ${added.get(since).join(', ').replaceAll('`', '')}`,
   );
-  return `The version of the format the pack is written for. A pack may only use what its version has: ${lines.join('; ')}. ${NEWEST_VERSION_NEEDS.replace(/^a/, 'A')}.`;
+  const needs = [...VERSION_NEEDS].map(
+    ([version, what]) => `a pack of version ${version} needs ${what}`,
+  );
+  return `The version of the format the pack is written for. A pack may only use what its version has: ${lines.join('; ')}. ${needs.join('; ').replace(/^a/, 'A')}.`;
 }
 
 /** The JSON Schema file's text with the description of `formatVersion` the tables give (the rest as it is written). */
@@ -233,7 +239,6 @@ function schemaFileText() {
 /** What each format version added to what a pack may read, after the first. */
 function versionsSection() {
   const added = versionAdditions();
-  const newest = Math.max(...added.keys());
   return [
     '## Format versions',
     '',
@@ -244,7 +249,7 @@ function versionsSection() {
       .sort((a, b) => a - b)
       .map(
         (since) =>
-          `- Version ${since} adds ${added.get(since).join(', ')}${since === newest ? `; ${NEWEST_VERSION_NEEDS}` : ''}.`,
+          `- Version ${since} adds ${added.get(since).join(', ')}${VERSION_NEEDS.has(since) ? `; a pack of this version needs ${VERSION_NEEDS.get(since)}` : ''}.`,
       ),
   ].join('\n');
 }

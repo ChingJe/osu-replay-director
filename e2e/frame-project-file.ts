@@ -63,10 +63,10 @@ function clipKeys(timeline: unknown): string[] {
 }
 
 /**
- * Throws when the project the studio has opened is not the one of file `name`: a file the app
- * cannot use is set aside and a new one is made from the defaults (it says so in a notice), which
- * would make the case compare a project nobody asked for. Every clip of the file must be there,
- * by id and kind, and no other.
+ * Throws when the project the studio has opened is not the one of file `name`: in place of one the
+ * app cannot use, the studio shows one made from the defaults (it says so in a notice; the file is
+ * left as it is until an edit), which would make the case compare a project nobody asked for.
+ * Every clip of the file must be there, by id and kind, and no other.
  */
 export async function expectProjectOpened(page: Page, name: string): Promise<void> {
   const rebuilt = await page.locator('.toast:has-text("could not be used")').count();

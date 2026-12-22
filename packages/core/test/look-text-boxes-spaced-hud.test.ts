@@ -31,6 +31,11 @@ const MAKES_LABELS_SMALLER: Readonly<Record<LookId, boolean>> = {
 };
 
 describe('the packs of the sets at the widest letter spacing in every combination of fonts', () => {
+  // That its texts do not squeeze is checked in set-arc-histogram.test.ts: squeezing is not made-smaller here.
+  it('has Arc’s histogram among the styles that read the theme’s letter spacing, so the cases below draw it', () => {
+    expect(SPACING_READERS.has('builtin:hitError.arc-histogram')).toBe(true);
+  });
+
   for (const look of LOOK_IDS) {
     it(`have no problem the ${look} look does not have at the spacing it was made for`, () => {
       const found = extraAtWidest({

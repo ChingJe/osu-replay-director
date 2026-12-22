@@ -11,6 +11,7 @@ import { DEFAULT_PLAYFIELD_SEED, newPlayfieldSeed, timelineStructure } from '@or
 import type {
   LayoutPresetChange,
   LayoutPresetParts,
+  SceneKind,
   SkinInfo,
   StoredLayoutPreset,
 } from '@ord/core';
@@ -20,7 +21,9 @@ import {
   currentParts,
   partsAsApplied,
   rulesBaseOf,
+  shortenedCards,
 } from '../../layout-presets/layout-preset-look.ts';
+import type { RulesReading } from '../../layout-presets/layout-preset-look.ts';
 import { savedSkinFallback } from '../../layout-presets/saved-skin-fallback.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -57,7 +60,7 @@ export class LayoutsLook {
   nowParts(): LayoutPresetParts {
     const { project } = this.source.state;
     const prefs = this.source.prefs();
-    const { facts, frameMs } = this.source.state.editContext();
+    const { frameMs } = this.source.state.editContext();
     // A layout preset keeps one skin and look: the first playfield clip's (the same clip the
     // gameplay switches are saved from).
     const { skinId } = newPlayfieldSeed(project.timeline, DEFAULT_PLAYFIELD_SEED).look;
@@ -67,12 +70,22 @@ export class LayoutsLook {
       prefs,
       skinName: skin?.name ?? null,
       skinNameOf: (id) => this.source.skins().find((entry) => entry.id === id)?.name ?? null,
-      rules: {
-        base: rulesBaseOf(project, this.source.layoutPresets, prefs),
-        failed: facts.play.failTime !== null,
-      },
+      rules: this.rulesReading(),
       frameMs,
     });
+  }
+
+  /** The cards {@link nowParts} has shorter than the project. */
+  shortenedCards(): SceneKind[] {
+    return shortenedCards({ project: this.source.state.project, rules: this.rulesReading() });
+  }
+
+  private rulesReading(): RulesReading {
+    const { project } = this.source.state;
+    return {
+      base: rulesBaseOf(project, this.source.layoutPresets, this.source.prefs()),
+      failed: this.source.state.editContext().facts.play.failTime !== null,
+    };
   }
 
   /**
