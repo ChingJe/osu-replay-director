@@ -63,6 +63,18 @@ function barButton(
 
 const readable = (project: ProjectSummary): boolean => !project.damaged && project.meta !== null;
 
+/** The key still in `kept` nearest after the row `gone` (null: the last one lost), else before it. */
+function nearestKept(
+  before: readonly string[],
+  kept: ReadonlySet<string>,
+  gone: string | null,
+): string | undefined {
+  const at = gone === null ? before.findLastIndex((key) => !kept.has(key)) : before.indexOf(gone);
+  if (at < 0) return undefined;
+  const isKept = (key: string): boolean => kept.has(key);
+  return before.slice(at).find(isKept) ?? before.slice(0, at).findLast(isKept);
+}
+
 export class ProjectsTab {
   readonly element: HTMLElement;
   private readonly options: ProjectsTabOptions;
@@ -187,13 +199,16 @@ export class ProjectsTab {
 
   private render(): void {
     const hadFocus = this.element.contains(document.activeElement);
-    const at = this.keys().indexOf(this.selection.cursor ?? '');
+    const before = this.keys();
+    const { cursor } = this.selection;
     keepingFocus(this.list, () => this.draw());
     // Only what is listed stays selected: an action never reaches a project the user cannot find.
     this.selection.keepShown(this.keys());
-    const near = this.listed[Math.min(at, this.listed.length - 1)];
-    if (at >= 0 && this.selection.cursor === null && near !== undefined)
-      this.selection.moveCursor(near.id);
+    const lostFocus = hadFocus && !this.element.contains(document.activeElement);
+    if (this.selection.cursor === null && (cursor !== null || lostFocus)) {
+      const near = nearestKept(before, new Set(this.keys()), cursor);
+      if (near !== undefined) this.selection.moveCursor(near);
+    }
     this.drawSelection();
     if (hadFocus && !this.element.contains(document.activeElement)) this.focusCursor();
     this.scrollToRevealed();

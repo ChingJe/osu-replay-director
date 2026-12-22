@@ -1,5 +1,6 @@
 /** Deleting the selected projects: which are asked about, which go, and what is said of those that stay. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FakeElement } from './fake-dom.ts';
 import { openProjects } from './several-projects.ts';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -26,6 +27,35 @@ describe('deleting the selected projects', () => {
     // The list was read once for the two.
     expect(tab.called('projects.list')).toHaveLength(2);
     expect(tab.selected()).toEqual([]);
+  });
+
+  it.each([
+    { name: 'the row after them, in the next group', from: 'a1', to: 'a3', next: 'b1' },
+    { name: 'the row after them, when extended upwards', from: 'a3', to: 'a2', next: 'b1' },
+    { name: 'the row after them across groups', from: 'a3', to: 'b1', next: 'x1' },
+    { name: 'the row before them, at the end of the list', from: 'b1', to: 'x1', next: 'a3' },
+  ])('gives the focus to $name', async ({ from, to, next }) => {
+    const tab = await openProjects();
+    tab.settings.confirmDelete = false;
+    tab.row(from).focus();
+    tab.click(tab.row(from));
+    tab.row(to).focus();
+    tab.click(tab.row(to), { shiftKey: true });
+    tab.library.tab.deleteSelected();
+    await tab.settled();
+    expect(FakeElement.focused?.dataset.project).toBe(next);
+    expect(tab.row(next).getAttribute('tabindex')).toBe('0');
+  });
+
+  it('gives the focus to the next row after a group was deleted by its box', async () => {
+    const tab = await openProjects();
+    tab.settings.confirmDelete = false;
+    const box = tab.one('input[data-group-check]');
+    box.focus();
+    tab.click(box);
+    tab.library.tab.deleteSelected();
+    await tab.settled();
+    expect(FakeElement.focused?.dataset.project).toBe('b1');
   });
 
   it('deletes nothing when it is cancelled', async () => {
