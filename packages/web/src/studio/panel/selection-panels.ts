@@ -30,6 +30,7 @@ import { clipRowRows } from './board-rows.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { clipTopPlayRows } from './top-plays-list.ts';
 import { themeSectionOf } from './look-edits.ts';
+import { cardBehindRows } from './card-behind-rows.ts';
 import { hiddenModsRows } from './hidden-mods-rows.ts';
 import { modIconRows } from './mod-icon-rows.ts';
 import { actions, button, head, infoRow, section, withTip } from './parts.ts';
@@ -64,6 +65,7 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
   // Cards of one kind: their style and options are changed together too. Cards of different kinds,
   // or cards with other clips, have no style in common.
   const cards = found.flatMap((place) => (place.clip.kind === 'scene' ? [place.clip] : []));
+  rows.push(...cardBehindRows(state, cards));
   if (cards.length === found.length && cards.every((c) => c.scene === cards[0]!.scene)) {
     rows.push(...cardStyleRows(ctx, cards));
     styled = true;

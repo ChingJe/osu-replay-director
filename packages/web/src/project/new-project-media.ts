@@ -4,7 +4,8 @@
  * (the command line's) both start a project with these, so both start from the same project.
  */
 
-import type { AssetInfo, AssetRef } from '@ord/core';
+import { SCENE_KINDS } from '@ord/core';
+import type { AssetInfo, AssetRef, SceneChoice, SceneKind } from '@ord/core';
 import {
   BEATMAP_VIDEO_TRACK,
   applyEdit,
@@ -21,6 +22,7 @@ import {
 import type { EditContext, EditTimeline, ProjectMediaParams, TimelineRules } from '@ord/core/edit';
 import { MEDIA_FULL, withMedia } from './media-list.ts';
 import type { Prefs } from '../prefs/prefs.ts';
+import { cardBackgroundOf } from './project.ts';
 import type { StudioProject } from './project.ts';
 
 /**
@@ -37,12 +39,28 @@ export function projectMediaParamsOf(
   const { timeline } = project;
   return {
     rules: timelineRulesOf(timeline, rulesBase, failed),
-    cards: newCardLooksOf(timeline, project.scenes),
+    cards: withBehind(newCardLooksOf(timeline, project.scenes)),
     gameplayBackground: {
       ...DEFAULT_BACKGROUNDS.gameplay,
       dim: prefs.playback.backgroundDim / 100,
     },
   };
+}
+
+/**
+ * A card put in later dims and blurs the picture under it: as the card whose look it takes does,
+ * else as its style starts the background under it.
+ */
+function withBehind(
+  looks: Readonly<Record<SceneKind, SceneChoice>>,
+): Record<SceneKind, SceneChoice> {
+  const made = { ...looks };
+  for (const kind of SCENE_KINDS) {
+    if (made[kind].behind !== undefined) continue;
+    const { dim, blur } = cardBackgroundOf(kind, made[kind]);
+    made[kind] = { ...made[kind], ...(dim === 0 && blur === 0 ? {} : { behind: { dim, blur } }) };
+  }
+  return made;
 }
 
 /**
