@@ -110,7 +110,11 @@ describe('loading a song', () => {
 });
 
 describe('the song of an export', () => {
-  it('is only written of in the log when it is very long, and decoded all the same', async () => {
+  const MESSAGE =
+    'This song is 1 h 30 min long and takes about 1.9 GB of memory while the video is made.';
+
+  /** What the application is asked to do while a page decodes every file to `sound`. */
+  function page(sound: { sampleRate: number; channels: readonly Float32Array[] }): unknown[] {
     const calls: unknown[] = [];
     vi.stubGlobal('window', {
       ord: {
@@ -120,27 +124,45 @@ describe('the song of an export', () => {
         },
       },
     });
-    const decodeAudioData = vi.fn(async () => ({
-      duration: 5400,
-      sampleRate: 48_000,
-      numberOfChannels: 1,
-      getChannelData: () => new Float32Array(1),
-    }));
     vi.stubGlobal(
       'OfflineAudioContext',
       class {
-        decodeAudioData = decodeAudioData;
+        decodeAudioData = async () => ({
+          duration: 5400,
+          sampleRate: sound.sampleRate,
+          numberOfChannels: sound.channels.length,
+          getChannelData: (channel: number) => sound.channels[channel],
+        });
       },
     );
+    return calls;
+  }
+
+  it('is only written of in the log when it is very long, and decoded all the same', async () => {
+    const calls = page({ sampleRate: 48_000, channels: [new Float32Array(1)] });
     stored.bytes = LONG;
     const problems: string[] = [];
     expect(await decodeSong('ord://long', problems)).not.toBeNull();
     expect(problems).toEqual([]);
-    const message =
-      'This song is 1 h 30 min long and takes about 1.9 GB of memory while the video is made.';
-    expect(calls).toEqual([['app.log', { level: 'warn', message, detail: null }]]);
+    expect(calls).toEqual([['app.log', { level: 'warn', message: MESSAGE, detail: null }]]);
     stored.bytes = toneWav(1000);
     await decodeSong('ord://short');
+    expect(calls).toHaveLength(1);
+  });
+
+  it('is written of once it is decoded when the file does not say its length', async () => {
+    const channel = new Float32Array(5400 * 100);
+    const calls = page({ sampleRate: 100, channels: [channel, channel] });
+    stored.bytes = new Uint8Array(4096).fill(1);
+    expect(await decodeSong('ord://unknown-length')).not.toBeNull();
+    expect(calls).toEqual([['app.log', { level: 'warn', message: MESSAGE, detail: null }]]);
+  });
+
+  it('is written of once when both the file and the decoded sound say it', async () => {
+    const channel = new Float32Array(5400 * 100);
+    const calls = page({ sampleRate: 100, channels: [channel, channel] });
+    stored.bytes = LONG;
+    await decodeSong('ord://long-twice');
     expect(calls).toHaveLength(1);
   });
 });

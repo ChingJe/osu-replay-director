@@ -76,12 +76,22 @@ export async function decode(
  *
  * @internal Exported for its tests.
  */
-export function decodeSong(url: string, problems?: string[]): Promise<Pcm | null> {
-  return decode(url, problems, async (bytes) => {
-    const long = await longSoundOf(bytes, nextTask);
-    const text = long && longSongText(long, [EXPORT_SAMPLE_RATE], 'while the video is made');
-    if (text) logToApp('warn', text);
-  });
+export async function decodeSong(url: string, problems?: string[]): Promise<Pcm | null> {
+  let told = false;
+  const tell = (song: { durationMs: number; channels: number } | null): void => {
+    const text = song && longSongText(song, [EXPORT_SAMPLE_RATE], 'while the video is made');
+    if (!text || told) return;
+    told = true;
+    logToApp('warn', text);
+  };
+  const song = await decode(url, problems, async (bytes) =>
+    tell(await longSoundOf(bytes, nextTask)),
+  );
+  if (song !== null) {
+    const frames = song.channels[0]?.length ?? 0;
+    tell({ durationMs: (frames / song.sampleRate) * 1000, channels: song.channels.length });
+  }
+  return song;
 }
 
 /** The sample files `plans` play, each once. */
