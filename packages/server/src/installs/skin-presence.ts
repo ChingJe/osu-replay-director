@@ -27,7 +27,7 @@ export async function localSkinPresence(
   const held = entry.heldSkins();
   const lacking = held !== null && !held.has(foldName(id));
   const other = known !== null && folder !== null && !known.folders.includes(folder);
-  if (lacking || (other && entry.problem !== null)) {
+  if (lacking || (other && (entry.problem !== null || entry.readFully))) {
     return { ...away, reason: 'elsewhere', folder: known?.folders.at(-1) ?? null };
   }
   if (entry.problem !== null || entry.readFully) return { ...away, reason: 'unreadable' };

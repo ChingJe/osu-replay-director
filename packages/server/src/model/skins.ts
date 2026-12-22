@@ -9,7 +9,7 @@ import { compareCodeUnits } from '../ordering.ts';
 import { buildFileIndex } from './file-index.ts';
 import { DUPLICATE_ID_MESSAGE, IdMap } from './id-map.ts';
 import { readSkinIni } from './skin-ini-file.ts';
-import { isGone } from './skin-record.ts';
+import { isGone, provenHeld } from './skin-record.ts';
 import type { SkinRecord } from './skin-record.ts';
 
 const SKIN_INI_KEY = 'skin.ini';
@@ -61,8 +61,8 @@ export class SkinLibrary {
   /** The library folder, as the record names it. */
   private readonly root: string;
   private readonly record: SkinRecord;
-  /** The names in the folder when it was last loaded, folded. */
-  private held: ReadonlySet<string> = new Set();
+  /** The names in the folder when it was last loaded, folded; null when they prove nothing. */
+  private held: ReadonlySet<string> | null = null;
 
   constructor(root: string, skinsDir: string, record: SkinRecord) {
     this.root = root;
@@ -73,10 +73,9 @@ export class SkinLibrary {
   /**
    * Loads every skin folder. A folder that cannot be read is left out and
    * reported, as is a folder whose name differs from an earlier one (in sort
-   * order) only in case. `made`: the folder was missing and has just been made, so what it lacks
-   * proves nothing.
+   * order) only in case.
    */
-  async load(made: boolean): Promise<SkinLoadProblem[]> {
+  async load(): Promise<SkinLoadProblem[]> {
     await this.record.load();
     // Read into a new map, which then replaces the old one: until then, the old one is listed.
     const skins = new IdMap<SkinManifest>();
@@ -96,8 +95,10 @@ export class SkinLibrary {
       }
     }
     this.skins = skins;
-    this.held = new Set(entries.map((entry) => foldName(entry.name)));
-    this.record.read(this.root, this.list(), made ? null : this.held);
+    const listed = this.list();
+    const names = new Set(entries.map((entry) => foldName(entry.name)));
+    this.held = provenHeld(listed.length, names);
+    this.record.read(this.root, listed, this.held);
     return problems;
   }
 
@@ -120,10 +121,11 @@ export class SkinLibrary {
     const known = this.record.get(skinId);
     const name = known?.name ?? null;
     if (isGone(known)) return { state: 'gone', name };
-    const elsewhere =
-      !this.held.has(foldName(skinId)) &&
-      known?.folders.includes(this.root) !== true &&
-      (await isFolder(this.skinsDir));
+    const other =
+      known === null
+        ? this.held !== null && !this.held.has(foldName(skinId))
+        : !known.folders.includes(this.root);
+    const elsewhere = other && (await isFolder(this.skinsDir));
     return elsewhere
       ? { state: 'away', name, reason: 'elsewhere', folder: known?.folders.at(-1) ?? null }
       : { state: 'away', name, reason: 'unreadable' };

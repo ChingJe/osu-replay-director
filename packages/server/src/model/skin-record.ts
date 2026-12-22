@@ -30,6 +30,17 @@ export function isGone(skin: RecordedSkin | null): boolean {
   return skin !== null && skin.folders.length === 0;
 }
 
+/**
+ * What a folder that lists `count` skins is known to hold: `held`, or null when that proves nothing.
+ * One without any skin may be the place of a drive or link that is away, or not be filled yet.
+ */
+export function provenHeld(
+  count: number,
+  held: ReadonlySet<string> | null,
+): ReadonlySet<string> | null {
+  return count === 0 ? null : held;
+}
+
 function recordFromJson(value: unknown): Map<string, RecordedSkin> | null {
   if (!isRecord(value) || value.format !== RECORD_FORMAT || !isRecord(value.skins)) return null;
   const skins = new Map<string, RecordedSkin>();

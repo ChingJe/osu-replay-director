@@ -20,6 +20,7 @@
  */
 
 import type { LibraryKind, LocalSource, LocalSourceProblem, LocalSourceStatus } from '@ord/core';
+import { provenHeld } from '../model/skin-record.ts';
 import { overlapsAny } from './folder-overlap.ts';
 import type { ScanProgress } from './scan-progress.ts';
 import type { ScanOutcome, SourceAdapter, SourceItems, SourcesContext } from './source-adapter.ts';
@@ -136,7 +137,9 @@ export class SourceEntry {
 
   /** The skins the folder was found to hold when it was read fully in this run (see `SourceItems`). */
   heldSkins(): ReadonlySet<string> | null {
-    return this.readFully ? (this.items?.heldSkins() ?? null) : null;
+    const { items } = this;
+    if (!this.readFully || items === null) return null;
+    return provenHeld(items.counts.skins, items.heldSkins());
   }
 
   /** See {@link reconfigure}. */

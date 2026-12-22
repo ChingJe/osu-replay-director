@@ -39,9 +39,9 @@ export async function openImportedItems(
   skinRecord: SkinRecord,
   warn: LibraryWarn,
 ): Promise<ImportedItems> {
-  const [skinsMade] = await Promise.all([
-    mkdir(paths.skins, { recursive: true }),
+  await Promise.all([
     mkdir(paths.songs, { recursive: true }),
+    mkdir(paths.skins, { recursive: true }),
     mkdir(paths.replays, { recursive: true }),
     mkdir(paths.scratch, { recursive: true }),
   ]);
@@ -50,7 +50,7 @@ export async function openImportedItems(
   const songs = new SongLibrary(paths.songs);
   const skins = new SkinLibrary(paths.root, paths.skins, skinRecord);
   const replays = new ReplayLibrary(paths.replays, limits.maxReplayBytes);
-  await loadAll({ songs, skins, replays }, skinsMade !== undefined, warn);
+  await loadAll({ songs, skins, replays }, warn);
 
   const importer = new Importer({ paths, limits, songs, skins, replays, warn });
   return { paths, songs, skins, replays, importer };
@@ -62,12 +62,11 @@ export async function openImportedItems(
  */
 async function loadAll(
   { songs, skins, replays }: Pick<ImportedItems, 'songs' | 'skins' | 'replays'>,
-  skinsMade: boolean,
   warn: LibraryWarn,
 ): Promise<void> {
   const [songProblems, skinProblems, replayProblems] = await Promise.all([
     songs.load(),
-    skins.load(skinsMade),
+    skins.load(),
     replays.load(),
   ]);
   for (const problem of songProblems) {
@@ -122,12 +121,12 @@ export async function rereadImportedItems(
   }
   const before = listings(items);
   // A folder of one kind removed by hand is made again (empty), inside the library folder.
-  const [skinsMade] = await Promise.all([
-    mkdir(paths.skins, { recursive: true }),
+  await Promise.all([
     mkdir(paths.songs, { recursive: true }),
+    mkdir(paths.skins, { recursive: true }),
     mkdir(paths.replays, { recursive: true }),
   ]);
-  await loadAll(items, skinsMade !== undefined, warn);
+  await loadAll(items, warn);
   const after = listings(items);
   return (['songs', 'skins', 'replays'] as const).filter((kind) => before[kind] !== after[kind]);
 }

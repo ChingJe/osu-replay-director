@@ -47,6 +47,8 @@ beforeAll(async () => {
       osu = path.join(tempDir, 'osu!');
       await mkdir(path.join(osu, 'Songs'), { recursive: true });
       await mkdir(path.join(osu, 'Skins', 'Far Skin'), { recursive: true });
+      // A folder left without any skin would not prove that the other one was deleted.
+      await mkdir(path.join(osu, 'Skins', 'Near Skin'));
       await writeFile(path.join(osu, 'osu!.db'), osuDbFile({ entries: [] }));
       await writeFile(
         path.join(osu, 'Skins', 'Far Skin', 'skin.ini'),
