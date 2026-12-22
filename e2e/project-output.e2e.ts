@@ -269,7 +269,7 @@ describe('a project whose skin is gone', () => {
     );
     // The warning is shown as the studio opens, before the playback is loaded again.
     await page.waitForFunction(
-      () => document.body.textContent?.includes('not in the library') === true,
+      () => document.body.textContent?.includes('no longer in the library') === true,
       undefined,
       { timeout: 30_000 },
     );
