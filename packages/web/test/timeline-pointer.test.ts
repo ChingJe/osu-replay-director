@@ -104,6 +104,27 @@ describe('dragging the In or Out flag', () => {
   });
 });
 
+describe('a flag that is back where it was', () => {
+  const IN = 17_300;
+  it.each(['release', 'Esc'])('is shown there and saves nothing (%s)', (end) => {
+    const { host, state } = setUp();
+    state.setInOut({ in: IN, out: null });
+    const told: string[] = [];
+    state.subscribe((change) => told.push(change));
+    const x = IN * PX_PER_MS;
+    const drag = flagDrag(host, at(x), 'in');
+    drag.move(at(x + 40));
+    expect(state.project.inOut.in).not.toBe(IN);
+    if (end === 'release') {
+      drag.move(at(x));
+      expect(drag.finish(at(x))).toBe(false);
+    } else drag.cancel();
+    expect(state.project.inOut.in).toBe(IN);
+    expect(told).not.toContain('project');
+    expect(told.at(-1)).toBe('selection');
+  });
+});
+
 describe('a drag under way when another version is opened', () => {
   const FLAGS = { in: 17_300, out: null };
   type Begin = (host: PointerHost) => { drag: Drag; x: number };

@@ -317,12 +317,15 @@ export function flagDrag(host: PointerHost, event: PointerEvent, which: 'in' | '
     },
     () => {
       host.guide(null);
+      const now = state.project.inOut;
+      if (now.in === before.in && now.out === before.out) return false;
       state.commitInOut();
       return true;
     },
     () => {
       host.guide(null);
-      state.setInOut(before);
+      // As a move shows it: the marks are the saved ones again.
+      state.setInOut(before, true);
     },
   );
   return { ...drag, drop: () => host.guide(null) };
