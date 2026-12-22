@@ -1,12 +1,7 @@
-import { DEFAULT_SKIN_ID, sameData, shapeOfLayoutPreset, skinByName } from '@ord/core';
-import type {
-  LayoutPreset,
-  LayoutPresetParts,
-  LayoutRect,
-  SkinInfo,
-  StyleRegistry,
-} from '@ord/core';
+import { DEFAULT_SKIN_ID, sameData, skinByName } from '@ord/core';
+import type { LayoutPresetParts, LayoutRect, SkinInfo, StyleRegistry } from '@ord/core';
 import {
+  HORIZONTAL_PLAYFIELD,
   primaryPlayfieldLook,
   savedElementClips,
   shapeOf,
@@ -23,43 +18,11 @@ import type {
   ShrinkContext,
   ShrinkableElement,
 } from '@ord/core/edit';
+import { isShrunkFor } from '../project/look-fit.ts';
+import type { FittedParts, ShapedParts } from '../project/look-fit.ts';
 import { stylePlaceOf, styleDefaultBox } from '../render/hud/hud-styles.ts';
-import { computeLayout, playfieldBox } from '../render/layout.ts';
 import { skinFromParts } from './layout-preset-look.ts';
 import type { SkinBoxes, SkinnedLook } from './skin-boxes.ts';
-
-export type ShapedParts = Pick<LayoutPreset, 'shape' | 'parts'>;
-
-export interface FittedParts {
-  readonly parts: LayoutPresetParts;
-  /** The names of the skins that could not be read: the elements they place have no box. */
-  readonly unreadSkins: readonly string[];
-}
-
-export function unreadSkinNotes({ unreadSkins }: FittedParts): string[] {
-  return unreadSkins.map(
-    (name) => `the skin “${name}” could not be read, so its elements were not scaled down`,
-  );
-}
-
-export function isShrunkFor(
-  preset: Pick<LayoutPreset, 'shape'>,
-  timeline: Readonly<Pick<EditTimeline, 'shape'>>,
-): boolean {
-  return shapeOfLayoutPreset(preset) === 'horizontal' && shapeOf(timeline) === 'vertical';
-}
-
-/** Why `preset` cannot be applied to a project of `timeline`; null when it can. */
-export function misfitOf(
-  preset: Pick<LayoutPreset, 'shape'>,
-  timeline: Readonly<Pick<EditTimeline, 'shape'>>,
-): string | null {
-  return shapeOfLayoutPreset(preset) === 'vertical' && shapeOf(timeline) === 'horizontal'
-    ? 'This layout preset is for vertical (9:16) videos, and this project is horizontal.'
-    : null;
-}
-
-const PLAYFIELD = playfieldBox(computeLayout(1920, 1080));
 
 export class PresetFitter {
   private readonly boxes: SkinBoxes;
@@ -86,15 +49,21 @@ export class PresetFitter {
     skins: readonly SkinInfo[],
   ): FittedParts | null {
     const { parts } = preset;
-    if (!isShrunkFor(preset, timeline)) return { parts, unreadSkins: [] };
+    if (!isShrunkFor(preset, timeline)) {
+      return { parts, unreadSkins: [], unplaced: new Set() };
+    }
     const looks = this.skinPlaced(parts, timeline, skins);
     const placed = new Map<string, Readonly<LayoutRect> | null>();
     const unread = new Set<string>();
+    const unplaced = new Set<string>();
     for (const [id, look] of looks) {
       const box = this.boxes.boxOf(look);
       if (box === undefined) return null;
       placed.set(id, box);
-      if (this.boxes.isUnread(look)) unread.add(look.skinId ?? DEFAULT_SKIN_ID);
+      if (this.boxes.isUnread(look)) {
+        unread.add(look.skinId ?? DEFAULT_SKIN_ID);
+        unplaced.add(id);
+      }
     }
     const context = this.context((clip) => placed.get(clip.id) ?? null);
     return {
@@ -106,6 +75,7 @@ export class PresetFitter {
           : { scenes: shrunkScenes(parts.scenes, context.styles) }),
       },
       unreadSkins: [...unread].map((id) => skins.find((skin) => skin.id === id)?.name ?? id),
+      unplaced,
     };
   }
 
@@ -120,7 +90,11 @@ export class PresetFitter {
             timeline,
             this.context(() => null),
           )
-        : withoutHorizontalPicture(timeline, PLAYFIELD, new Set(tracks.video.map(({ id }) => id)));
+        : withoutHorizontalPicture(
+            timeline,
+            HORIZONTAL_PLAYFIELD,
+            new Set(tracks.video.map(({ id }) => id)),
+          );
     return sameData(placed, timeline) ? timeline : placed;
   }
 
@@ -131,7 +105,7 @@ export class PresetFitter {
       styles: this.styles(),
       placeOf: stylePlaceOf,
       boxOf: (clip) => styleDefaultBox(clip, 'horizontal') ?? skinBoxOf(clip),
-      playfield: PLAYFIELD,
+      playfield: HORIZONTAL_PLAYFIELD,
     };
   }
 

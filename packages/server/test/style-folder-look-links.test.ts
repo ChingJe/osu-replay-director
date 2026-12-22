@@ -396,6 +396,23 @@ describe('saving the studio changes into layout.json', () => {
     expect(latest(first.link).versions).toHaveLength(2);
   });
 
+  it('gives and writes the look of a vertical folder in its shape', async () => {
+    await makeLook();
+    await editLayout((layout) => {
+      layout.shape = 'vertical';
+      layout.horizontalPicture = true;
+    });
+    const first = await link();
+    const preset = await service.lookPreset(first.link, 'drafts');
+    expect(preset.shape).toBe('vertical');
+    expect(preset.parts.tracks!.horizontalPicture).toBe(true);
+    delete preset.parts.tracks!.horizontalPicture;
+    expect((await service.saveLayout(first.link, preset, false)).status).toBe('saved');
+    const layout = JSON.parse(await readFile(path.join(folder(), 'layout.json'), 'utf-8'));
+    expect(layout).toMatchObject({ shape: 'vertical' });
+    expect(layout).not.toHaveProperty('horizontalPicture');
+  });
+
   it('does not write over layout.json when the folder has changes that are in no version', async () => {
     await makeLook();
     const first = await link();
@@ -762,6 +779,32 @@ describe('what the page applied last, after the program was closed', () => {
     const [name] = await readdir(path.join(library(), 'applied'));
     const text = await readFile(path.join(library(), 'applied', name!), 'utf-8');
     expect(JSON.parse(text)).toMatchObject({ given: expect.arrayContaining(['thumbnail']) });
+  });
+
+  it('takes a version that another shape replaced and that is not listed any more, by its hash', async () => {
+    await makeLook();
+    service.follow(project, false);
+    const first = await link(project);
+    const { applied: old } = await service.applied(first.link, 1, []);
+    await service.close();
+    const file = path.join(folder(), 'layout.json');
+    const layout = JSON.parse(await readFile(file, 'utf-8')) as object;
+    await writeFile(file, JSON.stringify({ ...layout, shape: 'vertical' }));
+    service = newService();
+    service.follow(project, false);
+    const again = await link(project);
+    const { applied: now } = await service.applied(again.link, 1, []);
+    expect(now!.sha256).not.toBe(old!.sha256);
+    await expect(service.applied(again.link, 1, [], 'f'.repeat(64))).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    expect((await service.applied(again.link, 1, [], old!.sha256)).applied).toEqual(old);
+    await service.close();
+    service = newService();
+    service.follow(project, false);
+    const last = await link(project);
+    expect(last.applied).toMatchObject(old!);
+    expect(last.shownLayout).not.toBe(old!.layout);
   });
 
   it('takes a record without the styles for none', async () => {

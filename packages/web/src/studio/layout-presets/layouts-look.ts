@@ -15,7 +15,7 @@ import type {
   SkinInfo,
   StoredLayoutPreset,
 } from '@ord/core';
-import type { PresetFitter, ShapedParts } from '../../layout-presets/fit-preset.ts';
+import type { PresetFitter } from '../../layout-presets/fit-preset.ts';
 import { layoutPresetIdOf } from '../../layout-presets/layout-preset-library.ts';
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
 import {
@@ -28,6 +28,7 @@ import type { RulesReading } from '../../layout-presets/layout-preset-look.ts';
 import { savedSkinFallback } from '../../layout-presets/saved-skin-fallback.ts';
 import { UNNAMED_SKIN, nameSkinsAsSaved } from '../../layout-presets/unnamed-skins.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
+import type { ShapedParts } from '../../project/look-fit.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { absentSkin } from '../../skin/absent-skins.ts';
 

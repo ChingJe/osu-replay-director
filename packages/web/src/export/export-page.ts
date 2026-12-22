@@ -56,7 +56,8 @@ import {
   withSkinGiven,
 } from '../layout-presets/layout-preset-look.ts';
 import type { SkinGiven } from '../layout-presets/layout-preset-look.ts';
-import { PresetFitter, misfitOf, unreadSkinNotes } from '../layout-presets/fit-preset.ts';
+import { PresetFitter } from '../layout-presets/fit-preset.ts';
+import { misfitOf, unreadSkinNotes } from '../project/look-fit.ts';
 import { SkinBoxes, skinPicturesOf } from '../layout-presets/skin-boxes.ts';
 import { loadLookOf, projectOf } from '../project/project.ts';
 import type { Acceleration } from './encode/codecs.ts';

@@ -82,6 +82,19 @@ A folder does not hold everything a layout preset can: the timing and keyframes 
 cursor, the export settings and the texts for YouTube stay out. The dialog says what would be left out
 before you create the folder.
 
+#### In a vertical project
+
+- A look made from a vertical layout preset, or from a vertical (9:16) project as it looks now, is a
+  vertical one: its `layout.json` says `"shape": "vertical"`, and its boxes are places in a frame of
+  1080 × 1920. It can be put in vertical projects only.
+- A horizontal look works in a vertical project too. It is scaled down to 56% and centred, as in the
+  [Layouts tab](/guide/layout-presets#vertical-projects), and stays so each time you save its files.
+  **Save to layout preset** leaves such a folder as it is and saves a new, vertical layout preset.
+- When you change `shape` or `horizontalPicture` in a folder that a project follows, the project takes
+  nothing of it and the line of the look says so. **Open again** replaces the layout of the project
+  with that of the folder, as **Open style folder…** does; Ctrl+Z brings yours back. Change the folder
+  back, and the project follows it as before.
+
 ## When you are done
 
 - **Save as…** writes one file to share: an `.ordstyle` for one style, an `.ordlayout` for a whole look.

@@ -14,7 +14,7 @@ import { REPLAY_ELEMENT_TYPES } from '../edit/clips.ts';
 import { CLIP_DEFAULTS, foldered, restingTransform } from '../edit/element-tracks.ts';
 import { elementCategory } from '../edit/element-look.ts';
 import type { ElementCategory } from '../edit/element-look.ts';
-import type { ElementClipType } from '../edit/edit-timeline.ts';
+import type { ClipTransform, ElementClipType } from '../edit/edit-timeline.ts';
 import type {
   LayoutPresetElementClip,
   LayoutPresetTracks,
@@ -50,12 +50,26 @@ export interface ResolvedTrackEntry {
   options: OptionValues;
   /** The clip's box in the reference frame; null for the style's own place. */
   rect: LayoutRect | null;
+  scale?: number;
   /** The theme the clip is drawn with. */
   theme: Readonly<ComponentTheme>;
 }
 
+/** Where a look's tracks have what `ResolvedTrackEntry` does not say. */
+export interface TracksPlacing {
+  readonly anchor: LayoutPresetElementClip['anchor'];
+  readonly playfield: Readonly<ClipTransform>;
+}
+
+const RESTING: TracksPlacing = { anchor: 'auto', playfield: restingTransform() };
+
 /** The clip an entry makes: over the whole play, reading the replay in step with the playfield. */
-function resolvedClip(entry: Readonly<ResolvedTrackEntry>): LayoutPresetElementClip {
+function resolvedClip(
+  entry: Readonly<ResolvedTrackEntry>,
+  anchor: TracksPlacing['anchor'] = 'auto',
+): LayoutPresetElementClip {
+  const transform = restingTransform(entry.rect);
+  if (entry.scale !== undefined) transform.scale.value = entry.scale;
   return {
     id: `${entry.id}-1`,
     kind: 'element',
@@ -64,10 +78,10 @@ function resolvedClip(entry: Readonly<ResolvedTrackEntry>): LayoutPresetElementC
     styleId: entry.styleId,
     options: copyData(entry.options),
     theme: copyData(entry.theme),
-    anchor: 'auto',
+    anchor,
     replay: REPLAY_ELEMENT_TYPES.includes(entry.type) ? { offset: 0 } : null,
     media: { inPoint: 0, speed: 1 },
-    transform: restingTransform(entry.rect),
+    transform,
     timing: {
       start: { to: 'gameplayStart', offset: 0 },
       end: { to: 'playEnd', offset: 0 },
@@ -111,14 +125,23 @@ export function builtinTracks(
  * The tracks part for the element entries of a look (`resolved`), each with its own style and
  * theme, laid out as {@link builtinTracks} lays out the built-in ones.
  */
-export function lookTracks(resolved: readonly ResolvedTrackEntry[]): LayoutPresetTracks {
+export function lookTracks(
+  resolved: readonly ResolvedTrackEntry[],
+  { anchor, playfield }: TracksPlacing = RESTING,
+): LayoutPresetTracks {
   return tracksOfClips(
-    resolved.map((entry) => ({ type: entry.type, id: entry.id, clip: resolvedClip(entry) })),
+    resolved.map((entry) => ({
+      type: entry.type,
+      id: entry.id,
+      clip: resolvedClip(entry, anchor),
+    })),
+    playfield,
   );
 }
 
 function tracksOfClips(
   entries: readonly { type: ElementClipType; id: string; clip: LayoutPresetElementClip }[],
+  playfield: Readonly<ClipTransform> = RESTING.playfield,
 ): LayoutPresetTracks {
   const tracks: { track: LayoutPresetVideoTrack; category: ElementCategory }[] = entries.map(
     ({ id, type, clip }) => {
@@ -142,7 +165,7 @@ function tracksOfClips(
   return {
     video: [
       { role: 'background', id: STRUCTURE_IDS.background },
-      { role: 'playfield', id: STRUCTURE_IDS.playfield, transform: restingTransform() },
+      { role: 'playfield', id: STRUCTURE_IDS.playfield, transform: copyData(playfield) },
       ...hud.tracks,
       { role: 'cards', id: STRUCTURE_IDS.cards },
       ...overlays.tracks,

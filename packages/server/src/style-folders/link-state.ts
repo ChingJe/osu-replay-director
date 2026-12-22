@@ -30,6 +30,7 @@
  */
 
 import type { StyledType } from '@ord/core';
+import { frameOfLayout } from '@ord/core/style-folders';
 import type { AppliedLook } from './applied-store.ts';
 
 /** The times the machine works to, ms. */
@@ -56,6 +57,8 @@ const REREAD_TRIES = 4;
 
 /** The versions listed. */
 export const MAX_VERSIONS = 20;
+/** The versions kept that a change of shape replaced in the project. */
+export const MAX_RESHAPED = 8;
 /** The problems of the folder listed; the rest is counted. */
 export const MAX_PROBLEM_LINES = 20;
 
@@ -185,6 +188,8 @@ export class LinkModel {
   #families: Record<string, string[]> = {};
   /** The version of a look the page applied last. */
   #applied: AppliedLook | null = null;
+  /** The versions a change of shape replaced, the oldest first, which an undo in the page can apply again. */
+  readonly #before = new Map<string, AppliedLook>();
   #epoch = 0;
   #mode: Mode = 'watching';
   /** Not before this time is the next listing made. */
@@ -693,20 +698,32 @@ export class LinkModel {
 
   /**
    * The page applied the version `number` of a look: it is what later versions are merged
-   * against, and is kept (with its `layout.json`) whether or not it is listed later. False when
-   * there is no such version listed or the link is one of a style.
+   * against, and is kept (with its `layout.json`) whether or not it is listed later. With
+   * `sha256` (of that file) it can be one that a change of shape replaced, listed or not. Null when
+   * there is no such version or the link is one of a style.
    */
-  markApplied(number: number, given: readonly string[]): AppliedLook | null {
-    const version = this.#versions.find((entry) => entry.number === number);
-    if (version?.layout == null) return null;
+  markApplied(number: number, given: readonly string[], sha256?: string): AppliedLook | null {
+    const listed = this.#versions.find((entry) => entry.number === number);
+    const version =
+      listed?.layout != null && (sha256 ?? listed.layout.sha256) === listed.layout.sha256
+        ? { ...listed.layout, layout: listed.layout.text, styles: listed.styles }
+        : this.#before.get(`${number} ${sha256}`);
+    if (version === undefined) return null;
     const applied: AppliedLook = {
       number,
-      sha256: version.layout.sha256,
-      layout: version.layout.text,
+      sha256: version.sha256,
+      layout: version.layout,
       styles: { ...version.styles },
       // The places given only grow: a call that is late or short cannot take one back.
       given: [...new Set([...(this.#applied?.given ?? []), ...given])],
     };
+    const had = this.#applied;
+    // Taken out, so that going back and forth over the kept versions drops none of them.
+    this.#before.delete(`${number} ${applied.sha256}`);
+    if (had !== null && frameOfLayout(had.layout) !== frameOfLayout(applied.layout)) {
+      this.#before.set(`${had.number} ${had.sha256}`, had);
+      if (this.#before.size > MAX_RESHAPED) this.#before.delete([...this.#before.keys()][0]!);
+    }
     this.#commit(() => {
       this.#applied = applied;
     });

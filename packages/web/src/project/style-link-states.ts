@@ -96,8 +96,13 @@ export class LinkStates {
     return null;
   }
 
-  /** The ids of the drafts every link shows now. */
-  shownIds(): Set<string> {
-    return new Set(this.all().flatMap((state) => Object.values(shownStyles(state))));
+  /** The ids of the drafts every link shows now, or gave the project last. */
+  drawnIds(): Set<string> {
+    return new Set(
+      this.all().flatMap((state) => [
+        ...Object.values(shownStyles(state)),
+        ...Object.values(state.applied?.styles ?? {}),
+      ]),
+    );
   }
 }

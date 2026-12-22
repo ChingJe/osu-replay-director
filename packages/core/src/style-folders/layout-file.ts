@@ -19,6 +19,7 @@ import {
   text,
 } from '../field-checks.ts';
 import { isLaterVersion } from '../newer-version.ts';
+import { TRANSFORM_LIMITS } from '../edit/limits.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { checkOptionShape } from '../styles/option-schema.ts';
@@ -28,6 +29,7 @@ import type { LayoutRect } from '../styles/reference-frame.ts';
 import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
+import { STORED_SHAPE } from '../layout-presets/layout-preset.ts';
 import { LOOK_ELEMENT_TYPES } from './names.ts';
 import type { LookElementType } from './names.ts';
 
@@ -57,10 +59,15 @@ export interface FolderStyleChoice {
   theme?: ThemeOverride;
 }
 
-/** An element: where it sits in the 1920 by 1080 reference frame, besides what it uses. */
+/**
+ * An element: where it sits in the reference frame (1920 by 1080, or 1080 by 1920 in a vertical
+ * layout), besides what it uses.
+ */
 export interface FolderElement extends FolderStyleChoice {
   /** Its box; absent or null: the style's own place. */
   box?: LayoutRect | null;
+  /** Only in a vertical layout: how big it is drawn, about the middle of its box; absent: 1. */
+  scale?: number;
   /**
    * The id of the element's track, which is how a layout preset's tracks are matched with a
    * project's; the element type in kebab-case (`hit-error`) when left out.
@@ -75,6 +82,10 @@ export interface LayoutFile {
   name: string;
   author: string;
   description: string;
+  /** Left out for a horizontal video. */
+  shape?: 'vertical';
+  /** Only in a vertical layout: the play and its background are a horizontal picture in the middle. */
+  horizontalPicture?: true;
   /** The theme the styles share (the colours, fonts and plates their `theme.*` values read). */
   theme: ComponentTheme;
   elements: Partial<Record<LookElementType, FolderElement>>;
@@ -164,6 +175,10 @@ function checkChoice(
   if (extra.includes('box') && fields.box !== undefined && fields.box !== null) {
     collect(problems, () => checkBox(fields.box, `${path}.box`));
   }
+  if (extra.includes('scale') && fields.scale !== undefined) {
+    const { min, max } = TRANSFORM_LIMITS.scale;
+    collect(problems, () => number(fields.scale, `${path}.scale`, min, max));
+  }
   if (extra.includes('track') && fields.track !== undefined) {
     collect(problems, () =>
       pattern(
@@ -225,6 +240,19 @@ export function readLayoutFile(
   collect(problems, () => {
     if (json.$schema !== undefined) text(json.$schema, '$schema', 200);
   });
+  collect(problems, () => {
+    if (Object.hasOwn(json, 'shape') && json.shape !== 'vertical') {
+      throw new Invalid(`shape must be ${STORED_SHAPE}`);
+    }
+  });
+  collect(problems, () => {
+    if (!Object.hasOwn(json, 'horizontalPicture')) return;
+    if (json.horizontalPicture !== true || json.shape !== 'vertical') {
+      throw new Invalid(
+        'horizontalPicture must be true in a layout whose shape is "vertical", or left out',
+      );
+    }
+  });
   collect(problems, () => checkComponentTheme(json.theme, 'theme'));
   const known = [
     '$schema',
@@ -233,6 +261,8 @@ export function readLayoutFile(
     'name',
     'author',
     'description',
+    'shape',
+    'horizontalPicture',
     'theme',
     'elements',
     'cards',
@@ -244,6 +274,7 @@ export function readLayoutFile(
   if (!isPlainObject(json.elements)) {
     problems.push({ path: 'elements', message: 'must be an object' });
   } else {
+    const fields = json.shape === 'vertical' ? ['box', 'scale', 'track'] : ['box', 'track'];
     for (const key of Object.keys(json.elements)) {
       if (!(LOOK_ELEMENT_TYPES as readonly string[]).includes(key)) {
         problems.push({
@@ -251,7 +282,7 @@ export function readLayoutFile(
           message: `is not an element type (${LOOK_ELEMENT_TYPES.join(', ')})`,
         });
       } else {
-        checkChoice(json.elements[key], `elements.${key}`, ['box', 'track'], problems);
+        checkChoice(json.elements[key], `elements.${key}`, fields, problems);
       }
     }
   }
@@ -272,4 +303,18 @@ export function readLayoutFile(
   if (json.thumbnail !== undefined) checkChoice(json.thumbnail, THUMBNAIL_TYPE, [], problems);
   if (problems.length > 0) return { layout: null, problems };
   return { layout: copyData(json) as unknown as LayoutFile, problems: [] };
+}
+
+/** The frame a look is made for, and whether the play is a horizontal picture in a vertical one. */
+export type LookFrame = 'horizontal' | 'vertical' | 'verticalPicture';
+
+/** The frame of the text of a `layout.json`; horizontal for one that cannot be read (a damaged record). */
+export function frameOfLayout(text: string): LookFrame {
+  try {
+    const layout: unknown = JSON.parse(text);
+    if (!isPlainObject(layout) || layout.shape !== 'vertical') return 'horizontal';
+    return layout.horizontalPicture === true ? 'verticalPicture' : 'vertical';
+  } catch {
+    return 'horizontal';
+  }
 }

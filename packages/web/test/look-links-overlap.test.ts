@@ -128,8 +128,8 @@ describe('calls that tell what was applied', () => {
     links.dispose();
   });
 
-  it('are not sent again for a version that left the list of the link', async () => {
-    const { folder, link, calls, links } = await open();
+  it('are sent once more, and not after it is refused, for a version that left the list of the link', async () => {
+    const { folder, link, calls, links, again } = await open();
     const told = links.markApplied(LOOK_LINK, 2, []);
     calls[0]!.fail();
     await told;
@@ -141,7 +141,11 @@ describe('calls that tell what was applied', () => {
       versions: listed.versions.filter((version) => version.number !== 2),
     });
     await settle();
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
+    calls[1]!.fail(new IpcCallError('BAD_REQUEST', 'That version is not listed.'));
+    await settle();
+    await again();
+    expect(calls).toHaveLength(2);
     links.dispose();
   });
 });

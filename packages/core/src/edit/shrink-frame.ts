@@ -15,6 +15,14 @@ export const SHRUNK_FRAME: Readonly<LayoutRect> = Object.freeze({
   height: horizontal.height * SHRINK_SCALE,
 });
 
+/** Where the playfield of a horizontal video is when nothing places it. */
+export const HORIZONTAL_PLAYFIELD: Readonly<LayoutRect> = Object.freeze({
+  x: 384,
+  y: 126,
+  width: 1152,
+  height: 864,
+});
+
 export function shrunkRect(rect: Readonly<LayoutRect>): LayoutRect {
   const width = Math.max(LAYOUT_RECT_LIMITS.size.min, rect.width * SHRINK_SCALE);
   const height = Math.max(LAYOUT_RECT_LIMITS.size.min, rect.height * SHRINK_SCALE);

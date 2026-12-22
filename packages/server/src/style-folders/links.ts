@@ -413,12 +413,17 @@ export class StyleLinkService {
    * merged against, with the places the link has given a track for (`given`). It is kept beside
    * the drafts for the project the link belongs to.
    */
-  async applied(id: string, number: number, given: readonly string[]): Promise<StyleFolderState> {
+  async applied(
+    id: string,
+    number: number,
+    given: readonly string[],
+    sha256?: string,
+  ): Promise<StyleFolderState> {
     const link = this.#link(id);
     if (link.runner.model.kind !== 'look') {
       throw new OrdError('BAD_REQUEST', 'This folder holds one style, not a look.');
     }
-    const applied = link.runner.markApplied(number, given);
+    const applied = link.runner.markApplied(number, given, sha256);
     if (applied === null) {
       throw new OrdError('BAD_REQUEST', 'That version is not listed.');
     }

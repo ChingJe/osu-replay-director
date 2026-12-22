@@ -6,7 +6,13 @@
 
 import type { StyleFolderState } from '@ord/core';
 import { followLook } from '@ord/core/edit';
-import { lookInput, lookPlanOf, owesTelling, placesGivenBy } from '../project/look-plan.ts';
+import {
+  lookInput,
+  lookMisfit,
+  lookPlanOf,
+  owesTelling,
+  placesGivenBy,
+} from '../project/look-plan.ts';
 import type { StyleLinks } from '../project/style-links.ts';
 import { swapProjectStyles } from '../project/style-swap.ts';
 import type { StudioState } from '../project/studio-state.ts';
@@ -20,8 +26,11 @@ export function applyFolderChanges(
   folder: StyleFolderState,
 ): string | null {
   const latest = links.states().find((known) => known.link === folder.link) ?? folder;
-  const plan = lookPlanOf(latest, installedPack);
-  if (plan === null) return 'The folder could not be read. Try again.';
+  const { timeline } = state.committed;
+  const misfit = lookMisfit(latest, timeline);
+  if (misfit !== null) return misfit;
+  const plan = lookPlanOf(latest, installedPack, { timeline, fit: links.fit });
+  if (plan === null || plan === 'unfitted') return 'The folder could not be read. Try again.';
   const given = new Set(latest.applied?.given ?? []);
   const { project } = followLook(state.committed, lookInput(plan, 'replace', state, given));
   if (project !== state.committed) {
@@ -36,7 +45,7 @@ export function applyFolderChanges(
   // The tracks of this version are in the project now: their places are given.
   const places = placesGivenBy(plan);
   if (owesTelling(latest, plan, places)) {
-    void links.markApplied(latest.link, plan.number, places, plan.next);
+    void links.markApplied(latest.link, plan.number, places, plan);
   }
   return null;
 }

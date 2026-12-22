@@ -126,10 +126,11 @@ describe('the folder of a look made from a layout preset', () => {
     expect(made.copied.size).toBe(0);
   });
 
-  it('says that the folder of a vertical layout preset is read as a horizontal one', () => {
+  it('keeps the vertical shape of a layout preset', () => {
     const preset: LayoutPreset = { ...builtinAsLayoutPreset(BUILTIN), shape: 'vertical' };
-    const { unheld } = newFolderFromPreset(preset, () => undefined);
-    expect(unheld).toContain('the vertical shape');
+    const { files, unheld } = newFolderFromPreset(preset, () => undefined);
+    expect(unheld).toEqual([]);
+    expect(JSON.parse(files.get('layout.json')!)).toMatchObject({ shape: 'vertical' });
   });
 
   it('says what a folder cannot hold of the layout preset, before anything is written', () => {

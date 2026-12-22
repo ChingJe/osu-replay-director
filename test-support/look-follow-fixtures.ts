@@ -61,6 +61,8 @@ export interface PlaceSpec {
 
 /** The values of a version's `layout.json`. */
 export interface LayoutSpec {
+  shape?: 'vertical';
+  horizontalPicture?: true;
   accent: string;
   /** `size` of each place's options in the file; absent: the style's default. */
   sizes: Partial<Record<Place, number>>;
@@ -139,6 +141,8 @@ export function layoutOf(spec: LayoutSpec): LayoutFile {
     name: 'Folder',
     author: '',
     description: '',
+    ...(spec.shape === undefined ? {} : { shape: spec.shape }),
+    ...(spec.horizontalPicture === undefined ? {} : { horizontalPicture: true }),
     theme,
     elements: {
       ...(spec.omit?.includes('combo') === true

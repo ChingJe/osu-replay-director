@@ -63,7 +63,10 @@ export const STYLE_FOLDER_VALIDATORS: {
   'styleFolders.previewLook': (value) => hasExactKeys(value, ['from']) && isLookSource(value.from),
   'styleFolders.createLook': (value) => hasExactKeys(value, ['from']) && isLookSource(value.from),
   'styleFolders.applied': (value) =>
-    hasExactKeys(value, ['link', 'number', 'given']) &&
+    (hasExactKeys(value, ['link', 'number', 'given']) ||
+      (hasExactKeys(value, ['link', 'number', 'given', 'sha256']) &&
+        typeof value.sha256 === 'string' &&
+        /^[0-9a-f]{64}$/.test(value.sha256))) &&
     isLink(value.link) &&
     isVersionNumber(value.number) &&
     Array.isArray(value.given) &&

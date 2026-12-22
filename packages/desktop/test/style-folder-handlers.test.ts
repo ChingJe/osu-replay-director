@@ -48,6 +48,7 @@ describe('what the style folder channels accept', () => {
       ['styleFolders.createLook', { from: { kind: 'saved', id: 'my-look-2' } }],
       ['styleFolders.createLook', { from: { kind: 'preset', preset: sampleLayoutPreset() } }],
       ['styleFolders.applied', { link: LINK, number: 3, given: [] }],
+      ['styleFolders.applied', { link: LINK, number: 3, given: [], sha256: 'a'.repeat(64) }],
       ['styleFolders.saveToMine', { link: LINK }],
       ['styleFolders.saveLayout', { link: LINK, preset: sampleLayoutPreset(), replace: false }],
     ];
@@ -93,6 +94,7 @@ describe('what the style folder channels accept', () => {
       ['styleFolders.applied', { link: LINK, number: 1 }],
       ['styleFolders.applied', { link: LINK, number: 1, given: 'styles/combo' }],
       ['styleFolders.applied', { link: LINK, number: 1, given: [''] }],
+      ['styleFolders.applied', { link: LINK, number: 1, given: [], sha256: 'x' }],
       ['styleFolders.saveToMine', { link: LINK, file: '/tmp/x' }],
       ['styleFolders.saveLayout', { link: LINK, preset: sampleLayoutPreset() }],
       ['styleFolders.saveLayout', { link: LINK, preset: { not: 'a preset' }, replace: false }],
@@ -391,7 +393,7 @@ describe('the handlers of a whole look', () => {
     expect(
       await handlers['styleFolders.applied']({ link: LINK, number: 2, given: ['styles/combo'] }),
     ).toEqual(STATE);
-    expect(service.applied).toHaveBeenCalledWith(LINK, 2, ['styles/combo']);
+    expect(service.applied).toHaveBeenCalledWith(LINK, 2, ['styles/combo'], undefined);
     const preset = sampleLayoutPreset();
     expect(
       await handlers['styleFolders.saveLayout']({ link: LINK, preset, replace: true }),

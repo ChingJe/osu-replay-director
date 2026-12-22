@@ -279,8 +279,8 @@ export class LinkRunner<Payload, Proof = unknown> {
   }
 
   /** Says the page applied the version `number` of a look; null when there is no such version listed (or the link is of one style). */
-  markApplied(number: number, given: readonly string[]): AppliedLook | null {
-    const applied = this.#model.markApplied(number, given);
+  markApplied(number: number, given: readonly string[], sha256?: string): AppliedLook | null {
+    const applied = this.#model.markApplied(number, given, sha256);
     this.#announce();
     return applied;
   }

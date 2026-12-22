@@ -7,6 +7,7 @@
 
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { EASINGS, FONT_IDS, FONT_ROLES, PLATES } from '../theme/theme.ts';
+import { TRANSFORM_LIMITS } from '../edit/limits.ts';
 import { LAYOUT_RECT_LIMITS } from '../styles/reference-frame.ts';
 import {
   LAYOUT_FILE_LIMITS,
@@ -105,6 +106,16 @@ const LAYOUT_SCHEMA = {
     name: { type: 'string', minLength: 1, maxLength: LAYOUT_FILE_LIMITS.name },
     author: { type: 'string', maxLength: LAYOUT_FILE_LIMITS.author },
     description: { type: 'string', maxLength: LAYOUT_FILE_LIMITS.description },
+    shape: {
+      description:
+        'For a vertical (9:16) video: the frame is 1080 by 1920. None: a horizontal one.',
+      const: 'vertical',
+    },
+    horizontalPicture: {
+      description:
+        'Only with shape: the play is a horizontal picture in the middle of the frame, over a blurred background.',
+      const: true,
+    },
     theme: { ...themeSchema(false), description: 'The theme the styles share.' },
     elements: {
       description: 'The elements of the look, back to front, by element type.',
@@ -115,7 +126,8 @@ const LAYOUT_SCHEMA = {
           type,
           choice({
             box: {
-              description: 'Where it sits in the 1920 by 1080 frame; none: the style own place.',
+              description:
+                'Where it sits in the frame (1920 by 1080; 1080 by 1920 with the shape "vertical"); none: the style own place.',
               oneOf: [
                 { type: 'null' },
                 {
@@ -131,6 +143,12 @@ const LAYOUT_SCHEMA = {
                 },
               ],
             },
+            scale: {
+              description:
+                'Only with the shape "vertical": how big it is drawn, about the middle of its box. None: 1.',
+              type: 'number',
+              ...range(TRANSFORM_LIMITS.scale),
+            },
             track: { type: 'string', pattern: '^[a-z][a-z0-9-]{0,63}$' },
           }),
         ]),
@@ -143,6 +161,15 @@ const LAYOUT_SCHEMA = {
     },
     thumbnail: choice(),
   },
+  dependentRequired: { horizontalPicture: ['shape'] },
+  anyOf: [
+    { required: ['shape'] },
+    {
+      properties: {
+        elements: { additionalProperties: { type: 'object', properties: { scale: false } } },
+      },
+    },
+  ],
 };
 
 /** `schema/style.schema.json`. */

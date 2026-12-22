@@ -16,6 +16,7 @@ import {
 import type { Place, Version, VersionSpec } from '../../../test-support/look-follow-fixtures.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { StudioState } from '../src/project/studio-state.ts';
+import { IpcCallError } from '../src/ipc.ts';
 import type { StyleLinksPort } from '../src/project/style-links.ts';
 import { currentStyles } from '../src/render/pack/installed-packs.ts';
 import { FACTS, SKIN_LOOK, STYLE_CONTEXT } from './project-fixtures.ts';
@@ -43,6 +44,8 @@ export class LookFolder {
   applied: StyleFolderState['applied'] = null;
   /** Drafts of an earlier run that the folder still names in its families, by place. */
   carried: Record<string, string[]> = {};
+  /** What the page said it applied before: named again by its number and hash when it is not listed. */
+  private readonly before: NonNullable<StyleFolderState['applied']>[] = [];
   /** The numbers `applied` was told, in order. */
   readonly told: number[] = [];
   /** The places given that came with each of them. */
@@ -84,6 +87,32 @@ export class LookFolder {
       styles: Object.fromEntries(PLACES.map((place) => [place, draftId(this.tag, place, number)])),
       given: [...new Set([...(this.applied?.given ?? []), ...(given ?? givenBy(version))])],
     };
+  }
+
+  /** Takes that the page applied version `number` whose `layout.json` has the hash `sha256`. */
+  take(number: number, given: readonly string[], sha256?: string): void {
+    const listed = this.versions.some(
+      (version) =>
+        version.n === number && (sha256 === undefined || shaOf(layoutText(version)) === sha256),
+    );
+    const known = listed
+      ? this.appliedAs(number, given)
+      : this.before.find((had) => had.number === number && had.sha256 === sha256);
+    if (known === undefined) throw new IpcCallError('BAD_REQUEST', 'That version is not listed.');
+    if (this.applied !== null) this.before.push(this.applied);
+    this.applied = known;
+    this.revision++;
+  }
+
+  /** The folder in a later run: only `version` is listed, and the record of what was applied is read. */
+  restarted(version: VersionSpec): LookFolder {
+    const next = new LookFolder();
+    for (const [id, pack] of this.packs) next.packs.set(id, pack);
+    next.applied = this.applied;
+    for (const [place, id] of Object.entries(this.applied?.styles ?? {}))
+      next.carried[place] = [id];
+    next.save(version);
+    return next;
   }
 
   version(number: number): Version {
@@ -152,12 +181,11 @@ export function lookPort(folder: LookFolder) {
       folder.show(number);
       return folder.state;
     },
-    applied: async (_link, number, given) => {
+    applied: async (_link, number, given, sha256) => {
       if (control.failApplied) throw new Error('not kept');
       folder.told.push(number);
       folder.toldGiven.push(given);
-      folder.applied = folder.appliedAs(number, given);
-      folder.revision++;
+      folder.take(number, given, sha256);
       return folder.state;
     },
     useVersion: async () => ({ status: 'unsaved' }),

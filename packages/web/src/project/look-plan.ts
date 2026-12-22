@@ -5,11 +5,23 @@
  * from the link's state and the drafts the page holds; nothing is asked of the main process here.
  */
 
-import type { InstalledStylePack, LayoutPresetParts, StyleFolderState } from '@ord/core';
+import type {
+  InstalledStylePack,
+  LayoutPreset,
+  LayoutPresetParts,
+  StyleFolderState,
+} from '@ord/core';
 import { holdsLook, placesOfTracks } from '@ord/core/edit';
 import type { LookFollowInput, PlaceVersions, PlacedClip } from '@ord/core/edit';
-import { folderRole, lookFolderToPreset, readLayoutFile } from '@ord/core/style-folders';
-import type { FolderStyle } from '@ord/core/style-folders';
+import {
+  folderRole,
+  frameOfLayout,
+  lookFolderToPreset,
+  readLayoutFile,
+} from '@ord/core/style-folders';
+import type { FolderStyle, LayoutFile, LookFrame } from '@ord/core/style-folders';
+import { fittedParts, isShrunkFor, misfitOf } from './look-fit.ts';
+import type { FitInto, ShapedParts } from './look-fit.ts';
 import type { StudioState } from './studio-state.ts';
 import { cardBackgroundOf } from './project.ts';
 import { shownPlaces, shownStyles, shownVersion } from './style-link-states.ts';
@@ -22,12 +34,17 @@ const THUMBNAIL_PLACE = 'thumbnail';
 export interface LookPlan {
   /** The version shown. */
   readonly number: number;
-  /** What it gives: the parts of the layout preset its folder makes. */
+  /** What it gives: the parts of the layout preset its folder makes, in the shape of the project. */
   readonly next: LayoutPresetParts;
+  readonly frame: LookFrame;
   /** What the version applied last gave; null when none was applied or it cannot be read now. */
   readonly base: LayoutPresetParts | null;
   /** The ids the shown version has by place, and every id of each place (the family). */
   readonly places: Readonly<Record<string, PlaceVersions>>;
+  /** The names of the skins that could not be read, whose elements are not made smaller. */
+  readonly unreadSkins: readonly string[];
+  /** The places of those elements. */
+  readonly unplaced: ReadonlySet<string>;
 }
 
 /**
@@ -39,12 +56,24 @@ export interface ToldVersion {
   readonly number: number;
   /** The SHA-256 of the version's `layout.json`; undefined when the link did not list the version. */
   readonly sha256: string | undefined;
-  readonly parts: LayoutPresetParts;
+  /** Null when they could not be read. */
+  readonly parts: LayoutPresetParts | null;
+  readonly frame: LookFrame;
 }
 
 /** Whether the version the main process holds as applied (`applied` of a state) is `told`. */
 export function isEchoed(applied: StyleFolderState['applied'], told: ToldVersion): boolean {
   return applied !== null && applied.number === told.number && applied.sha256 === told.sha256;
+}
+
+/** The version the main process holds as applied, which gives `parts`; null when it holds none. */
+export function appliedVersion(
+  { applied }: StyleFolderState,
+  parts: LayoutPresetParts | null,
+): ToldVersion | null {
+  if (applied === null) return null;
+  const { number, sha256, layout } = applied;
+  return { number, sha256, parts, frame: frameOf(applied, layout) };
 }
 
 /** The SHA-256 of the `layout.json` of the version `state` shows. */
@@ -73,22 +102,51 @@ function placeOfClip(clip: PlacedClip): string | null {
   return folderRole(place) === null ? null : place;
 }
 
-/**
- * The layout preset parts a `layout.json` makes with the styles `styles` names by place, or null
- * when the text is not a usable layout, a draft is missing or a style it names is not there.
- */
-function partsOf(
-  text: string,
-  styles: Readonly<Record<string, string>>,
-  pack: (id: string) => InstalledStylePack | undefined,
-): LayoutPresetParts | null {
-  let json: unknown;
+function layoutOf(text: string): LayoutFile | null {
   try {
-    json = JSON.parse(text);
+    return readLayoutFile(JSON.parse(text)).layout;
   } catch {
     return null;
   }
-  const { layout } = readLayoutFile(json);
+}
+
+const FRAMES = new WeakMap<object, LookFrame>();
+
+/** The frame of the layout `text` that `holder` holds, which is read once. */
+function frameOf(holder: object, text: string): LookFrame {
+  let frame = FRAMES.get(holder);
+  if (frame === undefined) {
+    frame = frameOfLayout(text);
+    FRAMES.set(holder, frame);
+  }
+  return frame;
+}
+
+function shownFrame(state: StyleFolderState): LookFrame {
+  return state.shownLayout === null ? 'horizontal' : frameOf(state, state.shownLayout);
+}
+
+/**
+ * Whether the version shown is for another frame than the one in the project: the play and the
+ * background would have to move with the elements, which following does not do.
+ */
+export function isReshaped(state: StyleFolderState, told: ToldVersion | null): boolean {
+  if (state.kind !== 'look' || state.shownLayout === null) return false;
+  if (told !== null && !isEchoed(state.applied, told)) return told.frame !== shownFrame(state);
+  const { applied } = state;
+  return applied !== null && frameOf(applied, applied.layout) !== shownFrame(state);
+}
+
+/**
+ * The look a `layout.json` makes with the styles `styles` names by place, or null
+ * when the text is not a usable layout, a draft is missing or a style it names is not there.
+ */
+function lookOf(
+  text: string,
+  styles: Readonly<Record<string, string>>,
+  pack: (id: string) => InstalledStylePack | undefined,
+): ShapedParts | null {
+  const layout = layoutOf(text);
   if (layout === null) return null;
   const held = new Map<string, FolderStyle>();
   for (const [place, id] of Object.entries(styles)) {
@@ -97,8 +155,7 @@ function partsOf(
     held.set(place, { manifest: own.manifest, needs: own.needs, sha256: own.sha256 });
   }
   try {
-    return lookFolderToPreset({ layout, styles: held }, { appVersion: '0.0.0', createdAt: '' })
-      .parts;
+    return lookFolderToPreset({ layout, styles: held }, { appVersion: '0.0.0', createdAt: '' });
   } catch {
     // A choice names a style the folder has not (a place missing from the version).
     return null;
@@ -115,28 +172,80 @@ export function appliedStyles(state: StyleFolderState): Record<string, string> {
   return shownStyles(state);
 }
 
+function unplacedOf({ parts }: ShapedParts, clips: ReadonlySet<string>): Set<string> {
+  if (clips.size === 0) return new Set();
+  const video = (parts.tracks?.video ?? []).flatMap((track) =>
+    'clips' in track ? [{ ...track, clips: track.clips.filter(({ id }) => clips.has(id)) }] : [],
+  );
+  return new Set(video.flatMap((track) => track.clips.flatMap((clip) => placeOfClip(clip) ?? [])));
+}
+
+type FindPack = (id: string) => InstalledStylePack | undefined;
+
+function shownLook(state: StyleFolderState, pack: FindPack): ShapedParts | null {
+  const shown = shownVersion(state);
+  if (state.kind !== 'look' || shown === undefined || state.shownLayout === null) return null;
+  return lookOf(state.shownLayout, shown.styles, pack);
+}
+
+function appliedLook(state: StyleFolderState, pack: FindPack): ShapedParts | null {
+  return state.applied === null ? null : lookOf(state.applied.layout, appliedStyles(state), pack);
+}
+
+/** The shape of the look the version shown is: what `misfitOf` and `isShrunkFor` ask for. */
+export function shapeOfShown(state: StyleFolderState): Pick<LayoutPreset, 'shape'> {
+  return shownFrame(state) === 'horizontal' ? {} : { shape: 'vertical' };
+}
+
+/** Why the version shown cannot be put in a project of `timeline`; null when it can. */
+export function lookMisfit(state: StyleFolderState, timeline: FitInto['timeline']): string | null {
+  return state.kind === 'look' ? misfitOf(shapeOfShown(state), timeline) : null;
+}
+
+/** Reads the skins that say how the look is made smaller; null when it is not, or nothing reads them. */
+export function prepareLook(
+  state: StyleFolderState,
+  pack: FindPack,
+  { timeline, fit }: FitInto,
+): Promise<unknown> | null {
+  if (fit === null || !isShrunkFor({}, timeline)) return null;
+  const looks = [shownLook(state, pack), appliedLook(state, pack)].filter(
+    (look) => look !== null && isShrunkFor(look, timeline),
+  );
+  if (looks.length === 0) return null;
+  return Promise.all(looks.map((look) => fit.prepare(look!, timeline)));
+}
+
 /**
- * The plan for the version `state` shows, from the drafts `pack` gives; null for a link that is
- * not a look, shows no version, or whose version cannot be read (a draft the page lacks). With
- * `told` (what the page told last) that the state does not say is applied yet, the base is
- * that version, not the older one the state still names.
+ * The plan for the version `state` shows, from the drafts `pack` gives, for the project `into`;
+ * null for a link that is not a look, shows no version, or whose version cannot be read (a draft
+ * the page lacks); `unfitted` until `prepareLook` has read the skins it needs. With `told` (what
+ * the page told last) that the state does not say is applied yet, the base is that version, not
+ * the older one the state still names.
  */
 export function lookPlanOf(
   state: StyleFolderState,
-  pack: (id: string) => InstalledStylePack | undefined,
+  pack: FindPack,
+  into: FitInto,
   told: ToldVersion | null = null,
-): LookPlan | null {
-  const shown = shownVersion(state);
-  if (state.kind !== 'look' || shown === undefined || state.shownLayout === null) return null;
-  const next = partsOf(state.shownLayout, shown.styles, pack);
-  if (next === null) return null;
-  const pending = told !== null && !isEchoed(state.applied, told);
-  const base = pending
-    ? told.parts
-    : state.applied === null
-      ? null
-      : partsOf(state.applied.layout, appliedStyles(state), pack);
-  return { number: shown.number, next, base, places: shownPlaces(state) };
+): LookPlan | 'unfitted' | null {
+  const look = shownLook(state, pack);
+  if (look === null) return null;
+  const next = fittedParts(look, into);
+  if (next === null) return 'unfitted';
+  const plan = {
+    number: state.shown,
+    next: next.parts,
+    frame: shownFrame(state),
+    places: shownPlaces(state),
+    unreadSkins: next.unreadSkins,
+    unplaced: unplacedOf(look, next.unplaced),
+  };
+  if (told !== null && !isEchoed(state.applied, told)) return { ...plan, base: told.parts };
+  const before = appliedLook(state, pack);
+  if (before === null) return { ...plan, base: null };
+  const base = fittedParts(before, into);
+  return base === null ? 'unfitted' : { ...plan, base: base.parts };
 }
 
 /** The places the tracks of the version `plan` makes are for: what a whole put-in gives the project. */

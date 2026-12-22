@@ -6,12 +6,23 @@
  * (`ApplyHost.applied`), which is what the next merge is made against.
  */
 
-import type { LayoutPresetParts, StyleFolderState } from '@ord/core';
+import type { StyleFolderState } from '@ord/core';
 import { followLook, timelineRefusal } from '@ord/core/edit';
 import type { StyleVersionSwap } from '@ord/core/edit';
 import { installedPack } from '../render/pack/installed-packs.ts';
 import type { FetchDrafts } from '../render/pack/draft-packs.ts';
-import { appliedStyles, isEchoed, lookInput, lookPlanOf, owesTelling } from './look-plan.ts';
+import { unreadSkinNotes } from './look-fit.ts';
+import type { LookFit } from './look-fit.ts';
+import {
+  appliedStyles,
+  isEchoed,
+  isReshaped,
+  lookInput,
+  lookMisfit,
+  lookPlanOf,
+  owesTelling,
+  prepareLook,
+} from './look-plan.ts';
 import type { LookPlan, ToldVersion } from './look-plan.ts';
 import { shownPlaces } from './style-link-states.ts';
 import type { LinkStates } from './style-link-states.ts';
@@ -28,6 +39,8 @@ export interface ApplyHost {
   bound(): object | null;
   disposed(): boolean;
   fetch: FetchDrafts;
+  /** What makes a look fit the project; null until the studio gives it. */
+  fit(): LookFit | null;
   /**
    * Tells the main process that version `number` of the look `link` is in the project the page has
    * open, and which places a track was given for; called only for the project the version was put
@@ -37,10 +50,12 @@ export interface ApplyHost {
     link: string,
     number: number,
     given: readonly string[],
-    parts: LayoutPresetParts,
+    look: Pick<LookPlan, 'next' | 'frame'>,
   ): Promise<void>;
   /** The version of `link` the page told last that the main process may not hold yet; null when none. */
   told(link: string): ToldVersion | null;
+  /** Whether the project has the same version of the look `link` at `step` as now, not one in another shape. */
+  isIn(link: string, step: object): boolean;
   /** Tells the person something (a message in English). */
   tell(message: string): void;
   /** Runs `run` once after `ms` milliseconds; returns what cancels it. */
@@ -73,13 +88,15 @@ interface Done {
 }
 
 /** What the person can be told about a link. */
-type Problem = 'failed' | 'limited' | 'drafts';
+type Problem = 'failed' | 'limited' | 'drafts' | 'misfit' | 'skins';
 
-const MESSAGES: Record<Problem, (name: string) => string> = {
+const MESSAGES: Record<Problem, (name: string, detail: string) => string> = {
   failed: (name) =>
     `The style folder "${name}" could not be put in the project. It is tried again.`,
   limited: (name) => `The style folder "${name}" has a track that the project has no room for.`,
   drafts: (name) => `The styles of the style folder "${name}" could not be loaded.`,
+  misfit: (name, detail) => `The style folder "${name}" was not put in the project. ${detail}`,
+  skins: (name, detail) => `The style folder "${name}": ${detail}.`,
 };
 
 /** What the merges of a rewrite found, by link. */
@@ -129,6 +146,12 @@ export class LinkApplier {
     const held = this.states.get(link);
     if (held === undefined) return true;
     return (this.applied.get(link)?.revision ?? -1) >= held.revision;
+  }
+
+  /** The project has another version of `link` now, in another shape: what was applied is not of it. */
+  switched(link: string): void {
+    this.applied.delete(link);
+    void this.apply(link);
   }
 
   forget(link?: string): void {
@@ -181,11 +204,11 @@ export class LinkApplier {
     this.report(link, 'failed');
   }
 
-  private report(link: string, problem: Problem): void {
+  private report(link: string, problem: Problem, detail = ''): void {
     if (this.reported.get(link) === problem) return;
     this.reported.set(link, problem);
     const name = this.states.get(link)?.name ?? 'a style folder';
-    this.host.tell(MESSAGES[problem](name));
+    this.host.tell(MESSAGES[problem](name, detail));
   }
 
   /**
@@ -206,20 +229,34 @@ export class LinkApplier {
         if (bound !== null && bound !== whose) return;
         const swaps = swapsOf(state);
         if (swaps.length === 0) return;
+        const misfit = lookMisfit(state, target.committed.timeline);
+        if (misfit !== null) {
+          this.report(link, 'misfit', misfit);
+          return;
+        }
+        const told = this.host.told(link);
+        if (isReshaped(state, told)) {
+          // No edit may draw what the project holds of the folder in the version shown.
+          this.applied.delete(link);
+          return;
+        }
         // The drafts of the version applied last are what a merge is made against: without them
         // nothing is put in (as when a draft of the version shown is missing).
-        const told = this.host.told(link);
         const pending = told !== null && !isEchoed(state.applied, told);
         const ids = swaps.map((swap) => swap.to);
         if (state.kind === 'look' && state.applied !== null && !pending) {
           ids.push(...appliedIds(state));
         }
         const ready = await prepareDrafts(ids, this.host.fetch);
-        // A newer state came, or the link or the project went, while the drafts loaded.
+        const into = () => ({ timeline: target.committed.timeline, fit: this.host.fit() });
+        const skins = ready ? prepareLook(state, installedPack, into()) : null;
+        if (skins !== null) await skins;
+        // A newer state came, or the link or the project went, while the drafts and skins loaded.
         if (
           this.states.get(link) !== state ||
           this.host.state() !== target ||
           target.lineage !== whose ||
+          this.host.told(link) !== told ||
           this.host.disposed()
         ) {
           if (this.states.get(link) !== undefined && !this.host.disposed()) continue;
@@ -230,19 +267,26 @@ export class LinkApplier {
           this.retryLater(link);
           return;
         }
-        const plan = lookPlanOf(state, installedPack, told);
+        const plan = lookPlanOf(state, installedPack, into(), told);
+        if (plan === 'unfitted') {
+          // An edit made meanwhile gave the project another skin; without a fit, `fitWith` tries again.
+          if (this.host.fit() !== null) continue;
+          return;
+        }
         const given = givenOf(state, this.gave.get(link));
         this.applied.set(link, { swaps, plan, given, revision: state.revision, whose });
         const { failed, limited } = this.rewrite(target, whose);
         if (failed.has(link)) return;
         if (limited.has(link)) this.report(link, 'limited');
-        else this.reported.delete(link);
+        else if (plan !== null && plan.unreadSkins.length > 0) {
+          this.report(link, 'skins', unreadSkinNotes(plan).join('; '));
+        } else this.reported.delete(link);
         this.stopRetrying(link);
         if (plan !== null && state.applied !== null && this.stillHere(target, whose)) {
           const now = this.applied.get(link)!.given;
           if (owesTelling(state, plan, now)) {
             // The main process keeps the version the next merge is made against.
-            void this.host.applied(link, plan.number, [...now], plan.next);
+            void this.host.applied(link, plan.number, [...now], plan);
           }
         }
         return;
@@ -305,7 +349,7 @@ export class LinkApplier {
     whose: object,
     target: StudioState,
     outcome: Rewritten,
-  ): (project: StudioProject) => StudioProject {
+  ): (project: StudioProject, step: object) => StudioProject {
     const current = target.committed;
     const entries = [...this.applied].filter(([, entry]) => entry.whose === whose);
     const swaps = entries
@@ -326,10 +370,10 @@ export class LinkApplier {
             },
           ],
     );
-    return (project) => {
+    return (project, step) => {
       let next = styles(project);
       for (const { link, input } of inputs) {
-        if (outcome.failed.has(link)) continue;
+        if (outcome.failed.has(link) || !this.host.isIn(link, step)) continue;
         try {
           const followed = followLook(next, input);
           if (
