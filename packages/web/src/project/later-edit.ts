@@ -45,9 +45,10 @@ export class LaterEdit {
   }
 
   /**
-   * Waits until the user is not in the middle of an edit (a drag, a field being typed in): making
-   * a step of the history ends it and would lose what was being done. `here`: the project may be
-   * changed, in the same turn; `busy`: the edit did not end within `maxWaitMs`.
+   * Waits until no edit is in progress (`StudioState.dragging`: a drag, or a field whose value the
+   * monitor shows while it is typed): making a step of the history ends it and would lose what was
+   * being done. `here`: the project may be changed, in the same turn; `busy`: the edit did not end
+   * within `maxWaitMs`.
    */
   ready(): Promise<LaterStatus>;
   ready(maxWaitMs: number): Promise<LaterStatus | 'busy'>;
