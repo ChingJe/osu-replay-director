@@ -163,7 +163,10 @@ body[data-manual='open'] .playback {
   .playback[data-studio] .select[data-player='skin'] .select__btn {
     padding: 0 var(--space-2);
   }
-  .playback[data-studio] .select[data-player='skin'] .select__btn > .faint {
+  .playback[data-studio]
+    :is([data-player='skin'], [data-select='player-cursor'])
+    .select__btn
+    > .faint {
     display: none;
   }
   .playback[data-studio] .select[data-player='skin'] .select__btn .val {

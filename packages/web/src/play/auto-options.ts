@@ -82,6 +82,7 @@ export class AutoOptions {
       prefix: 'Cursor',
       small: true,
       name: 'player-cursor',
+      tip: 'Cursor: how Auto moves it',
       options: AUTO_CURSOR_STYLES.map((value) => ({ value, label: STYLE_LABELS[value] })),
       value: this.settings.cursor.style,
       onChange: (style) =>
