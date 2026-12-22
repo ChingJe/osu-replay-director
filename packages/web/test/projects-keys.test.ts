@@ -71,6 +71,22 @@ describe('the Delete key in the Projects tab', () => {
   });
 });
 
+describe('the box that selects all', () => {
+  it('takes Ctrl+A and Esc as a row does', async () => {
+    const tab = await openProjects();
+    const box = tab.one('input[data-project-all]');
+    tab.click(tab.row('a2'));
+    box.focus();
+    expect(tab.key(box, 'a', { ctrlKey: true })).toBe(true);
+    expect(tab.selected()).toHaveLength(5);
+    expect(tab.key(box, 'Escape')).toBe(true);
+    expect(tab.selected()).toEqual([]);
+    expect(FakeElement.focused?.getAttribute('data-project-all')).toBe('');
+    expect(tab.key(box, 'Escape')).toBe(false);
+    expect(tab.key(box, ' ')).toBe(false);
+  });
+});
+
 describe('a folded play', () => {
   const stops = (): (string | undefined)[] =>
     allOf(FakeElement.body, '[id="project-list"] [tabindex="0"]').map(

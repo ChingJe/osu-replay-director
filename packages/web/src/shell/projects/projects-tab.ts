@@ -127,6 +127,7 @@ export class ProjectsTab {
       this.selection.tickAll(this.keys());
       this.drawSelection();
     });
+    this.all.addEventListener('keydown', (event) => this.selectionKey(event));
     this.list = el('div', {
       class: 'project-list',
       attrs: {
@@ -341,13 +342,21 @@ export class ProjectsTab {
     return target === this.list || (target as HTMLElement).dataset.group !== undefined;
   }
 
-  private listKey(event: KeyboardEvent): void {
+  private selectionKey(event: KeyboardEvent): void {
     if (event.altKey) return;
     if (event.ctrlKey && event.key.toLowerCase() === 'a') {
       this.selection.setAll(this.keys());
       this.drawSelection();
     } else if (event.key === 'Escape' && this.selection.size > 0) this.clearSelection();
-    else if (event.key === 'Backspace' && this.selection.size > 0) this.deleteSelected();
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  private listKey(event: KeyboardEvent): void {
+    this.selectionKey(event);
+    if (event.altKey || event.defaultPrevented) return;
+    if (event.key === 'Backspace' && this.selection.size > 0) this.deleteSelected();
     else if (this.isAboveRows(event.target) && /^Arrow(Up|Down)$/.test(event.key)) {
       const id = this.selection.cursor ?? this.listed[0]?.id;
       const row = this.rows().find((entry) => entry.dataset.project === id);
