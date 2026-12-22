@@ -122,6 +122,7 @@ function contextOfProjectNotStarted(): { ctx: PlayContext; start: () => void } {
     chrome: { screen: {}, view: {}, stage: {}, top: {}, exportButton: {}, controlsAnchor: {} },
     music: {},
     startSeed: {},
+    skins: { look: () => Promise.resolve() },
     look: DEFAULT_PREFS.playback,
     volume: DEFAULT_PREFS.volume,
     disposed: false,
