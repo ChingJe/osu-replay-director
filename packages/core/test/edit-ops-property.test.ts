@@ -575,6 +575,7 @@ describe('starting and ending the video at random times', () => {
     let started = 0;
     let ended = 0;
     let undone = 0;
+    let ranOn = 0;
     for (let seed = 1; seed <= SEEDS * 3; seed++) {
       const r = random(seed);
       let timeline = withBehind(r, REAL());
@@ -602,6 +603,25 @@ describe('starting and ending the video at random times', () => {
             again.ok ? changes(result.timeline, again.timeline) : again.reason,
             `seed ${seed}, step ${step}, at ${at}`,
           ).toBe('The video already ends here');
+          const cards = clipsOf(result.timeline).filter(
+            ({ clip }) => clip.kind === 'scene' && Math.abs(clip.start - at) <= TIME_EPSILON,
+          );
+          const lay: TimelineEdit = {
+            op: 'setBehind',
+            clips: cards.map(({ clip }) => clip.id),
+            patch: { dim: 0.7, blur: 28 },
+          };
+          const lying = applyEdit(result.timeline, lay, CTX);
+          const under = lying.ok ? applyEdit(lying.timeline, edit, CTX) : lying;
+          if (under.ok) {
+            ranOn++;
+            checkInvariants(under.timeline);
+            const twice = applyEdit(under.timeline, edit, CTX);
+            expect(
+              twice.ok ? changes(under.timeline, twice.timeline) : twice.reason,
+              `under the card: seed ${seed}, step ${step}, at ${at}`,
+            ).toBe('The video already ends here');
+          }
           expect(lockedPastEnd(result.timeline).every((name) => /^[AV]\d/.test(name))).toBe(true);
           const nearer = applyEdit(result.timeline, { op: 'endVideoAt', at: at - 400 }, CTX);
           const back = nearer.ok ? applyEdit(nearer.timeline, edit, CTX) : nearer;
@@ -618,5 +638,6 @@ describe('starting and ending the video at random times', () => {
     expect(started).toBeGreaterThan(20);
     expect(ended).toBeGreaterThan(50);
     expect(undone).toBeGreaterThan(20);
+    expect(ranOn).toBeGreaterThan(20);
   });
 });

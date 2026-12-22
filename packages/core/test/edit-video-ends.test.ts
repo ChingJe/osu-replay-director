@@ -345,11 +345,35 @@ describe('what comes back when the end is put later again', () => {
     expect(span(twice(value, 12_000, 33_000), 'board')).toEqual([8000, 38_000]);
   });
 
+  it('lets the play run on under a card that lies over it from now on, where the video ends', () => {
+    const value = withClips(
+      element('title', 'text', 16_000, 4000, { replay: null }),
+      element('name', 'image', 20_000, 3000, { replay: null }),
+    );
+    value.video.push(videoTrack('credits', [element('credit', 'text', 3000, 17_000)]));
+    value.audio.push(audioTrack('voice', [media('m', 15_000, 5000)]));
+    delete (clipOf(value, 'r') as SceneClip).behind;
+    const covered = ok(value, end(20_000)).timeline;
+    expect(span(covered, 'g')).toEqual([3000, 20_000]);
+    expect(why(covered, 20_000, 'end')).toBe('The video already ends here');
+
+    const lying = ok(covered, { op: 'setBehind', clips: ['r'], patch: over.behind }).timeline;
+    expect(why(lying, 20_000, 'end')).toBeNull();
+    const made = ok(lying, end(20_000)).timeline;
+    expect(span(made, 'r')).toEqual([20_000, 25_000]);
+    for (const id of ['g', 'pp', 'ga', 'b1', 'credit']) {
+      expect(span(made, id), id).toEqual([3000, 25_000]);
+    }
+    expect(span(made, 'title')).toEqual([16_000, 20_000]);
+    expect(span(made, 'm')).toEqual([15_000, 20_000]);
+    expect(refused(made, end(20_000))).toBe('The video already ends here');
+  });
+
   it('does nothing the second time, also to a clip that ended by itself at the time', () => {
     const value = project(over);
     value.video[2]!.clips = [element('pp', 'pp', 3000, 17_000, { replay: { inPoint: 1000 } })];
     const made = ok(value, end(20_000)).timeline;
-    expect(span(made, 'pp')).toEqual([3000, 20_000]);
+    expect(span(made, 'pp')).toEqual([3000, 25_000]);
     expect(refused(made, end(20_000))).toBe('The video already ends here');
   });
 

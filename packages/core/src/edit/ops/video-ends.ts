@@ -126,16 +126,15 @@ function endPlan(
   const rate = timeline.clockRate;
   const over = card?.shown === true && card.card.behind !== undefined;
   const cut = over ? at + card.card.duration : at;
+  // What ends at `at` grows the first time, so that a second time finds nothing to do.
   const was =
-    card === null ? [unlockedEnd(timeline, at)] : [card.card.start, clipEnd(card.card, rate)];
-  // With the card there already, a clip that ended there by itself looks like one that was cut.
-  const again = card !== null && near(at, card.card.start);
+    card === null ? [unlockedEnd(timeline, at)] : [at, card.card.start, clipEnd(card.card, rate)];
   const plays = playfieldClipsOf(timeline).map((play) => ({
     start: play.start,
     end: clipEnd(play, rate),
   }));
   const grows = (clip: Readonly<AnyClip>): boolean =>
-    !again && (belongsToPlay(clip, plays) || plays.some((play) => near(play.start, clip.start)));
+    belongsToPlay(clip, plays) || plays.some((play) => near(play.start, clip.start));
   const moves = (id: string): boolean => id === card?.card.id || card?.with.has(id) === true;
   const cuts = new Map<string, { cut: number; was: readonly number[] }>();
   const cutOf = (track: Readonly<AnyTrack>): { cut: number; was: readonly number[] } => {
