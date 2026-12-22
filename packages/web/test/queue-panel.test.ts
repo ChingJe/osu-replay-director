@@ -213,9 +213,16 @@ describe('Play on a finished export', () => {
     expect(await play(null)).toEqual([]);
   });
 
-  it('says that the file is gone, and nothing of a file for another failure', async () => {
+  it('says that the file is gone, or that nothing plays it, and no such thing for another failure', async () => {
     expect(await play({ code: 'NOT_FOUND', message: 'x' })).toEqual([
       ['The video file is not there any more.', 'error'],
+    ]);
+    vi.mocked(showToast).mockClear();
+    expect(await play({ code: 'NO_PLAYER', message: 'x' })).toEqual([
+      [
+        'No program on this computer plays this file. Use Show in folder and open it from there.',
+        'error',
+      ],
     ]);
     vi.mocked(showToast).mockClear();
     expect(await play({ code: 'INTERNAL', message: 'x' })).toEqual([

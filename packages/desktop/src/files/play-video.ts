@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { OrdError } from '@ord/server';
 
 /**
  * Opens a video in the system's player. `openPath` is Electron's `shell.openPath`, which starts a
@@ -10,5 +11,5 @@ export async function playVideo(
 ): Promise<void> {
   if (path.extname(file).toLowerCase() !== '.mp4') throw new Error('Only a video can be played.');
   const problem = await openPath(file);
-  if (problem !== '') throw new Error(`The video could not be opened: ${problem}`);
+  if (problem !== '') throw new OrdError('NO_PLAYER', 'No program opened the video.', problem);
 }

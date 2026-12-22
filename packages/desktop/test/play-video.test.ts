@@ -9,9 +9,10 @@ describe('playVideo', () => {
   });
 
   it('rejects with what the system says when it cannot', async () => {
-    await expect(playVideo('/videos/a.mp4', async () => 'No application')).rejects.toThrow(
-      'No application',
-    );
+    await expect(playVideo('/videos/a.mp4', async () => 'No application')).rejects.toMatchObject({
+      code: 'NO_PLAYER',
+      cause: 'No application',
+    });
   });
 
   it('starts no program, whatever an edited queue file names', async () => {
