@@ -6,9 +6,11 @@
  */
 
 import path from 'node:path';
+import { madeByNewer } from '@ord/core';
+import { OrdError } from '../errors.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isRecord } from '../fs/json-guards.ts';
-import { keepDamaged, readOwnJson } from '../fs/own-json.ts';
+import { keepDamaged, readOwnJson, refuseLater } from '../fs/own-json.ts';
 
 export const LOCAL_SOURCES_FILE = 'local-sources.json';
 
@@ -33,7 +35,14 @@ export interface StableSetting extends LazerSetting {
 export interface LocalSourceSettings {
   stable: StableSetting;
   lazer: LazerSetting;
+  /** What a newer version wrote is not known: both are looked for, and nothing can be saved. */
+  newerFile?: true;
 }
+
+/** How the user is told of the file. */
+const FILE_WORDS = 'The file with your osu! folders';
+
+export const newerSources = (): OrdError => new OrdError('NEWER_VERSION', madeByNewer(FILE_WORDS));
 
 export function defaultLocalSourceSettings(): LocalSourceSettings {
   return { stable: { mode: 'auto' }, lazer: { mode: 'auto' } };
@@ -46,7 +55,7 @@ function lostSettings(): LocalSourceSettings {
 
 export function withoutLoss(
   settings: LocalSourceSettings,
-  source: keyof LocalSourceSettings,
+  source: 'stable' | 'lazer',
 ): LocalSourceSettings {
   const { chooseAgain: _, ...kept } = settings[source];
   return { ...settings, [source]: kept };
@@ -76,10 +85,12 @@ function stableFromJson(value: unknown): StableSetting | null {
 }
 
 /**
- * Checks parsed JSON; null when it is not settings of this version. Paths must be absolute in
+ * Checks parsed JSON; null when it is not settings of this version. Throws `NEWER_VERSION` for a
+ * file of a newer one. Paths must be absolute in
  * this platform's terms, since a relative path would depend on the working directory.
  */
 export function localSourceSettingsFromJson(value: unknown): LocalSourceSettings | null {
+  refuseLater(value, SETTINGS_VERSION, FILE_WORDS);
   if (!isRecord(value) || value.version !== SETTINGS_VERSION) return null;
   const stable = stableFromJson(value.stable);
   const lazer = commonFromJson(value.lazer);
@@ -89,8 +100,8 @@ export function localSourceSettingsFromJson(value: unknown): LocalSourceSettings
 
 /**
  * Reads the settings file. A missing file gives {@link defaultLocalSourceSettings}; for a malformed
- * one or one of another version `onDamaged` is called, and both installations have to be chosen
- * again. Throws when the file is there and cannot be read (another program holds it).
+ * one `onDamaged` is called, and both installations have to be chosen again; one of a newer version
+ * is told by `newerFile`. Throws when the file is there and cannot be read (another program holds it).
  */
 export async function readLocalSourceSettings(
   file: string,
@@ -99,6 +110,7 @@ export async function readLocalSourceSettings(
   const read = await readOwnJson(file, localSourceSettingsFromJson);
   if (read.state === 'ok') return read.value;
   if (read.state === 'missing') return defaultLocalSourceSettings();
+  if (read.state === 'newer') return { ...defaultLocalSourceSettings(), newerFile: true };
   onDamaged();
   return lostSettings();
 }
@@ -108,8 +120,8 @@ export async function readLocalSourceSettings(
  * crash never leaves half a file. What is written is the settings as
  * {@link localSourceSettingsFromJson} reads them, nothing else. A damaged file
  * is kept beside it (`.damaged`). Throws when the settings are malformed (for
- * example a manual mode without an absolute path), and when the file is there
- * and cannot be read.
+ * example a manual mode without an absolute path), when the file is there
+ * and cannot be read, and when a newer version wrote it.
  */
 export async function writeLocalSourceSettings(
   file: string,

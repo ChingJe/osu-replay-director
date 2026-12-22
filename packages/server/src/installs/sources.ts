@@ -41,7 +41,12 @@ import { OsuFolders } from './osu-folders.ts';
 import type { KnownOsu } from './osu-folders.ts';
 import { localSkinPresence } from './skin-presence.ts';
 import type { ScanProgress } from './scan-progress.ts';
-import { readLocalSourceSettings, withoutLoss, writeLocalSourceSettings } from './settings.ts';
+import {
+  newerSources,
+  readLocalSourceSettings,
+  withoutLoss,
+  writeLocalSourceSettings,
+} from './settings.ts';
 import type { LocalSourceSettings } from './settings.ts';
 import { SourceEntry } from './source-entry.ts';
 import type { EntryContext } from './source-entry.ts';
@@ -212,6 +217,11 @@ export class LocalSources implements LocalFileResolver {
       this.warn('The settings of the osu! installations are damaged; both are looked for.'),
     );
     this.settingsUnread = false;
+    if (this.settings.newerFile) {
+      this.warn(
+        'A newer version wrote the settings of the osu! installations; both are looked for.',
+      );
+    }
   }
 
   /** Runs `task`, known to `close` and `idle` until it ends. */
@@ -295,7 +305,11 @@ export class LocalSources implements LocalFileResolver {
       this.refuseWhenClosed();
       // What the file says of the other installation must not be written over: it may not have been
       // read, or have been mended since.
-      if (this.settingsUnread || this.settings[changed].chooseAgain) await this.loadSettings();
+      const { newerFile } = this.settings;
+      if (this.settingsUnread || newerFile || this.settings[changed].chooseAgain) {
+        await this.loadSettings();
+      }
+      if (this.settings.newerFile) throw newerSources();
       const next = change(withoutLoss(this.settings, changed));
       if (next[changed].mode === 'manual') await this.refuseOwnFolders(next);
       await mkdir(path.dirname(this.options.settingsFile), { recursive: true });
@@ -572,6 +586,7 @@ export class LocalSources implements LocalFileResolver {
       },
       ...entry.adapter.statusDetails(),
       ...(setting.chooseAgain ? { chooseAgain: true } : {}),
+      ...(this.settings.newerFile ? { newerFile: true } : {}),
     };
     if (entry.problem !== null) status.problem = entry.problem;
     return status;
