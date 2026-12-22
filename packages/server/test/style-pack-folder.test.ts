@@ -8,9 +8,10 @@ import { packStyleFolder } from '../src/index.ts';
 import { fittingName, temporaryBeside } from '../src/fs/fitting-name.ts';
 import { isInside } from '../src/style-folders/pack-folder.ts';
 import {
+  beginTemporary,
+  endTemporary,
   removeLeftovers,
   temporaryFor,
-  writingBeside,
 } from '../src/style-folders/pack-temporary.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
