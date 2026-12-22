@@ -11,12 +11,14 @@ export interface SliderPress {
   takeBack(was: number): void;
   /** Another project was put in during its drag: it is at `was` again, and nothing may be written. */
   drop(was: number): void;
+  /** What it stands at until the pointer is let go after that, when that can be another value than `was`. */
+  rest?(): number;
 }
 
 export function onSlider(input: HTMLInputElement, on: SliderPress): void {
   let press: { readonly was: string; moved: boolean; release(): void } | null = null;
   // The browser goes on with a drag of its own that was taken back, and ends it with a `change`.
-  let refused: string | null = null;
+  let refused: (() => string) | null = null;
   const end = (): void => {
     press?.release();
     press = null;
@@ -25,7 +27,7 @@ export function onSlider(input: HTMLInputElement, on: SliderPress): void {
     if (press === null) return;
     const { was, moved } = press;
     end();
-    refused = was;
+    refused = () => (on.rest === undefined ? was : String(on.rest()));
     input.value = was;
     if (moved) tell(Number(was));
   };
@@ -53,7 +55,7 @@ export function onSlider(input: HTMLInputElement, on: SliderPress): void {
   });
   input.addEventListener('input', () => {
     if (refused !== null) {
-      input.value = refused;
+      input.value = refused();
       return;
     }
     if (press !== null) press.moved = true;
@@ -61,6 +63,6 @@ export function onSlider(input: HTMLInputElement, on: SliderPress): void {
   });
   input.addEventListener('change', () => {
     if (refused === null) on.commit?.(Number(input.value));
-    else input.value = refused;
+    else input.value = refused();
   });
 }

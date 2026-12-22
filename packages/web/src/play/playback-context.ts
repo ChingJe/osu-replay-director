@@ -36,6 +36,8 @@ export interface PlayContextParts {
   readonly wanted: () => PlaybackOptions;
   /** Auto's options changed: the project's Auto play. */
   readonly changeAuto: (auto: AutoSettings) => void;
+  /** A slider of Auto's options shows these while it moves; null: its drag was taken back. */
+  readonly dragAuto: (auto: AutoSettings | null) => void;
   /** Auto's mods were applied in the studio: the project's, as a step of its own. */
   readonly changeAutoMods: (auto: AutoSettings) => void;
   /**
@@ -138,6 +140,7 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
     applyPrefs: parts.applyPrefs,
     wanted: parts.wanted,
     changeAuto: (auto) => parts.changeAuto(auto),
+    dragAuto: (auto) => parts.dragAuto(auto),
     changeAutoMods: (auto) => parts.changeAutoMods(auto),
     syncLook: parts.syncLook,
     skins: parts.skins,

@@ -130,8 +130,9 @@ or right-click to list everything under the pointer). Then:
 - With several clips selected, drag inside the shared box to move them together, or a corner of it to
   scale them about its centre.
 - With the monitor in focus (click it), the arrow keys move the selection by 1 px, with Shift by 10.
-  Esc takes a drag back, here and everywhere else in the studio: a slider, a fader of the mixer or a
-  picture being framed goes back to where it was.
+  Esc takes back a drag that changes the project, here and everywhere else in the studio: a clip, a
+  slider, a fader of the mixer or a picture being framed goes back to where it was. A drag of the
+  playhead changes nothing in the project, so the playhead stays where you dragged it.
 
 Each drag is one step of the history, named after what it changed ("Position of Score", "Size of
 Score").

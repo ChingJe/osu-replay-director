@@ -117,6 +117,7 @@ function autoOptions(
     onMods: (next) => ctx.changeAutoMods(next),
     // Where a change goes is decided when it is made: the studio can open and close on this panel.
     onChange: (next) => ctx.changeAuto(next),
+    onDrag: (next) => ctx.dragAuto(next),
     onFrames: (frames) => ctx.controller.playAutoFrames(frames),
     onPanel() {
       // The picture's area changes; the resize observer refits it.

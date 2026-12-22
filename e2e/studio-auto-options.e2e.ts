@@ -113,6 +113,26 @@ describe("Auto's options in the studio", () => {
     expect(await page.isVisible('[data-studio="timeline"]')).toBe(true);
   });
 
+  it('takes a drag of a slider back on Esc, the panel still open and nothing to undo', async () => {
+    const slider = page.locator('[data-option="waitActivity"]');
+    await slider.scrollIntoViewIfNeeded();
+    const was = await slider.inputValue();
+    const steps = await page.getAttribute('[data-studio="undo"]', 'data-tip');
+    const box = (await slider.boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width / 4, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + (3 * box.width) / 4, y, { steps: 4 });
+    await expect.poll(() => slider.inputValue()).not.toBe(was);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => slider.inputValue()).toBe(was);
+    await page.mouse.move(box.x + box.width / 2, y, { steps: 2 });
+    await page.mouse.up();
+    expect(await slider.inputValue()).toBe(was);
+    expect(await page.getAttribute('.natural-panel-host', 'data-open')).not.toBeNull();
+    expect(await page.getAttribute('[data-studio="undo"]', 'data-tip')).toBe(steps);
+  });
+
   it('closes with the button and opens again', async () => {
     // The panel is still open from the step before.
     expect(await page.getAttribute('.natural-panel-host', 'data-open')).not.toBeNull();

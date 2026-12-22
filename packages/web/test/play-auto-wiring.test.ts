@@ -174,6 +174,7 @@ describe('the play context', () => {
       wanted: () => ({}) as never,
       applyPrefs: () => {},
       changeAuto: sent,
+      dragAuto: () => {},
       changeAutoMods: () => {},
       modsUndo: () => null,
       syncLook: () => {},
