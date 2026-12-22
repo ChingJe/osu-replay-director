@@ -249,7 +249,7 @@ const ARC_VERTICAL = preset(
         element('hit-error', 'hitError', 'arc', box(208.8, 1222, 662.4, 128.8)),
         element('combo', 'combo', 'arc-vertical', null),
         element('pp', 'pp', 'arc-vertical', null),
-        element('accuracy', 'accuracy', 'arc', box(128, 1507, 273, 75.6)),
+        element('accuracy', 'accuracy', 'arc', box(128, 1509, 260, 72)),
         element('leaderboard', 'leaderboard', 'arc-vertical', null),
         element('strain-graph', 'strainGraph', 'arc', box(120, 1650, 840, 130), { legend: false }),
       ],
