@@ -219,14 +219,17 @@ describe('a horizontal layout preset in a vertical project', () => {
 
   it('says which skin could not be read, and asks for it again the next time', async () => {
     const preset = stored('1', 'Skinned', { tracks: DEFAULT_PRESET_TRACKS });
-    const { state, tab, loads } = open('vertical', [preset]);
+    const { state, tab, loads, statusChanged } = open('vertical', [preset]);
     const told = () => toasts.show.mock.calls.at(-1)!.slice(0, 2);
     loads.mockRejectedValue(new Error('gone'));
     await tab.applyLayoutPreset(preset);
     expect(elementOf(state.committed.timeline, 'score').transform.rect).toBeNull();
     expect(told()).toEqual([expect.stringMatching(/ skin .* could not be read/), 'warning']);
+    statusChanged.mockClear();
+    expect(tab.status().modified).toBe(false);
+    await vi.waitFor(() => expect(statusChanged).toHaveBeenCalled());
     const asked = loads.mock.calls.length;
-    expect([tab.status().modified, tab.status().modified]).toEqual([false, false]);
+    for (let redraw = 0; redraw < 3; redraw++) expect(tab.status().modified).toBe(false);
     expect(loads).toHaveBeenCalledTimes(asked);
     loads.mockResolvedValue({ textures: TEXTURES, ini: defaultSkinIni() });
     await tab.applyLayoutPreset(preset);

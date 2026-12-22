@@ -1,10 +1,5 @@
-// End-to-end check of layout presets and styles for the two shapes of video, on a synthetic map
-// played by Auto. A horizontal layout preset applied to a vertical project is made smaller and put
-// in the middle: its boxes, its toast with Undo, and the picture itself, which has to be the
-// horizontal video's at 56%. A horizontal project lists no vertical layout preset and says how many
-// there are. A style that says it is for vertical videos needs version 5 of the format, and comes
-// first in a vertical project and last in a horizontal one. Nothing in the interface makes a
-// vertical project yet, so its file is written by hand.
+// Layout presets and styles for the two shapes of video, on a synthetic map played by Auto.
+// Nothing in the interface makes a vertical project yet, so its file is written by hand.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -13,9 +8,9 @@ import {
   LAYOUT_PRESET_FORMAT_VERSION,
   layoutPresetOfShape,
 } from '@ord/core';
-import type { FrameShape } from '@ord/core';
+import type { FrameShape, LayoutPreset, StoredLayoutPreset } from '@ord/core';
 import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
-import type { EditTimeline } from '@ord/core/edit';
+import type { EditTimeline, LayoutPresetTracks } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { stylePackZip } from '../test-support/style-packs.ts';
@@ -44,6 +39,24 @@ const MEAN_TOLERANCE = 2;
 /** Built-in layout presets with every way an element is placed: boxes of its own, and the skin's places. */
 const LOOKS = ['builtin:showcase', 'builtin:stable-plus'] as const;
 
+/** The added texts above and below the picture. */
+const TEXTS = [
+  { x: 60, y: 160, width: 960, height: 440 },
+  { x: 60, y: 1313, width: 960, height: 220 },
+];
+/** What is left of the frame above and below the picture with nothing but the blurred background. */
+const BACKDROP = [
+  { x: 0, y: 0, width: 1080, height: 150 },
+  { x: 0, y: 1560, width: 1080, height: 360 },
+];
+
+interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 let launched: LaunchedApp;
 let page: Page;
 let render: { log: string[]; errors: string[] };
@@ -62,6 +75,25 @@ async function reopenAs(shape: FrameShape): Promise<void> {
   await page.click('[data-tab="layouts"]');
 }
 
+function saveTracks(name: string, tracks: LayoutPresetTracks): Promise<StoredLayoutPreset> {
+  const layoutPreset: LayoutPreset = {
+    format: LAYOUT_PRESET_FORMAT,
+    version: LAYOUT_PRESET_FORMAT_VERSION,
+    manifest: {
+      name,
+      author: '',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      appVersion: '0.3.0',
+      description: null,
+      baseLayoutPreset: null,
+    },
+    parts: { tracks },
+    assets: [],
+    stylePacks: [],
+  };
+  return invoke(page, 'layoutPresets.save', { id: null, layoutPreset });
+}
+
 /** Applies the layout preset of the row `id`, and gives the time line it made. */
 async function applyRow(id: string): Promise<EditTimeline> {
   await page.click(`[data-layout-preset="${id}"]`);
@@ -72,11 +104,7 @@ async function applyRow(id: string): Promise<EditTimeline> {
 }
 
 /** The mean colour of the part of an RGBA picture `width` wide, its edges counted by how much of a pixel is in it. */
-function meanOf(
-  pixels: Buffer,
-  width: number,
-  box: { x: number; y: number; width: number; height: number },
-): [number, number, number] {
+function meanOf(pixels: Buffer, width: number, box: Box): [number, number, number] {
   const sum: [number, number, number] = [0, 0, 0];
   const share = (at: number, from: number, to: number): number =>
     Math.min(at + 1, to) - Math.max(at, from);
@@ -115,6 +143,44 @@ function differenceOf(horizontal: Buffer, vertical: Buffer): { worst: number; me
   return { worst, mean: sum / count };
 }
 
+/** The darkest and the whitest pixel in `box` of a picture `width` wide: the least of the three colours of each. */
+function whitenessOf(pixels: Buffer, width: number, box: Box): { least: number; most: number } {
+  let [least, most] = [255, 0];
+  for (let y = box.y; y < box.y + box.height; y++) {
+    for (let x = box.x; x < box.x + box.width; x++) {
+      const at = (y * width + x) * 4;
+      const white = Math.min(pixels[at]!, pixels[at + 1]!, pixels[at + 2]!);
+      least = Math.min(least, white);
+      most = Math.max(most, white);
+    }
+  }
+  return { least, most };
+}
+
+/** The map's background gets redder to the right, which is seen above and below the picture. */
+function expectBackdrop(upright: Buffer, what: string): void {
+  for (const box of BACKDROP) {
+    const half = { ...box, width: box.width / 2 };
+    const [left] = meanOf(upright, 1080, half);
+    const [right] = meanOf(upright, 1080, { ...half, x: half.width });
+    expect(left, `${what}: the background at ${box.y}`).toBeGreaterThan(10);
+    expect(right - left, `${what}: the background at ${box.y}`).toBeGreaterThan(8);
+    expect(whitenessOf(upright, 1080, box).most, `${what}: at ${box.y}`).toBeLessThan(150);
+  }
+}
+
+/** The most two upright frames differ above and below the horizontal picture, of 255. */
+function differenceOutside(a: Buffer, b: Buffer): number {
+  let most = 0;
+  const row = 1080 * 4;
+  const [top, bottom] = [Math.floor(TOP), Math.ceil(1920 - TOP)];
+  for (let at = 0; at < a.length; at++) {
+    if (at === top * row) at = bottom * row;
+    most = Math.max(most, Math.abs(a[at]! - b[at]!));
+  }
+  return most;
+}
+
 /** Moments in the play and in the results card, on the frame grid. */
 function momentsOf(timeline: EditTimeline): number[] {
   const start = playStart(timeline);
@@ -137,51 +203,71 @@ afterAll(async () => {
   await launched?.close();
 });
 
+/** Saves the first of `LOOKS` with its pp counter large and half below the frame; gives the row's id. */
+async function savedWithAnElementOverTheEdge(): Promise<string> {
+  const { tracks } = structuredClone(
+    BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === LOOKS[0])!.parts,
+  );
+  const pp = tracks.video
+    .flatMap((track) => ('clips' in track ? track.clips : []))
+    .find((clip) => clip.type === 'pp')!;
+  pp.transform.rect = { x: 630, y: 984, width: 660, height: 192 };
+  const { id } = await saveTracks('Over the edge', tracks);
+  return `layoutPreset:${id}`;
+}
+
 describe('a horizontal layout preset in a vertical project', () => {
   it('shows the horizontal picture at 56% in the middle', async () => {
+    const edge = await savedWithAnElementOverTheEdge();
+    const looks = [...LOOKS, edge];
     const wide = new Map<string, Buffer[]>();
-    for (const id of LOOKS) {
+    const tall = new Map<string, Buffer[]>();
+    for (const id of looks) {
       const moments = momentsOf(await applyRow(id));
       const frames: Buffer[] = [];
       for (const at of moments) frames.push(await previewPixels(page, at));
+      for (const [n, frame] of frames.entries()) {
+        const { least, most } = whitenessOf(frame, 1920, { x: 0, y: 0, width: 1920, height: 1080 });
+        expect(most - least, `${id}, moment ${n}: something is drawn`).toBeGreaterThan(100);
+      }
       wide.set(id, frames);
     }
     await reopenAs('vertical');
-    for (const id of LOOKS) {
+    for (const id of looks) {
       const timeline = await applyRow(id);
+      const frames: Buffer[] = [];
       expect(timeline.shape).toBe('vertical');
       for (const [n, at] of momentsOf(timeline).entries()) {
         const upright = await previewPixels(page, at);
+        frames.push(upright);
         expect(upright.length).toBe(1080 * 1920 * 4);
-        await saveShot(page, `vertical-layouts-${id.replace('builtin:', '')}-${n}`);
+        expectBackdrop(upright, `${id} at ${at} ms`);
+        // The texts are there during the play, which the first two moments are in.
+        for (const box of n < 2 ? TEXTS : []) {
+          const { most } = whitenessOf(upright, 1080, box);
+          expect(most, `${id} at ${at} ms: the text at ${box.y}`).toBeGreaterThan(200);
+        }
+        await saveShot(
+          page,
+          `vertical-layouts-${id === edge ? 'edge' : id.replace('builtin:', '')}-${n}`,
+        );
         const { worst, mean } = differenceOf(wide.get(id)![n]!, upright);
         expect(worst, `${id} at ${at} ms: the worst square`).toBeLessThan(SQUARE_TOLERANCE);
         expect(mean, `${id} at ${at} ms: all squares`).toBeLessThan(MEAN_TOLERANCE);
       }
+      tall.set(id, frames);
+    }
+    // What the horizontal frame cuts off an element is not drawn below the picture.
+    for (const n of [0, 1]) {
+      const outside = differenceOutside(tall.get(LOOKS[0])![n]!, tall.get(edge)![n]!);
+      expect(outside, `moment ${n}: outside the picture`).toBeLessThanOrEqual(1);
     }
     expect(render.errors).toEqual([]);
   }, 900_000);
 
   it('has every box at 0.5625, says so with an Undo, and leaves its file as it was', async () => {
     const preset = BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === LOOKS[0])!;
-    const mine = await invoke(page, 'layoutPresets.save', {
-      id: null,
-      layoutPreset: {
-        format: LAYOUT_PRESET_FORMAT,
-        version: LAYOUT_PRESET_FORMAT_VERSION,
-        manifest: {
-          name: 'Wide look',
-          author: '',
-          createdAt: '2026-01-01T00:00:00.000Z',
-          appVersion: '0.3.0',
-          description: null,
-          baseLayoutPreset: null,
-        },
-        parts: { tracks: preset.parts.tracks },
-        assets: [],
-        stylePacks: [],
-      },
-    });
+    const mine = await saveTracks('Wide look', preset.parts.tracks);
     await reopenAs('vertical');
     const before = (await savedProject(page)).project;
     const timeline = await applyRow(`layoutPreset:${mine.id}`);
@@ -246,7 +332,7 @@ describe('the list of layout presets', () => {
     await page.waitForSelector(`[data-bin-body="layouts-vertical"] ${tallRow}`);
     const horizontal = page.locator('[data-bin-body="layouts-horizontal"]');
     const rows = await horizontal.locator('[data-layout-preset]').count();
-    expect(rows).toBe(BUILTIN_LAYOUT_PRESETS.length + 1);
+    expect(rows).toBe(BUILTIN_LAYOUT_PRESETS.length + 2);
     expect(await horizontal.getByText('Shrinks to 56%').count()).toBe(rows);
     expect(await page.locator('[data-studio="vertical-layouts"]').count()).toBe(0);
     await saveShot(page, 'vertical-layouts-list-vertical');
