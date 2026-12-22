@@ -1,6 +1,8 @@
 /** The thumbnail and the text an export saves beside its video, made from the project's thumbnail. */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { newThumbnailDesign } from '@ord/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { newElement, newThumbnailDesign, validateStylePack } from '@ord/core';
+import type { InstalledStylePack, ThumbnailDesign, ThumbnailElement } from '@ord/core';
+import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import type { SourceData } from '../src/thumbnail/source-data.ts';
 import type { ThumbnailScene } from '../src/thumbnail/render.ts';
 
@@ -25,6 +27,27 @@ const DATA: SourceData = {
 const TEMPLATES = { title: '{player} | {title}', description: '{?{pp}pp?} by {player}' };
 const LACKING =
   'The thumbnail’s data could not be read: the thumbnail and the text lack its values.';
+
+function packOf(id: string, node: object): InstalledStylePack {
+  const checked = validateStylePack(
+    {
+      format: 'osu-replay-director/style',
+      formatVersion: 1,
+      id,
+      type: 'thumbnail',
+      name: 'One node',
+      version: '1.0.0',
+      author: 'example',
+      license: 'CC0-1.0',
+      box: { width: 1280, height: 720, resize: 'scale' },
+      place: { x: 0, y: 0 },
+      root: [{ id: 'node', x: 0, y: 0, ...node }],
+    },
+    [],
+  );
+  if (!checked.ok) throw new Error(checked.errors.map((e) => `${e.path}: ${e.message}`).join('; '));
+  return { sha256: id, manifest: checked.pack.manifest, needs: [] };
+}
 
 function filesOf(projectData: () => Promise<SourceData>, design = newThumbnailDesign()) {
   const source = {
@@ -92,6 +115,61 @@ describe('the files beside a video', () => {
     expect(await files.read(false)).toBe(false);
     fetchImageBitmap.mockResolvedValue({ close: () => {} });
     expect(await files.read(true)).toBe(true);
+  });
+
+  describe('and a picture that cannot be read', () => {
+    const AVATAR = 'ord://avatar';
+    const FILE = { sha256: 'c'.repeat(64), type: 'png' as const, name: 'c.png' };
+    const image = (source: 'avatar' | typeof FILE, hidden = false) =>
+      ({ ...newElement('image', 'one', 'One'), source, hidden }) as ThumbnailElement;
+    const base = newThumbnailDesign();
+    const bare = { ...base, styleHidden: true };
+    const faces = { ...base, styleId: 'example:thumbnail.face' };
+    const texts = { ...base, styleId: 'example:thumbnail.text' };
+    const own = { avatar: { asset: null } } as unknown as NonNullable<ThumbnailDesign['player']>;
+
+    beforeEach(() =>
+      setInstalledPacks([
+        packOf(faces.styleId, { type: 'image', src: 'player.avatar', width: 9, height: 9 }),
+        packOf(texts.styleId, { type: 'text', text: 'Hi', size: 40 }),
+      ]),
+    );
+    afterEach(() => setInstalledPacks([]));
+
+    /** Whether nothing is said to be lacking when the picture at `lost` cannot be read. */
+    async function whole(lost: string, design: ThumbnailDesign): Promise<boolean> {
+      fetchImageBitmap.mockImplementation(async (url: string) => {
+        if (url.includes(lost)) throw new Error('gone');
+        return { close: () => {} };
+      });
+      const { files } = filesOf(async () => ({ ...DATA, avatarUrl: AVATAR }), design);
+      return files.read(false);
+    }
+
+    it.each<[string, string, ThumbnailDesign, boolean]>([
+      ['the background of a style that shows it', 'background', base, false],
+      ['the background of a style that does not', 'background', texts, true],
+      ['the background of a hidden style', 'background', bare, true],
+      ['the avatar of a style that shows it', 'avatar', faces, false],
+      ['the avatar of a style that does not', 'avatar', texts, true],
+      ['the avatar of a layer', 'avatar', { ...bare, layers: [image('avatar')] }, false],
+      [
+        'the avatar of a hidden layer',
+        'avatar',
+        { ...bare, layers: [image('avatar', true)] },
+        true,
+      ],
+      [
+        'the avatar the user replaced',
+        'avatar',
+        { ...bare, layers: [image('avatar')], player: own },
+        true,
+      ],
+      ['a file of a layer', FILE.sha256, { ...bare, layers: [image(FILE)] }, false],
+      ['a file of a hidden layer', FILE.sha256, { ...bare, layers: [image(FILE, true)] }, true],
+    ])('%s', async (_, lost, design, expected) => {
+      expect(await whole(lost, design)).toBe(expected);
+    });
   });
 
   it('are not waited for any longer once the dialog is closed', async () => {

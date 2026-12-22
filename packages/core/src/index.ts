@@ -418,7 +418,7 @@ export { STYLE_PACK_LIMITS } from './styles/style-pack-limits.ts';
 export { copiedStyleName } from './style-packs/copy-name.ts';
 export { STYLE_PACK_FORMAT_VERSION } from './style-packs/types.ts';
 export { packStyleDefinition } from './style-packs/pack-style.ts';
-export { shownPictureReads } from './style-packs/picture-reads.ts';
+export { readsBackground, shownPictureReads } from './style-packs/picture-reads.ts';
 export { BUILTIN_PACKS } from './style-packs/builtin/index.ts';
 export type { StylePackError } from './style-packs/pack-context.ts';
 export type { SceneTiming, StylePackManifest } from './style-packs/types.ts';

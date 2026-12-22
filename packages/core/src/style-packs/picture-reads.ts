@@ -1,7 +1,4 @@
-/**
- * Which of the osu! website's profile pictures a style pack draws, read from the pack itself:
- * what an export job has to carry for a video to show them.
- */
+/** Which of the website's profile pictures, and whether the background, a style pack draws. */
 
 import type { StylePackManifest } from './types.ts';
 
@@ -16,17 +13,22 @@ export interface PictureReads {
 /** A name read as itself: not the tail of a longer one (`other.player.avatar`) or its prefix. */
 const PLAYER_PICTURE = /(?<![\w.])player\.avatar(?![\w.])/;
 const ROW_PICTURE = /(?<![\w.])item\.avatar(?![\w.])/;
+const BACKGROUND = /(?<![\w.])beatmap\.background(?![\w.])/;
+
+function drawnText({ vars, root, keyframes }: Readonly<StylePackManifest>): string {
+  return JSON.stringify({ vars, root, keyframes });
+}
+
+export function readsBackground(manifest: Readonly<StylePackManifest>): boolean {
+  return BACKGROUND.test(drawnText(manifest));
+}
 
 /**
  * The profile pictures `manifest` reads anywhere in its variables, nodes and keyframes. A pack
  * whose option switches the picture off still reads it: the options are the caller's to look at.
  */
 export function packPictureReads(manifest: Readonly<StylePackManifest>): PictureReads {
-  const text = JSON.stringify({
-    vars: manifest.vars,
-    root: manifest.root,
-    keyframes: manifest.keyframes,
-  });
+  const text = drawnText(manifest);
   return { player: PLAYER_PICTURE.test(text), rows: ROW_PICTURE.test(text) };
 }
 

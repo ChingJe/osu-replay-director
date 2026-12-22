@@ -13,6 +13,8 @@ import type { ToastKind } from '../messages.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { PictureCache, assetPictureUrl } from './pictures.ts';
 import type { ThumbnailPictures } from './render.ts';
+import { shownPictures } from './shown-pictures.ts';
+import type { ShownPictures } from './shown-pictures.ts';
 import type { SourceData } from './source-data.ts';
 
 export interface SourcesConfig {
@@ -49,8 +51,7 @@ export class ThumbnailSources {
   private background: ImageBitmap | null = null;
   private avatar: ImageBitmap | null = null;
   private readonly assets = new Map<string, ImageBitmap>();
-  /** The files of the asset folder the thumbnail shows. */
-  private hashes: readonly string[] = [];
+  private drawn: ShownPictures = { background: false, avatar: false, hashes: new Set() };
   /** The pictures the thumbnail shows now, by URL. */
   private wanted = new Set<string>();
   private readonly pending = new Set<Promise<unknown>>();
@@ -69,15 +70,15 @@ export class ThumbnailSources {
     return this.shown.state === 'failed' && this.shown.key !== '';
   }
 
-  /** Whether all the data and every picture is read (once `ready`). */
+  /** Whether the data and every picture the thumbnail draws is read (once `ready`). */
   get complete(): boolean {
     const { data } = this;
     return (
       data !== null &&
       data.partial !== true &&
-      (data.backgroundUrl === null || this.background !== null) &&
-      (data.avatarUrl === null || this.avatar !== null) &&
-      this.hashes.every((sha256) => this.assets.has(sha256))
+      (!this.drawn.background || data.backgroundUrl === null || this.background !== null) &&
+      (!this.drawn.avatar || data.avatarUrl === null || this.avatar !== null) &&
+      [...this.drawn.hashes].every((sha256) => this.assets.has(sha256))
     );
   }
 
@@ -93,6 +94,7 @@ export class ThumbnailSources {
 
   /** Reads what `design` shows and is not read yet. */
   follow(design: Readonly<ThumbnailDesign>): void {
+    this.drawn = shownPictures(design);
     // Another board (the Data tab changed) reads the place again.
     const query = boardOf(design);
     if (this.shown.key !== dataKeyOf(query)) this.track(this.readData(query));
@@ -154,7 +156,6 @@ export class ThumbnailSources {
         ...jobAssetHashes({ thumb: design }, currentStyles()),
       ]),
     ];
-    this.hashes = hashes;
     const data = this.data;
     this.wanted = new Set(
       [data?.backgroundUrl ?? null, data?.avatarUrl ?? null, ...hashes.map(assetPictureUrl)].filter(
