@@ -83,7 +83,9 @@ function mounted(
     shape,
     horizontal: side('horizontal'),
     vertical: side('vertical'),
-    hold: (until: Promise<void>) => void (listing = until),
+    hold: (until: Promise<void>) => {
+      listing = until;
+    },
     menu: () => allOf(FakeElement.body, '[data-item="vertical-start"]'),
   };
 }

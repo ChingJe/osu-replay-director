@@ -7,9 +7,8 @@
  *     {"format":"…","version":1,"id":"…","meta":{…},"project":
  *     <the project, compact JSON>}
  *
- * (a vertical project has `"shape":"vertical"` after the meta: a copy of what its time line says)
- * so that listing the projects reads one short line of each file, however large the projects
- * are. Writes replace a file at once (never half written). A file that cannot be read as a
+ * (after the meta, a vertical project's `"shape":"vertical"`) so that listing the projects reads
+ * one short line of each file. Writes replace a file at once (never half written). A file that cannot be read as a
  * project is set aside as `<name>.damaged` when its project is opened, so that it affects no
  * other project and a new project can take its place.
  */

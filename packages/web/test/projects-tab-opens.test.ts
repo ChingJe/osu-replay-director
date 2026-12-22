@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ProjectSummary } from '@ord/core';
 import type { IndexedDifficulty } from '../src/library/library-index.ts';
 import { ProjectsTab } from '../src/shell/projects/projects-tab.ts';
-import { FakeElement, installFakeDom } from './fake-dom.ts';
+import { type FakeElement, installFakeDom } from './fake-dom.ts';
 import { META } from './project-files-fake.ts';
 
 const difficulty = {
