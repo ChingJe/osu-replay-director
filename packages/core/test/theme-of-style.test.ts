@@ -95,6 +95,7 @@ describe('themeOfStyle', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const expected = [
       ['builtin:combo.arc-track', 'arc'],
+      ['builtin:hitError.arc-histogram', 'arc'],
       ['builtin:leaderboard.arc-chase', 'arc'],
       ['builtin:stars.arc-badge', 'arc'],
     ] as const;
@@ -110,7 +111,7 @@ describe('themeOfStyle', () => {
   it('gives no other built-in style a theme: the list of those is pinned and is every other style', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const sets = ids.filter((id) => themeOfStyle(id) !== null);
-    expect(sets).toHaveLength(119 + 3);
+    expect(sets).toHaveLength(119 + 4);
     expect(ids.filter((id) => themeOfStyle(id) === null)).toEqual(IN_NO_SET);
     for (const id of IN_NO_SET) expect(themeOfStyle(id), id).toBeNull();
   });
@@ -158,6 +159,7 @@ describe('themeAfterStyleChange', () => {
       'builtin:combo.arc-track',
       'builtin:leaderboard.arc-chase',
       'builtin:stars.arc-badge',
+      'builtin:hitError.arc-histogram',
     ]) {
       expect(themeAfterStyleChange(unedited, id), id).toEqual(ARC_THEME);
       // Changed again to the same style, the theme it now has stays.

@@ -60,6 +60,7 @@ exports[`the style registry > keeps the ids of the built-in styles (stored layou
   "builtin:stars.arc-badge",
   "builtin:leaderboard.arc-chase",
   "builtin:combo.arc-track",
+  "builtin:hitError.arc-histogram",
   "builtin:health.block",
   "builtin:playerInfo.block",
   "builtin:stars.block",
