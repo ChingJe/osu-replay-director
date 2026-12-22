@@ -15,8 +15,8 @@
  *   colors in sRGB); animated ones become a video.
  * - Nothing of the original's metadata (a phone's GPS position) is carried over.
  *
- * What is not known about a file ffmpeg alone can read (AVI and the like: the facts only name
- * the container) is dealt with by expressions ffmpeg evaluates on the frames themselves.
+ * What is not known about the picture of a file ffmpeg alone can read (AVI and the like) is
+ * dealt with by expressions ffmpeg evaluates on the frames themselves.
  */
 
 import { BITS_PER_PIXEL, IMAGE_LIMITS, MEDIA_LIMITS, isHdrVideo } from '@ord/core';
@@ -205,9 +205,8 @@ function soundArgs(
   tools: FfmpegMediaSupport,
 ): { maps: string[]; graph: string[]; any: boolean; mono: number[]; held: SoundChoice } {
   const count = Math.min(facts.sounds.length, MEDIA_LIMITS.soundTracks);
-  const known = facts.kind !== 'other';
   const picked = sounds.tracks.filter((track) => track < count);
-  if (sounds.tracks.length === 0 || (picked.length === 0 && known))
+  if (picked.length === 0)
     return { maps: [], graph: [], any: false, mono: [], held: { tracks: [], mix: false } };
   if (sounds.mix && tools.filters.amix && picked.length > 1) {
     const inputs = picked.map(
@@ -225,19 +224,10 @@ function soundArgs(
     };
   }
   // Each picked track as its own stream (a mixed choice of one track is that track).
-  if (!known) {
-    return {
-      maps: ['-map', '0:a?'],
-      graph: [],
-      any: true,
-      mono: [],
-      held: { tracks: numbersBelow(count), mix: false },
-    };
-  }
   return {
     maps: picked.flatMap((track) => ['-map', `0:a:${track}`]),
     graph: [],
-    any: picked.length > 0,
+    any: true,
     mono: monoOf(facts, picked),
     // The streams of the output are numbered from 0 whatever the tracks of the input were.
     held: { tracks: numbersBelow(picked.length), mix: false },
@@ -314,7 +304,7 @@ function inputArguments(request: ConvertRequest): string[] {
  * since the names this application gives their containers (`m4v`, `heif`...) are not all names of
  * demuxers.
  */
-function demuxerOf(facts: MediaFacts): string | null {
+export function demuxerOf(facts: MediaFacts): string | null {
   if (facts.kind !== 'other') return null;
   const name = facts.container === 'mpegps' ? 'mpeg' : facts.container;
   return /^[a-z0-9_]+$/.test(name) ? name : null;

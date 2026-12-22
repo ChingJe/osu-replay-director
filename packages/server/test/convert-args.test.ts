@@ -332,8 +332,8 @@ describe('video conversion arguments', () => {
     expect(openh264).not.toContain('-crf');
   });
 
-  it('knows nothing of a file only ffmpeg reads, and lets ffmpeg size and time its frames', () => {
-    const avi = facts({ kind: 'other', container: 'avi', video: null, sounds: [] });
+  it('knows nothing of the picture of a file only ffmpeg reads, and lets ffmpeg size and time its frames', () => {
+    const avi = facts({ kind: 'other', container: 'avi', video: null, sounds: [sound(0)] });
     const args = convertArguments(request({ facts: avi }));
     expect(after(args, '-vf')?.split(',format=')[0]).toBe(
       "scale=w='trunc(min(1,3840/max(iw,ih))*iw/2)*2':h='trunc(min(1,3840/max(iw,ih))*ih/2)*2'",
@@ -342,7 +342,7 @@ describe('video conversion arguments', () => {
     expect(args).not.toContain('-g');
     expect(args.flatMap((arg, index) => (arg === '-map' ? [args[index + 1]] : []))).toEqual([
       '0:v:0',
-      '0:a?',
+      '0:a:0',
     ]);
   });
 });

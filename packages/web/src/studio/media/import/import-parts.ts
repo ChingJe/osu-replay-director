@@ -398,6 +398,7 @@ export function storageOptions(
 ): HTMLElement {
   const converts = inspection.outcome === 'convert';
   const store = effectiveStore(inspection, choice);
+  const converted = estimateOf(inspection, choice);
   const copyTitle = converts ? 'Keep the converted copy in the library' : 'Copy into library';
   const option = (
     value: 'copy' | 'link',
@@ -448,7 +449,7 @@ export function storageOptions(
       'copy',
       copyTitle,
       converts
-        ? `The converted file (about ${formatBytes(estimateOf(inspection, choice)?.bytes ?? inspection.bytes)}) is stored in the library.`
+        ? `The converted file${converted === null ? '' : ` (about ${formatBytes(converted.bytes)})`} is stored in the library.`
         : `A private copy (${formatBytes(inspection.bytes)}) is stored in the library.`,
       converts
         ? [
