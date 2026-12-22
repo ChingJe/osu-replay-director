@@ -8,10 +8,12 @@
 import type { AudioTrack, EditTimeline } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import { attachScrub } from '../../ui/number-scrub.ts';
 import { Fader } from './fader.ts';
 import { Meter } from './meter.ts';
 import {
   STEM_SCALE,
+  TRACK_SCALE,
   formatDb,
   gameClips,
   parseDb,
@@ -34,11 +36,25 @@ export interface StripHost {
   toggleSolo(track: string): void;
 }
 
-/** A box a level is typed in: Enter or leaving it sets it; the box shows `shown()` otherwise. */
+/** What a level box edits: the same as the fader over it. */
+export interface LevelBoxConfig {
+  /** The level now, dB. */
+  value(): number;
+  /** Shows a level while the box is dragged. */
+  live(db: number): void;
+  /** The drag ended: one step of the history. */
+  end(): void;
+  /** The drag was taken back (Esc). */
+  cancel(): void;
+  /** A level was typed. */
+  set(db: number): void;
+}
+
+/** A box a level is typed in (Enter or leaving it sets it) or dragged in, as the inspector's number fields are. */
 export function levelBox(
   name: string,
   label: string,
-  set: (db: number) => void,
+  config: LevelBoxConfig,
 ): { element: HTMLElement; show(text: string, disabled: boolean): void } {
   const input = el('input', {
     class: 'mx-db',
@@ -46,7 +62,7 @@ export function levelBox(
   });
   input.addEventListener('change', () => {
     const db = parseDb(input.value);
-    if (db !== null) set(db);
+    if (db !== null) config.set(db);
     input.blur();
   });
   input.addEventListener('keydown', (event) => {
@@ -54,6 +70,20 @@ export function levelBox(
     event.stopPropagation();
     if (event.key === 'Enter') input.blur();
   });
+  attachScrub(
+    input,
+    {
+      perPixel: 0.1,
+      min: TRACK_SCALE.min,
+      max: TRACK_SCALE.max,
+      decimals: 1,
+      read: () => config.value(),
+      live: (db) => config.live(db),
+      end: () => config.end(),
+      cancel: () => config.cancel(),
+    },
+    (db) => config.set(db),
+  );
   return {
     element: input,
     show: (text, disabled) => {
@@ -120,24 +150,31 @@ export class TrackStrip {
       }
     });
     this.soloButton.addEventListener('click', () => host.toggleSolo(this.id));
+    const value = (): number => this.track()?.volumeDb ?? 0;
+    const live = (db: number): void => {
+      state.previewEdit({ op: 'setTrack', track: this.id, patch: { volumeDb: db } });
+    };
+    const end = (): void => state.finish('Volume of the track');
     this.fader = new Fader({
       name: `track-${track.id}`,
       label: 'Track volume',
-      value: () => spread([this.track()?.volumeDb ?? 0]),
-      live: (db) => {
-        state.previewEdit({ op: 'setTrack', track: this.id, patch: { volumeDb: db } });
-      },
-      end: () => {
-        state.finish('Volume of the track');
-      },
+      value: () => spread([value()]),
+      live,
+      end,
       reset: () => {
         state.edit({ op: 'setTrack', track: this.id, patch: { volumeDb: 0 } });
       },
     });
     this.faders.push(this.fader);
     this.meter = new Meter(`track-${track.id}`, 'Level of the track');
-    this.box = levelBox(`mixer-track-${track.id}`, 'Track volume in dB', (db) => {
-      state.edit({ op: 'setTrack', track: this.id, patch: { volumeDb: db } });
+    this.box = levelBox(`mixer-track-${track.id}`, 'Track volume in dB', {
+      value,
+      live,
+      end,
+      cancel: () => void state.cancel(),
+      set: (db) => {
+        state.edit({ op: 'setTrack', track: this.id, patch: { volumeDb: db } });
+      },
     });
     const column = el('div', { class: 'mx-col' }, [
       el('div', { class: 'mx-ms-row' }, [this.mute, this.soloButton]),
