@@ -212,9 +212,9 @@ function card(t: number, length: number): { alpha: number; scale: number } {
   };
 }
 
-/** Where a reference x lands in a frame `width` × `height` of a card that is `scale` as large. */
+/** Where a point of the card lands in `frame`, which the card fits, when it is `scale` as large. */
 function placed(x: number, y: number, frame: { width: number; height: number }, scale = 1) {
-  const s = (frame.height / 1080) * scale;
+  const s = Math.min(frame.width / 1920, frame.height / 1080) * scale;
   return { x: frame.width / 2 + (x - 960) * s, y: frame.height / 2 + (y - 540) * s };
 }
 
@@ -387,7 +387,7 @@ describe('the card in a frame of another shape', () => {
   /** Where the block that rests at x 800–1000, y 200–260 lands in a frame, once everything is in. */
   const rest = { sceneTime: 1000, duration: 4000 };
 
-  it('keeps the frame’s height and its middle', async () => {
+  it('fits the frame and keeps its middle', async () => {
     for (const frame of [
       { width: 1920, height: 1080 },
       { width: 1280, height: 720 },
