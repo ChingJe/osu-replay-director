@@ -1235,6 +1235,31 @@ describe('the cards', () => {
     expect(view.update).toHaveBeenLastCalledWith(200, 1500, RESULT);
   });
 
+  it('draws nothing of such a card while its playback has no HUD, as of an element', () => {
+    const view = { display: { name: 'card' }, update: vi.fn() };
+    const captured = { frame: { hud: null as object | null }, notifications: [] };
+    const session = { prepare() {}, begin() {}, update() {}, advance() {}, stop() {} };
+    const rigged = rig({
+      scenes: new Map([['look-a', view]]) as unknown as CompositorInput['scenes'],
+      makeShot: ((index: number) => ({
+        session,
+        music: { set() {} },
+        captured,
+        index,
+        time: Number.NaN,
+      })) as unknown as CompositorInput['makeShot'],
+    });
+    const data = { kind: 'replay', session: 'a', time: 1000 };
+    const plan = planOf({ ...cardLayer('look-a', 200, 1500), data } as Layer);
+    frame(rigged, plan);
+    expect(view.update).not.toHaveBeenCalled();
+    expect(callsOf('drawMapped')).toEqual([]);
+    captured.frame.hud = {};
+    frame(rigged, plan);
+    expect(view.update).toHaveBeenCalledTimes(1);
+    expect(callsOf('drawMapped').map((call) => call.contents)).toEqual([['card']]);
+  });
+
   it('fails when the graphics context was lost, also in a frame without a play', () => {
     const rigged = rig();
     rigged.game.contextLost = true;
