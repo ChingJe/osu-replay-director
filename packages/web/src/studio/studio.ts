@@ -9,7 +9,7 @@
  * Every edit can be undone (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y) and is kept with the project.
  */
 
-import type { CardPlaceJudge } from '@ord/core';
+import type { AssetRef, CardPlaceJudge } from '@ord/core';
 import { restoreViewWhenLaidOut, resumeWhenReady } from './control/resume.ts';
 import { restoreUntouched, withTouched } from './control/studio-view.ts';
 import type { StudioView } from './control/studio-view.ts';
@@ -17,6 +17,7 @@ import { timelineEnd } from '@ord/core/edit';
 import type { ProjectMediaParams } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
+import { showToast } from '../ui/toast.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
 import type { StudioLayout } from './workspace/panel-layout.ts';
@@ -46,6 +47,7 @@ import type { LibraryPanel } from './library/library-panel.ts';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
 import type { Monitor } from './monitor/monitor.ts';
 import type { MonitorHeader } from './monitor/monitor-header.ts';
+import { FrameSaver } from './monitor/save-frame.ts';
 import type { MonitorZoom } from './monitor/monitor-zoom.ts';
 import type { MonitorNudge } from './monitor/monitor-nudge.ts';
 import type { StudioKeys } from './control/keys.ts';
@@ -102,6 +104,7 @@ export class Studio {
   /** Arrow keys held down: their moves show live and become one step when they stop. */
   private readonly nudging: MonitorNudge;
   private readonly keys: StudioKeys;
+  private readonly frames: FrameSaver;
   /** The places held for files being imported. */
   private readonly pending: PendingPlacements;
   /** Files let go are being looked at, or the import panel for them is open. */
@@ -144,6 +147,7 @@ export class Studio {
       runTimeline: (action, alone) => this.runTimeline(action, alone),
       saveAs: () => this.saveAs(),
       renameProject: () => this.renameProject(),
+      saveFrame: () => this.saveFrame(),
       refreshFiles: () => this.refreshFiles(),
       filesChanged: () => this.filesChanged(),
       seekVideo: (ms) => this.seekVideo(ms),
@@ -186,6 +190,15 @@ export class Studio {
     this.inOutControls = parts.io.element;
     this.listenControl = parts.listen.element;
     this.saveStatus = parts.saved.element;
+    this.frames = new FrameSaver({
+      state: config.state,
+      title: () => config.parts().data.parsed.metadata.title,
+      draw: () => this.preview.framePicture(),
+      busy: (on) => this.monitorHead.setSavingFrame(on),
+      arrived: (sha256) => this.library.markArrived(sha256),
+      use: (picture) => shownIn.get(config.state)?.useInThumbnail(picture),
+      toast: showToast,
+    });
     this.watchTouches();
     shownIn.set(config.state, this);
     this.changed('project');
@@ -264,6 +277,13 @@ export class Studio {
   showMixer(): void {
     if (!this.open) this.toggle();
     this.timeline.setView('mixer');
+  }
+
+  /** Puts `picture` on the thumbnail and shows it there. */
+  private useInThumbnail(picture: AssetRef): void {
+    if (this.lifetime.signal.aborted) return;
+    if (!this.open) this.toggle();
+    this.workspaces.addPicture(picture);
   }
 
   /** Where the playback is, beatmap ms. */
@@ -654,6 +674,7 @@ export class Studio {
       save: () => void this.config.file.save().then(() => this.saved.flash()),
       saveAs: () => this.saveAs(),
       renameProject: () => this.renameProject(),
+      saveFrame: () => this.saveFrame(),
     });
     if (!done) this.timeline.run(action, alone);
   }
@@ -666,6 +687,12 @@ export class Studio {
   /** Asks for a new name for the version (F2, the header's menu). */
   private renameProject(): void {
     void askRename(this.config.file, (message, kind) => this.config.toast(message, kind));
+  }
+
+  /** Saves the frame at the playhead into the project's media (Ctrl+Shift+E, the monitor's button). */
+  private saveFrame(): void {
+    if (!this.open || this.workspaces.thumbnail) return;
+    if (document.querySelector('dialog[open]') === null) void this.frames.save();
   }
 
   /** Plays the whole video from its start (P, and the toolbar's Preview). */

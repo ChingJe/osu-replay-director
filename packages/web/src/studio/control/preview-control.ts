@@ -205,6 +205,14 @@ export class StudioPreview {
     this.host.seek(ms);
   }
 
+  /** Pauses and draws the video's frame where the preview is, as the export draws it; null before the preview is made. */
+  framePicture(): { readonly ms: number; readonly png: Promise<Uint8Array | null> } | null {
+    this.host.pause();
+    if (!this.host.ready) return null;
+    const ms = this.host.time;
+    return { ms, png: this.host.framePicture(ms) };
+  }
+
   /** The project changed (an edit, a file): the picture and the sound follow from the next frame. */
   projectChanged(): void {
     this.host.changed();
