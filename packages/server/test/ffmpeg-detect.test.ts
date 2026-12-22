@@ -52,7 +52,7 @@ interface FakeProgram {
   version?: string;
   encoders?: string;
   filters?: string;
-  /** Exit code of the version query (default 0). */
+  /** Exit code of the version query (default 0; null: it took too long). */
   versionCode?: number | null;
   /** Hardware encoders whose one-frame test works. */
   working?: readonly string[];
@@ -69,7 +69,8 @@ function fakeRun(programs: Record<string, FakeProgram>) {
     if (!program) throw new Error(`spawn ${file} ENOENT`);
     if (program.throws) throw new Error('timed out');
     if (args.includes('-version')) {
-      return { code: program.versionCode ?? 0, stdout: program.version ?? '', stderr: '' };
+      const { versionCode: code = 0, version: stdout = '' } = program;
+      return { code, stdout, stderr: '' };
     }
     if (args.includes('-encoders')) return { code: 0, stdout: program.encoders ?? '', stderr: '' };
     if (args.includes('-filters')) return { code: 0, stdout: program.filters ?? '', stderr: '' };
