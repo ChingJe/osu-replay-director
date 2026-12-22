@@ -23,7 +23,6 @@ const SKIN_PLACES: Readonly<Record<string, LayoutRect>> = {
   skip: { x: 1690, y: 970, width: 230, height: 110 },
 };
 
-/** The box of a playfield that has none of its own. */
 function playfieldIn(shape: FrameShape): LayoutRect {
   const { width, height } = REFERENCE_FRAMES[shape];
   return playfieldBox(computeLayout(width, height));

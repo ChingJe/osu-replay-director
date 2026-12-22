@@ -1,9 +1,3 @@
-/**
- * A layout preset as a project of either shape takes it. In a project of its own shape it is taken
- * as it is. A horizontal one in a vertical project is made smaller and put in the middle (see
- * core's `shrunkTracks`); its file does not change. A vertical one fits no horizontal project.
- */
-
 import { DEFAULT_SKIN_ID, sameData, shapeOfLayoutPreset, skinByName } from '@ord/core';
 import type {
   LayoutPreset,
@@ -34,24 +28,20 @@ import { computeLayout, playfieldBox } from '../render/layout.ts';
 import { skinFromParts } from './layout-preset-look.ts';
 import type { SkinBoxes, SkinnedLook } from './skin-boxes.ts';
 
-/** What of a layout preset is applied: its shape and the parts chosen of it. */
 export type ShapedParts = Pick<LayoutPreset, 'shape' | 'parts'>;
 
-/** The parts of a layout preset as a project takes them. */
 export interface FittedParts {
   readonly parts: LayoutPresetParts;
-  /** The names of the skins that place elements of it and could not be read: those elements have no box. */
+  /** The names of the skins that could not be read: the elements they place have no box. */
   readonly unreadSkins: readonly string[];
 }
 
-/** What the user is told of skins that could not be read when a layout preset was applied. */
 export function unreadSkinNotes({ unreadSkins }: FittedParts): string[] {
   return unreadSkins.map(
     (name) => `the skin “${name}” could not be read, so its elements were not scaled down`,
   );
 }
 
-/** Whether `preset` is made smaller for a project of `timeline`. */
 export function isShrunkFor(
   preset: Pick<LayoutPreset, 'shape'>,
   timeline: Readonly<Pick<EditTimeline, 'shape'>>,
@@ -80,7 +70,6 @@ export class PresetFitter {
     this.styles = styles;
   }
 
-  /** Reads what `partsFor` needs of the skins of `preset`. */
   async prepare(
     preset: ShapedParts,
     timeline: Readonly<EditTimeline>,
@@ -90,10 +79,7 @@ export class PresetFitter {
     await this.boxes.measure([...this.skinPlaced(preset.parts, timeline, skins).values()]);
   }
 
-  /**
-   * `preset` as the project of `timeline` takes it, with its own parts when they need no change;
-   * null when the skins it reads were not prepared.
-   */
+  /** Null when the skins it reads were not prepared. */
   partsFor(
     preset: ShapedParts,
     timeline: Readonly<EditTimeline>,
@@ -123,11 +109,6 @@ export class PresetFitter {
     };
   }
 
-  /**
-   * `timeline`, to which `tracks` were applied, with what no layout preset keeps where
-   * it belongs: the backgrounds and the failure effect in the middle with a blurred picture behind,
-   * or over the whole vertical frame again.
-   */
   withPictures(
     tracks: Readonly<LayoutPresetTracks> | undefined,
     timeline: Readonly<EditTimeline>,
@@ -154,7 +135,6 @@ export class PresetFitter {
     };
   }
 
-  /** The saved clips a skin places, by id, with the skin each is drawn with in the project of `timeline`. */
   private skinPlaced(
     parts: Readonly<LayoutPresetParts>,
     timeline: Readonly<EditTimeline>,

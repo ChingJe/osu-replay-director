@@ -486,7 +486,6 @@ export class Compositor {
     this.kit.drawMapped([shown], area.map, layer.placement.opacity, area.crop, target);
   }
 
-  /** Where a background or a storyboard is drawn. */
   private areaOf({ placement }: BackgroundLayer | StoryboardLayer): PictureArea {
     return pictureArea(placement, this.input.size, this.referenceFrame, this.perReference);
   }

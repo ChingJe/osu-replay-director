@@ -1,5 +1,3 @@
-/** The styles of a picker by the shape of video they are made for. */
-
 import { shapeOfStyle } from '@ord/core';
 import type { FrameShape, StyleDefinition, StyledType } from '@ord/core';
 
@@ -11,10 +9,7 @@ export interface StyleShapeGroup {
 
 const TITLES = { vertical: 'Vertical', horizontal: 'Horizontal' } as const;
 
-/**
- * `styles` of the type `type` in groups for a project of `shape`: those made for its shape, then
- * the others (which it can use too). A thumbnail has one shape in every project: one group.
- */
+/** A thumbnail has one shape in every project, so its styles are one group. */
 export function styleShapeGroups(
   styles: readonly StyleDefinition[],
   type: StyledType,

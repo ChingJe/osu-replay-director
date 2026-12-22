@@ -1,8 +1,3 @@
-/**
- * The tracks of a horizontal layout preset as a vertical project takes them: every element and the
- * playfield where the horizontal picture is in the vertical one, and a text above and below it.
- */
-
 import { copyData } from '../field-checks.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import type { LayoutRect } from '../styles/reference-frame.ts';
@@ -25,7 +20,6 @@ interface AddedText {
   readonly size: number;
 }
 
-/** The texts above and below the horizontal picture, by the tracks they are on. */
 const ADDED_TEXTS: readonly AddedText[] = [
   {
     id: 'vertical-title',
@@ -45,12 +39,10 @@ const ADDED_TEXTS: readonly AddedText[] = [
 
 export const ADDED_TEXT_TRACKS: readonly string[] = ADDED_TEXTS.map(({ id }) => id);
 
-/** The clip of the added text track `id`. */
 export function addedTextClipId(id: string): string {
   return `${id}-text`;
 }
 
-/** The added texts without their times, in the look `theme`. */
 export function addedTexts(theme: Readonly<ComponentTheme> = CLASSIC_THEME): {
   readonly track: { readonly id: string; readonly name: string };
   readonly clip: Omit<ElementClip, 'start' | 'duration'>;
@@ -90,10 +82,6 @@ function savedTexts(theme: Readonly<ComponentTheme> | undefined): LayoutPresetVi
   }));
 }
 
-/**
- * `tracks` of a horizontal layout preset for a vertical project. The texts go under the cards and
- * over the play, unless a track of theirs is there already or there is no room for them.
- */
 export function shrunkTracks(
   tracks: Readonly<LayoutPresetTracks>,
   context: ShrinkContext,

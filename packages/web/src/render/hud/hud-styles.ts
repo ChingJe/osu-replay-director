@@ -278,10 +278,6 @@ export function resolveHudStyle(
   return { id: style.id, style: hudStyleOf(style.id)!, options, warning };
 }
 
-/**
- * Where `style` draws an element with no rectangle of its own, in a video of the shape `shape`:
- * its own box, or, in a video of the other shape than it is made for, that of `boxInShape`.
- */
 export function ownBoxOf(
   style: Exclude<HudStyle, { placement: 'anchored' }>,
   shape: FrameShape,

@@ -1,8 +1,4 @@
-/**
- * Where a skin puts its elements in a horizontal video, for the elements a horizontal layout leaves
- * to the skin and a vertical project gives a box. Only the skin's pictures say it, so a box is
- * known after `measure`, which lets go of the pictures once it has the boxes.
- */
+// Only a skin's pictures say where it puts its elements, so a box is known after `measure`.
 
 import { DEFAULT_SKIN_ID, REFERENCE_FRAMES } from '@ord/core';
 import type { BeatmapSetManifest, LayoutRect, SkinIni } from '@ord/core';
@@ -15,18 +11,15 @@ import { computeLayout } from '../render/layout.ts';
 import { loadHudSkinTextures } from '../render/skin-textures.ts';
 import type { SkinTextures } from '../render/skin-textures.ts';
 
-/** An element's look with the skin it is drawn with. */
 export type SkinnedLook = Readonly<
   ElementLook & { readonly skinId?: string; readonly ignoreBeatmapSkin?: boolean }
 >;
 
-/** The pictures of a skin's elements for the project's play. */
 export type LoadSkinPictures = (
   skinId: string,
   ignoreBeatmapSkin: boolean,
 ) => Promise<{ readonly textures: SkinTextures; readonly ini: SkinIni }>;
 
-/** Loads the skins as the play of the set `manifest()` has them. */
 export function skinPicturesOf(manifest: () => BeatmapSetManifest): LoadSkinPictures {
   return async (skinId, ignoreBeatmapSkin) => {
     const environment = { skinId, ignoreBeatmapSkin, ignoreBeatmapColours: false };
@@ -55,12 +48,10 @@ export class SkinBoxes {
     return this.boxes.get(lookKey(look));
   }
 
-  /** Whether the skin of `look` could not be read when it was last measured. */
   isUnread(look: SkinnedLook): boolean {
     return this.unread.has(lookKey(look));
   }
 
-  /** Works out the boxes of those of `looks` that are not known, or whose skin could not be read. */
   async measure(looks: readonly SkinnedLook[]): Promise<void> {
     const bySkin = new Map<string, Map<string, SkinnedLook>>();
     for (const look of looks) {

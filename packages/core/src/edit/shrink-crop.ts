@@ -1,8 +1,5 @@
-/**
- * What the top and bottom edges of the horizontal frame cut off a clip, as a crop of the clip: in
- * a vertical video there is picture above and below, where the clip would go on. The left and
- * right edges stay the edges of the video.
- */
+// Only the top and bottom of the horizontal frame cut a clip: in a vertical video there is picture
+// above and below, while the left and right edges stay those of the video.
 
 import { REFERENCE_FRAMES } from '../styles/reference-frame.ts';
 import type { LayoutRect } from '../styles/reference-frame.ts';
@@ -33,11 +30,9 @@ interface Placing {
 
 interface Inside {
   readonly crop: Crop;
-  /** Whether an edge of the frame cuts any of it. */
   readonly cut: boolean;
 }
 
-/** The points of `polygon` where `depth` is not negative, with those where it crosses 0. */
 function clipped(polygon: readonly Vec2[], depth: (point: Vec2) => number): Vec2[] {
   const kept: Vec2[] = [];
   polygon.forEach((point, index) => {
@@ -55,11 +50,7 @@ function clipped(polygon: readonly Vec2[], depth: (point: Vec2) => number): Vec2
   return kept;
 }
 
-/**
- * The crop of `box`, turned and scaled about the point `centre`, that leaves what `placing` shows of
- * it between the top and the bottom of the horizontal frame: exact at right angles, at others the
- * smallest upright rectangle of the box that has all of it.
- */
+/** Exact at right angles; at others the smallest upright rectangle that has all of what is seen. */
 function insideFrame(
   box: Readonly<LayoutRect>,
   centre: Readonly<Vec2>,
@@ -112,7 +103,7 @@ function distance(a: Crop, b: Crop): number {
   return Math.max(...a.map((value, side) => Math.abs(value - b[side]!)));
 }
 
-/** The crops from `from` to `to` (without the one at `to`) that straight lines join closely enough. */
+/** Without the crop at `to`. */
 function between(
   at: (time: number) => Crop,
   from: number,
@@ -129,11 +120,6 @@ function between(
   return [...between(at, from, middle, halvings - 1), ...between(at, middle, to, halvings - 1)];
 }
 
-/**
- * The crop a clip with `transform` in `box` of the horizontal frame has when what the frame's top
- * and bottom cut off is cut off it (see `insideFrame`); its own, untouched, when that is nothing at
- * any time. A clip that moves over an edge gets the keys that follow it.
- */
 export function cropToFrame(
   transform: Readonly<Moving>,
   box: Readonly<LayoutRect>,

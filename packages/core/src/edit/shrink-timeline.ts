@@ -1,7 +1,5 @@
-/**
- * What only a time line has of a horizontal picture in a vertical video: the backgrounds, the
- * storyboard and the failure effect, which no layout preset keeps, and a picture behind it all.
- */
+// What no layout preset keeps of a horizontal picture in a vertical video: the backgrounds, the
+// storyboard and the failure effect, and the blurred picture behind it.
 
 import { copyData } from '../field-checks.ts';
 import { sameData } from '../same-data.ts';
@@ -49,7 +47,7 @@ function addBackdrop(timeline: EditTimeline): void {
 
 const ADDED_TRACKS: readonly string[] = [...ADDED_TEXT_TRACKS, BACKDROP_TRACK];
 
-/** The clips of `track` that are what was added with it, or cut from that. */
+// The second part of a cut clip has another id, so what was added is told by its track.
 function addedClips({ id, clips }: Readonly<VideoTrack>): string[] {
   const added = (clip: Readonly<VideoClip>): boolean =>
     id === BACKDROP_TRACK
@@ -62,7 +60,6 @@ function fillsVerticalFrame(rect: Readonly<LayoutRect> | null): boolean {
   return rect !== null && sameData(rect, REFERENCE_FRAMES.vertical);
 }
 
-/** The background clips under the cards of a style made for vertical videos, which fills the frame. */
 function backgroundsOfVerticalCards(
   timeline: Readonly<EditTimeline>,
   styles: StyleRegistry,
@@ -98,12 +95,6 @@ function placeWholePictures(timeline: EditTimeline, { playfield, styles }: Shrin
   }
 }
 
-/**
- * The vertical `timeline` with every picture that fills the frame where a horizontal layout has it:
- * the backgrounds (but not under a card made for vertical videos), the storyboard and the beatmap's
- * video in the middle, the failure effect as a horizontal video draws it, and one blurred picture over the whole frame under them all. What the
- * user has placed otherwise stays. A time line that has all of it is unchanged.
- */
 export function withHorizontalPicture(
   timeline: Readonly<EditTimeline>,
   context: ShrinkContext,
@@ -114,11 +105,6 @@ export function withHorizontalPicture(
   return result;
 }
 
-/**
- * The vertical `timeline` without what `withHorizontalPicture` and `shrunkTracks` did to it, for a
- * layout made for vertical videos: the pictures fill the frame again and the added clips go,
- * except on the tracks `keep` names, which the layout has itself.
- */
 export function withoutHorizontalPicture(
   timeline: Readonly<EditTimeline>,
   playfield: Readonly<LayoutRect>,
@@ -190,12 +176,6 @@ function addTexts(timeline: EditTimeline): void {
   timeline.video.splice(at, 0, ...tracks);
 }
 
-/**
- * A horizontal `timeline` as a vertical one that shows the same picture in its middle: every clip
- * smaller, the cards in the vertical style of their group where there is one, a text above and
- * below, and a blurred picture behind. The times, the cuts, the sounds, the groups and the links
- * are the same. A vertical time line is returned as it is.
- */
 export function shrunkTimeline(
   timeline: Readonly<EditTimeline>,
   context: ShrinkContext,

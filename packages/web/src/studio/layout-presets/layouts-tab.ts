@@ -1,8 +1,9 @@
 /**
  * The Layouts tab of the studio's library: whole looks in one click. The layout presets come first
  * (see `layouts-list.ts`; the user's have a menu to rename, duplicate, export or delete them),
- * then the style folders the project follows (see `look-folders.ts`). The look can be saved as a new layout preset, and
- * `.ordlayout` files imported (picked, or dropped on the library), with a preview first.
+ * then the style folders the project follows (see `look-folders.ts`). The look can be saved as a
+ * new layout preset, and `.ordlayout` files imported (picked, or dropped on the library), with a
+ * preview first.
  *
  * A project made with a layout preset shows "Modified" once its look differs from it, and a box
  * (see `layouts-modified.ts`) lists what changed, to save it to the layout preset, save it as a
@@ -97,11 +98,9 @@ export interface LayoutsTabConfig {
   /** Applies settings a layout preset gives (the playback loads again when the skin or look change). */
   applyPrefs(next: Prefs): void;
   toast(message: string, kind?: ToastKind): void;
-  /** Loads a skin's pictures as the project's play draws them. */
   readonly skinPictures: LoadSkinPictures;
   /** The tab's content is stale (the layout presets or the skins were read again). */
   changed(): void;
-  /** What `status` says of the project may be another now, though the project is the same. */
   statusChanged(): void;
 }
 

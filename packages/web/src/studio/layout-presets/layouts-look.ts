@@ -40,7 +40,6 @@ export interface LayoutsLookSource {
   /** The skins of the library, as last read. */
   skins(): readonly SkinInfo[];
   readonly fitter: PresetFitter;
-  /** What `changesOf` and `status` say is stale: a skin was read. */
   changed(): void;
 }
 
@@ -103,9 +102,8 @@ export class LayoutsLook {
   }
 
   /**
-   * What the look changed of `preset` (a built-in or a saved layout preset), as a project of this
-   * shape takes it; nothing until the skins that needs are read (`changed` is called then). Asked for on every redraw (a drag redraws each frame), worked out again only when the project,
-   * the parts, the skins or the settings changed.
+   * None until the skins it reads are read. Asked for on every redraw (a drag redraws each frame),
+   * so worked out again only when the project, the parts, the skins or the settings changed.
    */
   changesOf(preset: ShapedParts): LayoutPresetChange[] {
     const { project } = this.source.state;

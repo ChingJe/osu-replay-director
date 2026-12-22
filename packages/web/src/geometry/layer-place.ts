@@ -28,7 +28,6 @@ export function boxOfPlay(
   return rect ?? resolvedRects.get('playfield') ?? frame;
 }
 
-/** The box a background or a storyboard is drawn in and cut to: its clip's rectangle, else the whole `frame`. */
 export function boxOfPicture(
   rect: Readonly<LayoutRect> | null,
   frame: Readonly<LayoutRect>,

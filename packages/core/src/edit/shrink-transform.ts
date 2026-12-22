@@ -1,5 +1,3 @@
-/** The transform of one clip of a horizontal video in a vertical one, by how the clip is drawn. */
-
 import { REFERENCE_FRAMES } from '../styles/reference-frame.ts';
 import type { LayoutRect, StylePlace } from '../styles/reference-frame.ts';
 import { resolveOptions } from '../styles/option-schema.ts';
@@ -14,25 +12,19 @@ import { TRANSFORM_LIMITS } from './limits.ts';
 import { cropOfWholeFrame, cropToFrame } from './shrink-crop.ts';
 import { SHRINK_SCALE, recentredRect, shrunkRect } from './shrink-frame.ts';
 
-/** What of an element clip, or a saved one, its place in the vertical video is worked out from. */
 export type ShrinkableElement = Readonly<
   ElementLook & Pick<ElementClip, 'id' | 'anchor' | 'transform'>
 >;
 
-/** What of the drawing putting a horizontal layout in a vertical video needs to know. */
 export interface ShrinkContext {
   readonly styles: StyleRegistry;
   placeOf(styleId: string): StylePlace | undefined;
-  /**
-   * The box in the horizontal frame of an element that has none of its own; null when nothing says
-   * (it then has none in the vertical video either).
-   */
+  /** The box in the horizontal frame of an element that has none of its own; null when nothing says. */
   boxOf(clip: ShrinkableElement): Readonly<LayoutRect> | null;
-  /** Where the horizontal frame has the playfield of a clip with no box of its own. */
   readonly playfield: Readonly<LayoutRect>;
 }
 
-/** The styles that fill their box and draw no size of their own in it: a smaller box is a smaller picture. */
+/** These fill their box but draw no size of their own in it: a smaller box is a smaller picture. */
 const ONLY_THEIR_BOX: readonly string[] = ['builtin:image.plain', 'builtin:video.plain'];
 
 function shrunkOffset({ value, keys }: Readonly<Animated<Vec2>>): Animated<Vec2> {
@@ -57,13 +49,6 @@ const centreOf = (rect: Readonly<LayoutRect>): Vec2 => [
   rect.y + rect.height / 2,
 ];
 
-/**
- * An element clip (or a saved one) of a horizontal video as a vertical one has it: its box smaller
- * and in the middle, what the frame's edges cut off cut off it, and anchored to the centre. A
- * style that fills its box lays its content out by the box's size, with texts of a size of their
- * own: it keeps the box and is scaled instead, so that its content stays the same. Where its
- * style's group has a vertical style it is drawn in that, at the place of that style.
- */
 export function shrunkElement<T extends ShrinkableElement>(
   clip: Readonly<T>,
   context: ShrinkContext,
@@ -81,6 +66,8 @@ export function shrunkElement<T extends ShrinkableElement>(
     copy.transform = { ...copy.transform, position };
     return copy;
   }
+  // Such a style lays its content out by the size of its box, with texts of a size of their own, so
+  // a smaller box would be another picture.
   const fills =
     context.placeOf(clip.styleId)?.placement === 'fill' && !ONLY_THEIR_BOX.includes(clip.styleId);
   copy.transform = {
@@ -93,10 +80,7 @@ export function shrunkElement<T extends ShrinkableElement>(
   return copy;
 }
 
-/**
- * The transform of a play or a failure effect: their picture is the whole frame, so it is cut to
- * where the horizontal frame is at all times.
- */
+/** Their picture is the whole frame, whatever their box is: the crop is of that. */
 export function shrunkPlay(
   transform: Readonly<ClipTransform>,
   playfield: Readonly<LayoutRect>,
@@ -110,10 +94,7 @@ export function shrunkPlay(
   };
 }
 
-/**
- * The transform of a card that is still drawn in its horizontal style, which is laid out in the
- * middle of the vertical frame: cut only where it was, or where it leaves the horizontal frame.
- */
+/** A card is laid out in the middle of the vertical frame, so one that nothing cuts needs no crop. */
 export function shrunkCard(transform: Readonly<ClipTransform>): ClipTransform {
   const frame = REFERENCE_FRAMES.horizontal;
   const crop = cropToFrame(transform, frame, centreOf(frame));
@@ -129,10 +110,6 @@ export function shrunkCard(transform: Readonly<ClipTransform>): ClipTransform {
   };
 }
 
-/**
- * The transform of a background or a storyboard: the whole frame of theirs gets a box, in which
- * they are drawn and to which they are cut.
- */
 export function shrunkPicture(transform: Readonly<ClipTransform>): ClipTransform {
   const box = transform.rect ?? REFERENCE_FRAMES.horizontal;
   return {
@@ -143,7 +120,6 @@ export function shrunkPicture(transform: Readonly<ClipTransform>): ClipTransform
   };
 }
 
-/** `clip` in the vertical style of its style's group, with the options both have; a copy as it is when there is none. */
 export function inVerticalStyle<T extends Pick<SceneChoice, 'styleId' | 'options'>>(
   clip: Readonly<T>,
   styles: StyleRegistry,
@@ -157,7 +133,6 @@ export function inVerticalStyle<T extends Pick<SceneChoice, 'styleId' | 'options
   return copy;
 }
 
-/** A layout preset's looks of the cards for a vertical project (see `inVerticalStyle`). */
 export function shrunkScenes(scenes: Readonly<SceneLooks>, styles: StyleRegistry): SceneLooks {
   const result = copyData(scenes) as SceneLooks;
   for (const kind of SCENE_KINDS) {

@@ -129,7 +129,6 @@ function foldHeading(label: string, name: string, open: boolean, sub: boolean): 
   );
 }
 
-/** The heading of the styles made for one shape of video. */
 function shapeHeading(title: string): HTMLElement {
   return el('div', {
     class: 'studio-sec studio-sec--sub',

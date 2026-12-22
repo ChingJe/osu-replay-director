@@ -39,10 +39,7 @@ export const FONT_SINCE: Readonly<Record<string, number>> = { 'jetbrains-mono': 
  */
 export const FORMAT_VERSION_4 = 4;
 
-/**
- * The format version that added `orientation`, what a style made for vertical videos says. A pack
- * of version 1 to 4 reads and draws as it always did.
- */
+/** The first format version with `orientation`. */
 export const FORMAT_VERSION_5 = 5;
 
 /**

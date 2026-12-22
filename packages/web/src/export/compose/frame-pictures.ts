@@ -1,8 +1,3 @@
-/**
- * The pictures that fill the frame (the background and the storyboard), or the box their clip
- * gives them: a clip with no box of its own draws as large as the video.
- */
-
 import type { LayoutRect } from '@ord/core';
 import type { ClipLayer, Placement } from '@ord/core/edit';
 import { Graphics } from 'pixi.js';
@@ -26,7 +21,6 @@ export interface PictureArea {
   readonly share: number;
 }
 
-/** The area of a picture with `placement` in a video of `size`, whose boxes are in `frame`. */
 export function pictureArea(
   placement: Readonly<Placement>,
   size: Size,
@@ -57,7 +51,6 @@ export function pictureArea(
   };
 }
 
-/** What the background clips draw: the beatmap's picture, or their colour when it has none. */
 export class BackgroundPictures {
   /** One for the frame and one for the boxes: both may show in every frame, each in its own size. */
   private readonly views = new Map<'frame' | 'box', BackgroundView>();
@@ -71,7 +64,7 @@ export class BackgroundPictures {
     this.perReference = perReference;
   }
 
-  /** What `layer` shows in `area`; null for nothing. */
+  /** Null: nothing. */
   contentsOf(
     layer: Extract<ClipLayer, { kind: 'background' }>,
     area: PictureArea,
@@ -104,7 +97,6 @@ export class BackgroundPictures {
   }
 }
 
-/** `#rrggbb` as a number; the fallback for anything else. */
 function parseColour(hex: string, fallback: number): number {
   return /^#[0-9a-f]{6}$/i.test(hex) ? Number.parseInt(hex.slice(1), 16) : fallback;
 }

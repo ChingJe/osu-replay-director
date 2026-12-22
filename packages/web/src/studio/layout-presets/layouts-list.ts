@@ -1,9 +1,3 @@
-/**
- * The layout presets of the Layouts tab. A horizontal project has the built-in ones and then the
- * user's, without those for vertical videos; a vertical one has those for vertical videos and then
- * the horizontal ones, which it can take made smaller, the built-in ones first in both.
- */
-
 import { BUILTIN_LAYOUT_PRESETS, shapeOfLayoutPreset } from '@ord/core';
 import type { FrameShape, LayoutPreset, StoredLayoutPreset } from '@ord/core';
 import { el } from '../../dom.ts';
@@ -18,14 +12,11 @@ import { startMark } from './start-mark.ts';
 import { layoutThumb } from './thumbs.ts';
 
 export interface LayoutListSource {
-  /** The user's layout presets. */
   readonly presets: readonly StoredLayoutPreset[];
   /** Why they could not be read; null when they were. */
   readonly problem: string | null;
   readonly bins: BinState;
-  /** The shape of the project. */
   readonly shape: FrameShape;
-  /** The layout preset the project was made with. */
   readonly current: { readonly id: string; readonly modified: boolean } | null;
   readonly applyBuiltin: (id: string, name: string) => void;
   readonly apply: (stored: StoredLayoutPreset) => void;
@@ -124,7 +115,6 @@ function command(text: string, name: string, image: IconName, run: () => void): 
   return button;
 }
 
-/** The rows a section of the user's own ends with: why it is empty, and what makes a layout preset. */
 function endOf(source: LayoutListSource, empty: boolean): HTMLElement[] {
   const text =
     source.problem !== null
@@ -167,7 +157,6 @@ export function layoutList(source: LayoutListSource): HTMLElement[] {
   ];
 }
 
-/** The last line of the tab of a horizontal project: how many layout presets it does not list. */
 export function elsewhereNote(
   presets: readonly StoredLayoutPreset[],
   shape: FrameShape,

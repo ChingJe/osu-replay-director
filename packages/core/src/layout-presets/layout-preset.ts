@@ -130,7 +130,7 @@ export interface LayoutPresetStylePack {
 export interface LayoutPreset {
   format: typeof LAYOUT_PRESET_FORMAT;
   version: typeof LAYOUT_PRESET_FORMAT_VERSION;
-  /** Absent: horizontal, as every layout preset stored before there were vertical ones. */
+  /** Absent: horizontal. */
   shape?: 'vertical';
   manifest: LayoutPresetManifest;
   parts: LayoutPresetParts;
@@ -147,12 +147,10 @@ export interface LayoutPreset {
   stylePacks: LayoutPresetStylePack[];
 }
 
-/** The shape of the projects `layoutPreset` is for: its boxes are in that shape's reference frame. */
 export function shapeOfLayoutPreset(layoutPreset: Pick<LayoutPreset, 'shape'>): FrameShape {
   return layoutPreset.shape ?? 'horizontal';
 }
 
-/** `layoutPreset` as one of `shape`. */
 export function layoutPresetOfShape(
   layoutPreset: Readonly<LayoutPreset>,
   shape: FrameShape,

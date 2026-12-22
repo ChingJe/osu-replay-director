@@ -1,8 +1,3 @@
-/**
- * Putting a layout preset in the project from the Layouts tab: the step it makes, what the user is
- * told of it, and whether new projects start from it.
- */
-
 import { shapeOfLayoutPreset } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
 import { isShrunkFor, misfitOf, unreadSkinNotes } from '../../layout-presets/fit-preset.ts';
@@ -29,17 +24,14 @@ export interface LayoutsApplySource {
   prefs(): Prefs;
   applyPrefs(next: Prefs): void;
   toast(message: string, kind?: ToastKind): void;
-  /** The skins of the library, as last read. */
   skins(): readonly SkinInfo[];
 }
 
-/** What came of applying a layout preset besides the step. */
 export interface Applied {
   readonly missingSkin: string | null;
   /** What could not be done as the layout preset has it. */
   readonly notes: readonly string[];
   readonly said: readonly string[];
-  /** Its tracks were made smaller for a vertical project. */
   readonly shrunk: boolean;
 }
 
@@ -50,13 +42,12 @@ export class LayoutsApply {
     this.source = source;
   }
 
-  /** Whether `put` can be called now: what it needs of the skins of `preset` is known. */
   isReady(preset: ShapedParts): boolean {
     const { fitter, state, skins } = this.source;
     return fitter.partsFor(preset, state.project.timeline, skins()) !== null;
   }
 
-  /** Waits until `preset` can be put in the project of `work`; false (and the user is told) when that is not open any more. */
+  /** False when the project of `work` is not open any more; the user is told then. */
   async whenReady(
     preset: ShapedParts,
     work: LaterEdit,
@@ -73,9 +64,8 @@ export class LayoutsApply {
   }
 
   /**
-   * Puts `preset`, which is ready (`isReady`), in the project as the step `label`; `layoutPresetId`
-   * is the layout preset the project is then made with (null: it keeps the one it had). Null:
-   * nothing was changed, and the user was told why.
+   * Null: nothing was changed, and the user was told why. With `layoutPresetId` null the project
+   * keeps the one it has.
    */
   put(preset: ShapedParts, layoutPresetId: string | null, label: string): Applied | null {
     const { state, fitter, toast } = this.source;
@@ -129,7 +119,6 @@ export class LayoutsApply {
     return { missingSkin: skin?.missingSkin ?? null, notes, said, shrunk };
   }
 
-  /** Tells that the whole layout preset `name` was applied, with what came of it besides; `more` follows the name. */
   tellWhole(name: string, applied: Applied, more = ''): void {
     this.tell(applied.shrunk ? `“${name}” applied` : `Applied ${name}`, applied, more);
   }
@@ -150,11 +139,7 @@ export class LayoutsApply {
     else this.source.toast(message, kind);
   }
 
-  /**
-   * Makes the layout preset applied as a whole the one new projects start from, when the switch
-   * for it is on (Settings › Playback). One without tracks (a thumbnail's style alone) is no look
-   * to start a project from, nor is one for vertical videos: a new project is horizontal.
-   */
+  /** No project starts from a look without tracks, nor from a vertical one: a new project is horizontal. */
   remember(id: string, name: string, preset: ShapedParts): void {
     if (preset.parts.tracks === undefined || shapeOfLayoutPreset(preset) === 'vertical') return;
     rememberAppliedLayoutPreset({ id, name });
