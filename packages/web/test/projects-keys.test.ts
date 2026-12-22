@@ -1,6 +1,7 @@
 /** The keyboard in the Projects tab: the library window's keys, and where the focus can go. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LibraryAction } from '../src/keys/shortcuts.ts';
+import { unfold } from '../src/shell/projects/project-groups.ts';
 import { listenLibraryKeys } from '../src/shell/screen/library-input.ts';
 import { FakeElement, allOf } from './fake-dom.ts';
 import { openProjects } from './several-projects.ts';
@@ -76,6 +77,8 @@ describe('a folded play', () => {
       (row) => row.dataset.project ?? row.dataset.group,
     );
   const GROUP_A = `replay:${'a'.repeat(32)}`;
+  // Which plays are folded outlives the tab.
+  afterEach(() => unfold(GROUP_A));
 
   it('takes the tab stop to its header while the cursor is in it', async () => {
     const tab = await openProjects();
@@ -88,6 +91,18 @@ describe('a folded play', () => {
     tab.click(tab.row('b1'));
     tab.one('[data-action="toggle-group"]').click();
     expect(stops()).toEqual(['b1']);
+  });
+
+  it('is unfolded by an arrow on its header though no row was touched yet', async () => {
+    const tab = await openProjects();
+    tab.one('[data-action="toggle-group"]').click();
+    expect(stops()).toEqual([GROUP_A]);
+    const head = tab.one('[data-group]');
+    head.focus();
+    tab.key(head, 'ArrowDown');
+    expect(tab.one('[data-play]').dataset.folded).toBe('false');
+    expect(FakeElement.focused?.dataset.project).toBe('a1');
+    expect(stops()).toEqual(['a1']);
   });
 
   it('is ticked and unfolded by the keys on its header', async () => {

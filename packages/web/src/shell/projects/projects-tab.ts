@@ -343,8 +343,12 @@ export class ProjectsTab {
     } else if (event.key === 'Escape' && this.selection.size > 0) this.clearSelection();
     else if (event.key === 'Backspace' && this.selection.size > 0) this.deleteSelected();
     else if (this.isAboveRows(event.target) && /^Arrow(Up|Down)$/.test(event.key)) {
-      const row = this.rows().find((entry) => entry.dataset.project === this.selection.cursor);
-      if (row !== undefined) this.showRow(row);
+      const id = this.selection.cursor ?? this.listed[0]?.id;
+      const row = this.rows().find((entry) => entry.dataset.project === id);
+      if (row !== undefined) {
+        this.selection.moveCursor(id!);
+        this.showRow(row);
+      }
       this.focusCursor();
     } else return;
     event.preventDefault();
