@@ -202,6 +202,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
     playVideo: env.playVideo,
     outputFolders: createOutputFolders(path.join(env.settingsDir, OUTPUT_FOLDERS_FILE)),
     refuseNewFolder: () => osuFolders.refuseNewFolder(),
+    refuseOsuFolder: (folder) => osuFolders.refuse(folder),
     isFullScreen: env.isFullScreen,
     setFullScreen: env.setFullScreen,
     answerClose: env.answerClose,

@@ -149,6 +149,16 @@ export class ProjectService {
     return this.#transfer.exportFile(id, pack, file);
   }
 
+  /** Writes it into `folder` under a free name (see `projects.exportInto`). */
+  exportInto(
+    id: string,
+    pack: ProjectPack,
+    folder: string,
+    name: string,
+  ): Promise<ProjectExportResult> {
+    return this.#transfer.exportInto(id, pack, folder, name);
+  }
+
   /** What the project `id` can take along in a `.ordproject` file. */
   exportPlan(id: string): Promise<ProjectExportPlan> {
     return this.#transfer.exportPlan(id);

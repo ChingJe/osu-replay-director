@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { latestVersion } from '@ord/core';
-import { ProjectService } from '@ord/server';
+import { OrdError, ProjectService } from '@ord/server';
 import { createDispatcher } from '../src/ipc/dispatcher.ts';
 import type { IpcHandlers } from '../src/ipc/dispatcher.ts';
 import { createProjectHandlers } from '../src/handlers/project-handlers.ts';
@@ -56,17 +56,20 @@ function setup() {
   });
   const showOpenDialog = vi.fn(async (..._args: unknown[]) => [] as string[]);
   const showSaveDialog = vi.fn(async (..._args: unknown[]) => null as string | null);
+  const refuseOsuFolder = vi.fn(async (_folder: string) => {});
   const handlers = createProjectHandlers({
     projects,
     trashItem,
     showOpenDialog,
     showSaveDialog,
+    refuseOsuFolder,
     emit: () => {},
   });
   return {
     handlers,
     showOpenDialog,
     showSaveDialog,
+    refuseOsuFolder,
     trashItem,
     projects,
     changes,
@@ -652,6 +655,50 @@ describe('project files', () => {
     await expect(handlers['projects.delete']({ id: '0'.repeat(32) })).rejects.toBeDefined();
     await projects.removeStaleTemporaries();
     expect(await readFile(old, 'utf-8')).toContain('"key"');
+  });
+
+  it('are exported into one folder, each under its name, over no file that is there', async () => {
+    const { dispatch, handlers, showOpenDialog, projects } = setup();
+    const folder = path.join(root, 'out');
+    await mkdir(folder);
+    await writeFile(path.join(folder, 'Same.ordproject'), 'mine');
+    const exportFile = vi.spyOn(projects, 'exportInto');
+    showOpenDialog.mockResolvedValueOnce([folder]);
+    const picked = (await handlers['projects.pickExportFolder']({}))!;
+    expect(picked.path).toBe(folder);
+    expect(showOpenDialog).toHaveBeenCalledWith(
+      expect.objectContaining({ properties: ['openDirectory'] }),
+      'export-projects-folder',
+    );
+    const pack = { assets: [], replay: false, beatmapSet: false };
+    for (const [n, name] of ['Same', 'CON', 'a/b: c?'].entries()) {
+      const meta = { ...metaOf(n), name };
+      await handlers['projects.save']({ id: idOf(n), meta, project: {}, create: true });
+      exportFile.mockResolvedValueOnce({} as never);
+      await handlers['projects.exportInto']({ id: idOf(n), pack, folder: picked.token });
+    }
+    expect(exportFile.mock.calls).toEqual([
+      [idOf(0), pack, folder, 'Same'],
+      [idOf(1), pack, folder, 'CON_'],
+      [idOf(2), pack, folder, expect.not.stringMatching(/[/:?]/)],
+    ]);
+    // A page can write only where the user chose.
+    for (const unknown of ['f'.repeat(32), folder]) {
+      const refused = await dispatch('projects.exportInto', { id: ID, pack, folder: unknown });
+      expect(refused.ok).toBe(false);
+    }
+    expect(exportFile).toHaveBeenCalledTimes(3);
+  });
+
+  it('are not exported into a folder of osu!, nor when no folder is chosen', async () => {
+    const { handlers, showOpenDialog, refuseOsuFolder } = setup();
+    expect(await handlers['projects.pickExportFolder']({})).toBeNull();
+    showOpenDialog.mockResolvedValueOnce(['/osu/Songs']);
+    refuseOsuFolder.mockRejectedValueOnce(new OrdError('WRITE_FAILED', 'Nothing can be saved'));
+    await expect(handlers['projects.pickExportFolder']({})).rejects.toMatchObject({
+      code: 'WRITE_FAILED',
+    });
+    expect(refuseOsuFolder).toHaveBeenCalledWith('/osu/Songs');
   });
 
   it('are not exported with a file packed twice, one that is not a hash, or too many', async () => {

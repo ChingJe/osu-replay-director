@@ -79,6 +79,7 @@ async function setup(
     },
     appInfo: { version: '1', platform: 'linux', dataDir: root, cacheDir: root },
     showOpenDialog: async () => [],
+    refuseOsuFolder: async () => {},
     warn: () => {},
     pickFolder: async () => null,
     outputFolders: createOutputFolders(path.join(root, 'settings', 'output-folders.json')),

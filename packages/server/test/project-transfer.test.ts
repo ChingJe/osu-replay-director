@@ -672,6 +672,54 @@ describe('what an export packs', () => {
   });
 });
 
+describe('several projects written into one folder', () => {
+  const PACK: ProjectPack = { assets: [], replay: false, beatmapSet: false };
+
+  async function folderOfTwo() {
+    const a = await start('a');
+    const ids = [newProjectId(), newProjectId()] as const;
+    for (const [at, id] of ids.entries()) {
+      const plays = [{ kind: 'auto' as const, md5: String(at).repeat(32) }];
+      await a.projects.save(id, { ...META('0'.repeat(32)), plays }, PROJECT, true);
+    }
+    const folder = path.join(root, 'out');
+    await mkdir(folder);
+    return { a, ids, folder };
+  }
+
+  it('have a number after a name that is taken, and replace no file', async () => {
+    const { a, ids, folder } = await folderOfTwo();
+    await writeFile(path.join(folder, 'Cut.ordproject'), 'mine');
+    const names: string[] = [];
+    for (const id of ids)
+      names.push((await a.projects.exportInto(id, PACK, folder, 'Cut')).fileName);
+    expect(names).toEqual(['Cut (2).ordproject', 'Cut (3).ordproject']);
+    expect(await readFile(path.join(folder, 'Cut.ordproject'), 'utf-8')).toBe('mine');
+    expect((await readdir(folder)).sort()).toEqual(
+      ['Cut (2).ordproject', 'Cut (3).ordproject', 'Cut.ordproject'].sort(),
+    );
+    for (const name of names) {
+      expect((await a.projects.previewImport(path.join(folder, name))).versions).toBe(1);
+    }
+  });
+
+  it('leave nothing behind for one that fails, and keep those written', async () => {
+    const { a, ids, folder } = await folderOfTwo();
+    await a.projects.exportInto(ids[0], PACK, folder, 'Cut');
+    const wrong = { ...PACK, assets: ['e'.repeat(64)] };
+    await expect(a.projects.exportInto(ids[1], wrong, folder, 'Cut')).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    await expect(a.projects.exportInto(newProjectId(), PACK, folder, 'Gone')).rejects.toMatchObject(
+      { code: 'NOT_FOUND' },
+    );
+    expect(await readdir(folder)).toEqual(['Cut.ordproject']);
+    await expect(
+      a.projects.exportInto(ids[1], PACK, path.join(folder, 'no'), 'Cut'),
+    ).rejects.toMatchObject({ code: 'FOLDER_UNREACHABLE' });
+  });
+});
+
 describe('a project that cannot be written to this computer', () => {
   it('says why when the asset folder refuses the files, not that the file is damaged', async () => {
     if (process.platform === 'win32' || process.getuid?.() === 0) return;

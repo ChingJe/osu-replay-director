@@ -17,6 +17,7 @@
 
 import type { EmptyRequest } from './api.ts';
 import type { LibraryKind } from './api-library.ts';
+import type { PickedFolder } from './api-operations.ts';
 import type { AssetType } from './asset-refs.ts';
 
 /** What every project file's `format` says. */
@@ -164,6 +165,20 @@ export interface ProjectChannels {
     response: ProjectExportResult | null;
   };
   /**
+   * Shows the folder dialog for the files of several projects; the folder chosen (its token is for
+   * `projects.exportInto`), or null when cancelled. WRITE_FAILED for a folder of an osu! installation.
+   */
+  'projects.pickExportFolder': { request: EmptyRequest; response: PickedFolder | null };
+  /**
+   * Writes the project `id` as `projects.exportFile` does, without a dialog, into the folder
+   * `folder` names, under the project's name; ` (2)`, ` (3)`… is added when a file has it, and no
+   * file is ever replaced. NOT_FOUND also for a token the main process no longer knows.
+   */
+  'projects.exportInto': {
+    request: { id: string; pack: ProjectPack; folder: string };
+    response: ProjectExportResult;
+  };
+  /**
    * Shows the open dialog for one `.ordproject` file; a token that names the file chosen, or null
    * when cancelled.
    */
@@ -279,6 +294,8 @@ export const PROJECT_IPC_CHANNELS = [
   'projects.delete',
   'projects.exportPlan',
   'projects.exportFile',
+  'projects.pickExportFolder',
+  'projects.exportInto',
   'projects.pickFile',
   'projects.dropFile',
   'projects.previewImport',
