@@ -2,7 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, MAX_VIDEO_MS } from '@ord/core/edit';
-import { flushProjects, saveProject } from '../src/project/project-files.ts';
+import {
+  flushProjects,
+  pendingProjects,
+  saveProject,
+  writeStatusOf,
+} from '../src/project/project-files.ts';
+import type { StudioProject } from '../src/project/project.ts';
 import { saveProblem } from '../src/save-problems.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
 import { FACTS, LOAD_LOOK, withElement } from './project-fixtures.ts';
@@ -29,24 +35,25 @@ afterEach(async () => {
 
 const saves = (calls: Call[]) => calls.filter((call) => call.channel === 'projects.save');
 
+const hosts: ProjectHost[] = [];
+afterEach(() => {
+  for (const made of hosts.splice(0)) made.dispose();
+});
+const host = (id?: string) => {
+  const made = new ProjectHost(
+    { play: PLAY, id },
+    builtinSceneLooks(),
+    () => DEFAULT_TIMELINE_RULES,
+    () => 1000 / 60,
+    (opened) => Promise.resolve(opened),
+    () => ({ title: 'Song', subtitle: 'Auto', beatmapMd5: null }),
+  );
+  hosts.push(made);
+  return made;
+};
+const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
+
 describe('a version whose time line could not be used', () => {
-  const hosts: ProjectHost[] = [];
-  afterEach(() => {
-    for (const made of hosts.splice(0)) made.dispose();
-  });
-  const host = (id?: string) => {
-    const made = new ProjectHost(
-      { play: PLAY, id },
-      builtinSceneLooks(),
-      () => DEFAULT_TIMELINE_RULES,
-      () => 1000 / 60,
-      (opened) => Promise.resolve(opened),
-      () => ({ title: 'Song', subtitle: 'Auto', beatmapMd5: null }),
-    );
-    hosts.push(made);
-    return made;
-  };
-  const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
   /** The version ID_A of the play, with a time line the studio cannot use, and the usable ID_B. */
   const unusable = async () => {
     const fake = page();
@@ -167,7 +174,7 @@ describe('a version whose time line could not be used', () => {
   });
 
   it('is set aside too when the play changes to one its time line cannot be fitted to', async () => {
-    const { calls, files } = page();
+    const { calls, files, aside } = page();
     const projects = host();
     await projects.ready();
     const { state } = projects.attach(FACTS, context, LOAD_LOOK);
@@ -184,7 +191,13 @@ describe('a version whose time line could not be used', () => {
       instead: 'step',
     });
     await flushProjects();
-    expect(calls.map((call) => call.channel)).toEqual(['projects.setAside', 'projects.save']);
+    // The step (not written yet) is in the copy that is kept, with the time line it was made on.
+    expect(calls.map((call) => call.channel)).toEqual([
+      'projects.save',
+      'projects.setAside',
+      'projects.save',
+    ]);
+    expect(aside).toEqual([expect.objectContaining({ timeline, skipIntro })]);
     expect(files.has(projects.id!)).toBe(true);
     // One undo gives back the time line and the setting.
     state.undo();
@@ -339,7 +352,7 @@ describe('a write that is waiting while another is on its way', () => {
     },
   );
 
-  it('is written as it was asked for when the one on its way fails', async () => {
+  it('is written after the one on its way when that fails, however often it does', async () => {
     const { calls, files, state, aside } = page();
     files.set(ID_A, { v: 0 });
     saveProject(ID_A, META, { v: 1 }, ...EDIT);
@@ -348,14 +361,103 @@ describe('a write that is waiting while another is on its way', () => {
     state.fail = true;
     await vi.advanceTimersByTimeAsync(1100);
     saveProject(ID_A, META, { v: 2 }, ...remade(ONE));
+    // An edit of the time line made again is part of it, and not of what goes before.
+    saveProject(ID_A, META, { v: 3 }, ...remade(ONE));
     release();
     await vi.advanceTimersByTimeAsync(10);
     state.saveGate = null;
+    await flushProjects();
+    await flushProjects();
+    expect(calls.map((call) => call.channel)).toEqual([...SAVE, ...SAVE, ...SAVE]);
+    expect(files.get(ID_A)).toEqual({ v: 0 });
+    expect(writeStatusOf(ID_A)).toMatchObject({ unwritten: true, edited: true, failed: true });
+    expect(pendingProjects()).toEqual([{ v: 1 }, { v: 3 }]);
     state.fail = false;
     calls.length = 0;
     await flushProjects();
-    expect(calls.map((call) => call.channel)).toEqual(REMAKE);
-    expect(aside).toEqual([{ v: 0 }]);
-    expect(files.get(ID_A)).toEqual({ v: 2 });
+    expect(calls.map((call) => call.channel)).toEqual([...SAVE, ...REMAKE]);
+    expect(aside).toEqual([{ v: 1 }]);
+    expect(files.get(ID_A)).toEqual({ v: 3 });
+    expect(writeStatusOf(ID_A)).toMatchObject({ unwritten: false, failed: false });
+  });
+
+  it('is written in the order it came in when the time line is made again twice', async () => {
+    const { calls, files, aside } = page();
+    saveProject(ID_A, META, { v: 1 }, ...NEW);
+    saveProject(ID_A, META, { v: 2 }, ...remade(ONE));
+    saveProject(ID_A, META, { v: 3 }, ...remade(TWO));
+    await vi.advanceTimersByTimeAsync(1100);
+    expect(calls.map((call) => call.channel)).toEqual([...SAVE, ...REMAKE, ...REMAKE]);
+    expect(aside).toEqual([{ v: 1 }, { v: 2 }]);
+    expect(files.get(ID_A)).toEqual({ v: 3 });
+  });
+});
+
+describe('edits made before a play their time line cannot be fitted to', () => {
+  const FILE = ['a version with a file', 'a new version'] as const;
+  /** How far the write of the edits is when the play changes. */
+  const WRITE = ['written', 'not sent', 'on its way', 'on its way and fails', 'failed'] as const;
+  const PLAY_CHANGE = ['by a step', 'by no step'] as const;
+  const THEN = ['nothing', 'edit', 'undo', 'undo and redo', 'save as', 'switch', 'rename'] as const;
+  const CASES = FILE.flatMap((file) =>
+    WRITE.flatMap((write) =>
+      PLAY_CHANGE.flatMap((change) => THEN.map((then) => [file, write, change, then] as const)),
+    ),
+  );
+
+  it.each(CASES)('are on the disk: %s, %s, changed %s, then %s', async (file, write, how, then) => {
+    const { files, metas, aside, state: main } = page();
+    const projects = host();
+    await projects.ready();
+    const { state } = projects.attach(FACTS, context, LOAD_LOOK);
+    files.set(ID_B, JSON.parse(JSON.stringify(state.committed)));
+    metas.set(ID_B, OTHER_META);
+    if (file === 'a version with a file') {
+      state.commit({ layoutPresetId: 'first' }, 'Edit');
+      await flushProjects();
+    }
+    // A text so near the longest a video may be that the play at half the speed moves it past that.
+    const { timeline } = withElement(state.committed.timeline, 'text', null, MAX_VIDEO_MS - 6000);
+    state.commit({ timeline }, 'Add a text');
+    const skipIntro = !state.committed.skipIntro;
+    const byStep = how === 'by a step';
+    if (byStep) state.commit({ skipIntro }, 'Skip intro');
+    let release = (): void => {};
+    if (write === 'written') await flushProjects();
+    else if (write !== 'not sent') {
+      main.fail = write !== 'on its way';
+      if (write !== 'failed') main.saveGate = new Promise((resolve) => (release = resolve));
+      await vi.advanceTimersByTimeAsync(1100);
+      if (write === 'failed') main.fail = false;
+    }
+    const slower = { ...FACTS, play: { ...FACTS.play, clockRate: 0.5 } };
+    const look = byStep ? { ...LOAD_LOOK, skipIntro } : LOAD_LOOK;
+    expect(projects.attach(slower, context, look)).toMatchObject({
+      origin: 'rebuilt',
+      instead: byStep ? 'step' : 'timeline',
+    });
+    const act = async (): Promise<void> => {
+      if (then === 'edit') state.commit({ layoutPresetId: 'later' }, 'Edit');
+      else if (then.startsWith('undo')) state.undo();
+      if (then === 'undo and redo') state.redo();
+      if (then === 'save as') await projects.file.saveAs('Another');
+      if (then === 'switch') await projects.file.switchTo(ID_B);
+      if (then === 'rename') await projects.file.rename('Renamed');
+    };
+    // A file operation is refused when what waits cannot be written first.
+    const acting = act().catch(() => {});
+    await vi.advanceTimersByTimeAsync(5);
+    release();
+    await vi.advanceTimersByTimeAsync(5);
+    main.saveGate = null;
+    main.fail = false;
+    await acting;
+    await flushProjects();
+    projects.dispose();
+    await flushProjects();
+    const kept = [...files.values(), ...aside].map(
+      (project) => (project as StudioProject).timeline,
+    );
+    expect(kept).toContainEqual(timeline);
   });
 });

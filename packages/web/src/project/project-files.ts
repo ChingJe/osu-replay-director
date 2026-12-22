@@ -47,8 +47,13 @@ interface Pending {
   readonly keepTimeSinceSend: boolean | null;
 }
 
-/** Projects not written yet, by id (the latest change of each). */
-const pending = new Map<string, Pending>();
+/**
+ * What is not written yet of each project, by its id, in the order it is to be written; never
+ * empty. A change takes the place of the last one, so there is more than one only when the project
+ * was made again in place of one that could not be used: what waited then is written before it, so
+ * that the file set aside for it holds that (see `setAside` of `saveProject`).
+ */
+const pending = new Map<string, readonly Pending[]>();
 /** The entry of each project whose write was sent and not yet answered. */
 const sent = new Map<string, Pending>();
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -119,7 +124,7 @@ export function writeStatusOf(id: string | null): WriteStatus {
   if (id === null) return { unwritten: false, edited: false, savedAt: null, failed: false };
   return {
     unwritten: pending.has(id) || writingId === id,
-    edited: pending.get(id)?.keepTime === false,
+    edited: pending.get(id)?.some((entry) => !entry.keepTime) === true,
     savedAt: savedAt.get(id) ?? null,
     failed: failedIds.has(id),
   };
@@ -173,32 +178,33 @@ async function send(id: string, entry: Pending): Promise<ProjectMeta> {
 }
 
 async function writePending(): Promise<void> {
-  let failed = false;
-  for (const id of [...pending.keys()]) {
-    // What is waiting now, which may be newer than what was when this write began.
-    const entry = pending.get(id);
-    if (entry === undefined) continue;
+  const failedNow = new Set<string>();
+  const turns = [...pending].flatMap(([id, waiting]) => waiting.map(() => id));
+  for (const id of turns) {
+    // What is first now, which may be newer than what was when this write began. What comes after
+    // one that failed waits for it.
+    const entry = pending.get(id)?.[0];
+    if (entry === undefined || failedNow.has(id)) continue;
     try {
       writingId = id;
       sent.set(id, entry);
       statusChanged();
       trace('page', 'project write start');
       const meta = await send(id, entry);
-      // Kept if it changed while it was written: what is left is only what came after the write
-      // was sent. The file is there now, so it is replaced, or set aside (and made) when that was
-      // asked for since: this write has done it only for its own `setAside`.
-      const newer = pending.get(id);
-      if (newer === entry) pending.delete(id);
-      else if (newer !== undefined) {
-        const setAside = newer.setAside === entry.setAside ? null : newer.setAside;
-        pending.set(id, {
-          ...newer,
-          create: setAside !== null,
-          setAside,
-          keepTime: newer.keepTimeSinceSend ?? newer.keepTime,
+      // Kept if it changed while it was written; the file is there now, so it replaces it, and
+      // what is left is only what came after the write was sent.
+      const [newer, ...rest] = pending.get(id)!;
+      if (newer !== entry) {
+        rest.unshift({
+          ...newer!,
+          create: false,
+          setAside: null,
+          keepTime: newer!.keepTimeSinceSend ?? newer!.keepTime,
           keepTimeSinceSend: null,
         });
       }
+      if (rest.length > 0) pending.set(id, rest);
+      else pending.delete(id);
       savedAt.set(id, Date.now());
       failedIds.delete(id);
       fileEvent({ kind: 'written', id, meta, created: entry.create, setAside: entry.setAside });
@@ -209,7 +215,7 @@ async function writePending(): Promise<void> {
         // Only edits are kept for a new version: a measure of the loudness waiting alone is
         // dropped with the file, so a version the user deleted does not come back. The changes
         // that came while the write was sent were waiting too.
-        const edited = !entry.keepTime || pending.get(id)?.keepTime === false;
+        const { edited } = writeStatusOf(id);
         pending.delete(id);
         savedAt.delete(id);
         failedIds.delete(id);
@@ -218,7 +224,7 @@ async function writePending(): Promise<void> {
       }
       setSaveProblem('projects', problemOfFailedWrite('The project', error));
       failedIds.add(id);
-      failed = true;
+      failedNow.add(id);
     } finally {
       writingId = null;
       sent.delete(id);
@@ -226,7 +232,7 @@ async function writePending(): Promise<void> {
       statusChanged();
     }
   }
-  if (!failed) setSaveProblem('projects', null);
+  if (failedNow.size === 0) setSaveProblem('projects', null);
 }
 
 /**
@@ -248,7 +254,7 @@ export async function createProjectNow(
 
 /** The projects waiting to be written (a failed write's included), as plain data. */
 export function pendingProjects(): unknown[] {
-  return [...pending.values()].map((entry) => entry.project);
+  return [...pending.values()].flat().map((entry) => entry.project);
 }
 
 const beforeFlush = new Set<() => void>();
@@ -326,7 +332,8 @@ function keepTimeSinceSend(
  * could not be used, whose file (if it has one by then) is set aside before the new one is made;
  * nothing is written until it has been. It is an object of the caller's that stands for that one
  * replacing: the changes that follow are given the same one until it has been written, and the
- * file is set aside once for it.
+ * file is set aside once for it. What was waiting when a new one is given is written first, and
+ * is then what the file set aside holds.
  */
 export function saveProject(
   id: string,
@@ -338,16 +345,19 @@ export function saveProject(
 ): void {
   if (!hasBridge()) return;
   queued++;
-  const waiting = pending.get(id);
-  // A copy, as it is now: the project is edited on.
-  pending.set(id, {
+  const before = pending.get(id) ?? [];
+  const last = before.at(-1);
+  const waiting = setAside === null || last?.setAside === setAside ? last : undefined;
+  const entry: Pending = {
     meta,
+    // A copy, as it is now: the project is edited on.
     project: JSON.parse(JSON.stringify(project)) as unknown,
     create: create || waiting?.create === true,
     setAside: setAside ?? waiting?.setAside ?? null,
     keepTime: keepTime && (waiting?.keepTime ?? true),
     keepTimeSinceSend: keepTimeSinceSend(waiting, sent.get(id), keepTime),
-  });
+  };
+  pending.set(id, [...(waiting === undefined ? before : before.slice(0, -1)), entry]);
   if (listeningOn !== window) {
     listeningOn = window;
     window.addEventListener('pagehide', () => void flushProjects());
@@ -366,7 +376,7 @@ export async function loadStoredProject(
   id: string,
   options: { peek?: boolean } = {},
 ): Promise<StoredProject> {
-  const waiting = pending.get(id);
+  const waiting = pending.get(id)?.at(-1);
   if (waiting !== undefined) {
     return {
       status: 'ok',
