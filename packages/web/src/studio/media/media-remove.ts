@@ -11,8 +11,9 @@ import { knownAssets } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { confirmDialog } from '../../ui/confirm-dialog.ts';
-import { UNDO_OFFER_MS, showToast } from '../../ui/toast.ts';
+import { showToast } from '../../ui/toast.ts';
 import { withoutMedia } from '../../project/media-list.ts';
+import { offerUndo } from '../control/undo-offer.ts';
 import { useText } from './media-rows.ts';
 import { BEATMAP_VIDEO_COMES_BACK } from './removal-model.ts';
 import type { StudioProject } from '../../project/project.ts';
@@ -249,21 +250,10 @@ export async function removeFromProject(state: StudioState, asset: AssetRef): Pr
     showToast(problem, 'error');
     return false;
   }
-  const made = state.undoStep;
-  showToast(
+  offerUndo(
+    state,
     `Removed “${asset.name}” from the project${beatmapVideo ? `. ${BEATMAP_VIDEO_COMES_BACK}` : ''}`,
     'info',
-    {
-      durationMs: UNDO_OFFER_MS,
-      action: {
-        label: 'Undo',
-        // Only the step this made: after other edits Undo would take back something else.
-        run: () => {
-          if (state.undoStep === made) state.undo();
-          else showToast('That step is not the last one any more, so Undo leaves it.', 'info');
-        },
-      },
-    },
   );
   return true;
 }

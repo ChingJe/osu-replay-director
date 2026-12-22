@@ -6,11 +6,13 @@
 import {
   legacyThemePaste,
   newThumbnailDesign,
+  shapeOfLayoutPreset,
   thumbnailWithSetValues,
   withFollowedAccent,
 } from '@ord/core';
 import type {
   ComponentTheme,
+  LayoutPreset,
   LayoutPresetParts,
   SkinInfo,
   StoredLayoutPreset,
@@ -37,6 +39,18 @@ export function thumbnailOfParts(parts: Readonly<LayoutPresetParts>): ThumbnailD
 }
 
 /**
+ * The one of the user's layout presets `presets` that `selected` names; null when there is none or
+ * it is for vertical videos, from which no new project starts (see `startOf` in project-start.ts).
+ */
+export function startPresetIn(
+  presets: readonly StoredLayoutPreset[],
+  selected: SelectedLayoutPreset,
+): LayoutPreset | null {
+  const found = presets.find((stored) => layoutPresetKey(stored.id) === selected.id)?.layoutPreset;
+  return found === undefined || shapeOfLayoutPreset(found) === 'vertical' ? null : found;
+}
+
+/**
  * The thumbnail a new project starts with, as `startNewProject` gives it, when `selected` is the
  * layout preset chosen for new projects (null: none) and `presets` are the user's (null: not read
  * yet, so a layout preset of the user's gives the default design). The mod icons take the skins of
@@ -56,8 +70,8 @@ export function startThumbnailOf(
   if (selected !== null && layoutPresetIdOf(selected.id) === null) {
     thumbnail = layoutPresetLook(selected.id)?.thumbnail ?? thumbnail;
   } else if (selected !== null) {
-    const chosen = presets?.find((stored) => layoutPresetKey(stored.id) === selected.id);
-    if (chosen !== undefined) thumbnail = thumbnailOfParts(chosen.layoutPreset.parts);
+    const chosen = presets === null ? null : startPresetIn(presets, selected);
+    if (chosen !== null) thumbnail = thumbnailOfParts(chosen.parts);
   }
   const iconed = withModIconSkins({ thumbnail }, skins).thumbnail!;
   return withFollowedAccent({ thumb: iconed }, accent).thumb!;

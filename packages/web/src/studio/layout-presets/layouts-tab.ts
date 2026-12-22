@@ -16,8 +16,11 @@ import {
   builtinLayoutPresetById,
   LAYOUT_PRESET_FILE_EXTENSION,
   LAYOUT_PRESET_PARTS,
+  layoutPresetOfShape,
   layoutPresetWithParts,
+  shapeOfLayoutPreset,
 } from '@ord/core';
+import { shapeOf } from '@ord/core/edit';
 import type {
   LayoutPreset,
   LayoutPresetAsset,
@@ -41,18 +44,16 @@ import {
   openApplyDialog,
   openExportDialog,
 } from '../../layout-presets-ui/layout-preset-dialogs.ts';
+import { PresetFitter } from '../../layout-presets/fit-preset.ts';
+import { SkinBoxes } from '../../layout-presets/skin-boxes.ts';
+import type { LoadSkinPictures } from '../../layout-presets/skin-boxes.ts';
 import { layoutPresetKey } from '../../layout-presets/layout-preset-library.ts';
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
 import {
   newLayoutPreset,
-  prefsFromParts,
-  skinFromParts,
-  withSkinGiven,
   layoutPresetSavedTo,
   followingSaved,
-  projectFromParts,
   orderedParts,
-  LayoutPresetApplyError,
 } from '../../layout-presets/layout-preset-look.ts';
 import { shortenedCardsText } from '../../layout-presets-ui/part-summaries.ts';
 import { chooseLookToSave } from '../../layout-presets-ui/save-look.ts';
@@ -61,18 +62,14 @@ import { icon } from '../../ui/icons.ts';
 import type { ToastKind } from '../../messages.ts';
 import { layoutPresetAssets, refreshAssets } from '../../assets/asset-catalogue.ts';
 import { deleteLayoutPreset } from './layout-delete.ts';
-import {
-  onStartLayoutPresetChanged,
-  rememberAppliedLayoutPreset,
-  selectedLayoutPreset,
-} from '../../prefs/prefs-store.ts';
+import { onStartLayoutPresetChanged, selectedLayoutPreset } from '../../prefs/prefs-store.ts';
 import { layoutPresetFallbacks } from '../../project/project.ts';
-import type { StudioProject } from '../../project/project.ts';
-import { LaterEdit, mayApply } from '../../project/later-edit.ts';
+import { LaterEdit } from '../../project/later-edit.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { startMark } from './start-mark.ts';
 import { absentSkin, withAwaySkins } from '../../skin/absent-skins.ts';
 import { modifiedBox, unavailableBox } from './layouts-modified.ts';
+import { LayoutsApply } from './layouts-apply.ts';
 import { LayoutsLook } from './layouts-look.ts';
 import { LookFolders } from './look-folders.ts';
 import { layoutThumb } from './thumbs.ts';
@@ -105,8 +102,12 @@ export interface LayoutsTabConfig {
   /** Applies settings a layout preset gives (the playback loads again when the skin or look change). */
   applyPrefs(next: Prefs): void;
   toast(message: string, kind?: ToastKind): void;
+  /** Loads a skin's pictures as the project's play draws them. */
+  readonly skinPictures: LoadSkinPictures;
   /** The tab's content is stale (the layout presets or the skins were read again). */
   changed(): void;
+  /** What `status` says of the project may be another now, though the project is the same. */
+  statusChanged(): void;
 }
 
 export class LayoutsTab {
@@ -117,14 +118,33 @@ export class LayoutsTab {
   private skins: readonly SkinInfo[] = [];
   private appVersion = '0.0.0';
   private readonly look: LayoutsLook;
+  private readonly applying: LayoutsApply;
 
   constructor(config: LayoutsTabConfig) {
     this.config = config;
+    const fitter = new PresetFitter(
+      new SkinBoxes(config.skinPictures),
+      () => config.state.editContext().styles,
+    );
+    const skins = (): readonly SkinInfo[] => this.skins;
     this.look = new LayoutsLook({
       state: config.state,
       layoutPresets: config.layoutPresets,
       prefs: () => config.prefs(),
-      skins: () => this.skins,
+      skins,
+      fitter,
+      changed: () => {
+        config.changed();
+        config.statusChanged();
+      },
+    });
+    this.applying = new LayoutsApply({
+      state: config.state,
+      prefs: () => config.prefs(),
+      applyPrefs: (next) => config.applyPrefs(next),
+      toast: config.toast,
+      skins,
+      fitter,
     });
     this.stopLayoutPresets = config.layoutPresets.subscribe(() => config.changed());
     // The row that new projects start from carries a mark: drawn again when it changes.
@@ -274,7 +294,7 @@ export class LayoutsTab {
           : null;
     const { bins } = this.config;
     const builtin = builtinLayoutPresetById(layoutPresetId);
-    const builtinChanges = builtin === undefined ? [] : this.look.changesOf(builtin.parts);
+    const builtinChanges = builtin === undefined ? [] : this.look.changesOf(builtin);
     const modifiedFrom =
       applied !== null && applied.changes.length > 0
         ? {
@@ -354,15 +374,6 @@ export class LayoutsTab {
     return button;
   }
 
-  /**
-   * Makes the layout preset applied as a whole the one new projects start from, when the switch
-   * for it is on (Settings › Playback). A layout preset without tracks (a thumbnail's style alone)
-   * is no look to start a project from.
-   */
-  private remember(id: string, name: string, parts: LayoutPresetParts): void {
-    if (parts.tracks !== undefined) rememberAppliedLayoutPreset({ id, name });
-  }
-
   private fail(error: unknown): void {
     console.error(error);
     this.config.toast(describeError(error), 'error');
@@ -382,111 +393,50 @@ export class LayoutsTab {
   private applyBuiltin(id: string, name: string, chosen = true): void {
     const preset = builtinLayoutPresetById(id);
     if (preset === undefined) return;
-    // The tracks, the scenes and the theme, as a saved layout preset's parts are applied (the
-    // background clips under the cards start as the preset's card templates say).
-    const applied = this.applyParts(preset.parts, id, `Apply ${name}`);
-    if (applied === null) return;
-    if (chosen) rememberAppliedLayoutPreset({ id, name });
-    // Clips in styles this version does not draw yet are said so, not hidden.
-    const fallbacks = layoutPresetFallbacks(id);
-    this.appliedToast(
-      fallbacks === 0
-        ? `Applied ${name}`
-        : `Applied ${name} · ${fallbacks} element${fallbacks === 1 ? '' : 's'} in a style that comes later, shown in the default style for now`,
-      applied,
-    );
-  }
-
-  /** Null: nothing was changed, and the user was told why. */
-  private applyParts(
-    parts: LayoutPresetParts,
-    layoutPresetId: string | null,
-    label: string,
-  ): { missingSkin: string | null; notes: string[]; said: string[] } | null {
-    const { state } = this.config;
-    const prefs = this.config.prefs();
-    const notes: string[] = [];
-    const said: string[] = [];
-    // The skin goes in first: the tracks are checked with the skins the project has in the end.
-    const skin = skinFromParts(parts, this.skins);
-    const given = skin === null ? {} : withSkinGiven(state.project, skin.skin);
-    let project: Partial<StudioProject>;
-    try {
-      project = projectFromParts(
-        parts,
-        { ...state.project, ...given },
-        prefs,
-        state.editContext(),
-        (message) => notes.push(message),
-        (message) => said.push(message),
-        this.skins,
-      );
-    } catch (error) {
-      if (!(error instanceof LayoutPresetApplyError)) throw error;
-      this.config.toast(error.message, 'error');
-      return null;
+    const put = (): void => {
+      // The tracks, the scenes and the theme, as a saved layout preset's parts are applied (the
+      // background clips under the cards start as the preset's card templates say).
+      const applied = this.applying.put(preset, id, `Apply ${name}`);
+      if (applied === null) return;
+      if (chosen) this.applying.remember(id, name, preset);
+      // Clips in styles this version does not draw yet are said so, not hidden.
+      const fallbacks = layoutPresetFallbacks(id);
+      const later = ` · ${fallbacks} element${fallbacks === 1 ? '' : 's'} in a style that comes later, shown in the default style for now`;
+      this.applying.tellWhole(name, applied, fallbacks === 0 ? '' : later);
+    };
+    if (this.applying.isReady(preset)) {
+      put();
+      return;
     }
-    const change: Partial<StudioProject> = { ...given, ...project };
-    const made = state.commit(
-      layoutPresetId === null ? change : { ...change, layoutPresetId },
-      label,
-    );
-    if (!made.ok) {
-      this.config.toast(made.reason, 'error');
-      return null;
-    }
-    const next = prefsFromParts(parts, prefs);
-    if (next !== prefs) this.config.applyPrefs(next);
-    return { missingSkin: skin?.missingSkin ?? null, notes, said };
-  }
-
-  /** Tells what was applied, with what came of it besides (a warning when something went wrong). */
-  private appliedToast(
-    text: string,
-    { missingSkin, notes, said }: { missingSkin: string | null; notes: string[]; said: string[] },
-  ): void {
-    const problems = [
-      ...(missingSkin === null ? [] : [`the skin “${missingSkin}” is not in the library`]),
-      ...notes,
-    ];
-    this.config.toast(
-      [text, ...said, ...problems].join(' · '),
-      problems.length === 0 ? 'success' : 'warning',
-    );
+    const work = new LaterEdit(this.config.state);
+    void this.applying.whenReady(preset, work, name).then((ready) => {
+      if (ready) put();
+    });
   }
 
   /** The dialog that applies some of the parts of `stored` to the project. */
   private applyDialog(stored: StoredLayoutPreset): void {
     openApplyDialog(stored, (parts) => {
-      const chosen = layoutPresetWithParts(stored.layoutPreset, parts).parts;
+      const { layoutPreset } = stored;
+      const { name } = layoutPreset.manifest;
+      const chosen = layoutPresetWithParts(layoutPreset, parts);
       const work = new LaterEdit(this.config.state);
       void this.readSkins().then(async () => {
-        if (!(await mayApply(work, stored.layoutPreset.manifest.name, this.config.toast))) return;
+        if (!(await this.applying.whenReady(chosen, work, name))) return;
         // Every part: the project is then made with it; some: it keeps the one it had.
         // The theme of a version 1 file is no part to choose: the parts the user can tick are these.
         const whole =
           parts.length ===
-          LAYOUT_PRESET_PARTS.filter((part) => Object.hasOwn(stored.layoutPreset.parts, part))
-            .length;
-        const applied = this.applyParts(
+          LAYOUT_PRESET_PARTS.filter((part) => Object.hasOwn(layoutPreset.parts, part)).length;
+        const id = layoutPresetKey(stored.id);
+        const applied = this.applying.put(
           chosen,
-          whole ? layoutPresetKey(stored.id) : null,
-          whole
-            ? `Apply ${stored.layoutPreset.manifest.name}`
-            : `Apply parts of ${stored.layoutPreset.manifest.name}`,
+          whole ? id : null,
+          whole ? `Apply ${name}` : `Apply parts of ${name}`,
         );
         if (applied === null) return;
-        if (whole) {
-          this.remember(
-            layoutPresetKey(stored.id),
-            stored.layoutPreset.manifest.name,
-            stored.layoutPreset.parts,
-          );
-        }
-        this.appliedToast(
-          `Applied ${parts.length} part${parts.length === 1 ? '' : 's'} of ${stored.layoutPreset.manifest.name}`,
-          applied,
-        );
+        if (whole) this.applying.remember(id, name, layoutPreset);
+        this.applying.tellParts(name, parts.length, applied);
       });
     });
   }
@@ -498,17 +448,15 @@ export class LayoutsTab {
   ): Promise<void> {
     const work = imported ?? new LaterEdit(this.config.state);
     if (this.skins.length === 0) await this.readSkins();
-    const name = stored.layoutPreset.manifest.name;
+    const { layoutPreset } = stored;
+    const { name } = layoutPreset.manifest;
     const done = imported === null ? undefined : 'imported';
-    if (!(await mayApply(work, name, this.config.toast, done))) return;
-    const applied = this.applyParts(
-      stored.layoutPreset.parts,
-      layoutPresetKey(stored.id),
-      `Apply ${name}`,
-    );
+    if (!(await this.applying.whenReady(layoutPreset, work, name, done))) return;
+    const id = layoutPresetKey(stored.id);
+    const applied = this.applying.put(layoutPreset, id, `Apply ${name}`);
     if (applied === null) return;
-    if (chosen) this.remember(layoutPresetKey(stored.id), name, stored.layoutPreset.parts);
-    this.appliedToast(`Applied ${name}`, applied);
+    if (chosen) this.applying.remember(id, name, layoutPreset);
+    this.applying.tellWhole(name, applied);
   }
 
   /** The preset the look started from, for a new layout preset's manifest. */
@@ -567,12 +515,9 @@ export class LayoutsTab {
         replaced === null
           ? chosen.parts
           : partsSavedOver(chosen.parts, now, this.look.nowParts(replaced.layoutPreset.parts));
-      const made = newLayoutPreset(
-        name,
-        parts,
-        this.appVersion,
-        this.baseLayoutPreset(),
-        chosen.files,
+      const made = layoutPresetOfShape(
+        newLayoutPreset(name, parts, this.appVersion, this.baseLayoutPreset(), chosen.files),
+        shapeOf(this.config.state.project.timeline),
       );
       const layoutPreset: LayoutPreset =
         replaced === null
@@ -621,9 +566,14 @@ export class LayoutsTab {
 
   /**
    * Saves the look in place of the parts `stored` has, in one click (the whole time line, as it
-   * is now). A built-in layout preset cannot be written to: saving then asks for a name.
+   * is now). A built-in layout preset cannot be written to: saving then asks for a name; so it does
+   * for one of the other shape than the project, which keeps its shape.
    */
   private async saveTo(stored: StoredLayoutPreset): Promise<void> {
+    if (shapeOfLayoutPreset(stored.layoutPreset) !== shapeOf(this.config.state.project.timeline)) {
+      await this.saveAsNew();
+      return;
+    }
     try {
       const work = new LaterEdit(this.config.state);
       await this.skinsRead;
@@ -738,17 +688,10 @@ export class LayoutsTab {
       await refreshStylePacks().catch((error: unknown) => console.error(error));
       await this.config.layoutPresets.refresh();
       if (stored === null) {
-        if (!(await mayApply(work, layoutPreset.manifest.name, this.config.toast))) return;
-        const applied = this.applyParts(
-          layoutPreset.parts,
-          null,
-          `Apply parts of ${layoutPreset.manifest.name}`,
-        );
-        if (applied === null) return;
-        this.appliedToast(
-          `Applied ${choice.parts.length} part${choice.parts.length === 1 ? '' : 's'} of ${layoutPreset.manifest.name}`,
-          applied,
-        );
+        const { name } = layoutPreset.manifest;
+        if (!(await this.applying.whenReady(layoutPreset, work, name))) return;
+        const applied = this.applying.put(layoutPreset, null, `Apply parts of ${name}`);
+        if (applied !== null) this.applying.tellParts(name, choice.parts.length, applied);
         return;
       }
       if (choice.apply) await this.applyLayoutPreset(stored, true, work);

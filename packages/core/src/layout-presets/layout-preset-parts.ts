@@ -21,11 +21,12 @@ import { shapeOf } from '../edit/frame-shape.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import { timelineAssets } from '../edit/media-assets.ts';
 import { withPlayfieldSeed } from '../edit/playfield-look.ts';
+import { shrunkScenes } from '../edit/shrink-transform.ts';
 import { seedOfSkinPart } from './skin-part.ts';
 import { savedElementClips } from '../edit/preset-tracks.ts';
 import { jobAssetHashes, layoutAssetHashes } from '../style-packs/style-assets.ts';
 import { thumbnailAssetHashes } from '../thumbnail/check-design.ts';
-import { LAYOUT_PRESET_PARTS } from './layout-preset.ts';
+import { LAYOUT_PRESET_PARTS, shapeOfLayoutPreset } from './layout-preset.ts';
 import type { LayoutPreset, LayoutPresetPart, LayoutPresetParts } from './layout-preset.ts';
 
 /**
@@ -212,8 +213,11 @@ export function applyLayoutPresetToJob(
   if (parts.scenes !== undefined) {
     // The packs the job carries are the ones its cards can be drawn in.
     const styles = jobStyles(result.look.stylePacks);
+    const shrinks =
+      shapeOfLayoutPreset(layoutPreset) === 'horizontal' && shapeOf(job.timeline) === 'vertical';
+    const scenes = shrinks ? shrunkScenes(parts.scenes, styles) : parts.scenes;
     for (const kind of SCENE_KINDS) {
-      const looks = parts.scenes[kind];
+      const looks = scenes[kind];
       for (const [n, card] of orderedCardsOf(result.timeline, kind).entries()) {
         const { choice } = resolveSceneChoice(kind, looks[Math.min(n, looks.length - 1)]!, styles);
         card.styleId = choice.styleId;

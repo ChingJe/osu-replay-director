@@ -15,6 +15,7 @@ import type {
   SkinInfo,
   StoredLayoutPreset,
 } from '@ord/core';
+import type { PresetFitter, ShapedParts } from '../../layout-presets/fit-preset.ts';
 import { layoutPresetIdOf } from '../../layout-presets/layout-preset-library.ts';
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
 import {
@@ -38,6 +39,9 @@ export interface LayoutsLookSource {
   prefs(): Prefs;
   /** The skins of the library, as last read. */
   skins(): readonly SkinInfo[];
+  readonly fitter: PresetFitter;
+  /** What `changesOf` and `status` say is stale: a skin was read. */
+  changed(): void;
 }
 
 export class LayoutsLook {
@@ -45,11 +49,13 @@ export class LayoutsLook {
   /** The changes last worked out, and what from. */
   private lastChanges: {
     project: object;
-    saved: LayoutPresetParts;
+    parts: LayoutPresetParts;
     skins: readonly SkinInfo[];
     prefs: string;
     changes: LayoutPresetChange[];
   } | null = null;
+
+  private preparing = false;
 
   constructor(source: LayoutsLookSource) {
     this.source = source;
@@ -95,22 +101,29 @@ export class LayoutsLook {
   }
 
   /**
-   * What the look changed of `saved` (the parts of a built-in preset or a saved layout preset):
-   * asked for on every redraw (a drag redraws each frame), worked out again only when the project,
+   * What the look changed of `preset` (a built-in or a saved layout preset), as a project of this
+   * shape takes it; nothing until the skins that needs are read (`changed` is called then). Asked for on every redraw (a drag redraws each frame), worked out again only when the project,
    * the parts, the skins or the settings changed.
    */
-  changesOf(saved: LayoutPresetParts): LayoutPresetChange[] {
+  changesOf(preset: ShapedParts): LayoutPresetChange[] {
     const { project } = this.source.state;
     const prefs = JSON.stringify(this.source.prefs());
+    const { parts } = preset;
     const last = this.lastChanges;
     if (
       last !== null &&
       last.project === project &&
-      last.saved === saved &&
+      last.parts === parts &&
       last.skins === this.source.skins() &&
       last.prefs === prefs
     ) {
       return last.changes;
+    }
+    const { fitter } = this.source;
+    const saved = fitter.partsFor(preset, project.timeline, this.source.skins());
+    if (saved === null) {
+      this.prepare(preset);
+      return [];
     }
     const changes = layoutPresetChanges(
       partsAsApplied(saved, this.source.prefs()),
@@ -123,8 +136,18 @@ export class LayoutsLook {
         styles: this.source.state.editContext().styles,
       },
     );
-    this.lastChanges = { project, saved, skins: this.source.skins(), prefs, changes };
+    this.lastChanges = { project, parts, skins: this.source.skins(), prefs, changes };
     return changes;
+  }
+
+  private prepare(preset: ShapedParts): void {
+    if (this.preparing) return;
+    this.preparing = true;
+    const { fitter, state } = this.source;
+    void fitter.prepare(preset, state.project.timeline, this.source.skins()).then(() => {
+      this.preparing = false;
+      this.source.changed();
+    });
   }
 
   /** The layout preset the project was made with, and what changed since; null when none. */
@@ -132,7 +155,7 @@ export class LayoutsLook {
     const { project } = this.source.state;
     const stored = this.source.layoutPresets.find(project.layoutPresetId);
     if (stored === null) return null;
-    return { stored, changes: this.changesOf(stored.layoutPreset.parts) };
+    return { stored, changes: this.changesOf(stored.layoutPreset) };
   }
 
   /**
@@ -163,7 +186,7 @@ export class LayoutsLook {
     const builtin = builtinLayoutPresetById(layoutPresetId);
     return {
       name: builtin?.name ?? null,
-      modified: builtin !== undefined && this.changesOf(builtin.parts).length > 0,
+      modified: builtin !== undefined && this.changesOf(builtin).length > 0,
     };
   }
 }

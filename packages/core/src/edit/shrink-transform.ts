@@ -14,6 +14,11 @@ import { TRANSFORM_LIMITS } from './limits.ts';
 import { cropOfWholeFrame, cropToFrame } from './shrink-crop.ts';
 import { SHRINK_SCALE, recentredRect, shrunkRect } from './shrink-frame.ts';
 
+/** What of an element clip, or a saved one, its place in the vertical video is worked out from. */
+export type ShrinkableElement = Readonly<
+  ElementLook & Pick<ElementClip, 'id' | 'anchor' | 'transform'>
+>;
+
 /** What of the drawing putting a horizontal layout in a vertical video needs to know. */
 export interface ShrinkContext {
   readonly styles: StyleRegistry;
@@ -22,7 +27,7 @@ export interface ShrinkContext {
    * The box in the horizontal frame of an element that has none of its own; null when nothing says
    * (it then has none in the vertical video either).
    */
-  boxOf(look: Readonly<ElementLook>): Readonly<LayoutRect> | null;
+  boxOf(clip: ShrinkableElement): Readonly<LayoutRect> | null;
   /** Where the horizontal frame has the playfield of a clip with no box of its own. */
   readonly playfield: Readonly<LayoutRect>;
 }
@@ -58,11 +63,12 @@ const centreOf = (rect: Readonly<LayoutRect>): Vec2 => [
  * style that fills its box lays its content out by the box's size, with texts of a size of their
  * own: it keeps the box and is scaled instead, so that its content stays the same.
  */
-export function shrunkElement<
-  T extends Pick<ElementClip, 'type' | 'styleId' | 'options' | 'anchor' | 'theme' | 'transform'>,
->(clip: Readonly<T>, context: ShrinkContext): T {
+export function shrunkElement<T extends ShrinkableElement>(
+  clip: Readonly<T>,
+  context: ShrinkContext,
+): T {
   const { transform } = clip;
-  const copy = copyData(clip) as T;
+  const copy = copyData(clip) as T & Pick<ElementClip, 'anchor' | 'transform'>;
   copy.anchor = 'center';
   const box = transform.rect ?? context.boxOf(clip);
   const position = shrunkOffset(transform.position);

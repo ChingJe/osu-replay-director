@@ -24,9 +24,9 @@ export { lookKey } from './clip-look.ts';
 export type { StyledLook } from './clip-look.ts';
 export { applyLayoutPresetTracks } from './preset-tracks-apply.ts';
 export type { AppliedTracks } from './preset-tracks-apply.ts';
-export { timelineStructure } from './preset-tracks.ts';
+export { savedElementClips, timelineStructure } from './preset-tracks.ts';
 export { layoutPresetTracksOf } from './preset-tracks-save.ts';
-export { withSkinIds } from './preset-tracks-skins.ts';
+export { withSkinFallback, withSkinIds } from './preset-tracks-skins.ts';
 export type { SkinFallback } from './preset-tracks-skins.ts';
 export {
   clipHasSkin,
@@ -168,13 +168,13 @@ export {
 export type { StylePick, StyleVersionContext, StyleVersionSwap } from './style-versions.ts';
 export { followLook, holdsLook, placesOfTracks } from './look-follow.ts';
 export type { LookFollowInput, PlaceVersions, PlacedClip } from './look-follow.ts';
-export { shrunkRect } from './shrink-frame.ts';
 export { shrunkTracks } from './shrink-tracks.ts';
 export { shrunkScenes } from './shrink-transform.ts';
-export type { ShrinkContext } from './shrink-transform.ts';
+export type { ShrinkContext, ShrinkableElement } from './shrink-transform.ts';
 export {
   /** @internal Not used by another package yet. */
   shrunkTimeline,
+  hasHorizontalPicture,
   withHorizontalPicture,
   withoutHorizontalPicture,
 } from './shrink-timeline.ts';

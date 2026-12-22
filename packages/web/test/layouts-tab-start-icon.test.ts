@@ -82,6 +82,8 @@ function tab(presets: StoredLayoutPreset[] = [mine('7', 'Mine A'), mine('8', 'Mi
   const actions = new LayoutsTab({
     state,
     bins: { isOpen: () => true, setOpen: () => {} },
+    skinPictures: () => Promise.reject(new Error('no skins in this test')),
+    statusChanged: () => {},
     layoutPresets: library,
     prefs: () => DEFAULT_PREFS,
     applyPrefs: () => {},

@@ -12,6 +12,7 @@ import {
   SCENE_KINDS,
   defaultPresetTracks,
   legacyThemePaste,
+  shapeOfLayoutPreset,
   skinByName,
   withFollowedAccent,
 } from '@ord/core';
@@ -147,6 +148,15 @@ async function startOf(
       start: defaultStart(
         inputs,
         `The layout preset ‘${label}’ could not be read (${why}); the new project starts from Default`,
+      ),
+      gone: false,
+    };
+  }
+  if (layoutPreset !== null && shapeOfLayoutPreset(layoutPreset) === 'vertical') {
+    return {
+      start: defaultStart(
+        inputs,
+        `The layout preset ‘${label}’ is for vertical (9:16) videos; the new project starts from Default`,
       ),
       gone: false,
     };

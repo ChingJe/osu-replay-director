@@ -12,10 +12,9 @@ import type { PlayfieldSeed } from '@ord/core/edit';
 import { playfieldSeed } from '../prefs/gameplay-look.ts';
 import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
 import type { Prefs } from '../prefs/prefs.ts';
-import { layoutPresetKey } from './layout-preset-library.ts';
 import { skinFromParts } from './layout-preset-look.ts';
 import type { SkinGiven } from './layout-preset-look.ts';
-import { startThumbnailOf } from './start-thumbnail.ts';
+import { startPresetIn, startThumbnailOf } from './start-thumbnail.ts';
 
 /** What a new project starts with now, of what is known of it before it has started. */
 export interface StartLook {
@@ -44,9 +43,9 @@ function startSkinOf(
 ): SkinGiven {
   const settings = { seed: playfieldSeed(prefs), skipIntro: prefs.playback.skipIntro };
   if (selected === null || presets === null || skins === null) return settings;
-  const chosen = presets.find((stored) => layoutPresetKey(stored.id) === selected.id);
-  if (chosen === undefined) return settings;
-  const given = skinFromParts(chosen.layoutPreset.parts, skins);
+  const chosen = startPresetIn(presets, selected);
+  if (chosen === null) return settings;
+  const given = skinFromParts(chosen.parts, skins);
   // A skin the library lacks is the default skin with the layout preset's gameplay look, as a new
   // project is made.
   return given === null ? settings : given.skin;

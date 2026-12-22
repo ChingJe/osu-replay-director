@@ -260,6 +260,31 @@ describe('applyLayoutPresetToJob', () => {
     expect(checkExportJob(without)).toBeNull();
   });
 
+  it('gives a vertical job the cards of a horizontal layout preset in their vertical styles', () => {
+    const vertical = 'example:playerCard.plain-vertical';
+    const carrying = withScenePack(sampleExportJob(), 'playerCard', {}, { name: 'plain-vertical' });
+    Object.assign(carrying.look.stylePacks[0]!.manifest, {
+      formatVersion: 5,
+      orientation: 'vertical',
+      box: { width: 1080, height: 1920, resize: 'scale' },
+    });
+    const layoutPreset = sampleLayoutPreset();
+    const options = { bar: false, colour: '#00ff00', size: 40 };
+    layoutPreset.parts.scenes!.playerCard = [
+      { styleId: 'example:playerCard.plain', options, theme: CLASSIC_THEME },
+    ];
+    const parts = layoutPresetWithParts(layoutPreset, ['scenes']);
+    const looks = (job: typeof carrying) =>
+      cardClipsOf(applyLayoutPresetToJob(job, parts, 'unused').timeline)
+        .filter((card) => card.scene === 'playerCard')
+        .map((card) => ({ styleId: card.styleId, options: card.options }));
+    const horizontal = looks(carrying);
+    expect(horizontal.length).toBeGreaterThan(0);
+    for (const look of horizontal) expect(look.styleId).toBe('builtin:playerCard.arc');
+    carrying.timeline.shape = 'vertical';
+    for (const look of looks(carrying)) expect(look).toEqual({ styleId: vertical, options });
+  });
+
   it('drops the pack only the replaced cards used, so the job still passes its check', () => {
     // The Player card of the job is in a pack; the layout preset's is a built-in style.
     const carrying = sampleJobWithScenePack('playerCard');
