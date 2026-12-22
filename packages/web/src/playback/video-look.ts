@@ -3,15 +3,14 @@
  * of the clips of its time line, each with its own theme.
  */
 
-import type { LayoutRect, SceneLooks } from '@ord/core';
+import type { SceneLooks } from '@ord/core';
 import { lookKey, skinEnvironmentsOf } from '@ord/core/edit';
-import type { BackgroundClip, EditTimeline, PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
+import type { EditTimeline, PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import type {
   StackedLook,
   ElementsShown,
   Moment,
-  PlayMoment,
   PlayfieldAt,
   SceneAt,
   SkinSource,
@@ -36,23 +35,6 @@ export function sameVideo(before: ProjectVideo, after: ProjectVideo): boolean {
   return before.timeline === after.timeline;
 }
 
-/** What the time line says of a moment that a play is shown at. */
-export interface VideoTiming {
-  /** `failing`: how far the failure effect is (0–1); null or absent while it does not show. */
-  readonly clock: (time: number, failing?: number | null) => PlayMoment | null;
-  readonly shown: ElementsShown;
-  readonly playfield: (moment: PlayMoment | null) => LayoutRect | null;
-  readonly skinAt: (at: number | null) => string | null;
-  /** Null before the play is loaded. */
-  readonly play: (moment: PlayMoment | null) => DrawnPlay | null;
-}
-
-export interface DrawnPlay {
-  readonly look: Readonly<PlayfieldLook>;
-  readonly background: Readonly<Pick<BackgroundClip, 'dim' | 'blur'>>;
-}
-
-/** What the player draws at each moment, as the video has it. */
 export interface PlayerTiming {
   /** `failing`: how far the failure effect is (0–1); null or absent while it does not show. */
   readonly clock: (time: number, failing?: number | null) => Moment | null;
@@ -60,7 +42,7 @@ export interface PlayerTiming {
   readonly playfield: PlayfieldAt;
   readonly scene: SceneAt;
   readonly skinAt: (moment: Moment | null) => string | null;
-  /** How the play is drawn; null before it is loaded. */
+  /** Null before the play is loaded. */
   readonly look: (moment: Moment | null) => Readonly<PlayfieldLook> | null;
 }
 
