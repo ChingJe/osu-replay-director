@@ -148,14 +148,23 @@ public sealed class PpTests : IDisposable
     [Fact]
     public void FailsAnItemThatTakesLongerThanOneMayTake()
     {
-        var path = Write("jumps.osu", SyntheticBeatmaps.Jumps(groups: 3));
+        var context = new RequestContext(1, new HelperState(), new MessageWriter(Stream.Null), CancellationToken.None);
         var limit = PpBatch.ItemTimeLimit;
-        PpBatch.ItemTimeLimit = TimeSpan.Zero;
+        PpBatch.ItemTimeLimit = TimeSpan.FromMilliseconds(1);
         try
         {
-            var item = Result("pp.stars", new { beatmaps = new[] { new { path, mods = NoMods } } }).GetProperty("results")[0];
-            Assert.False(item.GetProperty("ok").GetBoolean());
-            Assert.Equal(HelperErrorCode.TimeLimit, ErrorCode(item));
+            var results = PpBatch.Run<string, string>(
+                ["jumps"],
+                context,
+                "stars",
+                (_, token) =>
+                {
+                    token.WaitHandle.WaitOne(TimeSpan.FromSeconds(30));
+                    token.ThrowIfCancellationRequested();
+                    return "computed";
+                },
+                error => error.Code);
+            Assert.Equal(new[] { HelperErrorCode.TimeLimit }, results);
         }
         finally
         {
