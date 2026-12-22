@@ -72,7 +72,7 @@ async function sources() {
       ...(await projects.unreadableUses()),
       ...(await layoutPresets.unreadableUses()),
     ],
-    queuedJobs: () => jobs,
+    queuedJobs: async () => jobs,
     places: (kind, id, hashes) =>
       kind === 'project' ? projects.placesOf(id, hashes) : layoutPresets.placesOf(id, hashes),
   };

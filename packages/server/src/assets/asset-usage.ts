@@ -15,8 +15,8 @@ export interface AssetUsageSources {
   layoutPresets(): Promise<{ id: string; name: string; hashes: ReadonlySet<string> }[]>;
   /** The hashes in files that cannot be named: damaged projects and layout presets, the settings. */
   unreadable(): Promise<readonly ReadonlySet<string>[]>;
-  /** The hashes each unfinished job of the export queue lists. */
-  queuedJobs(): readonly (readonly string[])[];
+  /** The hashes each unfinished job of the export queue lists, those kept for a newer version too. */
+  queuedJobs(): Promise<readonly (readonly string[])[]>;
   /**
    * Where in the project or layout preset `id` each of the files `hashes` is used (reads its
    * file once for all of them).
@@ -42,12 +42,12 @@ export async function assetUsage(
   requested: readonly string[] | null,
   withPlaces = false,
 ): Promise<AssetUsage[]> {
-  const [projects, layoutPresets, unreadable] = await Promise.all([
+  const [projects, layoutPresets, unreadable, jobs] = await Promise.all([
     sources.projects(),
     sources.layoutPresets(),
     sources.unreadable(),
+    sources.queuedJobs(),
   ]);
-  const jobs = sources.queuedJobs();
   const files = requested ?? [
     ...new Set([
       ...projects.flatMap((project) => [...project.hashes]),

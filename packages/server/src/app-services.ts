@@ -22,7 +22,7 @@ import { isFolder } from './fs/is-folder.ts';
 import { DirectoryListings } from './directory-listings.ts';
 import { OrdError } from './errors.ts';
 import { describeExportJob } from './export/describe-job.ts';
-import { keysInQueueFiles, queueFiles } from './export/newer-queue.ts';
+import { keysInQueueFiles, keysOfKeptJobs, queueFiles } from './export/newer-queue.ts';
 import { ExportQueue, isRunningItem } from './export/queue.ts';
 import { createFfmpegService } from './ffmpeg/detect.ts';
 import type { FfmpegService } from './ffmpeg/detect.ts';
@@ -606,11 +606,16 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
             await settings.hashes(),
             (await assets.links.newerKeys()) ?? new Set(),
           ],
-          queuedJobs: () =>
-            exports
-              .state()
-              .items.filter(isUnfinishedItem)
-              .map((item) => item.job.look.assets.map((asset) => asset.sha256)),
+          queuedJobs: async () => {
+            const { items } = exports.state();
+            const ids = new Set(items.map((item) => item.id));
+            return [
+              ...items
+                .filter(isUnfinishedItem)
+                .map((item) => item.job.look.assets.map((asset) => asset.sha256)),
+              ...(await keysOfKeptJobs(settingsFile('exportQueue'), ids)),
+            ];
+          },
           places: (kind, id, hashes) =>
             kind === 'project' ? projects.placesOf(id, hashes) : layoutPresets.placesOf(id, hashes),
           alsoNamed: async (key) => {

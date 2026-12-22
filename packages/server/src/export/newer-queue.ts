@@ -1,5 +1,7 @@
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
+import { assetKeysIn } from '@ord/core';
+import { OrdError } from '../errors.ts';
 import { asideCopies, keepCopy, setAside } from '../fs/aside.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { scanHashesIfThere } from '../fs/hash-scan.ts';
@@ -26,6 +28,34 @@ export async function keysInQueueFiles(file: string): Promise<Set<string>> {
   const keys = new Set<string>();
   for (const one of await queueFiles(file)) await scanHashesIfThere(one, keys);
   return keys;
+}
+
+/**
+ * The keys that each export in these files names, without those of the queue that is open
+ * (`queued`: their ids). A file that this version cannot read counts as one export that needs
+ * everything it names. Throws when one of them cannot be read now.
+ */
+export async function keysOfKeptJobs(
+  file: string,
+  queued: ReadonlySet<string>,
+): Promise<string[][]> {
+  const jobs: string[][] = [];
+  for (const one of await queueFiles(file)) {
+    const { state, entries, laterEntries, error } = await readQueue(one);
+    if (state === 'unread') {
+      const message =
+        'The exports that wait cannot be read, so which files they need is not known. Try again.';
+      throw new OrdError('IN_USE', message, error);
+    }
+    if (state === 'later' || state === 'damaged') {
+      const keys = new Set<string>();
+      await scanHashesIfThere(one, keys);
+      jobs.push([...keys]);
+    }
+    const own = entries.filter(({ item }) => item.job !== undefined && !queued.has(item.id));
+    for (const entry of [...own, ...laterEntries]) jobs.push(assetKeysIn(JSON.stringify(entry)));
+  }
+  return jobs;
 }
 
 /** Keeps beside `file` what this version cannot read of it: the copy's name when a newer one can. */
