@@ -512,6 +512,14 @@ export class LayoutsTab {
     );
   }
 
+  /** Whether the project whose look `work` is to save is still open; the user is told when another version is. */
+  private maySave({ status }: LaterEdit): boolean {
+    if (status === 'other') {
+      this.config.toast('Nothing was saved: another version was opened.', 'warning');
+    }
+    return status === 'here';
+  }
+
   /**
    * Makes the project `work` saved the look of follow what was saved, as one step called `label`
    * (see `followingSaved`); nothing when it is not open any more.
@@ -534,6 +542,7 @@ export class LayoutsTab {
       const work = new LaterEdit(this.config.state);
       // The names of the skins come from the list: saved before it is read, the clips would lose them.
       await this.skinsRead;
+      if (!this.maySave(work)) return;
       const chosen = await chooseLookToSave({
         now: this.look.nowParts(),
         shortened: this.look.shortenedCards(),
@@ -604,6 +613,7 @@ export class LayoutsTab {
     try {
       const work = new LaterEdit(this.config.state);
       await this.skinsRead;
+      if (!this.maySave(work)) return;
       const now = this.look.nowParts();
       const shortened =
         stored.layoutPreset.parts.timeline === undefined

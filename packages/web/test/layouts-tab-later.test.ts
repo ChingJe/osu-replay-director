@@ -36,6 +36,7 @@ interface Actions {
   applyLayoutPreset(stored: StoredLayoutPreset): Promise<void>;
   applyDialog(stored: StoredLayoutPreset): void;
   saveTo(stored: StoredLayoutPreset): Promise<void>;
+  saveAsNew(): Promise<void>;
   runImport(token: string, sha256: string, choice: ImportChoice): Promise<void>;
 }
 
@@ -150,5 +151,21 @@ describe('a layout preset saved to', () => {
     });
     expect(toast).toHaveBeenCalledWith('Saved to Mine', 'success');
     expect(state.committed).toBe(other);
+  });
+
+  it.each([
+    ['in place of it', (tab: Actions) => tab.saveTo(MINE)],
+    ['as a new one', (tab: Actions) => tab.saveAsNew()],
+  ])('is not made of another version opened before the look was read (%s)', async (_name, save) => {
+    const { state, tab, toast } = setUp(() => {});
+    const invoke = vi.spyOn(window.ord!, 'invoke');
+    // The list of the skins is still being read.
+    const saved = save(tab);
+    state.reset(project());
+    await saved;
+    expect(toast.mock.calls).toEqual([
+      ['Nothing was saved: another version was opened.', 'warning'],
+    ]);
+    expect(invoke).not.toHaveBeenCalled();
   });
 });
