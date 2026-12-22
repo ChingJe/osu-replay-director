@@ -104,6 +104,7 @@ function configure(ctx: SettingsContext, request: IpcRequest<'sources.configure'
         entry.source === status.source ? status : entry,
       );
       ctx.refreshRow(status.source);
+      if (status.source !== 'stable') ctx.refreshRow('stable');
     })
     .catch((error: unknown) => ctx.report(error));
 }
@@ -187,7 +188,8 @@ export function sourceControl(ctx: SettingsContext, source: LocalSource): HTMLEl
     el('div', { class: 'setting-actions' }, actions),
     ...(status.chooseAgain ? [chooseAgainNote(source)] : []),
   ]);
-  const songsShown = status.problem === 'songsMissing' || status.songsPath || status.chooseAgain;
+  const toChoose = ctx.data.statuses?.some(({ chooseAgain }) => chooseAgain);
+  const songsShown = status.problem === 'songsMissing' || status.songsPath || toChoose;
   if (source === 'stable' && songsShown) {
     const songs = actionButton('Choose…', 'change-songs', () => {
       if (status.path === null) return;
