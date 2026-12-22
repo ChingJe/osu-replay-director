@@ -274,7 +274,7 @@ describe('the volume line', () => {
   it('gets a point with a double-click, at the level the line has', async () => {
     const node = page.locator(`[data-clip="${GAME_AUDIO}"]`);
     const box = await settledBox(node);
-    const x = await xOfTime(page, 14_000);
+    const x = await xOfTime(page, 10_000);
     await page.mouse.dblclick(x, box.y + box.height / 2);
     const clip = audioClip(
       await savedWhen(page, (t) => audioClip(t, GAME_AUDIO).volume.length === 1),

@@ -8,10 +8,10 @@ import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
 import { elementClipsOf } from '../src/edit/element-look.ts';
 import type { Appearances } from '../src/edit/play-facts.ts';
-import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import type { ProcessedBeatmap } from '../src/objects/types.ts';
 import { FACTS, facts } from './edit-fixtures.ts';
+import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 
 /** A map with its first object at `first` (AR 9: preempt 600) and the given breaks. */
 function map(first: number, breaks: [number, number][] = []): ProcessedBeatmap {
@@ -66,7 +66,7 @@ const spans = (clips: ElementClip[]) =>
 function build(tracks: Readonly<LayoutPresetTracks>, appears: Appearances) {
   const timeline = buildEditTimeline({
     cards: builtinSceneChoices(),
-    rules: structuredClone(DEFAULT_TIMELINE_RULES),
+    rules: structuredClone(LONG_INTRO_RULES),
     tracks,
     facts: { ...FACTS, appears },
   });
@@ -104,7 +104,7 @@ describe('the clips of elements seen only at times', () => {
     const rate = facts({ clockRate: 2 }, { appears: APPEARS });
     const timeline = buildEditTimeline({
       cards: builtinSceneChoices(),
-      rules: structuredClone(DEFAULT_TIMELINE_RULES),
+      rules: structuredClone(LONG_INTRO_RULES),
       tracks: DEFAULT_PRESET_TRACKS,
       facts: rate,
     });
@@ -125,7 +125,7 @@ describe('a new project for a map with a long intro and a break', () => {
   const appears = playAppearances(map(9000, [[12_000, 16_000]]), 0, 1);
   const timeline = buildEditTimeline({
     cards: builtinSceneChoices(),
-    rules: structuredClone(DEFAULT_TIMELINE_RULES),
+    rules: structuredClone(LONG_INTRO_RULES),
     tracks: DEFAULT_PRESET_TRACKS,
     facts: facts({ start: 0, end: 60_000 }, { appears }),
   });

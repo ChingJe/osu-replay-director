@@ -11,17 +11,17 @@ import { clipName } from '../src/edit/ops/draft.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 import type { ProjectMediaParams } from '../src/edit/project-media.ts';
 import { projectMediaAvailable, projectMediaUses } from '../src/edit/project-media.ts';
-import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import type { StoryboardContents } from '../src/storyboard/parts.ts';
 import { FACTS, facts, gameplay, timeline, videoTrack } from './edit-fixtures.ts';
 import { input, layersAt, ofKind } from './edit-plan-fixtures.ts';
 import { CTX, clipOf, ok, problemOf, refused } from './edit-ops-fixtures.ts';
+import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 
 const PARAMS: ProjectMediaParams = {
   cards: builtinSceneChoices(),
-  rules: DEFAULT_TIMELINE_RULES,
+  rules: LONG_INTRO_RULES,
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
 };
 
@@ -36,7 +36,7 @@ const withStoryboard = (back: boolean, front: boolean): PlayFacts =>
 function project(): EditTimeline {
   return buildEditTimeline({
     cards: builtinSceneChoices(),
-    rules: DEFAULT_TIMELINE_RULES,
+    rules: LONG_INTRO_RULES,
     tracks: DEFAULT_PRESET_TRACKS,
     facts: FACTS,
   });

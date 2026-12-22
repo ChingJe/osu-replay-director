@@ -302,7 +302,7 @@ export interface FrameWindow {
   readonly end: number;
 }
 
-/** Cards and the failure effect are 5 s and 1.5 s by default: a few seconds of play around them. */
+/** A few seconds of play around the cards and the failure effect. */
 const HEAD_AFTER_PLAY_MS = 3000;
 const TAIL_BEFORE_RESULTS_MS = 3000;
 const FAIL_BEFORE_MS = 1000;

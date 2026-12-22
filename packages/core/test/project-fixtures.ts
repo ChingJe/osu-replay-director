@@ -7,11 +7,11 @@ import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
-import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { builtinTracks } from '../src/layout-presets/builtin-tracks.ts';
 import { CLIP_FILE, FACTS } from './edit-fixtures.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
+import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 
 const OVERLAYS = builtinTracks(
   [
@@ -44,9 +44,8 @@ export const PROJECT_TRACKS: Readonly<LayoutPresetTracks> = (() => {
 /** The tracks of a project with no element at all: the cards and the playfield only. */
 export const BARE_TRACKS: Readonly<LayoutPresetTracks> = builtinTracks([], CLASSIC_THEME);
 
-/** The rules at their defaults, changed by `change`. */
 export function rules(change: (rules: TimelineRules) => void = () => {}): TimelineRules {
-  const copy = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
+  const copy = structuredClone(LONG_INTRO_RULES) as TimelineRules;
   change(copy);
   return copy;
 }
