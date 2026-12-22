@@ -36,6 +36,7 @@ import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { removeAtomicTemporaries } from '../fs/temporaries.ts';
 import { OrdError } from '../errors.ts';
 import { filesystemFailure, unreachable } from '../fs/failures.ts';
+import { isTrashLock } from '../fs/file-locks.ts';
 import { scanHashesIfThere } from '../fs/hash-scan.ts';
 import { isFolder } from '../fs/is-folder.ts';
 import { isRecord } from '../fs/json-guards.ts';
@@ -169,6 +170,20 @@ const NOT_SAVED = 'the project was not saved';
 /** The error a failed write gives: what the page tells the user. */
 function writeError(error: unknown): unknown {
   return filesystemFailure(error, NOT_SAVED, 'write', { place: LIBRARY_FOLDER }) ?? error;
+}
+
+function trashError(error: unknown): unknown {
+  if (isTrashLock(error)) {
+    return new OrdError(
+      'IN_USE',
+      'Its file is open in another program. Close it there, then try again.',
+      error,
+    );
+  }
+  return (
+    filesystemFailure(error, 'the project was not deleted', 'write', { place: LIBRARY_FOLDER }) ??
+    new OrdError('WRITE_FAILED', 'The system’s trash did not take its file.', error)
+  );
 }
 
 export class ProjectStore {
@@ -520,9 +535,14 @@ export class ProjectStore {
       if (!(await this.#ids()).includes(id)) {
         throw new OrdError('NOT_FOUND', 'That project is not there.');
       }
-      await trash(this.#file(id));
-      // The copy kept of a version 1 file goes with the project.
-      await rm(`${this.#file(id)}${V1_BACKUP_SUFFIX}`, { force: true });
+      await trash(this.#file(id)).catch((error: unknown) => {
+        throw trashError(error);
+      });
+      // The copy kept of a version 1 file goes with the project, which is gone even when this fails.
+      const backup = `${this.#file(id)}${V1_BACKUP_SUFFIX}`;
+      await rm(backup, { force: true }).catch((error: unknown) =>
+        this.#warn(`The backup of the deleted project ${id} could not be removed.`, error),
+      );
     });
   }
 

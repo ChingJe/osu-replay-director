@@ -67,6 +67,7 @@ function setup() {
     handlers,
     showOpenDialog,
     showSaveDialog,
+    trashItem,
     projects,
     changes,
     warnings,
@@ -275,6 +276,29 @@ describe('project files', () => {
     expect(await handlers['projects.list']({})).toHaveLength(1);
     await handlers['projects.delete']({ id: ID });
     expect(await readdir(path.join(root, 'projects'))).toEqual([]);
+  });
+
+  it('stay when the trash does not take them, and say why', async () => {
+    const { dispatch, handlers, trashItem, trashed } = setup();
+    for (const n of [1, 2, 3]) {
+      await handlers['projects.save']({ id: idOf(n), meta: metaOf(n), project: {}, create: true });
+    }
+    const said = async (n: number, error: Error | null) => {
+      if (error !== null) trashItem.mockRejectedValueOnce(error);
+      const result = await dispatch('projects.delete', { id: idOf(n) });
+      return result.ok ? 'deleted' : [result.error.code, result.error.message];
+    };
+    expect(await said(1, new Error('Failed to move item to trash: 0x80070020 being used'))).toEqual(
+      ['IN_USE', 'Its file is open in another program. Close it there, then try again.'],
+    );
+    expect(await said(2, new Error('Failed to move item to trash'))).toEqual([
+      'WRITE_FAILED',
+      'The system’s trash did not take its file.',
+    ]);
+    expect(await said(3, null)).toBe('deleted');
+    expect(trashed).toHaveLength(1);
+    const left = (await handlers['projects.list']({})).map((entry) => entry.id).sort();
+    expect(left).toEqual([idOf(1), idOf(2)]);
   });
 
   it('go to the trash when deleted, and tell the page the list changed', async () => {
