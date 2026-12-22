@@ -13,18 +13,17 @@ export interface SliderPress {
 }
 
 export function onSlider(input: HTMLInputElement, on: SliderPress): void {
-  /** From the press until the `change` of its release has come. */
+  /** From the press until its release is over. `start` and `was`: before it, or as it was committed last. */
   let press: {
-    readonly start: string;
-    readonly was: number;
+    start: string;
+    was: number;
     /**
-     * It was taken back. The browser goes on with its own drag, and ends it with a `change`
-     * (Chromium's `SliderThumbElement::DefaultEventHandler` and `StopDragging`).
+     * It was taken back. The browser goes on with its own drag (Chromium's
+     * `SliderThumbElement::DefaultEventHandler`).
      */
     refused: boolean;
     release(): void;
   } | null = null;
-  // A `change` also ends a press that moved nothing.
   let moved = false;
   const valueNow = (): number => on.at?.() ?? Number(input.value);
   const putBack = (tell: (was: number) => void): void => {
@@ -42,8 +41,14 @@ export function onSlider(input: HTMLInputElement, on: SliderPress): void {
   const settle = (): void => {
     if (!moved) return;
     moved = false;
-    if (press !== null && input.value === press.start) on.takeBack(press.was);
-    else on.commit?.(Number(input.value));
+    if (press !== null && input.value === press.start) {
+      on.takeBack(press.was);
+      return;
+    }
+    const value = Number(input.value);
+    on.commit?.(value);
+    // Chromium sends a `change` in the middle of a drag when a key moves it or the window loses the focus.
+    if (press !== null) Object.assign(press, { start: input.value, was: value });
   };
   input.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || input.disabled) return;
@@ -61,7 +66,9 @@ export function onSlider(input: HTMLInputElement, on: SliderPress): void {
       if (up.pointerId !== pointerId) return;
       listening.abort();
       release();
-      // Chromium ends the drag at the `mouseup`, which follows this event in the same task.
+      // Chromium ends the drag at the `mouseup`, which follows this event in the same task. It
+      // sends no `change` when the value is back where it was
+      // (`TextControlElement::DispatchFormControlChangeEvent`), so that drag is ended here.
       setTimeout(() => {
         if (press !== mine) return;
         if (input.value === mine.start) settle();

@@ -1,37 +1,22 @@
 /**
  * A drag of a range input that Esc takes back, or during which another project is put in, against
- * stand-ins for the page. The browser goes on with its own drag after that: it moves the input at
- * every pointer move and ends with a `change`.
+ * stand-ins for the page. The browser goes on with its own drag after that.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { leaveHalfDone } from '../src/project/half-done.ts';
 import { rangeControl } from '../src/ui/options-form.ts';
 import { slider } from '../src/ui/slider.ts';
-import { FakeElement, allOf, fireOnDocument, installFakeDom } from './fake-dom.ts';
+import { allOf, fireOnDocument, installFakeDom } from './fake-dom.ts';
+import type { FakeElement } from './fake-dom.ts';
+import { installFakeRanges } from './fake-range.ts';
+import type { FakeRange } from './fake-range.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 import { wholeProject } from './skin-project.ts';
-
-class FakeInput extends FakeElement {
-  private typed: string | null = null;
-  get value(): string {
-    return this.typed ?? this.getAttribute('value') ?? '';
-  }
-  set value(value: string) {
-    this.typed = value;
-  }
-  get valueAsNumber(): number {
-    return Number(this.value);
-  }
-}
 
 beforeEach(() => {
   vi.useFakeTimers();
   installFakeDom();
-  document.createElement = ((tag: string) => {
-    const made = tag === 'input' ? new FakeInput(tag) : new FakeElement(tag);
-    Object.assign(made.style, { setProperty: () => {} });
-    return made;
-  }) as never;
+  installFakeRanges();
 });
 afterEach(() => {
   leaveHalfDone();
@@ -41,29 +26,17 @@ afterEach(() => {
 
 /** The pointer and the keys on the range input in `root`, as the browser tells of them. */
 function handOn(root: HTMLElement) {
-  const input = allOf(root as unknown as FakeElement, 'input')[0] as FakeInput;
-  const fire = (type: string): void => {
-    for (const listener of input.listeners.get(type) ?? []) {
-      listener({ type, button: 0, pointerId: 1 } as never);
-    }
-  };
-  const to = (value: number): void => {
-    input.value = String(value);
-    fire('input');
-  };
+  const input = allOf(root as unknown as FakeElement, 'input')[0] as FakeRange;
   return {
     input,
-    press: () => fire('pointerdown'),
-    to,
+    press: () => input.press(),
+    to: (value: number) => input.to(value),
+    loseFocus: () => input.endMoves(),
     letGo: () => {
-      fireOnDocument('pointerup', { pointerId: 1 });
-      fire('change');
+      input.letGo();
       vi.runAllTimers();
     },
-    key: (value: number) => {
-      to(value);
-      fire('change');
-    },
+    key: (value: number) => input.key(value),
   };
 }
 const pressEscape = (): boolean => fireOnDocument('keydown', { code: 'Escape' });
@@ -161,15 +134,24 @@ describe('a drag of a slider with a number', () => {
     expect(commits).toEqual([-1, -5]);
   });
 
-  it('follows the keys after a drag whose release told of no change', () => {
-    const { press, to, key, commits } = volume();
+  it('goes on from what was kept of it when the window lost the focus', () => {
+    const { input, press, to, loseFocus, letGo, state, commits } = volume();
     press();
     to(-10);
+    loseFocus();
+    expect(commits).toEqual([-10]);
+    to(0);
+    letGo();
+    expect(commits).toEqual([-10, 0]);
+    press();
+    to(-10);
+    loseFocus();
+    to(-20);
     pressEscape();
-    fireOnDocument('pointerup', { pointerId: 1 });
-    vi.runAllTimers();
-    key(-1);
-    expect(commits).toEqual([-1]);
+    letGo();
+    expect(input.value).toBe('-10');
+    expect(commits).toEqual([-10, 0, -10]);
+    expect(state.dragging).toBe(false);
   });
 });
 

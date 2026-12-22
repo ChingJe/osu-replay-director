@@ -7,17 +7,14 @@ import { MonitorZoom } from '../src/studio/monitor/monitor-zoom.ts';
 import { ListenControl } from '../src/studio/transport/listen-control.ts';
 import { StudioLayout } from '../src/studio/workspace/panel-layout.ts';
 import { FakeElement, allOf, fireOnDocument, installFakeDom } from './fake-dom.ts';
+import { installFakeRanges } from './fake-range.ts';
+import type { FakeRange } from './fake-range.ts';
 
 const onWindow = new Map<string, (event: unknown) => void>();
 
 beforeEach(() => {
   installFakeDom();
-  document.createElement = ((tag: string) => {
-    const made = new FakeElement(tag);
-    Object.assign(made, { setPointerCapture: () => {} });
-    Object.assign(made.style, { setProperty: () => {}, removeProperty: () => {} });
-    return made;
-  }) as never;
+  installFakeRanges();
   vi.stubGlobal('window', {
     devicePixelRatio: 1,
     addEventListener: (type: string, listener: (event: unknown) => void) =>
@@ -34,6 +31,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   leaveHalfDone();
+  vi.useRealTimers();
   setMuted('listen', false);
   onWindow.clear();
   vi.unstubAllGlobals();
@@ -102,10 +100,9 @@ describe('Esc during a drag', () => {
       setVolume: (percent) => (volume = percent),
       changed: () => {},
     });
-    const input = allOf(control.element as unknown as FakeElement, 'input')[0]!;
-    fire(input, 'pointerdown');
-    Object.assign(input, { value: '30' });
-    fire(input, 'input');
+    const input = allOf(control.element as unknown as FakeElement, 'input')[0] as FakeRange;
+    input.press();
+    input.to(30);
     expect([volume, currentMutes().listen]).toEqual([30, false]);
     expect(pressEscape()).toBe(true);
     expect([volume, currentMutes().listen]).toEqual([80, true]);
@@ -116,20 +113,16 @@ describe('Esc during a drag', () => {
     const set = vi.fn((percent: number) => (volume = percent));
     setMuted('listen', true);
     const control = new ListenControl({ volume: () => volume, setVolume: set, changed: () => {} });
-    const input = allOf(control.element as unknown as FakeElement, 'input')[0]!;
-    const letGo = (): void => {
-      fireOnDocument('pointerup', { pointerId: 1 });
-      fire(input, 'change');
-    };
-    fire(input, 'pointerdown');
-    letGo();
+    const input = allOf(control.element as unknown as FakeElement, 'input')[0] as FakeRange;
+    input.press();
+    input.letGo();
     expect(set).not.toHaveBeenCalled();
-    fire(input, 'pointerdown');
-    for (const value of ['30', '80']) {
-      Object.assign(input, { value });
-      fire(input, 'input');
-    }
-    letGo();
+    vi.useFakeTimers();
+    input.press();
+    input.to(30);
+    input.to(80);
+    input.letGo();
+    vi.runAllTimers();
     expect([volume, currentMutes().listen]).toEqual([80, true]);
   });
 });

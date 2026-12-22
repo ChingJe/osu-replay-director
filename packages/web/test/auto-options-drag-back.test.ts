@@ -1,7 +1,7 @@
 /**
  * A drag of a slider of the natural cursor's panel, which changes the project's Auto play: Esc, or
  * another version opened under it, against stand-ins for the page. The browser goes on with its own
- * drag after that: it moves the input at every pointer move and ends with a `change`.
+ * drag after that.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NATURAL_PRESETS, builtinSceneLooks } from '@ord/core';
@@ -12,6 +12,8 @@ import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { AutoSettings } from '../src/prefs/prefs.ts';
 import { leaveHalfDone } from '../src/project/half-done.ts';
 import { FakeElement, allOf, fireOnDocument, installFakeDom } from './fake-dom.ts';
+import { installFakeRanges } from './fake-range.ts';
+import type { FakeRange } from './fake-range.ts';
 import { loadProject, newState } from './project-fixtures.ts';
 
 const AUTO = DEFAULT_PREFS.auto;
@@ -21,25 +23,11 @@ const BETWEEN_STEPS: AutoSettings = {
   cursor: { ...AUTO.cursor, tuning: NATURAL_PRESETS.players },
 };
 
-class FakeInput extends FakeElement {
-  private typed: string | null = null;
-  get value(): string {
-    return this.typed ?? this.getAttribute('value') ?? '';
-  }
-  set value(value: string) {
-    this.typed = value;
-  }
-}
-
 beforeEach(() => {
   vi.useFakeTimers();
   installFakeDom();
   vi.stubGlobal('window', globalThis);
-  document.createElement = ((tag: string) => {
-    const made = tag === 'input' ? new FakeInput(tag) : new FakeElement(tag);
-    Object.assign(made.style, { setProperty: () => {} });
-    return made;
-  }) as never;
+  installFakeRanges();
 });
 afterEach(async () => {
   leaveHalfDone();
@@ -76,17 +64,11 @@ async function panel(auto: AutoSettings = AUTO, option = 'anticipation') {
   const host = options.host as unknown as FakeElement;
   FakeElement.body.append(host);
   options.setOpen(true);
-  const input = allOf(host, `[data-option="${option}"]`)[0] as FakeInput;
+  const input = allOf(host, `[data-option="${option}"]`)[0] as FakeRange;
   input.focus();
-  const fire = async (type: string): Promise<void> => {
-    for (const listener of input.listeners.get(type) ?? []) {
-      listener({ type, button: 0, pointerId: 1 } as never);
-    }
+  const after = async (move: () => void): Promise<void> => {
+    move();
     await vi.advanceTimersByTimeAsync(0);
-  };
-  const to = async (value: number): Promise<void> => {
-    input.value = String(value);
-    await fire('input');
   };
   return {
     state,
@@ -95,20 +77,14 @@ async function panel(auto: AutoSettings = AUTO, option = 'anticipation') {
     generate,
     projectWith,
     was: input.value,
-    press: () => fire('pointerdown'),
-    to,
-    key: async (value: number) => {
-      await to(value);
-      await fire('change');
-    },
+    press: () => after(() => input.press()),
+    to: (value: number) => after(() => input.to(value)),
+    key: (value: number) => after(() => input.key(value)),
     undo: async () => {
       state.undo();
       await vi.advanceTimersByTimeAsync(0);
     },
-    letGo: async () => {
-      fireOnDocument('pointerup', { pointerId: 1 });
-      await fire('change');
-    },
+    letGo: () => after(() => input.letGo()),
     isOpen: () => host.hasAttribute('data-open'),
   };
 }
