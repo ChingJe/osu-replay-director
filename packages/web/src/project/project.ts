@@ -73,6 +73,7 @@ import { playfieldSeed } from '../prefs/gameplay-look.ts';
 import { DEFAULT_PREFS, parseAutoSettings } from '../prefs/prefs.ts';
 import type { AutoSettings } from '../prefs/prefs.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
+import { joinNotices } from '../text-format.ts';
 import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
 
 /** The video times of the project's In and Out marks (null: not set). */
@@ -377,7 +378,7 @@ export function withStart(opened: OpenedProject, start: Start): OpenedProject {
     ...(start.skin === undefined ? {} : { skin: start.skin }),
     ...(start.cursor === undefined ? {} : { cursor: start.cursor }),
     // What the stored project's reading told stays told.
-    notice: [opened.notice, start.notice].filter((text) => text !== null).join('; ') || null,
+    notice: joinNotices([opened.notice, start.notice]),
   };
 }
 

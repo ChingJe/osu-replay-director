@@ -35,6 +35,7 @@ import { defaultLook, layoutPresetLook, withStart } from '../project/project.ts'
 import { call } from '../ipc.ts';
 import { describeFailure } from '../messages.ts';
 import { logToApp } from '../page-log.ts';
+import { joinNotices } from '../text-format.ts';
 import { playfieldSeed } from '../prefs/gameplay-look.ts';
 import type { OpenedProject, SceneDefaults, Start } from '../project/project.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
@@ -243,12 +244,10 @@ export async function startNewProject(
       seed = given.skin.seed;
       skipIntro = given.skin.skipIntro;
       if (given.missingSkin !== null) {
-        notice = [
+        notice = joinNotices([
           notice,
           `The skin “${given.missingSkin}” of the layout preset is not in the library: the default skin is used`,
-        ]
-          .filter((text) => text !== null)
-          .join('; ');
+        ]);
       }
     }
   }
@@ -263,9 +262,10 @@ export async function startNewProject(
     missing.push(...named.missing);
     // A skin element whose skin the library lacks starts with the skin the clips start with.
     for (const name of named.missingElements) {
-      notice = [notice, missingElementSkinNotice(name, skinNameIn(skinList, seed.look.skinId))]
-        .filter((text) => text !== null)
-        .join('; ');
+      notice = joinNotices([
+        notice,
+        missingElementSkinNotice(name, skinNameIn(skinList, seed.look.skinId)),
+      ]);
     }
   }
   // The cards' and the thumbnail's too (a layout preset names them as it names the clips'); with
@@ -276,7 +276,7 @@ export async function startNewProject(
   );
   for (const name of iconed.missing) if (!missing.includes(name)) missing.push(name);
   for (const name of missing) {
-    notice = [notice, missingSkinNotice(name)].filter((text) => text !== null).join('; ');
+    notice = joinNotices([notice, missingSkinNotice(name)]);
   }
   // Fixed here, once: a clip keeps the accent it starts with when the settings' accent changes.
   const themed = withFollowedAccent(

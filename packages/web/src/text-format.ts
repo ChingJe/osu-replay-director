@@ -39,3 +39,10 @@ export function formatBytes(bytes: number): string {
   }
   return `${text(value)} ${units[unit]}`;
 }
+
+/** The notices that are there as one text: after one that ends its sentence the next begins a new one. */
+export function joinNotices(notices: readonly (string | null)[]): string | null {
+  const told = notices.filter((notice) => notice !== null);
+  if (told.length === 0) return null;
+  return told.reduce((text, notice) => `${text}${/[.!?]$/.test(text) ? '' : ';'} ${notice}`);
+}
