@@ -190,20 +190,29 @@ describe('desktop app', () => {
       ];
     });
     expect(results).toEqual([
-      { ok: false, error: { code: 'BAD_REQUEST', message: 'Unknown channel.' } },
-      { ok: false, error: { code: 'BAD_REQUEST', message: 'Unknown channel.' } },
+      { ok: false, error: { code: 'INVALID_CALL', message: 'Unknown channel.' } },
+      { ok: false, error: { code: 'INVALID_CALL', message: 'Unknown channel.' } },
       {
         ok: false,
-        error: { code: 'BAD_REQUEST', message: 'Invalid request for library.beatmapSetManifest.' },
+        error: { code: 'INVALID_CALL', message: 'Invalid request for library.beatmapSetManifest.' },
       },
-      { ok: false, error: { code: 'BAD_REQUEST', message: 'Invalid request for library.import.' } },
-      { ok: false, error: { code: 'BAD_REQUEST', message: 'Invalid request for app.info.' } },
+      {
+        ok: false,
+        error: { code: 'INVALID_CALL', message: 'Invalid request for library.import.' },
+      },
+      { ok: false, error: { code: 'INVALID_CALL', message: 'Invalid request for app.info.' } },
       // Ids must name their source.
       {
         ok: false,
-        error: { code: 'BAD_REQUEST', message: 'Invalid request for library.beatmapSetManifest.' },
+        error: { code: 'INVALID_CALL', message: 'Invalid request for library.beatmapSetManifest.' },
       },
-      { ok: false, error: { code: 'NOT_FOUND', message: 'Beatmap set not found.' } },
+      {
+        ok: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'This beatmap is not in the library any more. Import it again to use it.',
+        },
+      },
     ]);
   });
 
@@ -235,14 +244,14 @@ describe('desktop app', () => {
     }, file);
     const bad = (channel: string) => ({
       ok: false,
-      error: { code: 'BAD_REQUEST', message: `Invalid request for ${channel}.` },
+      error: { code: 'INVALID_CALL', message: `Invalid request for ${channel}.` },
     });
     expect(results).toEqual([
       bad('library.import'),
       bad('library.import'),
-      { ok: false, error: expect.objectContaining({ code: 'BAD_REQUEST' }) },
-      { ok: false, error: expect.objectContaining({ code: 'BAD_REQUEST' }) },
-      { ok: false, error: expect.objectContaining({ code: 'BAD_REQUEST' }) },
+      { ok: false, error: expect.objectContaining({ code: 'INVALID_CALL' }) },
+      { ok: false, error: expect.objectContaining({ code: 'INVALID_CALL' }) },
+      { ok: false, error: expect.objectContaining({ code: 'INVALID_CALL' }) },
       { ok: true, value: [] },
       { ok: false, error: expect.objectContaining({ code: 'BAD_REQUEST' }) },
       { ok: true, value: [] },

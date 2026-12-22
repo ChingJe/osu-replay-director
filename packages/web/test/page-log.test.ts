@@ -34,6 +34,15 @@ describe('the page log', () => {
     expect(calls[1]![1]).toEqual({ level: 'warn', message: 'Careful', detail: null });
   });
 
+  it('sends what caused the failure too, down to the first cause', async () => {
+    const calls = bridgeStub();
+    const cause = new Error('The skin is gone', { cause: 'ENOENT' });
+    logToApp('error', 'It broke', new Error('boom', { cause }));
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    const { detail } = calls[0]![1] as { detail: string };
+    expect(detail).toMatch(/boom.*Caused by: Error: The skin is gone.*Caused by: ENOENT$/s);
+  });
+
   it('cuts a very long message', async () => {
     const calls = bridgeStub();
     logToApp('error', 'x'.repeat(50_000));

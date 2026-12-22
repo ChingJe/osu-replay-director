@@ -100,7 +100,7 @@ function page(initial: StoredSettings) {
     invoke: async (channel: string, request: { settings: Record<string, unknown> }) => {
       if (channel === 'settings.read') return { ok: true, value: initial };
       writes.push({ channel, settings: request.settings });
-      if (state.fail) return { ok: false, error: { code: 'INTERNAL', message: 'disk full' } };
+      if (state.fail) return { ok: false, error: { code: 'NO_SPACE', message: 'disk full' } };
       return { ok: true, value: null };
     },
     on: () => () => {},
@@ -252,12 +252,14 @@ describe('writing the prefs', () => {
 describe('settings that could not be read', () => {
   it('are not replaced by the defaults: nothing is written, and the page says so until it loads again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    const NEWER =
+      'The settings file was made by a newer version of osu-replay-director. Update the app to open it.';
     const writes: string[] = [];
     (globalThis as unknown as { window: unknown }).window = {
       ord: {
         invoke: async (channel: string) => {
           writes.push(channel);
-          return { ok: false, error: { code: 'INTERNAL', message: 'busy' } };
+          return { ok: false, error: { code: 'INVALID_ARCHIVE', message: NEWER } };
         },
       },
       addEventListener: () => {},
@@ -268,6 +270,9 @@ describe('settings that could not be read', () => {
     // among what blocks leaving, switching library or cleaning, but the page shows it.
     expect(saveProblem()).toBeNull();
     expect(shownProblem()?.short).toMatch(/^Settings not loaded/);
+    expect(shownProblem()?.detail).toMatch(
+      /^The settings file was made by a newer version of osu-replay-director\. .* The defaults are used, and nothing is written/,
+    );
     // The first change of a preference writes nothing over the stored settings.
     writes.length = 0;
     savePrefs({ ...loadPrefs(), showHit300: true });

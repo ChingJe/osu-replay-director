@@ -11,5 +11,5 @@ import { PlayLoadError } from '../playback/load.ts';
 export function loadErrorMessage(error: unknown): string {
   if (error instanceof PlayLoadError) return error.message;
   if (error instanceof IpcCallError) return describeError(error);
-  return 'The playback could not be started.';
+  return 'Something went wrong while opening this play. Try again. If it keeps happening, the logs folder (Settings → General) says more.';
 }

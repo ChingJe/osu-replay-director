@@ -568,7 +568,8 @@ describe('ExportQueue: a queue file that cannot be written', () => {
     await block();
     const refused = queue.enqueue(jobNamed('a'));
     await expect(refused).rejects.toBeInstanceOf(OrdError);
-    await expect(refused).rejects.toThrow('The video could not be queued.');
+    // Windows says that the folder is not there, other systems that it is no folder.
+    await expect(refused).rejects.toThrow(/the video (could not be|was not) queued\./i);
     expect(queue.state().items).toEqual([]);
     expect(changes).toHaveLength(seen);
     expect(wakes).toBe(0);
@@ -1075,6 +1076,23 @@ describe('ExportQueue: the log', () => {
       `Export ${id}: finished: 3 bytes, 1 warnings, 0.0 s`,
     ]);
     // Neither the title nor the file name (they hold the player's name) is in any line.
+    expect(notes.join('\n')).not.toMatch(/Artist|Song|Auto/);
+  });
+
+  it('gives the code of the system for a file that cannot be made or written, and no name', async () => {
+    const queue = await openQueue();
+    await writeFile(path.join(root, 'file'), '');
+    await queue.enqueue(jobNamed('{player} {title}', path.join(root, 'file', 'videos')));
+    expect(await queue.next()).toBeNull();
+    expect(notes.at(-1)).toMatch(/failed to start: .* \(ENOTDIR\)$/);
+
+    const item = await queue.enqueue(jobNamed('{player} {title}'));
+    await queue.next();
+    vi.spyOn(OutputFile.prototype, 'writeAt').mockRejectedValueOnce(
+      Object.assign(new Error('ENOSPC: Auto Song.mp4.part'), { code: 'ENOSPC' }),
+    );
+    await expect(queue.writeFile(item.id, 0, new Uint8Array(1))).rejects.toThrow('ran out of');
+    expect(notes.at(-2)).toMatch(/a write failed: .* \(ENOSPC\)$/);
     expect(notes.join('\n')).not.toMatch(/Artist|Song|Auto/);
   });
 

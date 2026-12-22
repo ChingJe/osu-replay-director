@@ -47,6 +47,16 @@ describe('thumbnail.save', () => {
     expect(await handlers['thumbnail.save']({ png: PNG.slice().buffer, name: 'x' })).toBeNull();
   });
 
+  it('says that the folder cannot be reached', async () => {
+    const { handlers } = setup(path.join(root, 'gone', 'cover.png'));
+    await expect(
+      handlers['thumbnail.save']({ png: PNG.slice().buffer, name: 'x' }),
+    ).rejects.toMatchObject({
+      code: 'FOLDER_UNREACHABLE',
+      message: expect.stringMatching(/the thumbnail was not saved/),
+    });
+  });
+
   it('does not replace a file the dialog did not ask about', async () => {
     await writeFile(path.join(root, 'cover.png'), 'kept');
     const { handlers } = setup(path.join(root, 'cover'));

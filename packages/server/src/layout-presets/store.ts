@@ -10,9 +10,13 @@ import { constants } from 'node:fs';
 import { copyFile, mkdir, readFile, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
+  LAYOUT_PRESET_FORMAT,
+  LAYOUT_PRESET_FORMAT_VERSION,
   MAX_LAYOUT_PRESETS,
   LAYOUT_PRESET_ID,
   LAYOUT_PRESET_LIMITS,
+  isNewerFile,
+  madeByNewer,
   readLayoutPresetJson,
 } from '@ord/core';
 import type { LayoutPreset, PendingLayoutPresetUpgrade, StoredLayoutPreset } from '@ord/core';
@@ -253,11 +257,21 @@ export class LayoutPresetStore {
     return sets;
   }
 
+  async #refuseNewer(id: string): Promise<void> {
+    const raw = await this.#readRaw(id);
+    if (isNewerFile(raw?.value, LAYOUT_PRESET_FORMAT, LAYOUT_PRESET_FORMAT_VERSION)) {
+      throw new OrdError('BAD_REQUEST', madeByNewer('This layout preset'));
+    }
+  }
+
+  async #missing(id: string): Promise<never> {
+    await this.#refuseNewer(id);
+    throw new OrdError('NOT_FOUND', 'That layout preset is not there.');
+  }
+
   /** The layout preset `id`; NOT_FOUND when there is no readable one. */
   async get(id: string): Promise<StoredLayoutPreset> {
-    const found = await this.#read(id);
-    if (found === null) throw new OrdError('NOT_FOUND', 'That layout preset is not there.');
-    return found;
+    return (await this.#read(id)) ?? this.#missing(id);
   }
 
   /**
@@ -279,8 +293,7 @@ export class LayoutPresetStore {
     asNew = false,
   ): Promise<StoredLayoutPreset> {
     return this.#serial(async () => {
-      const found = await this.#read(id, true);
-      if (found === null) throw new OrdError('NOT_FOUND', 'That layout preset is not there.');
+      const found = (await this.#read(id, true)) ?? (await this.#missing(id));
       return this.#saveNow(asNew ? null : id, change(found.layoutPreset));
     });
   }
@@ -296,6 +309,7 @@ export class LayoutPresetStore {
         `The library already has ${MAX_LAYOUT_PRESETS} layout presets; delete one first.`,
       );
     }
+    if (id !== null) await this.#refuseNewer(id);
     let target = id;
     while (target === null || (id === null && ids.includes(target))) {
       target = randomBytes(6).toString('hex');

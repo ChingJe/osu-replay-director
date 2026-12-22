@@ -2,6 +2,7 @@ import { chmod, mkdir, readFile, readdir, rm, stat, utimes, writeFile } from 'no
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DraftStore } from '../src/index.ts';
+import { queueFiles } from '../src/export/newer-queue.ts';
 import { UNUSED_KEPT_MS, sweepDrafts } from '../src/style-folders/draft-sweep.ts';
 import { comboManifest, readPack, writeStyleFiles } from './style-folder-helpers.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
@@ -42,7 +43,7 @@ async function sweep(drafts: DraftStore, now: number) {
   return sweepDrafts({
     drafts,
     scanFolders: [path.join(library(), 'projects'), path.join(library(), 'layout-presets')],
-    scanFiles: [path.join(root, 'export-queue.json')],
+    scanFiles: () => queueFiles(path.join(root, 'export-queue.json')),
     now,
     warn: (message) => warnings.push(message),
   });
@@ -60,7 +61,7 @@ describe('cleaning the drafts', () => {
     const result = await sweepDrafts({
       drafts: store(),
       scanFolders: [path.join(library(), 'projects')],
-      scanFiles: [],
+      scanFiles: async () => [],
       now: 0,
       warn: (message) => warnings.push(message),
     });
@@ -157,6 +158,15 @@ describe('cleaning the drafts', () => {
     const kept = await keepDraft(store(), 1);
     const drafts = store();
     await nameIn(path.join(root, 'export-queue.json'), kept.id);
+    await sweep(drafts, 0);
+    await sweep(drafts, 10 * UNUSED_KEPT_MS);
+    expect(await exists(drafts.directory(kept.sha256))).toBe(true);
+  });
+
+  it('keeps a draft that only an export kept for a newer version names', async () => {
+    const kept = await keepDraft(store(), 1);
+    const drafts = store();
+    await nameIn(path.join(root, 'export-queue.json.newer-2'), kept.id);
     await sweep(drafts, 0);
     await sweep(drafts, 10 * UNUSED_KEPT_MS);
     expect(await exists(drafts.directory(kept.sha256))).toBe(true);

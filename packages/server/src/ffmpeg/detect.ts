@@ -28,7 +28,7 @@ import type {
   FfmpegMediaSupport,
   FfmpegVideoEncoder,
 } from '@ord/core';
-import { FFMPEG_VIDEO_ENCODERS, NO_FFMPEG_MEDIA } from '@ord/core';
+import { FFMPEG_VIDEO_ENCODERS, NO_FFMPEG, NO_FFMPEG_MEDIA } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { isRecord } from '../fs/json-guards.ts';
@@ -442,10 +442,7 @@ export function createFfmpegService(options: {
     async executable() {
       const info = await service.status();
       if (!info.found || info.path === null) {
-        throw new OrdError(
-          'FFMPEG_UNAVAILABLE',
-          'ffmpeg was not found. Install it or choose its program in the settings.',
-        );
+        throw new OrdError('FFMPEG_UNAVAILABLE', NO_FFMPEG);
       }
       return info.path;
     },

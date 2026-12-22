@@ -18,6 +18,7 @@ import {
   pattern,
   text,
 } from '../field-checks.ts';
+import { isLaterVersion } from '../newer-version.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { checkOptionShape } from '../styles/option-schema.ts';
@@ -197,6 +198,17 @@ export function readLayoutFile(
       throw new Invalid(`format must be "${STYLE_FOLDER_FORMAT}"`);
     }
   });
+  if (problems.length === 0 && isLaterVersion(json.formatVersion, STYLE_FOLDER_FORMAT_VERSION)) {
+    return {
+      layout: null,
+      problems: [
+        {
+          path: 'formatVersion',
+          message: 'This layout needs a newer version of osu-replay-director',
+        },
+      ],
+    };
+  }
   collect(problems, () => {
     if (json.formatVersion !== STYLE_FOLDER_FORMAT_VERSION) {
       throw new Invalid(`formatVersion must be ${STYLE_FOLDER_FORMAT_VERSION}`);

@@ -12,6 +12,7 @@ import {
   firstProblem,
   integer,
   isMd5Hex,
+  isPlainObject,
   list,
   object,
   pattern,
@@ -58,6 +59,19 @@ function checkPlay(value: unknown, path: string): ProjectPlay {
     return { kind: 'auto', md5: auto.md5 };
   }
   return fail(`${path}.kind`, 'replay or auto');
+}
+
+/** The plays the meta a newer version wrote names, as far as this version knows their kind. */
+export function playsOfNewerMeta(value: unknown): ProjectPlay[] {
+  const plays: unknown = isPlainObject(value) ? value.plays : null;
+  if (!Array.isArray(plays)) return [];
+  return plays.flatMap((play) => {
+    let checked: ProjectPlay[] = [];
+    firstProblem(() => {
+      checked = [checkPlay(play, 'play')];
+    });
+    return checked;
+  });
 }
 
 /**

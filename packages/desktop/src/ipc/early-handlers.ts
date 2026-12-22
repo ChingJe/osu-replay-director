@@ -65,7 +65,7 @@ export function installEarlyHandlers(options: EarlyHandlers): void {
     (event: IpcMainInvokeEvent, channel: unknown, request: unknown) => {
       const from = senderWindow(event, windows(), appUrl);
       if (!allowed(from, channel, request)) {
-        return { ok: false, error: { code: 'BAD_REQUEST', message: 'Untrusted sender.' } };
+        return { ok: false, error: { code: 'INVALID_CALL', message: 'Untrusted sender.' } };
       }
       return options.dispatch(channel, request);
     };

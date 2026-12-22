@@ -5,84 +5,122 @@ import type {
   ImportChange,
   ImportKind,
   ImportResult,
+  IpcError,
   MoveProblem,
   MoveProgress,
   PerformanceProgress,
   UseProblem,
 } from '@ord/core';
-import { CHOOSE_OSU_AGAIN } from '@ord/core';
+import { CHOOSE_OSU_AGAIN, NO_FFMPEG } from '@ord/core';
 import { IpcCallError } from './ipc.ts';
 import { formatBytes, formatCount, plural } from './text-format.ts';
 
 /** How a message to the user is meant: it sets the toast's icon and how long it stays. */
 export type ToastKind = 'info' | 'success' | 'warning' | 'error';
 
-const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, string>> = {
-  UNSUPPORTED_TYPE: 'Only .osz, .osk and .osr files can be imported.',
-  INVALID_NAME: 'The file name cannot be used.',
-  INVALID_ARCHIVE: 'The archive is corrupt or cannot be extracted.',
-  UNSAFE_PATH: 'The archive contains unsafe paths and was rejected.',
-  ARCHIVE_TOO_LARGE: 'The archive is too large when extracted.',
-  TOO_MANY_FILES: 'The archive contains too many files.',
-  NO_STANDARD_DIFFICULTY: 'The beatmap set has no osu!standard difficulty.',
-  INVALID_REPLAY: 'The file is not a valid osu!standard replay.',
-  FILE_TOO_LARGE: 'The file is too large.',
-  NOT_FOUND: 'Not found.',
-  CONFLICT: 'That is already there, or the name is taken. Choose another name.',
-  SOURCE_UNAVAILABLE: 'This osu! folder cannot be read right now. Check the osu! folder settings.',
-  BAD_REQUEST: 'The request was malformed.',
-  IN_USE:
+/** Whose sentence a person reads for a code: the server's own, or the one here. */
+type Told = readonly [whose: 'server' | 'general', general: string];
+
+/**
+ * `server`: every sentence the server sends with the code is written for a person. `general`: some
+ * of them hold a path nobody chose, a channel's name, numbers of the program or another program's
+ * own words, so none is shown. The sentence here also stands in for an empty one.
+ */
+const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, Told>> = {
+  UNSUPPORTED_TYPE: ['server', 'This kind of file cannot be used here.'],
+  INVALID_NAME: ['general', 'The file name cannot be used.'],
+  INVALID_ARCHIVE: ['server', 'The archive is corrupt or cannot be extracted.'],
+  UNSAFE_PATH: ['general', 'The archive contains unsafe paths and was rejected.'],
+  ARCHIVE_TOO_LARGE: ['general', 'The archive is too large when extracted.'],
+  TOO_MANY_FILES: ['general', 'The archive contains too many files.'],
+  NO_STANDARD_DIFFICULTY: ['general', 'The beatmap set has no osu!standard difficulty.'],
+  INVALID_REPLAY: ['general', 'The file is not a valid osu!standard replay.'],
+  FILE_TOO_LARGE: ['server', 'The file is too large.'],
+  NOT_FOUND: ['server', 'That is not there any more.'],
+  CONFLICT: ['server', 'That is already there, or the name is taken. Choose another name.'],
+  SOURCE_UNAVAILABLE: [
+    'general',
+    'This osu! folder cannot be read right now. Check the osu! folder settings.',
+  ],
+  BAD_REQUEST: ['server', 'That cannot be done.'],
+  INVALID_CALL: ['general', 'Something went wrong in the application.'],
+  IN_USE: [
+    'server',
     'A file is in use by another program (a playing beatmap or a video player, say). Close it and try again.',
-  INTERNAL: 'Something went wrong in the application.',
-  READ_ONLY: 'Items from an osu! folder are read-only and cannot be changed here.',
-  TARGET_NOT_EMPTY: 'The destination folder must be empty.',
-  NO_SPACE: 'There is not enough free space at the destination.',
-  LIBRARY_MOVING: 'The library is being moved. Try again when the move has finished.',
-  IMPORT_RUNNING:
+  ],
+  INTERNAL: ['general', 'Something went wrong in the application.'],
+  READ_ONLY: ['general', 'Items from an osu! folder are read-only and cannot be changed here.'],
+  TARGET_NOT_EMPTY: ['general', 'The destination folder must be empty.'],
+  NO_SPACE: ['server', 'There is not enough free space at the destination.'],
+  LIBRARY_MOVING: ['general', 'The library is being moved. Try again when the move has finished.'],
+  IMPORT_RUNNING: [
+    'general',
     'Files are being imported. Wait until they are done, or cancel them, then try again.',
-  EXPORT_RUNNING:
+  ],
+  EXPORT_RUNNING: [
+    'general',
     'Videos are being exported or are waiting to be. Wait until they are done, or cancel them, then try again.',
-  OLD_LIBRARY_LEFT:
+  ],
+  OLD_LIBRARY_LEFT: [
+    'general',
     'The old folder of an earlier library move is still there. Restart the application to remove it, then try again.',
-  RESTART_REQUIRED:
+  ],
+  RESTART_REQUIRED: [
+    'general',
     'The library folder could not be switched. Restart the application to use the library.',
-  HELPER_UNAVAILABLE:
+  ],
+  HELPER_UNAVAILABLE: [
+    'general',
     'Star ratings and pp cannot be computed: the helper program is missing or not working.',
-  API_NOT_CONFIGURED: 'The osu! API is not set up. Connect it in Settings → osu! API.',
-  API_UNAUTHORIZED:
+  ],
+  API_NOT_CONFIGURED: ['general', 'The osu! API is not set up. Connect it in Settings → osu! API.'],
+  API_UNAUTHORIZED: [
+    'general',
     'The osu! website refused the client id or secret. Check them in Settings → osu! API.',
-  API_UNREACHABLE: 'The osu! website cannot be reached. Check your internet connection.',
-  API_RATE_LIMITED: 'Too many requests to the osu! website. Try again in a minute.',
-  API_ERROR: 'The osu! website answered with an error. Try again later.',
-  REPLAY_UNAVAILABLE: 'The osu! website has no replay for this score.',
-  NO_PLAYER:
+  ],
+  API_UNREACHABLE: [
+    'general',
+    'The osu! website cannot be reached. Check your internet connection.',
+  ],
+  API_RATE_LIMITED: ['server', 'Too many requests to the osu! website. Try again in a minute.'],
+  API_ERROR: ['general', 'The osu! website answered with an error. Try again later.'],
+  REPLAY_UNAVAILABLE: ['general', 'The osu! website has no replay for this score.'],
+  NO_PLAYER: [
+    'general',
     'No program on this computer plays this file. Use Show in folder and open it from there.',
-  KEYCHAIN_UNAVAILABLE:
+  ],
+  KEYCHAIN_UNAVAILABLE: [
+    'general',
     'This system offers no keychain to keep the osu! API secret in, so the API cannot be set up.',
-  FFMPEG_UNAVAILABLE: 'No working ffmpeg was found. Choose it in Settings → Video export.',
-  ENCODER_UNAVAILABLE: 'The chosen video encoder does not work on this computer.',
-  WRITE_FAILED:
+  ],
+  FFMPEG_UNAVAILABLE: ['server', NO_FFMPEG],
+  ENCODER_UNAVAILABLE: ['general', 'The chosen video encoder does not work on this computer.'],
+  WRITE_FAILED: [
+    'server',
     'A file could not be saved. Check that the folder can be written to and has free space.',
-  CANCELLED: 'The export was cancelled.',
+  ],
+  FOLDER_UNREACHABLE: [
+    'server',
+    'A folder cannot be reached. Check that its drive is connected, then try again.',
+  ],
+  NEWER_VERSION: [
+    'server',
+    'A newer version of osu-replay-director made this file. Update the app to use it.',
+  ],
+  CANCELLED: ['server', 'That was cancelled.'],
 };
+
+/** What a person reads of a failure the main process sent. */
+export function describeIpcError({ code, message }: IpcError): string {
+  const [whose, general] = ERROR_MESSAGES[code];
+  return whose === 'server' && message !== '' ? message : general;
+}
 
 /** Turns any failure into a message for the user. */
 export function describeError(error: unknown): string {
-  // IN_USE has several causes (a file still being written, one an export reads, one another
-  // program holds open); the server's sentence says which, the generic one only fits them all.
-  if (error instanceof IpcCallError && error.code === 'IN_USE' && error.message !== '') {
-    return error.message;
+  if (error instanceof IpcCallError && error.code !== null) {
+    return describeIpcError({ code: error.code, message: error.message });
   }
-  // The same for a full drive and a refused permission: the server's sentence says what was left
-  // undone (nothing imported, a file not written), which the generic one cannot.
-  if (
-    error instanceof IpcCallError &&
-    (error.code === 'NO_SPACE' || error.code === 'WRITE_FAILED') &&
-    error.message !== ''
-  ) {
-    return error.message;
-  }
-  if (error instanceof IpcCallError && error.code !== null) return ERROR_MESSAGES[error.code];
   return error instanceof Error ? error.message : 'Something unexpected went wrong.';
 }
 
@@ -115,7 +153,7 @@ function countList(counts: Readonly<Record<ImportKind, number>>): string | null 
  * What to tell the user about an import: one message for each change it
  * made (what was added, what was updated, and what was already in the
  * library unchanged), counting the items, and one error message per file that
- * failed (the main process's message, which never contains absolute paths).
+ * failed.
  */
 export function importSummary(
   results: readonly ImportResult[],
@@ -132,10 +170,8 @@ export function importSummary(
   for (const result of results) {
     if (!result.ok) {
       // A file the main process no longer knew has no path.
-      const text =
-        result.path === ''
-          ? result.error.message
-          : `${baseName(result.path)}: ${result.error.message}`;
+      const why = describeIpcError(result.error);
+      const text = result.path === '' ? why : `${baseName(result.path)}: ${why}`;
       messages.push({ text, kind: 'error' });
     }
   }

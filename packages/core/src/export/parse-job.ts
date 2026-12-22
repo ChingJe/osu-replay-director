@@ -11,6 +11,7 @@ import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { jobStyles } from './job-packs.ts';
 import { EXPORT_JOB_VERSION } from './job.ts';
 import type { ExportJob } from './job.ts';
+import { madeByNewer } from '../newer-version.ts';
 import { checkExportJob } from './validate.ts';
 
 /**
@@ -33,8 +34,8 @@ function withAddedOptions(value: unknown): unknown {
 
 /**
  * `value` as a job: a valid job of the current version. Otherwise what is wrong with it, as
- * `checkExportJob` says; for a job of another version, that it was made by another version (and
- * for one of an earlier version, that it is to be made again).
+ * `checkExportJob` says; for a job of another version, that it was made by a newer or an earlier
+ * one.
  */
 export function parseExportJob(value: unknown): { job: ExportJob } | { error: string } {
   if (
@@ -44,9 +45,10 @@ export function parseExportJob(value: unknown): { job: ExportJob } | { error: st
     value.version !== EXPORT_JOB_VERSION
   ) {
     return {
-      error: `This job was made by another version of osu-replay-director (format ${value.version}); this version reads format ${EXPORT_JOB_VERSION}.${
-        value.version < EXPORT_JOB_VERSION ? ' Make the job again with this version.' : ''
-      }`,
+      error:
+        value.version > EXPORT_JOB_VERSION
+          ? madeByNewer('This export')
+          : 'This export was made by an earlier version of osu-replay-director. Make it again from the studio.',
     };
   }
   // A look that lacks an option its style gained since the job was made is drawn as it was then;

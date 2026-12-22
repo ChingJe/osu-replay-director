@@ -7,10 +7,10 @@
 export interface CloseRequestDeps {
   /** Writes what is waiting; whether everything is saved. */
   settle(): Promise<boolean>;
-  /** Asks the user whether to quit with changes not saved; true to quit anyway. */
-  ask(): Promise<boolean>;
+  /** Asks the user, calling `shown` with the question on the screen; true to quit anyway. */
+  ask(shown: () => void): Promise<boolean>;
   /** Answers the main process. */
-  answer(answer: 'close' | 'asking' | 'stay'): Promise<unknown>;
+  answer(answer: 'close' | 'asking' | 'shown' | 'stay'): Promise<unknown>;
 }
 
 export async function answerCloseRequest(deps: CloseRequestDeps): Promise<void> {
@@ -18,7 +18,7 @@ export async function answerCloseRequest(deps: CloseRequestDeps): Promise<void> 
     await deps.answer('close');
     return;
   }
-  // The window waits for the user, not for the page's time limit.
   await deps.answer('asking');
-  await deps.answer((await deps.ask()) ? 'close' : 'stay');
+  const goOn = await deps.ask(() => void deps.answer('shown').catch(() => {}));
+  await deps.answer(goOn ? 'close' : 'stay');
 }

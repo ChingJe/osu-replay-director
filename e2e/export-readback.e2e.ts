@@ -205,7 +205,7 @@ describe.each(['rgba', 'yuv420p', 'nv12'] as const)('the errors of a %s read', (
       (options) => (window as unknown as ReadbackHooks).ordScopeTest(options),
       { ...size, layout, when: 'during' as const },
     );
-    expect(result.failed).toContain('graphics card reported an error');
+    expect(result.failed).toContain('graphics card stopped responding');
   });
 });
 
@@ -217,8 +217,8 @@ describe.each(['rgba', 'yuv420p', 'nv12'] as const)(
         (options) => (window as unknown as ReadbackHooks).ordLostTest(options),
         { width: 256, height: 128, layout },
       );
-      expect(result.start).toContain('graphics card was lost');
-      expect(result.verify).toContain('graphics card was lost');
+      expect(result.start).toContain('graphics card stopped responding');
+      expect(result.verify).toContain('graphics card stopped responding');
     });
   },
 );

@@ -28,8 +28,8 @@ export interface SweepOptions {
   drafts: DraftStore;
   /** The folders whose files name drafts (the projects, the layout presets), read through, backups and damaged files included. */
   scanFolders: readonly string[];
-  /** The single files that name drafts (the export queue); a file that is not there names none. */
-  scanFiles: readonly string[];
+  /** The single files that name drafts (the export queue's); a file that is not there names none. */
+  scanFiles(): Promise<readonly string[]>;
   /** What the page applied last of looks; with `projectFile`, those no project uses any more are cleaned too. */
   applied?: AppliedStore;
   /** The file of the project `id` (`<id>.json`). */
@@ -73,7 +73,7 @@ async function namedDrafts(options: SweepOptions): Promise<Set<string>> {
     for (const file of await filesBelow(folder))
       await scanHashesIfThere(file, named, draftHashesIn);
   }
-  for (const file of options.scanFiles) await scanHashesIfThere(file, named, draftHashesIn);
+  for (const file of await options.scanFiles()) await scanHashesIfThere(file, named, draftHashesIn);
   return named;
 }
 

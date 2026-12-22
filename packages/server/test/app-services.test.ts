@@ -291,9 +291,9 @@ describe('createAppServices', () => {
     await services.exports.fail(id, 'cancelled');
 
     await rename(`${drive} away`, drive);
-    events.length = 0;
-    const opening = services.libraryLocation.openChosen();
     await services.exports.setPaused(false);
+    const opening = services.libraryLocation.openChosen();
+    // Asked at once: with a wait for the disk in between, the library may be open already.
     expect(await services.exports.next()).toBeNull();
     events.length = 0;
     expect(await opening).toMatchObject({ path: chosen });
@@ -307,6 +307,22 @@ describe('createAppServices', () => {
     await services.close();
     services = await start();
     expect(services.exports.state()).toMatchObject({ paused: true, items: [{ state: 'queued' }] });
+  });
+
+  it('removes no file of the library that only an export kept for a newer version names', async () => {
+    services = await start();
+    const { assets } = dataPaths(path.join(root, 'library'));
+    const names = ['kept', 'unused'].map((text) => createHash('sha256').update(text).digest('hex'));
+    await mkdir(assets, { recursive: true });
+    for (const name of names) {
+      await writeFile(path.join(assets, `${name}.png`), 'x');
+      await utimes(path.join(assets, `${name}.png`), 0, 0);
+    }
+    const kept = path.join(root, 'settings', 'export-queue.json.newer');
+    await writeFile(kept, JSON.stringify({ look: { assets: [{ sha256: names[0] }] } }));
+    expect(await services.assets.removeUnused([])).toBe(1);
+    const left = (await readdir(assets)).filter((name) => name.endsWith('.png'));
+    expect(left).toEqual([`${names[0]}.png`]);
   });
 
   it('measures what the library stores', async () => {

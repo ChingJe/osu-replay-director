@@ -28,6 +28,8 @@ import type {
   PeakLimitedLoudness,
 } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
+import { describeError } from '../messages.ts';
+import { logToApp } from '../page-log.ts';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import { askThrough, loadPlayOnline } from '../playback/online-play.ts';
@@ -68,7 +70,7 @@ import { ExportFailure } from './export-failure.ts';
 import { loadExport } from './export-load.ts';
 import type { LoadedExport } from './export-load.ts';
 import { createFrameRenderer } from './frame-renderer.ts';
-import { describeError, jobNote } from './job-note.ts';
+import { describeError as errorText, jobNote } from './job-note.ts';
 import type { FrameRenderer } from './frame-renderer.ts';
 import { createProfiler } from './export-profile.ts';
 import { ProgressMeter } from './progress-meter.ts';
@@ -95,7 +97,7 @@ class CancelledError extends Error {}
 function failureMessage(error: unknown): string {
   if (error instanceof CancelledError) return 'The export was cancelled.';
   if (error instanceof PlayLoadError || error instanceof ExportFailure) return error.message;
-  if (error instanceof IpcCallError && error.code !== null) return error.message;
+  if (error instanceof IpcCallError && error.code !== null) return describeError(error);
   return 'The video could not be made: something unexpected went wrong.';
 }
 
@@ -271,7 +273,8 @@ async function runJob(work: ExportWork): Promise<void> {
   } catch (error) {
     if (!(error instanceof CancelledError) && !abort.signal.aborted) {
       console.error('The export failed:', error);
-      note(`error: ${describeError(error)}`);
+      logToApp('error', 'The export failed.', error);
+      note(`error: ${errorText(error)}`);
     }
     encoder?.cancel();
     const message = abort.signal.aborted
@@ -372,7 +375,11 @@ export async function startExportPage(): Promise<void> {
       const basePrefs = loadPrefs();
       let prefs = basePrefs;
       // The studio's project of the replay, as the player would export it.
-      const opened = await openJobProject(replayId, prefs, layoutPreset);
+      const opened = await openJobProject(replayId, prefs, layoutPreset).catch((error: unknown) => {
+        if (error instanceof ExportFailure) return error;
+        throw error;
+      });
+      if (opened instanceof ExportFailure) return { error: opened.message };
       // The play is loaded with the look of the project's first playfield and its intro skip (a
       // layout preset the job is made in gives its own: its clips refer to the layout it is made
       // with).

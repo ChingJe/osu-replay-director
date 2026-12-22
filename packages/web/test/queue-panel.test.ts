@@ -303,3 +303,30 @@ describe('the mark of failed exports on the button', () => {
     expect(mark()).toBeNull();
   });
 });
+
+describe('a queue that cannot be saved', () => {
+  it('is told, with what to do', async () => {
+    answer = async () => ({ ok: true, value: { items: [], paused: false, unsaved: true } });
+    createQueuePanel(new QueueFailures());
+    await vi.waitFor(() => expect(showToast).toHaveBeenCalled());
+    expect(showToast).toHaveBeenCalledWith(
+      'The file of the export queue could not be used, so it was left as it is. What you export now is made, but the queue is not kept when the app closes. Close programs that may have the file open, then start the app again.',
+      'warning',
+      { inPage: true, durationMs: 8000 },
+    );
+  });
+});
+
+describe('a queue a newer version wrote', () => {
+  it('is told, with the name it was kept under', async () => {
+    const newerQueueFile = 'export-queue.json.newer';
+    answer = async () => ({ ok: true, value: { items: [], paused: false, newerQueueFile } });
+    createQueuePanel(new QueueFailures());
+    await vi.waitFor(() => expect(showToast).toHaveBeenCalled());
+    expect(showToast).toHaveBeenCalledWith(
+      'The export queue has exports made by a newer version of osu-replay-director. Update the app to make them; the list was kept as export-queue.json.newer.',
+      'warning',
+      { inPage: true, durationMs: 8000 },
+    );
+  });
+});

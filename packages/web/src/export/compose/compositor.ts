@@ -48,7 +48,7 @@ import { SKIN_HEALTH_STYLE } from '../../render/hud/element-layers.ts';
 import type { ElementLayers, ShownElement } from '../../render/hud/element-layers.ts';
 import type { PlayGames } from '../play-games.ts';
 import type { HudState } from '../../render/types.ts';
-import { ExportFailure } from '../export-failure.ts';
+import { gpuFailure } from '../gpu-failure.ts';
 import { capturedFrame } from '../shot-capture.ts';
 import { IDENTITY, croppedBox, isRest, placementMap } from '../../geometry/affine.ts';
 import { REFERENCE_FRAME, boxOfPlay, centreOf } from '../../geometry/layer-place.ts';
@@ -98,9 +98,7 @@ interface Canvas {
 /** Fails when the WebGL context `game` draws in was lost: nothing is drawn any more. */
 function checkContext(game: { readonly contextLost: boolean }): void {
   if (!game.contextLost) return;
-  throw new ExportFailure(
-    'The graphics driver stopped drawing (its WebGL context was lost); the video was not finished.',
-  );
+  throw gpuFailure('its WebGL context was lost while a frame was drawn');
 }
 
 export class Compositor {

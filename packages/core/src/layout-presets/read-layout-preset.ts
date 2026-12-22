@@ -12,6 +12,7 @@ import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { checkLayoutPreset } from './check-layout-preset.ts';
 import { layoutPresetPartsWithAddedOptions } from '../stored-looks/added-options.ts';
 import { upgradeLayoutPreset } from './upgrade.ts';
+import { isNewerFile, madeByNewer } from '../newer-version.ts';
 import {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
@@ -23,8 +24,8 @@ import type { LayoutPreset } from './layout-preset.ts';
 const UPGRADED_VERSION = 1;
 
 /**
- * Why `value` is not a layout preset of the current format version, or null when it is one (it is not
- * checked further): not a layout preset, without a version, or made by another version.
+ * Why `value`, which no newer version made, is not a layout preset (it is not checked further), or
+ * null: not a layout preset, or without a version.
  */
 function versionProblem(value: unknown): string | null {
   if (!isPlainObject(value) || value.format !== LAYOUT_PRESET_FORMAT) {
@@ -33,9 +34,6 @@ function versionProblem(value: unknown): string | null {
   const { version } = value;
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
     return 'This layout preset has no format version this version can read.';
-  }
-  if (version !== LAYOUT_PRESET_FORMAT_VERSION && version !== UPGRADED_VERSION) {
-    return `This layout preset was made by another version (format ${version}); this version reads format ${LAYOUT_PRESET_FORMAT_VERSION}.`;
   }
   return null;
 }
@@ -57,7 +55,7 @@ function withAddedOptions(value: unknown, registry: StyleRegistry): unknown {
 export function readLayoutPresetJson(
   json: string,
   registry: StyleRegistry = BUILTIN_STYLES,
-): { layoutPreset: LayoutPreset; upgraded: boolean } | { error: string } {
+): { layoutPreset: LayoutPreset; upgraded: boolean } | { error: string; newer?: true } {
   // A UTF-8 character takes at least as many bytes as UTF-16 code units, so a text longer than
   // the limit in code units is too large without counting.
   if (
@@ -71,6 +69,9 @@ export function readLayoutPresetJson(
     value = JSON.parse(json);
   } catch {
     return { error: 'layout-preset.json is not valid JSON' };
+  }
+  if (isNewerFile(value, LAYOUT_PRESET_FORMAT, LAYOUT_PRESET_FORMAT_VERSION)) {
+    return { error: madeByNewer('This layout preset'), newer: true };
   }
   const refused = versionProblem(value);
   if (refused !== null) return { error: refused };

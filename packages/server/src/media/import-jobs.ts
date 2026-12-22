@@ -16,7 +16,7 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { ASSET_TYPES, judgeMedia } from '@ord/core';
+import { ASSET_TYPES, NO_FFMPEG, judgeMedia } from '@ord/core';
 import type {
   AssetInfo,
   BeatmapVideoOrigin,
@@ -482,6 +482,6 @@ function blockedMessage(reason: 'noFfmpeg' | 'oldFfmpeg' | 'noEncoder' | null): 
     case 'noEncoder':
       return 'This file has to be converted, and your ffmpeg has no encoder for it.';
     default:
-      return 'This file has to be converted, and that needs ffmpeg, which was not found on this computer.';
+      return `This file has to be converted, which needs ffmpeg. ${NO_FFMPEG}`;
   }
 }

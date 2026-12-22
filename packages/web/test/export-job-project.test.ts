@@ -117,6 +117,30 @@ describe('the project of a job for a replay that has versions', () => {
     expect(gets).toEqual([{ id: 'newerversion', peek: true }]);
   });
 
+  const newerOf = (modifiedAt: number, hash = 'ab'.repeat(16)): ProjectSummary => ({
+    ...version('bynewerone12', modifiedAt),
+    meta: null,
+    damaged: true,
+    newer: { plays: [{ kind: 'replay', hash }] },
+  });
+
+  it('is not made when a newer version saved the project last', async () => {
+    page(null, [version('olderversion', 100), newerOf(200)]);
+    await expect(openJobProject(REPLAY, DEFAULT_PREFS, undefined)).rejects.toThrow(
+      'This project was made by a newer version of osu-replay-director. Update the app to open it.',
+    );
+  });
+
+  it('is made when the newer version saved another play, or saved this one before', async () => {
+    const { gets } = page(null, [
+      version('olderversion', 100),
+      newerOf(50),
+      newerOf(900, 'cd'.repeat(16)),
+    ]);
+    await openJobProject(REPLAY, DEFAULT_PREFS, undefined);
+    expect(gets).toEqual([{ id: 'olderversion', peek: true }]);
+  });
+
   it('reads no project when the replay has none', async () => {
     const { gets } = page(null, [version('othersreplay', 900, 'cd'.repeat(16))]);
     await openJobProject(REPLAY, DEFAULT_PREFS, undefined);

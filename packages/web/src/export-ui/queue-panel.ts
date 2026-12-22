@@ -5,6 +5,7 @@ import type { ExportQueueItem, ExportQueueState } from '@ord/core';
 import { el, placeChildren } from '../dom.ts';
 import { call, onEvent } from '../ipc.ts';
 import { icon } from '../ui/icons.ts';
+import { showLongNotice } from '../ui/long-notice.ts';
 import { showToast } from '../ui/toast.ts';
 import { queueFailures } from './queue-failures.ts';
 import { runningItem, withProgress } from './queue-model.ts';
@@ -239,6 +240,16 @@ export function createQueuePanel(failures = queueFailures): QueuePanel {
         );
       }
       failures.begin(initial);
+      if (initial.newerQueueFile !== undefined) {
+        showLongNotice(
+          `The export queue has exports made by a newer version of osu-replay-director. Update the app to make them; the list was kept as ${initial.newerQueueFile}.`,
+        );
+      }
+      if (initial.unsaved === true) {
+        showLongNotice(
+          'The file of the export queue could not be used, so it was left as it is. What you export now is made, but the queue is not kept when the app closes. Close programs that may have the file open, then start the app again.',
+        );
+      }
       if (lifetime.signal.aborted || heard) return;
       state = initial;
       render();

@@ -77,7 +77,7 @@ describe('closing the window', () => {
     expect(reloaded.asked).toEqual([]);
   });
 
-  it('waits while the user is deciding, but not for ever, and stays open when the user says stay', async () => {
+  it('waits for the user as long as it takes once the question is on the screen, but not for the question', async () => {
     const { guard, closed, event, close } = setup();
     guard.onClose(event, close);
     guard.answer('asking');
@@ -85,6 +85,42 @@ describe('closing the window', () => {
     expect(closed).toEqual([]);
     await vi.advanceTimersByTimeAsync(2000);
     expect(closed).toHaveLength(1);
+
+    const shown = setup();
+    shown.guard.onClose(shown.event, shown.close);
+    shown.guard.answer('asking');
+    shown.guard.answer('shown');
+    await vi.advanceTimersByTimeAsync(24 * 3600_000);
+    expect(shown.closed).toEqual([]);
+    shown.guard.answer('close');
+    await flush();
+    expect(shown.closed).toHaveLength(1);
+  });
+
+  it('waits for no answer when the session of the user ends', async () => {
+    const { guard, closed, event, close } = setup();
+    guard.onClose(event, close);
+    guard.answer('shown');
+    guard.sessionEnds();
+    await flush();
+    expect(closed).toHaveLength(1);
+    const later = setup();
+    later.guard.sessionEnds();
+    later.guard.onClose(later.event, later.close);
+    expect(later.asked).toEqual([]);
+    expect(later.prevented).toEqual([]);
+  });
+
+  it('closes when the page loads anew under its question', async () => {
+    const { guard, closed, event, close } = setup();
+    guard.onClose(event, close);
+    guard.answer('shown');
+    guard.loading();
+    await vi.advanceTimersByTimeAsync(1001);
+    expect(closed).toHaveLength(1);
+  });
+
+  it('stays open when the user says stay', async () => {
     const staying = setup();
     staying.guard.onClose(staying.event, staying.close);
     staying.guard.answer('asking');
@@ -113,8 +149,8 @@ describe('a page that is gone', () => {
       const listeners = new Map<string, () => void>();
       watchPage({ on: (name, listener) => listeners.set(name, listener) }, guard);
       guard.onClose(event, close);
-      // Asking the user: no time limit but the long one; the page dies meanwhile.
-      guard.answer('asking');
+      // The user is asked, with no time limit; the page dies meanwhile.
+      guard.answer('shown');
       listeners.get(gone)!();
       await flush();
       expect(closed, gone).toHaveLength(1);

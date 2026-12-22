@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { BeatmapSetInfo, DifficultyInfo, IpcEvents, OrdBridge, SkinInfo } from '@ord/core';
+import type {
+  ApiErrorCode,
+  BeatmapSetInfo,
+  DifficultyInfo,
+  IpcEvents,
+  OrdBridge,
+  SkinInfo,
+} from '@ord/core';
 import { IpcCallError, onLibraryChanged } from '../src/ipc.ts';
 import { NATURAL_PRESETS, NATURAL_TUNING_DEFAULTS } from '@ord/core';
 import { DEFAULT_EXPORT_PREFS, DEFAULT_PLAYBACK_PREFS } from '../src/prefs/export-prefs.ts';
@@ -102,30 +109,90 @@ describe('messages', () => {
     ).toEqual([{ text: 'Already in the library: 1 beatmap set.', kind: 'info' }]);
   });
 
-  it('describes failures for the user', () => {
-    expect(describeError(new IpcCallError('NOT_FOUND', 'Beatmap set not found.'))).toBe(
-      'Not found.',
-    );
+  /** For every code: a sentence the server sends with it, and what the person reads. */
+  const TOLD: Readonly<Record<ApiErrorCode, readonly [server: string, seen: 'the same' | RegExp]>> =
+    {
+      UNSUPPORTED_TYPE: ['That file has to be converted, so it cannot be linked.', 'the same'],
+      INVALID_NAME: [
+        'The file name has no characters that can be used as a library name.',
+        /^The file name cannot be used\.$/,
+      ],
+      INVALID_ARCHIVE: ['That is not a usable settings file: it is not JSON.', 'the same'],
+      UNSAFE_PATH: ['The archive contains a file with an absolute path.', /was rejected\.$/],
+      ARCHIVE_TOO_LARGE: ['The extracted files would exceed 1073741824 bytes.', /too large when/],
+      TOO_MANY_FILES: ['The archive contains more than 20000 files.', /too many files/],
+      NO_STANDARD_DIFFICULTY: [
+        'The beatmap set contains no osu!standard difficulty.',
+        /no osu!standard difficulty/,
+      ],
+      INVALID_REPLAY: ['Not a valid replay: byte 0x0b expected at 17', /not a valid osu!standard/],
+      FILE_TOO_LARGE: ['Replay files larger than 64 MB are not imported.', 'the same'],
+      NOT_FOUND: ['The video is no longer there.', 'the same'],
+      CONFLICT: ['This play already has a version called "Mine".', 'the same'],
+      IN_USE: ['This file is still being written.', 'the same'],
+      SOURCE_UNAVAILABLE: [
+        'The osu! stable folder cannot be read right now.',
+        /Check the osu! folder settings\.$/,
+      ],
+      BAD_REQUEST: ['That is not the same kind of file.', 'the same'],
+      INVALID_CALL: [
+        'Invalid request for library.beatmapSetManifest.',
+        /^Something went wrong in the application\.$/,
+      ],
+      INTERNAL: ['An internal error occurred.', /^Something went wrong in the application\.$/],
+      READ_ONLY: ['Only imported items can be deleted.', /read-only/],
+      TARGET_NOT_EMPTY: ['The folder is not empty.', /must be empty/],
+      NO_SPACE: ['The drive ran out of space; nothing was imported.', 'the same'],
+      LIBRARY_MOVING: ['The library is being moved already.', /when the move has finished\.$/],
+      IMPORT_RUNNING: ['Files are being imported.', /or cancel them, then try again\.$/],
+      EXPORT_RUNNING: ['Videos are being exported.', /or cancel them, then try again\.$/],
+      RESTART_REQUIRED: ['The library folder could not be switched.', /Restart the application/],
+      OLD_LIBRARY_LEFT: [
+        'The old folder of an earlier move is still there (/home/me/Library.ord-moved-0a1b2c3d).',
+        /^The old folder of an earlier library move is still there\. Restart/,
+      ],
+      HELPER_UNAVAILABLE: ['The helper answered nothing.', /the helper program is missing/],
+      WRITE_FAILED: [
+        'A file could not be written (permission denied or a read-only folder); nothing was imported.',
+        'the same',
+      ],
+      API_NOT_CONFIGURED: ['The osu! API is not set up.', /Settings → osu! API/],
+      API_UNAUTHORIZED: ['The osu! website refused the client id.', /Settings → osu! API/],
+      API_UNREACHABLE: ['The osu! website did not answer in time.', /internet connection\.$/],
+      API_RATE_LIMITED: ['The osu! website asked to slow down; try again in 300 s.', 'the same'],
+      API_ERROR: ['The osu! website answered with an error (HTTP 502).', /Try again later\.$/],
+      REPLAY_UNAVAILABLE: ['The osu! website keeps no replay.', /no replay for this score/],
+      NO_PLAYER: ['No program opens this file.', /Use Show in folder/],
+      KEYCHAIN_UNAVAILABLE: ['This system offers no keychain.', /so the API cannot be set up\.$/],
+      FFMPEG_UNAVAILABLE: ['This ffmpeg cannot encode with these settings.', 'the same'],
+      ENCODER_UNAVAILABLE: [
+        'ffmpeg stopped unexpectedly.\n[h264_nvenc @ 0x55] OpenEncodeSessionEx failed',
+        /^The chosen video encoder does not work on this computer\.$/,
+      ],
+      FOLDER_UNREACHABLE: [
+        'The library folder cannot be reached; the project was not saved. Check that its drive is connected, then try again.',
+        'the same',
+      ],
+      NEWER_VERSION: [
+        'This project was made by a newer version of osu-replay-director. Update the app to open it.',
+        'the same',
+      ],
+      CANCELLED: ['The import was cancelled.', 'the same'],
+    };
+
+  it.each(Object.keys(TOLD) as ApiErrorCode[])(
+    'says the sentence meant for the person for %s',
+    (code) => {
+      const [server, seen] = TOLD[code];
+      const told = describeError(new IpcCallError(code, server));
+      if (seen === 'the same') expect(told).toBe(server);
+      else expect(told).toMatch(seen);
+      expect(describeError(new IpcCallError(code, ''))).toMatch(/^[A-Z].+\.$/);
+    },
+  );
+
+  it('describes failures that did not come from the main process', () => {
     expect(describeError(new IpcCallError(null, 'bridge missing'))).toBe('bridge missing');
-    expect(describeError(new IpcCallError('IN_USE', 'This file is still being written.'))).toBe(
-      'This file is still being written.',
-    );
-    expect(
-      describeError(
-        new IpcCallError('NO_SPACE', 'The drive ran out of space; nothing was imported.'),
-      ),
-    ).toBe('The drive ran out of space; nothing was imported.');
-    expect(
-      describeError(
-        new IpcCallError(
-          'WRITE_FAILED',
-          'A file could not be read or written (permission denied); nothing was imported.',
-        ),
-      ),
-    ).toBe('A file could not be read or written (permission denied); nothing was imported.');
-    expect(describeError(new IpcCallError('NO_SPACE', ''))).toBe(
-      'There is not enough free space at the destination.',
-    );
     expect(describeError('?')).toBe('Something unexpected went wrong.');
   });
 });

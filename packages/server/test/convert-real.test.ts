@@ -467,6 +467,8 @@ setTimeout(() => { copyFileSync(fixture, args.at(-1)); }, Number(delay));
     jobs.start({ file: source, ...CHOICES });
     await jobs.idle();
     expect(done[0]).toMatchObject({ asset: null, error: { code: 'FFMPEG_UNAVAILABLE' } });
-    expect(done[0]?.error?.message).toMatch(/needs ffmpeg, which was not found/);
+    expect(done[0]?.error?.message).toBe(
+      'This file has to be converted, which needs ffmpeg. No working ffmpeg was found. Choose it in Settings → Video export, then try again.',
+    );
   });
 });

@@ -18,7 +18,7 @@ import { askCopyVersion, askRenameVersion } from '../../ui/version-dialog.ts';
 import { confirmDelete } from '../screen/library-dialogs.ts';
 import { exportProject } from './export-project-dialog.ts';
 import { openImportProjectDialog, pickAndImportProject } from './project-dialogs.ts';
-import { playOfProject } from './projects-model.ts';
+import { playOfProject, whyUnreadable } from './projects-model.ts';
 import { ProjectsTab } from './projects-tab.ts';
 
 export interface LibraryProjectsOptions {
@@ -111,7 +111,7 @@ export class LibraryProjects {
   private open(project: ProjectSummary): void {
     const play = playOfProject(project, this.options.index());
     if (play === 'damaged') {
-      showToast('This project file cannot be read. Delete it to start the play afresh.', 'error');
+      showToast(whyUnreadable(project), 'error');
     } else if (play === 'missing') {
       showToast(
         'The beatmap (or replay) of this project is not in the library. Import it, then open the project again.',

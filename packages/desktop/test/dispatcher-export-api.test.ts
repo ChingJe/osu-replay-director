@@ -423,7 +423,7 @@ describe('export, storage and osu! API channels', () => {
         ).toBe(false);
         expect(await dispatch(channel, request)).toEqual({
           ok: false,
-          error: { code: 'BAD_REQUEST', message: `Invalid request for ${channel}.` },
+          error: { code: 'INVALID_CALL', message: `Invalid request for ${channel}.` },
         });
       }
     }

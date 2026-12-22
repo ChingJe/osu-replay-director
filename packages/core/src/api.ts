@@ -90,6 +90,9 @@ export interface AppInfo {
 export const CHOOSE_OSU_AGAIN =
   'The file with your osu! folders was damaged, so it is not known which folders are osu!’s. Choose both osu! stable and osu! lazer again in the settings, under osu! folders, also one you do not have, then try again.';
 
+export const NO_FFMPEG =
+  'No working ffmpeg was found. Choose it in Settings → Video export, then try again.';
+
 export const API_ERROR_CODES = [
   'UNSUPPORTED_TYPE',
   'INVALID_NAME',
@@ -113,6 +116,8 @@ export const API_ERROR_CODES = [
    */
   'SOURCE_UNAVAILABLE',
   'BAD_REQUEST',
+  /** The page made a call that is not one (an unknown channel, a request of another shape). */
+  'INVALID_CALL',
   'INTERNAL',
   /** Asked to delete or change an item of a local osu! installation or a built-in skin. */
   'READ_ONLY',
@@ -136,6 +141,10 @@ export const API_ERROR_CODES = [
   'HELPER_UNAVAILABLE',
   /** A file could not be written (permission denied, a read-only folder, a failing drive). */
   'WRITE_FAILED',
+  /** A folder is not there or does not answer (a drive that is not connected, say). */
+  'FOLDER_UNREACHABLE',
+  /** A newer version of the application made the file, which is therefore not written over. */
+  'NEWER_VERSION',
   /** The osu! API is not set up (no client id and secret stored). */
   'API_NOT_CONFIGURED',
   /** The osu! website refused the client id and secret (or the token they gave). */

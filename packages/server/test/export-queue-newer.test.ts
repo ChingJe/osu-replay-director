@@ -1,0 +1,194 @@
+/** The export queue with what this version cannot read: jobs of a newer version, and a file that is locked or damaged. */
+import { chmod, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { EXPORT_JOB_VERSION } from '@ord/core';
+import { ExportQueue } from '../src/export/queue.ts';
+import { sampleExportJob } from '../../../test-support/export-job.ts';
+import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+const LATER = EXPORT_JOB_VERSION + 1;
+
+let root: string;
+let file: string;
+let warnings: string[];
+
+const open = () =>
+  ExportQueue.open({
+    file,
+    defaultFolder: path.join(root, 'videos'),
+    tempFolder: path.join(root, 'temp'),
+    describe: async () => ({
+      title: 'Song',
+      fileNameValues: {
+        player: 'Auto',
+        artist: 'Artist',
+        title: 'Song',
+        diff: 'Hard',
+        mods: '',
+        acc: '',
+        pp: '',
+        date: '',
+        range: '',
+      },
+    }),
+    ffmpeg: async () => ({ found: false }) as never,
+    onChange: () => {},
+    onProgress: () => {},
+    wake: () => {},
+    warn: (message) => warnings.push(message),
+  });
+
+function entryOf(id: string, version: number = EXPORT_JOB_VERSION, state = 'queued') {
+  const item = {
+    id,
+    job: { ...sampleExportJob(), version },
+    title: id,
+    state,
+    progress: null,
+    fileName: `${id}.mp4`,
+    error: null,
+    queuedAt: 1,
+    startedAt: null,
+    finishedAt: null,
+    bytes: null,
+    warnings: [],
+    peakLimited: null,
+  };
+  return { item, folder: null, partFile: null, audioFile: null };
+}
+
+const queueOf = (entries: unknown[], version = 1) =>
+  JSON.stringify({ version, paused: false, entries });
+
+const idsOf = (queue: ExportQueue) => queue.state().items.map((item) => item.id);
+
+async function idsIn(name: string): Promise<string[]> {
+  const text = await readFile(path.join(root, name), 'utf8');
+  const { entries } = JSON.parse(text) as { entries: { item: { id: string } }[] };
+  return entries.map((entry) => entry.item.id);
+}
+
+/** Makes this version the newer one: the jobs of the copy become ones it reads. */
+async function update(name = 'queue.json.newer'): Promise<void> {
+  const text = await readFile(path.join(root, name), 'utf8');
+  const { entries } = JSON.parse(text) as { entries: { item: { id: string } }[] };
+  await writeFile(path.join(root, name), queueOf(entries.map(({ item }) => entryOf(item.id))));
+}
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+  file = path.join(root, 'queue.json');
+  warnings = [];
+});
+afterEach(() => removeTempRoot(root));
+
+describe('jobs a newer version queued', () => {
+  it('are kept beside the queue alone, told of once, and come back at its end, paused', async () => {
+    await writeFile(file, queueOf([entryOf('later', LATER), entryOf('own')]));
+    const old = await open();
+    expect(idsOf(old)).toEqual(['own']);
+    expect(old.read().newerQueueFile).toBe('queue.json.newer');
+    expect(old.read()).not.toHaveProperty('newerQueueFile');
+    expect(await idsIn('queue.json')).toEqual(['own']);
+    expect(await idsIn('queue.json.newer')).toEqual(['later']);
+
+    await old.setPaused(false);
+    expect((await open()).read()).not.toHaveProperty('newerQueueFile');
+    expect(await idsIn('queue.json.newer')).toEqual(['later']);
+
+    await update();
+    const newer = await open();
+    expect(idsOf(newer)).toEqual(['own', 'later']);
+    expect(newer.state().paused).toBe(true);
+    expect(await idsIn('queue.json')).toEqual(['own', 'later']);
+    expect(await readdir(root)).toEqual(['queue.json']);
+  });
+
+  it('are known by a state this version does not have, too', async () => {
+    await writeFile(
+      file,
+      queueOf([entryOf('later', EXPORT_JOB_VERSION, 'uploading'), entryOf('own')]),
+    );
+    expect(idsOf(await open())).toEqual(['own']);
+    expect(await idsIn('queue.json.newer')).toEqual(['later']);
+  });
+
+  it('are kept with the whole file when its version is later', async () => {
+    const text = queueOf([entryOf('own'), entryOf('later', LATER)], 2);
+    await writeFile(file, text);
+    expect(idsOf(await open())).toEqual([]);
+    expect(await readFile(`${file}.newer`, 'utf8')).toBe(text);
+    expect(await idsIn('queue.json')).toEqual([]);
+    await update();
+    expect(idsOf(await open())).toEqual(['own', 'later']);
+  });
+
+  it('come back from every copy, and what is still unreadable stays in its own', async () => {
+    await writeFile(file, queueOf([entryOf('own')]));
+    await writeFile(`${file}.newer`, queueOf([entryOf('a'), entryOf('b', LATER)]));
+    await writeFile(`${file}.newer-2`, queueOf([entryOf('c'), entryOf('a')]));
+    expect(idsOf(await open())).toEqual(['own', 'a', 'c']);
+    expect(await idsIn('queue.json.newer')).toEqual(['b']);
+    expect((await readdir(root)).sort()).toEqual(['queue.json', 'queue.json.newer']);
+  });
+
+  it('are neither lost nor doubled by a crash after the copy, or before it is removed', async () => {
+    const before = queueOf([entryOf('later', LATER), entryOf('own')]);
+    await writeFile(file, before);
+    await open();
+    await writeFile(file, before);
+    await open();
+    expect((await readdir(root)).sort()).toEqual(['queue.json', 'queue.json.newer']);
+
+    await update();
+    const copy = await readFile(`${file}.newer`, 'utf8');
+    await open();
+    await writeFile(`${file}.newer`, copy);
+    expect(idsOf(await open())).toEqual(['own', 'later']);
+    expect(await readdir(root)).toEqual(['queue.json']);
+  });
+
+  it('stay in the file, and the start goes on, when they cannot be kept beside it', async () => {
+    const text = queueOf([entryOf('later', LATER), entryOf('own')]);
+    await writeFile(file, text);
+    await mkdir(`${file}.newer`);
+    const queue = await open();
+    expect(idsOf(queue)).toEqual(['own']);
+    expect(queue.state().unsaved).toBe(true);
+    await queue.enqueue(sampleExportJob());
+    await queue.setPaused(false);
+    expect(await readFile(file, 'utf8')).toBe(text);
+    expect(warnings).toHaveLength(1);
+  });
+});
+
+describe('a queue file that cannot be used', () => {
+  it.skipIf(process.platform === 'win32')(
+    'is not written over when it cannot be read now: the queue works in memory',
+    async () => {
+      const text = queueOf([entryOf('own')]);
+      await writeFile(file, text);
+      await chmod(file, 0);
+      const queue = await open();
+      const { id } = await queue.enqueue(sampleExportJob());
+      expect(idsOf(queue)).toEqual([id]);
+      expect(queue.state().unsaved).toBe(true);
+      await queue.setPaused(true);
+      await queue.close();
+      await chmod(file, 0o600);
+      expect(await readFile(file, 'utf8')).toBe(text);
+      const after = await open();
+      expect(idsOf(after)).toEqual(['own']);
+      expect(after.state()).not.toHaveProperty('unsaved');
+    },
+  );
+
+  it('is moved aside when it is damaged', async () => {
+    await writeFile(file, '{ not json');
+    const queue = await open();
+    await queue.enqueue(sampleExportJob());
+    expect(await readFile(`${file}.damaged`, 'utf8')).toBe('{ not json');
+    expect(await idsIn('queue.json')).toHaveLength(1);
+  });
+});

@@ -12,11 +12,17 @@ const MAX_TEXT = 8000;
 
 /** Writes `message` (and `detail`) to the log; never throws and waits for nothing. */
 export function logToApp(level: 'warn' | 'error', message: string, detail?: unknown): void {
-  const text = (value: unknown): string =>
-    (value instanceof Error
-      ? (value.stack ?? `${value.name}: ${value.message}`)
-      : String(value)
-    ).slice(0, MAX_TEXT);
+  const own = (value: unknown): string =>
+    value instanceof Error ? (value.stack ?? `${value.name}: ${value.message}`) : String(value);
+  const text = (value: unknown): string => {
+    let whole = own(value);
+    let cause = value instanceof Error ? value.cause : undefined;
+    while (cause !== undefined && whole.length < MAX_TEXT) {
+      whole += `\nCaused by: ${own(cause)}`;
+      cause = cause instanceof Error ? cause.cause : undefined;
+    }
+    return whole.slice(0, MAX_TEXT);
+  };
   try {
     call('app.log', {
       level,

@@ -88,7 +88,7 @@ describe('describing a replay', () => {
       ]),
     ).toEqual([
       { text: 'Imported 1 beatmap set, 1 skin and 2 replays.', kind: 'success' },
-      { text: 'bad.osr: Not a valid replay.', kind: 'error' },
+      { text: 'bad.osr: The file is not a valid osu!standard replay.', kind: 'error' },
     ]);
     expect(
       importSummary([

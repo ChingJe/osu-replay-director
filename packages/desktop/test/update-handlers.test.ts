@@ -61,7 +61,7 @@ describe('updates channels', () => {
         `${channel} ${JSON.stringify(request)}`,
       ).toMatchObject({
         ok: false,
-        error: { code: 'BAD_REQUEST' },
+        error: { code: 'INVALID_CALL' },
       });
     }
   });

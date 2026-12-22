@@ -444,7 +444,7 @@ describeWithFfmpeg('Exporting real videos', () => {
   });
 
   it('lets each window call only its own channels', async () => {
-    const untrusted = { ok: false, error: { code: 'BAD_REQUEST', message: 'Untrusted sender.' } };
+    const untrusted = { ok: false, error: { code: 'INVALID_CALL', message: 'Untrusted sender.' } };
     // The main window may not take the render window's work.
     expect(await invokeResult(page, 'exportWorker.next', {})).toEqual(untrusted);
     // A job keeps the render window open meanwhile.

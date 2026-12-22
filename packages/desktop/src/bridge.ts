@@ -5,7 +5,14 @@
  * it a way to send arbitrary IPC messages.
  */
 import { DROP_CHANNELS, isIpcEventName } from '@ord/core/bridge';
-import type { DomFile, IpcEventName, IpcEvents, IpcResult, OrdBridge } from '@ord/core';
+import type {
+  ApiErrorCode,
+  DomFile,
+  IpcEventName,
+  IpcEvents,
+  IpcResult,
+  OrdBridge,
+} from '@ord/core';
 import { DROP_CHANNEL, EVENT_CHANNEL, FRAME_PORT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
 
 type IpcListener = (event: unknown, ...args: unknown[]) => void;
@@ -32,9 +39,12 @@ const MAX_TOKEN_LENGTH = 100;
 
 const DROP_ONLY: ReadonlySet<unknown> = new Set(DROP_CHANNELS);
 
-function badRequest(message: string): Promise<IpcResult<never>> {
-  return Promise.resolve({ ok: false, error: { code: 'BAD_REQUEST', message } });
+function refused(code: ApiErrorCode, message: string): Promise<IpcResult<never>> {
+  return Promise.resolve({ ok: false, error: { code, message } });
 }
+
+const notALocalFile = (): Promise<IpcResult<never>> =>
+  refused('BAD_REQUEST', 'That file is not on this computer. Save it first, then drop it.');
 
 /**
  * Builds the bridge. `pathForFile` is Electron's `webUtils.getPathForFile`: the path of a `File`
@@ -56,10 +66,11 @@ export function createBridge(
     invoke: (channel, request) =>
       // Paths of dropped files come only from the `drop…` functions below.
       DROP_ONLY.has(channel)
-        ? badRequest(`${channel} is only called for dropped files.`)
+        ? refused('INVALID_CALL', `${channel} is only called for dropped files.`)
         : (ipc.invoke(INVOKE_CHANNEL, channel, request) as ReturnType<OrdBridge['invoke']>),
     dropFiles(files) {
-      if (!Array.isArray(files)) return badRequest('The dropped files must be a list.');
+      if (!Array.isArray(files))
+        return refused('INVALID_CALL', 'The dropped files must be a list.');
       const paths = files.map(pathOf).filter((path) => path !== '');
       if (paths.length === 0) return Promise.resolve({ ok: true, value: [] });
       return ipc.invoke(DROP_CHANNEL, 'library.dropFiles', { paths }) as ReturnType<
@@ -67,7 +78,8 @@ export function createBridge(
       >;
     },
     dropMediaFiles(files, prefs) {
-      if (!Array.isArray(files)) return badRequest('The dropped files must be a list.');
+      if (!Array.isArray(files))
+        return refused('INVALID_CALL', 'The dropped files must be a list.');
       const paths = files.map(pathOf).filter((path) => path !== '');
       if (paths.length === 0) return Promise.resolve({ ok: true, value: [] });
       return ipc.invoke(DROP_CHANNEL, 'media.dropFiles', { paths, prefs }) as ReturnType<
@@ -76,14 +88,14 @@ export function createBridge(
     },
     dropLayoutPresetFile(file) {
       const path = pathOf(file);
-      if (path === '') return badRequest('That file is not on this computer.');
+      if (path === '') return notALocalFile();
       return ipc.invoke(DROP_CHANNEL, 'layoutPresets.dropFile', { path }) as ReturnType<
         OrdBridge['dropLayoutPresetFile']
       >;
     },
     dropProjectFile(file) {
       const path = pathOf(file);
-      if (path === '') return badRequest('That file is not on this computer.');
+      if (path === '') return notALocalFile();
       return ipc.invoke(DROP_CHANNEL, 'projects.dropFile', { path }) as ReturnType<
         OrdBridge['dropProjectFile']
       >;

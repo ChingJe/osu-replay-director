@@ -109,7 +109,7 @@ describe('replacing an existing entry', () => {
       failed = true;
       return fsError('EIO');
     };
-    expect(await importSet('New')).toEqual({ ok: false, code: 'INTERNAL' });
+    expect(await importSet('New')).toEqual({ ok: false, code: 'FOLDER_UNREACHABLE' });
     expect(await listTree(finalDir)).toEqual(before);
     expect(await storedVersions()).toEqual(['Old']);
     expect(await readdir(path.join(dataDir, '.ord-import-tmp'))).toEqual([]);

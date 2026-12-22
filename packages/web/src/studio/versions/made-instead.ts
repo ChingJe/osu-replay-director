@@ -1,4 +1,4 @@
-import { showToast } from '../../ui/toast.ts';
+import { showLongNotice } from '../../ui/long-notice.ts';
 
 /**
  * Where what was replaced is: `project` and `timeline` in the version's file, `step` one undo back,
@@ -18,6 +18,5 @@ const TEXTS: Readonly<Record<MadeInstead, string>> = {
 };
 
 export function tellMadeInstead(what: MadeInstead): void {
-  // Too long for the top bar's slot, and worth being read to the end.
-  showToast(TEXTS[what], 'warning', { inPage: true, durationMs: 8000 });
+  showLongNotice(TEXTS[what]);
 }

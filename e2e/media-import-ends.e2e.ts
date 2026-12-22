@@ -18,7 +18,7 @@ import { untilValue } from './timing.ts';
 
 /** The folder the imports work in, which stays. */
 const SCRATCH_FOLDER = '.ord-import-tmp';
-const QUIT_QUESTION = 'dialog[data-dialog="quit-imports"]';
+const QUIT_QUESTION = 'dialog[data-dialog="quit-running"]';
 
 let launched: LaunchedApp;
 let page: Page;

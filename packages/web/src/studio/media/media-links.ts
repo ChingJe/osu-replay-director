@@ -15,7 +15,7 @@ import {
 } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
-import { describeError } from '../../messages.ts';
+import { describeIpcError, describeError } from '../../messages.ts';
 import type { ToastKind } from '../../messages.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { showToast } from '../../ui/toast.ts';
@@ -66,7 +66,7 @@ export async function copyIntoLibrary(
       if (end.error === null) host.toast(`${name} was copied into the library.`, 'success');
       else if (end.error.code === 'CANCELLED')
         host.toast(`The copy of ${name} was cancelled.`, 'info');
-      else host.toast(`${name} could not be copied. ${end.error.message}`, 'error');
+      else host.toast(`${name} could not be copied. ${describeIpcError(end.error)}`, 'error');
     });
   } catch (error) {
     failed(host, error);

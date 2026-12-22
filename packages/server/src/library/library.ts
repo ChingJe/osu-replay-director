@@ -28,6 +28,10 @@ import { importedItemPath, openImportedItems, rereadImportedItems } from './impo
 import { SkinRecord, skinRecordPath } from '../model/skin-record.ts';
 import { BuiltinSkinLibrary } from '../model/skins.ts';
 
+const GONE = 'That is not in the library any more.';
+const BEATMAP_GONE = 'This beatmap is not in the library any more. Import it again to use it.';
+const SKIN_GONE = 'This skin is not in the library any more. Import it again to use it.';
+
 /**
  * Access to the library: the imported beatmap sets, skins and replays, the
  * built-in skins, and the items of the local osu! installations (when the
@@ -239,7 +243,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
     return LOCAL_SOURCES.map((source) => list(local, source));
   };
   /** The local installations; without them, their items are simply not found. */
-  const withLocal = (notFound = 'Not found.'): LocalSources => {
+  const withLocal = (notFound = GONE): LocalSources => {
     if (local === null) throw new OrdError('NOT_FOUND', notFound);
     return local;
   };
@@ -268,16 +272,16 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
     beatmapSetManifest: async (id) => {
       const ref = parseLibraryId(id);
       if (ref && isLocalSource(ref.source)) {
-        return withLocal('Beatmap set not found.').beatmapSetManifest(ref.source, ref.id);
+        return withLocal(BEATMAP_GONE).beatmapSetManifest(ref.source, ref.id);
       }
       const stored = ref?.source === 'imported' ? imported.songs.get(ref.id) : undefined;
-      if (!stored) throw new OrdError('NOT_FOUND', 'Beatmap set not found.');
+      if (!stored) throw new OrdError('NOT_FOUND', BEATMAP_GONE);
       return { id: importedId(stored.id), files: stored.value.files };
     },
     skinManifest: async (id) => {
       const ref = parseLibraryId(id);
       if (ref && isLocalSource(ref.source)) {
-        return withLocal('Skin not found.').skinManifest(ref.source, ref.id);
+        return withLocal(SKIN_GONE).skinManifest(ref.source, ref.id);
       }
       let manifest: SkinManifest | undefined;
       if (ref?.source === 'builtin') {
@@ -286,7 +290,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
         const stored = imported.skins.manifest(ref.id);
         manifest = stored && { ...stored, id: importedId(stored.id) };
       }
-      if (!manifest) throw new OrdError('NOT_FOUND', 'Skin not found.');
+      if (!manifest) throw new OrdError('NOT_FOUND', SKIN_GONE);
       return manifest;
     },
     listReplays: async (beatmapMd5) =>
@@ -387,7 +391,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       if (ref?.source === 'stable') return withLocal().itemPath('stable', item.kind, ref.id);
       const found =
         ref?.source === 'imported' ? importedItemPath(imported, item.kind, ref.id) : null;
-      if (found === null) throw new OrdError('NOT_FOUND', 'Not found.');
+      if (found === null) throw new OrdError('NOT_FOUND', GONE);
       return found;
     },
     dataDir: () => imported.paths.root,

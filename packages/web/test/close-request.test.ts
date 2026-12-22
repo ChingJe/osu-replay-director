@@ -7,8 +7,9 @@ function run(settled: boolean, quit = false) {
   let asked = 0;
   const done = answerCloseRequest({
     settle: async () => settled,
-    ask: async () => {
+    ask: async (shown) => {
       asked++;
+      shown();
       return quit;
     },
     answer: async (answer) => {
@@ -29,10 +30,10 @@ describe('closing the window', () => {
   it('waits for the user when something is not saved: quit anyway closes, cancel stays', async () => {
     const quit = run(false, true);
     await quit.done;
-    expect(quit.answers).toEqual(['asking', 'close']);
+    expect(quit.answers).toEqual(['asking', 'shown', 'close']);
     const stay = run(false, false);
     await stay.done;
-    expect(stay.answers).toEqual(['asking', 'stay']);
+    expect(stay.answers).toEqual(['asking', 'shown', 'stay']);
     expect(stay.asked()).toBe(1);
   });
 });

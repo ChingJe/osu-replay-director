@@ -24,6 +24,7 @@ import {
   assetKeysIn,
   isSafeSegment,
   freeVersionName,
+  madeByNewer,
   newProjectId,
   ordUrl,
   planPacking,
@@ -175,6 +176,9 @@ export class ProjectTransfer {
     const stored = await store.get(checkedId(id), true);
     if (stored.status === 'missing') {
       throw new OrdError('NOT_FOUND', 'That project is not there.');
+    }
+    if (stored.status === 'newer') {
+      throw new OrdError('BAD_REQUEST', madeByNewer('This project'));
     }
     if (stored.status !== 'ok') {
       throw new OrdError(

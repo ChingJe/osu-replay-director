@@ -73,7 +73,7 @@ import { flushPrefs, initPrefs, loadPrefs, savePrefs } from './prefs/prefs-store
 import { setLibraryPictureLimitMb } from './library/library-pictures.ts';
 import { mediaMemory } from './render/media/media-memory.ts';
 import { builtinSceneLooks } from '@ord/core';
-import type { ProjectPlay, ReplayInfo } from '@ord/core';
+import type { ExportQueueState, ProjectPlay, ReplayInfo } from '@ord/core';
 import { initialState, showingProjects } from './shell/screen/library-state.ts';
 import { revealPlay } from './shell/projects/project-groups.ts';
 import { queueFailures } from './export-ui/queue-failures.ts';
@@ -85,8 +85,8 @@ import { SYSTEM_LIGHT_QUERY, applyAppearance, watchSystemScheme } from './ui/app
 import { notifyLookChange } from './ui/look-change.ts';
 import { finishBootAfterFirstFrame, libraryStep, setBootStep } from './boot-screen.ts';
 import { pageBackgroundRoot, reportBackground } from './boot-background.ts';
-import { askAboutImports, noImportsRunning } from './close-imports.ts';
-import type { ImportsAtClose } from './close-imports.ts';
+import { askAboutRunning, exportsOf, nothingRunning } from './close-running.ts';
+import type { RunningAtClose } from './close-running.ts';
 import { answerCloseRequest } from './close-request.ts';
 import { listenToImports, runningImports } from './assets/import-jobs.ts';
 import type { CloseRequestDeps } from './close-request.ts';
@@ -171,39 +171,42 @@ function dispose(): void {
   void flushProjects();
 }
 
-/** The imports the main process runs; what this page knows of is the fallback when it cannot be asked. */
-const importsAtClose: ImportsAtClose = {
-  count: () =>
-    call('media.importCount', {}).then(
-      ({ count }) => count,
-      () => runningImports().length,
-    ),
-  confirm: (count) =>
+/** What the main process runs; the imports this page knows of are the fallback when it cannot be asked. */
+const runningAtClose: RunningAtClose = {
+  read: async () => {
+    const [queue, imports] = await Promise.all([
+      call('export.queue', {}).catch((): ExportQueueState => ({ items: [], paused: false })),
+      call('media.importCount', {}).then(
+        ({ count }) => count,
+        () => runningImports().length,
+      ),
+    ]);
+    return { ...exportsOf(queue), imports };
+  },
+  confirm: ({ title, paragraphs }) =>
     confirmDialog({
-      title: count === 1 ? '1 import will be cancelled' : `${count} imports will be cancelled`,
-      name: 'quit-imports',
-      body: [
-        el('p', {
-          text: 'Files are still being copied, linked or converted. Closing now stops them, and nothing of them is added to the library.',
-        }),
-      ],
+      title,
+      name: 'quit-running',
+      body: paragraphs.map((text) => el('p', { text })),
       confirmLabel: 'Quit anyway',
     }),
 };
 
 const closeRequestDeps: CloseRequestDeps = {
-  // Imports under way are ended by closing: the user is asked first.
-  settle: async () => (await settleSaves()) && (await noImportsRunning(importsAtClose)),
-  ask: async () => {
+  // Exports and imports under way are ended by closing: the user is asked first.
+  settle: async () => (await settleSaves()) && (await nothingRunning(runningAtClose)),
+  ask: async (shown) => {
     if (!(await settleSaves())) {
-      return askUnsaved({
+      const answer = askUnsaved({
         title: 'Quit with changes not saved?',
         consequence: 'Closing now loses them.',
         stay: 'Cancel',
         goOn: 'Quit anyway',
       });
+      shown();
+      if (!(await answer)) return false;
     }
-    return askAboutImports(importsAtClose);
+    return askAboutRunning(runningAtClose, shown);
   },
   answer: (answer) => call('window.closeAnswer', { answer }),
 };

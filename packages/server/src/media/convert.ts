@@ -9,6 +9,7 @@
 import { spawn } from 'node:child_process';
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
+import { NO_FFMPEG } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import { cancelled } from '../assets/file-io.ts';
 import { withoutPaths } from '../ffmpeg/encoder.ts';
@@ -32,9 +33,8 @@ export interface ConvertRun {
 }
 
 export const PROGRESS_INTERVAL_MS = 250;
-/** How many of ffmpeg's last lines a failure's message carries, and at most how long it is. */
+/** How many of ffmpeg's last lines a failure's cause carries. */
 const ERROR_LINES = 4;
-const ERROR_LENGTH = 500;
 
 /** How far `-progress` lines say ffmpeg is: the time of the output in µs, or null for a block without one. */
 function outputTimeUs(block: string): number | null {
@@ -49,7 +49,7 @@ function outputTimeUs(block: string): number | null {
 
 /**
  * Runs ffmpeg until it ends. Resolves when it exited with 0; rejects with CANCELLED after the
- * signal was aborted, with UNSUPPORTED_TYPE and what ffmpeg said when it failed, and with
+ * signal was aborted, with UNSUPPORTED_TYPE when ffmpeg failed (what it said is the cause), and with
  * FFMPEG_UNAVAILABLE when it cannot be started. The output is removed on any rejection.
  */
 export function runConversion(run: ConvertRun): Promise<void> {
@@ -110,12 +110,8 @@ export function runConversion(run: ConvertRun): Promise<void> {
       }
     });
     child.once('error', (error) => {
-      const code = (error as NodeJS.ErrnoException).code;
-      const reason = typeof code === 'string' && /^[A-Z0-9_]+$/.test(code) ? ` (${code})` : '';
       void removeOutput().then(() =>
-        settle(() =>
-          reject(new OrdError('FFMPEG_UNAVAILABLE', `ffmpeg could not be started${reason}.`)),
-        ),
+        settle(() => reject(new OrdError('FFMPEG_UNAVAILABLE', NO_FFMPEG, error))),
       );
     });
     child.once('close', (code) => {
@@ -140,15 +136,11 @@ export function runConversion(run: ConvertRun): Promise<void> {
         .slice(-ERROR_LINES)
         .map((line) => withoutPaths(line, known))
         .join('\n');
-      const message = `ffmpeg could not convert the file.${details === '' ? '' : `\n${details}`}`;
+      const message =
+        'ffmpeg could not convert this file. It may be damaged, or of a kind ffmpeg cannot read.';
       void removeOutput().then(() =>
         settle(() =>
-          reject(
-            new OrdError(
-              'UNSUPPORTED_TYPE',
-              message.length > ERROR_LENGTH ? `${message.slice(0, ERROR_LENGTH - 1)}…` : message,
-            ),
-          ),
+          reject(new OrdError('UNSUPPORTED_TYPE', message, new Error(`ffmpeg said:\n${details}`))),
         ),
       );
     });

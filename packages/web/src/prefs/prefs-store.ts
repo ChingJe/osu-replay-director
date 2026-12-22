@@ -11,6 +11,7 @@
 
 import type { SettingsObject, StoredSettings } from '@ord/core';
 import { call } from '../ipc.ts';
+import { describeError } from '../messages.ts';
 import { problemOfFailedWrite, setSaveProblem, savesHeld } from '../save-problems.ts';
 import { DEFAULT_PREFS, parsePrefs } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
@@ -224,15 +225,16 @@ export async function initPrefs(options: { peek?: boolean } = {}): Promise<strin
     stored = await call('settings.read', options.peek === true ? { peek: true } : {});
   } catch (error) {
     console.error('The settings could not be read:', error);
+    const why = describeError(error);
     if (options.peek !== true) {
       // The defaults must not replace what could not be read: nothing is written until a reload.
       blocked = true;
       setSaveProblem('prefs-read', {
         short: 'Settings not loaded — changes will not be saved.',
-        detail: `The settings could not be read (${error instanceof Error ? error.message : 'unknown error'}). The defaults are used, and nothing is written over the stored settings until the page is loaded again.`,
+        detail: `${why} The defaults are used, and nothing is written over the stored settings until the page is loaded again.`,
       });
     }
-    return ['The settings could not be read; the defaults are used and nothing is saved.'];
+    return [`${why} The defaults are used and nothing is saved.`];
   }
   blocked = false;
   setSaveProblem('prefs-read', null);

@@ -245,9 +245,13 @@ describe('project files', () => {
     await handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true });
     const file = path.join(root, 'projects', `${ID}.json`);
     const text = await readFile(file, 'utf-8');
-    await writeFile(file, text.replace('"version":2', '"version":3'));
-    expect(await handlers['projects.get']({ id: ID })).toEqual({ status: 'damaged' });
-    await handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true });
+    const newer = text.replace('"version":2', '"version":3');
+    await writeFile(file, newer);
+    expect(await handlers['projects.get']({ id: ID })).toEqual({ status: 'newer' });
+    await expect(
+      handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: false }),
+    ).rejects.toThrow('made by a newer version');
+    expect(await readFile(file, 'utf-8')).toBe(newer);
     await writeFile(file, text.replace(`"id":"${ID}"`, `"id":"${idOf(4)}"`));
     expect(await handlers['projects.get']({ id: ID })).toEqual({ status: 'damaged' });
   });
@@ -638,15 +642,15 @@ describe('project files', () => {
     };
     const hash = (c: string) => c.repeat(64);
     // Distinct hashes pass the shape check (the service then answers for the project).
-    expect(await code([hash('b'), hash('c')])).not.toBe('BAD_REQUEST');
-    expect(await code([hash('b'), hash('b')])).toBe('BAD_REQUEST');
-    expect(await code(['not-a-hash'])).toBe('BAD_REQUEST');
-    expect(await code([hash('B')])).toBe('BAD_REQUEST');
-    expect(await code('b'.repeat(64))).toBe('BAD_REQUEST');
+    expect(await code([hash('b'), hash('c')])).not.toBe('INVALID_CALL');
+    expect(await code([hash('b'), hash('b')])).toBe('INVALID_CALL');
+    expect(await code(['not-a-hash'])).toBe('INVALID_CALL');
+    expect(await code([hash('B')])).toBe('INVALID_CALL');
+    expect(await code('b'.repeat(64))).toBe('INVALID_CALL');
     expect(
       await code(Array.from({ length: 101 }, (_, i) => i.toString(16).padStart(64, '0'))),
-    ).toBe('BAD_REQUEST');
-    expect(await code([], 'yes')).toBe('BAD_REQUEST');
+    ).toBe('INVALID_CALL');
+    expect(await code([], 'yes')).toBe('INVALID_CALL');
   });
 
   it('are refused by the dispatcher when the request is not what the channel takes', async () => {
@@ -663,29 +667,29 @@ describe('project files', () => {
       const result = await dispatch(channel, request);
       return result.ok ? 'ok' : result.error.code;
     };
-    expect(await code('projects.get', { key: ID })).toBe('BAD_REQUEST');
-    expect(await code('projects.get', { id: 'nonsense' })).toBe('BAD_REQUEST');
-    expect(await code('projects.get', { id: 'ABCDEFGHIJKL' })).toBe('BAD_REQUEST');
-    expect(await code('projects.get', { id: 'a'.repeat(32) })).toBe('BAD_REQUEST');
-    expect(await code('projects.delete', { id: '../x' })).toBe('BAD_REQUEST');
-    expect(await code('projects.delete', { id: 'g'.repeat(32) })).toBe('BAD_REQUEST');
-    expect(await code('projects.rename', { id: ID, name: 'X' })).not.toBe('BAD_REQUEST');
-    expect(await code('projects.rename', { id: ID })).toBe('BAD_REQUEST');
-    expect(await code('projects.rename', { id: ID, name: 7 })).toBe('BAD_REQUEST');
-    expect(await code('projects.rename', { id: 'nope', name: 'X' })).toBe('BAD_REQUEST');
+    expect(await code('projects.get', { key: ID })).toBe('INVALID_CALL');
+    expect(await code('projects.get', { id: 'nonsense' })).toBe('INVALID_CALL');
+    expect(await code('projects.get', { id: 'ABCDEFGHIJKL' })).toBe('INVALID_CALL');
+    expect(await code('projects.get', { id: 'a'.repeat(32) })).toBe('INVALID_CALL');
+    expect(await code('projects.delete', { id: '../x' })).toBe('INVALID_CALL');
+    expect(await code('projects.delete', { id: 'g'.repeat(32) })).toBe('INVALID_CALL');
+    expect(await code('projects.rename', { id: ID, name: 'X' })).not.toBe('INVALID_CALL');
+    expect(await code('projects.rename', { id: ID })).toBe('INVALID_CALL');
+    expect(await code('projects.rename', { id: ID, name: 7 })).toBe('INVALID_CALL');
+    expect(await code('projects.rename', { id: 'nope', name: 'X' })).toBe('INVALID_CALL');
     expect(await code('projects.duplicate', { id: ID, name: 'x'.repeat(1001) })).toBe(
-      'BAD_REQUEST',
+      'INVALID_CALL',
     );
-    expect(await code('projects.duplicate', { id: ID, name: 'X', extra: 1 })).toBe('BAD_REQUEST');
+    expect(await code('projects.duplicate', { id: ID, name: 'X', extra: 1 })).toBe('INVALID_CALL');
     const save = (over: Record<string, unknown>) =>
       code('projects.save', { id: ID, meta: META, project: {}, create: true, ...over });
     expect(await save({})).toBe('ok');
     for (const project of [[], 'text', { f: () => 1 }, { n: Number.NaN }]) {
-      expect(await save({ project })).toBe('BAD_REQUEST');
+      expect(await save({ project })).toBe('INVALID_CALL');
     }
-    expect(await save({ create: 'yes' })).toBe('BAD_REQUEST');
-    expect(await save({ create: undefined })).toBe('BAD_REQUEST');
-    expect(await save({ key: KEY_OLD })).toBe('BAD_REQUEST');
+    expect(await save({ create: 'yes' })).toBe('INVALID_CALL');
+    expect(await save({ create: undefined })).toBe('INVALID_CALL');
+    expect(await save({ key: KEY_OLD })).toBe('INVALID_CALL');
     for (const meta of [
       { ...META, beatmapMd5: 'xyz' },
       { title: 'x' },
@@ -701,7 +705,7 @@ describe('project files', () => {
       { ...META, createdAt: 'yesterday' },
       { ...META, extra: 1 },
     ]) {
-      expect(await save({ meta }), JSON.stringify(meta)).toBe('BAD_REQUEST');
+      expect(await save({ meta }), JSON.stringify(meta)).toBe('INVALID_CALL');
     }
   });
 

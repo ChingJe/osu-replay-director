@@ -18,7 +18,9 @@ import { randomBytes } from 'node:crypto';
 import { rename } from 'node:fs/promises';
 import path from 'node:path';
 import {
+  PROJECT_ARCHIVE_FORMAT,
   PROJECT_ARCHIVE_LIMITS,
+  PROJECT_ARCHIVE_VERSION,
   PROJECT_BEATMAP_SET_NAME,
   PROJECT_JSON_NAME,
   PROJECT_REPLAY_NAME,
@@ -36,6 +38,7 @@ import { readPackedAsset } from '../assets/packed-assets.ts';
 import { inProcessChecks } from '../assets/media-check.ts';
 import type { MediaChecks } from '../assets/media-check.ts';
 import { filesystemFailure } from '../fs/failures.ts';
+import { refuseNewer, refuseNewerArchive } from '../fs/newer-archive.ts';
 import {
   ZipStream,
   createArchiveFile,
@@ -64,6 +67,14 @@ export interface ProjectArchiveTargets {
   /** Where to write the beatmap set's archive (`beatmapset.osz`). */
   beatmapSet: string | null;
 }
+
+const PROJECT_ENTRY = {
+  name: PROJECT_JSON_NAME,
+  limit: PROJECT_ARCHIVE_LIMITS.jsonBytes,
+  format: PROJECT_ARCHIVE_FORMAT,
+  version: PROJECT_ARCHIVE_VERSION,
+  what: 'This project',
+};
 
 const NO_TARGETS: ProjectArchiveTargets = { asset: () => null, replay: null, beatmapSet: null };
 
@@ -96,7 +107,10 @@ export async function readProjectArchive(
   try {
     const { entries, byName } = await readDirectory(zip, 3 + MAX_ASSETS, refused);
     const problem = projectArchiveProblem(entries);
-    if (problem !== null) throw refused(problem);
+    if (problem !== null) {
+      await refuseNewerArchive(zip, byName, PROJECT_ENTRY);
+      throw refused(problem);
+    }
     const json = await readEntryBytes(
       zip,
       byName.get(PROJECT_JSON_NAME)!,
@@ -109,6 +123,7 @@ export async function readProjectArchive(
     } catch {
       throw refused(`${PROJECT_JSON_NAME} is not JSON text`);
     }
+    refuseNewer(parsed, PROJECT_ENTRY);
     const archive = checkProjectArchive(parsed);
     if ('problem' in archive) throw refused(shownName(archive.problem));
     const mismatch = projectArchiveFilesProblem(archive, entries);

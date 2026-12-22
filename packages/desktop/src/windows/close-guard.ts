@@ -1,20 +1,20 @@
 /**
  * Ending the application (closing the window, quitting) waits for the page to write what it still
  * holds (projects and settings it could not write yet). The page is asked and answers that it is
- * saved (`close`), that it is asking the user what to do (`asking`: it gets a long time to
- * decide) or that the user chose to stay (`stay`). A page that is not ready to be asked (still
+ * saved (`close`), that it is about to ask the user (`asking`), that the question is on the
+ * screen (`shown`: the user has as long as they like) or that the user chose to stay (`stay`). A page that is not ready to be asked (still
  * loading), that does not answer in time, that does not respond (`stalled`) or whose renderer is
  * gone (`abandon`) does not keep the application open.
  */
 
-export type CloseAnswer = 'ready' | 'close' | 'asking' | 'stay';
+export type CloseAnswer = 'ready' | 'close' | 'asking' | 'shown' | 'stay';
 
 export interface CloseGuardOptions {
   /** Asks the page to write what it holds; false when there is no page to ask. */
   ask(): boolean;
   /** How long the page has to answer, ms. */
   timeoutMs: number;
-  /** How long the user has to decide once the page is asking, ms. */
+  /** How long the page has from `asking` until the question is on the screen, ms. */
   askingTimeoutMs: number;
 }
 
@@ -34,6 +34,8 @@ export interface CloseGuard {
   stalled(stalled: boolean): void;
   /** The page is loading again: it cannot be asked until it says it is ready. */
   loading(): void;
+  /** The user's session ends: nothing is waited for any more. */
+  sessionEnds(): void;
 }
 
 export function createCloseGuard(options: CloseGuardOptions): CloseGuard {
@@ -53,6 +55,11 @@ export function createCloseGuard(options: CloseGuardOptions): CloseGuard {
     if (goOn) allowed = true;
     resolve(goOn);
   };
+  const closeAfter = (ms: number): void => {
+    if (waiting === null) return;
+    clearTimeout(waiting.timer);
+    waiting.timer = setTimeout(() => settle(true), ms);
+  };
   const request = (): Promise<boolean> => {
     if (allowed) return Promise.resolve(true);
     if (waiting !== null) return waiting.promise;
@@ -69,7 +76,7 @@ export function createCloseGuard(options: CloseGuardOptions): CloseGuard {
       settle(true);
       return promise;
     }
-    waiting.timer = setTimeout(() => settle(true), options.timeoutMs);
+    closeAfter(options.timeoutMs);
     return promise;
   };
   return {
@@ -90,10 +97,9 @@ export function createCloseGuard(options: CloseGuardOptions): CloseGuard {
       }
       if (waiting === null) return;
       if (answer === 'close') settle(true);
-      else if (answer === 'asking') {
-        clearTimeout(waiting.timer);
-        waiting.timer = setTimeout(() => settle(true), options.askingTimeoutMs);
-      } else settle(false);
+      else if (answer === 'asking') closeAfter(options.askingTimeoutMs);
+      else if (answer === 'shown') clearTimeout(waiting.timer);
+      else settle(false);
     },
     abandon() {
       ready = false;
@@ -106,6 +112,12 @@ export function createCloseGuard(options: CloseGuardOptions): CloseGuard {
     loading() {
       ready = false;
       stalled = false;
+      // The question went with the page that showed it.
+      closeAfter(options.timeoutMs);
+    },
+    sessionEnds() {
+      allowed = true;
+      settle(true);
     },
   };
 }

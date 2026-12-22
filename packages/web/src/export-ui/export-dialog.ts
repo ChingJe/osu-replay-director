@@ -17,6 +17,7 @@ import {
   NO_FFMPEG_MEDIA,
   OUTPUT_RESOLUTIONS,
   QUALITY_PRESETS,
+  NO_FFMPEG,
   formatFileName,
   rangeToken,
   usableEncoders,
@@ -221,10 +222,7 @@ function encoderSection({ draft, update }: DialogContext) {
       ffmpegRow.hidden = !usesFfmpeg;
       const encoders = usableEncoders(ffmpeg);
       note.hidden = !usesFfmpeg || encoders.length > 0;
-      note.textContent =
-        ffmpeg === null
-          ? 'Looking for ffmpeg…'
-          : 'No working ffmpeg was found. Choose one in the settings (Video export).';
+      note.textContent = ffmpeg === null ? 'Looking for ffmpeg…' : NO_FFMPEG;
       return !usesFfmpeg || encoders.length > 0;
     },
     /** Offers the encoders ffmpeg has, keeping the one chosen when it is among them. */

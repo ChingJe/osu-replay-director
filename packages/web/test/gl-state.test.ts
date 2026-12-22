@@ -98,7 +98,7 @@ describe('failing on the reader’s own errors', () => {
       }
     })();
     expect(failed).toBeInstanceOf(ExportFailure);
-    expect((failed as Error).message).toContain('1282');
+    expect((failed as Error).message).toContain('graphics card stopped');
   });
 
   it('finds the error of the last frame too, as of any other', () => {
@@ -226,13 +226,13 @@ describe('the checks of a reader, made now and then', () => {
       }
     })();
     expect(failed).toBeInstanceOf(ExportFailure);
-    expect((failed as Error).message).toContain('lost');
+    expect((failed as Error).message).toContain('graphics card stopped');
     expect(() => guard.run(noop)).toThrow(ExportFailure);
 
     const other = fakeGl();
     const second = createReaderGuard(other.gl);
     other.state.contextLost = true;
-    expect(() => second.run(noop)).toThrow('lost');
+    expect(() => second.run(noop)).toThrow(ExportFailure);
   });
 
   it('stop listening when released', () => {

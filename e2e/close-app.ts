@@ -20,6 +20,7 @@ export async function closeOrKill(app: ElectronApplication): Promise<void> {
   }
   const closed = await settlesWithin(app.close(), CLOSE_TIMEOUT_MS);
   if (closed) return;
+  console.warn(`The app did not close within ${CLOSE_TIMEOUT_MS / 1000} s and is killed.`);
   // The app's own children (the GPU process among them) are in its group when it leads one;
   // where it does not (Windows, or no pid), the process itself is killed.
   if (proc.pid !== undefined) {

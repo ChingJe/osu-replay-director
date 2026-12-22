@@ -12,6 +12,7 @@ import {
   classicThemeWithAccent,
   freeVersionName,
   latestVersion,
+  savedByNewer,
   newProjectId,
   versionNames,
 } from '@ord/core';
@@ -113,6 +114,13 @@ export type PageEditContext = Omit<
   | 'fallbackTheme'
   | 'fallbackSkin'
 >;
+
+const NOT_OPENED = {
+  damaged:
+    'The saved project of this play could not be read (the file was kept beside it), so it starts afresh',
+  newer:
+    'This project was made by a newer version of osu-replay-director; update the app to open it. Its file stays as it is, and a new project was started',
+} as const;
 
 const identity = (t: number): number => t;
 
@@ -314,9 +322,10 @@ export class ProjectHost {
   private async start(): Promise<void> {
     const listed = await call('projects.list', {});
     this.follow.taken = versionNames(listed, this.play);
-    const id = this.requested ?? latestVersion(listed, this.play)?.id ?? null;
-    const stored = id === null ? ({ status: 'missing' } as const) : await loadStoredProject(id);
-    const damaged = stored.status === 'damaged';
+    const newer = this.requested === undefined && savedByNewer(listed, this.play);
+    const id = newer ? null : (this.requested ?? latestVersion(listed, this.play)?.id ?? null);
+    const missing = { status: newer ? 'newer' : 'missing' } as const;
+    const stored = id === null ? missing : await loadStoredProject(id);
     this.ident.storedAt = stored.status === 'ok' ? stored.modifiedAt : null;
     // A version that is not there (any more), or was set aside, leaves a draft: it gets an id of
     // its own when it is first written.
@@ -333,12 +342,8 @@ export class ProjectHost {
       opened = { ...opened, notice: null };
     }
     this.opened = await this.begin(
-      damaged
-        ? {
-            ...opened,
-            notice:
-              'The saved project of this play could not be read (the file was kept beside it), so it starts afresh',
-          }
+      stored.status === 'damaged' || stored.status === 'newer'
+        ? { ...opened, notice: NOT_OPENED[stored.status] }
         : opened,
     );
     this.begun = true;

@@ -15,6 +15,7 @@
         "archive-entries.ts",
         "scene-kinds.ts",
         "field-checks.ts",
+        "newer-version.ts",
         "text-template.ts",
         "text-status.ts",
         "play-tokens.ts",

@@ -22,7 +22,7 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { formatStylePackError } from '@ord/core';
+import { formatStylePackError, isLaterVersion, madeByNewer } from '@ord/core';
 import type {
   InstalledStylePack,
   StylePackInstallPreview,
@@ -50,6 +50,8 @@ export interface StylePackServiceOptions {
 interface Index {
   version: 1;
   installed: Record<string, string>;
+  /** A newer version made the file: it is read as the folder has it and never written over. */
+  newer?: true;
 }
 
 /** `a.b.c` as numbers; versions are checked to be of that form. */
@@ -107,6 +109,8 @@ export class StylePackService {
     }
     try {
       const parsed = JSON.parse(text) as Index;
+      if (isLaterVersion(parsed.version, 1))
+        return { ...(await this.#indexOfFolder()), newer: true };
       const valid =
         parsed.version === 1 &&
         typeof parsed.installed === 'object' &&
@@ -123,7 +127,7 @@ export class StylePackService {
 
   /**
    * The list of installed packs could not be read: it is kept beside as `index.json.bad` and
-   * a new one is made from the packs the folder holds (the newest version of each id).
+   * a new one is made from the packs the folder holds.
    */
   async #rebuildIndex(file: string, cause?: unknown): Promise<Index> {
     this.#options.warn(
@@ -132,6 +136,15 @@ export class StylePackService {
     );
     await rm(`${file}.bad`, { recursive: true, force: true });
     await rename(file, `${file}.bad`).catch(() => {});
+    const index = await this.#indexOfFolder();
+    await this.#writeIndex(index).catch((error: unknown) =>
+      this.#options.warn('The list of installed style packs could not be written.', error),
+    );
+    return index;
+  }
+
+  /** The list made from the packs the folder holds: the newest version of each id. */
+  async #indexOfFolder(): Promise<Index> {
     const index: Index = { version: 1, installed: {} };
     const newest = new Map<string, InstalledStylePack>();
     for (const name of await readdir(this.#options.folder()).catch(() => [])) {
@@ -146,13 +159,11 @@ export class StylePackService {
       }
     }
     for (const [id, pack] of newest) index.installed[id] = pack.sha256;
-    await this.#writeIndex(index).catch((error: unknown) =>
-      this.#options.warn('The list of installed style packs could not be written.', error),
-    );
     return index;
   }
 
-  async #writeIndex(index: Index): Promise<void> {
+  async #writeIndex({ newer, ...index }: Index): Promise<void> {
+    if (newer) throw new OrdError('NEWER_VERSION', madeByNewer('The list of installed styles'));
     const folder = this.#options.folder();
     await mkdir(folder, { recursive: true });
     await writeFileAtomic(path.join(folder, INDEX_NAME), `${JSON.stringify(index, null, 2)}\n`);

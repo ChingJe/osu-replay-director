@@ -123,6 +123,16 @@ export interface ExportQueueState {
    * answer to `export.queue` after the drop; absent otherwise.
    */
   droppedOldJobs?: number;
+  /**
+   * The name of the copy kept of the queue's file, when a newer version of the application wrote
+   * exports in it that this one cannot make. Only in the first answer to `export.queue`.
+   */
+  newerQueueFile?: string;
+  /**
+   * The queue is only in memory: its file cannot be read now, or what it holds could not be kept
+   * beside it, so it is not written over.
+   */
+  unsaved?: true;
 }
 
 // ---------------------------------------------------------------------------

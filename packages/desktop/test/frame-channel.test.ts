@@ -78,7 +78,7 @@ describe('the render window frame channel', () => {
     const { port, sent, receive } = fakePort();
     const failed: IpcResult<never> = {
       ok: false,
-      error: { code: 'BAD_REQUEST', message: 'Invalid request for exportWorker.writeFrames.' },
+      error: { code: 'INVALID_CALL', message: 'Invalid request for exportWorker.writeFrames.' },
     };
     attachFrameChannel(port, async () => failed);
     receive({ seq: 7, id: 'a', data: 'not bytes' });

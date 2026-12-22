@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { defaultSkinIni } from '@ord/core';
 import type { DifficultyPerformance, LibraryLocation, ScoreSnapshot } from '@ord/core';
 import { OrdError } from '@ord/server';
-import { createDispatcher, isValidRequest } from '../src/ipc/dispatcher.ts';
+import { createDispatcher, failureLogger, isValidRequest } from '../src/ipc/dispatcher.ts';
 import type { IpcHandlers } from '../src/ipc/dispatcher.ts';
 
 const location: LibraryLocation = {
@@ -275,7 +275,7 @@ describe('dispatcher', () => {
     ]) {
       expect(await dispatch(channel, {})).toEqual({
         ok: false,
-        error: { code: 'BAD_REQUEST', message: 'Unknown channel.' },
+        error: { code: 'INVALID_CALL', message: 'Unknown channel.' },
       });
     }
     expect(spy).not.toHaveBeenCalled();
@@ -308,6 +308,41 @@ describe('dispatcher', () => {
 });
 
 describe('failed requests', () => {
+  it('are told to the log with what the system said, which the page never gets', async () => {
+    const cause = new Error('EBUSY: resource busy or locked');
+    const causes: unknown[] = [];
+    const dispatch = createDispatcher(
+      handlers({
+        'library.skinManifest': async () => {
+          throw new OrdError('IN_USE', 'A file is open in another program.', cause);
+        },
+      }),
+      () => {},
+      (_channel, _error, why) => causes.push(why),
+    );
+    expect(await dispatch('library.skinManifest', { id: 'imported:x' })).toEqual({
+      ok: false,
+      error: { code: 'IN_USE', message: 'A file is open in another program.' },
+    });
+    expect(causes).toEqual([cause]);
+  });
+
+  it('are written with their cause, but one the user cancelled', async () => {
+    const write = vi.fn();
+    const cause = new Error('EBUSY: C:\\skin.ini');
+    const thrown = [new OrdError('IN_USE', 'It is open.', cause), new OrdError('CANCELLED', 'No.')];
+    const dispatch = createDispatcher(
+      handlers({ 'library.skinManifest': () => Promise.reject(thrown.shift()) }),
+      () => {},
+      failureLogger({ write }),
+    );
+    await dispatch('library.skinManifest', { id: 'imported:x' });
+    await dispatch('library.skinManifest', { id: 'imported:x' });
+    expect(write.mock.calls).toEqual([
+      ['warn', 'Request library.skinManifest failed (IN_USE): It is open.', cause],
+    ]);
+  });
+
   it('are told to the log with the channel and the error, never the request', async () => {
     const failed: Array<[string, string, string]> = [];
     const dispatch = createDispatcher(
@@ -671,7 +706,7 @@ describe('library operation and pp channels', () => {
     ] as const) {
       expect(await dispatch(channel, request), JSON.stringify(request)).toMatchObject({
         ok: false,
-        error: { code: 'BAD_REQUEST' },
+        error: { code: 'INVALID_CALL' },
       });
     }
     expect(spy).not.toHaveBeenCalled();

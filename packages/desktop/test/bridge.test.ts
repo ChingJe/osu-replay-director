@@ -125,7 +125,7 @@ describe('dropped files', () => {
     ] as const) {
       expect(await invoke(channel, request)).toMatchObject({
         ok: false,
-        error: { code: 'BAD_REQUEST' },
+        error: { code: 'INVALID_CALL' },
       });
     }
     expect(ipc.invoke).not.toHaveBeenCalled();
@@ -166,7 +166,10 @@ describe('dropped files', () => {
     const fake = { name: 'x', size: 1, type: '', lastModified: 0 };
     expect(await bridge.dropFiles([fake])).toEqual({ ok: true, value: [] });
     for (const dropOne of [bridge.dropLayoutPresetFile, bridge.dropProjectFile]) {
-      expect(await dropOne(fake)).toMatchObject({ ok: false, error: { code: 'BAD_REQUEST' } });
+      expect(await dropOne(fake)).toMatchObject({
+        ok: false,
+        error: { code: 'BAD_REQUEST', message: expect.stringContaining('Save it first') },
+      });
     }
     const noPrefs = {} as Parameters<typeof bridge.dropMediaFiles>[1];
     expect(await bridge.dropMediaFiles([file('made-by-the-page'), fake], noPrefs)).toEqual({

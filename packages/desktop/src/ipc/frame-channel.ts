@@ -46,7 +46,7 @@ export const MAX_PENDING_BYTES = 1024 * 1024 * 1024;
 /** The answer when the channel's bound was passed: the call is not made. */
 const TOO_MANY: IpcResult<never> = {
   ok: false,
-  error: { code: 'BAD_REQUEST', message: 'Too many frames are waiting to be written.' },
+  error: { code: 'INVALID_CALL', message: 'Too many frames are waiting to be written.' },
 };
 
 /** The answer when the dispatcher itself threw (it does not, for a handler's error). */

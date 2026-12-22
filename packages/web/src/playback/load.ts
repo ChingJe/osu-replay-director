@@ -155,12 +155,19 @@ export async function loadPlayData(
 ): Promise<PlayData> {
   const manifest = await call('library.beatmapSetManifest', { id: target.setId });
   const osuUrl = beatmapSetFileUrlByName(manifest, target.filename);
-  if (osuUrl === null) throw new PlayLoadError('The beatmap file of this difficulty is missing.');
+  const again = target.setId.startsWith('imported:')
+    ? 'Import the beatmap again.'
+    : 'Download the beatmap again in osu!.';
+  if (osuUrl === null) {
+    throw new PlayLoadError(`The file of this difficulty is missing from the beatmap. ${again}`);
+  }
 
   const [osuText, [selected, fallback]] = await Promise.all([
     fetchText(osuUrl).catch((error: unknown) => {
       console.error(error);
-      throw new PlayLoadError('The beatmap file could not be read.');
+      throw new PlayLoadError(
+        'The beatmap file could not be read. Check that its drive is connected, then try again.',
+      );
     }),
     loadSkins(target.skinId),
   ]);
@@ -169,7 +176,7 @@ export async function loadPlayData(
     parsed = parseBeatmap(osuText, rules.client);
   } catch (error) {
     if (error instanceof BeatmapParseError) {
-      throw new PlayLoadError('The beatmap file is malformed and cannot be read.');
+      throw new PlayLoadError(`This beatmap file is damaged and cannot be read. ${again}`);
     }
     throw error;
   }

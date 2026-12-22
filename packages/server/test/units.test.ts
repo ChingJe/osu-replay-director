@@ -84,7 +84,7 @@ describe('toExtractError', () => {
     ['EACCES', 'WRITE_FAILED'],
     ['EROFS', 'WRITE_FAILED'],
     ['EMFILE', 'INTERNAL'],
-    ['EIO', 'INTERNAL'],
+    ['EIO', 'FOLDER_UNREACHABLE'],
   ])('reports %s as a local error, not a broken archive', (code, reported) => {
     const error = toExtractError(errno(code));
     expect(error).toMatchObject({ code: reported });

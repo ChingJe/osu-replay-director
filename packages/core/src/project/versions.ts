@@ -108,6 +108,17 @@ export function latestVersion(
   return versionsOf(projects, play)[0] ?? null;
 }
 
+/** Whether `play` was saved last in a project of a newer version, which this one cannot open. */
+export function savedByNewer(projects: readonly ProjectSummary[], play: ProjectPlay): boolean {
+  const key = playKeyOf(play);
+  const since = latestVersion(projects, play)?.modifiedAt ?? -1;
+  return projects.some(
+    (project) =>
+      project.modifiedAt > since &&
+      project.newer?.plays.some((entry) => playKeyOf(entry) === key) === true,
+  );
+}
+
 function newer(a: ProjectSummary, b: ProjectSummary): boolean {
   if (a.modifiedAt !== b.modifiedAt) return a.modifiedAt > b.modifiedAt;
   const created = (a.meta?.createdAt ?? 0) - (b.meta?.createdAt ?? 0);

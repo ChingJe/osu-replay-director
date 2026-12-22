@@ -21,6 +21,7 @@ export type { Storyboard, StoryboardObject } from './storyboard/types.ts';
 export * from './skin/skin-files.ts';
 export * from './skin/mod-icons.ts';
 export * from './skin/skin-ini.ts';
+export { isLaterVersion, isNewerFile, madeByNewer } from './newer-version.ts';
 export { fileIndexKey, foldName, lookupFile, pathsToFileNames } from './file-names.ts';
 export {
   hasControlCharacters,
@@ -46,10 +47,11 @@ export type * from './api-assets.ts';
 export type * from './api-projects.ts';
 export { MAX_PROJECT_BYTES, PROJECT_FORMAT } from './api-projects.ts';
 export { isProjectId, newProjectId, playKeyOf, projectIdOfFile } from './project/ids.ts';
-export { checkProjectMeta, projectNameProblem } from './project/meta.ts';
+export { checkProjectMeta, playsOfNewerMeta, projectNameProblem } from './project/meta.ts';
 export {
   freeVersionName,
   latestVersion,
+  savedByNewer,
   namesOf,
   nextVersionName,
   versionNameProblem,
@@ -152,7 +154,7 @@ export type { ExportBoard, ExportOnline } from './export/online.ts';
 export { parseExportJob } from './export/parse-job.ts';
 export { findOfflineMedia, offlineWarning } from './export/offline-media.ts';
 export type { OfflineMedia } from './export/offline-media.ts';
-export { CHOOSE_OSU_AGAIN, isIpcChannel, isPlainObject } from './api.ts';
+export { CHOOSE_OSU_AGAIN, NO_FFMPEG, isIpcChannel, isPlainObject } from './api.ts';
 export {
   DEFAULT_SKIN_ID,
   builtinSkinId,
@@ -405,6 +407,7 @@ export type {
 } from './style-packs/run/values.ts';
 export { STYLE_PACK_LIMITS } from './styles/style-pack-limits.ts';
 export { copiedStyleName } from './style-packs/copy-name.ts';
+export { STYLE_PACK_FORMAT_VERSION } from './style-packs/types.ts';
 export { packStyleDefinition } from './style-packs/pack-style.ts';
 export { shownPictureReads } from './style-packs/picture-reads.ts';
 export { BUILTIN_PACKS } from './style-packs/builtin/index.ts';
