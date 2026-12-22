@@ -1,12 +1,17 @@
 import { PEAKS_PER_WINDOW } from '@ord/core';
 import type { AudioClip, EditTimeline } from '@ord/core/edit';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TrackPeaks, shownWindows } from '../src/studio/timeline/wave/container-peaks.ts';
 import { WaveformStore } from '../src/studio/timeline/wave/wave-store.ts';
 import type { OpenTrack } from '../src/studio/timeline/wave/container-peaks.ts';
 import { WaveLayer } from '../src/studio/timeline/wave/wave-layer.ts';
 import { waveSourceOf } from '../src/studio/timeline/wave/wave-sources.ts';
-import type { WaveAnswer, WavePeaks, WaveSource } from '../src/studio/timeline/wave/wave-store.ts';
+import type {
+  ShownRange,
+  WaveAnswer,
+  WavePeaks,
+  WaveSource,
+} from '../src/studio/timeline/wave/wave-store.ts';
 import { assetContentChanged } from '../src/render/media/asset-content.ts';
 import { WINDOW_FRAMES } from '../src/render/media/sparse-pcm.ts';
 import { nextTurn, quietFor, until } from '../../../test-support/timing.ts';
@@ -208,29 +213,110 @@ describe('the waveforms of a container’s sound', () => {
     expect(seen).toMatchObject({ opened: 2, decoded: [0, 0] });
   });
 
-  it('get a window that could not be read when it is asked for again', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const store = new WaveformStore(() => null);
-    let broken = true;
-    const { seen, open } = fakeTrack(async () => {
-      if (broken && seen.decoded.at(-1) === 1) throw new Error('read');
+  describe('of a file that cannot be read for a while', () => {
+    /** Longer than what could not be read is left alone. */
+    const LATER_MS = 6000;
+    /** A track that is drawn again whenever it is told to, on a clock the test moves. */
+    const setUp = (bad: ReadonlySet<number>) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { seen, open } = fakeTrack(async () => {
+        await nextTurn();
+        if (bad.has(seen.decoded.at(-1)!)) throw new Error('read');
+      });
+      const clock = { ms: 0 };
+      const file = { gone: false, tried: 0 };
+      const track = new TrackPeaks(
+        async () => {
+          file.tried++;
+          if (file.gone) throw new Error('gone');
+          return open();
+        },
+        () => clock.ms,
+      );
+      let draws = 0;
+      const clips: ShownRange[] = [];
+      const answers = (): WaveAnswer[] => clips.map((clip) => track.ask(clip, draw));
+      const draw = (): void => {
+        draws++;
+        answers();
+      };
+      const settled = async (): Promise<void> => {
+        await until(() => seen.closed === seen.opened);
+        await quietFor(50);
+      };
+      return { seen, clock, file, clips, answers, draw, settled, warn, draws: () => draws };
+    };
+    const windowAt = (w: number): ShownRange => ({
+      inPoint: w * WINDOW_MS + 10,
+      duration: 1000,
+      loop: false,
     });
-    const source = sourceOf(clipOf({ duration: WINDOW_MS + 1000 }), open);
-    // As the timeline does: drawn again whenever it is told to.
-    const drawn: WaveAnswer[] = [];
-    const draw = (): void => void drawn.push(store.get(source, draw));
-    draw();
-    await until(() => seen.closed === 2);
-    await quietFor(50);
-    // Told once, for the window that was made; the one that fails is not asked for over and over.
-    expect(seen).toMatchObject({ opened: 2, closed: 2, decoded: [0, 1, 1] });
-    expect(drawn).toHaveLength(2);
-    expect(drawn[1]).toMatchObject({ partial: true });
-    broken = false;
-    draw();
-    await until(() => drawn.length === 4);
-    expect(drawn[3]).not.toHaveProperty('partial');
-    expect(peakAt(drawn[3]!, 1)).toBeCloseTo(0.002);
-    vi.restoreAllMocks();
+    afterEach(() => void vi.restoreAllMocks());
+
+    it('skip the part that fails, make the others, and read it again only after some seconds', async () => {
+      const bad = new Set([1]);
+      const { seen, clock, clips, answers, draw, settled, warn, draws } = setUp(bad);
+      const both = { ...windowAt(0), duration: 2 * WINDOW_MS - 1000 };
+      clips.push(windowAt(1), windowAt(5), both);
+      draw();
+      await settled();
+      const [failed, other, partial] = answers();
+      expect(failed).toBe('failed');
+      expect(peakAt(other!, 5)).toBeCloseTo(0.006);
+      expect(partial).toMatchObject({ partial: true });
+      expect(peakAt(partial!, 0)).toBeCloseTo(0.001);
+      expect(seen.decoded.filter((w) => w === 1)).toHaveLength(1);
+      // Drawn at every move of a drag: the file is left alone.
+      const { opened } = seen;
+      for (let i = 0; i < 60; i++) draw();
+      await settled();
+      expect(seen.opened).toBe(opened);
+      expect(warn).toHaveBeenCalledTimes(1);
+      // Read again later; failing again draws nothing anew.
+      clock.ms += LATER_MS;
+      const before = draws();
+      expect(answers()[0]).toBe('failed');
+      await settled();
+      expect(seen.decoded.filter((w) => w === 1)).toHaveLength(2);
+      expect(seen.opened).toBe(opened + 1);
+      expect(draws()).toBe(before);
+      // It can be read by then.
+      bad.clear();
+      clock.ms += LATER_MS;
+      draw();
+      await settled();
+      expect(peakAt(answers()[0]!, 1)).toBeCloseTo(0.002);
+      expect(answers()[2]).not.toHaveProperty('partial');
+    });
+
+    it.each([false, true])(
+      'get them once it can be opened (a part of it was read before: %s)',
+      async (known) => {
+        const { clock, file, clips, answers, draw, settled, draws } = setUp(new Set());
+        if (known) {
+          clips.push(windowAt(0));
+          draw();
+          await settled();
+        }
+        file.gone = true;
+        clips.push(windowAt(3));
+        draw();
+        await until(() => answers().at(-1) === 'failed');
+        const { tried } = file;
+        for (let i = 0; i < 60; i++) draw();
+        await settled();
+        expect(file.tried).toBe(tried);
+        clock.ms += LATER_MS;
+        const before = draws();
+        answers();
+        await settled();
+        expect([file.tried, draws()]).toEqual([tried + 1, before]);
+        file.gone = false;
+        clock.ms += LATER_MS;
+        draw();
+        await settled();
+        expect(peakAt(answers().at(-1)!, 3)).toBeCloseTo(0.004);
+      },
+    );
   });
 });

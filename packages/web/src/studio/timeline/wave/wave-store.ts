@@ -39,8 +39,8 @@ export interface ShownRange {
 /** The peaks of a sound that are made a part at a time: one for each sound, whatever clips show it. */
 export interface WaveParts {
   /**
-   * The peaks for `shown`: null while none of them are made, `partial` while some are missing;
-   * `onReady` is called when what was missing is there.
+   * The peaks for `shown`: null while none of them are made, `partial` while some are missing,
+   * `failed` when none can be read (now, or at all); `onReady` is called when the answer changed.
    */
   ask(shown: ShownRange, onReady: () => void): WaveAnswer;
   /** Stops making them. */
@@ -53,7 +53,7 @@ export interface WavePeaks {
   readonly peaks: Float32Array;
   /** How long the sound is, ms: where a looping clip starts over. */
   readonly durationMs: number;
-  /** Peaks of the part asked for are still being made: they are 0. */
+  /** Peaks of the part asked for are missing (still being made, or not to be read now): they are 0. */
   readonly partial?: boolean;
 }
 
