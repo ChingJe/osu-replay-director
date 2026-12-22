@@ -52,13 +52,15 @@ afterEach(async () => {
 });
 
 describe('forgetting the records of files that are gone', () => {
-  it('"Remove unused files" forgets the name and record of a file no longer in the folder', async () => {
+  it('"Remove unused files" forgets a file gone from the folder for 30 days, no earlier', async () => {
     const assets = library();
     const sha256 = await addRecorded(assets);
     await empty(sha256);
+    await assets.removeUnused([], discard);
     // The record is still there while the file is gone: a restore would find its name.
     expect(await names()).toHaveProperty(sha256);
     expect(await assets.links.fileRecord(sha256)).not.toBeNull();
+    now += 30 * DAY;
     // Nothing is removed from the folder, so nothing is counted.
     expect((await assets.removeUnused([], discard)).removed).toBe(0);
     expect(await names()).toEqual({});

@@ -753,6 +753,15 @@ export class LinkRegistry {
     });
   }
 
+  /** The files `gone` left the library now, whenever they were missing before. */
+  async restartMissing(gone: readonly string[]): Promise<void> {
+    const { missingSince } = await this.#read();
+    if (!gone.some((sha256) => sha256 in missingSince)) return;
+    await this.#change((data) => {
+      for (const sha256 of gone) delete data.missingSince[sha256];
+    });
+  }
+
   /** The hashes the registry holds a file record of. */
   async recordedHashes(): Promise<string[]> {
     return Object.keys((await this.#read()).files);

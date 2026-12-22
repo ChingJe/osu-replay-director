@@ -558,7 +558,8 @@ export class AssetLibrary {
       }
       const linksLeft = await this.#removeLinks(links);
       const linksGone = links.length - linksLeft.length;
-      await this.#forgetMissing(null, gone).catch((error: unknown) =>
+      await this.#restartMissing([...gone]);
+      await this.#forgetMissing().catch((error: unknown) =>
         this.#options.warn?.('Old records of the asset folder were not forgotten.', error),
       );
       return {
@@ -583,6 +584,15 @@ export class AssetLibrary {
     }
   }
 
+  /** The files `gone` were moved to the trash now: what is recorded of them is kept from now on. */
+  async #restartMissing(gone: readonly string[]): Promise<void> {
+    await this.links
+      .restartMissing(gone)
+      .catch((error: unknown) =>
+        this.#options.warn?.('When a file left the library could not be recorded.', error),
+      );
+  }
+
   /**
    * Forgets the names and file records of files that have been missing from the folder for 30 days
    * or more (the first time a file is seen missing is kept, so that restoring it from the system's
@@ -591,17 +601,10 @@ export class AssetLibrary {
    * be relied on.
    */
   forgetLongMissing(): Promise<void> {
-    return this.exclusive(() => this.#forgetMissing(MISSING_KEEP_MS));
+    return this.exclusive(() => this.#forgetMissing());
   }
 
-  /**
-   * Forgets the records of the files the folder does not hold, but those of `except`: at once when
-   * `keepMs` is null, otherwise those missing for `keepMs` or more.
-   */
-  async #forgetMissing(
-    keepMs: number | null,
-    except: ReadonlySet<string> = new Set(),
-  ): Promise<void> {
+  async #forgetMissing(): Promise<void> {
     let entries: string[];
     try {
       entries = await readdir(this.#options.folder());
@@ -618,11 +621,8 @@ export class AssetLibrary {
       ...Object.keys(await this.#names.read()),
       ...(await this.links.recordedHashes()),
     ]);
-    const missing = new Set(
-      [...recorded].filter((sha256) => !held.has(sha256) && !except.has(sha256)),
-    );
-    const gone = keepMs === null ? [...missing] : await this.links.sweepMissing(missing, keepMs);
-    if (keepMs === null) await this.links.forgetFiles(gone);
+    const missing = new Set([...recorded].filter((sha256) => !held.has(sha256)));
+    const gone = await this.links.sweepMissing(missing, MISSING_KEEP_MS);
     if (gone.length === 0) return;
     await this.#names.change((names) => {
       for (const sha256 of gone) delete names[sha256];
@@ -646,6 +646,7 @@ export class AssetLibrary {
       const found = await this.#locate(sha256);
       if (found === null) throw new OrdError('NOT_FOUND', 'That file is not in the library.');
       await this.#moveToTrash(sha256, found, trash);
+      await this.#restartMissing([sha256]);
     });
   }
 

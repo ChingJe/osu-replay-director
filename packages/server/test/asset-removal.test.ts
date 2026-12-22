@@ -1,10 +1,11 @@
-import { mkdir, readdir, rename, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
-import type { LinkRecord } from '../src/media/link-registry.ts';
+import type { FileRecord, LinkRecord } from '../src/media/link-registry.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
+const DAY = 24 * 60 * 60 * 1000;
 const [A, B, C] = ['a'.repeat(64), 'b'.repeat(64), 'c'.repeat(64)] as const;
 const LINK = `link-${'1'.repeat(32)}`;
 
@@ -52,6 +53,7 @@ async function put(sha256: string): Promise<void> {
   await utimes(fileOf(sha256), 0, 0);
 }
 const trash = (file: string): Promise<void> => rename(file, trashOf(file));
+const restore = (sha256: string): Promise<void> => rename(trashOf(fileOf(sha256)), fileOf(sha256));
 
 /** A trash that does `then` once, after the first file. */
 function trashThen(then: () => void): (file: string) => Promise<void> {
@@ -156,6 +158,70 @@ describe('a file that something comes to use while the ones before it go', () =>
   });
 });
 
+describe('what is recorded of a file moved to the trash', () => {
+  const record: FileRecord = {
+    origin: 'take.mov',
+    converted: 'HEVC MOV → H.264 MP4',
+    sounds: { tracks: [0], mix: false },
+    source: { bytes: 1, head: 'h', tail: 't', options: 'o' },
+    beatmapVideo: { title: 'Artist - Title [Normal]', source: 'stable' },
+  };
+  const recordA = async (): Promise<void> => {
+    await writeFile(
+      path.join(folder, 'names.json'),
+      JSON.stringify({ [A]: 'take.gif', [B]: 'b.gif', [C]: 'c.gif' }),
+    );
+    await library().links.recordFile(A, record);
+  };
+  const names = async (): Promise<string> => readFile(path.join(folder, 'names.json'), 'utf8');
+
+  it.each([
+    ['one clean-up', (assets: AssetLibrary) => assets.removeUnused([], trash, [A])],
+    ['a delete of its own', (assets: AssetLibrary) => assets.trash(A, trash)],
+  ])('is there for 30 days after %s, whatever is cleaned up next', async (_name, remove) => {
+    await recordA();
+    await remove(library());
+    await library().removeUnused([], trash, [B]);
+    now += 29 * DAY;
+    await library().removeUnused([], trash, [C]);
+    await library().forgetLongMissing();
+    await restore(A);
+    expect(await library().list()).toMatchObject([
+      {
+        sha256: A,
+        name: 'Artist - Title [Normal]',
+        converted: record.converted,
+        beatmapVideo: record.beatmapVideo,
+      },
+    ]);
+    expect(await library().links.convertedFrom(record.source!)).toBe(A);
+    expect(await names()).toContain('take.gif');
+  });
+
+  it('is forgotten by a clean-up 30 days later', async () => {
+    await recordA();
+    await library().removeUnused([], trash, [A]);
+    now += 30 * DAY;
+    await library().removeUnused([], trash, []);
+    expect(await names()).not.toContain('take.gif');
+    expect(await library().links.fileRecord(A)).toBeNull();
+  });
+
+  it.each([
+    ['clean-up', (assets: AssetLibrary) => assets.removeUnused([], trash, [A])],
+    ['delete', (assets: AssetLibrary) => assets.trash(A, trash)],
+  ])('is kept for 30 days from the last %s of a file put back before', async (_name, remove) => {
+    await recordA();
+    await library().removeUnused([], trash, [A]);
+    now += 29 * DAY;
+    await restore(A);
+    await remove(library());
+    now += 2 * DAY;
+    await library().forgetLongMissing();
+    expect(await names()).toContain('take.gif');
+  });
+});
+
 describe('a list of links that cannot be written', () => {
   it('leaves the files moved told as moved, and the links as left', async () => {
     await writeList({ [LINK]: link() });
@@ -177,5 +243,13 @@ describe('a list of links that cannot be written', () => {
     });
     expect(await assets.removeUnused([], trash, [LINK])).toEqual({ removed: 1, links: 1 });
   });
+
+  it('leaves the answer whole when the old records cannot be forgotten', async () => {
+    await writeList({});
+    const assets = library();
+    vi.spyOn(assets.links, 'sweepMissing').mockRejectedValue(new Error('disk full'));
+    vi.spyOn(assets.links, 'restartMissing').mockRejectedValue(new Error('disk full'));
+    expect(await assets.removeUnused([], trash, [A])).toEqual({ removed: 1 });
+    expect(warned).toHaveLength(2);
+  });
 });
-const assets = library();
