@@ -3,10 +3,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { PlanSource } from '../src/studio/preview/plan-source.ts';
 import { StudioPlayhead } from '../src/studio/control/playhead.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import { FACTS, newState, newTimeline } from './project-fixtures.ts';
+import { FACTS, newState, newTimeline, timingOf } from './project-fixtures.ts';
+import { placeAtPlayer } from '../src/studio/timeline/playhead.ts';
+import { failureClip } from '@ord/core/edit';
+import type { PlayFacts } from '@ord/core/edit';
 
-function setUp(inOut: { in: number | null; out: number | null }) {
-  const project = { timeline: newTimeline(), inOut } as StudioProject;
+const FAILED: PlayFacts = { ...FACTS, play: { ...FACTS.play, failTime: 3000 } };
+
+function setUp(inOut: { in: number | null; out: number | null }, facts: PlayFacts = FACTS) {
+  const project = { timeline: newTimeline(undefined, facts), inOut } as StudioProject;
   const state = newState(project);
   const calls: string[] = [];
   const preview = {
@@ -22,7 +27,7 @@ function setUp(inOut: { in: number | null; out: number | null }) {
     state,
     plans: new PlanSource({
       state,
-      facts: FACTS,
+      facts,
       frameMs: () => 1000 / 60,
       boxes: () => new Map(),
     }),
@@ -32,6 +37,34 @@ function setUp(inOut: { in: number | null; out: number | null }) {
   });
   return { playhead, preview, calls, placed, state };
 }
+
+describe('the studio opened after a failed replay', () => {
+  it.each([
+    ['ended', 1],
+    ['is still winding down', 0.4],
+  ])('has its playhead where the video stands when the replay %s', (_, progress) => {
+    const { playhead, state, calls } = setUp({ in: null, out: null }, FAILED);
+    const { timing } = timingOf(() => state.timeline, FAILED);
+    const time = 3000 + progress * 700;
+    const moment = timing.clock(time, progress)!;
+    placeAtPlayer(playhead, time, moment);
+    const { start, duration } = failureClip(state.timeline)!;
+    expect(playhead.time).toBeCloseTo(start + Math.min(progress * duration, duration - 1), 6);
+    // The preview is made later, and the player has left the effect by then.
+    calls.length = 0;
+    playhead.adoptPlayer(time);
+    expect(calls).toEqual([`seek ${moment.at}`]);
+    playhead.dispose();
+  });
+
+  it('counts the playhead as unmoved where the player shows a play', () => {
+    const { playhead, state } = setUp({ in: null, out: null }, FAILED);
+    const { timing } = timingOf(() => state.timeline, FAILED);
+    placeAtPlayer(playhead, 500, timing.clock(500));
+    expect(playhead.time).toBeCloseTo(11_500, 3);
+    expect(playhead.wasMoved).toBe(false);
+  });
+});
 
 // The play starts at video 10 s, which is beatmap -1 s.
 describe('the playhead and the preview', () => {

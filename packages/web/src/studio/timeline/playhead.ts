@@ -71,3 +71,16 @@ export function momentWithoutPlay(timeline: Readonly<EditTimeline>, time: number
   const at = shownAt(timeline, plays[0] ?? { start, inPoint }, time);
   return { at: Math.max(0, at), clip: null };
 }
+
+/**
+ * Puts the studio's playhead where the player stands: at `time` of the play, or, where the player
+ * shows a failure effect, at that `moment` of the video.
+ */
+export function placeAtPlayer(
+  playhead: { fromPlayer(time: number): void; seek(ms: number): void },
+  time: number,
+  moment: Moment | null,
+): void {
+  playhead.fromPlayer(time);
+  if (moment?.clip?.kind === 'fail') playhead.seek(moment.at);
+}

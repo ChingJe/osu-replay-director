@@ -57,6 +57,7 @@ import type { PlayerTiming, ProjectVideo } from '../playback/video-look.ts';
 import type { StudioConfig } from './control/config.ts';
 import type { Mixer } from './mixer/mixer-panel.ts';
 import type { StudioTimeline } from './timeline/timeline.ts';
+import { placeAtPlayer } from './timeline/playhead.ts';
 import { sceneName } from './timeline/labels.ts';
 
 /** How often the inspector follows the playhead while it plays, ms. */
@@ -133,8 +134,12 @@ export class Studio {
   /** Whether the monitor header last said how far an exact frame is. */
   private exactShown = false;
 
-  constructor(config: StudioConfig) {
+  /** The moment of the video the player shows at a beatmap time. */
+  private readonly playerClock: PlayerTiming['clock'];
+
+  constructor(playerClock: PlayerTiming['clock'], config: StudioConfig) {
     this.config = config;
+    this.playerClock = playerClock;
     const parts = buildStudio(config, {
       isOpen: () => this.open,
       isLooping: () => this.looping,
@@ -249,7 +254,8 @@ export class Studio {
       this.updateStatus();
       this.updateMarks();
       // The playhead starts where the playback is, and the preview is made (or shown).
-      this.playhead.fromPlayer(this.time());
+      const time = this.time();
+      placeAtPlayer(this.playhead, time, this.playerClock(time));
       this.preview.open();
     }
     this.mixer.setVisible(this.open && this.timeline.view === 'mixer');

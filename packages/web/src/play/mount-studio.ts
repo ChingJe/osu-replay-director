@@ -138,7 +138,7 @@ export function mountStudio(host: StudioHost): Studio {
     board: () => controller.current?.session.widgetFeed?.boardsVersion ?? 0,
   });
   exposeScenesHook(scenes);
-  const studio: Studio = new Studio({
+  const studio: Studio = new Studio(host.timing.clock, {
     screen: host.screen,
     view: host.view,
     stage: host.stage,
