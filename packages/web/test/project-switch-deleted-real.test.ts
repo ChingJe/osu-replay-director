@@ -248,6 +248,25 @@ describe('leaving the studio when the file of the version is gone', () => {
     expect(await editsKept()).toEqual(['edited']);
   });
 
+  it('keeps it once, and says it once, when the file is found gone while the project is opened again', async () => {
+    edit('edited');
+    const later = newHost(ID_A);
+    before = async (channel) => {
+      if (channel !== 'projects.save') return null;
+      before = async () => null;
+      await later.ready();
+      await rm(fileOf(ID_A));
+      return null;
+    };
+    host.dispose();
+    await flushProjects();
+    host = later;
+    host.attach(FACTS, context, LOAD_LOOK);
+    await leave();
+    expect(await editsKept()).toEqual(['edited']);
+    expect(toasts).toEqual(SAVED);
+  });
+
   it('brings nothing back, and says nothing, when only a measure of the sound waited', async () => {
     host.state!.setLoudness({ key: 'e'.repeat(64), lufs: -16, peak: 0.5 });
     await rm(fileOf(ID_A));

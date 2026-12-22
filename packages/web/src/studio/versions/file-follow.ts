@@ -39,6 +39,8 @@ export interface FileFollowHost {
 
 /** The files followed now, in the order they were opened, those of screens taken down whose last writes are not done included. */
 const following = new Set<FileFollow>();
+/** The finds of a deleted file whose edits a screen has taken to keep. */
+const kept = new WeakSet<ProjectFileEvent>();
 
 export class FileFollow {
   private readonly h: FileFollowHost;
@@ -177,7 +179,12 @@ export class FileFollow {
       this.h.changed();
       return;
     }
-    this.markGone(event.id, event.edited && !this.isTakenOver());
+    if (kept.has(event) || this.isTakenOver()) {
+      this.forget();
+      return;
+    }
+    if (event.edited && this.h.state() !== null) kept.add(event);
+    this.markGone(event.id, event.edited);
   }
 
   /**
