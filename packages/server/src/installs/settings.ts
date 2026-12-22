@@ -5,15 +5,15 @@
  * the user picked, or leave it alone.
  */
 
-import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isRecord } from '../fs/json-guards.ts';
+import { keepDamaged, readOwnJson } from '../fs/own-json.ts';
 
 /** The name of the settings file, in the application's settings folder. */
 export const LOCAL_SOURCES_FILE = 'local-sources.json';
 
-/** The settings file's format; a file of another version is ignored. */
+/** The settings file's format; a file of another version is taken for a damaged one. */
 const SETTINGS_VERSION = 1;
 
 export type SourceMode = 'auto' | 'manual' | 'off';
@@ -37,7 +37,7 @@ export interface LocalSourceSettings {
   lazer: LazerSetting;
 }
 
-/** Detect both installations: what a missing or broken settings file means. */
+/** Detect both installations: what a missing or damaged settings file means. */
 export function defaultLocalSourceSettings(): LocalSourceSettings {
   return { stable: { mode: 'auto' }, lazer: { mode: 'auto' } };
 }
@@ -76,16 +76,17 @@ export function localSourceSettingsFromJson(value: unknown): LocalSourceSettings
 }
 
 /**
- * Reads the settings file. A missing, unreadable or malformed file, or one of
- * another version, gives {@link defaultLocalSourceSettings}.
+ * Reads the settings file. A missing file gives {@link defaultLocalSourceSettings}, as does a
+ * malformed one or one of another version, for which `onDamaged` is called. Throws when the file
+ * is there and cannot be read (another program holds it).
  */
-export async function readLocalSourceSettings(file: string): Promise<LocalSourceSettings> {
-  try {
-    const parsed = localSourceSettingsFromJson(JSON.parse(await readFile(file, 'utf-8')));
-    if (parsed !== null) return parsed;
-  } catch {
-    // Treated like a missing file.
-  }
+export async function readLocalSourceSettings(
+  file: string,
+  onDamaged: () => void = () => {},
+): Promise<LocalSourceSettings> {
+  const read = await readOwnJson(file, localSourceSettingsFromJson);
+  if (read.state === 'ok') return read.value;
+  if (read.state === 'damaged') onDamaged();
   return defaultLocalSourceSettings();
 }
 
@@ -93,8 +94,9 @@ export async function readLocalSourceSettings(file: string): Promise<LocalSource
  * Writes the settings file through a temporary file and a rename, so that a
  * crash never leaves half a file. What is written is the settings as
  * {@link localSourceSettingsFromJson} reads them: only the fields the mode
- * uses, nothing else. Throws when the settings are malformed (for example a
- * manual mode without an absolute path).
+ * uses, nothing else. A damaged file is kept beside it (`.damaged`). Throws
+ * when the settings are malformed (for example a manual mode without an
+ * absolute path), and when the file is there and cannot be read.
  */
 export async function writeLocalSourceSettings(
   file: string,
@@ -107,5 +109,6 @@ export async function writeLocalSourceSettings(
   });
   if (checked === null) throw new Error('The local source settings are malformed.');
   const json = { version: SETTINGS_VERSION, stable: checked.stable, lazer: checked.lazer };
+  await keepDamaged(file, localSourceSettingsFromJson);
   await writeFileAtomic(file, JSON.stringify(json, null, 2));
 }

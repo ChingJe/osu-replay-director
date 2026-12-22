@@ -98,6 +98,8 @@ export class LocalSources implements LocalFileResolver {
   private closed = false;
   /** Reading the settings file, once. */
   private settingsRead: Promise<void> | null = null;
+  /** The settings file is there but could not be read; it is read again before it is written. */
+  private settingsUnread = false;
   /** Saving the settings, one change after the other. */
   private settingsSaved: Promise<void> = Promise.resolve();
   /** The start (reading the settings and the cached indexes), once it was asked for. */
@@ -170,10 +172,21 @@ export class LocalSources implements LocalFileResolver {
   }
 
   private readSettings(): Promise<void> {
-    this.settingsRead ??= readLocalSourceSettings(this.options.settingsFile).then((settings) => {
-      this.settings = settings;
+    this.settingsRead ??= this.loadSettings().catch((error: unknown) => {
+      this.settingsUnread = true;
+      this.warn(
+        'The settings of the osu! installations cannot be read; both are looked for.',
+        error,
+      );
     });
     return this.settingsRead;
+  }
+
+  private async loadSettings(): Promise<void> {
+    this.settings = await readLocalSourceSettings(this.options.settingsFile, () =>
+      this.warn('The settings of the osu! installations are damaged; both are looked for.'),
+    );
+    this.settingsUnread = false;
   }
 
   /** Runs `task`, known to `close` and `idle` until it ends. */
@@ -251,6 +264,8 @@ export class LocalSources implements LocalFileResolver {
     const saved = this.settingsSaved.then(async () => {
       // Closed while waiting (for an earlier change, say): nothing is saved.
       this.refuseWhenClosed();
+      // What the file says of the other installation is not known yet: it must not be written over.
+      if (this.settingsUnread) await this.loadSettings();
       const next = change(this.settings);
       await mkdir(path.dirname(this.options.settingsFile), { recursive: true });
       this.refuseWhenClosed();

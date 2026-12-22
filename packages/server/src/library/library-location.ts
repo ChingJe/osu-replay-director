@@ -532,9 +532,8 @@ export class LibraryLocationService {
     } catch (error) {
       warn('The library setting could not be restored.', error);
     }
-    return (
-      (await isFolder(from)) && (await readLibrarySetting(settingsFile)) === previousSetting.dir
-    );
+    const setting = await readLibrarySetting(settingsFile).catch(() => null);
+    return (await isFolder(from)) && setting === previousSetting.dir;
   }
 
   /**

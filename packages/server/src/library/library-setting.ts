@@ -7,7 +7,7 @@
  * be removed (see `library-location.ts`).
  */
 
-import { mkdir, readdir, readFile, rename, rmdir } from 'node:fs/promises';
+import { mkdir, readdir, rename, rmdir } from 'node:fs/promises';
 import path from 'node:path';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isFolder } from '../fs/is-folder.ts';
@@ -15,11 +15,12 @@ import { dataPaths } from '../data-dir.ts';
 import { retryWhileLocked } from '../fs/file-locks.ts';
 import { caseInsensitiveAt } from '../installs/folder-overlap.ts';
 import { isRecord } from '../fs/json-guards.ts';
+import { keepDamaged, readOwnJson } from '../fs/own-json.ts';
 
 /** The application settings file in the settings folder. */
 export const APP_SETTINGS_FILE = 'app-settings.json';
 
-/** The settings file's format; a file of another version is ignored. */
+/** The settings file's format; a file of another version is taken for a damaged one. */
 const SETTINGS_VERSION = 1;
 
 /**
@@ -62,17 +63,8 @@ function absoluteOrNull(value: unknown): string | null {
   return typeof value === 'string' && path.isAbsolute(value) ? value : null;
 }
 
-/** The settings file `file`; nothing chosen when it is missing or unusable. */
-export async function readLibrarySettings(file: string): Promise<LibrarySetting> {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(await readFile(file, 'utf8'));
-  } catch {
-    return { dir: null, movedFrom: null };
-  }
-  if (!isRecord(parsed) || parsed.version !== SETTINGS_VERSION) {
-    return { dir: null, movedFrom: null };
-  }
+function parseSetting(parsed: unknown): LibrarySetting | null {
+  if (!isRecord(parsed) || parsed.version !== SETTINGS_VERSION) return null;
   const movedFrom = absoluteOrNull(parsed.movedFrom);
   return {
     dir: absoluteOrNull(parsed.libraryDir),
@@ -80,17 +72,27 @@ export async function readLibrarySettings(file: string): Promise<LibrarySetting>
   };
 }
 
-/** The folder named in the settings file `file`; null when none is (or the file is unusable). */
+/**
+ * The settings file `file`; nothing chosen when it is missing or damaged. Throws when it is there
+ * and cannot be read (another program holds it).
+ */
+export async function readLibrarySettings(file: string): Promise<LibrarySetting> {
+  const read = await readOwnJson(file, parseSetting);
+  return read.state === 'ok' ? read.value : { dir: null, movedFrom: null };
+}
+
+/** The folder named in the settings file `file`; null when none is (see {@link readLibrarySettings}). */
 export async function readLibrarySetting(file: string): Promise<string | null> {
   return (await readLibrarySettings(file)).dir;
 }
 
-/** Saves `setting` in the settings file `file`. */
+/** Saves `setting` in the settings file `file`; a damaged file is kept beside it (`.damaged`). */
 export async function writeLibrarySetting(file: string, setting: LibrarySetting): Promise<void> {
   const json: Record<string, unknown> = { version: SETTINGS_VERSION };
   if (setting.dir !== null) json.libraryDir = setting.dir;
   if (setting.movedFrom !== null) json.movedFrom = setting.movedFrom;
   await mkdir(path.dirname(file), { recursive: true });
+  await keepDamaged(file, parseSetting);
   await writeFileAtomic(file, JSON.stringify(json, null, 2));
 }
 
@@ -120,6 +122,23 @@ async function removeEmptySkeleton(dir: string): Promise<boolean> {
   }
 }
 
+/** The folder the settings name, for the start, which goes on without it when they say nothing. */
+async function chosenDir({ settingsFile, warn }: LibraryDirOptions): Promise<string | null> {
+  const name = path.basename(settingsFile);
+  try {
+    const read = await readOwnJson(settingsFile, parseSetting);
+    if (read.state === 'ok') return read.value.dir;
+    if (read.state === 'damaged') {
+      warn(
+        `${name} is damaged, so where the library is kept is not known; the default folder is used.`,
+      );
+    }
+  } catch (error) {
+    warn(`${name} cannot be read, so the default library folder is used.`, error);
+  }
+  return null;
+}
+
 export interface LibraryDirOptions {
   /** `app-settings.json` (see {@link APP_SETTINGS_FILE}). */
   settingsFile: string;
@@ -137,11 +156,12 @@ export interface LibraryDirOptions {
  * copy of it is beside it (the application ended while a failed move was being undone) is
  * renamed back first, also in place of the empty folders a library makes when it opens. A folder the settings name that is not there otherwise (a drive that is
  * not connected, say) is not created: the default folder is used for this run and the setting
- * is kept for the next.
+ * is kept for the next. A settings file that is damaged or cannot be read is logged, and the
+ * default folder is used.
  */
 export async function resolveLibraryDir(options: LibraryDirOptions): Promise<string> {
   if (options.fixed) return options.defaultDir;
-  const chosen = (await readLibrarySetting(options.settingsFile)) ?? options.defaultDir;
+  const chosen = (await chosenDir(options)) ?? options.defaultDir;
   if (await isFolder(chosen)) {
     // Only the empty folders a library makes when it opens, while the library itself is aside
     // (a run opened the folder after a move failed): the library is renamed back in their place.

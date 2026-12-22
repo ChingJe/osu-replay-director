@@ -9,7 +9,11 @@ import { OrdError } from '../errors.ts';
 import { allOsuFolders, looksLikeOsu, nodeDetectHost } from './detect.ts';
 import type { DetectHost } from './detect.ts';
 import { insideAny, overlapsAny, realPathOf } from './folder-overlap.ts';
-import { LOCAL_SOURCES_FILE, readLocalSourceSettings } from './settings.ts';
+import {
+  LOCAL_SOURCES_FILE,
+  defaultLocalSourceSettings,
+  readLocalSourceSettings,
+} from './settings.ts';
 
 export class OsuFolders {
   readonly #host: DetectHost;
@@ -59,5 +63,8 @@ export class OsuFolders {
 export function osuFoldersOf(settingsDir: string, pathOverrides: boolean): OsuFolders {
   const host = nodeDetectHost({ pathOverrides });
   const file = path.join(settingsDir, LOCAL_SOURCES_FILE);
-  return new OsuFolders(host, async () => allOsuFolders(await readLocalSourceSettings(file), host));
+  return new OsuFolders(host, async () => {
+    const settings = await readLocalSourceSettings(file).catch(defaultLocalSourceSettings);
+    return allOsuFolders(settings, host);
+  });
 }
