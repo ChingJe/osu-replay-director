@@ -22,6 +22,7 @@ import { stylePackZip } from '../test-support/style-packs.ts';
 import { openHarness } from './harness-page.ts';
 import type { HarnessPage } from './harness-page.ts';
 import { answerImportDialog, appEnvironment, appLaunch, invoke, launchApp } from './launch.ts';
+import { KNOWN_LOOK_FINDINGS, printedFindings, withoutNumbers } from './known-findings.ts';
 import type { LaunchedApp } from './launch.ts';
 
 /**
@@ -257,16 +258,14 @@ describe('the picture --style-preview writes', () => {
   const bytes = (url: string): Buffer => Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
 
   /**
-   * Draws each of `wanted` (a style key and a state) of the folder `look` in the harness of the
-   * look checks, with the built-in pack the folder's file was made from, and compares it with the
-   * picture `--style-preview` wrote under `pictures`. Returns the folder's check, for the whole
-   * picture.
+   * Draws every style of the folder `look` in those of `states` it has, in the harness of the look
+   * checks, with the built-in pack the folder's file was made from, and compares it with the picture
+   * `--style-preview` wrote under `pictures`. Returns the folder's check, for the whole picture.
    */
   async function sameAsStudio(
     look: string,
     pictures: string,
-    wanted: readonly (readonly [key: string, states: readonly string[] | null])[] | 'every style',
-    states: readonly string[] | null = null,
+    states: readonly string[],
   ): Promise<{
     check: Awaited<ReturnType<typeof checkStyleTarget>>;
     /** The styles of which at least one picture was compared. */
@@ -285,10 +284,8 @@ describe('the picture --style-preview writes', () => {
       JSON.parse(await readFile(path.join(look, 'layout.json'), 'utf8')),
     );
     const inputs = lookPreviewStyles(parsed.layout!, styles);
-    const list =
-      wanted === 'every style' ? inputs.map((style) => [style.key, states] as const) : wanted;
-    for (const [key, only] of list) {
-      const input = inputs.find((style) => style.key === key)!;
+    for (const input of inputs) {
+      const { key } = input;
       // The folder's file is the built-in pack under another id (and a `$schema` line).
       const { $schema: _schema, ...held } = input.manifest as typeof input.manifest & {
         $schema?: string;
@@ -301,7 +298,7 @@ describe('the picture --style-preview writes', () => {
       );
       expect(builtin, `the folder holds the built-in style of ${key}`).toBeDefined();
       const cases = previewCases(input.manifest, input.theme, input.options);
-      for (const entry of cases.filter((one) => only === null || only.includes(one.state))) {
+      for (const entry of cases.filter((one) => states.includes(one.state))) {
         const request = { ...entry.request, pack: builtin!.manifest.id };
         const moments = await harness.page.evaluate(
           ([asked, options]) => window.__lookChecks!.run(asked, options),
@@ -337,50 +334,31 @@ describe('the picture --style-preview writes', () => {
     expect((await readFile(path.join(pictures, 'whole.png'))).equals(bytes(whole))).toBe(true);
   }
 
-  it('is the picture the studio renderer draws from the same data, bit for bit', async () => {
-    const look = path.join(work, 'look');
-    const all = path.join(work, 'all');
-    const drawn = await run(['--style-preview', look, '--out', all]);
+  it('is the built-in picture for every style of a folder made from a look, and lists its known findings', async () => {
+    // The look with findings of its own.
+    const name = 'riso';
+    const folder = path.join(work, name);
+    const made = await run(['--style-new', folder, '--from', name]);
+    expect(ownLines(made.err)).toEqual([]);
+    expect(made.code).toBe(0);
+    const sound = await run(['--style-check', folder]);
+    expect(sound.code).toBe(0);
+    expect(sound.out).toContain('is sound');
+
+    const pictures = path.join(work, `${name}-pictures`);
+    const drawn = await run(['--style-preview', folder, '--out', pictures, '--json']);
     expect(drawn.code).toBe(0);
-    // One element, one card and the thumbnail: the same data drawn by the harness of the look
-    // checks with the built-in pack the folder's file was made from.
-    const { check } = await sameAsStudio(look, all, [
-      ['styles/combo', ['ordinary']],
-      ['styles/leaderboard', ['ordinary']],
-      ['cards/playerCard', ['ordinary']],
-      ['cards/results', ['long-names']],
-      ['thumbnail', ['ordinary']],
-    ]);
-    await wholeLikeTheStudio(check, all);
-  }, 600_000);
-
-  it.each(['riso'])(
-    'is the built-in picture for every style of a folder made from the %s look',
-    async (name) => {
-      const folder = path.join(work, name);
-      const made = await run(['--style-new', folder, '--from', name]);
-      expect(ownLines(made.err)).toEqual([]);
-      expect(made.code).toBe(0);
-      const sound = await run(['--style-check', folder]);
-      expect(sound.code).toBe(0);
-      expect(sound.out).toContain('is sound');
-
-      const pictures = path.join(work, `${name}-pictures`);
-      const drawn = await run(['--style-preview', folder, '--out', pictures]);
-      expect(drawn.code).toBe(0);
-      // Every style the folder draws (its elements, the three cards and the thumbnail), in the
-      // state with ordinary data and in the one with long names, where the style has them.
-      const { check, compared } = await sameAsStudio(folder, pictures, 'every style', [
-        'ordinary',
-        'long-names',
-      ]);
-      // The 12 elements of the layout preset, 3 cards and the thumbnail.
-      expect((await readdir(path.join(folder, 'styles'))).length).toBeGreaterThanOrEqual(12);
-      expect(compared.size).toBeGreaterThanOrEqual(12 + 3 + 1);
-      await wholeLikeTheStudio(check, pictures);
-    },
-    900_000,
-  );
+    expect(withoutNumbers(printedFindings(drawn.out))).toEqual(
+      withoutNumbers(KNOWN_LOOK_FINDINGS[name]!),
+    );
+    // Every style the folder draws (its elements, the three cards and the thumbnail), in the
+    // state with ordinary data and in the one with long names, where the style has them.
+    const { check, compared } = await sameAsStudio(folder, pictures, ['ordinary', 'long-names']);
+    // The 12 elements of the layout preset, 3 cards and the thumbnail.
+    expect((await readdir(path.join(folder, 'styles'))).length).toBeGreaterThanOrEqual(12);
+    expect(compared.size).toBeGreaterThanOrEqual(12 + 3 + 1);
+    await wholeLikeTheStudio(check, pictures);
+  }, 900_000);
 });
 
 describe('packing and the display', () => {
