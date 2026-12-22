@@ -2,15 +2,14 @@
  * Drawing a frame with the play drawn by a renderer of another skin. The renderer that is shown
  * (the host) owns the WebGL context, the background and the HUD; each moment of the play may be
  * drawn by another renderer that shares the context (one for each skin the video uses). This is
- * what the host keeps for that: how each live frame is routed (`setRouting`), how the play of the
- * failure effect is drawn (`setFailurePlay`), who drew the last frame, and the layered drawing of
- * a frame whose play another renderer draws.
+ * what the host keeps for that: how each live frame is routed (`setRouting`), who drew the last
+ * frame, and the layered drawing of a frame whose play another renderer draws.
  */
 
 import type { Container, WebGLRenderer } from 'pixi.js';
 import { DrawerSet } from './drawer-set.ts';
 import { lookPair } from './look-pair.ts';
-import type { PlayDrawLook, PlayRoute } from './play-route.ts';
+import type { PlayRoute } from './play-route.ts';
 import type { GameRenderer } from './renderer.ts';
 import type { RenderFrame, StageLook } from './types.ts';
 
@@ -35,13 +34,10 @@ export interface ThroughHost {
 export class ThroughSkins {
   private readonly self: GameRenderer;
   private readonly host: ThroughHost;
-  /** What a live frame is drawn with at each time; null: the host's own skin and `setLook`. */
-  private routing: ((time: number) => PlayRoute | null) | null = null;
-  /** How the play is drawn while the failure effect shows (see `setFailurePlay`). */
-  private failurePlay: { readonly game: GameRenderer | null; readonly look: PlayDrawLook } | null =
-    null;
+  /** What a live frame is drawn with at each video time; null: the host's own skin and `setLook`. */
+  private routing: ((at: number | null) => PlayRoute | null) | null = null;
   /** The picture of the host and the failure's, as the effect is given it. */
-  private failureLook: { readonly game: GameRenderer; readonly look: StageLook } | null = null;
+  private pair: { readonly game: GameRenderer; readonly look: StageLook } | null = null;
   /** Who drew the last frame, so that the cursor's trail starts over when another one does. */
   private lastDrawer: GameRenderer | null = null;
   /** The renderers that drew a frame for the host, for `reset`. */
@@ -56,34 +52,24 @@ export class ThroughSkins {
     this.host = host;
   }
 
-  /** Draws each live frame as `routing` says for its time (see `GameRenderer.setPlayRouting`). */
-  setRouting(routing: ((time: number) => PlayRoute | null) | null): void {
+  /** Draws each live frame as `routing` says for its moment (see `GameRenderer.setPlayRouting`). */
+  setRouting(routing: ((at: number | null) => PlayRoute | null) | null): void {
     this.routing = routing;
     this.lastDrawer = null;
   }
 
-  /** See `GameRenderer.setFailurePlay`. */
-  setFailurePlay(play: { game: GameRenderer | null; look: PlayDrawLook } | null): void {
-    this.failurePlay = play;
-  }
-
-  /** What the routing says for beatmap time `time`; null without one. */
-  routeAt(time: number): PlayRoute | null {
-    return this.routing === null ? null : this.routing(time);
+  /** What the routing says for the video time `at`; null without one. */
+  routeAt(at: number | null): PlayRoute | null {
+    return this.routing === null ? null : this.routing(at);
   }
 
   /**
-   * The renderer that draws a frame (the host when none else does): while the failure effect shows
-   * (the host has an overlay) it works on the stage of the renderer that draws the play, so a frame under it is
-   * drawn by the failure's own renderer, or by the host when it has none. The play is given its
-   * look, and the cursor's trail starts over when another renderer draws than the last time.
+   * The renderer that draws a frame (the host when none else does). The play is given its look,
+   * and the cursor's trail starts over when another renderer draws than the last time.
    */
   choose(route: PlayRoute | null): GameRenderer {
-    const failure = this.host.overlay() === null ? null : this.failurePlay;
-    const game = this.host.overlay() === null ? (route?.game ?? null) : (failure?.game ?? null);
-    const drawer = game ?? this.self;
-    const look = failure?.look ?? route?.look;
-    if (look !== undefined) drawer.setPlayLook(look);
+    const drawer = route?.game ?? this.self;
+    if (route !== null) drawer.setPlayLook(route.look);
     if (drawer !== this.lastDrawer && this.lastDrawer !== null) drawer.reset();
     this.lastDrawer = drawer;
     return drawer;
@@ -96,18 +82,16 @@ export class ThroughSkins {
   }
 
   /**
-   * The gameplay picture as an effect drawn over a play may change it: the host's own `look`, or
-   * (while the failure effect shows a play of another renderer) the host's and that renderer's
-   * as one, so that the effect changes both alike.
+   * The gameplay picture at the video time `at` as an effect drawn over it may change it: the
+   * host's own `look`, or, where another renderer draws the play, the two as one.
    */
-  stageLook(look: StageLook): StageLook {
-    const other = this.host.overlay() === null ? null : (this.failurePlay?.game ?? null);
+  stageLook(look: StageLook, at: number | null): StageLook {
+    const other = this.routeAt(at)?.game ?? null;
     if (other === null) return look;
-    // The play of another skin is drawn by `other`: the effect changes its picture alike.
-    if (this.failureLook?.game !== other) {
-      this.failureLook = { game: other, look: lookPair(look, other.stageLook) };
+    if (this.pair?.game !== other) {
+      this.pair = { game: other, look: lookPair(look, other.stageLook) };
     }
-    return this.failureLook.look;
+    return this.pair.look;
   }
 
   /**

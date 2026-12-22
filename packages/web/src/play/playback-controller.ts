@@ -9,6 +9,7 @@
 
 import type { GameFrame } from '@ord/core';
 import type { GameRenderer } from '../render/renderer.ts';
+import type { StageLook } from '../render/types.ts';
 import type { FailureEffect } from '../scenes/failure-effect.ts';
 import type { AudioOutput } from '../audio/output.ts';
 import type { ToastKind } from '../messages.ts';
@@ -61,11 +62,14 @@ export interface FailPlan {
 }
 
 export interface FailingPlay {
-  readonly effect: Pick<FailureEffect, 'display' | 'update' | 'destroy'>;
+  readonly display: FailureEffect['display'];
   /** How far the effect is (0 to 1) when the song is at beatmap time `time`. */
   progressAt(time: number): number;
-  /** The beatmap time the play is drawn at, `progress` into the effect. */
-  pictureAt(progress: number): number;
+  /** Shows the moment `progress` into the effect; returns the beatmap time its play is drawn at. */
+  moveTo(progress: number): number;
+  /** Applies the moment shown to `picture`, `frame` pixels large, and draws the overlay. */
+  draw(picture: StageLook, frame: { width: number; height: number }): void;
+  end(): void;
 }
 
 /**
@@ -633,9 +637,7 @@ export class PlaybackController<
         session.pause({ keepSounds: true });
         return fail.time;
       }
-      renderer.setOverlay?.(this.failRun.effect.display);
-      // The video has no HUD while its failure effect shows: the player has none either.
-      renderer.setHudShown(false);
+      renderer.setOverlay?.(this.failRun.display);
       this.wake();
     }
     const run = this.failRun;
@@ -643,8 +645,8 @@ export class PlaybackController<
     const progress = session.playing ? run.progressAt(session.time) : 1;
     // The play stops, the fail sound plays to its own end: the user's pause or move stops it.
     if (session.playing && progress >= 1) session.pause({ keepSounds: true });
-    const picture = run.pictureAt(progress);
-    run.effect.update(renderer.stageLook!, progress, renderer.frameSize!);
+    const picture = run.moveTo(progress);
+    run.draw(renderer.stageLook!, renderer.frameSize!);
     return picture;
   }
 
@@ -653,10 +655,8 @@ export class PlaybackController<
     const run = this.failRun;
     if (run === null) return;
     this.failRun = null;
-    const playback = this.playback;
-    playback?.renderer.setOverlay?.(null);
-    playback?.renderer.setHudShown(!this.hudHiddenValue);
-    run.effect.destroy();
+    this.playback?.renderer.setOverlay?.(null);
+    run.end();
     this.wake();
   }
 }

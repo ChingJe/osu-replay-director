@@ -7,7 +7,7 @@
 
 import type { LayoutRect } from '@ord/core';
 import { clipLayers } from '@ord/core/edit';
-import type { ClipLayer, FramePlan, Placement } from '@ord/core/edit';
+import type { ClipLayer, FramePlan } from '@ord/core/edit';
 import { isRest, placedBox } from './affine.ts';
 
 /** The frame in reference pixels: the box of what has none of its own (cards, a play's picture). */
@@ -35,27 +35,22 @@ export function boxOfPlay(
 }
 
 /**
- * Where a frame's play puts the playfield (a rectangle of the reference frame): the play's box
- * (its clip's rectangle, else the playfield's) moved and scaled as the compositor draws
- * its picture. Of several plays the front one. Null where the layout's playfield is
- * where it is drawn: no play, a play at rest without a rectangle of its own, or no playfield known.
+ * Where a frame's play, or the failure effect that draws it, puts the playfield (a rectangle of the
+ * reference frame): its box (the clip's rectangle, else the playfield's) moved and scaled as the
+ * compositor draws its picture. Of several the front one. Null where the layout's playfield is
+ * where it is drawn: no play, one at rest without a rectangle of its own, or no playfield known.
  * A turn and a crop of the play are not drawn by the live player, so they are not in the result.
  */
 export function playfieldOfPlan(
   plan: Readonly<FramePlan>,
   resolvedRects: ReadonlyMap<string, LayoutRect>,
 ): LayoutRect | null {
-  let front: Extract<ClipLayer, { kind: 'play' }> | null = null;
-  for (const layer of clipLayers(plan.layers)) if (layer.kind === 'play') front = layer;
+  let front: ClipLayer | null = null;
+  for (const layer of clipLayers(plan.layers)) {
+    if (layer.kind === 'play' || layer.kind === 'fail') front = layer;
+  }
   if (front === null) return null;
-  return playfieldOfPlacement(front.placement, resolvedRects);
-}
-
-/** Where a play or a failure effect with `placement` puts the playfield; null as `playfieldOfPlan`. */
-export function playfieldOfPlacement(
-  placement: Readonly<Placement>,
-  resolvedRects: ReadonlyMap<string, LayoutRect>,
-): LayoutRect | null {
+  const { placement } = front;
   const box = placement.rect ?? resolvedRects.get('playfield');
   if (box === undefined || (placement.rect === null && isRest(placement))) return null;
   return placedBox(box, placement).rect;

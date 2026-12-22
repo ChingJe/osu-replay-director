@@ -579,13 +579,14 @@ describe('a replay that failed', () => {
         begin: () =>
           hasEffect
             ? {
-                effect: {
-                  display: { name: 'effect' },
-                  update: (_look: unknown, p: number) => void progress.push(p),
-                  destroy: () => void log.push('effect destroyed'),
-                },
+                display: { name: 'effect' },
                 progressAt: (time: number) => Math.min(1, (time - FAIL_AT) / EFFECT_MS),
-                pictureAt: (p: number) => FAIL_AT + p,
+                moveTo: (p: number) => {
+                  progress.push(p);
+                  return FAIL_AT + p;
+                },
+                draw() {},
+                end: () => void log.push('effect destroyed'),
               }
             : null,
       },
@@ -637,29 +638,6 @@ describe('a replay that failed', () => {
     // Play starts over, as after an effect.
     controller.playPause();
     expect(session.calls.at(-1)).toBe('start -1000');
-  });
-
-  it('has no HUD while the effect shows, as the video has none, and gives it back', () => {
-    const { controller, playback, scheduler, renderer } = withFail();
-    const session = playback.session as FakeSession;
-    controller.playPause();
-    expect(renderer.hudShown).toBe(true);
-    session.time = FAIL_AT + 50;
-    scheduler.tick();
-    expect(renderer.hudShown).toBe(false);
-    session.time = FAIL_AT + EFFECT_MS;
-    scheduler.tick();
-    expect(renderer.hudShown).toBe(false);
-    controller.seekTo(1000);
-    expect(renderer.hudShown).toBe(true);
-    // A HUD the user hid stays hidden.
-    controller.toggleHud();
-    session.time = FAIL_AT + 50;
-    controller.playPause();
-    session.time = FAIL_AT + 50;
-    scheduler.tick();
-    controller.seekTo(1000);
-    expect(renderer.hudShown).toBe(false);
   });
 
   it('lets the sounds play on when the effect pauses the play at its end', () => {

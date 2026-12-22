@@ -3,11 +3,11 @@
  * the edit time line, so that the studio's playhead follows the player while it plays.
  */
 
-import { clipEnd } from '@ord/core/edit';
+import { clipEnd, failureClip } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldClip } from '@ord/core/edit';
 import { enabledPlays } from './regions.ts';
 
-/** How long before the end of a play its last picture is taken, ms: there the frame already has what comes after it. */
+/** How long before the end of a clip its last picture is taken, ms: at the end the next clip shows. */
 const LAST_PICTURE_MS = 1;
 
 /**
@@ -28,13 +28,22 @@ export function videoTimeOfBeatmap(timeline: Readonly<EditTimeline>, time: numbe
   return clip === undefined ? null : clip.start + (time - clip.inPoint) / timeline.clockRate;
 }
 
-/** The video time whose picture shows beatmap time `time`: at the end of a play, its last picture. */
-export function pictureTimeOfBeatmap(
+/**
+ * The moment of the video the player shows at beatmap time `time`, or `failing` (0–1) into the
+ * failure effect while that shows. The end of a clip is its last picture. Null: the video never
+ * shows it.
+ */
+export function momentShown(
   timeline: Readonly<EditTimeline>,
   time: number,
+  failing: number | null,
 ): number | null {
-  const at = videoTimeOfBeatmap(timeline, time);
-  const clip = playAt(timeline, time);
-  if (at === null || clip === undefined) return null;
+  const failure = failing === null ? null : failureClip(timeline);
+  const clip = failure ?? playAt(timeline, time);
+  if (clip === undefined) return null;
+  const at =
+    failure === null
+      ? videoTimeOfBeatmap(timeline, time)!
+      : failure.start + failing! * failure.duration;
   return Math.min(at, clipEnd(clip, timeline.clockRate) - LAST_PICTURE_MS);
 }

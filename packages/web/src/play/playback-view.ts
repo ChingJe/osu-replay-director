@@ -276,6 +276,7 @@ function mountOnce(
       play: loaded,
       hostEnvironment: environment,
       timeline: () => project.state?.timeline ?? null,
+      playAt: (at) => ctx.timing.play(at),
       skins: () =>
         call('library.listSkins', {}).then(
           (list) => new Set(list.map((skin) => skin.id)),

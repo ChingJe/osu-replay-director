@@ -9,7 +9,13 @@ import { describe, expect, it } from 'vitest';
 import { PlanSource } from '../src/studio/preview/plan-source.ts';
 import { studioTiming } from '../src/studio/control/timing.ts';
 import type { StudioState } from '../src/project/studio-state.ts';
-import { gameplay, timeline, transition, videoTrack } from '../../core/test/edit-fixtures.ts';
+import {
+  background,
+  gameplay,
+  timeline,
+  transition,
+  videoTrack,
+} from '../../core/test/edit-fixtures.ts';
 import { FACTS } from './project-fixtures.ts';
 
 const look = (skinId: string): PlayfieldLook => ({ ...DEFAULT_PLAYFIELD_LOOK, skinId });
@@ -77,5 +83,32 @@ describe('the skin the player names while the studio is closed', () => {
     expect(timing.skinAt(timing.clock(1500))).toBe('builtin:clean');
     expect(timing.skinAt(timing.clock(2500))).toBe('builtin:flat');
     expect(timing.skinAt(null)).toBe('builtin:clean');
+  });
+});
+
+describe('how the player draws the play at a moment of the video', () => {
+  it('is in the skin of the clip that shows more of a cross dissolve', () => {
+    const { timing } = setup([clean(0, 1000, 2000), flat(1000, 2000, 3000)], true);
+    expect(timing.play(950)!.look.skinId).toBe('builtin:clean');
+    expect(timing.play(1050)!.look.skinId).toBe('builtin:flat');
+  });
+
+  it('is over the background clip there, and over black where there is none', () => {
+    const { state, timing } = setup([clean(0, 1000, 2000), flat(1000, 2000, 3000)]);
+    state.timeline.video.unshift(
+      videoTrack('bg', [background('dark', 0, 1000, { dim: 0.2, blur: 4 })]),
+    );
+    expect(timing.play(500)!.background).toMatchObject({ dim: 0.2, blur: 4 });
+    expect(timing.play(1500)!.background).toEqual({ dim: 1, blur: 0 });
+  });
+
+  it('is as the first play starts for a time the video never shows, also with no play at all', () => {
+    const { timing } = setup([flat(500, 2000, 3000), clean(1500, 1000, 2000)]);
+    expect(timing.clock(9000)).toBeNull();
+    expect(timing.play(null)!.look.skinId).toBe('builtin:flat');
+    expect(setup([]).timing.play(null)).toEqual({
+      look: DEFAULT_PLAYFIELD_LOOK,
+      background: { dim: 1, blur: 0 },
+    });
   });
 });

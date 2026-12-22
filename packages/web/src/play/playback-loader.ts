@@ -272,6 +272,7 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
       target,
       markers,
       frameMs: () => project.frameMs(),
+      timing: ctx.timing,
       skinOf: (environment) => ctx.skinOf(environment),
       prefs: () => ({ ...loadPrefs(), volume: ctx.volume }),
       setListenVolume: (listen) => {

@@ -2,21 +2,16 @@ import type { LayoutRect } from '@ord/core';
 import { failureClip, failureProgress, placementOf } from '@ord/core/edit';
 import type { EditTimeline, FailClip } from '@ord/core/edit';
 import { placementMap } from '../geometry/affine.ts';
-import {
-  REFERENCE_FRAME,
-  boxOfPlay,
-  centreOf,
-  playfieldOfPlacement,
-} from '../geometry/layer-place.ts';
+import { REFERENCE_FRAME, boxOfPlay, centreOf } from '../geometry/layer-place.ts';
 import { failedPlay } from '../scenes/build-scene-data.ts';
 import type { FailSources } from '../scenes/build-scene-data.ts';
 import { createFailureEffect } from '../scenes/failure-effect.ts';
 import type { FailureEffect } from '../scenes/failure-effect.ts';
 import type { StageLook } from '../render/types.ts';
+import { momentShown } from '../studio/timeline/playhead.ts';
 import type { FailPlan, FailingPlay } from './playback-controller.ts';
 
-type SettingsFailure = Readonly<Pick<FailClip, 'style' | 'theme' | 'duration'>>;
-type ShownFailure = Readonly<FailClip> | SettingsFailure;
+type ShownFailure = Readonly<Pick<FailClip, 'style' | 'theme' | 'duration'>>;
 
 export interface PlayerFailureInput {
   /** Where the replay failed, beatmap ms. */
@@ -24,7 +19,7 @@ export interface PlayerFailureInput {
   readonly clockRate: number;
   /** Null before there is a project. */
   timeline(): Readonly<EditTimeline> | null;
-  withoutProject(): SettingsFailure;
+  withoutProject(): ShownFailure;
   /** Null until they are loaded. */
   sources(): FailSources | null;
   /** The boxes drawn, reference pixels (the playfield's under `playfield`). */
@@ -33,8 +28,8 @@ export interface PlayerFailureInput {
 
 export class PlayerFailure implements FailPlan {
   readonly time: number;
-  /** Where the clip whose effect shows puts the playfield (null: the layout's place); null while none shows. */
-  place: { readonly playfield: LayoutRect | null } | null = null;
+  /** How far the effect is (0 to 1); null while it does not show. */
+  progress: number | null = null;
   private readonly input: PlayerFailureInput;
 
   constructor(input: PlayerFailureInput) {
@@ -59,38 +54,41 @@ export class PlayerFailure implements FailPlan {
     const data = sources === null ? null : { play: { failed: failedPlay(sources) } };
     const effect = createFailureEffect(style, { data, theme });
     return {
-      effect: {
-        display: effect.display,
-        update: (look, progress, frame) => {
-          if ('transform' in shown) this.drawPlaced(effect, shown, look, progress, frame);
-          else effect.update(look, progress, frame);
-        },
-        destroy: () => {
-          this.place = null;
-          effect.destroy();
-        },
-      },
+      display: effect.display,
       progressAt: (time) => this.progressOf(shown, time),
-      pictureAt: (progress) =>
-        effect.gameplayTime(this.time, progress, duration, this.input.clockRate),
+      moveTo: (progress) => {
+        this.progress = progress;
+        return effect.gameplayTime(this.time, progress, duration, this.input.clockRate);
+      },
+      draw: (picture, frame) => this.draw(effect, picture, frame),
+      end: () => {
+        this.progress = null;
+        effect.destroy();
+      },
     };
   }
 
-  /** Draws the effect where `clip` is then. As a play in the player, it is not turned or cropped. */
-  private drawPlaced(
+  /**
+   * Draws the effect where its clip is then, without the clip's transitions: they lead to a clip
+   * the player does not show. As a play in the player, it is not turned or cropped.
+   */
+  private draw(
     effect: FailureEffect,
-    clip: Readonly<FailClip>,
-    look: StageLook,
-    progress: number,
+    picture: StageLook,
     frame: { width: number; height: number },
   ): void {
-    const at = clip.start + progress * clip.duration;
-    const placement = { ...placementOf(clip, this.input.clockRate, at), rotation: 0 };
-    const boxes = this.input.boxes();
-    this.place = { playfield: playfieldOfPlacement(placement, boxes) };
-    effect.update(look, progress, frame, placement.opacity);
-    look.play.y *= placement.scale;
-    const centre = centreOf(boxOfPlay(placement.rect, boxes));
+    const progress = this.progress ?? 0;
+    const timeline = this.input.timeline();
+    const clip = timeline === null ? null : failureClip(timeline);
+    if (timeline === null || clip === null) {
+      effect.update(picture, progress, frame);
+      return;
+    }
+    const at = momentShown(timeline, this.time, progress)!;
+    const placement = { ...placementOf(clip, timeline.clockRate, at), rotation: 0 };
+    effect.update(picture, progress, frame, placement.opacity);
+    picture.play.y *= placement.scale;
+    const centre = centreOf(boxOfPlay(placement.rect, this.input.boxes()));
     const map = placementMap(placement, centre, frame.height / REFERENCE_FRAME.height);
     effect.display.position.set(map.tx, map.ty);
     effect.display.scale.set(placement.scale);

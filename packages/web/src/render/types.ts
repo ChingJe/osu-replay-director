@@ -472,35 +472,34 @@ export interface VideoLook {
   /** Where the pictures of the elements the user adds come from; the window's by default. */
   readonly media?: AssetMedia;
   /**
-   * The preview's element clock (`HudState.videoTime`) at beatmap time `time`: as the export
-   * reads it for the frame of the video that shows that time (core's `elementTimeAtBeatmap`);
-   * null, or no clock, where it is worked out from the playback's start (see `elementTime`).
-   * Frames that carry their own `videoTime` (an export's) keep it.
+   * The moment of the video (ms) a live frame at beatmap time `time` shows, asked once a frame:
+   * the rest is read at it, and it is the elements' clock (`HudState.videoTime`; frames that carry
+   * their own, an export's, keep it). Null, or no clock: the video never shows it.
    */
   readonly clock?: ElementClock;
   /**
-   * What the time line shows of each element clip at beatmap time `time`: the clips there, each
+   * What the time line shows of each element clip at the video time `at`: the clips there, each
    * as it places itself. The HUD draws a look where a clip of it is (a look with none there is
    * not drawn). Null, or no function: nothing is drawn.
    */
   readonly shown?: ElementsShown;
   /**
-   * Where the time line puts the playfield at beatmap time `time` (a rectangle of the 1920x1080
+   * Where the time line puts the playfield at the video time `at` (a rectangle of the 1920x1080
    * reference frame, as a play clip's box is). Null, or no function: its own place.
    */
   readonly playfield?: PlayfieldAt;
   /**
-   * The id of the skin of the playfield clip drawn at video time `time` (`HudState.skinId`).
-   * The video time is null where the video shows no play then. Absent, or null where none is known: a text writes the name of the video's first skin.
+   * The id of the skin of the playfield clip drawn at the video time `at` (`HudState.skinId`).
+   * Absent, or null where none is known: a text writes the name of the video's first skin.
    */
   readonly skinAt?: SkinAt;
 }
 
 /** See `VideoLook.skinAt`. */
-export type SkinAt = (videoTime: number | null) => string | null;
+export type SkinAt = (at: number | null) => string | null;
 
 /** See `VideoLook.playfield`. */
-export type PlayfieldAt = (time: number) => LayoutRect | null;
+export type PlayfieldAt = (at: number | null) => LayoutRect | null;
 
 /** See `VideoLook.clock`. */
 export type ElementClock = (time: number) => number | null;
@@ -524,7 +523,7 @@ export interface ElementShown {
 }
 
 /** See `VideoLook.shown`: the clips shown by their ids, back to front. */
-export type ElementsShown = (time: number) => ReadonlyMap<string, ElementShown> | null;
+export type ElementsShown = (at: number | null) => ReadonlyMap<string, ElementShown> | null;
 
 /**
  * What an effect over the gameplay picture may change of a part of it: its vertical offset (down,
