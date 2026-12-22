@@ -366,9 +366,10 @@ export interface IpcContract
   'library.use': { request: { token: string }; response: LibraryLocation };
   /**
    * `LibraryLocation.problem` alone, without counting the library's files. It may take some
-   * seconds while a drive does not answer.
+   * seconds while a drive does not answer. With `again` everything is asked anew, so that a folder
+   * that is no longer in the way of osu! is written again; the library that is open stays open.
    */
-  'library.problem': { request: EmptyRequest; response: LibraryProblem | null };
+  'library.problem': { request: { again?: boolean }; response: LibraryProblem | null };
   /**
    * Looks at the library's problem (`library.problem`) again and opens the folder the next start
    * would: the one the user chose, which may be there now, or the default one when the one open

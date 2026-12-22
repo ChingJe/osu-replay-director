@@ -591,6 +591,7 @@ describe('library operation and pp channels', () => {
     ['library.move', { token: TOKEN }],
     ['library.resetLocation', {}],
     ['library.problem', {}],
+    ['library.problem', { again: true }],
     ['library.openChosen', {}],
     ['pp.difficulty', { beatmap, mods: [] }],
     [

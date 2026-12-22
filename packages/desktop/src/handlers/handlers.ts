@@ -491,7 +491,7 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       return { ...check, token: useTargets.offer(check.target) };
     },
     'library.use': ({ token }) => libraryLocation.use(useTargets.path(token)),
-    'library.problem': () => libraryLocation.problem(),
+    'library.problem': ({ again }) => libraryLocation.problem(again === true),
     'library.openChosen': () => libraryLocation.openChosen(),
     'pp.difficulty': (request) => context.performance.difficulty(request),
     'pp.play': (request) => context.performance.play(request),

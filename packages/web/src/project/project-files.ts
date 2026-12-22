@@ -19,7 +19,7 @@ import { trace } from '../audio/capture/audio-capture.ts';
 import { IpcCallError, call } from '../ipc.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
-import { problemOfFailedWrite, setSaveProblem } from '../save-problems.ts';
+import { problemOfFailedWrite, setSaveProblem, savesHeld } from '../save-problems.ts';
 
 /** How long a change may wait before it is written. */
 const WRITE_INTERVAL_MS = 1000;
@@ -166,6 +166,7 @@ async function send(id: string, entry: Pending): Promise<ProjectMeta> {
 }
 
 async function writePending(): Promise<void> {
+  if (savesHeld()) return;
   // What must happen to a file before a project is written over it (setting it aside): until it
   // has, nothing is written, so that no file is replaced that has no copy.
   for (const run of [...barriers]) {

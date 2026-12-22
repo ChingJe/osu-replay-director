@@ -447,8 +447,9 @@ export class LibraryLocationService {
     });
   }
 
-  /** See `LibraryLocation.problem`. */
-  async problem(): Promise<LibraryProblem | null> {
+  /** See `library.problem`. */
+  async problem(again = false): Promise<LibraryProblem | null> {
+    if (again && !this.#moving) await this.osuFoldersChanged();
     // While the library moves, the settings name the new folder before it is opened.
     return this.#moving ? null : this.#problems.current();
   }

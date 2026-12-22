@@ -11,7 +11,7 @@ import { call } from '../ipc.ts';
 import { USE_PROBLEM_TEXTS, describeError } from '../messages.ts';
 import { plural } from '../text-format.ts';
 import { settleSaves } from '../project/save-guard.ts';
-import { saveProblem } from '../save-problems.ts';
+import { holdSaves, saveProblem } from '../save-problems.ts';
 import { openDialog } from './dialog.ts';
 import { icon } from './icons.ts';
 import { showToast } from './toast.ts';
@@ -27,24 +27,31 @@ function holdsText(holds: OfferedUseCheck['holds']): string {
   ].join(', ');
 }
 
+function refuseUnsaved(): Promise<boolean> {
+  throw new Error(
+    `${saveProblem()?.short ?? 'Changes are not saved.'} Fix that before switching library.`,
+  );
+}
+
 /**
- * Opens another library with `open` and reloads the page. What is waiting is first written to the
- * library it was made in; rejects, nothing changed, when that cannot be done or `open` fails.
- * `evenUnsaved`: nothing can be written to the library that is open, so that changes that wait do
- * not keep the user in it.
+ * Opens another library with `open` and reloads the page, once what is waiting is written to the
+ * library it was made in. What cannot be written is lost if `loseUnsaved` agrees; false when not.
  */
 export async function switchLibrary(
   open: () => Promise<unknown>,
-  evenUnsaved = false,
-): Promise<void> {
-  if (!(await settleSaves()) && !evenUnsaved) {
-    // The changes would be lost with this page: not while they cannot be written.
-    throw new Error(
-      `${saveProblem()?.short ?? 'Changes are not saved.'} Fix that before switching library.`,
-    );
+  loseUnsaved: () => Promise<boolean> = refuseUnsaved,
+): Promise<boolean> {
+  if (!(await settleSaves()) && !(await loseUnsaved())) return false;
+  // The page writes what waits when it is left, which would put it into the other library.
+  const release = holdSaves();
+  try {
+    await open();
+  } catch (error) {
+    release();
+    throw error;
   }
-  await open();
   window.location.reload();
+  return true;
 }
 
 function confirmUse(check: OfferedUseCheck, folderPath: string): void {

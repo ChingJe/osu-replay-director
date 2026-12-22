@@ -11,7 +11,7 @@
 
 import type { SettingsObject, StoredSettings } from '@ord/core';
 import { call } from '../ipc.ts';
-import { problemOfFailedWrite, setSaveProblem } from '../save-problems.ts';
+import { problemOfFailedWrite, setSaveProblem, savesHeld } from '../save-problems.ts';
 import { DEFAULT_PREFS, parsePrefs } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
 import { changedHalves, joinPrefs, splitPrefs } from './prefs-split.ts';
@@ -178,7 +178,7 @@ function halves(): { portable: string; machine: string } {
 
 async function writeChanged(): Promise<void> {
   // Without the desktop app (a plain browser) nothing is kept.
-  if (typeof window === 'undefined' || !window.ord || blocked) return;
+  if (typeof window === 'undefined' || !window.ord || blocked || savesHeld()) return;
   const now = halves();
   try {
     if (now.portable !== written.portable) {

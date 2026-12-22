@@ -219,9 +219,14 @@ describe('osu! that is named or found while the library is open', () => {
     await symlink(songs, path.join(osu, 'Songs'), 'junction');
     await local.start();
     await local.idle();
-    expect((await libraryLocation.problem())?.kind).toBe('writesOsu');
+    expect((await libraryLocation.problem(true))?.kind).toBe('writesOsu');
+    await expect(libraryLocation.refuseWrites(['songs'])).rejects.toThrow(link);
     await rm(link);
     await mkdir(link);
+    expect((await libraryLocation.problem())?.kind).toBe('writesOsu');
+    // What waits to be saved can be, before the library is opened anew.
+    expect(await libraryLocation.problem(true)).toBeNull();
+    await expect(libraryLocation.refuseWrites(['songs'])).resolves.toBeUndefined();
     expect(await libraryLocation.openChosen()).toMatchObject({ path: chosen, problem: null });
     expect(await importBytes(library, root, 'later.osz', oneSet)).toMatchObject({ ok: true });
   });

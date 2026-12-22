@@ -14,6 +14,7 @@ import { note } from '../../settings/settings-context.ts';
 import { icon } from '../../ui/icons.ts';
 import { switchLibrary } from '../../ui/library-use-dialog.ts';
 import { showToast } from '../../ui/toast.ts';
+import { askUnsaved } from '../projects/unsaved-dialog.ts';
 
 function actionButton(label: string, action: string, run: () => void): HTMLButtonElement {
   const button = el('button', {
@@ -25,20 +26,43 @@ function actionButton(label: string, action: string, run: () => void): HTMLButto
   return button;
 }
 
+/**
+ * Opens the chosen library if it can be now. False when the user stays because of changes that
+ * cannot be saved.
+ */
+export async function openChosenLibrary(): Promise<boolean> {
+  // Lets the folders be written again that are out of osu! now, before what waits is saved.
+  await call('library.problem', { again: true });
+  return switchLibrary(
+    () => call('library.openChosen', {}),
+    () =>
+      askUnsaved({
+        title: 'Open the library with changes not saved?',
+        consequence: 'The page loads again, which loses them.',
+        stay: 'Cancel',
+        goOn: 'Open anyway',
+      }),
+  );
+}
+
 /** `move` opens the dialog that moves the library. */
 export function libraryNotice(problem: LibraryProblem, move: () => void): HTMLElement {
   const words = libraryProblemWords(problem);
   const retry = actionButton('Try again', 'retry-library', () => {
     retry.disabled = true;
-    const open = () => call('library.openChosen', {});
-    switchLibrary(open, problem.kind === 'writesOsu').catch((error: unknown) => {
-      retry.disabled = false;
-      const missing = error instanceof IpcCallError && error.code === 'NOT_FOUND';
-      showToast(
-        missing ? 'The library folder is still not there.' : describeError(error),
-        missing ? 'warning' : 'error',
-      );
-    });
+    openChosenLibrary().then(
+      (opened) => {
+        retry.disabled = opened;
+      },
+      (error: unknown) => {
+        retry.disabled = false;
+        const missing = error instanceof IpcCallError && error.code === 'NOT_FOUND';
+        showToast(
+          missing ? 'The library folder is still not there.' : describeError(error),
+          missing ? 'warning' : 'error',
+        );
+      },
+    );
   });
   const notice = note('warning', [
     icon('triangle-alert'),
