@@ -461,10 +461,26 @@ export async function mixedAudioHash(page: Page, item: ExportQueueItem): Promise
 }
 
 /**
+ * Has the render window hash the pixels of the frames `which` (places among those the next jobs
+ * draw) for `drawnFrameHashes`; it hashes none unless asked, as that takes longer than drawing one.
+ */
+export async function hashDrawnFrames(
+  page: Page,
+  which: 'all' | readonly number[] = 'all',
+): Promise<void> {
+  const wanted = process.env.ORD_FINGERPRINT_DIR ? 'all' : which;
+  await page.evaluate(
+    (asked) => localStorage.setItem('ordTestHashFrames', asked),
+    wanted === 'all' ? wanted : JSON.stringify(wanted),
+  );
+}
+
+/**
  * The hashes of the pixels the render window drew for the export `item`, one per frame, read
  * back before they were encoded (the test build's hook). Unlike `frameHashes`, they do not
  * depend on the encoder: WebCodecs and x264 with a peak bitrate (VBV) on several threads may
- * encode the same pictures differently from run to run.
+ * encode the same pictures differently from run to run. Call `hashDrawnFrames` before the export;
+ * the frames it did not name are missing here.
  */
 export async function drawnFrameHashes(page: Page, item: ExportQueueItem): Promise<string[]> {
   const renderWindow = renderWindowOf(page);
@@ -474,6 +490,8 @@ export async function drawnFrameHashes(page: Page, item: ExportQueueItem): Promi
   );
   if (hashes === null)
     throw new Error('The test hook has nothing of the export (not a test build?)');
+  if (hashes.length === 0)
+    throw new Error('No frame of the export was hashed: call hashDrawnFrames before it');
   return hashes;
 }
 

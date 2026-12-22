@@ -21,6 +21,7 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import {
   difficultyKey,
   drawnFrameHashes,
+  hashDrawnFrames,
   exportFramesDir,
   extractFrame,
   greyFrame,
@@ -64,6 +65,7 @@ const REPEATED = 'builtin:showcase';
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
+  await hashDrawnFrames(page);
   render = watchRenderWindow(launched);
   await fakeOnlineAnswers(launched);
   const picked = path.join(launched.tempDir, 'picked');

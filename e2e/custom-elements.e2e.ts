@@ -15,7 +15,13 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { SVG_FILE, makeGif, makePng } from '../test-support/images.ts';
-import { drawnFrameHashes, exportFramesDir, extractFrame, runExport } from './export-run.ts';
+import {
+  drawnFrameHashes,
+  hashDrawnFrames,
+  exportFramesDir,
+  extractFrame,
+  runExport,
+} from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
@@ -129,6 +135,7 @@ const place = (id: string, x: number, y: number): Promise<void> => placeElement(
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
+  await hashDrawnFrames(page);
   pictures = path.join(launched.tempDir, 'pictures');
   await mkdir(pictures, { recursive: true });
   await writeFile(path.join(pictures, 'Banner.png'), PNG);
@@ -327,6 +334,7 @@ describeWithFfmpeg('elements of the user', () => {
     });
 
     const other = await launchApp();
+    await hashDrawnFrames(other.page);
     try {
       await openAutoStudio(other);
       await answerImportDialog(other.app, [file]);

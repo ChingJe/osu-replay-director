@@ -19,7 +19,13 @@ import { makeZip } from '../test-support/archives.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
 import { withPlacedMedia } from './edit-timeline.ts';
-import { difficultyKey, drawnFrameHashes, runExport, watchRenderWindow } from './export-run.ts';
+import {
+  difficultyKey,
+  drawnFrameHashes,
+  hashDrawnFrames,
+  runExport,
+  watchRenderWindow,
+} from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
@@ -57,6 +63,7 @@ function jobWith(info: AssetInfo, name: string): ExportJob {
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
+  await hashDrawnFrames(page);
   render = watchRenderWindow(launched);
   const archive = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Synthetic Song.osz');
   await mkdir(path.dirname(archive), { recursive: true });

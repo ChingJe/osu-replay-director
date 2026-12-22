@@ -19,6 +19,7 @@ import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/local-data.ts';
 import {
   drawnFrameHashes,
+  hashDrawnFrames,
   exportFramesDir,
   extractFrame,
   importRealPlays,
@@ -71,6 +72,7 @@ describeWithLocalData(
 
       launched = await launchApp();
       page = launched.page;
+      await hashDrawnFrames(page);
       render = watchRenderWindow(launched);
       const [imported] = await importRealPlays(launched, [
         { replayFile: path.join(path.dirname(manifestFile), chosen.replayFile), beatmapFile },

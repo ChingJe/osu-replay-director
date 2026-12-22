@@ -19,6 +19,7 @@ import { solidPng } from '../test-support/images.ts';
 import type { Rgba } from '../test-support/images.ts';
 import {
   drawnFrameHashes,
+  hashDrawnFrames,
   exportEnd,
   queuedJob,
   runExport,
@@ -182,6 +183,7 @@ async function boardShot(name: string): Promise<Buffer> {
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
+  await hashDrawnFrames(page);
   render = watchRenderWindow(launched);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await fakeOnlineAnswers(launched, { avatars: true });

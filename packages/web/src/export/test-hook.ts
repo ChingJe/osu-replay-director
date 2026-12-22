@@ -11,6 +11,9 @@ import type { LoadedExport } from './export-load.ts';
 /** The storage key of the list of frame indexes whose pictures a test wants kept. */
 const KEEP_FRAMES_KEY = 'ordTestKeepFrames';
 
+/** The storage key of the frame indexes whose pixels a test wants hashed, or `all`. */
+const HASH_FRAMES_KEY = 'ordTestHashFrames';
+
 /** The storage key a test sets to 1 to have the sound of an export kept as samples, not only hashed. */
 const KEEP_AUDIO_KEY = 'ordTestKeepAudio';
 
@@ -171,20 +174,26 @@ export function litShare(canvas: HTMLCanvasElement): number | null {
   return lit / Math.max(1, sampled);
 }
 
+/** Whether the list a test keeps under `key` names the frame `index` (or all of them). */
+function testAsksFor(key: string, index: number): boolean {
+  const asked = localStorage.getItem(key);
+  return asked === 'all' || (JSON.parse(asked ?? '[]') as number[]).includes(index);
+}
+
 /**
- * Keeps a hash of the pixels of frame `index` of job `id`, drawn on `canvas`. Does nothing
- * outside test builds.
+ * Keeps a hash of the pixels of frame `index` of job `id`, drawn on `canvas`, and its picture, when
+ * a test asked for them (the page keeps the lists in its storage, which the render window shares).
+ * Does nothing outside test builds.
  */
 export function recordFrameHash(id: string, index: number, canvas: HTMLCanvasElement): void {
   if (!__ORD_TEST_HOOKS__) return;
   const snapshot = window.__ordTestExports?.exports[id];
-  const hash = hashCanvas(canvas);
-  if (!snapshot || hash === null) return;
-  snapshot.frameHashes[index] = hash;
-  // The pictures of the frames a test asked for (the page keeps the list in its storage, which
-  // the render window shares), to look at.
-  const keep = JSON.parse(localStorage.getItem(KEEP_FRAMES_KEY) ?? '[]') as number[];
-  if (keep.includes(index)) {
+  if (!snapshot) return;
+  if (testAsksFor(HASH_FRAMES_KEY, index)) {
+    const hash = hashCanvas(canvas);
+    if (hash !== null) snapshot.frameHashes[index] = hash;
+  }
+  if (testAsksFor(KEEP_FRAMES_KEY, index)) {
     snapshot.pictures ??= {};
     snapshot.pictures[index] = canvas.toDataURL('image/png');
   }

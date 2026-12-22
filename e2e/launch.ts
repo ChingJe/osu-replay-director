@@ -278,6 +278,10 @@ async function start(
   await page.evaluate(() => {
     window.__ordTestPreviewRate = 60;
   });
+  if (process.env.ORD_FINGERPRINT_DIR) {
+    // A fingerprint holds the hash of every drawn frame, of the exports of every test.
+    await page.evaluate(() => localStorage.setItem('ordTestHashFrames', 'all'));
+  }
   // The window shows its loading page while the services are built; a test starts when the app is
   // ready for it, as it was when the window was shown only after the page had drawn.
   await page.waitForFunction(loadingPageHasLeft, undefined, { timeout: INTERFACE_TIMEOUT_MS });

@@ -16,7 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { solidPng } from '../test-support/images.ts';
-import { drawnFrameHashes, runExport } from './export-run.ts';
+import { drawnFrameHashes, hashDrawnFrames, runExport } from './export-run.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -85,6 +85,7 @@ async function openStudioOn(file: string): Promise<void> {
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
+  await hashDrawnFrames(page);
   await page.setViewportSize({ width: 1600, height: 900 });
   pictures = path.join(launched.tempDir, 'pictures');
   await mkdir(pictures, { recursive: true });

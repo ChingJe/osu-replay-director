@@ -23,6 +23,7 @@ import {
   drawnFrameHashes,
   exportedPicture,
   exportEnd,
+  hashDrawnFrames,
   keepExportFrames,
   rememberQueuedJobs,
   rememberedJob,
@@ -491,10 +492,11 @@ export async function comparePreviewWithExport(
 }> {
   const { scenarios, span } = comparison;
   const first = Math.round(start / FRAME_MS);
-  await keepExportFrames(
-    page,
-    scenarios.map((scenario) => Math.round((start + scenario.at) / FRAME_MS) - first),
+  const compared = scenarios.map(
+    (scenario) => Math.round((start + scenario.at) / FRAME_MS) - first,
   );
+  await keepExportFrames(page, compared);
+  await hashDrawnFrames(page, compared);
   await rememberQueuedJobs(page);
   await page.keyboard.press('Control+KeyE');
   await page.waitForSelector('dialog[data-dialog="export"][open]');
@@ -524,6 +526,8 @@ export async function comparePreviewWithExport(
   const item = await exportEnd(page, queued.id);
   if (item.state !== 'done') throw new Error(`The export ended ${item.state}: ${item.error}`);
   const exported = await drawnFrameHashes(page, item);
+  if (compared.some((index) => typeof exported[index] !== 'string'))
+    throw new Error(`The export did not draw every frame compared: ${compared.join(', ')}`);
   const unequal: string[] = [];
   const differing: { scenario: string; bounds: Bounds | null }[] = [];
   let identical = 0;

@@ -46,6 +46,7 @@ import { playReplayPath, stableSongsFolder } from '../test-support/plays-manifes
 import { cutEveryTrack } from '../test-support/timeline-plan.ts';
 import {
   drawnFrameHashes,
+  hashDrawnFrames,
   exportedExtent,
   exportedPicture,
   exportEnd,
@@ -792,6 +793,7 @@ function suite(): void {
         launched = await launchApp();
         try {
           page = launched.page;
+          await hashDrawnFrames(page);
           render = watchRenderWindow(launched);
           videos = path.join(launched.tempDir, 'out');
           if (c.madeUpOnline) await fakeOnlineAnswers(launched, { boards: FRAME_BOARDS });

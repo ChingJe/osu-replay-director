@@ -19,6 +19,7 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { makeMp4 } from '../test-support/videos.ts';
 import {
   drawnFrameHashes,
+  hashDrawnFrames,
   exportFramesDir,
   extractFrame,
   mixedAudioHash,
@@ -164,6 +165,7 @@ const TIMES = [250, 750, 1250, 1750, 2250, 2750, 3750];
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
+  await hashDrawnFrames(page);
   videos = path.join(launched.tempDir, 'videos');
   await mkdir(videos, { recursive: true });
   makeVideo(
@@ -413,6 +415,7 @@ describeWithFfmpeg('the video element', () => {
     });
 
     const other = await launchApp();
+    await hashDrawnFrames(other.page);
     try {
       await openStudio(other);
       await answerImportDialog(other.app, [file]);

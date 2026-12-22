@@ -14,7 +14,13 @@ import { editTimelineOf, longPlayFacts } from './edit-timeline.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { sampleLayoutPreset } from '../test-support/layout-presets.ts';
-import { difficultyKey, drawnFrameHashes, runExport, watchRenderWindow } from './export-run.ts';
+import {
+  difficultyKey,
+  drawnFrameHashes,
+  hashDrawnFrames,
+  runExport,
+  watchRenderWindow,
+} from './export-run.ts';
 import { fakeOnlineAnswers, fakeOnlineOf } from './fake-online.ts';
 import { answerImportDialog, dropLayoutPresetFile, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -53,6 +59,7 @@ const LAYOUT_PRESET_FPS = 30;
 /** A fresh installation with the synthetic beatmap set and replay imported. */
 async function installation(): Promise<{ launched: LaunchedApp; base: ExportJob }> {
   const launched = await launchApp();
+  await hashDrawnFrames(launched.page);
   opened.push(launched);
   watchRenderWindow(launched);
   await fakeOnlineAnswers(launched);

@@ -17,7 +17,13 @@ import { makeZip } from '../test-support/archives.ts';
 import { solidPng } from '../test-support/images.ts';
 import type { Rgba } from '../test-support/images.ts';
 import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { drawnFrameHashes, exportFramesDir, extractFrame, runExport } from './export-run.ts';
+import {
+  drawnFrameHashes,
+  hashDrawnFrames,
+  exportFramesDir,
+  extractFrame,
+  runExport,
+} from './export-run.ts';
 import {
   PLAYER_ID,
   avatarAddress,
@@ -274,6 +280,7 @@ async function websiteRequests(): Promise<number> {
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
+  await hashDrawnFrames(page);
   await page.setViewportSize({ width: 1600, height: 900 });
   await fakeOnlineAnswers(launched, {
     players: WEBSITE.map((name, at) => [name, 400 - at * 50]),
