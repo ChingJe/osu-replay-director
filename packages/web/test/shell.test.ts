@@ -169,6 +169,7 @@ describe('remembered choices', () => {
       performance: DEFAULT_PERFORMANCE_PREFS,
       updateCheck: true,
       apiRefreshMs: 3600_000,
+      exportNotices: { taskbarProgress: true, flashWhenFinished: true, keepAwake: true },
     });
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
     expect(parsePrefs('not json')).toEqual(DEFAULT_PREFS);
@@ -349,6 +350,7 @@ describe('remembered choices', () => {
       },
       updateCheck: false,
       apiRefreshMs: 15 * 60_000,
+      exportNotices: { taskbarProgress: false, flashWhenFinished: true, keepAwake: false },
     };
     const { portable, machine } = splitPrefs(prefs);
     // Through the files: JSON text.

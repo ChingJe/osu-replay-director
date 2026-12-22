@@ -61,6 +61,17 @@ describe('the settings written', () => {
     }
   });
 
+  it('keep the notices of the export queue on this computer, written only when one is off', () => {
+    const on = { taskbarProgress: true, flashWhenFinished: true, keepAwake: true };
+    const off = changed(() => ({ exportNotices: { ...on, flashWhenFinished: false } }));
+    expect(changedHalves(off)).toEqual({
+      portable: {},
+      machine: { exportNotices: { flashWhenFinished: false } },
+    });
+    expect(readBack(off).exportNotices).toEqual({ ...on, flashWhenFinished: false });
+    expect(parsePrefs({}).exportNotices).toEqual(on);
+  });
+
   it('are not changed back by a default that is different later', () => {
     // A value the user left alone is not stored, so a file written now says nothing about it: the
     // reading takes whatever the default is then.
