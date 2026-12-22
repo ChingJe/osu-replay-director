@@ -1,13 +1,8 @@
-/**
- * Starting or ending the video at a time (`startVideoAt`, `endVideoAt`): every unlocked track is
- * cut there, the opening cards stay in front and the results card goes to the new end.
- * `videoEndsRefusal` says whether either can be done; the edits and the interface both ask it.
- */
-
 import { TIME_EPSILON, clipEnd } from '../clips.ts';
 import type { EditTimeline } from '../edit-timeline.ts';
 import { linkOf } from '../links.ts';
 import { lengthLimits } from '../length-limits.ts';
+import { ELEMENT_TYPE_INFO } from '../../styles/element-types.ts';
 import { playfieldClipsOf } from '../playfield-look.ts';
 import { followSound, replayedEnd } from './card-song.ts';
 import { endOf, placeOf, refuse, removeClips, snap, touch, trackLabel } from './draft.ts';
@@ -18,12 +13,16 @@ import { takeOut } from './ripple.ts';
 
 export type VideoEnd = 'start' | 'end';
 
-/** A card and the clips linked to it that go where it goes. */
+interface Span {
+  readonly start: number;
+  readonly end: number;
+}
+
 interface Carried {
   readonly card: Extract<AnyClip, { kind: 'scene' }>;
   readonly track: AnyTrack;
   readonly with: ReadonlySet<string>;
-  /** Whether the video shows the card; one switched off goes along, and the video ends where it starts. */
+  /** False: the card is switched off; it goes along, and the video ends where it starts. */
   readonly shown: boolean;
 }
 
@@ -34,7 +33,6 @@ const tracksOf = (timeline: Readonly<EditTimeline>): readonly AnyTrack[] => [
   ...timeline.audio,
 ];
 
-/** Whether the video shows (or plays) `clip` of `track`. */
 const shown = (track: Readonly<AnyTrack>, clip: Readonly<AnyClip>): boolean =>
   !clip.disabled && !(track.kind === 'video' && track.disabled);
 
@@ -61,31 +59,29 @@ function companions(timeline: Readonly<EditTimeline>, card: Carried['card']): Se
 }
 
 /**
- * The results card the video ends with: the one that starts last, of those shown when there are
- * any. Null without one; one that is switched off on a locked track is none.
+ * The results cards, the one the video ends with first: the one that starts last, of those shown
+ * when there are any. One that is switched off on a locked track is none.
  */
-function endingCard(timeline: Readonly<EditTimeline>): Carried | null {
-  let found: Omit<Carried, 'with'> | null = null;
-  for (const track of timeline.video) {
-    for (const card of track.clips) {
-      if (card.kind !== 'scene' || card.scene !== 'results') continue;
+function resultsCards(timeline: Readonly<EditTimeline>): Carried[] {
+  const found = timeline.video.flatMap((track) =>
+    track.clips.flatMap((card): Carried[] => {
+      if (card.kind !== 'scene' || card.scene !== 'results') return [];
       const seen = shown(track, card);
-      if (!seen && (track.locked || found?.shown === true)) continue;
-      if (found !== null && found.shown === seen && card.start <= found.card.start) continue;
-      found = { card, track, shown: seen };
-    }
-  }
-  return found === null ? null : { ...found, with: companions(timeline, found.card) };
+      if (!seen && track.locked) return [];
+      return [{ card, track, shown: seen, with: companions(timeline, card) }];
+    }),
+  );
+  return found.sort((a, b) => Number(b.shown) - Number(a.shown) || b.card.start - a.card.start);
 }
 
-/** Where the last clip shown on an unlocked track ends. */
-function unlockedEnd(timeline: Readonly<EditTimeline>): number {
+/** Where the last clip shown on an unlocked track ends, of those that start before `until`. */
+function unlockedEnd(timeline: Readonly<EditTimeline>, until = Infinity): number {
   const ends = tracksOf(timeline)
     .filter((track) => !track.locked)
     .flatMap((track) => {
       const clips: AnyClip[] = track.clips;
       return clips
-        .filter((clip) => shown(track, clip))
+        .filter((clip) => shown(track, clip) && clip.start < until - TIME_EPSILON)
         .map((clip) => clipEnd(clip, timeline.clockRate));
     });
   return Math.max(0, ...ends);
@@ -95,7 +91,28 @@ function unlockedEnd(timeline: Readonly<EditTimeline>): number {
 const onEdge = (at: number, edge: number, frameMs: number): number =>
   Math.abs(at - edge) < frameMs / 2 ? edge : at;
 
-/** What ending the video at `at` makes of the clips that do not go with the card. */
+/** Whether a clip shows or plays the play: the play itself, its HUD, sound and background. */
+function belongsToPlay(clip: Readonly<AnyClip>, plays: readonly Span[]): boolean {
+  switch (clip.kind) {
+    case 'playfield':
+    case 'fail':
+    case 'gameplayAudio':
+    case 'storyboard':
+    case 'storyboardAudio':
+      return true;
+    case 'element':
+      return !ELEMENT_TYPE_INFO[clip.type].userAdded;
+    case 'background':
+      return plays.some(
+        (play) =>
+          play.start < clip.start + clip.duration - TIME_EPSILON &&
+          play.end > clip.start + TIME_EPSILON,
+      );
+    default:
+      return false;
+  }
+}
+
 interface EndPlan {
   readonly at: number;
   readonly card: Carried | null;
@@ -106,16 +123,29 @@ interface EndPlan {
 /**
  * The tracks end with the card when it lies over the play (`behind`), else where it starts; a
  * track that has a clip going with the card is cut where that clip starts (its song's: where the
- * card does). A clip that stopped with the video before stops with it again, so that a later end
- * gives back what an earlier one took.
+ * card does). What belongs to the play or starts with one, and stopped with the video before,
+ * stops with it again: a later end gives back what an earlier one took.
  */
-function endPlan(timeline: Readonly<EditTimeline>, rawAt: number, frameMs: number): EndPlan {
-  const card = endingCard(timeline);
+function endPlan(
+  timeline: Readonly<EditTimeline>,
+  rawAt: number,
+  frameMs: number,
+  card: Carried | null = resultsCards(timeline)[0] ?? null,
+): EndPlan {
   const at = card === null ? rawAt : onEdge(rawAt, card.card.start, frameMs);
   const rate = timeline.clockRate;
   const over = card?.shown === true && card.card.behind !== undefined;
   const cut = over ? at + card.card.duration : at;
-  const was = card === null ? [unlockedEnd(timeline)] : [card.card.start, clipEnd(card.card, rate)];
+  const was =
+    card === null ? [unlockedEnd(timeline, at)] : [card.card.start, clipEnd(card.card, rate)];
+  // With the card there already, a clip that ended there by itself looks like one that was cut.
+  const again = card !== null && near(at, card.card.start);
+  const plays = playfieldClipsOf(timeline).map((play) => ({
+    start: play.start,
+    end: clipEnd(play, rate),
+  }));
+  const grows = (clip: Readonly<AnyClip>): boolean =>
+    !again && (belongsToPlay(clip, plays) || plays.some((play) => near(play.start, clip.start)));
   const moves = (id: string): boolean => id === card?.card.id || card?.with.has(id) === true;
   const cuts = new Map<string, { cut: number; was: readonly number[] }>();
   const cutOf = (track: Readonly<AnyTrack>): { cut: number; was: readonly number[] } => {
@@ -140,7 +170,7 @@ function endPlan(timeline: Readonly<EditTimeline>, rawAt: number, frameMs: numbe
       const own = cutOf(track);
       if (clip.start >= own.cut - TIME_EPSILON) return null;
       if (end > own.cut + TIME_EPSILON) return own.cut;
-      if (!own.was.some((time) => near(time, end))) return end;
+      if (!own.was.some((time) => near(time, end)) || !grows(clip)) return end;
       const clips: readonly AnyClip[] = track.clips;
       const next = clips.find((other) => other.start > clip.start && !moves(other.id));
       const longest = clip.start + lengthLimits(clip, rate).maxVideoMs;
@@ -166,7 +196,7 @@ export function videoEndsRefusal(
   const outside = 'Move the playhead into the play';
   if (which === 'start') {
     if (at < start + frameMs / 2) return outside;
-    const card = endingCard(timeline);
+    const [card] = resultsCards(timeline);
     if (card?.shown === true && at > card.card.start - frameMs / 2) {
       return 'The Results card has already started here';
     }
@@ -175,11 +205,15 @@ export function videoEndsRefusal(
   }
   const plan = endPlan(timeline, at, frameMs);
   if (plan.card?.track.locked === true) return 'The Results track is locked';
-  if (endsAlready(timeline, plan)) return 'The video already ends here';
+  // Another results card can start later in what is left: the video still ends with this one.
+  const there = resultsCards(timeline).filter(
+    ({ card }) => Math.abs(card.start - at) < frameMs / 2,
+  );
+  const plans = [plan, ...there.map((card) => endPlan(timeline, at, frameMs, card))];
+  if (plans.some((each) => endsAlready(timeline, each))) return 'The video already ends here';
   return at < start + frameMs / 2 ? outside : null;
 }
 
-/** Whether `plan` changes no clip. */
 function endsAlready(timeline: Readonly<EditTimeline>, plan: EndPlan): boolean {
   const { card, at } = plan;
   if (card !== null && !near(at, card.card.start)) return false;
@@ -201,7 +235,6 @@ function cardFadeOut(card: Carried): number {
   return Math.max(clip.fadeOutMs, last?.durationMs ?? 0);
 }
 
-/** The labels of the locked tracks that run on past the end of every unlocked one. */
 export function lockedPastEnd(timeline: Readonly<EditTimeline>): string[] {
   const end = unlockedEnd(timeline);
   return tracksOf(timeline)
@@ -214,7 +247,6 @@ export function lockedPastEnd(timeline: Readonly<EditTimeline>): string[] {
     .map((track) => trackLabel(timeline, track, true));
 }
 
-/** Ends the video at `at`: cuts every unlocked track and moves the results card there. */
 export function endVideoAt(draft: Draft, rawAt: number): Outcome {
   const at = snap(draft, rawAt);
   const refusal = videoEndsRefusal(draft.tl, at, 'end', draft.ctx.frameMs);
@@ -256,7 +288,7 @@ export function endVideoAt(draft: Draft, rawAt: number): Outcome {
           clip.fadeOutMs,
           Math.min(fadeOut, to - clip.start - clip.fadeInMs),
         );
-      } else if (near(end, oldEnd) && near(clip.fadeOutMs, fadeOut)) {
+      } else if (!near(to, end) && near(end, oldEnd) && near(clip.fadeOutMs, fadeOut)) {
         touch(draft, clip.id);
         clip.fadeOutMs = 0;
       }
@@ -279,7 +311,8 @@ export function startVideoAt(draft: Draft, rawAt: number): Outcome {
   const kept = new Set<string>();
   for (const { clips } of draft.tl.video) {
     for (const clip of clips) {
-      if (clip.kind !== 'scene' || clip.scene === 'results' || clip.start >= at) continue;
+      if (clip.kind !== 'scene' || clip.scene === 'results' || clip.start >= at)
+        continue;
       kept.add(clip.id);
       for (const id of companions(draft.tl, clip)) kept.add(id);
     }

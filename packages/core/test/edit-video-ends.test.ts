@@ -271,6 +271,110 @@ describe('what ending the video does to the other clips', () => {
   });
 });
 
+describe('what comes back when the end is put later again', () => {
+  const twice = (value: EditTimeline, first: number, second: number) =>
+    ok(ok(value, end(first)).timeline, end(second)).timeline;
+  /** `project(over)` with `clips` on a track of their own above the play. */
+  const withClips = (...clips: VideoClip[]) => {
+    const value = project(over);
+    value.video.push(videoTrack('extra', clips));
+    return value;
+  };
+
+  it('leaves a text and a picture that were cut at the length they were cut to', () => {
+    const value = withClips(
+      element('title', 'text', 16_000, 3000, { replay: { inPoint: 14_000 } }),
+      element('late', 'image', 21_000, 3000, { replay: null }),
+    );
+    const cut = ok(value, end(12_000)).timeline;
+    expect(span(cut, 'title')).toEqual([16_000, 17_000]);
+    expect(idsOf(cut, 'extra')).toEqual(['title']);
+    const later = ok(cut, end(33_000)).timeline;
+    expect(span(later, 'title')).toEqual([16_000, 17_000]);
+    expect(idsOf(later, 'extra')).toEqual(['title']);
+    expect(span(later, 'g')).toEqual([3000, 38_000]);
+  });
+
+  it('leaves a sound of the library at the length it was cut to, with its way out', () => {
+    const value = project(over);
+    value.audio.push(audioTrack('voice', [media('m', 15_000, 4000)]));
+    const cut = ok(value, end(12_000)).timeline;
+    const later = ok(cut, end(33_000)).timeline;
+    expect(span(later, 'm')).toEqual([15_000, 17_000]);
+    expect(clipOf(later, 'm')).toEqual(clipOf(cut, 'm'));
+  });
+
+  it('gives back a text and a sound that start with the play', () => {
+    const value = withClips(element('name', 'text', 3000, 35_000, { replay: null }));
+    value.audio.push(audioTrack('voice', [media('m', 3000, 35_000)]));
+    const later = twice(value, 12_000, 33_000);
+    expect(span(later, 'name')).toEqual([3000, 38_000]);
+    expect(span(later, 'm')).toEqual([3000, 38_000]);
+  });
+
+  it('gives back both what a split of the play left and the text that starts with it', () => {
+    const value = withClips(
+      element('early', 'text', 3000, 7000, { replay: null }),
+      element('name', 'text', 10_000, 28_000, { replay: null }),
+    );
+    value.video[1]!.clips = [gameplay('g', 3000, 1000, 8000), gameplay('g2', 10_000, 8000, 31_000)];
+    const later = twice(value, 12_000, 33_000);
+    expect(span(later, 'g')).toEqual([3000, 10_000]);
+    expect(span(later, 'g2')).toEqual([10_000, 38_000]);
+    expect(span(later, 'early')).toEqual([3000, 10_000]);
+    expect(span(later, 'name')).toEqual([10_000, 38_000]);
+  });
+
+  it('gives back the later part of a HUD element and of the background under the play', () => {
+    const value = project(over);
+    value.video[0]!.clips = [background('b1', 3000, 9000), background('b2', 12_000, 26_000)];
+    value.video[2]!.clips = [
+      element('pp', 'pp', 3000, 9000, { replay: { inPoint: 1000 } }),
+      element('pp2', 'pp', 12_000, 26_000, { replay: { inPoint: 10_000 } }),
+    ];
+    value.links = [];
+    const later = twice(value, 14_000, 33_000);
+    expect(span(later, 'pp')).toEqual([3000, 12_000]);
+    expect(span(later, 'pp2')).toEqual([12_000, 38_000]);
+    expect(span(later, 'b2')).toEqual([12_000, 38_000]);
+  });
+
+  it('gives back a HUD element that shows the result', () => {
+    const value = project(over);
+    value.video[2]!.clips = [element('board', 'leaderboard', 8000, 30_000, { replay: null })];
+    expect(span(twice(value, 12_000, 33_000), 'board')).toEqual([8000, 38_000]);
+  });
+
+  it('does nothing the second time, also to a clip that ended by itself at the time', () => {
+    const value = project(over);
+    value.video[2]!.clips = [element('pp', 'pp', 3000, 17_000, { replay: { inPoint: 1000 } })];
+    const made = ok(value, end(20_000)).timeline;
+    expect(span(made, 'pp')).toEqual([3000, 20_000]);
+    expect(refused(made, end(20_000))).toBe('The video already ends here');
+  });
+
+  it('does nothing the second time with another results card in what is left', () => {
+    const value = withClips(scene('r0', 22_000, 2000, { scene: 'results' }));
+    const made = ok(value, end(20_000)).timeline;
+    expect([span(made, 'r'), span(made, 'r0')]).toEqual([
+      [20_000, 25_000],
+      [22_000, 24_000],
+    ]);
+    expect(refused(made, end(20_000))).toBe('The video already ends here');
+  });
+
+  it('does all of it the first time without a results card, when what ended last goes', () => {
+    const value = project();
+    value.video[3]!.clips = [element('credits', 'text', 40_000, 2000, { replay: null })];
+    value.video[3]!.transitions = [];
+    value.audio[1]!.clips = [];
+    value.links = [];
+    const made = ok(value, end(36_000)).timeline;
+    expect(span(made, 'g')).toEqual([3000, 36_000]);
+    expect(refused(made, end(36_000))).toBe('The video already ends here');
+  });
+});
+
 describe('starting the video', () => {
   it('starts the play at the moment of the time, after the opening card as it was', () => {
     const value = project();
