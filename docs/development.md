@@ -553,7 +553,7 @@ test doubles the end-to-end tests stand in for the real thing, search sizes.
 | `ORD_SMOKE_TIMEOUT_MS`         | `node scripts/smoke-package.mjs`                      | Milliseconds the whole smoke run may take before it stops the app and fails (default 900000, 15 minutes)                                                                                                 |
 
 The end-to-end tests also read a few variables that the scripts set for
-themselves (`ORD_E2E_XVFB_ACTIVE`, `ORD_E2E_LANE`, `ORD_E2E_DISPLAYS` and `ORD_E2E_RUN_ID`, which a run with several workers sets for each pass, each worker and the run, `ORD_HELPER_FIXTURES`, `ORD_SCENE_HARNESS`,
+themselves (`ORD_E2E_XVFB_ACTIVE`, `ORD_E2E_LANE`, `ORD_E2E_DISPLAYS` and `ORD_E2E_RUN_ID`, which a run with several workers sets for each pass, each worker and the run, `ORD_E2E_TIMES_FILE`, where a run keeps the times of its files for its summary, `ORD_HELPER_FIXTURES`, `ORD_SCENE_HARNESS`,
 `ORD_TEST_COUNT_SERVED`, which makes the app count the bytes `ord://` serves, and
 `ORD_SMOKE_IN_XVFB`, which the smoke script sets when it runs itself in a virtual display).
 None of them is needed to run the tests.

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { watchLeftovers } from '../test-support/worker-leftovers.ts';
 
-const NAME = 'ORD_TEST_LEFTOVER';
+const NAME = 'LEFTOVER_OF_A_TEST';
 
 /** A program that runs until it is stopped. */
 const runForLong = () =>
