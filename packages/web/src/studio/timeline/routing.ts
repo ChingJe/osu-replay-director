@@ -125,7 +125,7 @@ export class PointerRouter {
 
     const flag = target.closest<HTMLElement>('[data-flag]');
     if (flag) {
-      this.host.setDrag(flagDrag(pointer, flag.dataset.flag as 'in' | 'out'));
+      this.host.setDrag(flagDrag(pointer, event, flag.dataset.flag as 'in' | 'out'));
       return;
     }
     const grip = target.closest<HTMLElement>('[data-grip]');

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
-import { SnapCache, moveDrag, snapAt, trimDrag } from '../src/studio/timeline/pointer.ts';
+import { SnapCache, flagDrag, moveDrag, snapAt, trimDrag } from '../src/studio/timeline/pointer.ts';
 import type { PointerHost } from '../src/studio/timeline/pointer.ts';
 import { rulerSteps } from '../src/studio/timeline/axis.ts';
 import type { StudioProject } from '../src/project/project.ts';
@@ -64,6 +64,42 @@ describe('a drag of the timeline', () => {
     trim.move(at(500));
     expect(trim.finish(at(500))).toBe(false);
     expect(state.undoLabel).toContain('Move');
+  });
+});
+
+describe('dragging the In or Out flag', () => {
+  // Far from the clips' edges and the playhead: nothing to snap to but the flags themselves.
+  const IN = 17_300;
+  const flagAt = (out: number | null = null) => {
+    const { host, state, guides } = setUp();
+    state.setInOut({ in: IN, out });
+    const told: string[] = [];
+    state.subscribe((change) => told.push(change));
+    return { state, guides, told, drag: flagDrag(host, at(IN * PX_PER_MS), 'in') };
+  };
+
+  it.each([3, 5, 7])(
+    'follows the pointer from the first %i px, not held by its own place',
+    (px) => {
+      const { state, drag } = flagAt();
+      for (let dx = 1; dx <= px; dx++) drag.move(at(IN * PX_PER_MS + dx));
+      expect(drag.finish(at(IN * PX_PER_MS + px))).toBe(true);
+      expect(Math.abs(state.project.inOut.in! - (IN + px / PX_PER_MS))).toBeLessThan(1000 / 60);
+    },
+  );
+
+  it('still snaps to the other flag', () => {
+    const { guides, drag } = flagAt(IN + 200);
+    drag.move(at(IN * PX_PER_MS + 15));
+    expect(guides.at(-1)).toBe(IN + 200);
+  });
+
+  it('changes and saves nothing on a click', () => {
+    const { state, told, drag } = flagAt();
+    drag.move(at(IN * PX_PER_MS + 2));
+    expect(drag.finish(at(IN * PX_PER_MS + 2))).toBe(false);
+    expect(state.project.inOut.in).toBe(IN);
+    expect(told).toEqual([]);
   });
 });
 

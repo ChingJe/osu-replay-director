@@ -9,6 +9,7 @@
 
 import { clipDuration, clipPlaces, linkedPartners } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, TimelineEdit } from '@ord/core/edit';
+import type { InOut } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { SNAP_PX, nearestTarget, snapSpanShift, snapTargets } from './snap.ts';
 import type { SnapTarget } from './snap.ts';
@@ -80,6 +81,7 @@ export function targetsFor(
   host: PointerHost,
   exclude: ReadonlySet<string>,
   skipKeys?: ReadonlySet<string>,
+  inOut: InOut = host.state.committed.inOut,
 ): SnapTarget[] {
   return snapTargets({
     ...(skipKeys === undefined ? {} : { skipKeys }),
@@ -87,14 +89,18 @@ export function targetsFor(
     frameMs: host.frameMs(),
     playhead: host.playhead(),
     markers: host.markers(),
-    inOut: host.state.committed.inOut,
+    inOut,
     exclude,
   });
 }
 
 /** Snap targets kept between pointer moves; cleared when the project or the playhead change. */
 export class SnapCache {
-  private targets: SnapTarget[] | null = null;
+  private targets: SnapTarget[] | null;
+
+  constructor(targets: SnapTarget[] | null = null) {
+    this.targets = targets;
+  }
 
   get(
     host: PointerHost,
@@ -287,25 +293,31 @@ export function trimDrag(
 }
 
 /** Drags the In or Out flag (no step of the history; saved when the drag ends). */
-export function flagDrag(host: PointerHost, which: 'in' | 'out'): Drag {
+export function flagDrag(host: PointerHost, event: PointerEvent, which: 'in' | 'out'): Drag {
   const { state } = host;
   const before = state.project.inOut;
-  return {
-    move(ev) {
-      const at = snapAt(host, ev.clientX, ev.shiftKey);
-      const marks = { ...state.project.inOut, [which]: at };
-      // The marks keep their order: In before Out.
-      if (marks.in !== null && marks.out !== null && marks.in >= marks.out) return;
-      state.setInOut(marks, true);
+  return afterThreshold(
+    event,
+    () => {
+      // The flag does not snap to where it is itself.
+      const others = { ...before, [which]: null };
+      const cache = new SnapCache(targetsFor(host, new Set(), undefined, others));
+      return (ev) => {
+        const at = snapAt(host, ev.clientX, ev.shiftKey, undefined, cache);
+        const marks = { ...state.project.inOut, [which]: at };
+        // The marks keep their order: In before Out.
+        if (marks.in !== null && marks.out !== null && marks.in >= marks.out) return;
+        state.setInOut(marks, true);
+      };
     },
-    finish() {
+    () => {
       host.guide(null);
       state.commitInOut();
       return true;
     },
-    cancel() {
+    () => {
       host.guide(null);
       state.setInOut(before);
     },
-  };
+  );
 }
