@@ -10,7 +10,7 @@ namespace OrdHelper.Methods;
 /// </summary>
 internal static class PpBatch
 {
-    /// <summary>How long one item may take before it fails with INTERNAL.</summary>
+    /// <summary>How long one item may take before it fails with TIME_LIMIT.</summary>
     internal static TimeSpan ItemTimeLimit { get; set; } = TimeSpan.FromSeconds(60);
 
     /// <summary>Progress is reported at most this often (and once at the end).</summary>
@@ -73,7 +73,7 @@ internal static class PpBatch
         }
         catch (OperationCanceledException) when (!request.IsCancellationRequested)
         {
-            return fail(new PpItemError(HelperErrorCode.Internal, $"The computation took longer than {ItemTimeLimit.TotalSeconds} s"));
+            return fail(new PpItemError(HelperErrorCode.TimeLimit, $"The computation took longer than {ItemTimeLimit.TotalSeconds} s"));
         }
         catch (HelperException error)
         {

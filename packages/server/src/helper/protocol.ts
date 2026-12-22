@@ -34,6 +34,8 @@ export type HelperErrorCode =
   | 'REALM_OPEN_FAILED'
   /** A `.osu` file the request names cannot be parsed, or has no osu!standard hit objects. */
   | 'INVALID_BEATMAP'
+  /** The computation of one item of a batch took longer than the helper allows one. */
+  | 'TIME_LIMIT'
   | 'INTERNAL';
 
 const HELPER_ERROR_CODES: ReadonlySet<string> = new Set<HelperErrorCode>([
@@ -44,6 +46,7 @@ const HELPER_ERROR_CODES: ReadonlySet<string> = new Set<HelperErrorCode>([
   'REALM_SCHEMA_UNSUPPORTED',
   'REALM_OPEN_FAILED',
   'INVALID_BEATMAP',
+  'TIME_LIMIT',
   'INTERNAL',
 ]);
 
@@ -164,7 +167,7 @@ export interface PpScore extends PpBeatmap {
   legacyTotalScore?: number;
 }
 
-/** One item's outcome in a batch: its values, or why it failed (`NOT_FOUND`, `INVALID_BEATMAP`, `INTERNAL`). */
+/** One item's outcome in a batch: its values, or why it failed (`NOT_FOUND`, `INVALID_BEATMAP`, `TIME_LIMIT`, `INTERNAL`). */
 export type PpItemResult<T> = ({ ok: true } & T) | { ok: false; error: HelperErrorBody };
 
 export type HelperMethod = keyof HelperMethods;

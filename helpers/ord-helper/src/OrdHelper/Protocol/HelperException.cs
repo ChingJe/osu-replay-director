@@ -18,6 +18,8 @@ internal static class HelperErrorCode
     public const string RealmOpenFailed = "REALM_OPEN_FAILED";
     /// <summary>A <c>.osu</c> file cannot be parsed, or has no osu!standard hit objects.</summary>
     public const string InvalidBeatmap = "INVALID_BEATMAP";
+    /// <summary>The computation of one item of a batch took longer than one may take.</summary>
+    public const string TimeLimit = "TIME_LIMIT";
     public const string Internal = "INTERNAL";
 }
 

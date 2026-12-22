@@ -99,9 +99,18 @@ class FakeHelper implements PerformanceHelper {
   failWith: HelperError | null = null;
   /** Files (by name) answered with this error code. */
   errors = new Map<string, string>();
+  /** Files (by name) that make every request naming them fail as a whole, with this code. */
+  breaks = new Map<string, 'TIMEOUT' | 'EXITED'>();
 
   #number(file: string): number {
     return Number(path.basename(file, '.osu'));
+  }
+
+  #break(files: string[]): void {
+    for (const file of files) {
+      const code = this.breaks.get(path.basename(file));
+      if (code) throw new HelperError(code, `no answer for ${path.basename(file)}`);
+    }
   }
 
   #item<T>(file: string, value: () => T) {
@@ -120,6 +129,7 @@ class FakeHelper implements PerformanceHelper {
   ppStars: PerformanceHelper['ppStars'] = async (params, options) => {
     this.calls.push({ method: 'pp.stars', params, background: options?.background });
     if (this.failWith) throw this.failWith;
+    this.#break(params.beatmaps.map((beatmap) => beatmap.path));
     params.beatmaps.forEach((_, index) => {
       options?.onProgress?.({
         requestId: 1,
@@ -139,6 +149,7 @@ class FakeHelper implements PerformanceHelper {
   ppScores: PerformanceHelper['ppScores'] = async (params, options) => {
     this.calls.push({ method: 'pp.scores', params, background: options?.background });
     if (this.failWith) throw this.failWith;
+    this.#break(params.scores.map((score) => score.path));
     return {
       calculatorVersion: this.version,
       results: params.scores.map((score) =>
@@ -172,6 +183,15 @@ class FakeHelper implements PerformanceHelper {
 
   methods(): string[] {
     return this.calls.map((call) => call.method);
+  }
+
+  /** The beatmap files of every batch asked for, by name. */
+  batches(): string[][] {
+    return this.calls.flatMap(({ method, params }) => {
+      if (method !== 'pp.stars' && method !== 'pp.scores') return [];
+      const items = Object.values(params as Record<string, { path: string }[]>)[0]!;
+      return [items.map((item) => path.basename(item.path))];
+    });
   }
 }
 
@@ -227,6 +247,12 @@ function harness(
 async function run(h: Harness): Promise<void> {
   h.service.update();
   await h.service.idle();
+}
+
+/** The star ratings of the first set, as the library lists them. */
+async function starsOf(h: Harness): Promise<(number | null)[]> {
+  const [first] = await h.service.annotateBeatmapSets(h.lists.sets);
+  return first!.difficulties.map((entry) => entry.starRating);
 }
 
 describe('PerformanceService', () => {
@@ -574,24 +600,128 @@ describe('PerformanceService', () => {
   });
 
   it('ends a phase when the helper stops working', async () => {
-    const lists = {
-      sets: [set('stable:a', [difficulty(1), difficulty(2), difficulty(3)])],
-      replays: [],
-    };
-    const h = harness(lists, { batchSize: 1 });
+    const sets = [
+      set(
+        'stable:a',
+        [1, 2, 3, 4].map((n) => difficulty(n)),
+      ),
+    ];
+    for (const n of [1, 2, 3, 4]) await writeFile(path.join(root, `${n}.osu`), 'osu');
+    const h = harness({ sets, replays: [replay('stable:r1', 1)] }, { batchSize: 2 });
     const stars = h.helper.ppStars;
-    let calls = 0;
+    let asked = 0;
+    // From the second batch on, no computation comes back, whatever is asked for.
     h.helper.ppStars = async (params, options) => {
-      if (++calls === 2) throw new HelperError('EXITED', 'crashed');
+      if (++asked > 1) h.helper.failWith = new HelperError('EXITED', 'crashed');
       return stars(params, options);
     };
     await run(h);
-    expect(h.progress.at(-1)).toEqual({ phase: 'difficulties', done: 3, total: 3 });
+    expect(h.progress.at(-1)).toEqual({ phase: 'difficulties', done: 4, total: 4 });
     expect(h.changes).toEqual([['songs']]);
+    // The second batch, its first item alone, and the helper's own test beatmap.
+    expect(h.helper.batches()).toEqual([
+      ['1.osu', '2.osu'],
+      ['3.osu', '4.osu'],
+      ['3.osu'],
+      ['probe.osu'],
+    ]);
+    expect(h.logs).toEqual(['Star ratings and pp cannot be computed now']);
+
+    // The helper was at fault, not the beatmap: nothing is remembered about it.
+    h.helper.failWith = null;
+    asked = Number.NEGATIVE_INFINITY;
     await run(h);
-    expect(
-      (await h.service.annotateBeatmapSets(lists.sets))[0]!.difficulties.map((d) => d.starRating),
-    ).toEqual([1, 2, 3]);
+    expect(await starsOf(h)).toEqual([1, 2, 3, 4]);
+    expect((await h.service.annotateReplays(h.lists.replays))[0]!.pp).not.toBeNull();
+  });
+
+  it.each(['TIMEOUT', 'EXITED'] as const)(
+    'goes past a beatmap whose star rating ends in %s, and remembers it',
+    async (code) => {
+      const sets = [
+        set(
+          'stable:a',
+          [1, 2, 3, 4].map((n) => difficulty(n)),
+        ),
+      ];
+      for (const n of [1, 2, 3, 4]) await writeFile(path.join(root, `${n}.osu`), 'osu');
+      const h = harness({ sets, replays: [replay('stable:r1', 1), replay('stable:r2', 2)] });
+      h.helper.breaks.set('2.osu', code);
+      await run(h);
+      expect(await starsOf(h)).toEqual([1, null, 3, 4]);
+      const plays = await h.service.annotateReplays(h.lists.replays);
+      expect(plays.map((play) => play.pp !== null)).toEqual([true, false]);
+      expect(h.helper.batches()).toEqual([
+        ['1.osu', '2.osu', '3.osu', '4.osu'],
+        ['1.osu'],
+        ['2.osu'],
+        ['probe.osu'],
+        ['3.osu'],
+        ['4.osu'],
+        ['1.osu'],
+      ]);
+      expect(h.logs).toEqual([
+        `The star rating of ${md5(2)} could not be computed: no answer for 2.osu`,
+      ]);
+
+      // The next start does not wait for it again.
+      await h.service.close();
+      const next = harness(h.lists);
+      await run(next);
+      expect(await starsOf(next)).toEqual([1, null, 3, 4]);
+      expect(next.helper.methods()).toEqual(['pp.info']);
+    },
+  );
+
+  it('asks again, alone, for a beatmap the helper gave up on', async () => {
+    const sets = [
+      set(
+        'stable:a',
+        [1, 2, 3].map((n) => difficulty(n)),
+      ),
+    ];
+    for (const n of [1, 2, 3]) await writeFile(path.join(root, `${n}.osu`), 'osu');
+    const h = harness({ sets, replays: [] });
+    h.helper.errors.set('1.osu', 'TIME_LIMIT').set('2.osu', 'TIME_LIMIT').set('3.osu', 'INTERNAL');
+    const stars = h.helper.ppStars;
+    // The first was slow only because of the others.
+    h.helper.ppStars = async (params, options) => {
+      if (params.beatmaps.length === 1) h.helper.errors.delete('1.osu');
+      return stars(params, options);
+    };
+    await run(h);
+    expect(await starsOf(h)).toEqual([1, null, null]);
+    expect(h.helper.batches()).toEqual([['1.osu', '2.osu', '3.osu'], ['1.osu'], ['2.osu']]);
+    // The slow one is remembered; one that failed for an unknown reason is tried again.
+    h.helper.calls = [];
+    h.helper.errors.clear();
+    await run(h);
+    expect(h.helper.batches()).toEqual([['3.osu']]);
+    expect(await starsOf(h)).toEqual([1, null, 3]);
+  });
+
+  it('goes past a replay whose pp the helper cannot finish, and remembers it', async () => {
+    const sets = [
+      set(
+        'stable:a',
+        [1, 2, 3].map((n) => difficulty(n)),
+      ),
+    ];
+    for (const n of [1, 2, 3]) await writeFile(path.join(root, `${n}.osu`), 'osu');
+    const replays = [1, 2, 3].map((n) => replay(`stable:r${n}`, n));
+    const h = harness({ sets, replays: [] });
+    await run(h);
+    h.lists.replays = replays;
+    h.helper.breaks.set('1.osu', 'TIMEOUT');
+    await run(h);
+    const pp = async (): Promise<boolean[]> =>
+      (await h.service.annotateReplays(replays)).map((play) => play.pp !== null);
+    expect(await pp()).toEqual([false, true, true]);
+    h.helper.calls = [];
+    h.helper.breaks.clear();
+    await run(h);
+    expect(h.helper.batches()).toEqual([]);
+    expect(await pp()).toEqual([false, true, true]);
   });
 
   it('runs again when the library changes during a run', async () => {

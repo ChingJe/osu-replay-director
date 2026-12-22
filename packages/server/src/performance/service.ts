@@ -27,12 +27,15 @@ import type {
 import { OrdError } from '../errors.ts';
 import type { HelperClient } from '../helper/client.ts';
 import { HelperError } from '../helper/client.ts';
+import type { HelperRequestOptions } from '../helper/pp-requests.ts';
 import type { PpScore } from '../helper/protocol.ts';
 import { DEFAULT_DIFFICULTY_CACHE_ENTRIES } from '../model/limits.ts';
 import { readReplayFile } from '../model/replay-file.ts';
+import { computeBatch, probeHelper } from './batches.ts';
+import type { ItemFailure, ItemOutcome } from './batches.ts';
 import { PerformanceCache } from './cache.ts';
 import { DifficultyCache, difficultyKey } from './difficulty-cache.ts';
-import type { ScoreValue } from './cache.ts';
+import type { StarsValue } from './cache.ts';
 import { isUnfinishedPlay, scoreInput } from './inputs.ts';
 import { PhaseReporter } from './reporter.ts';
 
@@ -337,17 +340,19 @@ export class PerformanceService {
       );
       const skipped = batch.length - found.length;
       missing += skipped;
-      let answer: Awaited<ReturnType<PerformanceHelper['ppStars']>> | null = null;
+      let outcomes: ItemOutcome<StarsValue>[] | null = [];
       if (found.length > 0) {
         try {
-          answer = await this.#options.helper.ppStars(
-            { beatmaps: found.map((item) => ({ path: item.file, mods: [] })) },
-            {
-              signal: this.#abort.signal,
-              background: true,
-              onProgress: (update) => reporter.progress(start + skipped + update.done),
-            },
-          );
+          outcomes = await computeBatch({
+            items: found,
+            calculatorVersion: version,
+            ask: (items) =>
+              this.#options.helper.ppStars(
+                { beatmaps: items.map((item) => ({ path: item.file, mods: [] })) },
+                this.#batchOptions((done) => reporter.progress(start + skipped + done)),
+              ),
+            probe: () => this.#probe(),
+          });
         } catch (error) {
           reporter.finish();
           this.#helperFailed(error);
@@ -358,7 +363,7 @@ export class PerformanceService {
           reporter.finish();
           return false;
         }
-        if (answer.calculatorVersion !== version) {
+        if (outcomes === null) {
           // Another helper answered (it was updated and restarted): start over with its version.
           reporter.finish();
           this.#again = true;
@@ -366,23 +371,18 @@ export class PerformanceService {
         }
       }
       let added = false;
-      const gone = await this.#vanished(found, answer?.results);
-      found.forEach((item, index) => {
-        const result = answer?.results[index];
-        if (result?.ok) {
-          this.#cache.setStars(item.md5, {
-            starRating: result.starRating,
-            maxCombo: result.maxCombo,
-          });
+      const gone = await this.#vanished(found, outcomes);
+      outcomes.forEach((outcome, index) => {
+        const { md5 } = found[index]!;
+        if (outcome.ok) {
+          const { starRating, maxCombo } = outcome;
+          this.#cache.setStars(md5, { starRating, maxCombo });
           added = true;
-        } else if (result?.error.code === 'INVALID_BEATMAP' && !gone.has(index)) {
-          // The file will not become readable: remember that, rather than trying every time.
-          this.#cache.setStars(item.md5, null);
-        } else {
-          this.#log(
-            `The star rating of ${item.md5} could not be computed: ${result?.error.message}`,
-          );
+          return;
         }
+        const remembered = outcome.lasting && !gone.has(index);
+        if (remembered) this.#cache.setStars(md5, null);
+        this.#logFailure(`The star rating of ${md5}`, outcome, remembered);
       });
       reporter.progress(start + batch.length);
       if (added) reporter.added();
@@ -427,17 +427,19 @@ export class PerformanceService {
         if (item.input === 'none') this.#cache.setScore(item.key, null);
       }
       const skipped = batch.length - ready.length;
-      let answer: Awaited<ReturnType<PerformanceHelper['ppScores']>> | null = null;
+      let outcomes: ItemOutcome<{ starRating: number; pp: number }>[] | null = [];
       if (ready.length > 0) {
         try {
-          answer = await this.#options.helper.ppScores(
-            { scores: ready.map((item) => item.input as PpScore) },
-            {
-              signal: this.#abort.signal,
-              background: true,
-              onProgress: (update) => reporter.progress(start + skipped + update.done),
-            },
-          );
+          outcomes = await computeBatch({
+            items: ready,
+            calculatorVersion: version,
+            ask: (items) =>
+              this.#options.helper.ppScores(
+                { scores: items.map((item) => item.input as PpScore) },
+                this.#batchOptions((done) => reporter.progress(start + skipped + done)),
+              ),
+            probe: () => this.#probe(),
+          });
         } catch (error) {
           reporter.finish();
           this.#helperFailed(error);
@@ -447,7 +449,7 @@ export class PerformanceService {
           reporter.finish();
           return;
         }
-        if (answer.calculatorVersion !== version) {
+        if (outcomes === null) {
           reporter.finish();
           this.#again = true;
           return;
@@ -456,25 +458,20 @@ export class PerformanceService {
       let added = false;
       const gone = await this.#vanished(
         ready.map((item) => ({ file: (item.input as PpScore).path })),
-        answer?.results,
+        outcomes,
       );
-      ready.forEach((item, index) => {
-        const result = answer?.results[index];
-        if (result?.ok) {
-          const unfinished = isUnfinishedPlay(item.replay, item.entry.objectCount);
-          const value: ScoreValue = {
-            starRating: result.starRating,
-            pp: unfinished ? null : result.pp,
-          };
-          this.#cache.setScore(item.key, value);
+      outcomes.forEach((outcome, index) => {
+        const { key, replay, entry } = ready[index]!;
+        if (outcome.ok) {
+          const unfinished = isUnfinishedPlay(replay, entry.objectCount);
+          const pp = unfinished ? null : outcome.pp;
+          this.#cache.setScore(key, { starRating: outcome.starRating, pp });
           added = true;
-        } else if (result?.error.code === 'INVALID_BEATMAP' && !gone.has(index)) {
-          this.#cache.setScore(item.key, null);
-        } else {
-          this.#log(
-            `The pp of replay ${item.replay.id} could not be computed: ${result?.error.message}`,
-          );
+          return;
         }
+        const remembered = outcome.lasting && !gone.has(index);
+        if (remembered) this.#cache.setScore(key, null);
+        this.#logFailure(`The pp of replay ${replay.id}`, outcome, remembered);
       });
       reporter.progress(start + batch.length);
       if (added) reporter.added();
@@ -509,19 +506,19 @@ export class PerformanceService {
   // ---- Files ------------------------------------------------------------------------
 
   /**
-   * The indexes of the items the helper found unreadable whose file is gone by now: it was
-   * removed or moved while the helper read it (a delete, or a library move), which says nothing
-   * about the beatmap, so they are tried again rather than remembered as unreadable.
+   * The indexes of the items that failed for good whose file is gone by now: it was removed or
+   * moved while the helper read it (a delete, or a library move), which says nothing about the
+   * beatmap, so they are tried again rather than remembered.
    */
   async #vanished(
     items: readonly { file: string }[],
-    results: readonly { ok: boolean; error?: { code: string } }[] | undefined,
+    outcomes: readonly ItemOutcome<object>[],
   ): Promise<Set<number>> {
     const gone = new Set<number>();
     await Promise.all(
       items.map(async (item, index) => {
-        const result = results?.[index];
-        if (result === undefined || result.ok || result.error?.code !== 'INVALID_BEATMAP') return;
+        const outcome = outcomes[index];
+        if (outcome === undefined || outcome.ok || !outcome.lasting) return;
         if (!(await isFile(item.file))) gone.add(index);
       }),
     );
@@ -565,6 +562,26 @@ export class PerformanceService {
 
   // ---- Helpers ----------------------------------------------------------------------
 
+  /**
+   * How a batch is asked for. An extreme beatmap can end the helper; that is no reason to stop
+   * using it, since the batch goes on without the beatmap (see `computeBatch`).
+   */
+  #batchOptions(onDone: (done: number) => void): HelperRequestOptions {
+    return {
+      signal: this.#abort.signal,
+      background: true,
+      inputMayCrash: true,
+      onProgress: (update) => onDone(update.done),
+    };
+  }
+
+  #probe(): Promise<void> {
+    return probeHelper(this.#options.helper, path.dirname(this.#options.cacheFile), {
+      signal: this.#abort.signal,
+      background: true,
+    });
+  }
+
   #reporter(phase: PerformanceProgress['phase'], total: number): PhaseReporter {
     return new PhaseReporter(phase, total, {
       onProgress: (progress) => this.#options.onProgress?.(progress),
@@ -601,6 +618,11 @@ export class PerformanceService {
   /** The computation is to stop at the next batch (closing, or paused). */
   #stopping(): boolean {
     return this.#closed || this.#paused > 0;
+  }
+
+  #logFailure(what: string, { error }: ItemFailure, remembered: boolean): void {
+    if (error.code === 'INVALID_BEATMAP' && remembered) return;
+    this.#log(`${what} could not be computed: ${error.message}`);
   }
 
   #log(message: string, error?: unknown): void {
