@@ -20,7 +20,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { formatFileName, hasUnnamedVideo, isFinishedItem } from '@ord/core';
 import type {
@@ -44,6 +44,7 @@ import { ffmpegExecutable } from './job-ffmpeg.ts';
 import { causeCode, jobLine, jobSummary, onlineSummary } from './job-log.ts';
 import { OutputFile, UnnamedVideoError } from './output-file.ts';
 import { writeProfileFiles } from './profile.ts';
+import { leftoverFiles, removeQuietly, sizeOf } from './leftover-files.ts';
 import { openQueueFile } from './newer-queue.ts';
 import type { OpenedQueue } from './newer-queue.ts';
 import { settle, toQueueItem, writeQueue } from './queue-store.ts';
@@ -68,25 +69,6 @@ function isRunning(entry: QueueEntry): boolean {
 /** The message of a failure for the user: an `OrdError`'s own, else a general one. */
 function userMessage(error: unknown, fallback: string): string {
   return error instanceof OrdError ? error.message : fallback;
-}
-
-async function removeQuietly(file: string | null): Promise<boolean> {
-  if (file === null) return true;
-  try {
-    await rm(file, { force: true });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function sizeOf(file: string): Promise<number> {
-  try {
-    const info = await stat(file);
-    return info.isFile() ? info.size : 0;
-  } catch {
-    return 0;
-  }
 }
 
 export interface ExportQueueOptions {
@@ -722,23 +704,8 @@ export class ExportQueue {
     this.wakeIfDue();
   }
 
-  /** Leftover files: the temporary folder's and the `.part` files of jobs no longer running, but no complete video. */
-  private async leftovers(): Promise<string[]> {
-    const files = new Set<string>();
-    let names: string[] = [];
-    try {
-      names = await readdir(this.options.tempFolder);
-    } catch {
-      // No temporary folder: nothing was left.
-    }
-    for (const name of names) files.add(path.join(this.options.tempFolder, name));
-    for (const entry of this.entries) {
-      if (isRunning(entry)) continue;
-      if (entry.partFile !== null && !hasUnnamedVideo(entry.item)) files.add(entry.partFile);
-      if (entry.audioFile !== null) files.add(entry.audioFile);
-    }
-    for (const file of this.activeFiles()) files.delete(file);
-    return [...files];
+  private leftovers(): Promise<string[]> {
+    return leftoverFiles(this.options.tempFolder, this.entries, this.activeFiles());
   }
 
   /** The files the running job writes: never leftovers, whatever an older entry recorded. */
