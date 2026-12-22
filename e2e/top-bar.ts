@@ -6,6 +6,8 @@ import { waitForStableLayout } from './layout.ts';
 const NAME = '[data-studio="project-name"]';
 /** A longer name is cut, but never to less than this, px. */
 const LEAST_NAME = 100;
+/** What `No mods` takes; longer mods are cut, but never to less, px. */
+const LEAST_MODS = 48;
 
 /** Checks the bar at the window's size now; `what` says in a failure which state it is in. */
 export async function expectWholeBar(page: Page, what: string): Promise<void> {
@@ -22,11 +24,12 @@ export async function expectWholeBar(page: Page, what: string): Promise<void> {
       name: box(nameButton)!.width,
       nameCut: text.scrollWidth > text.clientWidth,
       mods: mods?.getBoundingClientRect().width ?? null,
+      modsCut: mods != null && mods.scrollWidth > mods.clientWidth,
     };
   }, NAME);
   expect(bar.over, `${what}: the bar overflows`).toBeLessThanOrEqual(1);
   expect(bar.exportWidth, `${what}: Export has no room`).toBeGreaterThan(20);
   expect(bar.exportOver, `${what}: Export is off the bar`).toBeLessThanOrEqual(0);
   if (bar.nameCut) expect(bar.name, `${what}: the name`).toBeGreaterThanOrEqual(LEAST_NAME);
-  if (bar.mods !== null) expect(bar.mods, `${what}: the mods`).toBeGreaterThan(20);
+  if (bar.modsCut) expect(bar.mods, `${what}: the mods`).toBeGreaterThanOrEqual(LEAST_MODS);
 }

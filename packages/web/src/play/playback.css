@@ -154,6 +154,23 @@ body[data-manual='open'] .playback {
   min-width: 112px;
 }
 
+/* The studio's bar is the fuller one: there the skin gives way before the mods do. */
+@media (max-width: 1399px) {
+  .playback[data-studio] .playback-top .select[data-player='skin'] {
+    flex-shrink: 100;
+    min-width: 68px;
+  }
+  .playback[data-studio] .select[data-player='skin'] .select__btn {
+    padding: 0 var(--space-2);
+  }
+  .playback[data-studio] .select[data-player='skin'] .select__btn > .faint {
+    display: none;
+  }
+  .playback[data-studio] .select[data-player='skin'] .select__btn .val {
+    max-width: 6em;
+  }
+}
+
 /* The beatmap's skin is drawn: a notice left of the skin menu, in the attention colour. */
 .beatmap-skin-mark {
   display: inline-flex;
