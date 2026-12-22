@@ -415,13 +415,9 @@ export class ProjectTransfer {
         }
         const notices: string[] = [];
         const changed = new Set<LibraryKind>();
-        const importFile = async (
-          from: string,
-          what: string,
-          kind: LibraryKind,
-          videos = false,
-        ): Promise<void> => {
-          const [result] = await library.importPaths([from], { videos });
+        const importFile = async (from: string, what: string, kind: LibraryKind): Promise<void> => {
+          // The user did not name the set, so it must not replace one of theirs.
+          const [result] = await library.importPaths([from], { videos: true, ownName: true });
           if (result?.ok === true) {
             if (result.change !== 'unchanged') changed.add(kind);
           } else {
@@ -436,8 +432,7 @@ export class ProjectTransfer {
         if (archive.beatmapSet !== null) {
           // Only a beatmap the library lacks is imported: the one it has is the user's.
           const have = md5 !== null && setWith(await library.listBeatmapSets(), md5) !== undefined;
-          // The archive holds every file of the set, its video too, which the project's clip uses.
-          if (!have) await importFile(beatmapSetFile, 'beatmap set', 'songs', true);
+          if (!have) await importFile(beatmapSetFile, 'beatmap set', 'songs');
         }
         // A project of an earlier format is kept as it came: the page upgrades it the first time
         // it opens it, as it does a project of the library (the styles of the packs installed

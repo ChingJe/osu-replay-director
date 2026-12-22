@@ -5,28 +5,29 @@
  * the user picked, or leave it alone.
  */
 
-import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isRecord } from '../fs/json-guards.ts';
+import { keepDamaged, readOwnJson } from '../fs/own-json.ts';
 
-/** The settings file's format; a file of another version is ignored. */
+export const LOCAL_SOURCES_FILE = 'local-sources.json';
+
 const SETTINGS_VERSION = 1;
 
 export type SourceMode = 'auto' | 'manual' | 'off';
 
-export interface StableSetting {
-  mode: SourceMode;
-  /** The stable folder; only used (and always set) when `mode` is `manual`. */
-  path?: string;
-  /** The Songs folder, when it is not `<stable folder>/Songs`; only used when `mode` is `manual`. */
-  songsPath?: string | null;
-}
-
 export interface LazerSetting {
   mode: SourceMode;
-  /** The lazer data folder; only used (and always set) when `mode` is `manual`. */
+  /**
+   * Set in every mode once named: only `manual` reads from it, but nothing is ever written into it.
+   */
   path?: string;
+  /** The file that held it was damaged, and it was not set since. */
+  chooseAgain?: true;
+}
+
+export interface StableSetting extends LazerSetting {
+  songsPath?: string | null;
 }
 
 export interface LocalSourceSettings {
@@ -34,30 +35,44 @@ export interface LocalSourceSettings {
   lazer: LazerSetting;
 }
 
-/** Detect both installations: what a missing or broken settings file means. */
 export function defaultLocalSourceSettings(): LocalSourceSettings {
   return { stable: { mode: 'auto' }, lazer: { mode: 'auto' } };
+}
+
+function lostSettings(): LocalSourceSettings {
+  const lost = { mode: 'auto', chooseAgain: true } as const;
+  return { stable: lost, lazer: lost };
+}
+
+export function withoutLoss(
+  settings: LocalSourceSettings,
+  source: keyof LocalSourceSettings,
+): LocalSourceSettings {
+  const { chooseAgain: _, ...kept } = settings[source];
+  return { ...settings, [source]: kept };
 }
 
 function isAbsolutePath(value: unknown): value is string {
   return typeof value === 'string' && value !== '' && path.isAbsolute(value);
 }
 
-/** The mode and path of one installation's entry; null when they are malformed. */
-function modeAndPath(value: unknown): { mode: SourceMode; path?: string } | null {
+/** Null when it is malformed. */
+function commonFromJson(value: unknown): LazerSetting | null {
   if (!isRecord(value)) return null;
   const { mode } = value;
-  if (mode === 'auto' || mode === 'off') return { mode };
-  if (mode === 'manual' && isAbsolutePath(value.path)) return { mode, path: value.path };
-  return null;
+  if (mode !== 'auto' && mode !== 'off' && mode !== 'manual') return null;
+  const again = value.chooseAgain === true ? { chooseAgain: true as const } : {};
+  if (isAbsolutePath(value.path)) return { mode, path: value.path, ...again };
+  return mode === 'manual' ? null : { mode, ...again };
 }
 
 function stableFromJson(value: unknown): StableSetting | null {
-  const base = modeAndPath(value);
-  if (base === null || base.mode !== 'manual') return base;
+  const base = commonFromJson(value);
+  if (base === null) return null;
   const songsPath = (value as Record<string, unknown>).songsPath;
   if (songsPath === undefined || songsPath === null) return base;
-  return isAbsolutePath(songsPath) ? { ...base, songsPath } : null;
+  if (isAbsolutePath(songsPath)) return { ...base, songsPath };
+  return base.mode === 'manual' ? null : base;
 }
 
 /**
@@ -67,31 +82,34 @@ function stableFromJson(value: unknown): StableSetting | null {
 export function localSourceSettingsFromJson(value: unknown): LocalSourceSettings | null {
   if (!isRecord(value) || value.version !== SETTINGS_VERSION) return null;
   const stable = stableFromJson(value.stable);
-  const lazer = modeAndPath(value.lazer);
+  const lazer = commonFromJson(value.lazer);
   if (stable === null || lazer === null) return null;
   return { stable, lazer };
 }
 
 /**
- * Reads the settings file. A missing, unreadable or malformed file, or one of
- * another version, gives {@link defaultLocalSourceSettings}.
+ * Reads the settings file. A missing file gives {@link defaultLocalSourceSettings}; for a malformed
+ * one or one of another version `onDamaged` is called, and both installations have to be chosen
+ * again. Throws when the file is there and cannot be read (another program holds it).
  */
-export async function readLocalSourceSettings(file: string): Promise<LocalSourceSettings> {
-  try {
-    const parsed = localSourceSettingsFromJson(JSON.parse(await readFile(file, 'utf-8')));
-    if (parsed !== null) return parsed;
-  } catch {
-    // Treated like a missing file.
-  }
-  return defaultLocalSourceSettings();
+export async function readLocalSourceSettings(
+  file: string,
+  onDamaged: () => void = () => {},
+): Promise<LocalSourceSettings> {
+  const read = await readOwnJson(file, localSourceSettingsFromJson);
+  if (read.state === 'ok') return read.value;
+  if (read.state === 'missing') return defaultLocalSourceSettings();
+  onDamaged();
+  return lostSettings();
 }
 
 /**
  * Writes the settings file through a temporary file and a rename, so that a
  * crash never leaves half a file. What is written is the settings as
- * {@link localSourceSettingsFromJson} reads them: only the fields the mode
- * uses, nothing else. Throws when the settings are malformed (for example a
- * manual mode without an absolute path).
+ * {@link localSourceSettingsFromJson} reads them, nothing else. A damaged file
+ * is kept beside it (`.damaged`). Throws when the settings are malformed (for
+ * example a manual mode without an absolute path), and when the file is there
+ * and cannot be read.
  */
 export async function writeLocalSourceSettings(
   file: string,
@@ -104,5 +122,6 @@ export async function writeLocalSourceSettings(
   });
   if (checked === null) throw new Error('The local source settings are malformed.');
   const json = { version: SETTINGS_VERSION, stable: checked.stable, lazer: checked.lazer };
+  await keepDamaged(file, localSourceSettingsFromJson);
   await writeFileAtomic(file, JSON.stringify(json, null, 2));
 }

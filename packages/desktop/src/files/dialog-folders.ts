@@ -60,15 +60,18 @@ async function readFolders(file: string): Promise<Record<string, string>> {
 
 /**
  * `remembered` while it is still a folder; else `fallback`, made when it is missing (a dialog
- * asked to open in a missing folder behaves differently from system to system).
+ * asked to open in a missing folder behaves differently from system to system) unless `mayMake`
+ * says no.
  */
 async function usableFolder(
   remembered: string | undefined,
   fallback: string | undefined,
+  mayMake: (folder: string) => Promise<boolean>,
 ): Promise<string | undefined> {
   if (remembered !== undefined && (await isFolder(remembered))) return remembered;
   if (fallback === undefined) return undefined;
   try {
+    if (!(await isFolder(fallback)) && !(await mayMake(fallback))) return undefined;
     await mkdir(fallback, { recursive: true });
   } catch {
     return undefined;
@@ -78,16 +81,21 @@ async function usableFolder(
 
 /**
  * The remembered folders kept in `file`, read when first asked. A purpose with a folder in
- * `defaults` opens there until the user has chosen another.
+ * `defaults` opens there until the user has chosen another; `mayMake` is asked before that folder
+ * is made (never in an osu! folder).
  */
-export function createDialogFolders(file: string, defaults: DialogDefaults = {}): DialogFolders {
+export function createDialogFolders(
+  file: string,
+  defaults: DialogDefaults = {},
+  mayMake: (folder: string) => Promise<boolean> = async () => true,
+): DialogFolders {
   let folders: Promise<Record<string, string>> | null = null;
   const load = () => (folders ??= readFolders(file));
   /** Saves run one after another, each with the folders as they then are. */
   let saving: Promise<void> = Promise.resolve();
   return {
     async startPath(purpose, fileName) {
-      const folder = await usableFolder((await load())[purpose], defaults[purpose]);
+      const folder = await usableFolder((await load())[purpose], defaults[purpose], mayMake);
       if (folder === undefined) return undefined;
       return fileName === undefined ? folder : path.join(folder, fileName);
     },

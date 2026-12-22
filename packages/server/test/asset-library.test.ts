@@ -1,6 +1,6 @@
 import { chmod, mkdir, readFile, readdir, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IMAGE_LIMITS, LAYOUT_PRESET_LIMITS } from '@ord/core';
 import {
   SVG_FILE,
@@ -666,4 +666,16 @@ describe('the hashes the layout presets use', () => {
       }
     },
   );
+});
+
+it('says that the drive is full when a file cannot be written for it', async () => {
+  const assets = library();
+  const full = Object.assign(new Error('ENOSPC: write /secret'), { code: 'ENOSPC' });
+  vi.spyOn(assets.files, 'claim').mockRejectedValue(full);
+  const file = path.join(root, 'in.png');
+  await writeFile(file, solidPng(4, 4, [1, 2, 3, 255]));
+  await expect(assets.addFile(file, ['png'])).rejects.toMatchObject({
+    code: 'NO_SPACE',
+    message: 'The drive ran out of space; the file was not added.',
+  });
 });

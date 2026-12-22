@@ -306,6 +306,71 @@ describe('a project taken to another computer', () => {
     expect(await b.library.listBeatmapSets()).toHaveLength(1);
   });
 
+  async function projectWithSet(title: string, version: string) {
+    const name = `${title} ${version}`;
+    const from = await start(name);
+    const file = `${name}.osz`;
+    const osu = sampleOsuFile({ title, version });
+    await importBytes(from.library, root, file, makeZip([{ name: 'a.osu', data: osu }]));
+    const [set] = await from.library.listBeatmapSets();
+    const { md5 } = set!.difficulties[0]!;
+    await create(from, `auto:${md5}`, META(md5, name), PROJECT);
+    return { md5, ...(await exportProject(from, `auto:${md5}`, true, `${name}.ordproject`)) };
+  }
+
+  async function importProject(computer: AppServices, file: string) {
+    return computer.projects.import(file, (await computer.projects.previewImport(file)).sha256);
+  }
+
+  async function setsOf(computer: AppServices): Promise<Record<string, string>> {
+    const sets = await computer.library.listBeatmapSets();
+    return Object.fromEntries(sets.map(({ id, difficulties }) => [id, difficulties[0]!.md5]));
+  }
+
+  it('brings its beatmap set beside those that came with other projects', async () => {
+    const one = await projectWithSet('First', 'Easy');
+    const two = await projectWithSet('Second', 'Easy');
+    const b = await start('b');
+    const old = makeZip([{ name: 'a.osu', data: sampleOsuFile({ title: 'Old' }) }]);
+    await importBytes(b.library, root, 'beatmapset.osz', old);
+    const before = await setsOf(b);
+    for (const { file } of [one, two, one]) {
+      expect(await importProject(b, file)).toMatchObject({ beatmap: 'in-library', notices: [] });
+    }
+    expect(await setsOf(b)).toEqual({
+      ...before,
+      'imported:Test Artist - First': one.md5,
+      'imported:Test Artist - Second': two.md5,
+    });
+    expect(await b.projects.list()).toHaveLength(3);
+    for (const { file } of [one, two]) {
+      expect(await b.projects.previewImport(file)).toMatchObject({ beatmap: 'in-library' });
+    }
+  });
+
+  it('never replaces another version of its beatmap set, whatever case its name is in', async () => {
+    const theirs = await projectWithSet('Song', 'Theirs');
+    const more = await projectWithSet('Song', 'More');
+    const b = await start('b');
+    const mine = makeZip([
+      { name: 'a.osu', data: sampleOsuFile({ title: 'Song', version: 'Mine' }) },
+    ]);
+    await importBytes(b.library, root, 'test artist - song.osz', mine);
+    const before = await setsOf(b);
+    const added = await importProject(b, theirs.file);
+    expect(added).toMatchObject({ beatmap: 'in-library', changed: ['songs'], notices: [] });
+    expect((await importProject(b, theirs.file)).changed).toEqual([]);
+    await importProject(b, more.file);
+    const sets = await setsOf(b);
+    expect(sets).toMatchObject(before);
+    expect(Object.values(sets).sort()).toEqual(
+      [...Object.values(before), theirs.md5, more.md5].sort(),
+    );
+    for (const id of Object.keys(sets).filter((name) => !(name in before))) {
+      expect(id).toMatch(/^imported:Test Artist - Song \([0-9a-f]{8}\)$/);
+    }
+  });
+
   it('is made for Auto without a replay, named by the difficulty’s MD5', async () => {
     const a = await start('a');
     const play = await withPlay(a, 'play-a');

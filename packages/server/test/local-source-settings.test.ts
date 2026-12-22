@@ -36,15 +36,16 @@ describe('local source settings', () => {
     expect(JSON.parse(await readFile(file, 'utf-8')).version).toBe(1);
   });
 
-  it('reads a missing, broken or foreign file as automatic detection', async () => {
+  it('reads a missing file as automatic detection, and has both chosen again after a broken or foreign one', async () => {
     expect(await readLocalSourceSettings(file)).toEqual(defaultLocalSourceSettings());
+    const lost = { mode: 'auto', chooseAgain: true };
     await writeFile(file, '{ not json');
-    expect(await readLocalSourceSettings(file)).toEqual(defaultLocalSourceSettings());
+    expect(await readLocalSourceSettings(file)).toEqual({ stable: lost, lazer: lost });
     await writeFile(
       file,
       JSON.stringify({ version: 2, stable: { mode: 'off' }, lazer: { mode: 'off' } }),
     );
-    expect(await readLocalSourceSettings(file)).toEqual(defaultLocalSourceSettings());
+    expect(await readLocalSourceSettings(file)).toEqual({ stable: lost, lazer: lost });
   });
 
   it('rejects manual modes without an absolute path and unknown modes', () => {
@@ -63,32 +64,28 @@ describe('local source settings', () => {
     expect(localSourceSettingsFromJson({ version: 1, stable: { mode: 'auto' } })).toBeNull();
   });
 
-  it('keeps only what the mode uses', () => {
+  it('keeps the folders named by hand in every mode, and nothing else', async () => {
+    const kept = {
+      stable: { mode: 'auto', path: absolute('osu'), songsPath: absolute('songs') },
+      lazer: { mode: 'off', path: absolute('lazer') },
+    } as const;
+    await writeLocalSourceSettings(file, {
+      stable: { ...kept.stable, extra: 1 },
+      lazer: kept.lazer,
+      extra: true,
+    } as unknown as LocalSourceSettings);
+    expect(JSON.parse(await readFile(file, 'utf-8'))).toEqual({ version: 1, ...kept });
+    expect(await readLocalSourceSettings(file)).toEqual(kept);
+  });
+
+  it('leaves out a folder that is not usable in a mode that does not read it', () => {
     expect(
       localSourceSettingsFromJson({
         version: 1,
-        stable: { mode: 'auto', path: absolute('ignored'), songsPath: absolute('ignored') },
-        lazer: { mode: 'manual', path: absolute('lazer'), extra: true },
+        stable: { mode: 'auto', path: 'relative', songsPath: 3 },
+        lazer: { mode: 'off', path: null },
       }),
-    ).toEqual({ stable: { mode: 'auto' }, lazer: { mode: 'manual', path: absolute('lazer') } });
-  });
-
-  it('writes only what each mode uses', async () => {
-    const settings = {
-      stable: { mode: 'auto', path: absolute('old'), songsPath: absolute('songs'), extra: 1 },
-      lazer: { mode: 'off', path: absolute('lazer') },
-      extra: true,
-    } as unknown as LocalSourceSettings;
-    await writeLocalSourceSettings(file, settings);
-    expect(JSON.parse(await readFile(file, 'utf-8'))).toEqual({
-      version: 1,
-      stable: { mode: 'auto' },
-      lazer: { mode: 'off' },
-    });
-    expect(await readLocalSourceSettings(file)).toEqual({
-      stable: { mode: 'auto' },
-      lazer: { mode: 'off' },
-    });
+    ).toEqual({ stable: { mode: 'auto' }, lazer: { mode: 'off' } });
   });
 
   it('writes its own version whatever the settings object carries', async () => {

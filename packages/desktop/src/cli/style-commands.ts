@@ -7,6 +7,7 @@
  * services nor its single-instance lock.
  */
 
+import { osuFoldersOf } from '@ord/server';
 import { CLI_EXIT_CODES } from './cli.ts';
 import type { StyleCommand } from './cli.ts';
 import { runStyleCheck, runStyleNew, runStylePack } from './style-cli.ts';
@@ -63,6 +64,7 @@ export async function runStyleCommand(command: StyleCommand, host: StyleHost): P
   };
   process.once('SIGINT', onSignal);
   process.once('SIGTERM', onSignal);
+  const osuFolders = osuFoldersOf(host.settingsDir, !host.packaged);
   let code: number;
   try {
     switch (command.kind) {
@@ -70,13 +72,13 @@ export async function runStyleCommand(command: StyleCommand, host: StyleHost): P
         code = await runStyleCheck(command, processIo);
         break;
       case 'style-new':
-        code = await runStyleNew(command, processIo);
+        code = await runStyleNew(command, osuFolders, processIo);
         break;
       case 'style-pack':
-        code = await runStylePack(command, host, processIo);
+        code = await runStylePack(command, { ...host, osuFolders }, processIo);
         break;
       case 'style-preview':
-        code = await runStylePreview(command, host, processIo);
+        code = await runStylePreview(command, { ...host, osuFolders }, processIo);
         break;
     }
   } catch (error) {

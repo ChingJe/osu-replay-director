@@ -86,6 +86,7 @@ async function harness(
   overrides: CliOverrides = {},
   json = false,
   startRenderer?: () => Promise<void>,
+  refuseNewFolder?: () => Promise<void>,
 ): Promise<Harness> {
   let run: CliExport | null = null;
   let rendering = false;
@@ -152,6 +153,7 @@ async function harness(
   run = new CliExport(
     { inputs, overrides, json },
     {
+      ...(refuseNewFolder ? { refuseNewFolder } : {}),
       library: {
         importPaths: async ([input]) => [
           // By the file's own name: the folder it is in has random characters in its name.
@@ -644,4 +646,14 @@ describe('progressLine', () => {
       progressLine({ phase: 'audio', frame: 0, frames: 0, renderFps: null, etaSeconds: null }),
     ).toBe('audio');
   });
+});
+
+it('takes no folder of its own while the osu! folders have to be chosen again', async () => {
+  const refuse = async () => {
+    throw new OrdError('WRITE_FAILED', 'Choose osu! again.');
+  };
+  const { run, jobs } = await harness(['a.osr'], { out: root }, false, undefined, refuse);
+  expect(await run.run()).toBe(CLI_EXIT_CODES.usage);
+  expect(err.join()).toContain('--out: Choose osu! again.');
+  expect(jobs()).toEqual([]);
 });

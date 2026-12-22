@@ -7,6 +7,8 @@
  * the two the same.
  */
 
+import type { LinkWait } from '@ord/core';
+
 /** How long the loading page takes to fade out, ms (`index.html`: the duration of its animation). */
 export const BOOT_FADE_MS = 120;
 
@@ -15,6 +17,11 @@ export const BOOT_STEPS = {
   interface: 'Loading the interface…',
   library: 'Opening the library…',
 } as const;
+
+export function libraryStep(wait: LinkWait | null): string {
+  if (wait === null) return BOOT_STEPS.library;
+  return `Waiting for “${wait.name}” in your library, which leads to ${wait.place}. This takes up to 30 seconds…`;
+}
 
 /** The loading page's element and the line of text in it. */
 export const BOOT_ID = 'boot';

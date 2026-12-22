@@ -14,16 +14,65 @@ export class StartupTimeoutError extends Error {
   }
 }
 
+interface Countdown {
+  leftMs: number;
+  startedAt: number;
+  timer?: NodeJS.Timeout | undefined;
+  run: () => void;
+}
+
+export class StartupClock {
+  readonly #countdowns = new Set<Countdown>();
+  #stopped = false;
+
+  after(ms: number, run: () => void): () => void {
+    const countdown: Countdown = { leftMs: ms, startedAt: 0, run };
+    this.#countdowns.add(countdown);
+    if (!this.#stopped) this.#start(countdown);
+    return () => {
+      clearTimeout(countdown.timer);
+      this.#countdowns.delete(countdown);
+    };
+  }
+
+  async outside<T>(question: () => Promise<T>): Promise<T> {
+    this.#stopped = true;
+    for (const countdown of this.#countdowns) {
+      clearTimeout(countdown.timer);
+      countdown.leftMs -= performance.now() - countdown.startedAt;
+    }
+    try {
+      return await question();
+    } finally {
+      this.#stopped = false;
+      for (const countdown of this.#countdowns) this.#start(countdown);
+    }
+  }
+
+  #start(countdown: Countdown): void {
+    countdown.startedAt = performance.now();
+    countdown.timer = setTimeout(() => {
+      this.#countdowns.delete(countdown);
+      countdown.run();
+    }, countdown.leftMs);
+  }
+}
+
 /** Resolves with `work`'s result, or rejects with a {@link StartupTimeoutError} naming `what` when it takes longer than `limitMs`. */
-export async function withinLimit<T>(work: Promise<T>, what: string, limitMs: number): Promise<T> {
-  let timer: NodeJS.Timeout | undefined;
+export async function withinLimit<T>(
+  work: Promise<T>,
+  what: string,
+  limitMs: number,
+  clock = new StartupClock(),
+): Promise<T> {
+  let stop = (): void => {};
   const limit = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => reject(new StartupTimeoutError(what, limitMs)), limitMs);
+    stop = clock.after(limitMs, () => reject(new StartupTimeoutError(what, limitMs)));
   });
   try {
     return await Promise.race([work, limit]);
   } finally {
-    clearTimeout(timer);
+    stop();
   }
 }
 
@@ -37,7 +86,11 @@ export interface StartupGate<T> {
 }
 
 /** A gate whose waiters give up after `timeoutMs`; `what` names the thing in their error. */
-export function createStartupGate<T>(what: string, timeoutMs: number): StartupGate<T> {
+export function createStartupGate<T>(
+  what: string,
+  timeoutMs: number,
+  clock = new StartupClock(),
+): StartupGate<T> {
   let value: { readonly ready: T } | null = null;
   const waiting = new Set<(ready: T) => void>();
   return {
@@ -51,12 +104,12 @@ export function createStartupGate<T>(what: string, timeoutMs: number): StartupGa
     wait() {
       if (value !== null) return Promise.resolve(value.ready);
       return new Promise<T>((resolve, reject) => {
-        const timer = setTimeout(() => {
+        const stop = clock.after(timeoutMs, () => {
           waiting.delete(done);
           reject(new StartupTimeoutError(what, timeoutMs));
-        }, timeoutMs);
+        });
         const done = (ready: T): void => {
-          clearTimeout(timer);
+          stop();
           resolve(ready);
         };
         waiting.add(done);

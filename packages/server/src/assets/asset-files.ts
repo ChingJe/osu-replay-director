@@ -30,10 +30,12 @@ export interface AssetImport {
 
 export class AssetFiles {
   readonly #folder: () => string;
+  readonly #refuseWrites: () => Promise<void>;
 
   /** `folder` gives the folder (the library's, which can move). */
-  constructor(folder: () => string) {
+  constructor(folder: () => string, refuseWrites: () => Promise<void> = async () => {}) {
     this.#folder = folder;
+    this.#refuseWrites = refuseWrites;
   }
 
   /** The file `asset` is kept in (whether or not the folder has it). */
@@ -57,6 +59,11 @@ export class AssetFiles {
    */
   async claim(asset: AssetKey, bytes: number): Promise<boolean> {
     if (!(await this.has(asset, bytes))) return false;
+    try {
+      await this.#refuseWrites();
+    } catch {
+      return true;
+    }
     const now = new Date();
     try {
       await utimes(this.file(asset), now, now);
@@ -69,6 +76,7 @@ export class AssetFiles {
 
   /** Starts adding files (the folder is made if needed). */
   async begin(): Promise<AssetImport> {
+    await this.#refuseWrites();
     const folder = this.#folder();
     // A folder made only for this import is removed again if nothing was kept in it.
     const made = (await mkdir(folder, { recursive: true })) !== undefined;

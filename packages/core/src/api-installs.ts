@@ -59,6 +59,8 @@ export interface LocalSourceStatus {
     /** The last read failed and there is nothing to list. */
     | 'error';
   problem?: LocalSourceProblem;
+  /** The file that held the setting was damaged, and it was not set since. */
+  chooseAgain?: true;
   /** When the installation was last read successfully (ms since 1970-01-01 UTC); null if never. */
   scannedAt: number | null;
   counts: { beatmapSets: number; skins: number; replays: number };

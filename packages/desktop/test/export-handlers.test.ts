@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportQueueState, IpcEventName, IpcEvents } from '@ord/core';
-import { ExportQueue } from '@ord/server';
+import { ExportQueue, OrdError } from '@ord/server';
 import type {
   FfmpegService,
   LibraryService,
@@ -38,7 +38,9 @@ let changes: ExportQueueState[];
 let shown: string[];
 let notes: string[];
 
-async function setup(extra: Partial<Pick<HandlerContext, 'allowsNextJob' | 'pickFolder'>> = {}) {
+async function setup(
+  extra: Partial<Pick<HandlerContext, 'allowsNextJob' | 'pickFolder' | 'refuseNewFolder'>> = {},
+) {
   const exports = await ExportQueue.open({
     file: path.join(root, 'queue.json'),
     defaultFolder: path.join(root, 'videos'),
@@ -158,6 +160,17 @@ describe('the folder of videos', () => {
       ok: true,
       value: true,
     });
+    // While the osu! folders have to be chosen again, only a folder that was chosen before is taken.
+    const refuseNewFolder = async () => {
+      throw new OrdError('WRITE_FAILED', 'Choose osu! again.');
+    };
+    const pick = async (folder: string) =>
+      (await setup({ pickFolder: async () => folder, refuseNewFolder })).dispatch(
+        'dialog.pickOutputFolder',
+        { title: 'Videos' },
+      );
+    expect(await pick(share)).toEqual({ ok: true, value: share });
+    expect(await pick(`${share}2`)).toMatchObject({ ok: false, error: { code: 'WRITE_FAILED' } });
     // A cancelled picker remembers nothing.
     const cancelled = await setup({ pickFolder: async () => null });
     expect(await cancelled.dispatch('dialog.pickOutputFolder', { title: 'Videos' })).toEqual({

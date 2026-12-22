@@ -61,11 +61,12 @@ import { beforeQuit, quitWhenStarted, watchPage } from './windows/quit-flow.ts';
 import { buildServices } from './handlers/build-services.ts';
 import { keychainEncryption, lazyEncryption } from './app/keychain.ts';
 import type { OrdRequestOptions } from './app/protocol.ts';
-import { createStartupGate, withinLimit } from './app/startup-gate.ts';
+import { StartupClock, createStartupGate, withinLimit } from './app/startup-gate.ts';
 import { failStart } from './app/start-failure.ts';
 import { updateFeedFor } from './app/update-feed.ts';
 import { pageReplayJob } from './windows/render-window.ts';
 import type { RenderWindowKeeper } from './windows/render-window-keeper.ts';
+import { askLinks } from './windows/link-question.ts';
 import { createSecondInstance } from './windows/second-instance.ts';
 import {
   BOOT_BACKGROUND_FILE,
@@ -145,9 +146,11 @@ if (command.kind === 'help') {
  */
 const styleCommand: StyleCommand | null = styleCommandOf(command);
 const scratch = styleCommand === null ? null : scratchPath();
+const settingsDir = overrides.userDataDir
+  ? path.resolve(overrides.userDataDir)
+  : app.getPath('userData');
 if (scratch !== null) app.setPath('userData', scratch);
-// Lets tests keep Chromium's layout preset (caches, local storage) out of the user's folders.
-else if (overrides.userDataDir) app.setPath('userData', path.resolve(overrides.userDataDir));
+else if (overrides.userDataDir) app.setPath('userData', settingsDir);
 
 if (styleCommand !== null && process.platform === 'linux') {
   const hasDisplay = Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY);
@@ -175,7 +178,7 @@ const startupTimeline = createStartupTimeline(appLog);
 watchChildProcesses(app, startupTimeline);
 startupTimeline.mark('main script running');
 
-// One instance per layout preset (the lock is tied to the userData folder): two
+// One instance per profile (the lock is tied to the userData folder): two
 // instances would share and overwrite each other's library state. A second
 // launch hands over to the running instance, which brings its window forward.
 // The command line needs the library to itself as well.
@@ -305,13 +308,16 @@ const QUIT_WAIT_MS = 10_000;
  * gates: the page's IPC calls for the dispatcher, its `ord://` requests for the file server's
  * options. A wait that runs out answers with an error saying so (see startup-gate.ts).
  */
+const startupClock = new StartupClock();
 const dispatchGate = createStartupGate<Dispatch>(
   'The application',
   STARTUP_LIMIT_MS + GATE_SLACK_MS,
+  startupClock,
 );
 const filesGate = createStartupGate<OrdRequestOptions>(
   'The library',
   STARTUP_LIMIT_MS + GATE_SLACK_MS,
+  startupClock,
 );
 /** The background colour of the last run, for the window and the loading page (read before the window is made). */
 let bootBackground: BootBackground | null = null;
@@ -338,6 +344,8 @@ let cliExport: CliExport | null = null;
 let renderWindows: RenderWindowKeeper<BrowserWindow> | null = null;
 /** Who wants to know that a file is being brought into the library (the wait for a command line job's page). */
 const importSigns = new Set<() => void>();
+/** What the loading page was told last: a page that loads later is told again. */
+let linkWait: IpcEvents['library.linkWait'] = { wait: null };
 /** The pages the windows load. */
 const pages = appPages(devServer);
 
@@ -349,6 +357,7 @@ function sendEvent<E extends IpcEventName>(event: E, payload: IpcEvents[E]): voi
   if (event === 'media.importProgress' || event === 'media.importDone') {
     for (const listener of importSigns) listener();
   }
+  if (event === 'library.linkWait') linkWait = payload as typeof linkWait;
   if (cliExport) {
     if (event === 'export.changed') cliExport.changed(payload as IpcEvents['export.changed']);
     if (event === 'export.progress') {
@@ -427,6 +436,8 @@ function createWindow(): BrowserWindow {
   // Esc leaves it), whether F11 or the page itself changed it.
   window.on('enter-full-screen', () => sendEvent('window.fullScreenChanged', { on: true }));
   window.on('leave-full-screen', () => sendEvent('window.fullScreenChanged', { on: false }));
+
+  window.webContents.on('did-finish-load', () => sendEvent('library.linkWait', linkWait));
 
   // The keys the default menu gave (see app-menu.ts).
   window.webContents.on('before-input-event', (event, input) => {
@@ -561,6 +572,7 @@ async function runCommandLine(
     exports: started.exports,
     layoutPresets: started.layoutPresets,
     readFile: (file) => readFile(file, 'utf8'),
+    refuseNewFolder: () => started.local.osuFolders.refuseNewFolder(),
     // The user's settings are the page's: the render window's page makes the job.
     replayJob: (replay, beatmap, layoutPreset, fps) =>
       pageReplayJob(
@@ -598,6 +610,13 @@ async function runCommandLine(
   leave(code);
 }
 
+async function showMessageBox(options: Electron.MessageBoxOptions): Promise<number> {
+  const { response } = mainWindow
+    ? await dialog.showMessageBox(mainWindow, options)
+    : await dialog.showMessageBox(options);
+  return response;
+}
+
 /** Builds the services and what stands on them (see build-services.ts), and lets the waiting calls of the page through. */
 async function startServices(): Promise<AppServices> {
   const { started, dispatch, files } = await buildServices({
@@ -606,7 +625,7 @@ async function startServices(): Promise<AppServices> {
     hold: holdServices,
     dataDir,
     cacheDir,
-    settingsDir: app.getPath('userData'),
+    settingsDir,
     logsFolder: app.getPath('logs'),
     workerFolder: here,
     helperExecutable: appPaths.helper,
@@ -620,6 +639,11 @@ async function startServices(): Promise<AppServices> {
     fetch: (url, init) => net.fetch(url, init),
     updateFetch: updateFeedFor(packaged, process.env),
     emit: sendEvent,
+    askLinks:
+      command.kind === 'export'
+        ? undefined
+        : (question) =>
+            startupClock.outside(() => askLinks(question, showMessageBox, () => app.quit())),
     log: appLog,
     folderStarter: async () => (await loadStyleCommands()).starterFolder,
     lookStarter: async () => (await loadStyleCommands()).lookStarterFolder,
@@ -701,6 +725,7 @@ app
         webDist: devServer ? null : appPaths.webDist,
         devServer,
         appVersion: app.getVersion(),
+        settingsDir,
         scratch: scratch as string,
         exit: leave,
       });
@@ -709,7 +734,7 @@ app
     // Before any window: no application menu at all.
     Menu.setApplicationMenu(null);
     bootBackground = await createBootBackground(
-      path.join(app.getPath('userData'), BOOT_BACKGROUND_FILE),
+      path.join(settingsDir, BOOT_BACKGROUND_FILE),
       () => nativeTheme.shouldUseDarkColors,
     );
     installEarlyHandlers({
@@ -735,7 +760,7 @@ app
     sweepStaleScratch();
     const building = startServices();
     starting = building;
-    await withinLimit(building, 'The library', STARTUP_LIMIT_MS);
+    await withinLimit(building, 'The library', STARTUP_LIMIT_MS, startupClock);
   })
   .catch((error: unknown) =>
     failStart(error, {
@@ -746,6 +771,6 @@ app
         command.kind === 'export' || styleCommand !== null || limitIsTest
           ? null
           : (title, message) => dialog.showErrorBox(title, message),
-      exit: leave,
+      exit: (outcome) => leave(CLI_EXIT_CODES[outcome]),
     }),
   );

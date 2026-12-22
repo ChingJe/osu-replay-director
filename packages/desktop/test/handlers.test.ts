@@ -12,6 +12,7 @@ import type {
   LibraryItemKey,
   LibraryKind,
   LibraryLocation,
+  LibraryProblem,
   LocalSourceStatus,
 } from '@ord/core';
 import { OrdError } from '@ord/server';
@@ -37,6 +38,7 @@ import {
   executableDialogOptions,
 } from '../src/handlers/handlers.ts';
 import type { HandlerContext } from '../src/handlers/handlers.ts';
+import { LIBRARY_WRITES } from '../src/handlers/library-writes.ts';
 
 type ImportedType = Extract<ImportResult, { ok: true }>['type'];
 const ok = (type: ImportedType, id: string): ImportResult => ({
@@ -94,6 +96,7 @@ function setup(results: ImportResult[] = []) {
     fixed: false,
     files: 3,
     bytes: 30,
+    problem: null,
   };
   const libraryLocation = {
     path: '/data',
@@ -102,12 +105,16 @@ function setup(results: ImportResult[] = []) {
     checkMove: vi.fn(async (target: string) => ({
       target,
       problem: null,
+      place: null,
       files: 3,
       bytes: 30,
       freeBytes: 100,
     })),
     move: vi.fn(async (target: string) => ({ ...location, path: target, isDefault: false })),
     resetLocation: vi.fn(async () => location),
+    problem: vi.fn(async (): Promise<LibraryProblem | null> => null),
+    openChosen: vi.fn(async () => ({ ...location, path: '/drive', isDefault: false })),
+    refuseWrites: vi.fn(async (_places: readonly string[]) => {}),
     checkUse: vi.fn(async (target: string) => ({
       target,
       problem: null,
@@ -653,6 +660,37 @@ describe('library files', () => {
     expect((await handlers['app.info']({})).dataDir).toBe('/new');
   });
 
+  it('tells the page of a library folder that was not found, and opens it when asked', async () => {
+    const { handlers, libraryLocation } = setup();
+    const problem = { kind: 'missing', folder: '/drive' } as const;
+    libraryLocation.problem.mockResolvedValue(problem);
+    expect(await handlers['library.problem']({})).toEqual(problem);
+    expect((await handlers['library.openChosen']({})).path).toBe('/drive');
+    expect(libraryLocation.openChosen).toHaveBeenCalledOnce();
+  });
+
+  it('answers app.info while the problem of the library is still being looked for', async () => {
+    const { handlers, libraryLocation } = setup();
+    libraryLocation.problem.mockReturnValue(new Promise(() => {}));
+    expect((await handlers['app.info']({})).dataDir).toBe('/data');
+  });
+
+  it('refuses each channel that writes into a folder of the library that is osu!’s own', async () => {
+    const { handlers, libraryLocation } = setup();
+    libraryLocation.refuseWrites.mockImplementation(() => {
+      throw new OrdError('WRITE_FAILED', 'Not among the files of osu!.');
+    });
+    for (const [channel, places] of Object.entries(LIBRARY_WRITES)) {
+      if (typeof places === 'string') continue;
+      const handler = handlers[channel as keyof typeof LIBRARY_WRITES] as unknown as (
+        request: unknown,
+      ) => Promise<unknown>;
+      await expect(handler({}), channel).rejects.toMatchObject({ code: 'WRITE_FAILED' });
+      expect(libraryLocation.refuseWrites, channel).toHaveBeenLastCalledWith(places);
+    }
+    expect((await handlers['library.location']({})).path).toBe('/data');
+  });
+
   it('moves only to a target library.checkMove answered, never to a picked folder as is', async () => {
     const { handlers, libraryLocation, library } = setup();
     const dispatch = createDispatcher(handlers, () => {});
@@ -731,6 +769,7 @@ describe('library files', () => {
       'library.resetLocation': {},
       'library.checkUse': { folder: UNKNOWN_TOKEN },
       'library.use': { token: UNKNOWN_TOKEN },
+      'library.openChosen': {},
       'pp.difficulty': { beatmap, mods: [] },
       'pp.play': { beatmap, mods: [], snapshots: [] },
       'layoutPresets.list': {},

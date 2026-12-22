@@ -24,7 +24,7 @@ import { trace } from '../audio/capture/audio-capture.ts';
 import { IpcCallError, call } from '../ipc.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
-import { problemOfFailedWrite, setSaveProblem } from '../save-problems.ts';
+import { problemOfFailedWrite, setSaveProblem, savesHeld } from '../save-problems.ts';
 
 /** How long a change may wait before it is written. */
 const WRITE_INTERVAL_MS = 1000;
@@ -172,6 +172,7 @@ async function send(id: string, entry: Pending): Promise<ProjectMeta> {
 }
 
 async function writePending(): Promise<void> {
+  if (savesHeld()) return;
   const failedNow = new Set<string>();
   const turns = [...pending].flatMap(([id, waiting]) => waiting.map(() => id));
   for (const id of turns) {

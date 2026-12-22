@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { crc32 } from 'node:zlib';
@@ -54,6 +54,17 @@ describe('thumbnail.save', () => {
       handlers['thumbnail.save']({ png: PNG.slice().buffer, name: 'x' }),
     ).rejects.toThrow(/already there/);
     expect(await readFile(path.join(root, 'cover.png'), 'utf8')).toBe('kept');
+  });
+
+  // A link to a file needs a right on Windows that a test does not have.
+  it.skipIf(process.platform === 'win32')('never writes through a link', async () => {
+    const elsewhere = path.join(root, 'elsewhere.png');
+    await writeFile(elsewhere, 'kept');
+    await symlink(elsewhere, path.join(root, 'cover.png'));
+    const { handlers } = setup(path.join(root, 'cover.png'));
+    await handlers['thumbnail.save']({ png: PNG.slice().buffer, name: 'x' });
+    expect(await readFile(elsewhere, 'utf8')).toBe('kept');
+    expect(Buffer.from(PNG).equals(await readFile(path.join(root, 'cover.png')))).toBe(true);
   });
 
   it('refuses bytes that are not a PNG of a thumbnail size, before any dialog', async () => {

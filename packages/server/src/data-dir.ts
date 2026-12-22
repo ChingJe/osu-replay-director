@@ -66,6 +66,12 @@ export function isDataDirFixed(
 /** Environment variable that overrides the cache folder (tests always set it). */
 const CACHE_DIR_ENV = 'ORD_CACHE_DIR';
 
+export function isCacheDirFixed(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  return Boolean(env[CACHE_DIR_ENV]);
+}
+
 /**
  * The cache folder, for what can be rebuilt at any time (the indexes of the
  * local osu! installations); deleting it only means a slower next start:

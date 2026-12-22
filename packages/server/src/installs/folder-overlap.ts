@@ -6,8 +6,9 @@
  */
 
 import type { Stats } from 'node:fs';
-import { realpath, stat } from 'node:fs/promises';
+import { readlink, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { folderContains } from '../inside.ts';
 
 function errorCode(error: unknown): string | undefined {
   return (error as NodeJS.ErrnoException).code;
@@ -59,9 +60,26 @@ export async function caseInsensitiveAt(folder: string): Promise<boolean> {
   }
 }
 
-/** The real path of `target`, following links in the part of it that exists. */
+/** Linux allows as many. */
+const MAX_BROKEN_LINKS = 40;
+
+async function linkTarget(target: string): Promise<string | null> {
+  let link: string;
+  try {
+    link = await readlink(target);
+  } catch {
+    return null;
+  }
+  return path.resolve(await realpath(path.dirname(target)), link);
+}
+
+/**
+ * `target` need not exist, nor the place a link in it leads to. Throws ELOOP for links that lead to
+ * each other.
+ */
 export async function realPathOf(target: string): Promise<string> {
   const missing: string[] = [];
+  let links = 0;
   let existing = path.resolve(target);
   for (;;) {
     try {
@@ -69,6 +87,14 @@ export async function realPathOf(target: string): Promise<string> {
     } catch (error) {
       const parent = path.dirname(existing);
       if (errorCode(error) !== 'ENOENT' || parent === existing) throw error;
+      const linked = await linkTarget(existing);
+      if (linked !== null) {
+        if (++links > MAX_BROKEN_LINKS) {
+          throw Object.assign(new Error(`Too many links: ${target}`), { code: 'ELOOP' });
+        }
+        existing = linked;
+        continue;
+      }
       missing.push(path.basename(existing));
       existing = parent;
     }
@@ -76,9 +102,8 @@ export async function realPathOf(target: string): Promise<string> {
 }
 
 /**
- * Whether the absolute paths `a` and `b` name the same folder or one lies inside the other.
- * A name that merely starts with ".." (a folder called "..cache") is inside; a path on another
- * drive is not.
+ * Whether the absolute paths `a` and `b` name the same folder or one lies inside the other (see
+ * {@link folderContains}).
  */
 export function foldersOverlap(
   a: string,
@@ -91,43 +116,41 @@ export function foldersOverlap(
   );
 }
 
-/**
- * Whether the absolute path `child` is the folder `parent` or lies inside it, compared as
- * {@link foldersOverlap} compares.
- */
-export function folderContains(
-  parent: string,
-  child: string,
-  caseInsensitive: boolean,
-  paths: path.PlatformPath = path,
-): boolean {
-  const norm = (p: string) => (caseInsensitive ? p.toLowerCase() : p);
-  const relative = paths.relative(norm(parent), norm(child));
-  if (relative === '') return true;
-  if (paths.isAbsolute(relative)) return false; // another drive
-  return relative !== '..' && !relative.startsWith(`..${paths.sep}`);
+export async function realPathOrGiven(target: string): Promise<string> {
+  try {
+    return await realPathOf(target);
+  } catch {
+    return path.resolve(target);
+  }
 }
 
-/**
- * Whether any of `folders` overlaps `other`, by their real paths. A folder
- * whose real path cannot be found (unreadable) is not compared.
- */
-export async function overlapsAny(folders: readonly string[], other: string): Promise<boolean> {
-  let otherReal: string;
-  try {
-    otherReal = await realPathOf(other);
-  } catch {
-    return false;
-  }
+async function anyRelated(
+  folders: readonly string[],
+  other: string,
+  related: (folder: string, other: string, caseInsensitive: boolean) => boolean,
+): Promise<boolean> {
+  const otherReal = await realPathOrGiven(other);
   for (const folder of folders) {
-    let real: string;
-    try {
-      real = await realPathOf(folder);
-    } catch {
-      continue;
-    }
+    const real = await realPathOrGiven(folder);
     const caseInsensitive = (await caseInsensitiveAt(real)) || (await caseInsensitiveAt(otherReal));
-    if (foldersOverlap(real, otherReal, caseInsensitive)) return true;
+    if (related(real, otherReal, caseInsensitive)) return true;
   }
   return false;
+}
+
+export function overlapsAny(folders: readonly string[], other: string): Promise<boolean> {
+  return anyRelated(folders, other, foldersOverlap);
+}
+
+export function insideAny(folders: readonly string[], target: string): Promise<boolean> {
+  return anyRelated(folders, target, folderContains);
+}
+
+export async function sameFolder(a: string, b: string): Promise<boolean> {
+  if (a === b) return true;
+  const [realA, realB] = await Promise.all([realPathOrGiven(a), realPathOrGiven(b)]);
+  const caseInsensitive = (await caseInsensitiveAt(realA)) || (await caseInsensitiveAt(realB));
+  return (
+    folderContains(realA, realB, caseInsensitive) && folderContains(realB, realA, caseInsensitive)
+  );
 }

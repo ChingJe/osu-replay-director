@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { StartupTimeoutError, createStartupGate, withinLimit } from '../src/app/startup-gate.ts';
+import {
+  StartupClock,
+  StartupTimeoutError,
+  createStartupGate,
+  withinLimit,
+} from '../src/app/startup-gate.ts';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -86,6 +91,33 @@ describe('withinLimit', () => {
     ).rejects.toThrow('The library did not finish starting within 600 seconds.');
     await vi.advanceTimersByTimeAsync(600_000);
     await outcome;
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('the time a question to the person is open', () => {
+  it('counts neither for the limit nor for the gates', async () => {
+    const clock = new StartupClock();
+    const gate = createStartupGate<string>('The library', 1000, clock);
+    const waits = expect(gate.wait()).rejects.toThrow('within 1 seconds');
+    const limited = expect(
+      withinLimit(new Promise<never>(() => {}), 'The library', 1000, clock),
+    ).rejects.toThrow('within 1 seconds');
+    await vi.advanceTimersByTimeAsync(400);
+    let answer = (_: boolean): void => {};
+    const question = clock.outside(() => new Promise<boolean>((resolve) => (answer = resolve)));
+    const asked = gate.wait();
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    expect(vi.getTimerCount()).toBe(0);
+    answer(true);
+    expect(await question).toBe(true);
+    await vi.advanceTimersByTimeAsync(599);
+    expect(vi.getTimerCount()).toBe(3);
+    await vi.advanceTimersByTimeAsync(1);
+    await waits;
+    await limited;
+    gate.open('ready');
+    expect(await asked).toBe('ready');
     expect(vi.getTimerCount()).toBe(0);
   });
 });

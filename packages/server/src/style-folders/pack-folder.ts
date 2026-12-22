@@ -85,12 +85,13 @@ function defaultPackFile(target: string, kind: 'style' | 'look'): string {
 
 /**
  * Packs the folder `target` into `out` (the default place when null). NOT_FOUND or BAD_REQUEST
- * for a target that is no folder, BAD_REQUEST for a place that is not the command's to write.
+ * for a target that is no folder, BAD_REQUEST for a place that is not the command's to write;
+ * `made.refuseWrite` rejects for one in an osu! folder (`OsuFolders.refuse`).
  */
 export async function packStyleFolder(
   target: string,
   out: string | null,
-  made: { appVersion: string; now: Date },
+  made: { appVersion: string; now: Date; refuseWrite(file: string): Promise<void> },
 ): Promise<PackResult> {
   const check = await checkStyleTarget(target, true);
   const folder = check.folder;
@@ -115,6 +116,7 @@ export async function packStyleFolder(
   if (isInside(path.resolve(target), file)) {
     throw new OrdError('BAD_REQUEST', 'Give a file outside the folder being packed.');
   }
+  await made.refuseWrite(file);
   const existing = await open(file, 'r').then(
     (handle) => handle.close().then(() => true),
     () => false,

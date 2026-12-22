@@ -26,6 +26,7 @@ export interface ExportHandlerContext {
   pickFolder(title: string): Promise<string | null>;
   /** The folders the user chose for videos (`dialog.pickOutputFolder`). */
   outputFolders: OutputFolders;
+  refuseNewFolder?(): Promise<void>;
   /**
    * Whether the render window may be handed the next queued job (`exportWorker.next`); the
    * command line keeps the jobs the user left queued for the application. Always when absent.
@@ -65,7 +66,9 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
     },
     'dialog.pickOutputFolder': async ({ title }) => {
       const folder = await context.pickFolder(title);
-      if (folder !== null) await outputFolders.add(folder);
+      if (folder === null) return null;
+      if (!(await outputFolders.has(folder))) await context.refuseNewFolder?.();
+      await outputFolders.add(folder);
       return folder;
     },
     'export.checkOutputFolder': ({ folder }) => usableFolder(folder),
