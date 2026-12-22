@@ -49,8 +49,11 @@ export class BackgroundView {
     this.display.addChild(this.dimming);
   }
 
-  /** Lays the background out in `frame` and draws it as `look` says. */
-  update(frame: BackgroundFrame, look: BackgroundLook): void {
+  /**
+   * Lays the background out in `frame` and draws it as `look` says. `canvasScale`: pixels of the
+   * canvas in one of the frame, as a PixiJS blur is not scaled with what it is on.
+   */
+  update(frame: BackgroundFrame, look: BackgroundLook, canvasScale = 1): void {
     if (this.drawnFrame?.width !== frame.width || this.drawnFrame.height !== frame.height) {
       this.dimming.clear().rect(0, 0, frame.width, frame.height).fill(0x000000);
       this.drawnFrame = { width: frame.width, height: frame.height };
@@ -58,7 +61,7 @@ export class BackgroundView {
     this.dimming.alpha = look.dim;
     this.dimming.visible = look.dim > 0;
     if (this.picture && this.texture)
-      this.placePicture(this.picture, this.texture, frame, look.blur);
+      this.placePicture(this.picture, this.texture, frame, look.blur, canvasScale);
   }
 
   private placePicture(
@@ -66,6 +69,7 @@ export class BackgroundView {
     texture: Texture,
     frame: BackgroundFrame,
     strength: number,
+    canvasScale: number,
   ): void {
     if (strength <= 0) {
       // Without blur: the picture covers the frame and is centred on it.
@@ -84,8 +88,9 @@ export class BackgroundView {
     picture.anchor.set(0.5);
     picture.scale.set(cover);
     picture.position.set(frame.width / 2, frame.height / 2);
-    this.blur ??= new BlurFilter({ strength, quality: BLUR_QUALITY });
-    if (this.blur.strength !== strength) this.blur.strength = strength;
+    const onCanvas = strength * canvasScale;
+    this.blur ??= new BlurFilter({ strength: onCanvas, quality: BLUR_QUALITY });
+    if (this.blur.strength !== onCanvas) this.blur.strength = onCanvas;
     this.setBlur(picture, this.blur);
   }
 

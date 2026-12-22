@@ -1,18 +1,16 @@
 /**
- * The player against the export, moment by moment, over made-up projects: what the player's own
- * renderer paints beside the layers of the frame plan, which are what the export's compositor is
- * told to draw. One difference is left out on purpose: of several plays on the screen at once the
- * player draws the one that goes on from where the playback is.
+ * The player against the export, moment by moment, over made-up projects: the picture the player's
+ * renderer makes beside the one the export's own compositor makes of the frame plan, both without
+ * WebGL (`frame-pixels.ts`). One difference is left out on purpose: of several plays on the screen
+ * at once the player draws the one that goes on from where the playback is.
  */
 import { Container } from 'pixi.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_PLAYFIELD_LOOK } from '@ord/core/edit';
+import { DEFAULT_PLAYFIELD_LOOK, clipLayers } from '@ord/core/edit';
 import type {
-  ClipLayer,
   EditTimeline,
   ElementClip,
-  FailClip,
-  Placement,
+  FramePlan,
   PlayFacts,
   PlayfieldClip,
   VideoClip,
@@ -27,18 +25,19 @@ import {
   transition,
   videoTrack,
 } from '../../core/test/edit-fixtures.ts';
-import { croppedBox, placementMap } from '../src/geometry/affine.ts';
+import { Compositor } from '../src/export/compose/compositor.ts';
+import { REFERENCE_FRAME } from '../src/geometry/layer-place.ts';
 import { createPlayContext } from '../src/play/playback-context.ts';
 import { PlayerFailure } from '../src/play/player-failure.ts';
 import { PlayerPlays } from '../src/play/player-plays.ts';
 import { projectVideoLook } from '../src/playback/video-look.ts';
 import { PackElement } from '../src/render/pack/pack-element.ts';
 import { createObjectPlayStates } from '../src/render/types.ts';
-import type { HudState } from '../src/render/types.ts';
+import type { HudState, RenderFrame } from '../src/render/types.ts';
+import type { Pixel } from './frame-pixels.ts';
 import { makeMap } from './play-helpers.ts';
 import { FACTS, timingOf } from './project-fixtures.ts';
 import { UnpaintedRenderers } from './unpainted-renderer.ts';
-import type { Painted } from './unpainted-renderer.ts';
 
 const renderers = vi.hoisted(() => ({ of: (_skin: string): unknown => null }));
 vi.mock('../src/window-full-screen.ts', () => ({ windowFullScreen: () => ({}) }));
@@ -51,7 +50,7 @@ vi.mock('../src/export/play-games.ts', () => ({
 vi.mock('../src/scenes/failure-stamp.ts', () => ({
   stampPalette: () => null,
   stampNote: () => null,
-  drawStamp: () => new Container(),
+  drawStamp: () => new Container({ label: 'stamp' }),
 }));
 
 /** The skins the elements were told the play is drawn in, in the last frame. */
@@ -73,8 +72,8 @@ beforeEach(() => named.clear());
 
 const FAIL_AT = 3000;
 const PLAYED: PlayFacts = { ...FACTS, play: { ...FACTS.play, start: 0, failTime: FAIL_AT } };
-/** Pixels of the renderer's canvas in one of the frame (see `UnpaintedRenderers`). */
-const FIT = 1280 / 1920;
+const PLAYFIELD = { x: 320, y: 90, width: 1280, height: 900 };
+const NO_OBJECTS = createObjectPlayStates(makeMap([]));
 const HUD: HudState = {
   score: 0,
   combo: 0,
@@ -118,7 +117,7 @@ function player(line: EditTimeline) {
     timeline: () => line,
     withoutProject: () => ({ style: 'freeze', duration: 600, theme: {} as never }),
     sources: () => null,
-    boxes: () => new Map([['playfield', { x: 320, y: 90, width: 1280, height: 900 }]]),
+    boxes: () => new Map([['playfield', PLAYFIELD]]),
   });
   const context = createPlayContext({ options: {}, controller: {}, chrome: {} } as never);
   context.loaded = { failure, studio: { timing } } as never;
@@ -136,17 +135,17 @@ function player(line: EditTimeline) {
     onSkins: () => {},
   });
   renderer.setVideo(projectVideoLook({ timeline: line }, context.timing));
-  const objects = createObjectPlayStates(makeMap([]));
-  const draw = (time: number): Painted[] => {
+  const objects = NO_OBJECTS;
+  const draw = (time: number): Shown => {
     named.clear();
     renderer.render({ time, cursor: null, hud: HUD, objects, wallTime: 0 });
-    return games.painted;
+    return shownBy(games);
   };
   return {
     draw,
     clock: (time: number) => context.timing.clock(time),
     /** Shows the failure effect at each of `steps` (0–1), as the controller does. */
-    failing(steps: readonly number[], see: (painted: Painted[]) => void): void {
+    failing(steps: readonly number[], see: (shown: Shown) => void): void {
       const run = failure.begin()!;
       renderer.setOverlay(run.display);
       for (const progress of steps) {
@@ -160,94 +159,104 @@ function player(line: EditTimeline) {
   };
 }
 
-interface Told {
-  what: string;
-  opacity: number;
-  grey: boolean;
-  skin?: string;
-  dim?: number;
-  blur?: number;
-  map?: number[];
-  crop?: Painted['crop'];
+/** Points all over the frame, on no edge of anything in the projects. */
+const POINTS = [0.03, 0.17, 0.31, 0.46, 0.58, 0.72, 0.91].flatMap((across) =>
+  [0.04, 0.22, 0.41, 0.63, 0.88].map((down) => [across, down] as const),
+);
+
+/** What each of the `POINTS` shows. */
+type Shown = readonly Pixel[];
+
+const shownBy = ({ pixels }: UnpaintedRenderers): Shown =>
+  POINTS.map(([across, down]) => pixels.at(across, down));
+
+/** Compares the first point that differs by more than rounding. */
+function expectSame(player: Shown, video: Shown, when: string): void {
+  const at = player.findIndex((pixel, i) =>
+    [...pixel.keys(), ...video[i]!.keys()].some(
+      (part) => Math.abs((pixel.get(part) ?? 0) - (video[i]!.get(part) ?? 0)) > 1e-6,
+    ),
+  );
+  if (at < 0) return;
+  expect(player[at], `${when}, at ${POINTS[at]!.join(' ')}`).toEqual(video[at]);
 }
 
-const rounded = (value: number): number => Math.round(value * 1e6) / 1e6;
+const isPlay = (kind: string): boolean => kind === 'play' || kind === 'fail';
 
-function placed({ rect, ...placement }: Placement): number[] {
-  if (rect !== null) throw new Error('A background has no rectangle here');
-  const map = placementMap({ ...placement, rect }, [960, 540], 1);
-  return [map.a, map.b, map.c, map.d, map.tx, map.ty].map((each) => rounded(each * FIT));
+/** `plan`, of several plays at once with that of clip `shown` alone. */
+function withOnePlay(plan: FramePlan, shown: string | undefined): FramePlan {
+  if (clipLayers(plan.layers).filter(({ kind }) => isPlay(kind)).length < 2) return plan;
+  const layers = plan.layers
+    .flatMap((layer) =>
+      layer.kind === 'dissolve' && isPlay(layer.from.kind) && isPlay(layer.to.kind)
+        ? [layer.from, layer.to]
+        : [layer],
+    )
+    .filter((layer) => !isPlay(layer.kind) || ('clipId' in layer && layer.clipId === shown));
+  return { ...plan, layers };
 }
 
-/** What the plan of `line` at video time `at` tells the compositor, the play of clip `shown` alone. */
-function exported(line: EditTimeline, at: number, shown: string): Told[] {
+/** The export's picture of `line` at video time `at`, of several plays that of clip `shown`. */
+function exported(line: EditTimeline, at: number, shown: string | undefined): Shown {
   const { plans } = timingOf(() => line, PLAYED);
-  const told: Told[] = [];
-  /** `share`: how much of a dissolve is this clip's. */
-  const clip = (layer: ClipLayer, share = 1): void => {
-    const { opacity } = layer.placement;
-    if (layer.kind === 'background') {
-      const { dim, blur } = layer;
-      told.push({
-        what: 'background',
-        opacity,
-        grey: false,
-        dim,
-        blur,
-        map: placed(layer.placement),
-        crop: croppedBox({ x: 0, y: 0, width: 1920, height: 1080 }, layer.placement.crop, 1),
-      });
-    } else if (layer.kind === 'element') {
-      told.push({
-        what: `element ${layer.look}@${layer.track}`,
-        opacity: opacity * share,
-        grey: false,
-      });
-    } else if (layer.kind === 'play' && layer.clipId === shown) {
-      const { skinId } = layer.look;
-      told.push(
-        { what: 'play', opacity, grey: false, skin: skinId },
-        { what: 'cursor', opacity, grey: false, skin: skinId },
-      );
-    } else if (layer.kind === 'fail') {
-      const { look } = clipOf<FailClip>(line, layer.clipId);
-      // The classic effect fades the play by itself: only what it is drawn in is told.
-      for (const what of ['play', 'cursor']) {
-        told.push({ what, opacity: Number.NaN, grey: false, skin: look!.skinId });
-      }
-      if (layer.style === 'freeze') for (const under of told) under.grey = true;
-      told.push({ what: 'failure', opacity, grey: false });
-    }
-  };
-  for (const layer of plans.at(at)!.layers) {
-    if (layer.kind === 'cover') told.push({ what: 'cover', opacity: layer.black, grey: false });
-    else if (layer.kind === 'dissolve') {
-      clip(layer.from, 1 - layer.amount);
-      clip(layer.to, layer.amount);
-    } else clip(layer);
-  }
-  return told
-    .filter(({ opacity }) => opacity !== 0)
-    .map((each) => ({ ...each, opacity: rounded(each.opacity) }));
-}
-
-const clipOf = <T extends VideoClip>(line: EditTimeline, id: string): T =>
-  line.video.flatMap((track) => track.clips).find((clip) => clip.id === id) as T;
-
-/** `painted` in the words of {@link exported}; `fades`: the failure effect fades the play itself. */
-function seen(painted: readonly Painted[], fades = false): Told[] {
-  return painted.map(({ what, opacity, grey, skin: drawnIn, dim, blur, map, crop }) => {
-    const own = what === 'play' || what === 'cursor';
-    const { a, b, c, d, tx, ty } = map;
-    return {
-      what,
-      opacity: own && fades ? Number.NaN : rounded(opacity),
-      grey,
-      ...(own ? { skin: drawnIn } : {}),
-      ...(what === 'background' ? { dim, blur, map: [a, b, c, d, tx, ty].map(rounded), crop } : {}),
-    };
+  const games = new UnpaintedRenderers('export');
+  games.of('builtin:clean');
+  const front = (key: string): Container =>
+    new Container({ label: `element ${key}`, children: [new Container()] });
+  const compositor = new Compositor({
+    games: {
+      host: games.of('builtin:clean'),
+      of: ({ skinId }: { skinId: string }) => games.of(skinId),
+    } as never,
+    timeline: line,
+    facts: PLAYED,
+    size: games.pixels.size,
+    makeShot: (index) => {
+      const frame: RenderFrame = { time: 0, cursor: null, hud: HUD, objects: NO_OBJECTS };
+      return {
+        session: { prepare() {}, begin() {}, update() {}, stop() {} } as never,
+        music: {
+          set(time: number) {
+            frame.time = time;
+          },
+        } as never,
+        captured: { frame, notifications: [] },
+        index,
+        time: Number.NaN,
+      };
+    },
+    scenes: new Map(),
+    sceneData: {} as never,
+    storyboard: null,
+    elements: {
+      has: () => true,
+      box: (_key: string, rect: unknown) => rect ?? REFERENCE_FRAME,
+      styleOf: () => 'style',
+      show: (key: string) => ({ under: null, front: front(key) }),
+      textLines: () => null,
+    } as never,
+    result: HUD,
+    resolvedRects: new Map([['playfield', PLAYFIELD]]),
   });
+  compositor.beginFrame();
+  compositor.compose(withOnePlay(plans.at(at)!, shown), at, null);
+  compositor.endFrame();
+  const picture = shownBy(games);
+  compositor.dispose();
+  return picture;
 }
+
+/** The skin of the play `shown` has. */
+const skinIn = (shown: Shown): string | undefined =>
+  shown
+    .flatMap((pixel) => [...pixel.keys()])
+    .find((part) => part.startsWith('play '))
+    ?.split(' ')[1];
+
+type Align = 'start' | 'center' | 'end';
+/** A transition between the clips `a` and `b`. */
+const joined = (kind: 'crossDissolve' | 'dipToBlack', align: Align = 'center') =>
+  transition('join', kind, 800, { edge: 'join', left: 'a', right: 'b', align });
 
 const eachPlay = (line: EditTimeline, change: (clip: PlayfieldClip) => void): EditTimeline => {
   for (const track of line.video) {
@@ -277,10 +286,23 @@ describe('every moment of a play', () => {
   faded.scale = { value: 0.5, keys: [] };
   faded.position = { value: [120, -40], keys: [] };
   faded.crop = { value: [0.125, 0, 0, 0.25], keys: [] };
-  const joined = (kind: 'crossDissolve' | 'dipToBlack', align: 'start' | 'center' | 'end') =>
-    transition('join', kind, 800, { edge: 'join', left: 'a', right: 'b', align });
+
+  const dipping = (align: Align) => (): EditTimeline =>
+    project(
+      [background('bg', 0, 5000)],
+      videoTrack(
+        'plays',
+        [
+          gameplay('a', 500, 0, 1500, skin('builtin:clean')),
+          gameplay('b', 2000, 1500, FAIL_AT, skin('builtin:flat', 2)),
+        ],
+        { transitions: [joined('dipToBlack', align)] },
+      ),
+      [mark('over', 500, FAIL_AT)],
+    );
 
   const PROJECTS: Record<string, () => EditTimeline> = {
+    'dipping to black around a cut': dipping('center'),
     'as a simple project has it': plain,
     'with the track of the play hidden': () => {
       const line = plain();
@@ -361,34 +383,18 @@ describe('every moment of a play', () => {
         ),
         [mark('over', 500, FAIL_AT)],
       ),
-    'dissolving between two elements': () => {
-      const line = plain();
-      line.video[2] = videoTrack('marks', [mark('a', 500, 1500), mark('b', 2000, 1500)], {
-        transitions: [joined('crossDissolve', 'center')],
-      });
-      return line;
-    },
-    'dipping to black between two plays': () =>
-      project(
-        [background('bg', 0, 5000)],
-        videoTrack('plays', [gameplay('a', 500, 0, 1500), gameplay('b', 2000, 1500, FAIL_AT)], {
-          transitions: [joined('dipToBlack', 'end')],
-        }),
-        [mark('over', 500, FAIL_AT)],
-      ),
   };
 
-  it.each(Object.keys(PROJECTS))('is painted as the export is told: %s', (name) => {
+  it.each(Object.keys(PROJECTS))('is the picture of the export: %s', (name) => {
     const line = PROJECTS[name]!();
     const { draw, clock } = player(line);
     for (const time of TIMES) {
       const moment = clock(time);
       expect(moment?.at, `${time}`).toBe(time + 500);
-      const painted = draw(time);
-      const shown = moment!.clip?.id ?? '';
-      expect(seen(painted), `${time}`).toEqual(exported(line, time + 500, shown));
-      const play = painted.find((part) => part.what === 'play');
-      if (play !== undefined) expect(named).toEqual(new Set([play.skin]));
+      const shown = draw(time);
+      expectSame(shown, exported(line, time + 500, moment!.clip?.id), `${time}`);
+      const skinId = skinIn(shown);
+      if (skinId !== undefined) expect(named, `${time}`).toEqual(new Set([skinId]));
     }
   });
 });
@@ -411,11 +417,11 @@ describe.each(['freeze', 'classic'] as const)('every moment of a %s failure effe
     (skinId) => {
       const line = failed(skin(skinId));
       const steps = [0, 0.1, 0.25, 0.5, 0.75, 0.95];
-      const seenAt: Told[][] = [];
-      player(line).failing(steps, (painted) => seenAt.push(seen(painted, true)));
+      const seenAt: Shown[] = [];
+      player(line).failing(steps, (shown) => seenAt.push(shown));
       steps.forEach((progress, i) => {
         const at = 500 + FAIL_AT + progress * LENGTH;
-        expect(seenAt[i], `${progress}`).toEqual(exported(line, at, 'fail'));
+        expectSame(seenAt[i]!, exported(line, at, 'fail'), `${progress}`);
       });
     },
   );

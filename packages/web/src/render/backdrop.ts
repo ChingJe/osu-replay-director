@@ -7,7 +7,6 @@ import { BackgroundView } from './background-view.ts';
 import type { BackgroundFrame } from './background-view.ts';
 import type { TrackStack } from './track-stack.ts';
 
-/** A background clip as the video shows it. */
 export interface BackgroundShown {
   readonly track: number;
   readonly placement: Readonly<Placement>;
@@ -28,6 +27,8 @@ export interface CoverShown {
 /** Between the tracks: a dip lies over its own track and under the next. */
 const OVER_TRACK = 0.5;
 
+type PixelBox = NonNullable<ReturnType<typeof croppedBox>>;
+
 class BackgroundSlot {
   track: number | null = null;
   readonly display: Container;
@@ -42,10 +43,10 @@ class BackgroundSlot {
     if (this.view === null) this.display.addChild(this.solid);
   }
 
-  show(shown: BackgroundShown, frame: BackgroundFrame): void {
+  show(shown: BackgroundShown, frame: BackgroundFrame, canvasScale: number): void {
     const perReference = frame.height / REFERENCE_FRAME.height;
     const { placement, dim, blur, colour } = shown;
-    this.view?.update(frame, { dim, blur: blur * perReference });
+    this.view?.update(frame, { dim, blur: blur * perReference }, canvasScale);
     if (this.view === null) {
       this.solid.clear();
       if (colour !== null) this.solid.rect(0, 0, frame.width, frame.height).fill(colour);
@@ -56,7 +57,7 @@ class BackgroundSlot {
     this.crop(croppedBox(REFERENCE_FRAME, placement.crop, perReference));
   }
 
-  private crop(box: ReturnType<typeof croppedBox>): void {
+  private crop(box: PixelBox | null): void {
     if (box === null) {
       if (this.mask.parent !== null) {
         this.display.mask = null;
@@ -79,7 +80,6 @@ class BackgroundSlot {
   }
 }
 
-/** What the player draws of the video besides the play and the elements, each at its track of `stack`. */
 export class Backdrop {
   private readonly stack: TrackStack;
   private readonly texture: Texture | null;
@@ -92,11 +92,12 @@ export class Backdrop {
     this.texture = texture;
   }
 
-  /** `backgrounds` back to front. */
+  /** `backgrounds` back to front; `canvasScale`: pixels of the canvas in one of `frame`. */
   show(
     backgrounds: readonly BackgroundShown[],
     covers: readonly CoverShown[],
     frame: BackgroundFrame,
+    canvasScale: number,
   ): void {
     while (this.backgrounds.length < backgrounds.length) {
       this.backgrounds.push(new BackgroundSlot(this.texture));
@@ -108,8 +109,9 @@ export class Backdrop {
     }
     this.place(this.backgrounds, backgrounds);
     this.place(this.covers, covers, OVER_TRACK);
-    backgrounds.forEach((shown, i) => {
-      this.backgrounds[i]!.show(shown, frame);
+    this.backgrounds.forEach((slot, i) => {
+      const shown = backgrounds[i];
+      if (shown !== undefined) slot.show(shown, frame, canvasScale);
     });
     covers.forEach(({ black }, i) => {
       this.covers[i]!.display.alpha = Math.min(1, black);

@@ -385,7 +385,7 @@ export class GameRenderer {
       backgrounds: [{ ...FULL_BACKGROUND, dim: this.dimAmount }],
       covers: [],
     };
-    this.backdrop?.show(backgrounds, covers, this.frame);
+    this.backdrop?.show(backgrounds, covers, this.frame, this.fit.scale);
   }
 
   /** `opacity` of the whole play; 0 draws none. */
