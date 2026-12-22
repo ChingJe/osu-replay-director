@@ -56,6 +56,11 @@ interface LeaderboardPictured {
     readonly combo: number;
     readonly mods: number;
   };
+  /**
+   * How much farther left the combo ends (and the score's room with it) beside three digits of
+   * misses, and beside four.
+   */
+  readonly comboGives: { readonly hundreds: number; readonly thousands: number };
   /** The mods tag's size. */
   readonly mods: { readonly width: number; readonly height: number };
   /**

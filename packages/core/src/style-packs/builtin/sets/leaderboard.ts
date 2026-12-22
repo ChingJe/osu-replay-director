@@ -123,12 +123,14 @@ function pictureNodes(tokens: SetTokens, shape: Rows): StyleNode {
 /** One row's content at full size, in a group the row shrinks when many rows are shown. */
 function content(tokens: SetTokens, shape: Rows): StyleNode {
   const { row, upper, lower } = tokens.leaderboard;
-  const { fromRight, mods, rank } = shape;
+  const { fromRight, comboGives, mods, rank } = shape;
   // The columns left of the mods (the pp, the accuracy, the combo, the misses) keep their distance
   // from the mods, so that they move with the option that sets the space between them (plain rows).
   const apart = (from: number): string =>
     shape.kind === 'plain' ? `(${from} + ${GAP_SHIFT})` : String(from);
   const right = (from: number): string => `var(--contentWidth) - ${apart(from)}`;
+  const misses = '(item.count.miss ?? 0)';
+  const comboRight = `${right(fromRight.combo)} - (${misses} >= 1000 ? ${comboGives.thousands} : ${misses} >= 100 ? ${comboGives.hundreds} : 0)`;
   // On blocks the play's row turns them over: its ink goes dark where the others' is light.
   const text =
     shape.kind === 'plain'
@@ -226,13 +228,15 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         colour: muted,
         tabular: true,
         // The score ends before the combo, which is at most five digits wide.
-        maxWidth: `var(--contentWidth) - ${apart(fromRight.combo)} - var(--nameX) - ${Math.ceil(14 * 3.9)} - 8`,
+        maxWidth: `${right(fromRight.combo)} - var(--nameX) - ${Math.ceil(14 * 3.9)} - 8`,
+        // A pixel less than `maxWidth` leaves, so that it only counts beside a combo that gave way.
+        endBefore: { node: 'combo', gap: 7 },
         shrink: 'both',
       }),
       cell(tokens, {
         id: 'combo',
         text: "{thousands(item.combo.max) + 'x'}",
-        x: right(fromRight.combo),
+        x: comboRight,
         y: lower,
         align: 'right',
         size: 14,
