@@ -151,7 +151,8 @@ project a horizontal look is made smaller before any of this, the version merged
 merged against alike (`project/look-fit.ts`; the studio gives `StyleLinks` the fit the Layouts tab
 uses). The sizes come from the project's skin, so nothing is put in until that is read. A version in another shape than the one
 applied last (`isReshaped`) is not taken at all: `Open again` puts it in whole, as `Open style
-folder…` does, and the steps of the history before that one are left as they were.
+folder…` does. The version the project has goes with that step: before it (an undo) it is the earlier
+one, which the main process is told, and only the steps on the same side are merged.
 
 The tiers are listed in `packages/web/folder-tiers.json`, and `npm run lint:layers` fails for a
 folder that is in none. The modules at the top of `packages/web/src` (`ipc.ts`, `dom.ts`,
