@@ -261,12 +261,10 @@ export class ProjectsTab {
    */
   private drawSelection(): void {
     const { selection } = this;
-    const first = selection.cursor ?? this.listed[0]?.id;
     for (const row of this.rows()) {
       const id = row.dataset.project!;
       const on = selection.has(id);
       row.setAttribute('aria-selected', String(on));
-      row.setAttribute('tabindex', id === first ? '0' : '-1');
       row.querySelector<HTMLInputElement>('input[data-project-check]')!.checked = on;
     }
     for (const box of this.list.querySelectorAll<HTMLInputElement>('input[data-group-check]')) {
@@ -275,6 +273,7 @@ export class ProjectsTab {
       Object.assign(box, state);
       head.setAttribute('aria-selected', String(state.checked || state.indeterminate));
     }
+    this.placeTabStop();
     const all = this.all.querySelector('input')!;
     all.disabled = this.listed.length === 0;
     Object.assign(all, selection.boxOf(this.keys()));
@@ -308,11 +307,22 @@ export class ProjectsTab {
       .map((project) => project.id);
   }
 
-  /** Gives the keyboard to the row the last click or key landed on; to the list when it is folded away. */
+  /** The row of the project `id`, or the header of its play while that is folded. */
+  private stopOf(id: string | undefined): HTMLElement | null {
+    const row = this.rows().find((entry) => entry.dataset.project === id) ?? null;
+    const folded = row?.closest('[data-folded="true"]');
+    return folded?.querySelector<HTMLElement>('[data-group]') ?? row;
+  }
+
+  private placeTabStop(): void {
+    const stop = this.stopOf(this.selection.cursor ?? this.listed[0]?.id);
+    for (const row of this.list.querySelectorAll('[data-group], [data-project]'))
+      row.setAttribute('tabindex', row === stop ? '0' : '-1');
+  }
+
   private focusCursor(): void {
-    const row = this.rows().find((entry) => entry.dataset.project === this.selection.cursor);
-    const folded = row?.closest<HTMLElement>('[data-folded="true"]') != null;
-    (row === undefined || folded ? this.list : row).focus({ preventScroll: true });
+    const stop = this.stopOf(this.selection.cursor ?? undefined);
+    (stop ?? this.list).focus({ preventScroll: true });
   }
 
   /** Unfolds the play whose version `row` is, so that the row can be seen and focused. */
@@ -328,6 +338,11 @@ export class ProjectsTab {
     const toggle = section.querySelector('[data-action="toggle-group"]')!;
     toggle.setAttribute('aria-expanded', String(!folded));
     toggle.setAttribute('aria-label', folded ? 'Show the versions' : 'Hide the versions');
+    this.placeTabStop();
+  }
+
+  private isAboveRows(target: EventTarget | null): boolean {
+    return target === this.list || (target as HTMLElement).dataset.group !== undefined;
   }
 
   private listKey(event: KeyboardEvent): void {
@@ -337,7 +352,7 @@ export class ProjectsTab {
       this.drawSelection();
     } else if (event.key === 'Escape' && this.selection.size > 0) this.clearSelection();
     else if (event.key === 'Backspace' && this.selection.size > 0) this.deleteSelected();
-    else if (event.target === this.list && /^Arrow(Up|Down)$/.test(event.key)) {
+    else if (this.isAboveRows(event.target) && /^Arrow(Up|Down)$/.test(event.key)) {
       const row = this.rows().find((entry) => entry.dataset.project === this.selection.cursor);
       if (row !== undefined) this.showRow(row);
       this.focusCursor();
@@ -360,7 +375,7 @@ export class ProjectsTab {
     });
     row.addEventListener('focus', () => {
       selection.moveCursor(id);
-      for (const entry of this.rows()) entry.setAttribute('tabindex', entry === row ? '0' : '-1');
+      this.placeTabStop();
     });
     row.addEventListener('click', (event) => {
       if (inControl(event)) return;
@@ -515,7 +530,12 @@ export class ProjectsTab {
       'div',
       {
         class: 'project-group__head',
-        attrs: { role: 'row', 'data-group': group.key, 'data-focus-key': group.key },
+        attrs: {
+          role: 'row',
+          tabindex: '-1',
+          'data-group': group.key,
+          'data-focus-key': group.key,
+        },
       },
       [
         el('span', { attrs: { role: 'gridcell' } }, [toggle]),
@@ -548,6 +568,12 @@ export class ProjectsTab {
       this.drawSelection();
     };
     box.querySelector('input')!.addEventListener('click', tickGroup);
+    head.addEventListener('keydown', (event) => {
+      if (event.target !== head || event.key !== ' ' || event.altKey) return;
+      event.preventDefault();
+      event.stopPropagation();
+      tickGroup();
+    });
     head.addEventListener('click', (event) => {
       if (inControl(event)) return;
       if (event.ctrlKey && !event.shiftKey) tickGroup();

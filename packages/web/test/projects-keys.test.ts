@@ -1,8 +1,8 @@
-/** The keys of the library window with the focus in the Projects tab. */
+/** The keyboard in the Projects tab: the library window's keys, and where the focus can go. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LibraryAction } from '../src/keys/shortcuts.ts';
 import { listenLibraryKeys } from '../src/shell/screen/library-input.ts';
-import { FakeElement } from './fake-dom.ts';
+import { FakeElement, allOf } from './fake-dom.ts';
 import { openProjects } from './several-projects.ts';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -67,5 +67,40 @@ describe('the Delete key in the Projects tab', () => {
     FakeElement.body.append(field);
     field.focus();
     expect(tab.pressed('Delete')).toEqual([]);
+  });
+});
+
+describe('a folded play', () => {
+  const stops = (): (string | undefined)[] =>
+    allOf(FakeElement.body, '[id="project-list"] [tabindex="0"]').map(
+      (row) => row.dataset.project ?? row.dataset.group,
+    );
+  const GROUP_A = `replay:${'a'.repeat(32)}`;
+
+  it('takes the tab stop to its header while the cursor is in it', async () => {
+    const tab = await openProjects();
+    tab.click(tab.row('a2'));
+    expect(stops()).toEqual(['a2']);
+    tab.one('[data-action="toggle-group"]').click();
+    expect(stops()).toEqual([GROUP_A]);
+    tab.one('[data-action="toggle-group"]').click();
+    expect(stops()).toEqual(['a2']);
+    tab.click(tab.row('b1'));
+    tab.one('[data-action="toggle-group"]').click();
+    expect(stops()).toEqual(['b1']);
+  });
+
+  it('is ticked and unfolded by the keys on its header', async () => {
+    const tab = await openProjects();
+    tab.click(tab.row('b1'));
+    tab.click(tab.row('a2'));
+    tab.one('[data-action="toggle-group"]').click();
+    const head = tab.one('[data-group]');
+    tab.key(head, ' ');
+    expect(tab.selected()).toEqual(['a1', 'a2', 'a3']);
+    tab.key(head, 'ArrowDown');
+    expect(tab.one('[data-play]').dataset.folded).toBe('false');
+    expect(FakeElement.focused?.dataset.project).toBe('a2');
+    expect(stops()).toEqual(['a2']);
   });
 });

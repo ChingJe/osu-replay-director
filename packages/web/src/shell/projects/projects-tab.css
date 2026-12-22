@@ -126,6 +126,7 @@
 }
 
 .project-row:focus-visible,
+.project-group__head:focus-visible,
 .project-list:focus-visible {
   outline-offset: -2px;
 }
