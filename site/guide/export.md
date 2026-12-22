@@ -181,7 +181,9 @@ The **Thumbnail** workspace of the studio (the switch at its top) designs a thum
    thumbnail's own theme (see [the studio's inspector](/guide/studio)), of which **Accent** above the
    canvas is the same accent. Rows of the theme the style does not draw from are greyed out.
 2. **Add** a text, an image, a rectangle, a badge or the mods. These layers are yours: they stay when
-   you change the style.
+   you change the style. **Choose…** in the **Properties** of an image lists the pictures of this
+   project, such as a frame kept with [Save frame](/guide/studio#the-monitor), and opens a file from
+   your disk with **File on disk…**.
 3. Drag layers on the canvas to move and resize them; double-click a text to edit it in place.
    Text can contain tokens like `{pp}`, which stay live and fill in from the data. A piece of text
    wrapped in `{?` and `?}` is written only when every token inside it has a value (see

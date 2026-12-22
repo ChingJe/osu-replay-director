@@ -4,11 +4,13 @@
  * once, with how much of the project uses it.
  */
 
-import { SOUND_TYPES, VIDEO_TYPES, jobAssetHashes } from '@ord/core';
+import { SOUND_TYPES, VIDEO_TYPES, jobAssetHashes, thumbnailAssetHashes } from '@ord/core';
 import type { AssetInfo, AssetRef } from '@ord/core';
 import { assetUses, styledClipsOf, timelineAssets } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
+import { assetName, hasAsset, knownAssets } from '../../assets/asset-catalogue.ts';
 import { plural } from '../../text-format.ts';
+import { THUMBNAIL_PICTURE_TYPES } from '../../thumbnail/source-data.ts';
 import type { StudioProject } from '../../project/project.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 
@@ -96,4 +98,22 @@ export function useText(use: MediaUse): string {
     use.pictures > 0 ? plural(use.pictures, 'player picture') : null,
   ].filter((part) => part !== null);
   return parts.length === 0 ? 'Not used yet' : parts.join(' · ');
+}
+
+/** The same with the thumbnail, which is no clip. */
+export function projectUseText(
+  project: MediaProject & Pick<StudioProject, 'thumbnail'>,
+  sha256: string,
+): string {
+  const use = mediaUse(project, sha256);
+  if (!thumbnailAssetHashes(project.thumbnail).has(sha256)) return useText(use);
+  return use.clips + use.cards + use.pictures === 0 ? 'Thumbnail' : `${useText(use)} · Thumbnail`;
+}
+
+/** The pictures of the project a thumbnail can show, as the Media tab lists them. */
+export function projectPictures(project: MediaProject): AssetRef[] {
+  return mediaRows(project, knownAssets(), assetName).filter(
+    ({ sha256, type }) =>
+      hasAsset(sha256) && (THUMBNAIL_PICTURE_TYPES as readonly string[]).includes(type),
+  );
 }

@@ -15,6 +15,9 @@ export interface SourceData {
   readonly label: string;
 }
 
+/** The kinds of picture a thumbnail shows. */
+export const THUMBNAIL_PICTURE_TYPES = ['png', 'jpeg', 'webp'] as const;
+
 /** What a thumbnail shows before its data is read, or without it. */
 export const NO_FACTS: ThumbnailFacts = Object.freeze({
   values: {},

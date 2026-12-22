@@ -336,6 +336,26 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.menu--pictures {
+  width: 280px;
+}
+.menu--pictures .menu__item:has(.menu__picture) {
+  height: 36px;
+}
+.menu__picture {
+  flex: none;
+  width: 50px;
+  height: 28px;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-2);
+  overflow: hidden;
+}
+.menu__picture > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .menu__item .shortcut {
   margin-left: auto;
   padding-left: var(--space-6);

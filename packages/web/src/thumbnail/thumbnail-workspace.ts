@@ -29,7 +29,7 @@ import {
   installedPacks,
   onInstalledPacksChanged,
 } from '../render/pack/installed-packs.ts';
-import { openContextMenu } from '../ui/dropdown.ts';
+import { keepingOpenMenu, openContextMenu } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
@@ -41,6 +41,7 @@ import { ThumbnailCanvas } from './canvas-view.ts';
 import { dataContent } from './data-panel.ts';
 import {
   addElement,
+  addPicture,
   findElement,
   hasRoom,
   moveInOrder,
@@ -62,13 +63,11 @@ import { forgetFailedStyles, resolvedStyle } from './style-layer.ts';
 import { linksOf } from '../project/style-links.ts';
 import { styleContent, thumbnailBoardInput, thumbnailStyleInput } from './style-input.ts';
 import type { StyleInputHost, ThumbnailStyleInput, ThumbnailStyleRows } from './style-input.ts';
-import { NO_FACTS } from './source-data.ts';
+import { NO_FACTS, THUMBNAIL_PICTURE_TYPES } from './source-data.ts';
 import type { SourceData } from './source-data.ts';
 import { ThumbnailSources } from './thumbnail-sources.ts';
 import { YoutubePanel } from './youtube-panel.ts';
 
-/** The kinds of picture a thumbnail shows. */
-const PICTURE_TYPES = ['png', 'jpeg', 'webp'] as const;
 /** The arrow keys' moves, reference pixels. */
 const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowLeft: [-1, 0],
@@ -85,6 +84,8 @@ export interface ThumbnailWorkspaceConfig {
   /** The data of the project's own play. */
   projectData(query: Readonly<BoardQuery>): Promise<SourceData>;
   readonly layoutPresets: LayoutPresetLibrary;
+  /** The pictures of the project a thumbnail can show. */
+  pictures(): readonly AssetRef[];
   toast(message: string, kind?: ToastKind): void;
 }
 
@@ -530,7 +531,9 @@ export class ThumbnailWorkspace {
     }
     this.panelStale = false;
     this.drawTabs();
-    keepingFocus(this.body, () => this.body.replaceChildren(...this.panelContent()));
+    keepingFocus(this.body, () =>
+      keepingOpenMenu(this.body, () => this.body.replaceChildren(...this.panelContent())),
+    );
   }
 
   /** The panel's content for the tab and the layer shown (not the YouTube tab's). */
@@ -575,6 +578,7 @@ export class ThumbnailWorkspace {
       finish: (label) => state.finish(label),
       commit: (id, change, label) => this.change(id, change, label),
       act: (action) => this.act(action),
+      pictures: () => this.config.pictures(),
       pickPicture: () => this.pickPicture(),
     });
   }
@@ -621,7 +625,7 @@ export class ThumbnailWorkspace {
 
   private async pickPicture(): Promise<AssetRef | null> {
     const sha256 = await libraryFileChooser(this.config.toast, this.config.state).pick(
-      PICTURE_TYPES,
+      THUMBNAIL_PICTURE_TYPES,
     );
     if (sha256 === null) return null;
     const type = assetType(sha256);
@@ -634,7 +638,7 @@ export class ThumbnailWorkspace {
 
   private async add(type: AddableThumbnailType): Promise<void> {
     if (!hasRoom(this.config.state.committed.thumbnail)) {
-      this.config.toast(`A thumbnail has at most ${THUMBNAIL_LIMITS.layers} layers.`, 'warning');
+      this.tellFull();
       return;
     }
     const picture = type === 'image' ? await this.pickPicture() : null;
@@ -651,6 +655,21 @@ export class ThumbnailWorkspace {
     );
     this.commit({ ...added.design, layers }, `Add ${kind}`);
     this.select(added.id);
+  }
+
+  /** Adds `picture`, a picture of the project, as a new layer and selects it. */
+  addPicture(picture: AssetRef): void {
+    const added = addPicture(this.config.state.committed.thumbnail, picture);
+    if (added === null) {
+      this.tellFull();
+      return;
+    }
+    this.commit(added.design, `Add ${THUMBNAIL_TYPE_NAMES.image}`);
+    this.select(added.id);
+  }
+
+  private tellFull(): void {
+    this.config.toast(`A thumbnail has at most ${THUMBNAIL_LIMITS.layers} layers.`, 'warning');
   }
 
   private act(action: ElementAction | 'edit'): void {
