@@ -151,4 +151,33 @@ export const BLOCK_TOKENS: SetTokens = {
     rest: '#26262a',
     plates: { raised: '#26262a', smallInk: '#f4f4f0', onLight: '#000000' },
   },
+  variants: {
+    chase: {
+      shape: {
+        kind: 'blocks',
+        height: 14,
+        lift: 0.75,
+        size: 13,
+        weight: 800,
+        nearWeight: 900,
+        minSize: 11,
+        minHeight: 10,
+        clearance: 1,
+        inkSpan: 31.5,
+        ppUnit: 'PP',
+        fade: 0.05,
+        arrow: { half: 4.4, x: 3.6, cell: 16 },
+        belowFill: '#8d8d92',
+        farFill: '#2f2f34',
+        farInk: '#f4f4f0',
+        ink: {
+          threshold: 0.18,
+          dark: { ink: '#000000', muted: '#222222' },
+          light: { ink: '#f4f4f0', muted: '#dddddd' },
+        },
+        padding: 6,
+        drop: 0.4,
+      },
+    },
+  },
 };

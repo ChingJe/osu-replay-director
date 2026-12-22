@@ -1,12 +1,15 @@
 /**
- * Boards and readings for the tests of Arc's Rank chase: a leaderboard of hand-written rows that
- * follows the play, the chips a frame draws (where, how visible, in what colour, saying what),
- * and where the ink of the frame's other texts is, measured with the real fonts.
+ * Boards and readings for the tests of the Rank chase of a look (Arc's when none is named): a
+ * leaderboard of hand-written rows that follows the play, the chips a frame draws, and where the
+ * ink of the frame's other texts is, measured with the real fonts.
  */
 import { expect } from 'vitest';
 import { LAYOUT_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
-import { VARIANT_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
-import { ARC_THEME } from '../src/theme/theme.ts';
+import { SETS, VARIANT_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
+import type { LookId } from '../src/theme/looks.ts';
+import type { ComponentTheme, FontId } from '../src/theme/theme.ts';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { boxesOfIds } from '../../../test-support/frame-node-boxes.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
@@ -15,9 +18,11 @@ import type { Map2 } from '../../../test-support/frame-affine.ts';
 import type {
   FrameNode,
   GroupFrame,
+  Paint,
   PolygonFrame,
   TextFrame,
 } from '../src/style-packs/run/frame-types.ts';
+import { modIconRef } from '../src/style-packs/run/mod-icon-items.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Item, Value } from '../src/style-packs/run/values.ts';
@@ -25,27 +30,45 @@ import { START, state } from './set-pack-draw.ts';
 import { frameIn } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
 
-export const CHASE = VARIANT_MANIFESTS.find(
-  (manifest) => manifest.id === 'builtin:leaderboard.arc-chase',
-)!;
+/** The Rank chase of a look, and what it is drawn with. */
+export interface ChaseLook {
+  readonly id: LookId;
+  readonly manifest: StylePackManifest;
+  readonly theme: Readonly<ComponentTheme>;
+  readonly measurer: TextMeasurer;
+}
+
+export const CHASES: readonly ChaseLook[] = LOOK_IDS.map((id) => {
+  const { theme } = SETS.find((tokens) => tokens.id === id)!;
+  const styleId = `builtin:leaderboard.${id}-chase`;
+  const manifest = VARIANT_MANIFESTS.find((entry) => entry.id === styleId)!;
+  return { id, manifest, theme, measurer: fontMeasurer(theme.fonts) };
+});
+const ARC = CHASES[0]!;
+export const CHASE = ARC.manifest;
 
 /** The board as the built-in layout preset draws it, measured with the real fonts. */
 export const BOX = {
   width: LAYOUT_BOXES.leaderboard.width,
   height: LAYOUT_BOXES.leaderboard.height,
 };
-const MEASURER = fontMeasurer(ARC_THEME.fonts);
-export const real = (at: PackState): PackState => ({ ...at, box: BOX, measurer: MEASURER });
+export const real = (at: PackState, look = ARC): PackState => ({
+  ...at,
+  box: BOX,
+  measurer: look.measurer,
+});
 
 /** What the rank chase draws in a state, at `time` if given. */
-export const draw = (at: PackState, time?: number): FrameNode[] =>
-  frameIn(CHASE, at, ARC_THEME, time);
+export const draw = (at: PackState, time?: number, look = ARC): FrameNode[] =>
+  frameIn(look.manifest, at, look.theme, time);
 
 /** The chips of a frame that show at all, and the one that says how far behind (up) or ahead (down). */
-export const shownChips = (nodes: readonly FrameNode[]): DrawnChip[] =>
-  chipsOf(nodes).filter((chip) => chip.opacity > 0);
-export const upChip = (nodes: readonly FrameNode[]) => shownChips(nodes).find((chip) => chip.up);
-export const downChip = (nodes: readonly FrameNode[]) => shownChips(nodes).find((chip) => !chip.up);
+export const shownChips = (nodes: readonly FrameNode[], look = ARC): DrawnChip[] =>
+  chipsOf(nodes, look).filter((chip) => chip.opacity > 0);
+export const upChip = (nodes: readonly FrameNode[], look = ARC) =>
+  shownChips(nodes, look).find((chip) => chip.up);
+export const downChip = (nodes: readonly FrameNode[], look = ARC) =>
+  shownChips(nodes, look).find((chip) => !chip.up);
 
 /** A row of the website's board, or the play's (`live`). */
 function row(
@@ -109,20 +132,57 @@ export function chaseBoard(
   });
 }
 
-/** A chip as drawn: its box in the frame's pixels, how visible it is, what it says and its colours. */
-export interface DrawnChip {
+/** `at` with the mods of every row drawn as two icons of a skin. */
+export function withModIcons(at: PackState): PackState {
+  const rows = at.values!['leaderboard.rows'] as Item[];
+  const icon = (acronym: string): Item => ({
+    acronym,
+    icon: modIconRef('skin:a', acronym),
+    'icon.aspect': 22 / 17,
+  });
+  return {
+    ...at,
+    values: {
+      ...at.values,
+      'leaderboard.rows': rows.map((entry, index) => ({
+        ...entry,
+        mods: 'HDDT',
+        modStart: 2 * index,
+        modEnd: 2 * index + 2,
+        hasModIcons: true,
+      })),
+      'leaderboard.rowMods': rows.flatMap(() => [icon('HD'), icon('DT')]),
+    },
+  };
+}
+
+/** A box in the frame's pixels. */
+interface Box {
   readonly x0: number;
   readonly y0: number;
   readonly x1: number;
   readonly y1: number;
+}
+
+/**
+ * A chip as drawn: the box of all it draws but its rule (its plates, or on the picture
+ * the arrow and the ink of its text), how visible it is, what it says and its colours.
+ */
+export interface DrawnChip extends Box {
   /** Its opacity, with the opacities of the groups it is in. */
   readonly opacity: number;
   /** Whether the arrow points up: the chip of the row above the play's. */
   readonly up: boolean;
   readonly text: string;
-  readonly fill: unknown;
+  /** What the text stands on; null on the picture. */
+  readonly fill: Paint | null;
   readonly ink: unknown;
+  readonly arrowInk: unknown;
   readonly weight: number;
+  /** The line beside the chip, in a look that draws one. */
+  readonly rule: Box | null;
+  /** What of its text reaches under the baseline, on a low plate out of it too. */
+  readonly tails: readonly Box[];
   /** Where the chip stands in the window, px of the pack (see `rowsApart`). */
   readonly y: number;
   /** Whether it is the chip under the window, of the entry below the play's row. */
@@ -131,9 +191,83 @@ export interface DrawnChip {
   readonly textHeight: number;
 }
 
+/**
+ * How deep the comma and the `p` of a gap reach under the baseline, in sizes of the text, in the
+ * fonts the looks write numbers in: from the outlines of the shipped files at the weights used.
+ */
+const DEPTHS: Readonly<Partial<Record<FontId, Readonly<Record<string, number>>>>> = {
+  outfit: { ',': 0.161, p: 0.205 },
+  'saira-semi-condensed': { ',': 0.163 },
+  nunito: { ',': 0.147, p: 0.189 },
+  'jetbrains-mono': { ',': 0.16, p: 0.18 },
+};
+
+/** The box of each glyph of `text` that reaches under the baseline, the text's ink being `ink`. */
+function tailsOf(text: TextFrame, ink: Box, height: number, look: ChaseLook): Box[] {
+  const { size, weight } = text;
+  const widthOf = (written: string): number =>
+    look.measurer.measure({
+      text: written,
+      font: 'theme.numbers',
+      size,
+      weight,
+      letterSpacing: 0,
+      tabular: true,
+      shadowDistance: 0,
+    }).width;
+  const scale = (ink.x1 - ink.x0) / widthOf(text.text);
+  return [...text.text].flatMap((glyph, index) => {
+    const depth = DEPTHS[look.theme.fonts.numbers]![glyph] ?? 0;
+    if (depth === 0) return [];
+    const x0 = ink.x0 + widthOf(text.text.slice(0, index)) * scale;
+    return [{ x0, x1: x0 + widthOf(glyph) * scale, y0: ink.y1, y1: ink.y1 + depth * height }];
+  });
+}
+
+const seen = (paint: Paint | null | undefined): paint is Paint =>
+  paint != null && (paint.kind !== 'colour' || paint.a > 0);
+
+/** The box of each thing under `node` that shows, by the node's id. */
+function partsOf(node: FrameNode, map: Map2): (Box & { id: string })[] {
+  const here = compose(map, own(node));
+  const box = (points: [number, number][], grow = 0): Box & { id: string } => {
+    const [x0, y0, x1, y1] = corners(here, points);
+    return { id: node.id!, x0: x0 - grow, y0: y0 - grow, x1: x1 + grow, y1: y1 + grow };
+  };
+  const rect = (x: number, y: number, width: number, height: number): [number, number][] => [
+    [x, y],
+    [x + width, y + height],
+  ];
+  switch (node.type) {
+    case 'group':
+      return node.children.flatMap((child) => partsOf(child, here));
+    case 'rect':
+      return seen(node.fill) ? [box(rect(0, 0, node.width, node.height))] : [];
+    case 'polygon': {
+      const points = Array.from({ length: node.points.length / 2 }, (_, i): [number, number] => [
+        node.points[2 * i]!,
+        node.points[2 * i + 1]!,
+      ]);
+      const line = node.stroke !== null && seen(node.stroke.colour) ? node.stroke.width : 0;
+      return seen(node.fill) || line > 0
+        ? [box(points, (line / 2) * Math.hypot(here.a, here.b))]
+        : [];
+    }
+    case 'text': {
+      const { plate } = node;
+      return plate != null && seen(plate.fill)
+        ? [box(rect(plate.x, plate.y, plate.width, plate.height))]
+        : [];
+    }
+    default:
+      throw new Error(`A chip draws a ${node.type}, which this reader does not know`);
+  }
+}
+
 /** The chips of `nodes`, with where they are in the frame's pixels. */
 export function chipsOf(
   nodes: readonly FrameNode[],
+  look = ARC,
   map: Map2 = IDENTITY,
   opacity = 1,
 ): DrawnChip[] {
@@ -141,38 +275,72 @@ export function chipsOf(
     const here = compose(map, own(node));
     const shown = opacity * node.opacity;
     if (node.type !== 'group') return [];
-    if (node.id !== 'chip' && node.id !== 'chip-below') return chipsOf(node.children, here, shown);
+    if (node.id !== 'chip' && node.id !== 'chip-below') {
+      return chipsOf(node.children, look, here, shown);
+    }
     // The chip under the window has the ids of the others with `-below` after them.
     const end = node.id === 'chip' ? '' : '-below';
-    const plateText = node.children.find((child) => child.id === `chip-plate${end}`) as TextFrame;
-    const content = node.children.find((child) => child.id === `chip-content${end}`) as GroupFrame;
-    const gap = content.children.find((child) => child.id === `chip-gap${end}`) as TextFrame;
-    const arrow = (content.children.find((child) => child.id === `chip-arrow${end}`) as GroupFrame)
-      .children[0] as PolygonFrame;
-    const plate = plateText.plate!;
-    const textMap = compose(compose(here, own(content)), own(gap));
-    const [x0, y0, x1, y1] = corners(compose(here, own(plateText)), [
-      [plate.x, plate.y],
-      [plate.x + plate.width, plate.y + plate.height],
-    ]);
+    const gap = find([node], `chip-gap${end}`) as TextFrame;
+    const arrow = find([node], `chip-arrow-shape${end}`) as PolygonFrame;
+    const plate = find([node], `chip-plate${end}`) as TextFrame | undefined;
+    const placed = { ...node, opacity: 1, ...placeOf(here) };
+    // Down to the baseline: what reaches under it is in the tails.
+    const digits = { ...gap, text: gap.text.replace(/[^0-9]/g, '0') };
+    const written = readInk([placed], BOX, look.measurer).find((text) => text.id === gap.id)!;
+    const flat = readInk([withNode(placed, digits)], BOX, look.measurer);
+    const ink = { ...written, y1: flat.find((text) => text.id === gap.id)!.y1 };
+    const textHeight = gap.size * scaleUnder(node, gap.id!, here)!;
+    const parts = partsOf(node, map);
+    const rule = parts.find((part) => part.id === `chip-rule${end}`) ?? null;
+    const fill = [gap.plate?.fill, plate?.plate?.fill].find((paint) => seen(paint)) ?? null;
+    const drawn = parts.filter((part) => part !== rule);
+    const boxes = fill === null ? [ink, ...drawn] : drawn;
+    const tip = arrow.points.findIndex((value, at) => at % 2 === 0 && value === 0);
     return [
       {
-        x0,
-        y0,
-        x1,
-        y1,
+        x0: Math.min(...boxes.map((box) => box.x0)),
+        y0: Math.min(...boxes.map((box) => box.y0)),
+        x1: Math.max(...boxes.map((box) => box.x1)),
+        y1: Math.max(...boxes.map((box) => box.y1)),
         opacity: shown,
-        up: arrow.points[5]! < 0,
+        up: arrow.points[tip + 1]! < 0,
         text: gap.text,
-        fill: plate.fill,
+        fill,
         ink: gap.colour,
+        arrowInk: arrow.fill ?? arrow.stroke?.colour,
         weight: gap.weight,
+        rule,
+        tails: tailsOf(gap, ink, textHeight, look),
         y: node.y,
         underWindow: end !== '',
-        textHeight: gap.size * Math.hypot(textMap.c, textMap.d),
+        textHeight,
       },
     ];
   });
+}
+
+/** `group` with `node` in the place of the one of its id. */
+function withNode(group: GroupFrame, node: FrameNode): GroupFrame {
+  const children = group.children.map((child) =>
+    child.id === node.id ? node : child.type === 'group' ? withNode(child, node) : child,
+  );
+  return { ...group, children };
+}
+
+/** The place of a node that `map` (moves and scales only) puts its own top left corner with. */
+function placeOf(map: Map2) {
+  return { x: map.e, y: map.f, originX: 0, originY: 0, scaleX: map.a, scaleY: map.d };
+}
+
+/** How much larger than written the node `id` under `node` is drawn, `map` being that of `node`. */
+function scaleUnder(node: GroupFrame, id: string, map: Map2): number | undefined {
+  for (const child of node.children) {
+    const here = compose(map, own(child));
+    if (child.id === id) return Math.hypot(here.c, here.d);
+    const found = child.type === 'group' ? scaleUnder(child, id, here) : undefined;
+    if (found !== undefined) return found;
+  }
+  return undefined;
 }
 
 /** The groups of the rows of the window, and the one of the play. */
@@ -209,13 +377,9 @@ function texts(group: GroupFrame): string[] {
 }
 
 /** A box of ink: a text's, in the frame's pixels. */
-export interface Ink {
+export interface Ink extends Box {
   readonly id: string | null;
   readonly text: string;
-  readonly x0: number;
-  readonly y0: number;
-  readonly x1: number;
-  readonly y1: number;
 }
 
 /** Lower-case letters that reach neither over the x-height nor under the baseline. */
@@ -240,23 +404,28 @@ export function inkOf(
   box: { readonly width: number; readonly height: number },
   measurer: TextMeasurer,
 ): Ink[] {
+  return readInk(frame, box, measurer).filter((text) => text.id?.startsWith('chip') !== true);
+}
+
+function readInk(
+  frame: readonly FrameNode[],
+  box: { readonly width: number; readonly height: number },
+  measurer: TextMeasurer,
+): Ink[] {
   const shown = checkTextBoxes(frame, box, measurer).texts;
   // The same frame with the short letters as `x`: a text of capitals, digits and short letters is
   // then one the checker holds by its glyphs, from the capital height to the baseline.
   const flat = checkTextBoxes(flatten(frame), box, measurer).texts;
-  return shown.flatMap((text, index) => {
-    if (text.id?.startsWith('chip') === true) return [];
+  return shown.map((text, index) => {
     const glyphs = flat[index]!.glyphs;
-    return [
-      {
-        id: text.id,
-        text: text.text,
-        x0: text.x0,
-        x1: text.x1,
-        y0: glyphs?.y0 ?? text.y0,
-        y1: DESCENDING.test(text.text) || glyphs === undefined ? text.y1 : glyphs.y1,
-      },
-    ];
+    return {
+      id: text.id,
+      text: text.text,
+      x0: text.x0,
+      x1: text.x1,
+      y0: glyphs?.y0 ?? text.y0,
+      y1: DESCENDING.test(text.text) || glyphs === undefined ? text.y1 : glyphs.y1,
+    };
   });
 }
 
@@ -270,45 +439,59 @@ function flatten(nodes: readonly FrameNode[]): FrameNode[] {
 }
 
 /** How far apart two boxes are: 0 when they touch or overlap, else the shortest way between them. */
-function distance(
-  a: { x0: number; y0: number; x1: number; y1: number },
-  b: { x0: number; y0: number; x1: number; y1: number },
-): number {
+function distance(a: Box, b: Box): number {
   const across = Math.max(0, a.x0 - b.x1, b.x0 - a.x1);
   const down = Math.max(0, a.y0 - b.y1, b.y0 - a.y1);
   return Math.hypot(across, down);
 }
 
+/** How near what of a chip's text reaches under the baseline comes to any of `ink`. */
+export function tailRoom(chip: DrawnChip, ink: readonly Ink[]): number {
+  return Math.min(
+    Infinity,
+    ...chip.tails.flatMap((tail) => ink.map((text) => distance(tail, text))),
+  );
+}
+
 /**
  * That every chip shown in `nodes` (drawn in `BOX`) more than `faded` is `least` px or more from
- * every text's ink (with `least` 0: does not touch one) and clear of the mods. Returns how many
- * chips it looked at.
+ * every text's ink (with `least` 0: does not touch one) and clear of the mods, and that its commas
+ * touch no text. Returns how many chips it looked at.
  */
 export function expectClear(
   nodes: readonly FrameNode[],
   where: string,
   least = 2,
   faded = 0,
+  look = ARC,
 ): number {
-  const ink = inkOf(nodes, BOX, MEASURER);
-  const mods = boxesOfIds(nodes, new Set(['mods-follow'])).map(([x0, y0, x1, y1]) => ({
-    x0,
-    y0,
-    x1,
-    y1,
-  }));
+  const ink = inkOf(nodes, BOX, look.measurer);
+  const mods = boxesOfIds(nodes, new Set(['mods-follow', 'mod-follow'])).map(
+    ([x0, y0, x1, y1]) => ({
+      x0,
+      y0,
+      x1,
+      y1,
+    }),
+  );
   let checked = 0;
-  for (const chip of shownChips(nodes).filter((shown) => shown.opacity > faded)) {
-    for (const text of ink) {
-      const apart = distance(chip, text);
-      const what = `${where}: chip "${chip.text}" and "${text.text}"`;
-      if (least > 0) expect(apart, what).toBeGreaterThanOrEqual(least);
-      else expect(apart, what).toBeGreaterThan(0);
+  for (const chip of shownChips(nodes, look).filter((shown) => shown.opacity > faded)) {
+    for (const part of chip.rule === null ? [chip] : [chip, chip.rule]) {
+      for (const text of ink) {
+        const apart = distance(part, text);
+        const what = `${where}: chip "${chip.text}" and "${text.text}"`;
+        if (least > 0) expect(apart, what).toBeGreaterThanOrEqual(least);
+        else expect(apart, what).toBeGreaterThan(0);
+      }
+      for (const box of mods)
+        expect(distance(part, box), `${where}: chip and mods`).toBeGreaterThan(0);
     }
-    for (const box of mods)
-      expect(distance(chip, box), `${where}: chip and mods`).toBeGreaterThan(0);
-    // At the box's right edge, and no wider than 100 px.
-    expect(chip.x1, where).toBeCloseTo(BOX.width, 5);
+    for (const text of ink) {
+      const what = `${where}: the commas of chip "${chip.text}" and "${text.text}"`;
+      expect(tailRoom(chip, [text]), what).toBeGreaterThan(0);
+    }
+    if (look === ARC) expect(chip.x1, where).toBeCloseTo(BOX.width, 5);
+    expect(chip.x1, where).toBeLessThanOrEqual(BOX.width + 1e-6);
     expect(chip.x1 - chip.x0, where).toBeLessThanOrEqual(100);
     checked += 1;
   }
