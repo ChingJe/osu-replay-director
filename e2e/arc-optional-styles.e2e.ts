@@ -325,18 +325,19 @@ describe('the rank chase on a board the play is below', () => {
         (project) => {
           setBoard(project, `builtin:leaderboard.${chase}`, '100');
           const ctx = contextFor(BUILTIN_STYLES, factsOf(project.timeline));
-          const whole = (elementClipsOf(project.timeline) as ElementClip[]).find(
-            (clip) => clip.type === 'leaderboard',
-          )!;
-          const known = new Set(clipsOf(project.timeline).map((clip) => clip.id));
-          const at = onFrameGrid(playStart(project.timeline) + CUT);
-          project.timeline = run(
-            project.timeline,
-            { op: 'split', clips: [whole.id], at, alone: true },
-            ctx,
-          );
-          ids.a = whole.id;
-          ids.b = clipsOf(project.timeline).find((clip) => !known.has(clip.id))!.id;
+          const boards = () =>
+            (elementClipsOf(project.timeline) as ElementClip[])
+              .filter((clip) => clip.type === 'leaderboard')
+              .sort((x, y) => x.start - y.start)
+              .map((clip) => clip.id);
+          // The looks share a project: from the second one on, the board is cut already.
+          if (boards().length === 1) {
+            const at = onFrameGrid(playStart(project.timeline) + CUT);
+            const cut = { op: 'split', clips: boards(), at, alone: true } as const;
+            project.timeline = run(project.timeline, cut, ctx);
+          }
+          expect(boards()).toHaveLength(2);
+          [ids.a, ids.b] = boards() as [string, string];
         },
       );
       await waitForPreview(board, (now) => now.ready && now.exact, 120_000);
