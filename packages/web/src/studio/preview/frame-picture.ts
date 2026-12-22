@@ -1,24 +1,25 @@
-/**
- * One frame of the video as a PNG of the export's size: drawn by a renderer of its own from what
- * the export would draw it from, so that neither the preview's frame rate nor what the monitor
- * shows meanwhile is in it.
- */
+/** One frame of the video as a PNG of the export's size, drawn by a renderer of its own. */
 
+import { timelineEnd } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { Abandoned } from '../../export/frame-run.ts';
+import { loadFrame } from './frame-load.ts';
+import type { FrameLoadInput } from './frame-load.ts';
 import { PreviewRenderer } from './preview-renderer.ts';
 import type { PreviewRendererInput, PreviewScenes } from './preview-renderer.ts';
 import { frameIndexAt } from './preview-transport.ts';
 
-/**
- * The frame at video time `ms` of a video `duration` ms long; null once `gone` says that what it
- * is drawn from was let go of.
- */
-export async function framePicture(
+export interface FramePicture {
+  readonly png: Uint8Array;
+  /** What the frame is drawn without, for the user. */
+  readonly warnings: readonly string[];
+}
+
+/** Null once `gone` says that what the frame is drawn from was let go of. */
+export async function drawPicture(
   input: Omit<PreviewRendererInput, 'container'>,
   scenes: PreviewScenes | null,
-  ms: number,
-  duration: number,
+  index: number,
   gone: () => boolean,
 ): Promise<Uint8Array | null> {
   const container = el('div', { class: 'frame-picture', attrs: { 'aria-hidden': 'true' } });
@@ -29,7 +30,7 @@ export async function framePicture(
     renderer.sync(input.project, scenes);
     await renderer.prepare();
     if (gone()) return null;
-    await renderer.draw(frameIndexAt(ms, 1000 / input.fps, duration), {
+    await renderer.draw(index, {
       jump: 'restart',
       quick: false,
       wait: true,
@@ -37,7 +38,7 @@ export async function framePicture(
       abandon: gone,
       progress: () => {},
     });
-    if (!renderer.complete) throw new Error('The card in this frame cannot be drawn.');
+    if (!renderer.complete) throw new Error('A card in this frame could not be drawn.');
     return await renderer.png();
   } catch (error) {
     if (gone() || error instanceof Abandoned) return null;
@@ -45,5 +46,27 @@ export async function framePicture(
   } finally {
     renderer?.dispose();
     container.remove();
+  }
+}
+
+export type FramePictureSource = Omit<FrameLoadInput, 'index'> &
+  Omit<PreviewRendererInput, 'container' | 'size' | 'fps' | 'motionBlur'>;
+
+/** The frame at video time `ms`; null when its session was let go of meanwhile. */
+export async function framePicture(
+  source: FramePictureSource,
+  ms: number,
+): Promise<FramePicture | null> {
+  const { width, height, fps, motionBlur } = source.video;
+  const index = frameIndexAt(ms, 1000 / fps, timelineEnd(source.project.timeline));
+  const gone = () => source.gone();
+  const loaded = await loadFrame({ ...source, index });
+  if (loaded === null) return null;
+  try {
+    const input = { ...source, project: loaded.project, size: { width, height }, fps, motionBlur };
+    const png = await drawPicture(input, loaded.scenes, index, gone);
+    return png && { png, warnings: loaded.warnings };
+  } finally {
+    loaded.release();
   }
 }

@@ -9,6 +9,7 @@ import type { ToastKind } from '../../messages.ts';
 import { LaterEdit, mayApply } from '../../project/later-edit.ts';
 import { putInProject } from '../../project/media-list.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import type { FramePicture } from '../preview/frame-picture.ts';
 import { UNDO_OFFER_MS } from '../../ui/toast.ts';
 import type { ToastOptions } from '../../ui/toast.ts';
 
@@ -46,7 +47,7 @@ export interface FrameSaverHost {
    * Pauses, and draws the frame at the playhead (`ms`, video time) as a PNG, null when what it is
    * drawn from was let go of; null when there is no picture yet.
    */
-  draw(): { readonly ms: number; readonly png: Promise<Uint8Array | null> } | null;
+  draw(): { readonly ms: number; readonly picture: Promise<FramePicture | null> } | null;
   /** A frame is being saved, or no longer. */
   busy(on: boolean): void;
   /** The file `sha256` is about to be in the project's media. */
@@ -73,7 +74,7 @@ export class FrameSaver {
     this.host.busy(true);
     const work = new LaterEdit(this.host.state);
     try {
-      await this.keep(work, drawn.ms, await drawn.png);
+      await this.keep(work, drawn.ms, await drawn.picture);
     } catch (error) {
       if (work.status === 'closed') return;
       console.error('The frame could not be saved:', error);
@@ -84,14 +85,14 @@ export class FrameSaver {
     }
   }
 
-  private async keep(work: LaterEdit, ms: number, png: Uint8Array | null): Promise<void> {
+  private async keep(work: LaterEdit, ms: number, drawn: FramePicture | null): Promise<void> {
     if (work.status === 'closed') return;
-    if (png === null) throw new Error('The preview was made again meanwhile.');
+    if (drawn === null) throw new Error('The preview changed. Save the frame again.');
     const { host } = this;
     const { state } = host;
     const taken = state.committed.media.map((asset) => assetName(asset.sha256));
     const added = await call('assets.addPicture', {
-      png,
+      png: drawn.png,
       name: frameName(ms, host.title(), taken),
     });
     rememberAsset(added);
@@ -111,5 +112,6 @@ export class FrameSaver {
         },
       },
     });
+    for (const warning of drawn.warnings) host.toast(warning, 'warning');
   }
 }

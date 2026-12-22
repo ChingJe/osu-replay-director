@@ -105,7 +105,7 @@ vi.mock('@ord/core/edit', async (original) => ({
 }));
 
 const { createFrameRenderer } = await import('../src/export/frame-renderer.ts');
-const { framePicture } = await import('../src/studio/preview/frame-picture.ts');
+const { drawPicture } = await import('../src/studio/preview/frame-picture.ts');
 
 const VIDEO = {
   width: 2560,
@@ -133,9 +133,9 @@ const input = {
   fps: VIDEO.fps,
   motionBlur: VIDEO.motionBlur,
   project: { timeline, assets: [], absent: new Set(), offline: new Map(), result: 'result' },
-} as unknown as Parameters<typeof framePicture>[0];
+} as unknown as Parameters<typeof drawPicture>[0];
 
-const draw = (ms: number, gone = () => false) => framePicture(input, scenes, ms, 9000, gone);
+const draw = (index: number, gone = () => false) => drawPicture(input, scenes, index, gone);
 const last = (): Made => fakes.plans.at(-1) as Made;
 
 beforeEach(() => {
@@ -165,8 +165,7 @@ describe('a frame saved as a picture', () => {
     } as never);
     await exported.render(61);
     const ofExport = last();
-    // 2.05 s is in frame 61 of 30 a second (2.033 to 2.067 s).
-    expect(await draw(2050)).toEqual(new Uint8Array([7, 7]));
+    expect(await draw(61)).toEqual(new Uint8Array([7, 7]));
     const saved = last();
     expect(saved).not.toBe(ofExport);
 
@@ -186,22 +185,17 @@ describe('a frame saved as a picture', () => {
     expect(fakes.gamesLeft).toBe(0);
   });
 
-  it('is the last frame at the end of the video', async () => {
-    await draw(9000);
-    expect(last().renders[0]!.index).toBe(269);
-  });
-
   it('is not saved without the card it shows, and is when the card is elsewhere', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     fakes.looks = new Map([['card', { kind: 'results', look: { styleId: 's' }, own: {} }]]);
     fakes.viewFails = true;
     expect(await draw(0)).not.toBeNull();
     fakes.shows = [{ kind: 'scene' }];
-    await expect(draw(0)).rejects.toThrow('The card in this frame cannot be drawn.');
+    await expect(draw(0)).rejects.toThrow('A card in this frame could not be drawn.');
     expect(fakes.gamesLeft).toBe(0);
     fakes.viewFails = false;
     expect(await draw(0)).not.toBeNull();
-    await expect(framePicture(input, null, 0, 9000, () => false)).rejects.toThrow('card');
+    await expect(drawPicture(input, null, 0, () => false)).rejects.toThrow('card');
   });
 
   it('is given up when the preview is let go of', async () => {

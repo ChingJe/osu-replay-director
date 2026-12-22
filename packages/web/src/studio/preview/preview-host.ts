@@ -1,17 +1,7 @@
-/**
- * The studio's preview, put together: the canvas the video's frames are drawn on (`PreviewRenderer`),
- * the sound (`PreviewAudio`, `PreviewMix`) and the transport that plays them
- * (`PreviewTransport`), made from the playback the studio is on and the project it edits. The
- * monitor shows its canvas in place of the player's while the studio is open, so what is on the
- * monitor is the video: the same plan and the same compositor as the export, and the plan the
- * export mixes, heard.
- *
- * It is made when the studio first opens (the playback is loaded by then) and follows the project:
- * `changed()` says it did, and the next animation frame makes the picture and the sound follow.
- */
+/** The studio's preview: the picture (`PreviewScreen`), the sound (`PreviewMix`) and the transport that plays them. */
 
 import { installedPacks } from '../../render/pack/installed-packs.ts';
-import type { LayoutRect, SceneData } from '@ord/core';
+import type { CardPlaceJudge, LayoutRect, SceneData } from '@ord/core';
 import { primaryPlayfieldLook, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
@@ -34,6 +24,7 @@ import { PreviewMix } from './preview-mix.ts';
 import type { LoudnessMemory } from './loudness-memory.ts';
 import type { MixLoop, MixProject } from './preview-mix.ts';
 import { framePicture } from './frame-picture.ts';
+import type { FramePicture } from './frame-picture.ts';
 import type { PreviewProject, PreviewRendererInput, PreviewScenes } from './preview-renderer.ts';
 import { PreviewResult } from './preview-result.ts';
 import { PreviewScreen } from './preview-screen.ts';
@@ -72,6 +63,8 @@ export interface PreviewHostConfig {
    * boards it ranks the play among change, then made again.
    */
   scenes(): Promise<PlayScenes | null>;
+  /** Whether a card draws the play's place; undefined while that is not known. */
+  cardPlaces(): CardPlaceJudge | undefined;
   /** Called when the scene data has been made and `sceneData()` gives it (what the studio draws from it follows). */
   sceneDataMade?(): void;
   /** The audio tracks soloed in the timeline. */
@@ -505,7 +498,6 @@ export class PreviewHost {
     }
   }
 
-  /** What the renderers of `playback` draw from, whatever their size and frame rate. */
   private sourceOf(
     playback: PreviewPlayback,
   ): Omit<PreviewRendererInput, 'container' | 'size' | 'fps' | 'motionBlur'> {
@@ -524,15 +516,21 @@ export class PreviewHost {
     };
   }
 
-  /** The video's frame at `ms` as the export draws it, a PNG of its size; null when the preview was let go of meanwhile. */
-  async framePicture(ms: number): Promise<Uint8Array | null> {
+  /** The video's frame at `ms` as the export draws it; null when the playback was let go of meanwhile. */
+  async framePicture(ms: number): Promise<FramePicture | null> {
     const playback = this.config.playback();
     if (playback === null) return null;
-    const { width, height, fps, motionBlur } = this.config.prefs().export.video;
-    const { timeline } = this.config.state;
-    const input = { ...this.sourceOf(playback), size: { width, height }, fps, motionBlur };
-    const scenes = needsSceneData(timeline) ? await this.config.scenes() : null;
-    return framePicture(input, scenes, ms, timelineEnd(timeline), () => this.disposed);
+    const { session } = playback;
+    const source = {
+      ...this.sourceOf(playback),
+      video: { ...this.config.prefs().export.video },
+      session,
+      scenes: () => this.config.scenes(),
+      cardPlaces: () => this.config.cardPlaces(),
+      waiting: () => this.config.toast('Preparing online data…'),
+      gone: () => this.disposed || this.config.playback()?.session !== session,
+    };
+    return framePicture(source, ms);
   }
 
   /** The sound of the preview; null when the computer has no audio output to make it on. */

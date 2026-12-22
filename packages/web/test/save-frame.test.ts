@@ -1,8 +1,10 @@
 /** Saving the frame at the playhead: its name, where the picture goes, and what the user is told. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MAX_ASSETS } from '@ord/core';
 import type { AssetInfo } from '@ord/core';
 import type { StudioProject } from '../src/project/project.ts';
 import type { StudioState } from '../src/project/studio-state.ts';
+import type { FramePicture } from '../src/studio/preview/frame-picture.ts';
 import type { ToastOptions } from '../src/ui/toast.ts';
 import { until } from '../../../test-support/timing.ts';
 import { newState, newTimeline } from './project-fixtures.ts';
@@ -37,7 +39,9 @@ interface Told {
   readonly options: ToastOptions | undefined;
 }
 
-function saver(png: () => Promise<Uint8Array | null> = async () => PNG) {
+const PICTURE: FramePicture = { png: PNG, warnings: [] };
+
+function saver(picture: () => Promise<FramePicture | null> = async () => PICTURE) {
   const state = newState({
     timeline: newTimeline(),
     inOut: { in: null, out: null },
@@ -49,7 +53,7 @@ function saver(png: () => Promise<Uint8Array | null> = async () => PNG) {
   const saving = new FrameSaver({
     state,
     title: () => 'Song',
-    draw: () => ({ ms: 62_345, png: png() }),
+    draw: () => ({ ms: 62_345, picture: picture() }),
     busy: (on) => log.push(on ? 'busy' : 'ready'),
     arrived: (sha256) => log.push(`arrived ${sha256.slice(-1)}`),
     use: (picture) => used.push(picture),
@@ -121,7 +125,7 @@ describe('saving a frame', () => {
     let fails = true;
     const { state, told, saving, log } = saver(async () => {
       if (fails) throw new Error('A picture is missing.');
-      return PNG;
+      return PICTURE;
     });
     await saving.save();
     expect(told).toMatchObject([
@@ -154,10 +158,46 @@ describe('saving a frame', () => {
     expect(used).toEqual([]);
   });
 
-  it('says nothing once the studio was left', async () => {
+  it('tells what the frame is drawn without', async () => {
+    const { told, saving } = saver(async () => ({ png: PNG, warnings: ['a.png is missing.'] }));
+    await saving.save();
+    expect(told).toMatchObject([
+      { message: 'Frame saved to Media' },
+      { message: 'a.png is missing.', kind: 'warning' },
+    ]);
+  });
+
+  it('says so when the preview changed while the frame was drawn', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { told, saving } = saver(async () => null);
+    await saving.save();
+    expect(calls).toEqual([]);
+    expect(told).toMatchObject([
+      {
+        message: 'The frame could not be saved: The preview changed. Save the frame again.',
+        kind: 'error',
+      },
+    ]);
+  });
+
+  it('offers nothing when the project’s list of media is full', async () => {
+    const { state, told, saving } = saver();
+    const media = Array.from({ length: MAX_ASSETS }, (_, at) => ({
+      sha256: `f${at}`.padStart(64, '0'),
+      type: 'png' as const,
+      name: `${at}.png`,
+    }));
+    state.reset({ ...state.project, media });
+    await saving.save();
+    expect(state.project.media).toHaveLength(MAX_ASSETS);
+    expect(told).toHaveLength(1);
+    expect(told[0]!.message).not.toContain('Frame saved');
+  });
+
+  it('says nothing of a picture that comes after the studio was left', async () => {
     const { state, told, saving } = saver(async () => {
       state.close();
-      return null;
+      return PICTURE;
     });
     await saving.save();
     expect(told).toEqual([]);
