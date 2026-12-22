@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest';
 import { decodeStoryboard } from '../src/storyboard/decode.ts';
 import { NEVER } from '../src/storyboard/fire-types.ts';
 import type { ObjectFires } from '../src/storyboard/fire-types.ts';
-import { TriggerSchedule } from '../src/storyboard/fires.ts';
+import { TriggerSchedule, triggerScheduleOf } from '../src/storyboard/fires.ts';
 import type { PlayTriggerEvents } from '../src/storyboard/fires.ts';
 import { storyboardContents } from '../src/storyboard/parts.ts';
 import { storyboardFailingSpans } from '../src/storyboard/passing.ts';
@@ -397,6 +397,46 @@ describe('the events that fire the groups', () => {
       [{ start: 1000, end: null }],
     );
     expect(xAt(object, 1000, schedule)).toBe(3);
+  });
+});
+
+describe('how much the triggers of a storyboard may come to', () => {
+  const sound = (time: number) => ({
+    time,
+    samples: [{ name: 'hitnormal', bank: 'normal', suffix: null }],
+  });
+  const within = (lines: string[], events: PlayTriggerEvents, limit: number) =>
+    new TriggerSchedule(events).isWithin(held(...lines).objects, limit);
+
+  it('counts the commands each firing in the window of its group adds', () => {
+    // two commands (x and alpha) at 500, 1000 and 1500; 499 and 1501 are outside
+    const lines = [' T,HitObjectHit,500,1500', SLIDE, '  F,0,0,100,0,1'];
+    const events = { hits: [499, 500, 1000, 1500, 1501], sounds: [] };
+    expect(within(lines, events, 6)).toBe(true);
+    expect(within(lines, events, 5)).toBe(false);
+  });
+
+  it('keeps to the total with looping commands', () => {
+    // at each of two firings: one command added, two looping ones held against it
+    const lines = [' L,0,3', '  R,0,0,100,0,3', '  F,0,0,100,0,1', ' T,HitObjectHit', SLIDE];
+    expect(within(lines, { hits: [500, 1000], sounds: [] }, 6)).toBe(true);
+    expect(within(lines, { hits: [500, 1000], sounds: [] }, 5)).toBe(false);
+  });
+
+  it('keeps to the total with several names', () => {
+    // two names over three sounds, none of which is a clap; the third group has a name again
+    const lines = ['Clap', 'Finish', 'Clap'].flatMap((name) => [` T,HitSound${name}`, SLIDE]);
+    const events = { hits: [], sounds: [sound(1), sound(2), sound(3)] };
+    expect(within(lines, events, 6)).toBe(true);
+    expect(within(lines, events, 5)).toBe(false);
+  });
+
+  it('applies those of an ordinary storyboard, and none of one that comes to more', () => {
+    const { objects } = held(' T,HitObjectHit', SLIDE, '  F,0,0,100,0,1');
+    const hits = (count: number) => Array.from({ length: count }, (_, i) => i);
+    const ordinary = triggerScheduleOf(objects, { hits: hits(5000), sounds: [] });
+    expect(xAt(objects[0]!, 5500, ordinary!)).toBe(5500 - 4999);
+    expect(triggerScheduleOf(objects, { hits: hits(250_001), sounds: [] })).toBeNull();
   });
 });
 

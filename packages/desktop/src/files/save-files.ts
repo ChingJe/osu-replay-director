@@ -5,7 +5,7 @@
  */
 import { lstat } from 'node:fs/promises';
 import path from 'node:path';
-import { isReservedDeviceName, removeForbiddenCharacters } from '@ord/core';
+import { isReservedDeviceName, removeForbiddenCharacters, trimEndOf } from '@ord/core';
 import { OrdError } from '@ord/server';
 import type { OsuFolders } from '@ord/server';
 
@@ -24,9 +24,7 @@ export interface SaveDialogOptions {
  * after a name Windows reserves for a device (`CON`).
  */
 export function offeredFileName(name: string, extension: string, fallback: string): string {
-  const safe = removeForbiddenCharacters(name)
-    .replace(/[. ]+$/, '')
-    .trim();
+  const safe = trimEndOf(removeForbiddenCharacters(name), /[. ]/).trim();
   const base = safe === '' ? fallback : safe;
   return `${isReservedDeviceName(base) ? `${base}_` : base}${extension}`;
 }

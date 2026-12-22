@@ -3,8 +3,8 @@
  * and the schedule of when its trigger groups fire in the play.
  */
 
-import { TriggerSchedule } from '@ord/core';
-import type { StoryboardPart } from '@ord/core';
+import { triggerScheduleOf } from '@ord/core';
+import type { Storyboard, StoryboardPart, TriggerSchedule } from '@ord/core';
 import type { ClipLayer, PlayFacts } from '@ord/core/edit';
 import { StoryboardView } from '../../render/storyboard/storyboard-view.ts';
 import type {
@@ -19,6 +19,15 @@ type StoryboardLayer = Extract<ClipLayer, { kind: 'storyboard' }>;
 export interface StoryboardDrawing {
   readonly view: StoryboardView;
   readonly pictures: StoryboardPictures;
+}
+
+/** The storyboards the log has said this of: every compositor of a window asks for itself. */
+const toldOf = new WeakSet<Storyboard>();
+
+function tellNotApplied(storyboard: Storyboard): void {
+  if (toldOf.has(storyboard)) return;
+  toldOf.add(storyboard);
+  console.warn('The triggers of the storyboard are not applied: they fire too many commands.');
 }
 
 export class StoryboardViews {
@@ -53,17 +62,24 @@ export class StoryboardViews {
     return found;
   }
 
-  /** When the trigger groups fire in the play of `facts`; undefined when the play gives none. */
+  /**
+   * When the trigger groups of the storyboard fire in the play of `facts`; undefined when the play
+   * gives none, or when they come to too much to be applied (the log says so once).
+   */
   schedule(
+    source: StoryboardSource | null,
     facts: Pick<PlayFacts, 'storyboardTriggers' | 'storyboardFailing'>,
   ): TriggerSchedule | undefined {
+    if (source === null) return undefined;
     if (this.triggers === null || this.triggers.of !== facts.storyboardTriggers) {
       const events = facts.storyboardTriggers;
-      this.triggers = {
-        of: events,
-        schedule:
-          events === undefined ? null : new TriggerSchedule(events, facts.storyboardFailing),
-      };
+      const { storyboard } = source;
+      const schedule =
+        events === undefined
+          ? null
+          : triggerScheduleOf(storyboard.objects, events, facts.storyboardFailing);
+      if (events !== undefined && schedule === null) tellNotApplied(storyboard);
+      this.triggers = { of: events, schedule };
     }
     return this.triggers.schedule ?? undefined;
   }

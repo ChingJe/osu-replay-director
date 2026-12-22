@@ -247,6 +247,7 @@ export class LibraryScreen {
     this.preview.stop();
     this.loader.stop();
     this.tabs.setList.stopLoading();
+    this.tabs.projects.tab.stopLoading();
     this.backdrop.setImage(null);
   }
 

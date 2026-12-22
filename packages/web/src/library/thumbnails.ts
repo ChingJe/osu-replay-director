@@ -175,6 +175,11 @@ export class Thumbnails<T> {
     });
   }
 
+  /** Lets the images that failed be asked for again. */
+  forgetFailed(): void {
+    this.failed.clear();
+  }
+
   /** Drops every request and decoded image (before the library folder moves). */
   stop(): void {
     for (const pending of [...this.delayed, ...this.waiting, ...this.running]) this.cancel(pending);

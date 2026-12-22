@@ -14,6 +14,7 @@
  */
 
 import path from 'node:path';
+import { trimEndOf } from '@ord/core';
 import type { FfmpegInfo, MediaFacts } from '@ord/core';
 import { runProgram } from '../ffmpeg/detect.ts';
 import type { RunProgram } from '../ffmpeg/detect.ts';
@@ -92,6 +93,6 @@ export async function readableFacts(
   if (facts.kind === 'unknown') return { ...facts, problem: NOT_MEDIA };
   return {
     ...facts,
-    problem: `The file may be damaged or incomplete (ffmpeg says: ${probe.reason.replace(/[.\s]+$/, '')}).`,
+    problem: `The file may be damaged or incomplete (ffmpeg says: ${trimEndOf(probe.reason, /[.\s]/)}).`,
   };
 }

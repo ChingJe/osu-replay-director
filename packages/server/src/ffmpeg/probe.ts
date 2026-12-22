@@ -191,7 +191,7 @@ export function parseProbe(
       soundAt.set(Number(stream[1]), {
         codec: stream[3]!.replace(/,$/, ''),
         channels: channelsOf(stream[4] ?? ''),
-        sampleRate: Number(/(\d+) Hz/.exec(stream[4] ?? '')?.[1]) || null,
+        sampleRate: Number(/(?<!\d)(\d+) Hz/.exec(stream[4] ?? '')?.[1]) || null,
       });
     }
   }

@@ -7,7 +7,7 @@
 import type { FileNameToken } from './job.ts';
 import { isReservedDeviceName, removeForbiddenCharacters } from '../safe-names.ts';
 import { formatTemplate } from '../text-template.ts';
-import { utf8Length } from '../text.ts';
+import { trimBothOf, trimEndOf, utf8Length } from '../text.ts';
 
 /** A piece of a name: the template's own text, or what a token with a value wrote. */
 interface Piece {
@@ -15,6 +15,7 @@ interface Piece {
   readonly literal: boolean;
 }
 
+const SPACE_OR_DOT = /[\s.]/;
 const SEPARATOR_AT_END = /[\s\-–—_]+$/;
 const SEPARATORS_AT_START = /^[\s\-–—_]+/;
 
@@ -111,11 +112,11 @@ export function formatFileName(template: string, values: FileNameValues): Format
   const filled = withoutLeftovers(template, values);
   const cleaned = removeForbiddenCharacters(filled);
   const removedCharacters = cleaned !== filled;
-  let name = cleaned.replace(/\s+/g, ' ').replace(/^[\s.]+|[\s.]+$/g, '');
+  let name = trimBothOf(cleaned.replace(/\s+/g, ' '), SPACE_OR_DOT);
   if (isReservedDeviceName(name)) name = `_${name}`;
   const cut = cutToLimits(name);
   const shortened = cut !== name;
-  if (shortened) name = cut.replace(/[\s.]+$/, '');
+  if (shortened) name = trimEndOf(cut, SPACE_OR_DOT);
   return { name: name === '' ? 'video' : name, unknownTokens, removedCharacters, shortened };
 }
 

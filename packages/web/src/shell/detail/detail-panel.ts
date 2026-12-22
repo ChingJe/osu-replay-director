@@ -11,6 +11,7 @@ import { el } from '../../dom.ts';
 import type { IndexedDifficulty, IndexedReplay } from '../../library/library-index.ts';
 import type { SetMatch } from '../../library/query.ts';
 import type { AutoSettings } from '../../prefs/prefs.ts';
+import { checkedImage } from '../../ui/checked-image.ts';
 import { attachDropdown, keepingOpenMenu } from '../../ui/dropdown.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import { helpButton } from '../../help/help-button.ts';
@@ -212,10 +213,7 @@ export class DetailPanel {
   /** The header's image of `url`, the same element while the URL stays (so it does not fade again). */
   private headerImage(url: string): HTMLImageElement {
     if (this.image?.src === url) return this.image.element;
-    const image = el('img', { attrs: { alt: '', decoding: 'async' } });
-    image.addEventListener('load', () => image.classList.add('is-in'), { once: true });
-    image.addEventListener('error', () => image.remove(), { once: true });
-    image.src = url;
+    const image = checkedImage(url);
     this.image = { src: url, element: image };
     return image;
   }
