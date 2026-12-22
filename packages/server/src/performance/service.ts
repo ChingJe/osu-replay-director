@@ -31,11 +31,10 @@ import type { HelperRequestOptions } from '../helper/pp-requests.ts';
 import type { PpScore } from '../helper/protocol.ts';
 import { DEFAULT_DIFFICULTY_CACHE_ENTRIES } from '../model/limits.ts';
 import { readReplayFile } from '../model/replay-file.ts';
-import { computeBatch, probeHelper } from './batches.ts';
-import type { ItemFailure, ItemOutcome } from './batches.ts';
+import { computeAlone, computeBatch, probeHelper } from './batches.ts';
+import type { BatchAnswer, BatchOutcome, HelperWork, ItemFailure } from './batches.ts';
 import { PerformanceCache } from './cache.ts';
 import { DifficultyCache, difficultyKey } from './difficulty-cache.ts';
-import type { StarsValue } from './cache.ts';
 import { isUnfinishedPlay, scoreInput } from './inputs.ts';
 import { PhaseReporter } from './reporter.ts';
 
@@ -82,6 +81,20 @@ interface DifficultyEntry {
   setIds: string[];
   filename: string;
   objectCount: number;
+}
+
+/** One phase of the background computation: values the helper computes for entries of a list. */
+interface Phase<E, I extends { file: string }, V> {
+  name: PerformanceProgress['phase'];
+  entries: readonly E[];
+  calculatorVersion: string;
+  /** What to ask the helper for some of the entries; those left out are not computed (now). */
+  prepare(entries: readonly E[]): Promise<I[]>;
+  ask(items: readonly I[], options: HelperRequestOptions): Promise<BatchAnswer<V>>;
+  /** Names an item's value in the log. */
+  describe(item: I): string;
+  /** Null when the value cannot be computed. */
+  keep(item: I, value: V | null): void;
 }
 
 /** Where the application keeps the computed values: a file in its cache folder (see `resolveCacheDir`). */
@@ -316,81 +329,42 @@ export class PerformanceService {
     await this.#save(true);
   }
 
-  /** Computes the missing star ratings; false when the helper stopped working. */
+  /** Computes the missing star ratings; false when the phase ended early. */
   async #computeStars(
     difficulties: Map<string, DifficultyEntry>,
     version: string,
   ): Promise<boolean> {
     const pending = [...difficulties].filter(([md5]) => this.#cache.stars(md5) === undefined);
-    if (pending.length === 0) return true;
-    const reporter = this.#reporter('difficulties', pending.length);
-    const batchSize = this.#options.batchSize ?? DEFAULT_BATCH_SIZE;
     // osu!.db can list difficulties whose files are gone: counted, and logged once per run.
     let missing = 0;
-    for (let start = 0; start < pending.length; start += batchSize) {
-      if (this.#stopping()) break;
-      const batch = await Promise.all(
-        pending.slice(start, start + batchSize).map(async ([md5, entry]) => ({
+    const completed = await this.#phase({
+      name: 'difficulties',
+      entries: pending,
+      calculatorVersion: version,
+      prepare: async (entries) => {
+        const items = await Promise.all(
+          entries.map(async ([md5, entry]) => ({ md5, file: await this.#fileOf(entry) })),
+        );
+        const found = items.filter(
+          (item): item is { md5: string; file: string } => item.file !== null,
+        );
+        missing += items.length - found.length;
+        return found;
+      },
+      ask: (items, options) =>
+        this.#options.helper.ppStars(
+          { beatmaps: items.map((item) => ({ path: item.file, mods: [] })) },
+          options,
+        ),
+      describe: ({ md5 }) => `The star rating of ${md5}`,
+      keep: ({ md5 }, value) =>
+        this.#cache.setStars(
           md5,
-          file: await this.#fileOf(entry),
-        })),
-      );
-      const found = batch.filter(
-        (item): item is { md5: string; file: string } => item.file !== null,
-      );
-      const skipped = batch.length - found.length;
-      missing += skipped;
-      let outcomes: ItemOutcome<StarsValue>[] | null = [];
-      if (found.length > 0) {
-        try {
-          outcomes = await computeBatch({
-            items: found,
-            calculatorVersion: version,
-            ask: (items) =>
-              this.#options.helper.ppStars(
-                { beatmaps: items.map((item) => ({ path: item.file, mods: [] })) },
-                this.#batchOptions((done) => reporter.progress(start + skipped + done)),
-              ),
-            probe: () => this.#probe(),
-          });
-        } catch (error) {
-          reporter.finish();
-          this.#helperFailed(error);
-          return false;
-        }
-        // Paused while the answer came: it may have read files a move is taking away.
-        if (this.#stopping()) {
-          reporter.finish();
-          return false;
-        }
-        if (outcomes === null) {
-          // Another helper answered (it was updated and restarted): start over with its version.
-          reporter.finish();
-          this.#again = true;
-          return false;
-        }
-      }
-      let added = false;
-      const gone = await this.#vanished(found, outcomes);
-      outcomes.forEach((outcome, index) => {
-        const { md5 } = found[index]!;
-        if (outcome.ok) {
-          const { starRating, maxCombo } = outcome;
-          this.#cache.setStars(md5, { starRating, maxCombo });
-          added = true;
-          return;
-        }
-        const remembered = outcome.lasting && !gone.has(index);
-        if (remembered) this.#cache.setStars(md5, null);
-        this.#logFailure(`The star rating of ${md5}`, outcome, remembered);
-      });
-      reporter.progress(start + batch.length);
-      if (added) reporter.added();
-      await this.#save(false);
-    }
-    reporter.finish();
+          value && { starRating: value.starRating, maxCombo: value.maxCombo },
+        ),
+    });
     if (missing > 0) this.#log(`${missing} beatmap files were not found; tried again next time`);
-    return !this.#stopping();
+    return completed;
   }
 
   /** Computes the missing values of the replays whose beatmap has a star rating. */
@@ -408,76 +382,120 @@ export class PerformanceService {
       if (this.#cache.score(key) !== undefined || !this.#cache.stars(md5)) continue;
       pending.set(key, { replay, entry });
     }
-    if (pending.size === 0) return;
-    const reporter = this.#reporter('replays', pending.size);
-    const items = [...pending];
-    const batchSize = this.#options.batchSize ?? DEFAULT_BATCH_SIZE;
-    for (let start = 0; start < items.length; start += batchSize) {
-      if (this.#stopping()) break;
-      const batch = await Promise.all(
-        items.slice(start, start + batchSize).map(async ([key, { replay, entry }]) => ({
+    await this.#phase({
+      name: 'replays',
+      entries: [...pending],
+      calculatorVersion: version,
+      prepare: async (entries) => {
+        const items = await Promise.all(
+          entries.map(async ([key, { replay, entry }]) => {
+            const score = await this.#scoreInput(replay, entry);
+            if (score === 'none') this.#cache.setScore(key, null);
+            if (score === null || score === 'none') return null;
+            return { key, replay, entry, score, file: score.path };
+          }),
+        );
+        return items.filter((item) => item !== null);
+      },
+      ask: (items, options) =>
+        this.#options.helper.ppScores({ scores: items.map((item) => item.score) }, options),
+      describe: ({ replay }) => `The pp of replay ${replay.id}`,
+      keep: ({ key, replay, entry }, value) => {
+        const unfinished = isUnfinishedPlay(replay, entry.objectCount);
+        this.#cache.setScore(
           key,
-          replay,
-          entry,
-          input: await this.#scoreInput(replay, entry),
-        })),
-      );
-      const ready = batch.filter((item) => item.input !== null && item.input !== 'none');
-      for (const item of batch) {
-        if (item.input === 'none') this.#cache.setScore(item.key, null);
+          value && { starRating: value.starRating, pp: unfinished ? null : value.pp },
+        );
+      },
+    });
+  }
+
+  /**
+   * Computes the values of some entries in batches and keeps those of each batch as soon as it
+   * is answered. What a batch leaves open may take the helper's whole time limit, so it is asked
+   * for at the end. False when the phase ended early: the helper
+   * stopped working, another version of it answered, or the computation is to stop.
+   */
+  async #phase<E, I extends { file: string }, V>(phase: Phase<E, I, V>): Promise<boolean> {
+    const { entries } = phase;
+    if (entries.length === 0) return true;
+    const reporter = this.#reporter(phase.name, entries.length);
+    const batchSize = this.#options.batchSize ?? DEFAULT_BATCH_SIZE;
+    const open: I[] = [];
+    /** The work of a request before which `done` entries were finished. */
+    const work = (done: number): HelperWork<I, V> => ({
+      calculatorVersion: phase.calculatorVersion,
+      ask: (items) =>
+        phase.ask(
+          items,
+          this.#batchOptions((count) => reporter.progress(done + count)),
+        ),
+      probe: () => this.#probe(),
+    });
+    try {
+      for (let start = 0; start < entries.length; start += batchSize) {
+        if (this.#stopping()) return false;
+        const batch = entries.slice(start, start + batchSize);
+        const items = await phase.prepare(batch);
+        const skipped = batch.length - items.length;
+        const outcomes =
+          items.length === 0 ? [] : await computeBatch(work(start + skipped - open.length), items);
+        if (!this.#goesOn(outcomes)) return false;
+        open.push(...items.filter((_, index) => outcomes[index] === 'open'));
+        reporter.progress(start + batch.length - open.length);
+        await this.#keep(phase, reporter, items, outcomes);
       }
-      const skipped = batch.length - ready.length;
-      let outcomes: ItemOutcome<{ starRating: number; pp: number }>[] | null = [];
-      if (ready.length > 0) {
-        try {
-          outcomes = await computeBatch({
-            items: ready,
-            calculatorVersion: version,
-            ask: (items) =>
-              this.#options.helper.ppScores(
-                { scores: items.map((item) => item.input as PpScore) },
-                this.#batchOptions((done) => reporter.progress(start + skipped + done)),
-              ),
-            probe: () => this.#probe(),
-          });
-        } catch (error) {
-          reporter.finish();
-          this.#helperFailed(error);
-          return;
-        }
-        if (this.#stopping()) {
-          reporter.finish();
-          return;
-        }
-        if (outcomes === null) {
-          reporter.finish();
-          this.#again = true;
-          return;
-        }
+      for (const [index, item] of open.entries()) {
+        if (this.#stopping()) return false;
+        const done = entries.length - open.length + index;
+        const outcome = await computeAlone(work(done), item);
+        const outcomes = outcome && [outcome];
+        if (!this.#goesOn(outcomes)) return false;
+        reporter.progress(done + 1);
+        await this.#keep(phase, reporter, [item], outcomes);
       }
-      let added = false;
-      const gone = await this.#vanished(
-        ready.map((item) => ({ file: (item.input as PpScore).path })),
-        outcomes,
-      );
-      outcomes.forEach((outcome, index) => {
-        const { key, replay, entry } = ready[index]!;
-        if (outcome.ok) {
-          const unfinished = isUnfinishedPlay(replay, entry.objectCount);
-          const pp = unfinished ? null : outcome.pp;
-          this.#cache.setScore(key, { starRating: outcome.starRating, pp });
-          added = true;
-          return;
-        }
-        const remembered = outcome.lasting && !gone.has(index);
-        if (remembered) this.#cache.setScore(key, null);
-        this.#logFailure(`The pp of replay ${replay.id}`, outcome, remembered);
-      });
-      reporter.progress(start + batch.length);
-      if (added) reporter.added();
-      await this.#save(false);
+      return !this.#stopping();
+    } catch (error) {
+      this.#helperFailed(error);
+      return false;
+    } finally {
+      reporter.finish();
     }
-    reporter.finish();
+  }
+
+  /** Whether a phase goes on with the outcomes it got (null: from another calculator). */
+  #goesOn<T>(outcomes: T[] | null): outcomes is T[] {
+    // Paused while the answer came: it may have read files a move is taking away.
+    if (this.#stopping()) return false;
+    // Another helper answered (it was updated and restarted): start over with its version.
+    if (outcomes === null) this.#again = true;
+    return outcomes !== null;
+  }
+
+  /** Keeps the values of the items that have an outcome; one that failed for good has null. */
+  async #keep<E, I extends { file: string }, V>(
+    phase: Phase<E, I, V>,
+    reporter: PhaseReporter,
+    items: readonly I[],
+    outcomes: readonly BatchOutcome<V>[],
+  ): Promise<void> {
+    let added = false;
+    for (const [index, item] of items.entries()) {
+      const outcome = outcomes[index]!;
+      if (outcome === 'open') continue;
+      if (outcome.ok) {
+        phase.keep(item, outcome);
+        added = true;
+        continue;
+      }
+      // A file that is gone by now was removed or moved while the helper read it (a delete, or a
+      // library move), which says nothing about the beatmap: it is tried again.
+      const remembered = outcome.lasting && (await isFile(item.file));
+      if (remembered) phase.keep(item, null);
+      this.#logFailure(phase.describe(item), outcome, remembered);
+    }
+    if (added) reporter.added();
+    await this.#save(false);
   }
 
   /**
@@ -504,26 +522,6 @@ export class PerformanceService {
   }
 
   // ---- Files ------------------------------------------------------------------------
-
-  /**
-   * The indexes of the items that failed for good whose file is gone by now: it was removed or
-   * moved while the helper read it (a delete, or a library move), which says nothing about the
-   * beatmap, so they are tried again rather than remembered.
-   */
-  async #vanished(
-    items: readonly { file: string }[],
-    outcomes: readonly ItemOutcome<object>[],
-  ): Promise<Set<number>> {
-    const gone = new Set<number>();
-    await Promise.all(
-      items.map(async (item, index) => {
-        const outcome = outcomes[index];
-        if (outcome === undefined || outcome.ok || !outcome.lasting) return;
-        if (!(await isFile(item.file))) gone.add(index);
-      }),
-    );
-    return gone;
-  }
 
   /**
    * The `.osu` file of a difficulty of the library and its number of hit objects (which sets

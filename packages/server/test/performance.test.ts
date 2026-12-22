@@ -10,6 +10,7 @@ import type {
 } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LAZER_VERSION, osrFile } from '../../../test-support/osr.ts';
+import { until } from '../../../test-support/timing.ts';
 import { HelperError } from '../src/helper/client.ts';
 import type { PpScore } from '../src/helper/protocol.ts';
 import { PerformanceService } from '../src/performance/service.ts';
@@ -618,13 +619,8 @@ describe('PerformanceService', () => {
     await run(h);
     expect(h.progress.at(-1)).toEqual({ phase: 'difficulties', done: 4, total: 4 });
     expect(h.changes).toEqual([['songs']]);
-    // The second batch, its first item alone, and the helper's own test beatmap.
-    expect(h.helper.batches()).toEqual([
-      ['1.osu', '2.osu'],
-      ['3.osu', '4.osu'],
-      ['3.osu'],
-      ['probe.osu'],
-    ]);
+    // The second batch, and the service's own test beatmap.
+    expect(h.helper.batches()).toEqual([['1.osu', '2.osu'], ['3.osu', '4.osu'], ['probe.osu']]);
     expect(h.logs).toEqual(['Star ratings and pp cannot be computed now']);
 
     // The helper was at fault, not the beatmap: nothing is remembered about it.
@@ -653,6 +649,7 @@ describe('PerformanceService', () => {
       expect(plays.map((play) => play.pp !== null)).toEqual([true, false]);
       expect(h.helper.batches()).toEqual([
         ['1.osu', '2.osu', '3.osu', '4.osu'],
+        ['probe.osu'],
         ['1.osu'],
         ['2.osu'],
         ['probe.osu'],
@@ -698,6 +695,43 @@ describe('PerformanceService', () => {
     await run(h);
     expect(h.helper.batches()).toEqual([['3.osu']]);
     expect(await starsOf(h)).toEqual([1, null, 3]);
+  });
+
+  it('keeps what a batch answered at once, and asks for the slow beatmaps last', async () => {
+    const sets = [
+      set(
+        'stable:a',
+        [1, 2, 3, 4].map((n) => difficulty(n)),
+      ),
+    ];
+    for (const n of [1, 2, 3, 4]) await writeFile(path.join(root, `${n}.osu`), 'osu');
+    let now = 0;
+    const h = harness({ sets, replays: [] }, { batchSize: 2, now: () => (now += 1000) });
+    h.helper.errors.set('1.osu', 'TIME_LIMIT');
+    const stars = h.helper.ppStars;
+    // Asked for alone, the slow one takes until the application is closed.
+    h.helper.ppStars = async (params, options) => {
+      const answer = stars(params, options);
+      if (params.beatmaps.length > 1) return answer;
+      return new Promise((_resolve, reject) => {
+        options?.signal?.addEventListener('abort', () =>
+          reject(new HelperError('CANCELLED', 'closed')),
+        );
+      });
+    };
+    h.service.update();
+    await until(() => h.helper.batches().length === 3);
+    expect(h.helper.batches()).toEqual([['1.osu', '2.osu'], ['3.osu', '4.osu'], ['1.osu']]);
+    expect(await starsOf(h)).toEqual([null, 2, 3, 4]);
+    // The slow one does not count as done yet.
+    expect(h.progress.at(-1)).toEqual({ phase: 'difficulties', done: 3, total: 4 });
+
+    // Closed meanwhile, the next start has the others and asks for the slow one alone.
+    await h.service.close();
+    const next = harness(h.lists);
+    await run(next);
+    expect(next.helper.batches()).toEqual([['1.osu']]);
+    expect(await starsOf(next)).toEqual([1, 2, 3, 4]);
   });
 
   it('goes past a replay whose pp the helper cannot finish, and remembers it', async () => {

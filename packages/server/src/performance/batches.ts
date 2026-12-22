@@ -1,7 +1,7 @@
 /**
- * One batch of the library's background computation, asked of the helper so that a beatmap it
- * cannot finish costs only itself. A batch is one request, and an item that hangs or crashes the
- * helper takes the answers of the others with it; the items are then asked for one at a time.
+ * Asks the helper for the library's background computation so that a beatmap it cannot finish
+ * costs only itself. A batch is one request: an item that hangs or crashes the helper takes the
+ * answers of the others with it. Whatever a batch leaves open is asked for again alone.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -20,13 +20,12 @@ export interface ItemFailure {
 /** An item's values, or why it has none. */
 export type ItemOutcome<V> = ({ ok: true } & V) | ItemFailure;
 
-interface BatchAnswer<V> {
+export interface BatchAnswer<V> {
   calculatorVersion: string;
   results: PpItemResult<V>[];
 }
 
-export interface BatchRequest<I, V> {
-  items: readonly I[];
+export interface HelperWork<I, V> {
   /** Null is answered when the helper turns out to compute with another version than this. */
   calculatorVersion: string;
   ask(items: readonly I[]): Promise<BatchAnswer<V>>;
@@ -34,46 +33,50 @@ export interface BatchRequest<I, V> {
   probe(): Promise<void>;
 }
 
+/** The outcome of an item in a batch; `open` when it is to be asked for alone. */
+export type BatchOutcome<V> = ItemOutcome<V> | 'open';
+
 /**
- * The outcome of every item, in order. An item that was not finished is asked for once more,
- * alone: neither the others nor what the computer was doing then can be the reason twice.
- * Rejects when the helper itself does not work, and then nothing is known about any item.
+ * The outcome of every item, in order. Rejects when the helper itself does not work, and then
+ * nothing is known about any item.
  */
 export async function computeBatch<I, V>(
-  request: BatchRequest<I, V>,
-): Promise<ItemOutcome<V>[] | null> {
-  const together = await answerTo(request, request.items);
-  if (together instanceof HelperError) return computeAlone(request, request.items);
-  if (together.calculatorVersion !== request.calculatorVersion) return null;
-  const slow = request.items.filter((_, index) => isSlow(together.results[index]));
-  const alone = await computeAlone(request, slow);
-  if (alone === null) return null;
-  return together.results.map((result) => (isSlow(result) ? alone.shift()! : outcomeOf(result)));
+  work: HelperWork<I, V>,
+  items: readonly I[],
+): Promise<BatchOutcome<V>[] | null> {
+  const answer = await answerTo(work, items);
+  if (answer instanceof HelperError) {
+    await work.probe();
+    return items.map(() => 'open');
+  }
+  if (answer.calculatorVersion !== work.calculatorVersion) return null;
+  return answer.results.map((result) => (isSlow(result) ? 'open' : outcomeOf(result)));
 }
 
-async function computeAlone<I, V>(
-  request: BatchRequest<I, V>,
-  items: readonly I[],
-): Promise<ItemOutcome<V>[] | null> {
-  const outcomes: ItemOutcome<V>[] = [];
-  for (const item of items) {
-    const answer = await answerTo(request, [item]);
-    if (answer instanceof HelperError) {
-      await request.probe();
-      outcomes.push({ ok: false, error: answer, lasting: true });
-    } else if (answer.calculatorVersion !== request.calculatorVersion) return null;
-    else outcomes.push(outcomeOf(answer.results[0]!));
+/**
+ * The outcome of an item that a batch left open. What fails here is the item's own doing:
+ * neither the others nor what the computer was doing then can be the reason twice.
+ */
+export async function computeAlone<I, V>(
+  work: HelperWork<I, V>,
+  item: I,
+): Promise<ItemOutcome<V> | null> {
+  const answer = await answerTo(work, [item]);
+  if (answer instanceof HelperError) {
+    await work.probe();
+    return { ok: false, error: answer, lasting: true };
   }
-  return outcomes;
+  if (answer.calculatorVersion !== work.calculatorVersion) return null;
+  return outcomeOf(answer.results[0]!);
 }
 
 /** The helper's answer, or the error when the request ended without one that names an item. */
 async function answerTo<I, V>(
-  request: BatchRequest<I, V>,
+  work: HelperWork<I, V>,
   items: readonly I[],
 ): Promise<BatchAnswer<V> | HelperError> {
   try {
-    return await request.ask(items);
+    return await work.ask(items);
   } catch (error) {
     if (error instanceof HelperError && (error.code === 'TIMEOUT' || error.code === 'EXITED')) {
       return error;
@@ -82,8 +85,8 @@ async function answerTo<I, V>(
   }
 }
 
-function isSlow(result: PpItemResult<unknown> | undefined): boolean {
-  return result?.ok === false && result.error.code === 'TIME_LIMIT';
+function isSlow(result: PpItemResult<unknown>): boolean {
+  return !result.ok && result.error.code === 'TIME_LIMIT';
 }
 
 function outcomeOf<V>(result: PpItemResult<V>): ItemOutcome<V> {
