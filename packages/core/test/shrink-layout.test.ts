@@ -20,6 +20,7 @@ import {
 import type { ShrinkContext } from '../src/edit/shrink-transform.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { defaultOptions } from '../src/styles/option-schema.ts';
 import type { LayoutRect } from '../src/styles/reference-frame.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
 import { background, element, scene, transform } from './edit-fixtures.ts';
@@ -442,6 +443,46 @@ describe('a horizontal time line made vertical', () => {
   it('is what it was when it is vertical already', () => {
     const vertical = verticalOf();
     expect(shrunkTimeline(vertical, context)).toBe(vertical);
+  });
+});
+
+describe('an element whose group has a vertical style', () => {
+  const own = BUILTIN_STYLES.get('builtin:combo.arc')!;
+  const tall = {
+    ...own,
+    id: 'test:combo.arc-vertical',
+    options: own.options.slice(0, 1),
+    orientation: 'vertical',
+  } as const;
+  const styles = registryWithPacks(BUILTIN_STYLES, [{ ...own, id: 'test:combo.arc' }, tall]);
+  const { key } = tall.options[0]!;
+  const clip = element('e', 'combo', 0, 1000, {
+    styleId: 'test:combo.arc',
+    options: { ...defaultOptions(own.options) },
+    transform: transform(rect(100, 1000, 300, 200)),
+  });
+  clip.transform.position = {
+    value: [0, 0],
+    keys: [{ id: 'a', at: 0, value: [-320, 0], curve: LINEAR }],
+  };
+
+  it('is drawn in it at the place of that style, moving by as much less', () => {
+    const result = shrunkElement(clip, { ...context, styles });
+    expect(result.styleId).toBe(tall.id);
+    expect(result.options).toEqual({ [key]: clip.options[key] });
+    expect(result.theme).toEqual(clip.theme);
+    expect(result.transform).toEqual({
+      ...clip.transform,
+      rect: null,
+      position: { value: [0, 0], keys: [{ id: 'a', at: 0, value: [-180, 0], curve: LINEAR }] },
+    });
+  });
+
+  it('is made smaller in its own style where the group has none', () => {
+    const plain = shrunkElement({ ...clip, styleId: own.id }, { ...context, styles });
+    expect(plain.styleId).toBe(own.id);
+    expect(plain.options).toEqual(clip.options);
+    expect(plain.transform.rect).toEqual(rect(56.25, 1218.75, 168.75, 112.5));
   });
 });
 

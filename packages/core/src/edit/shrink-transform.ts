@@ -61,17 +61,22 @@ const centreOf = (rect: Readonly<LayoutRect>): Vec2 => [
  * An element clip (or a saved one) of a horizontal video as a vertical one has it: its box smaller
  * and in the middle, what the frame's edges cut off cut off it, and anchored to the centre. A
  * style that fills its box lays its content out by the box's size, with texts of a size of their
- * own: it keeps the box and is scaled instead, so that its content stays the same.
+ * own: it keeps the box and is scaled instead, so that its content stays the same. Where its
+ * style's group has a vertical style it is drawn in that, at the place of that style.
  */
 export function shrunkElement<T extends ShrinkableElement>(
   clip: Readonly<T>,
   context: ShrinkContext,
 ): T {
   const { transform } = clip;
-  const copy = copyData(clip) as T & Pick<ElementClip, 'anchor' | 'transform'>;
+  const copy: T & Pick<ElementClip, 'anchor' | 'transform'> = inVerticalStyle(clip, context.styles);
   copy.anchor = 'center';
-  const box = transform.rect ?? context.boxOf(clip);
   const position = shrunkOffset(transform.position);
+  if (copy.styleId !== clip.styleId) {
+    copy.transform = { ...copy.transform, rect: null, position };
+    return copy;
+  }
+  const box = transform.rect ?? context.boxOf(clip);
   if (box === null) {
     copy.transform = { ...copy.transform, position };
     return copy;
@@ -138,16 +143,16 @@ export function shrunkPicture(transform: Readonly<ClipTransform>): ClipTransform
   };
 }
 
-/** `card` in the vertical style of its style's group, with the options both have; a copy as it is when there is none. */
+/** `clip` in the vertical style of its style's group, with the options both have; a copy as it is when there is none. */
 export function inVerticalStyle<T extends Pick<SceneChoice, 'styleId' | 'options'>>(
-  card: Readonly<T>,
+  clip: Readonly<T>,
   styles: StyleRegistry,
 ): T {
-  const copy = copyData(card) as T;
-  const vertical = verticalStyleOf(styles, card.styleId);
+  const copy = copyData(clip) as T;
+  const vertical = verticalStyleOf(styles, clip.styleId);
   if (vertical !== null) {
     copy.styleId = vertical.id;
-    copy.options = resolveOptions(vertical.options, card.options).values;
+    copy.options = resolveOptions(vertical.options, clip.options).values;
   }
   return copy;
 }
