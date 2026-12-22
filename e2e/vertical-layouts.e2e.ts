@@ -415,7 +415,7 @@ describe('a look folder in a vertical project', () => {
     expect(await page.locator('[data-studio="folder-modified"]').count()).toBe(0);
     await saveShot(page, 'vertical-look-folder');
 
-    // For another frame: left alone, until the whole look is put in as one step.
+    // In another shape: nothing of it is taken, until the folder is opened again.
     const before = (await savedProject(page)).project.timeline;
     const place = { x: 420, y: 1500, width: 240, height: 56 };
     const combos = { ...layout.elements, combo: { ...layout.elements.combo, box: place } };
@@ -424,7 +424,8 @@ describe('a look folder in a vertical project', () => {
     await page.waitForSelector(`${ROW} [data-studio="folder-reshaped"]`);
     expect((await savedProject(page)).project.timeline).toEqual(before);
     await saveShot(page, 'vertical-look-folder-reshaped');
-    await page.click(`${ROW} [data-studio="folder-apply"]`);
+    expect(await page.locator(`${ROW} [data-studio="folder-apply"]`).count()).toBe(0);
+    await page.click(`${ROW} [data-studio="folder-open-again"]`);
     const { project } = await savedProjectWhen(page, (saved) =>
       saved.project.timeline.video.every(({ id }) => id !== 'vertical-backdrop'),
     );
