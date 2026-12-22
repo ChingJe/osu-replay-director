@@ -768,8 +768,6 @@ export class ThumbnailWorkspace {
   }
 
   destroy(): void {
-    this.nudging.end();
-    this.nudging.dispose();
     this.resize.disconnect();
     this.stopPacks();
     this.modIcons.dispose();

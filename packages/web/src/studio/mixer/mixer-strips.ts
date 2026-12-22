@@ -155,6 +155,7 @@ export class TrackStrip {
       value: () => spread([value()]),
       live,
       end,
+      cancel: () => void state.cancel(),
       reset: () => {
         state.edit({ op: 'setTrack', track: this.id, patch: { volumeDb: 0 } });
       },
@@ -204,6 +205,7 @@ export class TrackStrip {
           end: () => {
             state.finish(`${label} of the game sound`);
           },
+          cancel: () => void state.cancel(),
           reset: () => {
             const ids = this.targets().list.map((clip) => clip.id);
             if (ids.length > 0) {

@@ -677,7 +677,6 @@ export class Studio {
   // ---- Keys ----------------------------------------------------------------------------
 
   destroy(): void {
-    this.nudging.dispose();
     // The state outlives the studio (a playback reloaded with another skin makes a new one).
     this.unsubscribe();
     leaveHalfDone();
