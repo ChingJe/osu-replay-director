@@ -15,13 +15,12 @@ export type MoveTables = Map<
   { readonly history: ListHistory; readonly table: MoveTable | null }
 >;
 
-/** The points of a polygon: the whole outline, and those of its list alone (without `before` and `after`). */
 export interface PolygonPoints {
   readonly outline: number[];
+  /** Without what `before` and `after` add. */
   readonly line: number[];
 }
 
-/** The points last worked out for each polygon, with the list and the values of the frame they are of. */
 export type PointsMemos = Map<
   object,
   { readonly list: Value; readonly read: readonly Value[]; readonly points: PolygonPoints }
@@ -36,7 +35,6 @@ export interface Point {
 export interface EvalScope {
   /** Kept between frames by the renderer (nothing a frame evaluates changes it). */
   readonly moveTables?: MoveTables;
-  /** Kept like `moveTables`. */
   readonly pointsMemos?: PointsMemos;
   /** The values the pack reads, by name (`hp`, `hitWindow.meh`, …). */
   readonly values: ReadonlyMap<string, Value>;

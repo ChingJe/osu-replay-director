@@ -42,7 +42,6 @@ import { CARD_MANIFESTS } from './cards/index.ts';
 import { LISTED_SET_MANIFESTS } from './sets/index.ts';
 import { THUMBNAIL_MANIFESTS } from './thumbnails/index.ts';
 
-/** A built-in pack: its manifest and what the application derives from it when it is first asked for. */
 export interface BuiltinPack {
   readonly manifest: StylePackManifest;
   readonly needs: readonly StyleNeed[];
