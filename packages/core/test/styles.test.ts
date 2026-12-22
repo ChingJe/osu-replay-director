@@ -210,6 +210,7 @@ describe('the style registry', () => {
       type: 'image',
       name: 'Picture',
       needs: [],
+      players: [],
       options: [
         {
           key: 'file',

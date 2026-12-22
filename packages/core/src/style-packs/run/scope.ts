@@ -15,6 +15,17 @@ export type MoveTables = Map<
   { readonly history: ListHistory; readonly table: MoveTable | null }
 >;
 
+export interface PolygonPoints {
+  readonly outline: number[];
+  /** Without what `before` and `after` add. */
+  readonly line: number[];
+}
+
+export type PointsMemos = Map<
+  object,
+  { readonly list: Value; readonly read: readonly Value[]; readonly points: PolygonPoints }
+>;
+
 /** A point of a polygon. */
 export interface Point {
   readonly x: number;
@@ -24,6 +35,7 @@ export interface Point {
 export interface EvalScope {
   /** Kept between frames by the renderer (nothing a frame evaluates changes it). */
   readonly moveTables?: MoveTables;
+  readonly pointsMemos?: PointsMemos;
   /** The values the pack reads, by name (`hp`, `hitWindow.meh`, …). */
   readonly values: ReadonlyMap<string, Value>;
   /** The parameters, by key. */
