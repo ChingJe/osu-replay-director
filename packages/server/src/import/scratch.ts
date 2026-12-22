@@ -16,7 +16,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { readdir, rm } from 'node:fs/promises';
+import { readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { DataPaths } from '../data-dir.ts';
 import { foldName } from '@ord/core';
@@ -30,6 +30,12 @@ const WORK_DIR_PATTERN =
 
 /** Name of the folder, inside a work folder, where replaced data is parked. */
 const PARKED_DIR = 'previous';
+
+/**
+ * The file that marks a work folder as done with, when it could not be removed: what is parked in
+ * it was replaced for good, and must not come back once the user deletes what replaced it.
+ */
+const DONE_MARK = 'done';
 
 /** A fresh work folder path for an import run by this process. */
 export function newWorkDir(paths: DataPaths): string {
@@ -84,7 +90,10 @@ async function restoreParkedData(paths: DataPaths, workDir: string): Promise<voi
   if (failures.length > 0) throw new AggregateError(failures, 'Parked data could not be moved.');
 }
 
-/** Removes a work folder. One that cannot be removed is logged, and tried again by a later start. */
+/**
+ * Removes a work folder that is done with. One that cannot be removed is marked ({@link DONE_MARK})
+ * and logged, and tried again by a later start.
+ */
 export async function removeWorkDir(
   workDir: string,
   warn: (message: string, error: unknown) => void,
@@ -93,12 +102,16 @@ export async function removeWorkDir(
     await rm(workDir, { recursive: true, force: true });
   } catch (error) {
     warn(`The work folder ${workDir} of an import could not be removed.`, error);
+    await writeFile(path.join(workDir, DONE_MARK), '').catch((markError: unknown) => {
+      if (existsSync(workDir)) warn(`The work folder ${workDir} could not be marked.`, markError);
+    });
   }
 }
 
 /**
  * Recovers from imports interrupted by a crash: for every work folder whose
- * process is no longer running, restores its parked data and removes it.
+ * process is no longer running, restores its parked data (unless the import was done with it) and
+ * removes it.
  * Must run at startup, after the library folders exist and before loading.
  * A folder whose data could not be put back is kept with it for a later start;
  * neither that nor a folder that cannot be removed keeps the library from opening.
@@ -113,7 +126,7 @@ export async function recoverScratch(
     if (!match || isProcessAlive(Number(match[1]))) continue;
     const workDir = path.join(paths.scratch, name);
     try {
-      await restoreParkedData(paths, workDir);
+      if (!existsSync(path.join(workDir, DONE_MARK))) await restoreParkedData(paths, workDir);
     } catch (error) {
       warn(`What an interrupted import had moved to ${workDir} could not be put back.`, error);
       continue;

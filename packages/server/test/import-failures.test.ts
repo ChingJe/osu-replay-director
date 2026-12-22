@@ -49,7 +49,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
   return { ...actual, default: { ...actual, rename, readFile, rm }, rename, readFile, rm };
 });
 
-const { mkdir, readdir, rename, writeFile } = await import('node:fs/promises');
+const { mkdir, readdir, rename, rm, writeFile } = await import('node:fs/promises');
 
 function fsError(code: string): NodeJS.ErrnoException {
   return Object.assign(new Error(`${code}: simulated, rename '/secret/path'`), {
@@ -219,6 +219,30 @@ describe('the work folders of interrupted imports', () => {
     hooks.rename = null;
     const again = (await openTestLibrary(dataDir)).library;
     expect((await storedVersions(again)).sort()).toEqual(['First', 'Old', 'Second']);
+  });
+
+  it('do not bring a replaced set back after it was deleted', async () => {
+    // The import that replaced "Old" cannot remove its work folder.
+    hooks.rm = (target) => (target.startsWith(scratch()) ? fsError('EBUSY') : undefined);
+    expect(await importSet('New')).toMatchObject({ ok: true });
+    // It is still stuck at the next start, by when its process has ended.
+    const [left] = await readdir(scratch());
+    const ended = workDirName(await deadProcessId());
+    await rename(path.join(scratch(), left!), path.join(scratch(), ended));
+    expect(await listTree(path.join(scratch(), ended))).toContain('previous/songs/set/map.osu');
+    await openTestLibrary(dataDir);
+    // Nor does one a start had put back.
+    await crashed('First');
+    expect((await storedVersions((await openTestLibrary(dataDir)).library)).sort()).toEqual([
+      'First',
+      'New',
+    ]);
+    hooks.rm = null;
+    for (const name of ['set', 'First']) {
+      await rm(path.join(dataDir, 'songs', name), { recursive: true });
+    }
+    expect(await storedVersions((await openTestLibrary(dataDir)).library)).toEqual([]);
+    expect(await readdir(scratch())).toEqual([]);
   });
 
   it('do not turn a finished import into a failure when one cannot be removed', async () => {
