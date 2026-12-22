@@ -141,6 +141,8 @@ export class ExportQueue {
   private droppedOldJobs: number;
   /** The copy kept of the jobs a newer version made; told once (`read`). */
   private newerQueueFile: string | null;
+  /** What the damaged file was moved to; told once (`read`). */
+  private damagedQueueFile: string | null;
   /** What was kept of the queue that cannot be read; told once (`read`). */
   private unreadableJobs: OpenedQueue['unreadableJobs'];
   /** Whether the file holds something that could not be kept beside it: it is not written over. */
@@ -154,6 +156,7 @@ export class ExportQueue {
     this.guarded = guardedCalls((...args) => options.warn?.(...args));
     this.droppedOldJobs = stored.droppedOldJobs;
     this.newerQueueFile = stored.newerQueueFile;
+    this.damagedQueueFile = stored.damagedQueueFile;
     this.unreadableJobs = stored.unreadableJobs;
     this.unsaved = stored.unsaved;
     this.youtube = new YoutubeStore(options.file);
@@ -221,6 +224,7 @@ export class ExportQueue {
       paused: this.paused,
       ...(this.droppedOldJobs > 0 ? { droppedOldJobs: this.droppedOldJobs } : {}),
       ...(this.newerQueueFile === null ? {} : { newerQueueFile: this.newerQueueFile }),
+      ...(this.damagedQueueFile === null ? {} : { damagedQueueFile: this.damagedQueueFile }),
       ...(this.unreadableJobs === null ? {} : { unreadableJobs: this.unreadableJobs }),
       ...(this.unsaved ? { unsaved: true as const } : {}),
     };
@@ -234,6 +238,7 @@ export class ExportQueue {
     const state = this.state();
     this.droppedOldJobs = 0;
     this.newerQueueFile = null;
+    this.damagedQueueFile = null;
     this.unreadableJobs = null;
     return state;
   }

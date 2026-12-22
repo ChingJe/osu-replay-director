@@ -15,15 +15,17 @@ export interface OpenedQueue extends StoredQueue {
   droppedOldJobs: number;
   /** The name of the copy made now of what a newer version queued; null when none was needed. */
   newerQueueFile: string | null;
+  /** The name the whole file was moved to now because it is damaged. */
+  damagedQueueFile: string | null;
   /** The exports put in a copy now that cannot be read, nor told to be a newer version's. */
   unreadableJobs: { count: number; file: string } | null;
   /** The file must not be written over: it holds what is kept nowhere else. */
   unsaved: boolean;
 }
 
-/** The files that hold exports still to be made: the queue's own, and the copies of `openQueueFile`. */
+/** The files that name what exports still to be made need: the queue's own, the copies of `openQueueFile`, and damaged ones. */
 export async function queueFiles(file: string): Promise<string[]> {
-  return [file, ...(await keptCopies(file))];
+  return [file, ...(await keptCopies(file)), ...(await asideCopies(file, 'damaged'))];
 }
 
 /** The copies beside `file` that hold exports this version could not read. */
@@ -73,16 +75,22 @@ export async function keysOfKeptJobs(
   return jobs;
 }
 
-type KeptBeside = Pick<OpenedQueue, 'newerQueueFile' | 'unreadableJobs'>;
+type KeptBeside = Pick<OpenedQueue, 'newerQueueFile' | 'damagedQueueFile' | 'unreadableJobs'>;
 
-const NOTHING_KEPT: KeptBeside = { newerQueueFile: null, unreadableJobs: null };
+const NOTHING_KEPT: KeptBeside = {
+  newerQueueFile: null,
+  damagedQueueFile: null,
+  unreadableJobs: null,
+};
 
 /** Keeps beside `file` what this version cannot read of it. */
 async function keepUnreadable(file: string, own: QueueFile): Promise<KeptBeside> {
   const { laterEntries, unknownEntries } = own;
   const keep = async (...args: ['newer' | 'unreadable', string?]): Promise<string> =>
     path.basename(await keepCopy(file, ...args));
-  if (own.state === 'damaged') await setAside(file);
+  if (own.state === 'damaged') {
+    return { ...NOTHING_KEPT, damagedQueueFile: path.basename(await setAside(file)) };
+  }
   if (own.state === 'later') return { ...NOTHING_KEPT, newerQueueFile: await keep('newer') };
   const kept = { ...NOTHING_KEPT };
   if (laterEntries.length > 0) {

@@ -364,3 +364,17 @@ describe('a queue with exports that cannot be read', () => {
     );
   });
 });
+
+describe('a queue whose file is damaged', () => {
+  it('is told, with the name the file is kept under', async () => {
+    const damagedQueueFile = 'export-queue.json.damaged';
+    answer = async () => ({ ok: true, value: { items: [], paused: false, damagedQueueFile } });
+    createQueuePanel(new QueueFailures());
+    await vi.waitFor(() => expect(showToast).toHaveBeenCalled());
+    expect(showToast).toHaveBeenCalledWith(
+      'The export queue could not be read, so its exports were left out. Its file is kept as export-queue.json.damaged in the app’s settings folder.',
+      'warning',
+      { inPage: true, durationMs: 8000 },
+    );
+  });
+});

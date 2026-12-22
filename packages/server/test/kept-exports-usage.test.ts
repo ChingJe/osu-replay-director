@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { EXPORT_JOB_VERSION } from '@ord/core';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import type { AppServices } from '../src/app-services.ts';
+import { keysInQueueFiles } from '../src/export/newer-queue.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 import { LibraryRig } from './library-rig.ts';
 
@@ -135,4 +136,16 @@ it('does not say who uses a file while a kept copy cannot be read, so that it is
   services = await rig.start();
   await mkdir(`${file()}.newer`);
   await expect(services.assetUsage([A], true)).rejects.toMatchObject({ code: 'IN_USE' });
+});
+
+it('takes a file for used that a damaged queue names anywhere in its text', async () => {
+  const text = queueOf([entryOf('one', EXPORT_JOB_VERSION, A)]).slice(0, -5);
+  await writeFile(file(), `${text}\0\0`);
+  await writeFile(`${file()}.damaged`, `cut "${B}" off`);
+  for (let run = 0; run < 2; run++) {
+    services = await rig.start();
+    expect(await jobsUsing(A, B, FREE)).toEqual([1, 1, 0]);
+    expect(await keysInQueueFiles(file())).toEqual(new Set([A, B]));
+    await services.close();
+  }
 });

@@ -280,4 +280,20 @@ describe('a queue file that cannot be used', () => {
     expect(await readFile(`${file}.damaged`, 'utf8')).toBe('{ not json');
     expect(await idsIn('queue.json')).toHaveLength(1);
   });
+
+  it.each([
+    ['cut short', '{"version":1,"entries":['],
+    ['empty', ''],
+    ['all zeros', '\0'.repeat(300)],
+    ['without a version', '{"entries":[]}'],
+    ['without a list', '{"version":1,"entries":{}}'],
+  ])('is told of once when it is %s', async (_name, text) => {
+    await writeFile(file, text);
+    const queue = await open();
+    expect(queue.read().damagedQueueFile).toBe('queue.json.damaged');
+    expect(queue.read()).not.toHaveProperty('damagedQueueFile');
+    expect(await readFile(`${file}.damaged`, 'utf8')).toBe(text);
+    await queue.close();
+    expect((await open()).read()).not.toHaveProperty('damagedQueueFile');
+  });
 });

@@ -143,6 +143,8 @@ export interface ExportQueueState {
    * they were moved to. Only in the first answer to `export.queue`.
    */
   unreadableJobs?: { count: number; file: string };
+  /** The name the queue's file was moved to because it is damaged as a whole. Only in the first answer to `export.queue`. */
+  damagedQueueFile?: string;
   /**
    * The queue is only in memory: its file cannot be read now, or what it holds could not be kept
    * beside it, so it is not written over.
