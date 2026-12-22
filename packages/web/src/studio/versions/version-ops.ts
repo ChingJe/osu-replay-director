@@ -22,6 +22,9 @@ import type { SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { tellMadeInstead } from './made-instead.ts';
 
+/** Why another version is not opened in the middle of an edit. */
+const DRAGGING = 'Finish what is being dragged first';
+
 /** Which file the open project is, and what is known of it. */
 export interface FileIdentity {
   /** The project's id: known when it has a file, made at its first write; null for a draft. */
@@ -193,7 +196,7 @@ export class VersionOps {
     const state = this.h.state();
     const facts = this.h.facts();
     if (state === null || facts === null) throw new Error('The project has not loaded yet');
-    if (state.dragging) throw new Error('Finish what is being dragged first');
+    if (state.dragging) throw new Error(DRAGGING);
     const { ident } = this.h;
     if (id === ident.id) return;
     this.operating = true;
@@ -220,6 +223,8 @@ export class VersionOps {
         this.writeMissed(state);
         await flushProjects();
       }
+      // A drag begun while the other version was read would go on in that version.
+      if (state.dragging) throw new Error(DRAGGING);
       const { project, origin } = projectOf(opened, this.h.rules(), facts, playerBackgroundDim());
       this.h.asFitting(() => state.reset(project));
       ident.id = id;

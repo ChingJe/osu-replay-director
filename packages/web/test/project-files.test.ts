@@ -925,6 +925,24 @@ describe('a project host', () => {
     expect(metas.get(ID_B)!.name).toBe('Other');
   });
 
+  it('stays in this version when a drag was begun while the other one was read', async () => {
+    const { state } = twoVersions();
+    const projects = host(ID_A);
+    await projects.ready();
+    projects.attach(FACTS, context, LOAD_LOOK);
+    let release!: () => void;
+    state.getGate = new Promise<void>((resolve) => (release = resolve));
+    const switching = projects.file.switchTo(ID_B);
+    const dragged = structuredClone(projects.state!.timeline);
+    dragged.video[0]!.name = 'Dragged';
+    projects.state!.preview({ timeline: dragged });
+    release();
+    await expect(switching).rejects.toThrow('Finish what is being dragged first');
+    expect(projects.id).toBe(ID_A);
+    projects.state!.finish('Drag');
+    expect(projects.state!.committed.timeline.video[0]!.name).toBe('Dragged');
+  });
+
   it('writes a change made while the other version is read to the version it was made in', async () => {
     const { files, state } = twoVersions();
     const projects = host(ID_A);
