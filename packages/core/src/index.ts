@@ -314,7 +314,7 @@ export {
 export type { LeaderboardSize } from './widgets/leaderboard-size.ts';
 export { fullBoardLimits, mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';
 export * from './scenes/scene-data.ts';
-export { sceneOnline } from './scenes/scene-online.ts';
+export { sceneOnline, scenePlace } from './scenes/scene-online.ts';
 export { HIDEABLE_MODS, hiddenModsOf } from './scenes/hidden-mods.ts';
 export type { HideableMod } from './scenes/hidden-mods.ts';
 export { countryNameOf, playerValues, sceneDataForCard } from './scenes/player-values.ts';
@@ -373,6 +373,7 @@ export {
 } from './styles/registry.ts';
 export type { StyleDefinition, StyleRegistry, StyleWarning } from './styles/registry.ts';
 export { boxInShape, shapeOfStyle } from './styles/style-shape.ts';
+export { readsFinalTag } from './styles/final-tag-reads.ts';
 export { clipReadsModIcons } from './styles/mod-icon-reads.ts';
 export { clipDrawsSkin } from './styles/skin-reads.ts';
 export {
@@ -410,7 +411,7 @@ export type {
 export { compilePack } from './style-packs/run/program.ts';
 export type { PackProgram } from './style-packs/run/program.ts';
 export { scenePlayData } from './style-packs/run/scene-play.ts';
-export { sceneValues } from './style-packs/run/scene-values.ts';
+export { movePlayValues, sceneValues } from './style-packs/run/scene-values.ts';
 export { thumbnailValues } from './style-packs/run/thumbnail-values.ts';
 export { radialLayout, stopPositions } from './style-packs/run/gradient-geometry.ts';
 export { sceneClock, sceneTimingOf } from './style-packs/scene-timing.ts';

@@ -328,7 +328,11 @@ export function projectMediaClips(
         : scene === 'playerCard'
           ? rules.intro.playerCard
           : rules.intro.beatmapCard;
-    return { video: [sceneClip(scene, params.cards[scene], at, rule.duration)], audio: [] };
+    const card = sceneClip(scene, params.cards[scene], at, rule.duration);
+    return {
+      video: [scene === 'results' ? { ...card, finalTag: true as const } : card],
+      audio: [],
+    };
   }
   switch (item) {
     case 'songPreview':

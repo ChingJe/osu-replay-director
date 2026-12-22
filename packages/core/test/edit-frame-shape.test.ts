@@ -53,6 +53,9 @@ describe('the shape of a time line', () => {
     expect(problem(vertical)).toBeNull();
     const { shape, ...rest } = vertical;
     expect(shape).toBe('vertical');
+    // Its results card says so where it shows the result before the play is over.
+    for (const { clips } of rest.video)
+      for (const clip of clips) if (clip.kind === 'scene') delete clip.finalTag;
     expect(JSON.stringify(rest)).toBe(horizontal);
   });
 });

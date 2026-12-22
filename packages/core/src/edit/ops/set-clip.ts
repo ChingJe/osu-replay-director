@@ -5,17 +5,17 @@
  */
 
 import { boolean, firstProblem, number, oneOf, text } from '../../field-checks.ts';
-import { clipDuration, fitFades, REPLAY_ELEMENT_TYPES } from '../clips.ts';
+import { clipDuration, fitFades } from '../clips.ts';
 import { STORYBOARD_FRAMES } from '../edit-timeline.ts';
 import { BACKGROUND_LIMITS } from '../../styles/background-limits.ts';
 import { NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import { fadeLinkOf } from '../links.ts';
 import { FAILURE_STYLES } from '../play-facts.ts';
-import { playfieldTimeAt } from '../replay.ts';
 import { placeOf, placesOf, quoted, refuse, touch, trackLabel } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
 import { fieldName, fieldNames } from './field-names.ts';
 import type { Outcome } from './outcome.ts';
+import { canReadReplay, showSource } from './set-replay.ts';
 import type { ClipPatch } from './timeline-edit.ts';
 
 /** Runs a field's check; a failure refuses with the problem. */
@@ -86,30 +86,10 @@ export function setClip(
         label = `Rename ${before}`;
         break;
       case 'source': {
-        only(
-          'an element that reads the replay',
-          clip.kind === 'element' && REPLAY_ELEMENT_TYPES.includes(clip.type),
-          'source',
-        );
-        if (clip.kind !== 'element') break;
-        const source = valid('source', () => oneOf(value, 'source', ['replay', 'result']));
-        if (source === 'result') {
-          clip.replay = null;
-        } else {
-          // From the replay at the playfield's moment, kept so that the clip ends inside the replay
-          // when it fits; a clip longer than the replay starts at its start and holds the last
-          // state past its end.
-          const extent = draft.tl.playExtent;
-          const rate = draft.tl.clockRate;
-          const reach = clipDuration(clip, rate) * rate;
-          const wanted = playfieldTimeAt(draft.tl, clip.start) ?? extent.start;
-          clip.replay = {
-            inPoint: Math.max(
-              extent.start,
-              Math.min(Math.max(wanted, extent.start), extent.end - reach),
-            ),
-          };
-        }
+        only('an element that reads the replay', canReadReplay(clip), 'source');
+        if (!canReadReplay(clip)) break;
+        const source = valid('source', () => oneOf(value, 'source', ['replay', 'result'] as const));
+        showSource(draft, clip, source);
         label = `Show the ${source} in ${before}`;
         break;
       }

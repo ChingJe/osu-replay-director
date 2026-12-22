@@ -242,6 +242,11 @@ function checkSourceRange(fields: Fields, path: string): void {
   }
 }
 
+function checkReplayStart(value: unknown, path: string): void {
+  const replay = object(value, path, ['inPoint']);
+  number(replay.inPoint, `${path}.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
+}
+
 /**
  * A video clip's own fields (what it refers to is checked with the whole time line); `clockRate`
  * gives a playfield clip's length.
@@ -259,7 +264,7 @@ export function checkVideoClip(
     path,
     [...CLIP_KEYS, ...extra],
     kind === 'scene'
-      ? ['player', 'topPlays', 'skinId', 'hiddenMods', 'behind']
+      ? ['player', 'topPlays', 'skinId', 'hiddenMods', 'behind', 'replay', 'finalTag']
       : kind === 'element'
         ? ['player', 'rows', 'skinId', 'ignoreBeatmapSkin']
         : kind === 'fail'
@@ -283,6 +288,12 @@ export function checkVideoClip(
       fail(`${path}.topPlays`, 'left out: only a results card lists best scores');
     checkTopPlays(fields.topPlays, `${path}.topPlays`);
   }
+  for (const field of ['replay', 'finalTag'] as const) {
+    if (kind === 'scene' && fields[field] !== undefined && fields.scene !== 'results')
+      fail(`${path}.${field}`, 'left out: only a results card shows the result');
+  }
+  if (fields.finalTag !== undefined && fields.finalTag !== true)
+    fail(`${path}.finalTag`, 'true, or left out');
   if (fields.rows !== undefined) {
     // Only a leaderboard lists rows.
     if (fields.type !== 'leaderboard')
@@ -328,6 +339,7 @@ export function checkVideoClip(
         SCENE_CLIP_LIMITS.max,
       );
       number(fields.inPoint, `${path}.inPoint`, 0, MAX_SOURCE_MS);
+      if (fields.replay !== undefined) checkReplayStart(fields.replay, `${path}.replay`);
       break;
     }
     case 'fail':
@@ -343,10 +355,7 @@ export function checkVideoClip(
     case 'element': {
       checkElementIdentity(fields, path);
       length = number(fields.duration, `${path}.duration`, MIN_CLIP_MS, MAX_VIDEO_MS);
-      if (fields.replay !== null) {
-        const replay = object(fields.replay, `${path}.replay`, ['inPoint']);
-        number(replay.inPoint, `${path}.replay.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
-      }
+      if (fields.replay !== null) checkReplayStart(fields.replay, `${path}.replay`);
       const media = object(fields.media, `${path}.media`, ['inPoint', 'speed']);
       // Negative only for a clip without a file; `checkClipLooks` holds the others to 0.
       number(media.inPoint, `${path}.media.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);

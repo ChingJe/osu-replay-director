@@ -183,8 +183,7 @@ function versionAdditions() {
     }
   }
   // The values a later version added (`play.hasModIcons`, `leaderboard.rowMods`).
-  for (const name of Object.keys(catalogue.VALUES)) {
-    const { since } = catalogue.VALUES[name];
+  for (const [name, { since }] of Object.entries({ ...catalogue.VALUES, ...SCENE_VALUE_INFO })) {
     if (since === undefined || since === FOLLOW_SINCE) continue;
     added.set(since, [...(added.get(since) ?? []), code(name)]);
   }

@@ -6,6 +6,7 @@
 
 import { clipLayers } from '@ord/core/edit';
 import type { FramePlan } from '@ord/core/edit';
+import { sessionReads } from '../../export/compose/session-reads.ts';
 
 export interface Badge {
   readonly id: 'layers' | 'solo';
@@ -30,15 +31,8 @@ export function monitorBadges(plan: FramePlan | null, solo = false): Badge[] {
     });
   }
   // Each playback of the replay is drawn on its own: a playfield and the HUD over it are one,
-  // a HUD clip moved alone, away from its playfield partner, is another.
-  const sessions = new Set<string>();
-  for (const layer of clipLayers(plan?.layers ?? [])) {
-    if (layer.kind === 'play') sessions.add(layer.session);
-    else if (layer.kind === 'element' && layer.data.kind === 'replay') {
-      sessions.add(layer.data.session);
-    }
-  }
-  const plays = sessions.size;
+  // a HUD clip or a results card moved alone, away from its playfield partner, is another.
+  const plays = sessionReads(clipLayers(plan?.layers ?? [])).size;
   if (plays >= 2) {
     badges.push({
       id: 'layers',

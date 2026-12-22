@@ -6,9 +6,9 @@ import { describe, expect, it } from 'vitest';
 import type { OsuScore } from '../src/api-osu.ts';
 import { LEADERBOARD_SIZE } from '../src/api-osu.ts';
 import { playerValues } from '../src/scenes/player-values.ts';
-import { shownTopPlaysFrom } from '../src/scenes/top-plays-shown.ts';
+import { shownTopPlays, shownTopPlaysFrom } from '../src/scenes/top-plays-shown.ts';
 import { sceneOnline } from '../src/scenes/scene-online.ts';
-import { SAMPLE_USER, sampleScore } from '../../../test-support/scene-data.ts';
+import { SAMPLE_USER, sampleSceneData, sampleScore } from '../../../test-support/scene-data.ts';
 import { ONLINE_BEATMAP, onlineInput } from '../../../test-support/scene-online-input.ts';
 import type { OnlineChange as Change } from '../../../test-support/scene-online-input.ts';
 
@@ -211,6 +211,51 @@ describe('sceneOnline', () => {
       expect(online.totalPpAfter).toBe(SAMPLE_USER.pp!);
     });
 
+    describe('is not listed while it is being played', () => {
+      const listed = (input: Parameters<typeof sceneOnline>[0], unfinished: boolean) => {
+        const data = sampleSceneData({ online: true, failed: false });
+        const moment = { ...data, online: sceneOnline(input) };
+        const shown = shownTopPlays(unfinished ? { ...moment, unfinished } : moment);
+        return { pps: shown.rows.map((row) => row.pp), index: shown.index };
+      };
+      const total = 987_654;
+      const input = (pp: number | null, change: Parameters<typeof sampleScore>[1] = {}) =>
+        onlineInput({
+          pp,
+          score: total,
+          topPlays: [
+            sampleScore(642, { beatmapId: 8000 }),
+            sampleScore(590, { beatmapId: 9001, totalScore: total, ...change }),
+            sampleScore(571, { beatmapId: 8001 }),
+          ],
+        });
+
+      it('when its pp is not known here', () => {
+        expect(listed(input(null), true)).toEqual({ pps: [642, 571], index: null });
+        expect(listed(input(null), false)).toEqual({ pps: [642, 590, 571], index: null });
+      });
+
+      it('when the website’s pp is higher than the one worked out here', () => {
+        expect(listed(input(580), true)).toEqual({ pps: [642, 571], index: null });
+        expect(listed(input(580), false)).toEqual({ pps: [642, 590, 571], index: null });
+      });
+
+      it('when the website’s pp is lower than the one worked out here', () => {
+        expect(listed(input(600), true)).toEqual({ pps: [642, 571], index: null });
+        expect(listed(input(600), false)).toEqual({ pps: [642, 571], index: 1 });
+      });
+
+      it('but another score of the beatmap is: of another total, or with other mods', () => {
+        for (const pp of [null, 580, 600]) {
+          const otherTotal = input(pp, { totalScore: total - 1 });
+          const otherMods = { ...input(pp), mods: ['HD'] };
+          for (const other of [otherTotal, otherMods]) {
+            expect(listed(other, true).pps, String(pp)).toEqual([642, 590, 571]);
+          }
+        }
+      });
+    });
+
     describe('is placed among best scores of the card by the website’s pp', () => {
       // The website has this play at 300.9, between 301 and 300.5; the local calculation gives
       // 300.45 (within the tolerance of the same play), which alone would put it below 300.5.
@@ -256,6 +301,17 @@ describe('sceneOnline', () => {
         const online = sceneOnline(input)!;
         expect(online.countsAs).toEqual({ pp: 300.7, supersededPp: null });
         expect(placed(online, true)).toBe(1);
+      });
+
+      it('names the score it replaces, but not when that is the play itself', () => {
+        const [best, old] = [
+          sampleScore(400, { beatmapId: 8000 }),
+          sampleScore(200, { beatmapId: ONLINE_BEATMAP.beatmapId }),
+        ];
+        const online = sceneOnline(onlineInput({ pp: 300, topPlays: [best, old] }))!;
+        expect(online.topPlays).toEqual([best]);
+        expect(online.replaced).toEqual({ score: old, at: 1 });
+        expect(sceneOnline(among(300.45))!.replaced).toBeUndefined();
       });
 
       it('goes after the website’s scores of the same pp, as a tie does', () => {

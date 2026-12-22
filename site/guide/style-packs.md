@@ -183,6 +183,10 @@ Version 5 adds `orientation`, for a style made for vertical (9:16) videos:
   `mine:results.simple-vertical`) is used in its place where a horizontal layout is put in a
   vertical project.
 
+It also adds `scene.finalTag`, a yes or no a results card can read: yes when the card is to say that
+it shows the final result while the play still goes on. A card that reads it gets the “Final result”
+switch in the inspector.
+
 A pack of version 5 needs a release of osu-replay-director after 0.3.0, like one of version 4.
 
 ### A leaderboard that follows the play
