@@ -10,6 +10,7 @@ import {
   boardRows,
   boardVars,
   dimmedPart,
+  endingPair,
   setBoardRoot,
   rowContent,
 } from './leaderboard-board.ts';
@@ -99,16 +100,30 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
           }),
         ],
       },
-      text({
-        id: 'name',
-        text: NAME_TEXT,
-        x: shape.nameX,
-        y: upper,
-        size: shape.nameSize,
-        weight: 900,
-        colour: ink,
-        ...NAME_BEFORE_PP,
-      }),
+      endingPair('name-line', [
+        text({
+          id: 'name',
+          text: NAME_TEXT,
+          x: shape.nameX,
+          y: upper,
+          size: shape.nameSize,
+          weight: 900,
+          colour: ink,
+          ...NAME_BEFORE_PP,
+        }),
+        text({
+          id: 'pp',
+          // The play's row writes the gliding pp of the pp element.
+          text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}pp`,
+          x: right(fromRight.pp),
+          y: upper,
+          align: 'right',
+          size: shape.ppSize,
+          weight: 900,
+          colour: ink,
+          tabular: true,
+        }),
+      ]),
       small({
         id: 'score',
         text: TOTAL_SCORE,
@@ -153,18 +168,6 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
         minShrink: 0.4,
         weight: 900,
         colour: `item.live ? ${onAccent} : item.grade.colour`,
-      }),
-      text({
-        id: 'pp',
-        // The play's row writes the gliding pp of the pp element.
-        text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}pp`,
-        x: right(fromRight.pp),
-        y: upper,
-        align: 'right',
-        size: shape.ppSize,
-        weight: 900,
-        colour: ink,
-        tabular: true,
       }),
       small({
         id: 'accuracy',

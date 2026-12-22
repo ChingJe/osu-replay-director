@@ -55,6 +55,14 @@ export const TOTAL_SCORE =
 export const NAME_BEFORE_PP = { ...endsBefore('pp'), minShrink: 0.3 };
 
 /**
+ * A text that ends before another and the node it ends before, in a group of their own: the group
+ * that holds both is laid out twice, so the rest of the row stays out of it.
+ */
+export function endingPair(id: string, children: readonly [StyleNode, StyleNode]): StyleNode {
+  return { type: 'group', id, children: [...children] };
+}
+
+/**
  * The options of a set's leaderboard: the rows, the order, how the list follows the play (the
  * list, the player's position, the scroll time), the pictures when it has any, how strongly the
  * other players' rows show (`dimmed`, per cent: the set's own default), the options only this

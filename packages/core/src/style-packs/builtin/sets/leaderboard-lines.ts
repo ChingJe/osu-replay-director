@@ -9,6 +9,7 @@ import {
   boardRows,
   boardVars,
   dimmedPart,
+  endingPair,
   setBoardRoot,
   rowContent,
 } from './leaderboard-board.ts';
@@ -68,16 +69,30 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
         maxWidth: rankRoom(shape.rank.maxWidth, shape.rank.tightWidth),
         ...displayFace(tokens),
       }),
-      setText(tokens, {
-        id: 'name',
-        text: NAME_TEXT,
-        x: shape.nameX,
-        y: upper,
-        size: shape.nameSize,
-        weight: shape.nameWeight,
-        colour: ink,
-        ...NAME_BEFORE_PP,
-      }),
+      endingPair('name-line', [
+        setText(tokens, {
+          id: 'name',
+          text: NAME_TEXT,
+          x: shape.nameX,
+          y: upper,
+          size: shape.nameSize,
+          weight: shape.nameWeight,
+          colour: ink,
+          ...NAME_BEFORE_PP,
+        }),
+        setText(tokens, {
+          id: 'pp',
+          // The play's row writes the gliding pp of the pp element.
+          text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}`,
+          x: right(shape.fromRight.pp),
+          y: upper,
+          align: 'right',
+          size: shape.ppSize,
+          weight: tokens.numberWeight,
+          colour: ink,
+          tabular: true,
+        }),
+      ]),
       {
         type: 'group',
         id: 'details',
@@ -107,18 +122,6 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
           }),
         ],
       },
-      setText(tokens, {
-        id: 'pp',
-        // The play's row writes the gliding pp of the pp element.
-        text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}`,
-        x: right(shape.fromRight.pp),
-        y: upper,
-        align: 'right',
-        size: shape.ppSize,
-        weight: tokens.numberWeight,
-        colour: ink,
-        tabular: true,
-      }),
       small({
         id: 'accuracy',
         text: '{item.accuracy.text}%',
