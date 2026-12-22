@@ -670,32 +670,36 @@ describe('PerformanceService', () => {
     },
   );
 
-  it('asks again, alone, for a beatmap the helper gave up on', async () => {
-    const sets = [
-      set(
-        'stable:a',
-        [1, 2, 3].map((n) => difficulty(n)),
-      ),
-    ];
-    for (const n of [1, 2, 3]) await writeFile(path.join(root, `${n}.osu`), 'osu');
-    const h = harness({ sets, replays: [] });
-    h.helper.errors.set('1.osu', 'TIME_LIMIT').set('2.osu', 'TIME_LIMIT').set('3.osu', 'INTERNAL');
-    const stars = h.helper.ppStars;
-    // The first was slow only because of the others.
-    h.helper.ppStars = async (params, options) => {
-      if (params.beatmaps.length === 1) h.helper.errors.delete('1.osu');
-      return stars(params, options);
-    };
-    await run(h);
-    expect(await starsOf(h)).toEqual([1, null, null]);
-    expect(h.helper.batches()).toEqual([['1.osu', '2.osu', '3.osu'], ['1.osu'], ['2.osu']]);
-    // The slow one is remembered; one that failed for an unknown reason is tried again.
-    h.helper.calls = [];
-    h.helper.errors.clear();
-    await run(h);
-    expect(h.helper.batches()).toEqual([['3.osu']]);
-    expect(await starsOf(h)).toEqual([1, null, 3]);
-  });
+  it.each(['TIME_LIMIT', 'OUT_OF_MEMORY'])(
+    'asks again, alone, for a beatmap the helper gave up on (%s)',
+    async (code) => {
+      const sets = [
+        set(
+          'stable:a',
+          [1, 2, 3].map((n) => difficulty(n)),
+        ),
+      ];
+      for (const n of [1, 2, 3]) await writeFile(path.join(root, `${n}.osu`), 'osu');
+      const h = harness({ sets, replays: [] });
+      h.helper.errors.set('1.osu', code).set('2.osu', code).set('3.osu', 'INTERNAL');
+      const stars = h.helper.ppStars;
+      // The first failed only because of the others.
+      h.helper.ppStars = async (params, options) => {
+        if (params.beatmaps.length === 1) h.helper.errors.delete('1.osu');
+        return stars(params, options);
+      };
+      await run(h);
+      expect(await starsOf(h)).toEqual([1, null, null]);
+      expect(h.helper.batches()).toEqual([['1.osu', '2.osu', '3.osu'], ['1.osu'], ['2.osu']]);
+      expect(h.logs).toHaveLength(2);
+      // The second is remembered; one that failed for an unknown reason is tried again.
+      h.helper.calls = [];
+      h.helper.errors.clear();
+      await run(h);
+      expect(h.helper.batches()).toEqual([['3.osu']]);
+      expect(await starsOf(h)).toEqual([1, null, 3]);
+    },
+  );
 
   it('keeps what a batch answered at once, and asks for the slow beatmaps last', async () => {
     const sets = [

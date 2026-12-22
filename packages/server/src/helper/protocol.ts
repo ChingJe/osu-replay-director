@@ -36,6 +36,8 @@ export type HelperErrorCode =
   | 'INVALID_BEATMAP'
   /** The computation of one item of a batch took longer than the helper allows one. */
   | 'TIME_LIMIT'
+  /** There was not enough memory for one item of a batch, or for the others beside it. */
+  | 'OUT_OF_MEMORY'
   | 'INTERNAL';
 
 const HELPER_ERROR_CODES: ReadonlySet<string> = new Set<HelperErrorCode>([
@@ -47,6 +49,7 @@ const HELPER_ERROR_CODES: ReadonlySet<string> = new Set<HelperErrorCode>([
   'REALM_OPEN_FAILED',
   'INVALID_BEATMAP',
   'TIME_LIMIT',
+  'OUT_OF_MEMORY',
   'INTERNAL',
 ]);
 
@@ -167,7 +170,7 @@ export interface PpScore extends PpBeatmap {
   legacyTotalScore?: number;
 }
 
-/** One item's outcome in a batch: its values, or why it failed (`NOT_FOUND`, `INVALID_BEATMAP`, `TIME_LIMIT`, `INTERNAL`). */
+/** One item's outcome in a batch: its values, or why it failed (`NOT_FOUND`, `INVALID_BEATMAP`, `TIME_LIMIT`, `OUT_OF_MEMORY`, `INTERNAL`). */
 export type PpItemResult<T> = ({ ok: true } & T) | { ok: false; error: HelperErrorBody };
 
 export type HelperMethod = keyof HelperMethods;

@@ -68,7 +68,7 @@ internal static class BeatmapInput
         {
             throw new HelperException(HelperErrorCode.NotFound, $"{method}: the beatmap file does not exist");
         }
-        catch (Exception error) when (error is not (HelperException or OperationCanceledException or UnauthorizedAccessException))
+        catch (Exception error) when (error is not (HelperException or OperationCanceledException or UnauthorizedAccessException or OutOfMemoryException))
         {
             throw new HelperException(HelperErrorCode.InvalidBeatmap, $"{method}: the beatmap cannot be read ({error.Message})");
         }

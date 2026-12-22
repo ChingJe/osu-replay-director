@@ -79,6 +79,10 @@ internal static class PpBatch
         {
             return fail(new PpItemError(error.Code, error.Message));
         }
+        catch (OutOfMemoryException error)
+        {
+            return fail(new PpItemError(HelperErrorCode.OutOfMemory, error.Message));
+        }
         catch (Exception error) when (error is not OperationCanceledException)
         {
             return fail(new PpItemError(HelperErrorCode.Internal, error.Message));

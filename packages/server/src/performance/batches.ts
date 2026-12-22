@@ -50,7 +50,7 @@ export async function computeBatch<I, V>(
     return items.map(() => 'open');
   }
   if (answer.calculatorVersion !== work.calculatorVersion) return null;
-  return answer.results.map((result) => (isSlow(result) ? 'open' : outcomeOf(result)));
+  return answer.results.map((result) => (gaveUp(result) ? 'open' : outcomeOf(result)));
 }
 
 /**
@@ -85,13 +85,16 @@ async function answerTo<I, V>(
   }
 }
 
-function isSlow(result: PpItemResult<unknown>): boolean {
-  return !result.ok && result.error.code === 'TIME_LIMIT';
+/** Whether the helper gave up on an item for want of time or memory, which the others share. */
+function gaveUp(result: PpItemResult<unknown>): boolean {
+  return (
+    !result.ok && (result.error.code === 'TIME_LIMIT' || result.error.code === 'OUT_OF_MEMORY')
+  );
 }
 
 function outcomeOf<V>(result: PpItemResult<V>): ItemOutcome<V> {
   if (result.ok) return result;
-  const lasting = result.error.code === 'INVALID_BEATMAP' || result.error.code === 'TIME_LIMIT';
+  const lasting = result.error.code === 'INVALID_BEATMAP' || gaveUp(result);
   return { ok: false, error: result.error, lasting };
 }
 

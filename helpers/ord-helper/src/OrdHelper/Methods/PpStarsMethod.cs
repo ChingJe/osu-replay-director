@@ -8,7 +8,7 @@ namespace OrdHelper.Methods;
 /// <c>pp.stars</c>: the star rating and maximum combo of many difficulties, each under its own
 /// mods (the library asks for every difficulty with no mods). One result per item, in order; an
 /// item that fails (NOT_FOUND, INVALID_BEATMAP, BAD_REQUEST for unknown mods, TIME_LIMIT,
-/// INTERNAL) does not fail the others. Reports progress in items (phase <c>stars</c>).
+/// OUT_OF_MEMORY, INTERNAL) does not fail the others. Reports progress in items (phase <c>stars</c>).
 /// </summary>
 internal sealed class PpStarsMethod : IHelperMethod
 {

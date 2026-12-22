@@ -164,6 +164,19 @@ public sealed class PpTests : IDisposable
     }
 
     [Fact]
+    public void FailsAnItemThereIsNotEnoughMemoryForWithoutFailingTheOthers()
+    {
+        var context = new RequestContext(1, new HelperState(), new MessageWriter(Stream.Null), CancellationToken.None);
+        var results = PpBatch.Run<int, string>(
+            [1, 2, 3],
+            context,
+            "stars",
+            (item, _) => item == 2 ? throw new OutOfMemoryException() : "computed",
+            error => error.Code);
+        Assert.Equal(new[] { "computed", HelperErrorCode.OutOfMemory, "computed" }, results);
+    }
+
+    [Fact]
     public void ReportsBatchProgressAndGivesTheSameValuesOnEveryThread()
     {
         var path = Write("jumps.osu", SyntheticBeatmaps.Jumps(groups: 6));
