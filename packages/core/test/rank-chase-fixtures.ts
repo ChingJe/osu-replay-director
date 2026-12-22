@@ -204,14 +204,13 @@ const DEPTHS: Readonly<Partial<Record<FontId, Readonly<Record<string, number>>>>
 
 /** The box of each glyph of `text` that reaches under the baseline, the text's ink being `ink`. */
 function tailsOf(text: TextFrame, ink: Box, height: number, look: ChaseLook): Box[] {
-  const { size, weight, italic } = text;
+  const { size, weight } = text;
   const widthOf = (written: string): number =>
     look.measurer.measure({
       text: written,
       font: 'theme.numbers',
       size,
       weight,
-      italic,
       letterSpacing: 0,
       tabular: true,
       shadowDistance: 0,
