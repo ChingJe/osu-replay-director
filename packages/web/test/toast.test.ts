@@ -15,8 +15,8 @@ class FakeContainer implements ToastContainer<Toast> {
   get childElementCount(): number {
     return this.toasts.length;
   }
-  get firstElementChild(): Toast | null {
-    return this.toasts[0] ?? null;
+  get children(): Iterable<Toast> {
+    return this.toasts;
   }
   get lastElementChild(): { remove(): void } | null {
     const last = this.toasts.at(-1);
@@ -90,6 +90,16 @@ describe('the toast placement', () => {
     placement.setSlot(slot);
     expect(slot.names).toEqual(['c']);
     expect(regions[0]!.names).toEqual([]);
+  });
+
+  it('leaves a toast that asked for the page at the bottom when a screen gives a slot', () => {
+    const { placement, regions, add } = setup();
+    for (const name of ['a', 'b']) add(name);
+    add('long', true);
+    const slot = new FakeContainer();
+    placement.setSlot(slot);
+    expect(slot.names).toEqual(['b']);
+    expect(regions[0]!.names).toEqual(['long']);
   });
 
   it('shows one toast at a time in the slot, the newest', () => {

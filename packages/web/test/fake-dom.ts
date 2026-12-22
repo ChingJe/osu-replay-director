@@ -92,6 +92,8 @@ export class FakeElement {
   /** What a list is scrolled to, and the box every element has. */
   scrollTop = 0;
   offsetTop = 0;
+  /** How often it was scrolled into view. */
+  revealed = 0;
   offsetWidth = 120;
   offsetHeight = 90;
   clientHeight = 90;
@@ -173,6 +175,12 @@ export class FakeElement {
   get firstChild(): FakeElement | null {
     return this.children[0] ?? null;
   }
+  get childElementCount(): number {
+    return this.children.length;
+  }
+  get lastElementChild(): FakeElement | null {
+    return this.children.at(-1) ?? null;
+  }
   get nextSibling(): FakeElement | null {
     const siblings = this.parent?.children ?? [];
     return siblings[siblings.indexOf(this) + 1] ?? null;
@@ -238,6 +246,9 @@ export class FakeElement {
   }
   click(): void {
     this.dispatch('click');
+  }
+  scrollIntoView(): void {
+    this.revealed++;
   }
   focus(): void {
     FakeElement.focused = this;

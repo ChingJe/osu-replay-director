@@ -6,6 +6,7 @@
 import { formatClockTime } from '@ord/core';
 import { formatBytes, formatCount } from '../text-format.ts';
 import type { ExportProgress, ExportQueueItem, ExportQueueState, ExportState } from '@ord/core';
+import { failureReason } from './failure-model.ts';
 
 export const STATE_LABELS: Readonly<Record<ExportState, string>> = Object.freeze({
   queued: 'Waiting',
@@ -57,7 +58,7 @@ export function itemDetail(item: ExportQueueItem): string {
     case 'running':
       return item.progress ? progressText(item.progress) : 'Starting…';
     case 'failed':
-      return item.error ?? 'The export failed.';
+      return failureReason(item);
     case 'done':
       return item.bytes === null ? 'Done' : `Done · ${formatBytes(item.bytes)}`;
     default:

@@ -29,11 +29,15 @@ export interface ToastOptions {
   readonly durationMs?: number;
   /** Shows it at the bottom of the page, where a long message wraps, though a top bar has a slot. */
   readonly inPage?: boolean;
+  /** Its time runs only while the application is in front. */
+  readonly onlyInFront?: boolean;
 }
 
 /** A toast shown: `dismiss` takes it away at once (what it offered is over). */
 export interface ToastHandle {
   dismiss(): void;
+  /** Takes it away without its fading, for another that is shown in its place. */
+  remove(): void;
 }
 
 const DURATION_MS = 4000;
@@ -98,28 +102,52 @@ export function showToast(
     [icon(ICONS[kind]), text, ...buttons, close],
   );
   let remaining = options.durationMs ?? (kind === 'error' ? ERROR_DURATION_MS : DURATION_MS);
-  let startedAt = performance.now();
+  let startedAt = 0;
   let timer = 0;
-  const dismiss = (): void => {
+  const lifetime = new AbortController();
+  const stop = (): void => {
+    if (timer === 0) return;
     window.clearTimeout(timer);
+    timer = 0;
+    remaining -= performance.now() - startedAt;
+  };
+  const remove = (): void => {
+    stop();
+    lifetime.abort();
+    toast.remove();
+  };
+  const dismiss = (): void => {
+    stop();
+    lifetime.abort();
     toast.classList.add('is-leaving');
     toast.addEventListener('animationend', () => toast.remove(), { once: true });
     // Without animations (reduced motion) there is no animationend.
     window.setTimeout(() => toast.remove(), 400);
   };
+  let pointed = false;
   const run = (): void => {
+    stop();
+    if (lifetime.signal.aborted || pointed) return;
+    if (options.onlyInFront === true && !document.hasFocus()) return;
     startedAt = performance.now();
     timer = window.setTimeout(dismiss, remaining);
   };
   toast.addEventListener('pointerenter', () => {
     // Measured now: whether the message fits depends on where it is shown.
     titleIfTruncated(text);
-    window.clearTimeout(timer);
-    remaining -= performance.now() - startedAt;
+    pointed = true;
+    stop();
   });
-  toast.addEventListener('pointerleave', run);
+  toast.addEventListener('pointerleave', () => {
+    pointed = false;
+    run();
+  });
+  if (options.onlyInFront === true) {
+    window.addEventListener('focus', run, { signal: lifetime.signal });
+    window.addEventListener('blur', stop, { signal: lifetime.signal });
+  }
   close.addEventListener('click', dismiss);
   placement.add(toast, options.inPage === true);
   run();
-  return { dismiss };
+  return { dismiss, remove };
 }

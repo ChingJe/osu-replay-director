@@ -152,6 +152,26 @@
   display: none;
 }
 
+.queue-button__failed {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 15px;
+  height: 15px;
+  border-radius: var(--radius-full);
+  background: var(--color-danger-fill);
+  color: var(--color-text-on-fill);
+  font-size: 10px;
+  font-weight: var(--weight-bold);
+  line-height: 15px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.queue-button__failed[hidden] {
+  display: none;
+}
+
 .queue-panel {
   position: fixed;
   z-index: var(--z-popover);
