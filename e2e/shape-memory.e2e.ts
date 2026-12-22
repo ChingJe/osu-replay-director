@@ -1,9 +1,11 @@
-// What the pictures of the smooth shapes of the built-in styles take, at 1080p and at 4K: every
-// card, set and thumbnail case the look checks draw (the extreme data set among them) is drawn
-// with the real `PackRenderer` at both, and the bytes the cache of the pictures holds once each
-// moment is drawn are kept (the peak of a case is the largest of its moments, with what the case's
-// earlier moments left in the cache). The table goes to test-results/e2e/shape-memory.json (and to
-// ORD_LOOK_SHOTS_DIR). The checks are that an ordinary card holds no more than its ceiling, and that the shapes of a card are pictures at all.
+// What the pictures of the smooth shapes of the built-in styles take at 4K, where a picture is
+// largest (a card at 1080p holds fewer bytes and draws no more pictures): every card case the look
+// checks draw (the extreme data set among them) is drawn with the real `PackRenderer`, and the
+// bytes the cache of the pictures holds once each moment is drawn are kept (the peak of a case is
+// the largest of its moments, with what the case's earlier moments left in the cache). The table
+// goes to test-results/e2e/shape-memory-4K.json (and to ORD_LOOK_SHOTS_DIR). The checks are that
+// an ordinary card holds no more than its ceiling, and that the shapes of a card are pictures at
+// all.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -67,13 +69,10 @@ interface Row {
 }
 
 describe('the memory of the smooth shapes of the built-in styles', () => {
-  for (const [name, density] of [
-    ['1080p', 1],
-    ['4K', 2],
-  ] as const) {
+  for (const [name, density] of [['4K', 2]] as const) {
     it(`keeps an ordinary card within its memory ceiling at ${name}`, async () => {
       const rows: Row[] = [];
-      for (const found of lookCases()) {
+      for (const found of lookCases().filter((entry) => entry.surface === 'card')) {
         const moments = await harness.page.evaluate(
           ([request, options]) => window.__lookChecks!.run(request, options),
           [found.request, { pictures: false, density }] as const,
@@ -99,8 +98,6 @@ describe('the memory of the smooth shapes of the built-in styles', () => {
         density,
         cases: rows.length,
         peakCard: peak('card'),
-        peakHud: peak('hud'),
-        peakThumbnail: peak('thumbnail'),
         rows,
       };
       for (const folder of [
@@ -116,8 +113,7 @@ describe('the memory of the smooth shapes of the built-in styles', () => {
       }
       const mib = (bytes: number): string => (bytes / 1024 / 1024).toFixed(2);
       console.info(
-        `${name}: ${rows.length} cases; peak card ${mib(summary.peakCard.bytes)} MiB (${summary.peakCard.count} pictures, ${summary.peakCard.pack} ${summary.peakCard.where}), ` +
-          `HUD ${mib(summary.peakHud.bytes)} MiB, thumbnail ${mib(summary.peakThumbnail.bytes)} MiB`,
+        `${name}: ${rows.length} cases; peak card ${mib(summary.peakCard.bytes)} MiB (${summary.peakCard.count} pictures, ${summary.peakCard.pack} ${summary.peakCard.where})`,
       );
       expect(summary.peakCard.count, 'the shapes of a card are pictures').toBeGreaterThan(0);
       // The extreme data set may take more; the cards as they are in a video fit the ceiling.
@@ -132,10 +128,7 @@ describe('the memory of the smooth shapes of the built-in styles', () => {
 });
 
 describe('the pictures of a card while its elements enter', () => {
-  for (const [name, density] of [
-    ['1080p', 1],
-    ['4K', 2],
-  ] as const) {
+  for (const [name, density] of [['4K', 2]] as const) {
     it(`draws a few pictures for what pops, grows or wipes in, at ${name}`, async () => {
       const rows = [];
       for (const found of entranceRequests()) {

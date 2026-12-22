@@ -84,25 +84,8 @@ const KNOWN_STYLE_FINDINGS: string[] = [
   ),
 ];
 
-/** The same for the built-in looks, by name. */
+/** The same for the built-in looks that are drawn from a folder, by name. */
 const KNOWN_LOOK_FINDINGS: Record<string, string[]> = {
-  arc: [
-    'styles/leaderboard, big-numbers: same-row: name and pp: "WWWWWWWWWWWWWWW" and "1,235pp" overlap by 1.5 across',
-    'cards/playerCard, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1129.3, 304.2] is shrunk to 0.47',
-  ],
-  arcade: [
-    'cards/playerCard, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1133.1, 304.3] is shrunk to 0.47',
-    'cards/results, long-names: squashed: creator: "WWWWWWWWWWWWWWW" [689.2, 158.2] to [929.2, 175.7] is shrunk to 0.55',
-  ],
-  hairline: [
-    'cards/playerCard, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 269.0] to [1052.5, 311.8] is shrunk to 0.43',
-  ],
-  facet: [
-    'cards/playerCard, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1075.3, 306.4] is shrunk to 0.52',
-  ],
-  'no-hud': [
-    'cards/playerCard, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 261.5] to [1129.3, 309.8] is shrunk to 0.53',
-  ],
   riso: [
     'cards/playerCard, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1133.1, 304.3] is shrunk to 0.47',
     ...RESULTS_GRADED.map(
@@ -115,9 +98,6 @@ const KNOWN_LOOK_FINDINGS: Record<string, string[]> = {
     ),
   ],
   showcase: [],
-  'stable-plus': [
-    'cards/playerCard, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 261.5] to [1129.3, 309.8] is shrunk to 0.53',
-  ],
 };
 
 let work: string;
@@ -195,7 +175,9 @@ describe('the findings of the built-in looks', () => {
     });
   }
 
-  for (const name of builtinLookNames()) {
+  // The look with findings of its own and the look with none: the conversion of every look to a
+  // folder is run by `cli-style.test.ts`, and every built-in style is checked in the test above.
+  for (const name of builtinLookNames().filter((one) => ['riso', 'showcase'].includes(one))) {
     it(`${name} lists only the known findings when it is made and drawn untouched`, async () => {
       const folder = path.join(work, name);
       expect((await run(['--style-new', folder, '--from', name])).code).toBe(0);

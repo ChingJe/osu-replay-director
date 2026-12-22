@@ -12,6 +12,7 @@ import {
   gateMarkerPath,
   lanesToRun,
   listArgs,
+  reportArgs,
   workersAsked,
 } from '../scripts/e2e-workers.mjs';
 import { defaultCachePath } from '../test-support/beatmap-index.ts';
@@ -98,6 +99,29 @@ describe('the arguments of a run with several workers', () => {
         const args = [...run, ...options, ...filters];
         expect(listArgs(args)).toEqual(['vitest.mjs', 'list', '--filesOnly', ...args.slice(2)]);
       }
+    }
+  });
+
+  it('writes a JSON report of the test times beside the console output, a file for each lane', () => {
+    const outputDir = path.join(root, 'out');
+    const reportOf = (userArgs: string[], where: { reportPath?: string; lane?: string } = {}) =>
+      reportArgs(userArgs, { outputDir, ...where });
+    expect(reportOf([])).toEqual([
+      '--reporter=default',
+      '--reporter=json',
+      `--outputFile.json=${path.join(outputDir, 'e2e-report.json')}`,
+    ]);
+    expect(reportOf(['e2e/hud.e2e.ts'], { lane: 'serial' }).at(-1)).toBe(
+      `--outputFile.json=${path.join(outputDir, 'e2e-report-serial.json')}`,
+    );
+    const given = path.join(root, 'times', 'run.json');
+    expect(reportOf([], { reportPath: given }).at(-1)).toBe(`--outputFile.json=${given}`);
+    expect(reportOf([], { reportPath: given, lane: 'parallel' }).at(-1)).toBe(
+      `--outputFile.json=${path.join(root, 'times', 'run-parallel.json')}`,
+    );
+    // A reporter or output file the user asked for is theirs.
+    for (const own of [['--reporter=dot'], ['--reporter', 'dot'], ['--outputFile.json=x.json']]) {
+      expect(reportOf(own), own.join(' ')).toEqual([]);
     }
   });
 

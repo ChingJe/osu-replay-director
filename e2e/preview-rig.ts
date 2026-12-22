@@ -19,6 +19,7 @@ import type {
 import type { Page } from 'playwright';
 import { FFMPEG } from '../test-support/ffmpeg.ts';
 import {
+  afterExportStart,
   drawnFrameHashes,
   exportedPicture,
   exportEnd,
@@ -420,6 +421,46 @@ export function glowTolerance(pixels: number): Pick<Comparison, 'tolerance'> {
   return process.platform === 'win32' || onHostGpu() ? {} : { tolerance: { pixels, worst: 1 } };
 }
 
+/**
+ * The frames an export of a tight range draws before its first compared frame: three quarters of
+ * a second, for what a frame carries from the one before (trails, glow, the order of sprites) and
+ * for the motion blur that looks back.
+ */
+const LEAD_FRAMES = 45;
+/** The frames it draws after the last compared frame, for the encoder to finish them. */
+const TAIL_FRAMES = 3;
+
+/**
+ * The range an export needs to hold the frames of `comparison` when the range starts at `start`:
+ * from a few frames before the first compared frame to a few after the last, so that an export does
+ * not draw and encode seconds that no compared frame is in. The result is the start of the new
+ * range (on the frame grid) and the comparison with the offsets of its scenarios from that start.
+ * The caller marks the range and compares with the result.
+ */
+export function tightRange(
+  start: number,
+  comparison: Comparison,
+): { start: number; comparison: Comparison } {
+  const frames = comparison.scenarios.map((scenario) =>
+    Math.round((start + scenario.at) / FRAME_MS),
+  );
+  const first = Math.max(Math.round(start / FRAME_MS), Math.min(...frames) - LEAD_FRAMES);
+  const last = Math.max(...frames) + TAIL_FRAMES;
+  const tightStart = (first * 1000) / FPS;
+  const kept = Math.min(last - first, Math.round(comparison.span / FRAME_MS));
+  return {
+    start: tightStart,
+    comparison: {
+      ...comparison,
+      span: (kept * 1000) / FPS,
+      scenarios: comparison.scenarios.map((scenario) => ({
+        ...scenario,
+        at: start + scenario.at - tightStart,
+      })),
+    },
+  };
+}
+
 /** The scenarios of the time line `scenarioTimeline` makes. */
 const SCENARIO_COMPARISON: Comparison = { scenarios: SCENARIOS, span: SPAN };
 
@@ -459,24 +500,25 @@ export async function comparePreviewWithExport(
   await page.waitForSelector('dialog[data-dialog="export"][open]');
   await page.click('[data-segmented="export-range"] [data-value="marks"]');
   await page.click('#export-start');
-  // A project with a missing file asks first: it is exported anyway (the video draws "Media offline").
-  const warned = await page
-    .waitForSelector('dialog[data-dialog="offline"][open]', { timeout: 10_000 })
-    .catch(() => null);
-  if (warned !== null) await page.click('[data-offline-action="export"]');
+  const warned = await afterExportStart(page);
   try {
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
   } catch (error) {
     const shown = await page.textContent('dialog[data-dialog="export"]');
     await saveShot(page, 'preview-export-dialog');
-    throw new Error(`The export dialog stayed open (offline dialog ${warned !== null}): ${shown}`, {
+    throw new Error(`The export dialog stayed open (offline dialog ${warned}): ${shown}`, {
       cause: error,
     });
   }
   const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
   const job = await rememberedJob(page, queued.id);
   const { range } = job.output;
-  if (range?.start !== start || range.end !== start + span) {
+  // The marks are on the frame grid, which is where the sum `start + span` is, to a rounding error.
+  if (
+    range === null ||
+    Math.abs(range.start - start) > 1e-3 ||
+    Math.abs(range.end - (start + span)) > 1e-3
+  ) {
     throw new Error(`The job exports ${JSON.stringify(range)}`);
   }
   const item = await exportEnd(page, queued.id);

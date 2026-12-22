@@ -1,5 +1,7 @@
-// End-to-end pictures of the mods element in its four looks, for a play with one mod, four mods,
-// every mod Auto offers, the widest letter spacing with capitals, and a skin's icons. Each picture
+// End-to-end pictures of the mods element in its looks, for a play with four mods and for the
+// widest letter spacing with capitals (the two where the real font's width differs most from an
+// estimate; the unit tests of the element's looks run every number of mods and the icons with a
+// measurer, and `mod-icons.e2e.ts` draws a skin's icons). Each picture
 // is a whole frame of 1920 by 1080 saved in the screenshot folder, and the
 // ends of what is drawn are measured on it: with Align Right the last thing drawn ends where the
 // box does (the real font's width, not an estimate), and with Align Left the first thing starts
@@ -9,9 +11,8 @@ import path from 'node:path';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterEach, describe, expect, it } from 'vitest';
-import { invoke, screenshotDir } from './launch.ts';
+import { screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { ICON_SKIN, importIconSkins } from './mod-icons-skins.ts';
 import { clearSelection, settle } from './mod-icons-wait.ts';
 import { onFrameGrid, playStart, previewHash, previewPixels } from './preview-rig.ts';
 import type { Bounds } from './preview-rig.ts';
@@ -38,15 +39,11 @@ interface Case {
   /** The speed Auto plays at, when it is not the speed mod's own. */
   readonly speed?: number;
   readonly spaced?: boolean;
-  readonly icons?: boolean;
 }
 
 const CASES: readonly Case[] = [
-  { name: 'one-mod', mods: ['HR'] },
   { name: 'four-mods', mods: ['HD', 'HR', 'DT', 'FL'], speed: 1.3 },
-  { name: 'every-mod', mods: ['NF', 'HR', 'HD', 'DT', 'FL'], speed: 1.3 },
   { name: 'spaced-capitals', mods: ['HD', 'DT'], speed: 1.3, spaced: true },
-  { name: 'skin-icons', mods: ['HD', 'DT'], speed: 1.3, icons: true },
 ];
 
 let launched: LaunchedApp | undefined;
@@ -114,7 +111,6 @@ describe('the mods element in its four looks', () => {
           one.speed,
         );
       }
-      if (one.icons === true) await importIconSkins(app.launched);
       await openStudioWith(
         page,
         true,
@@ -145,12 +141,6 @@ describe('the mods element in its four looks', () => {
             item: 'uppercaseLabels',
             value: true,
           });
-        }
-        if (one.icons === true) {
-          const skin = (await invoke(page, 'library.listSkins', {})).find(
-            (s) => s.name === ICON_SKIN,
-          )!.id;
-          await edit(page, { op: 'setModIcons', clips: [id], skinId: skin });
         }
         for (const align of ['right', 'left'] as const) {
           await edit(page, { op: 'setLook', clips: [id], option: { key: 'align', value: align } });

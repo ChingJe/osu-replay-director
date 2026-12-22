@@ -353,7 +353,7 @@ describe('the picture --style-preview writes', () => {
     await wholeLikeTheStudio(check, all);
   }, 600_000);
 
-  it.each(['riso', 'visor', 'facet'])(
+  it.each(['riso'])(
     'is the built-in picture for every style of a folder made from the %s look',
     async (name) => {
       const folder = path.join(work, name);

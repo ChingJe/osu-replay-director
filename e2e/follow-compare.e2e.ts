@@ -4,8 +4,10 @@
 // pack that declares `follow` is placed on the play. The preview draws the window at the places the
 // time gives, also in the middle of a swap; a frame is the same however the playhead got there; and
 // an export draws exactly what the preview does, frame by frame, for the two positions of the
-// player's row the pack offers and a long and a short scroll time. Screenshots of the window are
-// kept in `test-results/e2e`.
+// player's row the pack offers and a long and a short scroll time. That an export starting in the
+// middle of a swap draws what the preview does is checked on the built-in leaderboards
+// (`leaderboard-follow-rig.ts`); the pack changes only what is drawn, not how the window is made.
+// Screenshots of the window are kept in `test-results/e2e`.
 import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -201,8 +203,17 @@ describeWithFfmpeg('an export of a project with a leaderboard that follows the p
     'draws what the preview draws, frame by frame: %s',
     async (_, options) => {
       const from = await moment(1000);
-      const span = 3900;
+      const span = 800;
       await openWith(options, from, span);
+      // The window moves in the frames compared: they are not all one picture.
+      const looks = new Set<string>();
+      for (const scenario of scenarios(span)) {
+        looks.add(windowDigest(await previewPixels(page, from + scenario.at)));
+      }
+      expect(
+        looks.size,
+        'the different pictures of the window in the frames compared',
+      ).toBeGreaterThanOrEqual(3);
       const { unequal, identical } = await comparePreviewWithExport(page, from, {
         span,
         scenarios: scenarios(span),
@@ -213,34 +224,4 @@ describeWithFfmpeg('an export of a project with a leaderboard that follows the p
     },
     900_000,
   );
-
-  it('draws the same in an export that starts in the middle of a swap', async () => {
-    await openWith({ rows: 4, anchor: 'bottom', scrollTime: 600 });
-    // The window moves from one frame to the next while a swap goes on: find a frame in the middle
-    // of one (it differs from the frame before it and from the one after it).
-    const first = await moment(0);
-    const samples: { at: number; digest: string }[] = [];
-    for (let at = first; at < first + 5000; at += 100) {
-      samples.push({
-        at: onFrameGrid(at),
-        digest: windowDigest(await previewPixels(page, onFrameGrid(at))),
-      });
-    }
-    const middle = samples.findIndex(
-      (sample, i) =>
-        i > 0 &&
-        i < samples.length - 1 &&
-        sample.digest !== samples[i - 1]!.digest &&
-        sample.digest !== samples[i + 1]!.digest,
-    );
-    expect(middle, 'a frame in the middle of a swap').toBeGreaterThan(0);
-    const from = samples[middle]!.at;
-    await openWith({ rows: 4, anchor: 'bottom', scrollTime: 600 }, from, 1500);
-    const { unequal } = await comparePreviewWithExport(page, from, {
-      span: 1500,
-      scenarios: scenarios(1500),
-    });
-    expect(unequal).toEqual([]);
-    expect(render.errors).toEqual([]);
-  }, 900_000);
 });

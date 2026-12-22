@@ -7,10 +7,11 @@
 //   circle hit is a clear onset in the decoded audio. Every onset must be within one frame of
 //   the frame where the engine hits the circle (and of the hit's exact time), with the
 //   container's timestamps of both streams taken into account.
-// - Results: a lazer play, a stable NC play, the HT play and a failed stable play, each a short
-//   segment with the results card (the failed one across its fail, with the failure effect and
-//   card): the card's counts and combo must be the replay's header values, the video and audio
-//   as long as the frames, and the normalised audio near the loudness target.
+// - Results: a lazer play and a failed stable play, each a short segment with the results card
+//   (the failed one across its fail, with the failure effect and card): the card's counts and
+//   combo must be the replay's header values, the video and audio as long as the frames, and the
+//   normalised audio near the loudness target. The counts of stable plays with other mods are
+//   the header's in the unit tests of the replay rules on real plays.
 //
 // A few frames of each are written as PNGs to `test-results/e2e/export-real-checks`
 // (`ORD_EXPORT_FRAMES_DIR` names another folder) to be looked at.
@@ -394,7 +395,6 @@ describeWithLocalData(
         entry.mods.match(/../g)?.includes(mod) ?? false;
       pick('dt', (e) => e.client === 'stable' && !e.failed && has(e, 'DT'));
       pick('ht', (e) => e.client === 'stable' && !e.failed && has(e, 'HT'));
-      pick('nc', (e) => e.client === 'stable' && !e.failed && has(e, 'NC'));
       pick('lazer', (e) => e.client === 'lazer' && e.mods === 'NM');
       pick('failed', (e) => e.failed === true);
 
@@ -649,22 +649,6 @@ describeWithLocalData(
         'shows the header of a lazer play on its results',
         async () => {
           await resultsCheck('lazer');
-        },
-        TIMEOUT,
-      );
-
-      it(
-        'shows the header of a stable NC play on its results',
-        async () => {
-          await resultsCheck('nc');
-        },
-        TIMEOUT,
-      );
-
-      it(
-        'shows the header of a stable HT play on its results',
-        async () => {
-          await resultsCheck('ht');
         },
         TIMEOUT,
       );
