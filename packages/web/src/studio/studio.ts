@@ -22,6 +22,7 @@ import type { TimelineAction } from '../keys/timeline-keys.ts';
 import type { StudioLayout } from './workspace/panel-layout.ts';
 import type { StudioToolbarParts } from './transport/tools.ts';
 import type { StudioPreview } from './control/preview-control.ts';
+import { leaveHalfDone } from '../project/half-done.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
 import type { IoControls } from './transport/io-controls.ts';
 import { setStudioOpen } from '../audio/volume-sync.ts';
@@ -679,6 +680,7 @@ export class Studio {
     this.nudging.dispose();
     // The state outlives the studio (a playback reloaded with another skin makes a new one).
     this.unsubscribe();
+    leaveHalfDone();
     this.stopLayoutPresets();
     this.library.destroy();
     this.resizeObserver.disconnect();

@@ -7,6 +7,7 @@
  * back.
  */
 
+import { holdHalfDone } from '../project/half-done.ts';
 import { NumberDrag } from './number-drag-math.ts';
 
 /** How a number field is dragged. */
@@ -78,6 +79,7 @@ export function attachScrub(
     const listen = { capture: true, signal: abort.signal };
 
     const finish = (): void => {
+      release();
       abort.abort();
       if (began && document.pointerLockElement === input) document.exitPointerLock();
       if (began) {
@@ -93,11 +95,19 @@ export function attachScrub(
       input.classList.remove('is-scrubbing');
       scrubbing = false;
     };
-    const take = (): void => {
+    const putBack = (): void => {
       finish();
       input.value = typed;
+    };
+    const take = (): void => {
+      putBack();
       config.cancel?.();
     };
+    const release = holdHalfDone({
+      drop: putBack,
+      // A press that has not moved showed nothing, and `cancel` would end what others show.
+      leave: () => (began ? take() : putBack()),
+    });
 
     document.addEventListener(
       'pointermove',
