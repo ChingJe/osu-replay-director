@@ -112,6 +112,18 @@ afterEach(() => {
 });
 
 describe('keeping the focus on a control as its panel is drawn again', () => {
+  it('stays on a control that is taken out and put back as it was', () => {
+    const kept = header('a');
+    root.replaceChildren(kept);
+    kept.querySelectorAll('button')[0]!.focus();
+    keepingFocus(root as unknown as HTMLElement, () => {
+      root.replaceChildren(header('new'), kept);
+      // The browser takes the focus from an element that leaves the page, though it comes back.
+      page.focused = null;
+    });
+    expect(page.activeElement).toBe(kept.querySelectorAll('button')[0]);
+  });
+
   it('goes to the control named as before even when a control was added before it', () => {
     root.replaceChildren(header('a'), header('b'));
     root.querySelectorAll('button')[3]!.focus();
