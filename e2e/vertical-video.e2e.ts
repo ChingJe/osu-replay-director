@@ -1,17 +1,18 @@
 // End-to-end check of a project whose time line says the video is vertical: the export is an
 // upright video of the size of the settings, what is placed in the corners and the middle of its
-// frame is drawn there, the monitor shows the very same frame, and opening a version of the other
-// shape lays the player and the preview out again. Nothing in the interface makes such a project
-// yet, so its file is written by hand.
+// frame is drawn there, the monitor shows the very same frame, the export dialog and the safe areas
+// are those of its shape, and opening a version of the other shape lays the player and the preview
+// out again. Nothing in the interface makes such a project yet, so its file is written by hand.
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { newProjectId } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
+import { cardClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
 import { exportFramesDir, extractFrame, probe } from './export-run.ts';
-import { invoke } from './launch.ts';
+import { invoke, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   FRAME_MS,
@@ -92,6 +93,33 @@ async function waitForPlayerShape(width: number, height: number): Promise<void> 
   );
 }
 
+/** Chooses whose covered areas the monitor shows. */
+async function choosePlatform(platform: string): Promise<void> {
+  await page.click('[data-select="platform-areas"] .select__btn');
+  await page.click(`[data-select="platform-areas"] [role="option"][data-value="${platform}"]`);
+}
+
+/** The shapes `selector` finds among the safe areas, as [x, y, width, height] in whole pixels of a `width` × `height` video. */
+const shapesOver = (selector: string, width: number, height: number): Promise<number[][]> =>
+  page.$eval(
+    '[data-studio="safe-areas"]',
+    (layer, [wanted, videoWidth, videoHeight]) => {
+      const picture = layer.getBoundingClientRect();
+      const across = videoWidth / picture.width;
+      const down = videoHeight / picture.height;
+      return [...layer.querySelectorAll(wanted)].map((node) => {
+        const box = node.getBoundingClientRect();
+        return [
+          (box.left - picture.left) * across,
+          (box.top - picture.top) * down,
+          box.width * across,
+          box.height * down,
+        ].map(Math.round);
+      });
+    },
+    [selector, width, height] as const,
+  );
+
 beforeAll(async () => {
   ({ launched, page, render } = await launchWithLongMap());
   await openStudioWith(
@@ -165,6 +193,59 @@ describe('a vertical project', () => {
     expectBoxes(rgba(await readFile(png)), 'export');
   }, 900_000);
 
+  it('is offered upright sizes, and told when it is too long for a Short', async () => {
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      ({ timeline }) => {
+        const card = cardClipsOf(timeline).at(-1)!;
+        card.duration = 200_000 - card.start;
+      },
+    );
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    const sizes = await page.$$eval(
+      '[data-select="export-resolution"] [role="option"]',
+      (options) => options.map((option) => (option as HTMLElement).dataset.value),
+    );
+    expect(sizes).toEqual(['720x1280', '1080x1920', '1440x2560', '2160x3840']);
+    expect(await page.textContent('[data-select="export-resolution"] .val')).toBe('1080 × 1920');
+    const note = page.locator('[data-export-short-note]');
+    // The project's In and Out are 2 seconds apart.
+    await page.click('[data-segmented="export-range"] [data-value="marks"]');
+    expect(await note.isVisible()).toBe(false);
+    await page.click('[data-segmented="export-range"] [data-value="whole"]');
+    expect(await note.isVisible()).toBe(true);
+    expect(await note.textContent()).toBe(
+      'Longer than 3 minutes: YouTube will not treat it as a Short',
+    );
+    expect(await page.isEnabled('#export-start')).toBe(true);
+    await page.locator('dialog[data-dialog="export"]').screenshot({
+      path: path.join(screenshotDir, 'vertical-export-dialog.png'),
+    });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+  }, 300_000);
+
+  it('shades what the platform chosen covers of the picture', async () => {
+    expect(await page.isVisible('[data-studio="safe-areas"]')).toBe(false);
+    await choosePlatform('shorts');
+    expect(await shapesOver('.studio-safe__covered', WIDTH, HEIGHT)).toEqual([
+      [0, 0, 1080, 120],
+      [0, 1620, 1080, 300],
+      [984, 120, 96, 1500],
+    ]);
+    await choosePlatform('all');
+    expect(await shapesOver('.studio-safe__covered', WIDTH, HEIGHT)).toEqual([
+      [0, 0, 1080, 210],
+      [0, 1600, 1080, 320],
+      [0, 210, 60, 1390],
+      [960, 210, 120, 1390],
+    ]);
+    await page.screenshot({ path: path.join(screenshotDir, 'vertical-safe-areas.png') });
+  }, 120_000);
+
   it('gives way to a horizontal version of the play, and comes back', async () => {
     const upright = await savedProject(page);
     const wideId = newProjectId();
@@ -188,6 +269,18 @@ describe('a vertical project', () => {
     };
     await waitForPlayerShape(WIDTH, HEIGHT);
     await switchTo(wideId, 1920, 1080);
+    // A horizontal video has the switch of the title and action areas, not the platforms.
+    await page.waitForSelector('[data-studio="safe"]');
+    expect(await page.isVisible('[data-studio="safe-areas"]')).toBe(false);
+    await page.click('[data-studio="safe"]');
+    expect(await shapesOver('.studio-safe__covered', 1920, 1080)).toEqual([]);
+    expect(await shapesOver('.studio-safe__area', 1920, 1080)).toEqual([
+      [96, 54, 1728, 972],
+      [67, 38, 1786, 1004],
+    ]);
     await switchTo(upright.id!, WIDTH, HEIGHT);
+    await page.waitForSelector('[data-select="platform-areas"]');
+    expect(await page.textContent('[data-select="platform-areas"] .val')).toBe('All platforms');
+    expect(await shapesOver('.studio-safe__covered', WIDTH, HEIGHT)).toHaveLength(4);
   }, 300_000);
 });
