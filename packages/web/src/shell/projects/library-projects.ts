@@ -240,10 +240,8 @@ export class LibraryProjects {
     // Taken out here too: the list cannot be read again when its drive went meanwhile.
     const gone = new Set([...deletion.moved, ...deletion.alreadyGone].map(({ id }) => id));
     this.projects = this.projects?.filter(({ id }) => !gone.has(id)) ?? null;
-    if (this.shown) {
-      this.tab.show(this.projects, this.search);
-      this.load();
-    }
+    if (this.shown) this.tab.show(this.projects, this.search);
+    this.load();
     tellDeleted(deletion, false);
   }
 }
