@@ -4,7 +4,7 @@
  * what the user already typed, or the next key would replace it.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { leaveHalfDone } from '../src/project/half-done.ts';
+import { dropHalfDone, leaveHalfDone } from '../src/project/half-done.ts';
 import { attachScrub } from '../src/ui/number-scrub.ts';
 import { newState, project } from './monitor-fixtures.ts';
 import { newTimeline } from './project-fixtures.ts';
@@ -189,5 +189,23 @@ describe('a number field pressed or dragged while what it was drawn for goes', (
     drag();
     up();
     expect(told).toEqual([]);
+  });
+});
+
+describe('a number field whose drag has ended', () => {
+  it('keeps its value when another version is opened later', () => {
+    const input = new FakeInput();
+    attachScrub(input as unknown as HTMLInputElement, { perPixel: 1 }, () => undefined);
+    input.dispatchEvent(
+      Object.assign(new Event('pointerdown', { cancelable: true }), { button: 0, clientX: 10 }),
+    );
+    for (const clientX of [40, 70]) {
+      fakeDocument.dispatchEvent(Object.assign(new Event('pointermove'), { clientX }));
+    }
+    fakeDocument.dispatchEvent(new Event('pointerup'));
+    expect(input.value).not.toBe('796');
+    input.value = '12';
+    dropHalfDone();
+    expect(input.value).toBe('12');
   });
 });
