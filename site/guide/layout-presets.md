@@ -57,12 +57,32 @@ first card of a kind the first look, the second card the second look, and so on.
 last look take the last one, and a look with no card is not used. The background under each card is
 put back to what its new style starts with. The cards' times, cuts and places stay.
 
+### Vertical projects
+
+A layout preset is made for one shape of video: that of the project it was saved from.
+
+- In a **vertical** (9:16) project the **Layouts** tab has two groups. **Vertical** holds the layout
+  presets made for it, which are applied as they are. **Horizontal** holds the others, marked
+  **Shrinks to 56%**: applying one puts the whole horizontal picture, smaller, in the middle of the
+  frame. A blurred background fills the rest, with the song and the difficulty above the picture and
+  the player and the mods below it; these are ordinary clips you can change or delete. The message
+  that appears has an **Undo**, and the layout preset's own file does not change.
+- When a card's style has a vertical version (see
+  [Style packs](/guide/style-packs)), the card is drawn in that instead of being made smaller.
+- In a **horizontal** project vertical layout presets cannot be applied. They are not listed; the
+  last line of the tab says how many there are. You can still import one: it is kept for your 9:16
+  projects.
+- **Save to layout preset** in a vertical project made with a horizontal layout preset asks for a
+  name and saves a new, vertical one, which puts the same picture in the middle of another vertical
+  project.
+
 ## New projects
 
 A new project (a play you open in the studio for the first time) starts from one layout preset: the
 one shown in **Settings → Playback → New projects start from**. **Default** is the look the app
 starts with. The list also has the built-in layout presets and those of yours that have tracks; a
-layout preset that holds only a thumbnail's style is not listed. A project you already have keeps
+layout preset that holds only a thumbnail's style is not listed, and neither is one for vertical
+videos. A project you already have keeps
 its own look whatever you choose here, and a layout preset is read when the project is made, as it
 is then. A layout preset that has its own skin, gameplay look or Auto cursor gives them to new
 projects; the matching rows of Playback are then dimmed.

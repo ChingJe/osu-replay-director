@@ -270,6 +270,19 @@ describe('a vertical layout preset', () => {
     expect(tab.status()).toEqual({ name: 'Tall', modified: false });
   });
 
+  it('saved from a project with a horizontal picture gives another project the same one', async () => {
+    const wide = boxed('1');
+    const first = open('vertical', [wide]);
+    await first.tab.applyLayoutPreset(wide);
+    await first.tab.saveAsNew();
+    const { layoutPreset } = first.saves[0]!;
+    const kept: StoredLayoutPreset = { id: '3', modifiedAt: 0, layoutPreset };
+    const second = open('vertical', [kept]);
+    await second.tab.applyLayoutPreset(kept);
+    expect(second.state.committed.timeline).toEqual(first.state.committed.timeline);
+    expect(second.tab.status()).toEqual({ name: 'Brand new', modified: false });
+  });
+
   it('changes nothing of a horizontal project, and says why', async () => {
     const tall = vertical();
     const { state, tab, toast } = open('horizontal', [tall]);
