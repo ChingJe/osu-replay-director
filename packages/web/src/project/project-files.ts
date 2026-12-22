@@ -426,6 +426,7 @@ export async function loadStoredProject(
   }
   // A write under way may be this project's.
   await writing;
+  const savedBefore = savedAt.get(id);
   const stored = await call('projects.get', options.peek === true ? { id, peek: true } : { id });
   if (stored.status !== 'ok') return stored;
   // A project of the current format keeps every look whole, so a look that lacks an option its
@@ -435,6 +436,8 @@ export async function loadStoredProject(
     const project = projectWithAddedOptions(stored.project, currentStyles());
     return project === stored.project ? stored : { ...stored, project };
   }
+  // Written since the read began, by a screen that opened it sooner: the upgrade would go over that.
+  if (pending.has(id) || savedAt.get(id) !== savedBefore) return loadStoredProject(id, options);
   // A project an earlier version wrote is upgraded as it is read; the upgraded one is written
   // back at once (the main process keeps the file it replaces beside it), so that it is upgraded
   // only once, by the settings of that moment. The window that changes nothing only reads.

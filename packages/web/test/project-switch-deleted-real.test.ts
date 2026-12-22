@@ -1,5 +1,5 @@
 /** Another version is opened, or the studio left, while edits wait: with the file of the version there, deleted elsewhere or not writable. Real files. */
-import { mkdtemp, readFile, readdir, rm, stat, utimes } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -27,6 +27,8 @@ const LONG_AGO = new Date('2026-01-02T03:04:05Z');
 let folder: string;
 let fileOf: (id: string) => string;
 let before: (channel: string) => Promise<ApiErrorCode | null>;
+/** Runs once a call is done, before the page has its answer. */
+let after: (channel: string) => Promise<void>;
 let host: ProjectHost;
 
 function newHost(id?: string): ProjectHost {
@@ -45,7 +47,13 @@ beforeEach(async () => {
   before = async () => null;
   const projects = projectFolder(path.join(folder, 'projects'), (channel) => before(channel));
   fileOf = projects.fileOf;
-  vi.stubGlobal('window', { ord: projects.ord, addEventListener: () => {} });
+  after = async () => {};
+  const invoke = async (channel: string, request: unknown) => {
+    const answer = await projects.ord.invoke(channel as never, request as never);
+    await after(channel);
+    return answer;
+  };
+  vi.stubGlobal('window', { ord: { ...projects.ord, invoke }, addEventListener: () => {} });
   const probe = newHost();
   await probe.ready();
   probe.attach(FACTS, context, LOAD_LOOK);
@@ -155,16 +163,15 @@ describe('opening another version when the file of this one is gone', () => {
 });
 
 describe('opening another version while this one is edited', () => {
-  /** The other version is asked for, and its read held until `open`. */
+  /** The other version is asked for, and what was read of it held until `open`. */
   async function heldSwitch() {
     let open!: () => void;
     const gate = new Promise<void>((resolve) => (open = resolve));
     let reading = false;
-    before = async (channel) => {
-      if (channel !== 'projects.get' || reading) return null;
+    after = async (channel) => {
+      if (channel !== 'projects.get' || reading) return;
       reading = true;
       await gate;
-      return null;
     };
     const switched = host.file.switchTo(ID_B);
     await vi.waitFor(() => expect(reading).toBe(true));
@@ -218,6 +225,30 @@ describe('opening another version while this one is edited', () => {
       await flushProjects();
       expect(await editsKept()).toEqual(['later']);
       expect(left.id).toBe(ID_A);
+    },
+  );
+
+  it.each(['the studio is left and it is opened there', 'it is chosen once more'])(
+    'writes no upgrade of an old file over what was edited since, when %s',
+    async (how) => {
+      const text = await readFile(fileOf(ID_B), 'utf8');
+      await writeFile(fileOf(ID_B), text.replace('"version":2', '"version":1'));
+      const { switched, open } = await heldSwitch();
+      if (how === 'it is chosen once more') await host.file.switchTo(ID_B);
+      else {
+        host.dispose();
+        host = newHost(ID_B);
+        await host.ready();
+        host.attach(FACTS, context, LOAD_LOOK);
+      }
+      edit('newer');
+      await flushProjects();
+      open();
+      expect(await switched).toBe(false);
+      await flushProjects();
+      expect(await ofB()).toMatchObject({
+        bytes: expect.stringContaining('"layoutPresetId":"newer"'),
+      });
     },
   );
 
