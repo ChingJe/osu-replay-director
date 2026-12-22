@@ -34,6 +34,11 @@ describe('the peaks file of a sound track', () => {
     other[4] = 9;
     expect(parsePeaksFile(other)).toBeNull();
     expect(parsePeaksFile(new Uint8Array(4))).toBeNull();
+    for (const version of [1, 2]) {
+      const older = bytes.slice();
+      new DataView(older.buffer).setUint32(4, version, true);
+      expect(parsePeaksFile(older), `version ${version}`).toBeNull();
+    }
   });
 
   it('reduces a window to the loudest sample of each run, over all channels', () => {
