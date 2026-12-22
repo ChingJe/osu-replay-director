@@ -61,6 +61,24 @@ side only** from the right-click menu, to cut one side of a link alone.
 Drag an intro or outro card's right edge to set its length. Drag an element's bar ends to choose when it
 shows.
 
+### Start or end the video at the playhead
+
+Two buttons after **Split** cut the whole video in one step. Ctrl+Z takes it back.
+
+- **End here** ends the video at the playhead. The results card moves there and keeps its length, and
+  every unlocked track ends with the video. When the card has something in **Behind the card** (see
+  [the studio](/guide/studio#behind-the-card)), the play goes on under it until the card ends; when it has
+  none, the play stops where the card starts. Without a results card the video ends at the playhead
+  itself. Move the playhead and press it again to end the video earlier or later: what was only cut
+  comes back.
+- **Start here** starts the play at the playhead. The time before it is taken out of every unlocked
+  track, and the intro cards stay as they are.
+
+Right-click the time ruler for the same two commands at the time under the pointer: **Start video
+here** and **End video here**. A button that can do nothing now is greyed out, and says why when you point at it. Locked
+tracks are left alone; a message names those that run past the new end. Neither command has a key at first:
+choose one in **Settings → Keyboard shortcuts**.
+
 ### Snapping
 
 Clips and the playhead snap to the edges of other clips, to the playhead and to the marks. Choose

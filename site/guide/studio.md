@@ -367,6 +367,18 @@ starts at x 1604, so that both sides are 316 pixels from the frame's edge. The l
 pixels high, which spaces its rows about 50 pixels apart. The Showcase layout preset's leaderboard is
 315 by 408 pixels. A project or a layout preset you saved earlier keeps the boxes it has.
 
+### Behind the card
+
+A card can dim and blur what is under it while it shows. Select the card and set **Dim** (0 to 100 %)
+and **Blur** (0 to 100 px) in **Behind the card**. It covers every track below the card, and comes and
+goes with the card. Tracks above the card are not changed. With several cards selected the values go to
+each of them, and a field says **Mixed** when theirs differ.
+
+A card you add from the **Media** tab starts with the values of the first card of its kind, or with
+70 % and 28 px in the Arc style. The cards of a new project have none. This is what lets the results lie
+over the end of the play: see [Start or end the video at the
+playhead](/guide/timeline#start-or-end-the-video-at-the-playhead).
+
 ## Layout presets
 
 A **layout preset** saves a whole look: the element and sound tracks with every clip's style,
