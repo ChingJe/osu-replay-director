@@ -335,9 +335,7 @@ export function makeMp4(options: Mp4Options): Uint8Array {
   const codec = options.codec ?? 'avc1';
   const payload = concat([
     ...options.samples.map((sample, index) => mp4Sample(codec, sample, index)),
-    ...(options.sounds ?? []).map((sound) =>
-      new Uint8Array(soundLength(sound)).fill(0x55),
-    ),
+    ...(options.sounds ?? []).map((sound) => new Uint8Array(soundLength(sound)).fill(0x55)),
   ]);
   if (!options.moovLast) return concat([mp4Head(options), payload]);
   const { ftyp, build } = mp4Parts(options);
