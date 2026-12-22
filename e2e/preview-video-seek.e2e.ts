@@ -13,12 +13,12 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForPreview } from './preview-rig.ts';
+import { playedFor, waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { addMediaElement, placeClipBox, savedElementClip } from './studio-elements.ts';
 import { ffmpeg } from './test-videos.ts';
 import { rulerBox, xOfTime } from './timeline-parts.ts';
-import { playFor, quietFor } from './timing.ts';
+import { quietFor, untilValue } from './timing.ts';
 
 const FPS = 60;
 const BITS = 12;
@@ -106,6 +106,15 @@ async function stopReading(): Promise<Reading[]> {
   }) as Promise<Reading[]>;
 }
 
+/** The reading made last, and whether the playhead is still to get to the target of the last seek. */
+const lastReading = (): Promise<{ reading: Reading; pending: boolean }> =>
+  page.evaluate(() => {
+    const state = (
+      window as unknown as { __seekReading: { readings: Reading[]; mark: number | null } }
+    ).__seekReading;
+    return { reading: state.readings.at(-1)!, pending: state.mark !== null };
+  });
+
 /** Moves the playhead to clip time `ms` with a click on the ruler, marking the reading. */
 async function seekClip(clip: ElementClip, ms: number): Promise<void> {
   const ruler = await rulerBox(page);
@@ -180,14 +189,18 @@ describeWithFfmpeg('a video element in the preview around a seek', () => {
     await startReading();
     await page.keyboard.press('Space');
     await waitForPreview(page, (now) => now.playing);
-    await playFor(2500);
+    await playedFor(page, 500);
     // Far forward (6.5 s from the key frame at 8 s), far back (6 s from the key frame at 0), back
     // within the group of pictures it is in (8 to 16 s), and far forward within it.
     const seeks = [14_500, 6000, 8400, 14_000];
-    const waits = [3000, 3000, 2000, 3000];
-    for (const [i, ms] of seeks.entries()) {
+    for (const ms of seeks) {
       await seekClip(clip, ms);
-      await playFor(waits[i]!);
+      // Until the picture is of the new time (see `isNew`), and a little on from there.
+      await untilValue(lastReading, ({ reading, pending }) => {
+        const clock = frameOfMedia(mediaAt(reading.time));
+        return !pending && reading.frame >= frameOfMedia(ms) - 3 && reading.frame <= clock + 4;
+      });
+      await playedFor(page, 400);
     }
     await page.keyboard.press('Space');
     const readings = await stopReading();
@@ -197,6 +210,8 @@ describeWithFfmpeg('a video element in the preview around a seek', () => {
     let seen = -1;
     let afterSeek = false;
     let jumps = 0;
+    /** How many readings show the new time after each seek. */
+    const played: number[] = [];
     for (const [i, reading] of readings.entries()) {
       const before = readings[i - 1];
       if (before !== undefined && reading.jump === true) {
@@ -206,6 +221,7 @@ describeWithFfmpeg('a video element in the preview around a seek', () => {
         seen = -1;
         afterSeek = true;
         jumps++;
+        played.push(0);
       }
       if (!afterSeek) continue;
       const clock = frameOfMedia(mediaAt(reading.time));
@@ -222,11 +238,14 @@ describeWithFfmpeg('a video element in the preview around a seek', () => {
         }
       } else if (!isHeld) {
         seen = reading.frame;
+        played[played.length - 1]!++;
       }
     }
-    expect(readings.length).toBeGreaterThan(300);
     expect(jumps).toBe(seeks.length);
     expect(failures).toEqual([]);
+    expect(Math.min(...played), `readings of each new time: ${played.join(', ')}`).toBeGreaterThan(
+      5,
+    );
   }, 120_000);
 
   it('shows the frame of the new time when the seek is made while paused', async () => {
