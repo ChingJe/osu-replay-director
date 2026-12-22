@@ -18,6 +18,7 @@ import type { DropdownItem } from '../../ui/dropdown.ts';
 import { icon } from '../../ui/icons.ts';
 import { formatLength } from '../screen/library-model.ts';
 import { isFolded, takeRevealed, toggleFolded } from './project-groups.ts';
+import { ProjectPictures } from './project-pictures.ts';
 import { groupProjects, playOfProject } from './projects-model.ts';
 import type { PlayGroup } from './projects-model.ts';
 
@@ -44,6 +45,7 @@ export class ProjectsTab {
   private readonly options: ProjectsTabOptions;
   private readonly count: HTMLElement;
   private readonly list: HTMLElement;
+  private readonly pictures: ProjectPictures;
   private projects: readonly ProjectSummary[] | null = null;
   private search = '';
   /** The version selected (its beatmap's song is what the preview plays); null for none. */
@@ -69,6 +71,7 @@ export class ProjectsTab {
       class: 'project-list',
       attrs: { id: 'project-list', role: 'list', 'aria-label': 'Projects' },
     });
+    this.pictures = new ProjectPictures(this.list);
     this.element = el('div', { class: 'projects-col' }, [
       el('div', { class: 'list-head' }, [
         this.count,
@@ -104,6 +107,7 @@ export class ProjectsTab {
 
   private render(): void {
     const all = this.projects;
+    this.pictures.clear();
     this.list.dataset.state = all === null ? 'loading' : 'ready';
     if (all === null) {
       this.count.textContent = '';
@@ -155,11 +159,8 @@ export class ProjectsTab {
     const art = el('div', { class: className });
     const play = playOfProject(project, this.options.index());
     if (typeof play !== 'string' && play.difficulty.info.background !== null) {
-      const image = el('img', { attrs: { alt: '', decoding: 'async', loading: 'lazy' } });
-      image.addEventListener('load', () => image.classList.add('is-in'), { once: true });
-      image.addEventListener('error', () => image.remove(), { once: true });
-      image.src = beatmapSetFileUrl(play.difficulty.setId, play.difficulty.info.background);
-      art.append(image);
+      const { setId, info } = play.difficulty;
+      art.append(this.pictures.canvas(beatmapSetFileUrl(setId, info.background!)));
     }
     return art;
   }

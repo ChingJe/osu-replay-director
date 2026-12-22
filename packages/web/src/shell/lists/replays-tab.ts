@@ -12,6 +12,7 @@ import { el } from '../../dom.ts';
 import { beatmapSetFileUrl } from '../../library/files.ts';
 import type { IndexedReplay } from '../../library/library-index.ts';
 import type { ReplayResults, ReplaySort, ReplaySortKey } from '../../library/query.ts';
+import { checkedImage } from '../../ui/checked-image.ts';
 import { keepingOpenMenu } from '../../ui/dropdown.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
@@ -289,11 +290,7 @@ export class ReplaysTab {
     const difficulty = replay.difficulty!;
     const art = el('div', { class: 'detail__art' });
     if (difficulty.info.background !== null) {
-      const image = el('img', { attrs: { alt: '', decoding: 'async' } });
-      image.addEventListener('load', () => image.classList.add('is-in'), { once: true });
-      image.addEventListener('error', () => image.remove(), { once: true });
-      image.src = beatmapSetFileUrl(difficulty.setId, difficulty.info.background);
-      art.append(image);
+      art.append(checkedImage(beatmapSetFileUrl(difficulty.setId, difficulty.info.background)));
     }
     const { n300, n100, n50, miss } = info.counts;
     const total = Math.max(1, n300 + n100 + n50 + miss);

@@ -151,6 +151,14 @@ function lzw(indexes: readonly number[]): Uint8Array[] {
   return blocks;
 }
 
+export function statingSize(png: Uint8Array, width: number, height: number): Uint8Array {
+  const copy = png.slice();
+  const view = new DataView(copy.buffer);
+  view.setUint32(16, width);
+  view.setUint32(20, height);
+  return copy;
+}
+
 /**
  * A GIF of `width`×`height` with a palette of four colours and `frames`, looping `loops` times
  * after the first play (0: for ever; null: no loop extension, it plays once).

@@ -5,12 +5,13 @@
  */
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Texture } from 'pixi.js';
 import { fileIndexKey, modIconRef } from '@ord/core';
 import type { SkinManifest } from '@ord/core';
 import { ModIconStore, loadModIcons } from '../src/render/media/mod-icon-store.ts';
 import type { DecodedIcon, ModIconIo } from '../src/render/media/mod-icon-store.ts';
+import { solidPng, statingSize } from '../../../test-support/images.ts';
 
 function indexOf(names: readonly string[]): Record<string, string> {
   return Object.fromEntries(names.map((name) => [fileIndexKey(name), name]));
@@ -50,10 +51,11 @@ function fakeIo(
     fetch: async (url) => {
       fetched.push(url);
       const name = decodeURIComponent(url.slice(url.lastIndexOf('/') + 1));
-      return pictures[name] === undefined ? null : new TextEncoder().encode(name);
+      if (pictures[name] === undefined) throw new Error('no such file');
+      return new Blob([name]);
     },
-    decode: async (bytes) => {
-      const found = pictures[new TextDecoder().decode(bytes)];
+    decode: async (blob) => {
+      const found = pictures[await blob.text()];
       if (found === undefined) throw new Error('unreadable');
       return found;
     },
@@ -126,6 +128,42 @@ describe('loadModIcons', () => {
       expect((await loadModIcons(manifest, io)).size).toBe(0);
       expect(fetched).toEqual([]);
     }
+  });
+});
+
+describe('the icons read from the files of a skin', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('leaves out a picture past the limit of size', async () => {
+    const files: Record<string, Uint8Array> = {
+      'selection-mod-hidden.png': solidPng(4, 4, [1, 2, 3, 255]),
+      'selection-mod-easy.png': statingSize(solidPng(4, 4, [1, 2, 3, 255]), 9000, 9000),
+    };
+    const manifest = manifestOf('imported:a', Object.keys(files));
+    vi.stubGlobal('window', {
+      ord: { invoke: async () => ({ ok: true, value: manifest }), on: () => () => {} },
+    });
+    vi.stubGlobal('fetch', async (url: string) => {
+      const bytes = files[decodeURIComponent(url.slice(url.lastIndexOf('/') + 1))]!;
+      return new Response(new Blob([Uint8Array.from(bytes)]));
+    });
+    const decode = vi.fn(async () => ({ width: 4, height: 4, close: () => {} }));
+    vi.stubGlobal('createImageBitmap', decode);
+    vi.stubGlobal(
+      'OffscreenCanvas',
+      class {
+        getContext = () => ({
+          drawImage: () => {},
+          getImageData: () => ({ data: new Uint8ClampedArray(4 * 4 * 4).fill(255) }),
+        });
+      },
+    );
+    const icons = new ModIconStore();
+    await icons.ready(['imported:a']);
+    expect(icons.lookup('imported:a')('HD')).not.toBeNull();
+    expect(icons.lookup('imported:a')('EZ')).toBeNull();
+    // The picture and the part of it that is drawn, of the one icon taken.
+    expect(decode).toHaveBeenCalledTimes(2);
   });
 });
 

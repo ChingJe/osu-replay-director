@@ -70,7 +70,7 @@ function store(): { store: ModIconStore; loads: string[] } {
         ini: {},
       } as unknown as SkinManifest;
     },
-    fetch: async () => new Uint8Array([1]),
+    fetch: async () => new Blob(),
     decode: async () => icon(),
   };
   return { store: new ModIconStore(io), loads };
