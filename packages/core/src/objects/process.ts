@@ -6,7 +6,6 @@
 
 import { clamp } from '../math.ts';
 import type { Vec2 } from '../types.ts';
-import { FIRST_LAZER_VERSION } from '../beatmap/parser.ts';
 import type { Beatmap, BeatmapDifficulty, HitObjectData, SliderData } from '../beatmap/types.ts';
 import {
   DIFFICULTY_ADJUST_SETTINGS,
@@ -44,6 +43,9 @@ import type {
 /** Formats before this version have all their times shifted by `EARLY_VERSION_TIME_OFFSET`. */
 const EARLY_VERSION_LIMIT = 5;
 const EARLY_VERSION_TIME_OFFSET = 24;
+
+/** Formats from this version on are written by osu!lazer. */
+const FIRST_LAZER_VERSION = 128;
 
 /** The shift of every time in a beatmap of `formatVersion`. */
 export function formatTimeOffset(formatVersion: number): number {

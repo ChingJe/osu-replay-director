@@ -95,7 +95,20 @@ describeWithHelper('pp methods of the real helper', () => {
       }),
     },
     {
-      name: 'curves of more than one type',
+      name: 'curves of more than one type in a format of stable',
+      text: osuFile({
+        hitObjects: [
+          'L|B|300:0|300:300|0:300|0:10',
+          'B|100:0|200:100|300:0|L|300:200|100:200',
+          'P|75:145|170:75|L|300:145|410:20',
+          'B3|50:120|100:0|150:120|200:0|250:120|300:0',
+          'L|300:0|P',
+          'P|300:0|100:0',
+        ].map((curve, i) => `0,0,${1000 + i * 10_000},2,0,${curve},2`),
+      }),
+    },
+    {
+      name: 'curves of more than one type in format v128',
       text: osuFile({
         formatVersion: 128,
         hitObjects: [

@@ -61,18 +61,18 @@ function equal(a: Vec2, b: Vec2): boolean {
 
 /**
  * The curve type of a segment that ends at `end` (the first point of the next segment; null for
- * the last one). A perfect curve needs exactly three points. In the formats of stable any other
- * number makes a bezier, and three on one line a straight line; in lazer's own only more than
- * three do, and `calculateSubPath` deals with the rest.
+ * the last one). A perfect curve needs exactly three points, `end` included. In the formats of
+ * stable any other number makes a bezier, and three on one line a straight line; in lazer's own
+ * only more than three do, and `calculateSubPath` deals with the rest.
  */
 function curveTypeOf(
   segment: SliderCurveSegment,
   end: Vec2 | null,
   lazerFormat: boolean,
 ): CurveType {
-  const { type, points } = segment;
-  if (type !== 'P') return segment;
-  if (lazerFormat) return points.length + (end === null ? 0 : 1) > 3 ? { type: 'B' } : segment;
+  if (segment.type !== 'P') return segment;
+  const points = end === null ? segment.points : [...segment.points, end];
+  if (lazerFormat) return points.length > 3 ? { type: 'B' } : segment;
   if (points.length !== 3) return { type: 'B' };
   return isCollinear(points[0]!, points[1]!, points[2]!) ? { type: 'L' } : segment;
 }
@@ -182,7 +182,7 @@ function calculateSubPath(vertices: readonly Vec2[], { type, degree }: CurveType
  *
  * @param segments The curve, its control points relative to the head; those of the first segment start with the head itself at (0, 0).
  * @param expectedLength Declared length in osu! pixels; null (or 0) to use the curve's own length.
- * @param lazerFormat Whether the curve is from one of lazer's own formats (`FIRST_LAZER_VERSION`).
+ * @param lazerFormat Whether the curve is from one of lazer's own formats (v128 on).
  */
 export function createSliderPath(
   segments: readonly SliderCurveSegment[],

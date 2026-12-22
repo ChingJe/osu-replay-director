@@ -175,7 +175,7 @@ export interface HitCircleData extends HitObjectBase {
 
 export interface SliderData extends HitObjectBase {
   kind: 'slider';
-  /** Never empty; more than one segment only from format v128 on. */
+  /** Never empty. */
   curve: SliderCurveSegment[];
   /** Number of traversals of the path: 1 = no repeat. Always >= 1. */
   slides: number;
