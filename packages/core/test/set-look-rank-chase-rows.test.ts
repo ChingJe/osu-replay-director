@@ -87,6 +87,8 @@ describe.each(LOOKS)('the chips of the $id rank chase', (look) => {
               // On a plate the commas are part of it; on the picture they are the chip's edge.
               if (chip.fill !== null) continue;
               const ink = inkOf(nodes, BOX, look.measurer);
+              // The box of a comma is wider and deeper than its outline: here the boxes are
+              // 0.41 px apart, the drawn pixels 1.5 px.
               const least = look.id === 'hairline' && rows === 10 ? 0.4 : 1;
               expect(tailRoom(chip, ink), `${where}, commas`).toBeGreaterThanOrEqual(least);
             }

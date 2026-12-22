@@ -170,6 +170,28 @@ describe.each(OTHERS)('the $id rank chase', (look) => {
   });
 });
 
+describe('the Block rank chase’s arrow cell', () => {
+  const block = CHASES.find((look) => look.id === 'block')!;
+  const fillsOf = (nodes: readonly FrameNode[]): unknown[] =>
+    nodes.flatMap((node) =>
+      node.opacity === 0
+        ? []
+        : node.type === 'group'
+          ? fillsOf(node.children)
+          : node.type === 'rect' && node.id?.startsWith('chip-arrow-block') === true
+            ? [solid(node.fill)]
+            : [],
+    );
+
+  it.each([
+    ['above', [600], [], 'accent'],
+    ['below', [], [503], '#8d8d92'],
+  ] as const)('has its own colour %s the play', (_, above, below, fill) => {
+    const at = chaseBoard('pp', above, 515.4, below);
+    expect(fillsOf(draw(at, undefined, block))).toEqual([colour(block, fill)]);
+  });
+});
+
 describe.each(CHASES)('the $id rank chase on a light theme', (look) => {
   const { theme } = look;
   const light: ChaseLook = {
