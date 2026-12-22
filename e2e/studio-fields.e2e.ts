@@ -1,7 +1,5 @@
-// End-to-end check of the studio's number fields that need the window to have the focus (so this
-// file runs alone): the pointer is locked on a field while it is dragged, and a press that does
-// not move only focuses the field, which then takes typing. And of a slider that Esc is pressed
-// on, whose drag is the browser's own. The other field checks are in studio-panel.
+// The studio's number fields that need the focus, and a slider that Esc is pressed on while it is
+// dragged. The other field checks are in studio-panel.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { allowPointerLock, dragField, fieldCentre } from './field-drag.ts';

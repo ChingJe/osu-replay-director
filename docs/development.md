@@ -413,7 +413,7 @@ each worker draws in a virtual display of its own; on Windows the windows of the
 without the focus and off the screens, so the workers share the desktop. A worker waits for
 `ORD_E2E_MEM_GATE_GB` GB (default 3.5, the same on both systems) of available memory (`MemAvailable`
 on Linux, the available physical memory on Windows) before it starts a file. The files that time
-real playback or sound, need the window's focus, or are the largest of the suite are listed with
+real playback or sound, or are the largest of the suite, are listed with
 the reason in `e2e/serial-lane.json`; they run afterwards, one at a time. Without the variable
 the files run one at a time, as before.
 
