@@ -113,3 +113,35 @@ describe('what stays selected', () => {
     expect(tab.count()).toBe('2 of 4 selected');
   });
 });
+
+describe('the menu of a right-click on a project', () => {
+  const rightClick = (row: FakeElement): void => {
+    vi.stubGlobal('getComputedStyle', () => ({ paddingTop: '0', paddingBottom: '0' }));
+    row.dispatch('contextmenu', { clientX: 10, clientY: 10 });
+  };
+
+  it('acts on everything selected when the row is part of it', async () => {
+    const tab = await openProjects();
+    tab.click(tab.row('a1'));
+    tab.click(tab.row('b1'), CTRL);
+    rightClick(tab.row('b1'));
+    expect(tab.selected()).toEqual(['a1', 'b1']);
+    const remove = tab.one('[data-item="delete-selected"]');
+    expect(remove.textContent).toContain('Delete 2 projects…');
+    remove.click();
+    expect(tab.named('confirm-delete')).toEqual(['a1', 'b1']);
+  });
+
+  it('acts on the row alone when it was not selected', async () => {
+    const tab = await openProjects();
+    tab.click(tab.row('a1'));
+    tab.click(tab.row('a3'), CTRL);
+    rightClick(tab.row('b1'));
+    expect(tab.selected()).toEqual(['b1']);
+    expect(tab.heard.at(-1)).toBe('b1');
+    tab.settings.confirmDelete = false;
+    tab.one('[data-item="delete-project"]').click();
+    await tab.settled();
+    expect(tab.called('projects.delete')).toEqual(['b1']);
+  });
+});

@@ -170,6 +170,20 @@ describe('deleting the selected projects', () => {
     ]);
   });
 
+  it('deletes nothing more while it is deleting', async () => {
+    const tab = await openProjects();
+    tab.settings.confirmDelete = false;
+    tab.click(tab.row('a1'));
+    tab.library.tab.deleteSelected();
+    tab.click(tab.row('a2'));
+    tab.library.tab.deleteSelected();
+    await tab.settled();
+    expect(tab.called('projects.delete')).toEqual(['a1']);
+    tab.library.tab.deleteSelected();
+    await tab.settled();
+    expect(tab.called('projects.delete')).toEqual(['a1', 'a2']);
+  });
+
   it('lists the ones that stay with the reason of each', async () => {
     const tab = await openProjects();
     tab.failures.set('projects.delete a1', ['IN_USE', 'Its file is open.']);
