@@ -185,6 +185,23 @@ Version 5 adds `orientation`, for a style made for vertical (9:16) videos:
 
 A pack of version 5 needs a release of osu-replay-director after 0.3.0, like one of version 4.
 
+### A style for vertical videos
+
+A vertical video is narrow, and people watch it on a phone. The quickest start is a built-in one:
+`--style-new <folder> --from arc-vertical` makes a [folder](/guide/style-folders) of the whole Arc
+Vertical look, and `--from builtin:combo.arc-vertical` of one style of it.
+
+- Set `"formatVersion": 5` and `"orientation": "vertical"`, and measure `box` and `place` in the
+  1080 × 1920 frame.
+- Keep what must be read inside x 60 to 960 and y 210 to 1600: the buttons and texts of YouTube
+  Shorts, TikTok and Reels cover the rest. **Safe areas**, above the
+  monitor, shows it when it is set to **All platforms**.
+- Write larger than for a horizontal video. The smallest text of the built-in vertical styles is 28
+  pixels high.
+- To have your style take over when a horizontal layout is put in a vertical project, give it the id
+  of your horizontal one followed by `-vertical`. The options with the same `key` in both keep the
+  values the user chose, so give the same option the same `key` and `kind`.
+
 ### A leaderboard that follows the play
 
 The pack of a leaderboard draws the website's scores of the difficulty with the player's own row
