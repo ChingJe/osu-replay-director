@@ -10,6 +10,7 @@ import type { ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
 import type { PlayFacts, TimelineRules } from '@ord/core/edit';
 import { IpcCallError, call } from '../../ipc.ts';
 import {
+  beginFileOperation,
   createProjectNow,
   flushProjects,
   isBeingWritten,
@@ -77,6 +78,8 @@ export interface VersionOpsHost {
   /** Writes what the studio holds as a new version, when it is `orphaned`. */
   keepOrphan(): void;
   changed(switched?: boolean): void;
+  /** An operation ended, and what changed meanwhile was given to be written. */
+  over(): void;
 }
 
 /** How many times what this version has is written, changes made meanwhile included, before it gives up. */
@@ -84,8 +87,8 @@ const MAX_ROUNDS = 5;
 
 export class VersionOps {
   private readonly h: VersionOpsHost;
-  /** A file operation is under way: changes made meanwhile are written once it is over. */
-  private operating = false;
+  /** Ends the file operation under way; null while there is none. Changes made meanwhile are written once it is over. */
+  private operating: (() => void) | null = null;
   private missed = false;
   /** Among what was missed there is an edit of the user's (not only a measure kept with the project). */
   private missedEdit = false;
@@ -96,7 +99,7 @@ export class VersionOps {
 
   /** Whether the host is to hold back a write of the project (and be told when to make it). */
   deferWrite(keepTime: boolean): boolean {
-    if (!this.operating) return false;
+    if (this.operating === null) return false;
     this.missed = true;
     if (!keepTime) this.missedEdit = true;
     return true;
@@ -110,7 +113,10 @@ export class VersionOps {
     this.h.queueWrite(state, keepTime);
   }
 
-  /** Writes until files hold all of this version, though one was deleted elsewhere meanwhile. */
+  /**
+   * Writes this version, and again what came meanwhile or found its file deleted. What a failed
+   * write leaves goes on waiting (`flushProjects` never rejects).
+   */
   private async writeAll(state: StudioState): Promise<void> {
     for (let round = 0; this.missed || this.h.orphaned(); round++) {
       if (round >= MAX_ROUNDS) throw new Error('The project kept changing; try again.');
@@ -122,7 +128,7 @@ export class VersionOps {
 
   /** Whether an operation is under way. */
   get busy(): boolean {
-    return this.operating;
+    return this.operating !== null;
   }
 
   /**
@@ -145,7 +151,7 @@ export class VersionOps {
     const state = this.h.state();
     if (state === null) throw new Error('The project has not loaded yet');
     const { ident } = this.h;
-    this.operating = true;
+    this.operating = beginFileOperation();
     try {
       await flushProjects();
       const id = newProjectId();
@@ -217,7 +223,7 @@ export class VersionOps {
     if (state.dragging) throw new Error(DRAGGING);
     const { ident } = this.h;
     if (id === ident.id) return;
-    this.operating = true;
+    this.operating = beginFileOperation();
     try {
       await flushProjects();
       await this.writeAll(state);
@@ -251,8 +257,10 @@ export class VersionOps {
 
   /** A file operation is over: what changed meanwhile is written now. */
   private endOperation(state: StudioState): void {
-    this.operating = false;
-    if (!this.missed) return;
-    this.writeMissed(state);
+    const ended = this.operating;
+    this.operating = null;
+    if (this.missed) this.writeMissed(state);
+    this.h.over();
+    ended?.();
   }
 }

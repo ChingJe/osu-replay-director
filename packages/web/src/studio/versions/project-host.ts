@@ -268,6 +268,7 @@ export class ProjectHost {
       orphaned: () => this.follow.orphaned,
       keepOrphan: () => this.follow.keepOrphan(),
       changed: (switched) => this.changed(switched),
+      over: () => this.follow.letGo(),
     });
     this.follow = new FileFollow({
       play: this.play,

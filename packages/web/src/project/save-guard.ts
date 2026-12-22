@@ -6,11 +6,11 @@
 
 import { prefsBlocked, flushPrefs } from '../prefs/prefs-store.ts';
 import { saveProblem } from '../save-problems.ts';
-import { flushProjects } from './project-files.ts';
+import { settleProjects } from './project-files.ts';
 
 /** Writes the projects and the settings waiting; whether everything is saved now. */
 export async function settleSaves(): Promise<boolean> {
-  await Promise.all([flushProjects(), flushPrefs()]);
+  await Promise.all([settleProjects(), flushPrefs()]);
   return saveProblem() === null;
 }
 

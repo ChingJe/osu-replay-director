@@ -28,7 +28,8 @@ export function projectFolder(
   };
   const invoke = async (channel: string, request: unknown): Promise<unknown> => {
     if (channel.startsWith('styleFolders.')) return { ok: true, value: [] };
-    if (channel === 'app.log') return { ok: true, value: null };
+    if (channel === 'app.log' || channel.startsWith('settings.write'))
+      return { ok: true, value: null };
     const answer = answers[channel as keyof Answers] as
       ((request: unknown) => Promise<unknown>) | undefined;
     if (answer === undefined) throw new Error(`No answer to ${channel}`);

@@ -8,7 +8,12 @@
 import { versionNames } from '@ord/core';
 import type { ProjectPlay, ProjectSummary } from '@ord/core';
 import { call, onEvent } from '../../ipc.ts';
-import { onBeforeFlush, onProjectFile, writeStatusOf } from '../../project/project-files.ts';
+import {
+  onBeforeFlush,
+  onProjectFile,
+  onWriteStatus,
+  writeStatusOf,
+} from '../../project/project-files.ts';
 import type { ProjectFileEvent } from '../../project/project-files.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { showToast } from '../../ui/toast.ts';
@@ -31,6 +36,9 @@ export interface FileFollowHost {
   changed(): void;
 }
 
+/** The files followed now, in the order they were opened, those of screens taken down whose last writes are not done included. */
+const following = new Set<FileFollow>();
+
 export class FileFollow {
   private readonly h: FileFollowHost;
   /** The names the play's other versions have (read at opening, to choose a free name). */
@@ -46,9 +54,11 @@ export class FileFollow {
   private readonly stopFlushing: () => void;
   private readonly stopFiles: () => void;
   private readonly stopListing: () => void;
+  private stopWaiting: (() => void) | null = null;
 
   constructor(host: FileFollowHost) {
     this.h = host;
+    following.add(this);
     this.stopFiles = onProjectFile((event) => this.fileEvent(event));
     this.stopFlushing = onBeforeFlush(() => {
       if (!this.h.busy()) this.keepOrphan();
@@ -62,14 +72,42 @@ export class FileFollow {
     );
   }
 
-  /** Stops following the file (the screen is taken down), writing first what only memory holds. */
+  /**
+   * The screen is taken down. The file is followed until what waits for it is written: a write
+   * may still find it deleted, and the edits it carried are then written as a new version.
+   */
   dispose(): void {
-    // The page writes what it holds after this; what is only in memory goes with it.
-    if (!this.h.busy()) this.keepOrphan();
+    if (this.stopWaiting !== null) return;
     clearTimeout(this.checkTimer);
+    this.stopListing();
+    this.stopWaiting = onWriteStatus(() => this.stopWhenWritten());
+    this.letGo();
+  }
+
+  /** The screen is taken down, or a file operation that went on after that has ended. */
+  letGo(): void {
+    if (this.stopWaiting === null || this.h.busy()) return;
+    this.keepOrphan();
+    this.stopWhenWritten();
+  }
+
+  private stopWhenWritten(): void {
+    if (this.stopWaiting === null || this.h.busy()) return;
+    // The flush that found the file gone, or the next one, writes what is `orphaned`.
+    if (this.orphaned && this.h.state() !== null) return;
+    if (writeStatusOf(this.h.ident.id).unwritten) return;
+    this.stopWaiting();
     this.stopFlushing();
     this.stopFiles();
-    this.stopListing();
+    following.delete(this);
+  }
+
+  /** Whether a later screen has the project: it was opened with what waits, which is that one's to keep. */
+  private isTakenOver(): boolean {
+    const all = [...following];
+    return all
+      .slice(all.indexOf(this) + 1)
+      .some(({ h }) => h.ident.id === this.h.ident.id && h.state() !== null);
   }
 
   /**
@@ -127,7 +165,7 @@ export class FileFollow {
       if (event.setAside === ident.unusable) ident.unusable = null;
       const state = this.h.state();
       // A measure that came while the file was being made waits for it.
-      if (state !== null) this.h.writeUnwritten(state);
+      if (state !== null && this.stopWaiting === null) this.h.writeUnwritten(state);
       // Only a new file takes the name it was made with: a replaced one keeps the name it has,
       // which a rename may have changed since this write was asked for.
       if (!event.created || event.meta.name === ident.name) return;
@@ -135,7 +173,7 @@ export class FileFollow {
       this.h.changed();
       return;
     }
-    this.markGone(event.id, event.edited);
+    this.markGone(event.id, event.edited && !this.isTakenOver());
   }
 
   /**
@@ -160,15 +198,22 @@ export class FileFollow {
       },
       () => {},
     );
+    this.tellGone(lost);
+    this.h.changed();
+  }
+
+  private tellGone(lost: boolean): void {
+    const left = this.stopWaiting !== null;
+    if (left && !lost) return;
+    const kept = left
+      ? 'The version you were editing was deleted. Your changes are saved as a new version.'
+      : 'This version was deleted. Your changes are kept, and saved as a new version when you edit again or leave.';
     showToast(
-      lost
-        ? 'This version was deleted. Your changes are kept, and saved as a new version when you edit again or leave.'
-        : 'This version was deleted. Your next edit saves it as a new version.',
+      lost ? kept : 'This version was deleted. Your next edit saves it as a new version.',
       'warning',
       // Too long for the top bar's slot, and worth being read to the end.
       { inPage: true, durationMs: 8000 },
     );
-    this.h.changed();
   }
 
   /** Writes what the studio holds as a new version when no file holds it (see `orphaned`). */

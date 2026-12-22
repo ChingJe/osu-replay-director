@@ -279,6 +279,28 @@ export function flushProjects(): Promise<void> {
   return writing;
 }
 
+const operations = new Set<Promise<void>>();
+
+/**
+ * A file operation of a project begins, which holds back the writes of the project's changes
+ * until the function returned is called ({@link settleProjects} waits for it).
+ */
+export function beginFileOperation(): () => void {
+  let end!: () => void;
+  const running = new Promise<void>((resolve) => (end = resolve));
+  operations.add(running);
+  return () => {
+    operations.delete(running);
+    end();
+  };
+}
+
+/** {@link flushProjects}, after the file operations under way: what the page does before it is closed. */
+export async function settleProjects(): Promise<void> {
+  while (operations.size > 0) await Promise.all(operations);
+  await flushProjects();
+}
+
 /** The write that follows a change a moment after it: only what waits (what is kept in memory waits for the page to be left). */
 function autosave(): Promise<void> {
   timer = undefined;
