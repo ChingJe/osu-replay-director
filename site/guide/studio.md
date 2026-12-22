@@ -374,10 +374,10 @@ and **Blur** (0 to 100 px) in **Behind the card**. It covers every track below t
 goes with the card. Tracks above the card are not changed. With several cards selected the values go to
 each of them, and a field says **Mixed** when theirs differ.
 
-A card you add from the **Media** tab starts with the values of the first card of its kind when that
-card has them on, or else with those of its style: 70 % and 28 px in the Arc style. The cards of a new project have none. This is what lets the results lie
-over the end of the play: see [Start or end the video at the
-playhead](/guide/timeline#start-or-end-the-video-at-the-playhead).
+A card you add from the **Media** tab starts with the values of the first card of its kind that has
+them on. When none has, it starts with those of its style: 70 % and 28 px in the Arc style. The cards
+of a new project have none. This is what lets the results lie over the end of the play: see [Start or
+end the video at the playhead](/guide/timeline#start-or-end-the-video-at-the-playhead).
 
 ## Layout presets
 

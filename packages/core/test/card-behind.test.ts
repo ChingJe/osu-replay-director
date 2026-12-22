@@ -96,6 +96,17 @@ describe('the look of a card', () => {
     expect(Object.hasOwn(plain, 'behind')).toBe(false);
   });
 
+  it('is that of the first card that has it, on a new card with the look of the first', () => {
+    const value = withBehind('r2');
+    card(value, 'r2').options = { ...card(value, 'r2').options, other: true };
+    const look = newCardLooksOf(value, builtinSceneLooks()).results;
+    expect(look.behind).toEqual(behind);
+    expect(look.behind).not.toBe(card(value, 'r2').behind);
+    expect(look.options).toEqual(card(value, 'r1').options);
+    const both = ok(value, set(['r1'], { dim: 0.2, blur: 3 })).timeline;
+    expect(newCardLooksOf(both, builtinSceneLooks()).results.behind).toEqual({ dim: 0.2, blur: 3 });
+  });
+
   it('is saved with the looks of a layout preset and laid on the cards, or taken off them', () => {
     const value = withBehind('r2');
     const looks = cardLooksOf(value, builtinSceneLooks());

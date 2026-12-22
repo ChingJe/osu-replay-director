@@ -110,7 +110,8 @@ export function cardLooksOf(
 
 /**
  * The look a card of each kind put in later takes: that of the first card of the kind on the time
- * line, else the first of `fallback`'s looks for it.
+ * line, else the first of `fallback`'s looks for it. What it does to the picture under it is that of
+ * the first card that does something.
  */
 export function newCardLooksOf(
   timeline: Pick<EditTimeline, 'video'>,
@@ -118,7 +119,11 @@ export function newCardLooksOf(
 ): Record<SceneKind, SceneChoice> {
   const looks = {} as Record<SceneKind, SceneChoice>;
   for (const kind of SCENE_KINDS) {
-    looks[kind] = lookOf(firstCardOf(timeline, kind) ?? firstLookOf(fallback, kind));
+    const lying = orderedCardsOf(timeline, kind).find((card) => card.behind !== undefined);
+    looks[kind] = {
+      ...lookOf(firstCardOf(timeline, kind) ?? firstLookOf(fallback, kind)),
+      ...behindField(lying?.behind),
+    };
   }
   return looks;
 }
