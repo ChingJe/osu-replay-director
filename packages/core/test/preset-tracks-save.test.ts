@@ -212,6 +212,34 @@ describe('layoutPresetTracksOf', () => {
   });
 });
 
+describe('layoutPresetTracksOf on a frame grid with no exact binary value', () => {
+  it.each([
+    ['the shortest clip there is', 100, 0],
+    ['a clip its fades fill', 1000, 500],
+  ])('keeps %s, wherever it starts', (_name, duration, fade) => {
+    const problems: string[] = [];
+    for (let frame = 0; frame < 200; frame++) {
+      const timeline = projectOf(PROJECT_TRACKS, { facts: CONTEXT.facts });
+      const track = timeline.video.find((entry) => entry.clips.some((c) => c.kind === 'element'))!;
+      const clip = track.clips.find((entry): entry is ElementClip => entry.kind === 'element')!;
+      Object.assign(clip, {
+        start: frame * (1000 / 60),
+        duration,
+        fadeInMs: fade,
+        fadeOutMs: fade,
+      });
+      track.clips = [clip];
+      track.transitions = [];
+      const tracks = layoutPresetTracksOf(timeline, 1000 / 60);
+      const problem = firstProblem(() =>
+        checkLayoutPresetTracks(tracks, 'tracks', { looks: 'stored', assets: [] }),
+      );
+      if (problem !== null) problems.push(`frame ${frame}: ${problem}`);
+    }
+    expect(problems).toEqual([]);
+  });
+});
+
 describe('layoutPresetTracksOf keyframes', () => {
   const linear = [0, 0, 1, 1] as [number, number, number, number];
   const key = (id: string, at: number, value: number) => ({ id, at, value, curve: linear });

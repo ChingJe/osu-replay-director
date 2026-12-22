@@ -45,11 +45,7 @@ const hasPpTrack = (project: StudioProject): boolean =>
 
 /** The person deletes the pp track, as a step of the history. */
 function deletePpTrack(state: StudioState): void {
-  const { timeline } = state.committed;
-  state.commit(
-    { timeline: { ...timeline, video: timeline.video.filter((track) => track.id !== 'pp') } },
-    'Delete track',
-  );
+  expect(state.edit({ op: 'removeTrack', track: 'pp' }).ok).toBe(true);
 }
 
 /** A folder whose first version (made from `first`) is applied, a project drawn in it, and a follower. */

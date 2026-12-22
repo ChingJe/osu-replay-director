@@ -12,14 +12,15 @@ import { IpcCallError, call } from '../../ipc.ts';
 import {
   createProjectNow,
   flushProjects,
-  holdProjectWrites,
   isBeingWritten,
   loadStoredProject,
+  writeStatusOf,
 } from '../../project/project-files.ts';
 import { playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import { openProject, projectOf } from '../../project/project.ts';
 import type { SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import { tellMadeInstead } from './made-instead.ts';
 
 /** Which file the open project is, and what is known of it. */
 export interface FileIdentity {
@@ -31,6 +32,13 @@ export interface FileIdentity {
   createdAt: number | null;
   /** Whether the version has a file: a write makes the file when it has not. */
   hasFile: boolean;
+  /**
+   * The project of the file, or its time line (or that of a write on its way to it), could not be
+   * used, and the studio shows one made new. The file stays as it is until something is written: it
+   * is set aside then, and a new one made. Another object each time that happens (`setAside` of
+   * `saveProject`), until the new file is there; null when the file is the project the studio shows.
+   */
+  unusable: object | null;
   /** When the file the play had at opening was written; null when it had none. */
   storedAt: number | null;
 }
@@ -128,6 +136,7 @@ export class VersionOps {
       ident.name = meta.name;
       ident.createdAt = meta.createdAt;
       ident.hasFile = true;
+      ident.unusable = null;
       ident.storedAt = meta.createdAt;
       this.h.changed();
     } finally {
@@ -143,10 +152,18 @@ export class VersionOps {
     const wanted = name.trim();
     const { ident } = this.h;
     // A write that makes the file is on its way: it carries the name it was asked with, which a
-    // rename now would not change (the file keeps its name). It is waited for, then the file is renamed.
-    if (ident.id !== null && !ident.hasFile && isBeingWritten(ident.id)) await flushProjects();
+    // rename now would not change (the file keeps its name). It is waited for, then the file is
+    // renamed. So is what waits for the file of a project that could not be used: edits of the one
+    // made in its place, or only edits from before that, which that file is to keep.
+    if (
+      ident.id !== null &&
+      (ident.unusable !== null || (!ident.hasFile && isBeingWritten(ident.id)))
+    ) {
+      await flushProjects();
+    }
     const id = ident.id;
-    if (id === null || !ident.hasFile) {
+    // Those writes failed: they are tried again, the last with the new name.
+    if (id === null || !ident.hasFile || (ident.unusable !== null && writeStatusOf(id).edited)) {
       if (this.h.state() === null) throw new Error('The project has not loaded yet');
       ident.name = wanted;
       await this.h.keep();
@@ -169,8 +186,8 @@ export class VersionOps {
   /**
    * Opens the version `id` of the play in the studio, in place of the one open: what waits to be
    * written of this one is written first, and the studio's undo history starts again (the two
-   * are different files). A version that cannot be read or used is set aside and told, and the
-   * studio stays where it was.
+   * are different files). A version that cannot be read (its file is set aside) or used (its file
+   * is left) is told, and the studio stays where it was.
    */
   async switchTo(id: string): Promise<void> {
     const state = this.h.state();
@@ -194,8 +211,7 @@ export class VersionOps {
       }
       const opened = openProject(this.h.scenes, stored.project);
       if (opened.kept === null) {
-        await call('projects.setAside', { id });
-        throw new Error('That version could not be used, so it was set aside.');
+        throw new Error('That version could not be used; its file is left as it is.');
       }
       // What was changed on this version while the other was read is written to this one first,
       // until nothing more comes (the state is replaced in the same turn the last check is made).
@@ -205,15 +221,15 @@ export class VersionOps {
         await flushProjects();
       }
       const { project, origin } = projectOf(opened, this.h.rules(), facts, playerBackgroundDim());
-      // A time line that cannot be used is made again, and its file set aside before that is written.
-      if (origin === 'rebuilt') holdProjectWrites(() => call('projects.setAside', { id }));
       this.h.asFitting(() => state.reset(project));
       ident.id = id;
       ident.name = stored.meta.name;
       ident.createdAt = stored.meta.createdAt;
-      ident.hasFile = origin !== 'rebuilt';
+      ident.hasFile = true;
+      ident.unusable = origin === 'rebuilt' ? {} : null;
       ident.storedAt = stored.modifiedAt;
       this.h.changed(true);
+      if (ident.unusable !== null) tellMadeInstead('timeline');
     } finally {
       this.endOperation(state);
     }

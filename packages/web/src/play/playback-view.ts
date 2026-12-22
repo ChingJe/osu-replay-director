@@ -120,7 +120,11 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     }
     const repaired = withSkinsRepaired(state.committed.timeline, skins, currentStyles());
     if (repaired === null || project.disposed) return;
-    state.commit({ timeline: repaired.timeline }, `Skin not found: using ${repaired.name}`);
+    const made = state.commit(
+      { timeline: repaired.timeline },
+      `Skin not found: using ${repaired.name}`,
+    );
+    if (!made.ok) return;
     // After the playback is mounted again for the new skin, which takes its toast slot down.
     setTimeout(
       () =>

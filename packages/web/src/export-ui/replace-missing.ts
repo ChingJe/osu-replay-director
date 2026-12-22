@@ -12,8 +12,8 @@ import type { StudioState } from '../project/studio-state.ts';
 
 /**
  * Replaces the missing file `sha256` of `state`'s project; resolves to the job made by `rebuild`
- * from the project now, or null when nothing was replaced (the dialog was cancelled, or nothing
- * uses the file).
+ * from the project now, or null when nothing was replaced (the dialog was cancelled, nothing uses
+ * the file, or the change was refused).
  */
 export async function replaceMissingFile(
   state: StudioState,
@@ -32,6 +32,6 @@ export async function replaceMissingFile(
     type: info.type,
     name: info.name,
   });
-  state.commit({ timeline: next }, 'Replace file');
-  return rebuild();
+  const made = state.commit({ timeline: next }, 'Replace file');
+  return made.ok ? rebuild() : null;
 }
