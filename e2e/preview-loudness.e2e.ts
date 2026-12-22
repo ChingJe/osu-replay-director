@@ -92,9 +92,12 @@ afterAll(async () => {
 describe('the loudness of a long project', () => {
   it('is brought to the target at once from the song, says how far the measure is, then corrects the gain', async () => {
     const started = performance.now();
-    await untilValue(said, (all) => all.some((entry) => /^Measuring… \d+ %$/.test(entry.text)), {
-      timeoutMs: 600_000,
-    });
+    // The Master line while the mix is being measured.
+    await page.waitForFunction(
+      (selector) => /^Measuring… \d+ %$/.test(document.querySelector(selector)?.textContent ?? ''),
+      RESULT,
+      { timeout: 600_000, polling: 100 },
+    );
     await saveShot(page.locator('[data-mixer-master]'), 'pf-loudness-measuring');
     const seen = await untilValue(said, (all) => all.some((entry) => MEASURED.test(entry.text)), {
       timeoutMs: 600_000,
@@ -172,12 +175,15 @@ describe('the loudness of a long project', () => {
     const asked = performance.now();
     await page.keyboard.press('Enter');
     // The time to the sound is the sound's own gain changing, not the project being written to disk.
-    const after = await untilValue(gain, (value) => value !== before, { intervalMs: 10 });
+    const after = await untilValue(gain, (value) => value !== before, {
+      timeoutMs: 5000,
+      intervalMs: 10,
+    });
     const took = performance.now() - asked;
     const order = await untilValue(
       () => page.evaluate(() => (window as unknown as { __order: string[] }).__order),
       (events) => events.includes('frame'),
-      { intervalMs: 10 },
+      { timeoutMs: 5000, intervalMs: 10 },
     );
     const long = await page.evaluate(
       () => (window as unknown as { __long: { at: number; ms: number }[] }).__long,
@@ -213,10 +219,13 @@ describe('the loudness of a long project', () => {
     const count = (await said()).length;
     await page.click('[data-switch="master-normalize"]');
     await savedWhen(page, (timeline) => !timeline.master.normalize);
-    await untilValue(gain, (value) => value === 1, { intervalMs: 20 });
+    await untilValue(gain, (value) => value === 1, { timeoutMs: 5000, intervalMs: 20 });
     await page.click('[data-switch="master-normalize"]');
     await savedWhen(page, (timeline) => timeline.master.normalize);
-    const back = await untilValue(gain, (value) => value !== 1, { intervalMs: 20 });
+    const back = await untilValue(gain, (value) => value !== 1, {
+      timeoutMs: 5000,
+      intervalMs: 20,
+    });
     expect(back).toBeCloseTo(before, 6);
     const lines = (await said()).slice(count);
     await note(`off and on again: ${lines.map((entry) => entry.text).join(' | ')}`);
@@ -256,7 +265,10 @@ describe('the loudness of a long project', () => {
     await showMixer();
     await watch();
     await waitForPreview(page, (now) => now.ready);
-    const seen = await untilValue(said, (all) => all.some((entry) => MEASURED.test(entry.text)));
+    const seen = await untilValue(said, (all) => all.some((entry) => MEASURED.test(entry.text)), {
+      timeoutMs: 5000,
+      intervalMs: 50,
+    });
     await note(
       `opened again: ${seen.map((entry) => `${entry.text} [gain ${entry.gain.toFixed(3)}]`).join(' | ')}`,
     );

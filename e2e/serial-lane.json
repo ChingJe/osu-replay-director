@@ -1,5 +1,9 @@
 [
   {
+    "file": "e2e/preview-loudness.e2e.ts",
+    "why": "plays a long project in real time while the loudness is measured; the measure and the gain depend on the machine's pace"
+  },
+  {
     "file": "e2e/preview-loudness-edits.e2e.ts",
     "why": "drags a fader while a real play runs and reads the loudness measured meanwhile"
   },
