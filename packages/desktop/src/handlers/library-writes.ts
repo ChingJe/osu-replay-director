@@ -127,6 +127,8 @@ export const LIBRARY_WRITES = {
   'projects.delete': ['projects'],
   'projects.exportPlan': NOTHING,
   'projects.exportFile': NOTHING,
+  'projects.pickExportFolder': NOTHING,
+  'projects.exportInto': NOTHING,
   'projects.pickFile': NOTHING,
   'projects.previewImport': NOTHING,
   'projects.import': ['projects', 'assets'],

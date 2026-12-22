@@ -352,6 +352,7 @@ function setup() {
     playVideo: async () => {},
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data', cacheDir: '/cache' },
     showOpenDialog: async () => [],
+    refuseOsuFolder: async () => {},
     warn: () => {},
     pickFolder: async () => null,
     outputFolders: { add: async () => {}, has: async () => false },

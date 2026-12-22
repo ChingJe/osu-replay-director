@@ -70,6 +70,12 @@ beforeEach(async () => {
 });
 afterEach(() => removeTempRoot(root));
 
+it('writes a layout preset under the longest name a file can have', async () => {
+  const name = `${'譜'.repeat(81)}.ordlayout`;
+  await writeLayoutPresetArchive(path.join(root, name), sampleLayoutPreset(), () => '');
+  expect(await readdir(root)).toEqual([name]);
+});
+
 const NO_SPACE = { code: 'NO_SPACE', message: /ran out of space/ };
 const DENIED = { code: 'WRITE_FAILED', message: /permission denied/ };
 

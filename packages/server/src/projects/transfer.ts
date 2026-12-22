@@ -21,6 +21,7 @@ import {
   PROJECT_ARCHIVE_FORMAT,
   PROJECT_ARCHIVE_LIMITS,
   PROJECT_ARCHIVE_VERSION,
+  PROJECT_FILE_EXTENSION,
   assetKeysIn,
   isSafeSegment,
   freeVersionName,
@@ -51,6 +52,7 @@ import { OrdError } from '../errors.ts';
 import type { LibraryService } from '../library/library.ts';
 import { hashFile } from '../fs/file-hash.ts';
 import { filesystemFailure } from '../fs/failures.ts';
+import { reserveNumberedFile } from '../fs/numbered-name.ts';
 import { ZipStream, createArchiveFile, removeFailedWrite } from '../fs/zip.ts';
 import { readProjectArchive, writeProjectArchive } from './archive.ts';
 import { checkedId } from './checks.ts';
@@ -308,6 +310,30 @@ export class ProjectTransfer {
       };
     } finally {
       await rm(scratch, { recursive: true, force: true });
+    }
+  }
+
+  /**
+   * Writes the project `id` into `folder` as the first free of `name.ordproject`,
+   * `name (2).ordproject`, …: a file that is there is never replaced.
+   */
+  async exportInto(
+    id: string,
+    pack: ProjectPack,
+    folder: string,
+    name: string,
+  ): Promise<ProjectExportResult> {
+    let file: string;
+    try {
+      file = await reserveNumberedFile(folder, name, PROJECT_FILE_EXTENSION);
+    } catch (error) {
+      throw filesystemFailure(error, 'the file was not written', 'write') ?? error;
+    }
+    try {
+      return await this.exportFile(id, pack, file);
+    } catch (error) {
+      await removeFailedWrite(file, this.#options.warn);
+      throw error;
     }
   }
 

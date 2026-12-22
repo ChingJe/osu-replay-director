@@ -386,6 +386,26 @@ describe('the library screen', () => {
     await page.waitForSelector(`#beatmap-sets[data-count="${ALL_SETS - 2}"]`);
   });
 
+  it('asks again as soon as the settings say so', async () => {
+    await page.click('#settings-button');
+    await page.waitForSelector('.settings');
+    await page.click('[data-category="library"]');
+    const ask = '[data-setting="ask-before-deleting"] [role="switch"]';
+    // Turned off by "Don't ask again" above.
+    await page.waitForSelector(`${ask}[aria-checked="false"]`);
+    await page.click(ask);
+    await page.waitForSelector(`${ask}[aria-checked="true"]`);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.settings', { state: 'detached' });
+    await page.click(`#beatmap-sets [data-set-id]:not([data-set-id="${STABLE_SET}"])`);
+    await page.click('#detail [data-action="set-menu"]');
+    await page.click('.menu [data-item="delete"]');
+    await page.waitForSelector('dialog[data-dialog="confirm-delete"][open]');
+    await page.click('dialog[data-dialog="confirm-delete"] [data-action="cancel"]');
+    await page.waitForSelector('dialog[data-dialog="confirm-delete"]', { state: 'detached' });
+    expect(await count()).toBe(String(ALL_SETS - 2));
+  });
+
   it('keeps the osu! folder’s items read-only, and lazer-free of “Show in folder”', async () => {
     await page.fill('#library-search', 'synthetic');
     await page.click(`#beatmap-sets [data-set-id="${STABLE_SET}"]`);

@@ -109,10 +109,19 @@ A version's menu offers **Open**, **Rename…**, **Save a copy as…**, **Export
 that moves the project, with its files, to another computer) and **Delete project**. **Import
 project…** brings such a file in.
 
+To do something with several projects, tick their boxes, or select rows as in a file list: Ctrl+click
+adds one, Shift+click or Shift+↑ / ↓ takes a range, Space ticks the row the keyboard is on and Ctrl+A
+takes all. The box of a play selects all its versions listed. The line above the list then says how
+many are selected and offers **Export…**, which writes each as a `.ordproject` file into one folder,
+and **Delete…** (also Del). The versions of a folded play stay selected; those the search hides do
+not.
+
 ## Deleting
 
 An imported beatmap set or replay can be deleted from its "…" menu, or with Del. It goes to the
-system's trash, and a confirmation asks first. Deleting a beatmap set keeps its replays; they are
+system's trash, and a confirmation asks first, unless you turned off
+**Settings › Library › Ask before deleting** or ticked **Don't ask again** in it; the same goes for
+projects. Deleting a beatmap set keeps its replays; they are
 listed as replays without a beatmap until you import the set again. Items from osu! folders cannot
 be deleted here.
 

@@ -90,7 +90,7 @@ export class LibraryDetail {
         tab: state.tab,
         difficulty: selectedDifficulty(data.beatmaps, state.selection),
         replay: data.replays.replays.find((entry) => entry.id === state.replayId) ?? null,
-        project: tabs.projects.selected(),
+        project: tabs.projects.heardProject(),
         index: data.index,
       }),
     );

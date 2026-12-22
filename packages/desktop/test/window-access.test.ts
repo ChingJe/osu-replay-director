@@ -182,6 +182,8 @@ describe('channelAllowed', () => {
       'projects.rename',
       'projects.duplicate',
       'projects.delete',
+      'projects.pickExportFolder',
+      'projects.exportInto',
       'export.enqueue',
       'export.cancel',
       'osuApi.connect',

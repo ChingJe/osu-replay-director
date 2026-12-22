@@ -246,6 +246,7 @@ export const REFUSED_WHILE_MOVING = [
   'projects.delete',
   'projects.exportPlan',
   'projects.exportFile',
+  'projects.exportInto',
   'projects.previewImport',
   'projects.import',
   // So are the files of the elements the user adds.

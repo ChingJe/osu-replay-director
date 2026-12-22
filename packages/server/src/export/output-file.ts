@@ -15,11 +15,10 @@ import path from 'node:path';
 import { OrdError } from '../errors.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import { isLockError, retryWhileLocked } from '../fs/file-locks.ts';
+import { MAX_NAME_ATTEMPTS, numberedName } from '../fs/numbered-name.ts';
 
 const VIDEO_EXTENSION = '.mp4';
 const PART_EXTENSION = '.part';
-/** Most numbered names tried before giving up (a folder full of `title (n).mp4`). */
-const MAX_NAME_ATTEMPTS = 10_000;
 /** Waits before retrying a rename refused because a file is in use (Windows: a scanner, an indexer). */
 const RENAME_RETRY_DELAYS_MS = [50, 100, 200, 400, 800, 1000, 1000];
 
@@ -27,11 +26,6 @@ const RENAME_RETRY_DELAYS_MS = [50, 100, 200, 400, 800, 1000, 1000];
 export interface BesideFile {
   readonly extension: string;
   readonly file: string;
-}
-
-/** `name`, then `name (2)`, `name (3)`, … */
-function candidate(name: string, attempt: number): string {
-  return attempt === 1 ? name : `${name} (${attempt})`;
 }
 
 async function exists(file: string): Promise<boolean> {
@@ -67,7 +61,7 @@ async function reserve(
   beside: readonly string[],
 ): Promise<{ base: string; attempt: number }> {
   for (let attempt = firstAttempt; attempt < firstAttempt + MAX_NAME_ATTEMPTS; attempt++) {
-    const base = candidate(name, attempt);
+    const base = numberedName(name, attempt);
     const video = path.join(folder, base + VIDEO_EXTENSION);
     if (await anyExists(folder, base, [VIDEO_EXTENSION, ...beside])) continue;
     try {

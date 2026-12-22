@@ -16,6 +16,7 @@ export type DialogPurpose =
   | 'import-library-files'
   | 'import-project'
   | 'export-project'
+  | 'export-projects-folder'
   | 'import-layout-preset'
   | 'export-layout-preset'
   | 'import-style-pack'

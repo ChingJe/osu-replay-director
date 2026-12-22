@@ -56,6 +56,12 @@ export const PROJECT_VALIDATORS: {
   'projects.exportPlan': (value) => hasExactKeys(value, ['id']) && isProjectId(value.id),
   'projects.exportFile': (value) =>
     hasExactKeys(value, ['id', 'pack']) && isProjectId(value.id) && isPack(value.pack),
+  'projects.pickExportFolder': isEmptyRequest,
+  'projects.exportInto': (value) =>
+    hasExactKeys(value, ['id', 'pack', 'folder']) &&
+    isProjectId(value.id) &&
+    isPack(value.pack) &&
+    isOfferToken(value.folder),
   'projects.pickFile': isEmptyRequest,
   'projects.dropFile': (value) => hasExactKeys(value, ['path']) && isLocalPath(value.path),
   'projects.previewImport': (value) => hasExactKeys(value, ['token']) && isOfferToken(value.token),

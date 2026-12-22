@@ -1,10 +1,10 @@
 // The library's Projects tab with several versions of a play's project.
-import { readdir } from 'node:fs/promises';
+import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { newProjectId } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { invoke, launchApp } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { savedProject } from './saved.ts';
 import { addElement, openAutoStudio } from './studio-elements.ts';
@@ -291,7 +291,7 @@ describe('the Projects tab', () => {
       '‘Highlights v2’',
     );
     await page.click('dialog[data-dialog="confirm-delete"] [data-action="confirm"]');
-    await page.waitForSelector('.toast:has-text("Deleted the version.")');
+    await page.waitForSelector('.toast:has-text("“Highlights v2” moved to the trash.")');
     await page.waitForFunction(
       (selector) => document.querySelectorAll(selector).length === 2,
       `${LIST} [data-play="${realKey}"] [data-project]`,
@@ -299,6 +299,73 @@ describe('the Projects tab', () => {
     expect(await names(realKey)).toEqual([`${title} 2`, title]);
     expect(await readdir(path.join(launched.dataDir, 'projects'))).toHaveLength(before.length - 1);
     await shot('after-delete');
+  });
+
+  /** The row of a version in the play with this key. */
+  const row = (key: string, index: number) => group(key).locator('[data-project]').nth(index);
+  const count = (): Promise<string | null> => page.textContent('#project-count');
+
+  it('selects versions with the mouse and the keys, without moving the list', async () => {
+    const listTop = async (): Promise<number> => (await page.locator(LIST).boundingBox())!.y;
+    const top = await listTop();
+    await row(realKey, 0).locator('.project-row__title').click();
+    expect(await count()).toBe('1 of 4 selected');
+    expect(await listTop()).toBe(top);
+    await row(realKey, 1)
+      .locator('.project-row__title')
+      .click({ modifiers: ['Control'] });
+    expect(await count()).toBe('2 of 4 selected');
+    expect(await group(realKey).locator('[data-group-check]').isChecked()).toBe(true);
+    await page.keyboard.press('Shift+ArrowDown');
+    expect(await row(`auto:${OTHER_MD5}`, 0).getAttribute('aria-selected')).toBe('true');
+    expect(
+      await row(`auto:${OTHER_MD5}`, 0).evaluate((node) => node === document.activeElement),
+    ).toBe(true);
+    await shot('selected');
+    await page.keyboard.press('Control+a');
+    expect(await count()).toBe('4 of 4 selected');
+    await page.keyboard.press('Escape');
+    expect(await count()).toBe('4 versions · 2 replays');
+    expect(await listTop()).toBe(top);
+  });
+
+  it('exports the selected versions into one folder, over no file that is there', async () => {
+    const folder = path.join(launched.dataDir, 'exported');
+    await mkdir(folder);
+    await writeFile(path.join(folder, 'Neon cut.ordproject'), 'mine');
+    await answerImportDialog(launched.app, [folder]);
+    await group(`auto:${OTHER_MD5}`).locator('[data-group-check]').click();
+    await page.click('[data-action="export-selected"]');
+    const dialog = 'dialog[data-dialog="export-projects"]';
+    await page.waitForSelector(`${dialog} [data-action="export"]:not([disabled])`);
+    await shot('export-several');
+    await page.click(`${dialog} [data-action="export"]`);
+    await page.waitForSelector('.toast:has-text("Exported 2 projects")');
+    expect((await readdir(folder)).sort()).toEqual([
+      'Neon cut (2).ordproject',
+      'Neon cut 2.ordproject',
+      'Neon cut.ordproject',
+    ]);
+  });
+
+  it('deletes the selected versions together and leaves the others', async () => {
+    // The two are still selected; the Del key works wherever the focus is on the tab.
+    expect(await count()).toBe('2 of 4 selected');
+    await page.keyboard.press('Delete');
+    const dialog = 'dialog[data-dialog="confirm-delete"]';
+    await page.waitForSelector(dialog);
+    expect(await page.locator(`${dialog} [data-named] b`).allTextContents()).toEqual([
+      'Neon cut 2',
+      'Neon cut',
+    ]);
+    await shot('delete-several');
+    await page.click(`${dialog} [data-action="confirm"]`);
+    await page.waitForSelector(
+      '.toast:has-text("“Neon cut 2” and “Neon cut” moved to the trash.")',
+    );
+    await page.waitForSelector(`${LIST}[data-count="2"]`);
+    expect(await playKeys()).toEqual([realKey]);
+    expect(await names(realKey)).toEqual([`${title} 2`, title]);
   });
 
   it('logged no console errors', () => {

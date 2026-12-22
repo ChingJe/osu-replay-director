@@ -128,8 +128,8 @@ export class LibrarySelection {
     const { data, state } = lib;
     const { searchInput } = lib.tabs.topBar;
     const replaysShown = state.tab === 'replays';
-    // The projects tab has no selection to move or play: only the search box and the preview's
-    // switch.
+    // The rows of the projects tab have their own keys (they take the focus).
+    if (state.tab === 'projects' && action === 'delete') lib.tabs.projects.tab.deleteSelected();
     if (state.tab === 'projects' && action !== 'search' && action !== 'musicPreview') return;
     switch (action) {
       case 'search':

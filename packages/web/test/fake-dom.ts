@@ -15,14 +15,15 @@ const camel = (name: string): string =>
   name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 const kebab = (name: string): string => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
-/** Whether `element` matches one compound selector (`button`, `.x`, `[data-a="b"]`, joined). */
+/** Whether `element` matches one compound selector (`button`, `.x`, `#x`, `[data-a="b"]`, joined). */
 function matchesCompound(element: FakeElement, compound: string): boolean {
   const excluded = [...compound.matchAll(/:not\(([^)]*)\)/g)].map((found) => found[1]!);
   if (excluded.some((inner) => matchesCompound(element, inner))) return false;
   const parts =
-    compound.replace(/:not\([^)]*\)/g, '').match(/(\.[\w-]+|\[[^\]]+\]|^[\w-]+|\*)/g) ?? [];
+    compound.replace(/:not\([^)]*\)/g, '').match(/([.#][\w-]+|\[[^\]]+\]|^[\w-]+|\*)/g) ?? [];
   return parts.every((part) => {
     if (part === '*') return true;
+    if (part.startsWith('#')) return element.getAttribute('id') === part.slice(1);
     if (part.startsWith('.')) return element.classList.contains(part.slice(1));
     if (part.startsWith('[')) {
       const [, name, value] = /^\[([\w-]+)(?:=["']?([^"'\]]*)["']?)?\]$/.exec(part)!;
@@ -240,13 +241,21 @@ export class FakeElement {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
   }
   removeEventListener(): void {}
-  /** Runs the listeners of `type` on this element, then up its parents; a disabled button does nothing for a click. */
-  dispatch(type: string): void {
-    if (type === 'click' && this.disabled) return;
+  /**
+   * Runs the listeners of `type` on this element, then up its parents, with `more` on the event; a
+   * disabled button does nothing for a click. Whether the event was cancelled.
+   */
+  dispatch(type: string, more: object = {}): boolean {
+    if (type === 'click' && this.disabled) return false;
     let stopped = false;
+    let cancelled = false;
     const event = {
       type,
       target: this,
+      ...more,
+      preventDefault: () => {
+        cancelled = true;
+      },
       stopPropagation: () => {
         stopped = true;
       },
@@ -254,6 +263,7 @@ export class FakeElement {
     for (let node: FakeElement | null = this; node !== null && !stopped; node = node.parent) {
       for (const listener of node.listeners.get(type) ?? []) listener(event);
     }
+    return cancelled;
   }
   dispatchEvent(event: { type: string }): void {
     this.dispatch(event.type);
@@ -353,6 +363,7 @@ export function installFakeDom(): void {
     querySelectorAll: (selector: string) => FakeElement.body.querySelectorAll(selector),
     createElement: (tag: string) => new FakeElement(tag),
     createElementNS: (_: string, tag: string) => new FakeElement(tag),
+    hasFocus: () => true,
     get activeElement() {
       return FakeElement.focused;
     },

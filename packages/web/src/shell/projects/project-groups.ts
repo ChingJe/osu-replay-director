@@ -15,6 +15,10 @@ export function isFolded(key: string): boolean {
   return folded.has(key);
 }
 
+export function unfold(key: string): void {
+  folded.delete(key);
+}
+
 /** Folds the play with this key, or opens it again; whether it is folded now. */
 export function toggleFolded(key: string): boolean {
   if (folded.delete(key)) return false;

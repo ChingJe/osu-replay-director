@@ -1,9 +1,9 @@
-import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { latestVersion } from '@ord/core';
-import { ProjectService } from '@ord/server';
+import { OrdError, ProjectService } from '@ord/server';
 import { createDispatcher } from '../src/ipc/dispatcher.ts';
 import type { IpcHandlers } from '../src/ipc/dispatcher.ts';
 import { createProjectHandlers } from '../src/handlers/project-handlers.ts';
@@ -56,17 +56,21 @@ function setup() {
   });
   const showOpenDialog = vi.fn(async (..._args: unknown[]) => [] as string[]);
   const showSaveDialog = vi.fn(async (..._args: unknown[]) => null as string | null);
+  const refuseOsuFolder = vi.fn(async (_folder: string) => {});
   const handlers = createProjectHandlers({
     projects,
     trashItem,
     showOpenDialog,
     showSaveDialog,
+    refuseOsuFolder,
     emit: () => {},
   });
   return {
     handlers,
     showOpenDialog,
     showSaveDialog,
+    refuseOsuFolder,
+    trashItem,
     projects,
     changes,
     warnings,
@@ -275,6 +279,71 @@ describe('project files', () => {
     expect(await handlers['projects.list']({})).toHaveLength(1);
     await handlers['projects.delete']({ id: ID });
     expect(await readdir(path.join(root, 'projects'))).toEqual([]);
+  });
+
+  it('are never told as deleted while the library folder cannot be reached', async () => {
+    const { dispatch, handlers, projects, trashItem } = setup();
+    for (const n of [1, 2])
+      await handlers['projects.save']({ id: idOf(n), meta: metaOf(n), project: {}, create: true });
+    const id = idOf(1);
+    const pack = { assets: [], replay: false, beatmapSet: false };
+    const away = `${root}-away`;
+    const asked: [string, () => Promise<unknown>][] = [
+      ['delete', () => handlers['projects.delete']({ id })],
+      ['list', () => handlers['projects.list']({})],
+      ['get', () => handlers['projects.get']({ id })],
+      ['rename', () => handlers['projects.rename']({ id, name: 'Other' })],
+      ['duplicate', () => handlers['projects.duplicate']({ id, name: 'Other' })],
+      ['exportPlan', () => handlers['projects.exportPlan']({ id })],
+      ['exportFile', () => projects.exportFile(id, pack, `${root}.ordproject`)],
+      ['setAside', () => handlers['projects.setAside']({ id })],
+      ['files in use', () => projects.assetHashes()],
+    ];
+    await rename(root, away);
+    try {
+      for (const [name, ask] of asked) {
+        await expect(ask(), name).rejects.toMatchObject({ code: 'FOLDER_UNREACHABLE' });
+      }
+    } finally {
+      await rename(away, root);
+    }
+    expect(await handlers['projects.list']({})).toHaveLength(2);
+    // The drive goes while the trash is asked: its own words would name no reason.
+    trashItem.mockImplementationOnce(async () => {
+      await rename(root, away);
+      throw new Error('Failed to move item to trash');
+    });
+    try {
+      expect(await dispatch('projects.delete', { id })).toMatchObject({
+        ok: false,
+        error: { code: 'FOLDER_UNREACHABLE' },
+      });
+    } finally {
+      await rename(away, root);
+    }
+  });
+
+  it('stay when the trash does not take them, and say why', async () => {
+    const { dispatch, handlers, trashItem, trashed } = setup();
+    for (const n of [1, 2, 3]) {
+      await handlers['projects.save']({ id: idOf(n), meta: metaOf(n), project: {}, create: true });
+    }
+    const said = async (n: number, error: Error | null) => {
+      if (error !== null) trashItem.mockRejectedValueOnce(error);
+      const result = await dispatch('projects.delete', { id: idOf(n) });
+      return result.ok ? 'deleted' : [result.error.code, result.error.message];
+    };
+    expect(await said(1, new Error('Failed to move item to trash: 0x80070020 being used'))).toEqual(
+      ['IN_USE', 'Its file is open in another program. Close it there, then try again.'],
+    );
+    expect(await said(2, new Error('Failed to move item to trash'))).toEqual([
+      'WRITE_FAILED',
+      'The system’s trash did not take its file.',
+    ]);
+    expect(await said(3, null)).toBe('deleted');
+    expect(trashed).toHaveLength(1);
+    const left = (await handlers['projects.list']({})).map((entry) => entry.id).sort();
+    expect(left).toEqual([idOf(1), idOf(2)]);
   });
 
   it('go to the trash when deleted, and tell the page the list changed', async () => {
@@ -628,6 +697,50 @@ describe('project files', () => {
     await expect(handlers['projects.delete']({ id: '0'.repeat(32) })).rejects.toBeDefined();
     await projects.removeStaleTemporaries();
     expect(await readFile(old, 'utf-8')).toContain('"key"');
+  });
+
+  it('are exported into one folder, each under its name, over no file that is there', async () => {
+    const { dispatch, handlers, showOpenDialog, projects } = setup();
+    const folder = path.join(root, 'out');
+    await mkdir(folder);
+    await writeFile(path.join(folder, 'Same.ordproject'), 'mine');
+    const exportFile = vi.spyOn(projects, 'exportInto');
+    showOpenDialog.mockResolvedValueOnce([folder]);
+    const picked = (await handlers['projects.pickExportFolder']({}))!;
+    expect(picked.path).toBe(folder);
+    expect(showOpenDialog).toHaveBeenCalledWith(
+      expect.objectContaining({ properties: ['openDirectory'] }),
+      'export-projects-folder',
+    );
+    const pack = { assets: [], replay: false, beatmapSet: false };
+    for (const [n, name] of ['Same', 'CON', 'a/b: c?'].entries()) {
+      const meta = { ...metaOf(n), name };
+      await handlers['projects.save']({ id: idOf(n), meta, project: {}, create: true });
+      exportFile.mockResolvedValueOnce({} as never);
+      await handlers['projects.exportInto']({ id: idOf(n), pack, folder: picked.token });
+    }
+    expect(exportFile.mock.calls).toEqual([
+      [idOf(0), pack, folder, 'Same'],
+      [idOf(1), pack, folder, 'CON_'],
+      [idOf(2), pack, folder, expect.not.stringMatching(/[/:?]/)],
+    ]);
+    // A page can write only where the user chose.
+    for (const unknown of ['f'.repeat(32), folder]) {
+      const refused = await dispatch('projects.exportInto', { id: ID, pack, folder: unknown });
+      expect(refused.ok).toBe(false);
+    }
+    expect(exportFile).toHaveBeenCalledTimes(3);
+  });
+
+  it('are not exported into a folder of osu!, nor when no folder is chosen', async () => {
+    const { handlers, showOpenDialog, refuseOsuFolder } = setup();
+    expect(await handlers['projects.pickExportFolder']({})).toBeNull();
+    showOpenDialog.mockResolvedValueOnce(['/osu/Songs']);
+    refuseOsuFolder.mockRejectedValueOnce(new OrdError('WRITE_FAILED', 'Nothing can be saved'));
+    await expect(handlers['projects.pickExportFolder']({})).rejects.toMatchObject({
+      code: 'WRITE_FAILED',
+    });
+    expect(refuseOsuFolder).toHaveBeenCalledWith('/osu/Songs');
   });
 
   it('are not exported with a file packed twice, one that is not a hash, or too many', async () => {

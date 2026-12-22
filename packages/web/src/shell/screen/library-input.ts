@@ -7,7 +7,7 @@
 import { openShortcuts } from '../../help/manual.ts';
 import { LIBRARY_SHORTCUTS, matchCommonShortcut, matchShortcut } from '../../keys/shortcuts.ts';
 import type { LibraryAction } from '../../keys/shortcuts.ts';
-import { controlUsesKey } from '../../keys/control-keys.ts';
+import { listControlUsesKey } from '../../keys/control-keys.ts';
 
 /** Elements that handle Enter themselves; elsewhere Enter plays. */
 const ENTER_HANDLED_BY =
@@ -44,7 +44,7 @@ export function listenLibraryKeys(
         // preview's switch.
         if (!['next', 'previous', 'play', 'musicPreview'].includes(action)) return;
       } else {
-        if (controlUsesKey(target, event.key)) return;
+        if (listControlUsesKey(target, event.key)) return;
         if (action === 'play' && target?.closest(ENTER_HANDLED_BY)) return;
         // The filter panel and the condition chips keep their keys.
         if (target?.closest('#filter-panel, [data-chip]')) return;

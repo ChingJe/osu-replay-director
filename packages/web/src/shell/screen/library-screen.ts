@@ -25,7 +25,13 @@ import { pickSkin } from './library-model.ts';
 import { LibrarySelection } from './library-selection.ts';
 import { askImportVideos } from '../import/import-videos-dialog.ts';
 import { chooseImportVideos } from '../import/import-videos.ts';
-import { initialState, libraryPrefsOf, readingFirstTime, withScroll } from './library-state.ts';
+import {
+  initialState,
+  libraryPrefsOf,
+  withLibrarySettings,
+  readingFirstTime,
+  withScroll,
+} from './library-state.ts';
 import type { ScreenState } from './library-state.ts';
 import { LibraryTabs } from './library-tabs.ts';
 import type { LibraryViewOptions } from './library-types.ts';
@@ -108,13 +114,7 @@ export class LibraryScreen {
     this.preview.setEnabled(this.prefs.songSelect.musicPreview);
     this.actions = new ItemActions({
       confirmDelete: () => this.prefs.library.confirmDelete,
-      stopConfirming: () => {
-        this.prefs = {
-          ...this.prefs,
-          library: { ...this.prefs.library, confirmDelete: false },
-        };
-        this.savePrefs();
-      },
+      stopConfirming: () => this.stopConfirming(),
       findSet: (id) => this.data.index.sets.find((set) => set.id === id),
       // The preview plays a set's audio file: stopped first, it does not keep the file open (on
       // Windows that would keep the set from moving to the trash) or play on after the delete.
@@ -217,6 +217,12 @@ export class LibraryScreen {
     return answer;
   }
 
+  /** Deleting asks no more ("Don't ask again"). */
+  stopConfirming(): void {
+    this.prefs = { ...this.prefs, library: { ...this.prefs.library, confirmDelete: false } };
+    this.savePrefs();
+  }
+
   savePrefs(): void {
     window.clearTimeout(this.#saveTimer);
     this.#saveTimer = 0;
@@ -282,12 +288,7 @@ export class LibraryScreen {
     const appearanceChanged = next.appearance !== this.prefs.appearance;
     const autoChanged = next.auto !== this.prefs.auto;
     const wasAutoLoad = this.prefs.songSelect.autoLoadLeaderboard;
-    // The screen keeps its own part of the library prefs; the import settings are the settings'.
-    const { importBeatmapVideos, askBeatmapVideos } = next.library;
-    this.prefs = {
-      ...next,
-      library: { ...this.prefs.library, importBeatmapVideos, askBeatmapVideos },
-    };
+    this.prefs = { ...next, library: withLibrarySettings(this.prefs.library, next.library) };
     if (appearanceChanged) {
       this.backdrop.setSettings(currentBackdrop(this.prefs.appearance));
       setList.relayout();

@@ -404,6 +404,14 @@ describe('links made and ended', () => {
 });
 
 describe('the file made of a version', () => {
+  it('can have the longest name a file can have', async () => {
+    await writeStyleFiles(folder(), comboManifest(1));
+    const first = await link();
+    const name = `${'譜'.repeat(81)}.ordstyle`;
+    await service.saveVersion(first.link, path.join(root, name));
+    expect(await readdir(root)).toContain(name);
+  });
+
   it('replaces a file that is there, as the save dialog lets the person do, and leaves no scratch file', async () => {
     await writeStyleFiles(folder(), comboManifest(1));
     const first = await link();

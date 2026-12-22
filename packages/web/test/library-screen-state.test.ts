@@ -8,6 +8,7 @@ import {
   conditionChips,
   initialState,
   libraryPrefsOf,
+  withLibrarySettings,
   rangeFromSlider,
   rangeLabel,
   readingFirstTime,
@@ -90,6 +91,22 @@ describe('the screen state and the prefs', () => {
     expect(prefs.confirmDelete).toBe(false);
     expect(prefs.importBeatmapVideos).toBe(true);
     expect(prefs.askBeatmapVideos).toBe(false);
+  });
+
+  it('takes what the settings page changes of the library, and keeps the screen’s own part', () => {
+    const own = { ...DEFAULT_LIBRARY_PREFS, tab: 'projects' as const };
+    for (const confirmDelete of [false, true]) {
+      const changed = {
+        ...DEFAULT_LIBRARY_PREFS,
+        confirmDelete,
+        importBeatmapVideos: true,
+        askBeatmapVideos: false,
+      };
+      expect(withLibrarySettings({ ...own, confirmDelete: !confirmDelete }, changed)).toEqual({
+        ...changed,
+        tab: 'projects',
+      });
+    }
   });
 
   it('keeps the scroll position of each tab apart', () => {

@@ -37,6 +37,11 @@ export interface ConfirmDeleteOptions {
   readonly title: string;
   /** What will be deleted, and what happens to what refers to it. */
   readonly text: readonly string[];
+  readonly list?: HTMLElement;
+  /** Replaces what is said of the trash, for several items. */
+  readonly trashText?: string;
+  /** Replaces "Delete" on the button. */
+  readonly confirmText?: string;
   /**
    * Whether the dialog offers "Don't ask again" (true by default); a deletion that is always
    * asked about leaves it out.
@@ -51,24 +56,30 @@ export function confirmDelete(options: ConfirmDeleteOptions): void {
   const { body, footer, close } = openDialog({
     title: options.title,
     name: 'confirm-delete',
-    size: 'sm',
+    size: options.list === undefined ? 'sm' : 'md',
   });
+  if (options.list !== undefined) body.append(options.list);
   const box = el('input', { attrs: { type: 'checkbox', 'data-field': 'dont-ask' } });
   body.append(
     ...options.text.map((text) => el('p', { text })),
     el('p', {
       class: 'faint',
-      text: 'It goes to the system’s trash, where it can be restored.',
+      text: options.trashText ?? 'It goes to the system’s trash, where it can be restored.',
     }),
   );
   if (options.offerDontAsk !== false) {
     body.append(el('label', { class: 'check-row' }, [box, 'Don’t ask again']));
   }
   const cancel = button(['Cancel'], 'btn', 'cancel', close);
-  const confirm = button([icon('trash-2'), 'Delete'], 'btn btn--danger', 'confirm', () => {
-    close();
-    options.onConfirm(box.checked);
-  });
+  const confirm = button(
+    [icon('trash-2'), options.confirmText ?? 'Delete'],
+    'btn btn--danger',
+    'confirm',
+    () => {
+      close();
+      options.onConfirm(box.checked);
+    },
+  );
   footer.append(cancel, confirm);
   cancel.focus();
 }

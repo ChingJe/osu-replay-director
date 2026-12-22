@@ -46,8 +46,8 @@ export interface LibraryPrefs {
    */
   readonly selection: { readonly setId: string; readonly md5: string } | null;
   /**
-   * Ask before deleting imported items; false once the user ticks "Don't ask again" in the
-   * confirmation. True by default.
+   * Ask before deleting projects and imported items; false once the user ticks "Don't ask again"
+   * in the confirmation. True by default.
    */
   readonly confirmDelete: boolean;
   /**

@@ -157,6 +157,7 @@ function setup(results: ImportResult[] = []) {
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data', cacheDir: '/cache' },
     showOpenDialog: vi.fn(async () => ['/picked.osz']),
     pickFolder: vi.fn(async () => '/picked'),
+    refuseOsuFolder: async () => {},
     outputFolders: { add: async () => {}, has: async () => false },
     isFullScreen: vi.fn(() => true),
     setFullScreen: vi.fn(),
@@ -834,6 +835,11 @@ describe('library files', () => {
       'projects.exportFile': {
         id: 'a'.repeat(12),
         pack: { assets: [], replay: true, beatmapSet: false },
+      },
+      'projects.exportInto': {
+        id: 'a'.repeat(12),
+        pack: { assets: [], replay: true, beatmapSet: false },
+        folder: UNKNOWN_TOKEN,
       },
       'projects.previewImport': { token: 'a'.repeat(32) },
       'projects.import': { token: 'a'.repeat(32), sha256: 'b'.repeat(64) },

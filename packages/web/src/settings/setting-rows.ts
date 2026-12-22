@@ -202,6 +202,16 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     help: 'settings-import-videos',
   },
   {
+    id: 'ask-before-deleting',
+    category: 'library',
+    group: 'Deleting',
+    label: 'Ask before deleting',
+    description:
+      'Asks before projects and imported beatmaps and replays are deleted from the library. They go to the system’s trash, asked or not.',
+    keywords: 'delete confirm confirmation remove trash recycle bin dont ask again prompt',
+    help: 'settings-ask-before-deleting',
+  },
+  {
     id: 'settings-file',
     category: 'library',
     group: 'Settings file',

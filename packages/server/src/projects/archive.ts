@@ -14,7 +14,6 @@
  * target's place at once; nothing is left behind on a failure.
  */
 
-import { randomBytes } from 'node:crypto';
 import { rename } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -38,6 +37,7 @@ import { readPackedAsset } from '../assets/packed-assets.ts';
 import { inProcessChecks } from '../assets/media-check.ts';
 import type { MediaChecks } from '../assets/media-check.ts';
 import { filesystemFailure } from '../fs/failures.ts';
+import { temporaryBeside } from '../fs/fitting-name.ts';
 import { refuseNewer, refuseNewerArchive } from '../fs/newer-archive.ts';
 import {
   ZipStream,
@@ -194,7 +194,7 @@ export async function writeProjectArchive(
   sources: ProjectArchiveSources,
 ): Promise<void> {
   const target = path.resolve(file);
-  const temporary = `${target}.ord-tmp-${randomBytes(6).toString('hex')}`;
+  const temporary = temporaryBeside(target);
   const handle = await createArchiveFile(temporary);
   try {
     const zip = new ZipStream(handle);

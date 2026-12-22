@@ -1,6 +1,8 @@
 export interface RowKeys {
   rows(): readonly HTMLElement[];
   choose(event: KeyboardEvent): void;
+  /** An arrow goes to `row`, which gets the focus next. */
+  arrive?(row: HTMLElement, event: KeyboardEvent): void;
 }
 
 export function rowKey(event: KeyboardEvent, row: HTMLElement, list: RowKeys): void {
@@ -15,5 +17,8 @@ export function rowKey(event: KeyboardEvent, row: HTMLElement, list: RowKeys): v
     return;
   }
   const rows = list.rows();
-  rows[rows.indexOf(row) + step]?.focus();
+  const next = rows[rows.indexOf(row) + step];
+  if (next === undefined) return;
+  list.arrive?.(next, event);
+  next.focus();
 }

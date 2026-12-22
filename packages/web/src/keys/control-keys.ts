@@ -31,6 +31,15 @@ export function controlUsesKey(target: Element | null, key: string): boolean {
   return false;
 }
 
+/**
+ * As `controlUsesKey`, on a screen whose check boxes tick the rows of a list: a box keeps only
+ * Space, and the other keys act on what it ticked.
+ */
+export function listControlUsesKey(target: Element | null, key: string): boolean {
+  if (target?.matches?.('input[type="checkbox"]') === true) return key === ' ';
+  return controlUsesKey(target, key);
+}
+
 /** Whether a dialog has the keyboard: `target` is in one, or one is open. */
 export function dialogHasKeys(target: Element | null): boolean {
   return Boolean(target?.closest?.('dialog')) || document.querySelector('dialog[open]') !== null;

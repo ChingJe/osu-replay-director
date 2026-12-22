@@ -13,7 +13,7 @@ import type { IpcHandlers } from '../ipc/dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
 import type { DialogPurpose } from '../files/dialog-folders.ts';
 import { createOfferedPaths } from '../validate/offered-paths.ts';
-import { offeredFileName, withExtension } from '../files/save-files.ts';
+import { offeredFileName, safeBaseName, withExtension } from '../files/save-files.ts';
 import type { SaveDialogOptions } from '../files/save-files.ts';
 
 export interface ProjectHandlerContext {
@@ -27,6 +27,7 @@ export interface ProjectHandlerContext {
     | 'duplicate'
     | 'delete'
     | 'exportFile'
+    | 'exportInto'
     | 'exportPlan'
     | 'previewImport'
     | 'import'
@@ -36,6 +37,8 @@ export interface ProjectHandlerContext {
   showOpenDialog(options: OpenDialogOptions, purpose: DialogPurpose): Promise<string[]>;
   /** Shows the save dialog; resolves to the chosen path, null when cancelled. */
   showSaveDialog(options: SaveDialogOptions, purpose: DialogPurpose): Promise<string | null>;
+  /** Rejects when `folder` is in an osu! folder, where nothing is ever written. */
+  refuseOsuFolder(folder: string): Promise<void>;
   /** Tells the page that lists changed (`library.changed` after an import added to the library). */
   emit<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void;
 }
@@ -48,13 +51,18 @@ const PROJECT_OPEN_DIALOG: OpenDialogOptions = {
   filters: [PROJECT_FILTER, { name: 'All files', extensions: ['*'] }],
 };
 
-/** The file name a project called `name` is offered under. */
-function projectFileName(name: string): string {
-  return offeredFileName(name, PROJECT_FILE_EXTENSION, 'project');
-}
+const PROJECTS_FOLDER_DIALOG: OpenDialogOptions = {
+  title: 'Choose a folder for the project files',
+  properties: ['openDirectory'],
+  filters: [],
+};
+
+/** What a project without a name of its own that a file can have is exported as. */
+const UNNAMED_PROJECT = 'project';
 
 /** Most files offered for import whose tokens are kept; older tokens are forgotten. */
 const MAX_OFFERED_FILES = 32;
+const MAX_OFFERED_FOLDERS = 8;
 
 export function createProjectHandlers(
   context: ProjectHandlerContext,
@@ -64,6 +72,13 @@ export function createProjectHandlers(
     MAX_OFFERED_FILES,
     'That project file is no longer at hand; choose it again.',
   );
+  const folders = createOfferedPaths(
+    MAX_OFFERED_FOLDERS,
+    'That folder is no longer at hand; choose it again.',
+  );
+  /** A play with several versions has a file for each, so a file has the version's name. */
+  const versionName = async (id: string): Promise<string> =>
+    (await projects.list()).find((entry) => entry.id === id)?.meta?.name ?? '';
   return {
     'projects.list': () => projects.list(),
     'projects.get': ({ id, peek }) => projects.get(id, peek === true),
@@ -80,12 +95,14 @@ export function createProjectHandlers(
     },
     'projects.exportPlan': ({ id }) => projects.exportPlan(id),
     'projects.exportFile': async ({ id, pack }) => {
-      // Offered under the version's name; a play with several versions has a file for each.
-      const name = (await projects.list()).find((entry) => entry.id === id)?.meta?.name ?? '';
       const chosen = await context.showSaveDialog(
         {
           title: 'Export a project',
-          defaultPath: projectFileName(name),
+          defaultPath: offeredFileName(
+            await versionName(id),
+            PROJECT_FILE_EXTENSION,
+            UNNAMED_PROJECT,
+          ),
           // Only the project filter, so that the dialog itself adds the extension (where the
           // system's dialog does) and asks before replacing a file of that name.
           filters: [PROJECT_FILTER],
@@ -97,6 +114,22 @@ export function createProjectHandlers(
       const file = await withExtension(chosen, PROJECT_FILE_EXTENSION);
       return projects.exportFile(id, pack, file);
     },
+    'projects.pickExportFolder': async () => {
+      const [folder] = await context.showOpenDialog(
+        PROJECTS_FOLDER_DIALOG,
+        'export-projects-folder',
+      );
+      if (folder === undefined) return null;
+      await context.refuseOsuFolder(folder);
+      return { token: folders.offer(folder), path: folder };
+    },
+    'projects.exportInto': async ({ id, pack, folder }) =>
+      projects.exportInto(
+        id,
+        pack,
+        folders.path(folder),
+        safeBaseName(await versionName(id), UNNAMED_PROJECT),
+      ),
     'projects.pickFile': async () => {
       const [file] = await context.showOpenDialog(PROJECT_OPEN_DIALOG, 'import-project');
       return file === undefined ? null : offered.offer(file);

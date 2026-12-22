@@ -112,12 +112,78 @@
 
 .project-row {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) 110px 60px auto auto;
+  grid-template-columns: 16px 64px minmax(0, 1fr) 110px 60px auto auto;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-3) var(--space-2) calc(var(--space-3) + 32px);
+  padding: var(--space-2) var(--space-3) var(--space-2) calc(var(--space-3) + 36px);
   border-top: 1px solid var(--color-border-subtle);
   transition: background var(--duration-hover-out);
+}
+
+.project-row,
+.project-group__head {
+  user-select: none;
+}
+
+.project-row:focus-visible,
+.project-group__head:focus-visible,
+.project-list:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The box fills the height of its row's line, so that it is easy to hit. */
+.project-pick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 28px;
+}
+
+/* Above the boxes of the rows: the margin and border of a play and the padding of its rows. */
+.projects-col .list-head .project-pick {
+  height: 16px;
+  margin-left: 53px;
+}
+
+.project-group--unreadable .project-group__head {
+  padding-left: calc(var(--space-3) + 36px);
+}
+
+.picked-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.picked-bar[hidden] {
+  display: none;
+}
+
+.library-users.project-names {
+  max-height: 267px;
+}
+
+.library-users.project-names li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.library-users.project-names li > :nth-child(-n + 2) {
+  grid-column: 1;
+}
+
+.project-names__size {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.project-names li.is-out {
+  opacity: 0.6;
 }
 
 .project-row[aria-selected='true'],
@@ -185,7 +251,7 @@
 
 @media (max-width: 1100px) {
   .project-row {
-    grid-template-columns: 64px minmax(0, 1fr) 90px auto auto;
+    grid-template-columns: 16px 64px minmax(0, 1fr) 90px auto auto;
   }
 
   .project-row__length {

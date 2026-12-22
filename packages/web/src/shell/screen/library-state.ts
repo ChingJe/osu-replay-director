@@ -66,20 +66,34 @@ export function initialState(prefs: LibraryPrefs): ScreenState {
   };
 }
 
+/** What the settings page changes of the library's prefs; the rest is the screen's own. */
+type LibrarySettings = Pick<
+  LibraryPrefs,
+  'confirmDelete' | 'importBeatmapVideos' | 'askBeatmapVideos'
+>;
+
+function librarySettings({
+  confirmDelete,
+  importBeatmapVideos,
+  askBeatmapVideos,
+}: LibrarySettings): LibrarySettings {
+  return { confirmDelete, importBeatmapVideos, askBeatmapVideos };
+}
+
+/** `own` with what the settings page changed in `next`. */
+export function withLibrarySettings(own: LibraryPrefs, next: LibraryPrefs): LibraryPrefs {
+  return { ...own, ...librarySettings(next) };
+}
+
 /** What is remembered of `state` for the next start: everything but the search box's free text. */
-export function libraryPrefsOf(
-  state: ScreenState,
-  settings: Pick<LibraryPrefs, 'confirmDelete' | 'importBeatmapVideos' | 'askBeatmapVideos'>,
-): LibraryPrefs {
+export function libraryPrefsOf(state: ScreenState, settings: LibrarySettings): LibraryPrefs {
   return {
     tab: state.tab,
     filter: { ...state.filter, text: '' },
     beatmapSort: state.beatmapSort,
     replaySort: state.replaySort,
     selection: state.selection,
-    confirmDelete: settings.confirmDelete,
-    importBeatmapVideos: settings.importBeatmapVideos,
-    askBeatmapVideos: settings.askBeatmapVideos,
+    ...librarySettings(settings),
   };
 }
 

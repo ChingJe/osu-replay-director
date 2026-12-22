@@ -1,9 +1,3 @@
-/**
- * The projects of the library screen: the list the main process keeps (read when the tab is
- * shown and whenever it announces `projects.changed`), the tab that shows it, and what its
- * rows do: open a project in the studio, delete it into the trash.
- */
-
 import { namesOf, versionsOf } from '@ord/core';
 import type { ProjectSummary } from '@ord/core';
 import { call, onEvent } from '../../ipc.ts';
@@ -15,8 +9,10 @@ import type {
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import { showToast } from '../../ui/toast.ts';
 import { askCopyVersion, askRenameVersion } from '../../ui/version-dialog.ts';
-import { confirmDelete } from '../screen/library-dialogs.ts';
+import { askDeleteProjects, deleteEach, tellDeleted } from './delete-projects.ts';
+import type { DeleteAsking } from './delete-projects.ts';
 import { exportProject } from './export-project-dialog.ts';
+import { exportProjects } from './export-projects-dialog.ts';
 import { openImportProjectDialog, pickAndImportProject } from './project-dialogs.ts';
 import { playOfProject, whyUnreadable } from './projects-model.ts';
 import { ProjectsTab } from './projects-tab.ts';
@@ -31,6 +27,7 @@ export interface LibraryProjectsOptions {
   /** The selected project changed, or the list it is chosen from did. */
   onSelect(): void;
   onError(error: unknown): void;
+  readonly deleting: DeleteAsking;
 }
 
 export class LibraryProjects {
@@ -40,6 +37,9 @@ export class LibraryProjects {
   private search = '';
   private shown = false;
   private disposed = false;
+  private deleting = false;
+  /** The project selected alone last; adding others to the selection keeps its song. */
+  private heard: string | null = null;
   private readonly stopListening: () => void;
 
   constructor(options: LibraryProjectsOptions) {
@@ -50,12 +50,15 @@ export class LibraryProjects {
       menu: (project) => this.menu(project),
       onImport: () => pickAndImportProject(() => this.afterImport()),
       onSelect: (id) => {
-        this.tab.setSelection(id);
+        this.heard = id;
         options.onSelect();
       },
+      onExport: (projects) =>
+        void (projects.length === 1 ? exportProject(projects[0]!) : exportProjects(projects)),
+      onDelete: (projects) => this.delete(projects),
     });
     this.stopListening = onEvent(window.ord, 'projects.changed', () => {
-      if (this.shown) this.load();
+      if (this.shown && !this.deleting) this.load();
     });
   }
 
@@ -74,10 +77,9 @@ export class LibraryProjects {
     if (this.shown) this.tab.refresh();
   }
 
-  /** The project selected on the tab; null for none, or when it is no longer listed. */
-  selected(): ProjectSummary | null {
-    const id = this.tab.selectedId;
-    return this.projects?.find((project) => project.id === id) ?? null;
+  /** The project whose song is heard: the last one selected alone; null when it is gone. */
+  heardProject(): ProjectSummary | null {
+    return this.projects?.find((project) => project.id === this.heard) ?? null;
   }
 
   dispose(): void {
@@ -130,7 +132,7 @@ export class LibraryProjects {
           icon: 'trash-2',
           name: 'delete-project',
           danger: true,
-          run: () => this.delete(project),
+          run: () => this.delete([project]),
         },
       ];
     }
@@ -166,7 +168,7 @@ export class LibraryProjects {
         icon: 'trash-2',
         name: 'delete-project',
         danger: true,
-        run: () => this.delete(project),
+        run: () => this.delete([project]),
       },
     ];
   }
@@ -208,21 +210,28 @@ export class LibraryProjects {
       .catch((error: unknown) => this.options.onError(error));
   }
 
-  private delete(project: ProjectSummary): void {
-    confirmDelete({
-      title: 'Delete this project?',
-      text: [
-        project.meta === null
-          ? 'This file, which cannot be read, is removed from the library.'
-          : `The version ‘${project.meta.name}’ of ${project.meta.title} is removed from the library; the replay and the media files are not touched.`,
-      ],
-      offerDontAsk: false,
-      onConfirm: () => {
-        call('projects.delete', { id: project.id }).then(
-          () => showToast('Deleted the version.', 'success'),
-          (error: unknown) => this.options.onError(error),
-        );
-      },
-    });
+  private delete(projects: readonly ProjectSummary[]): void {
+    if (this.deleting) return;
+    askDeleteProjects(projects, this.options.deleting, () => void this.deleteNow(projects));
+  }
+
+  /** The list is read once, after the last of them, so that the rows do not go one by one. */
+  private async deleteNow(projects: readonly ProjectSummary[]): Promise<void> {
+    if (this.deleting) return;
+    this.deleting = true;
+    const deletion = await deleteEach(projects);
+    this.deleting = false;
+    if (this.disposed) {
+      tellDeleted(deletion, true);
+      return;
+    }
+    // Taken out here too: the list cannot be read again when its drive went meanwhile.
+    const gone = new Set([...deletion.moved, ...deletion.alreadyGone].map(({ id }) => id));
+    this.projects = this.projects?.filter(({ id }) => !gone.has(id)) ?? null;
+    if (this.shown) {
+      this.tab.show(this.projects, this.search);
+      this.load();
+    }
+    tellDeleted(deletion, false);
   }
 }

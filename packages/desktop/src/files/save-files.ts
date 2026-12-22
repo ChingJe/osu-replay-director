@@ -24,9 +24,13 @@ export interface SaveDialogOptions {
  * after a name Windows reserves for a device (`CON`).
  */
 export function offeredFileName(name: string, extension: string, fallback: string): string {
+  return safeBaseName(name, fallback) + extension;
+}
+
+export function safeBaseName(name: string, fallback: string): string {
   const safe = trimEndOf(removeForbiddenCharacters(name), /[. ]/).trim();
   const base = safe === '' ? fallback : safe;
-  return `${isReservedDeviceName(base) ? `${base}_` : base}${extension}`;
+  return isReservedDeviceName(base) ? `${base}_` : base;
 }
 
 export function outsideOsu<O>(
