@@ -4,8 +4,6 @@
 // comparison of what the preview draws with what an export of the same project draws.
 import { DEFAULT_PLAYFIELD_SEED } from '@ord/core/edit';
 import { spawnSync } from 'node:child_process';
-import { appendFile, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { BUILTIN_STYLES, CLASSIC_THEME } from '@ord/core';
 import type { ExportJob } from '@ord/core';
 import { applyEdit } from '@ord/core/edit';
@@ -29,8 +27,8 @@ import {
   rememberedJob,
 } from './export-run.ts';
 import { onHostGpu } from '../test-support/e2e-display.ts';
-import { invoke, screenshotDir } from './launch.ts';
-import { saveShot } from './shots.ts';
+import { invoke } from './launch.ts';
+import { appendResult, saveShot, writeResult } from './shots.ts';
 import { spacedBy, untilValue } from './timing.ts';
 
 /** The frame rate the preview and the export are compared at: the video's default. */
@@ -507,7 +505,7 @@ export async function comparePreviewWithExport(
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
   } catch (error) {
     const shown = await page.textContent('dialog[data-dialog="export"]');
-    await page.screenshot({ path: path.join(screenshotDir, 'preview-export-dialog.png') });
+    await writeResult('preview-export-dialog.png', await page.screenshot());
     throw new Error(`The export dialog stayed open (offline dialog ${warned}): ${shown}`, {
       cause: error,
     });
@@ -542,12 +540,12 @@ export async function comparePreviewWithExport(
       const mine = Buffer.from(url!.split(',')[1]!, 'base64');
       const theirs = await exportedPicture(page, item, index - first);
       const name = `preview-differs-${index}`;
-      await writeFile(path.join(screenshotDir, `${name}-preview.png`), mine);
-      await writeFile(path.join(screenshotDir, `${name}-export.png`), theirs);
+      await writeResult(`${name}-preview.png`, mine);
+      await writeResult(`${name}-export.png`, theirs);
       const difference = differenceOf(mine, theirs);
       const line = `${scenario.name} (frame ${index}): ${difference.pixels} pixels differ by up to ${difference.worst} within ${difference.box}`;
       console.info(line);
-      await appendFile(path.join(screenshotDir, 'preview-differences.txt'), `${line}\n`);
+      await appendResult('preview-differences.txt', line);
       differing.push({ scenario: scenario.name, bounds: difference.bounds });
       const allowed = comparison.tolerance ?? { pixels: 0, worst: 0 };
       if (difference.pixels > allowed.pixels || difference.worst > allowed.worst) {

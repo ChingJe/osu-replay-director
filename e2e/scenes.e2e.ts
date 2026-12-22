@@ -5,16 +5,12 @@
 // pictures are kept in `test-results/e2e/scenes/` to be looked at. The checks here are what can be
 // told without looking: a scene is the same picture every time it is drawn at the same instant,
 // and leaving out the online data changes the picture.
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FailureShot, SceneShot } from '../packages/web/test/scene-harness/main.ts';
 import { openHarness } from './harness-page.ts';
 import type { HarnessPage } from './harness-page.ts';
-import { screenshotDir } from './launch.ts';
-
-const outDir = path.join(screenshotDir, 'scenes');
+import { writeResult } from './shots.ts';
 
 let harness: HarnessPage;
 let page: Page;
@@ -23,7 +19,6 @@ let pageErrors: string[];
 beforeAll(async () => {
   harness = await openHarness('scene-harness', 'window.__sceneHarness !== undefined');
   ({ page, errors: pageErrors } = harness);
-  await mkdir(outDir, { recursive: true });
 });
 
 afterAll(async () => {
@@ -32,7 +27,7 @@ afterAll(async () => {
 
 async function save(name: string, dataUrl: string): Promise<void> {
   const data = dataUrl.slice(dataUrl.indexOf(',') + 1);
-  await writeFile(path.join(outDir, `${name}.png`), Buffer.from(data, 'base64'));
+  await writeResult(`scenes/${name}.png`, Buffer.from(data, 'base64'));
 }
 
 function scene(shot: SceneShot): Promise<string> {

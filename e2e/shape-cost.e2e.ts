@@ -14,13 +14,11 @@
 // of them, and the bar is one nine-slice picture however its width changes.
 // The milliseconds of every frame are written to test-results/e2e/shape-cost.json (and to
 // ORD_LOOK_SHOTS_DIR) for a look at the 95th percentile.
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Cost } from '../packages/web/test/shape-edges-harness/main.ts';
 import { openHarness } from './harness-page.ts';
 import type { HarnessPage } from './harness-page.ts';
-import { screenshotDir } from './launch.ts';
+import { writeLookNumbers } from './shots.ts';
 
 const RUNS = 200;
 let harness: HarnessPage;
@@ -47,11 +45,7 @@ describe('the cost of the smooth shapes of a style pack', () => {
 
   afterAll(async () => {
     const text = JSON.stringify(results, null, 1);
-    for (const folder of [path.join(screenshotDir, 'shape-cost'), process.env.ORD_LOOK_SHOTS_DIR]) {
-      if (folder === undefined) continue;
-      await mkdir(folder, { recursive: true });
-      await writeFile(path.join(folder, 'shape-cost.json'), text);
-    }
+    await writeLookNumbers('shape-cost', 'shape-cost.json', text);
   });
 
   for (const [name, density] of [

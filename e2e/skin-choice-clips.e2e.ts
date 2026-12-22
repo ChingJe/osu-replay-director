@@ -9,13 +9,10 @@
 import { playfieldClipsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldClip, TimelineEdit } from '@ord/core/edit';
 import { spawnSync } from 'node:child_process';
-import { writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { chooseClipSkin, waitForInspector } from './inspector.ts';
-import { screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTimeline, pausePlayback, waitForPlayback } from './player.ts';
 import { onFrameGrid, playStart, previewHash, waitForPreview } from './preview-rig.ts';
@@ -24,6 +21,7 @@ import { savedProject, savedProjectWhen } from './saved.ts';
 import type { SavedProject } from './saved.ts';
 import { clickClip } from './studio-elements.ts';
 import { savedTimeline } from './timeline-parts.ts';
+import { writeResult } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -218,9 +216,8 @@ function distance(a: Buffer, b: Buffer): number {
 describeWithFfmpeg('the picture of the player', () => {
   /** A picture of the canvas on screen, saved as `name`, as pixels. */
   async function shot(name: string): Promise<Buffer> {
-    const file = path.join(screenshotDir, `skin-choice-${name}.png`);
-    await writeFile(
-      file,
+    const file = await writeResult(
+      `skin-choice-${name}.png`,
       await page.locator('.playback-stage canvas:visible').first().screenshot(),
     );
     return pixelsOf(file);

@@ -20,10 +20,16 @@ import { encodePng } from '../packages/builtin-skin/src/png.ts';
 import { makeZip } from '../test-support/archives.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { difficultyKey, exportFramesDir, runExport, videoFile } from './export-run.ts';
+import {
+  difficultyKey,
+  exportFramesDir,
+  extractFrame,
+  runExport,
+  videoFile,
+} from './export-run.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { saveShot } from './shots.ts';
+import { saveShot, writeResult } from './shots.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import { clickClip } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
@@ -102,8 +108,8 @@ const GREEN = [0, 255, 0] as const;
 
 /** Writes the player's picture as `name` and counts its magenta and green pixels. */
 async function playerColours(name: string): Promise<{ magenta: number; green: number }> {
-  const file = path.join(framesDir, name);
-  await page.locator('.playback-stage').screenshot({ path: file });
+  const picture = await page.locator('.playback-stage').screenshot();
+  const file = await writeResult(path.join(framesDir, name), picture);
   const pixels = rgbPixels(file, null);
   return { magenta: countNear(pixels, MAGENTA), green: countNear(pixels, GREEN) };
 }
@@ -147,7 +153,6 @@ beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
   await page.setViewportSize({ width: 1280, height: 720 });
-  await mkdir(framesDir, { recursive: true });
   const archive = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Synthetic Song.osz');
   await mkdir(path.dirname(archive), { recursive: true });
   await writeFile(
@@ -401,22 +406,7 @@ describeWithFfmpeg("a beatmap's own skin elements", () => {
       const file = videoFile(videos, item);
       const seconds = (CIRCLES_TIME - 600) / 1000;
       const pixels = rgbPixels(file, seconds);
-      spawnSync(
-        FFMPEG,
-        [
-          '-v',
-          'error',
-          '-y',
-          '-ss',
-          String(seconds),
-          '-i',
-          file,
-          '-frames:v',
-          '1',
-          path.join(framesDir, `${job.output.fileNameTemplate}.png`),
-        ],
-        { windowsHide: true },
-      );
+      extractFrame(file, seconds, path.join(framesDir, `${job.output.fileNameTemplate}.png`));
       return { magenta: countNear(pixels, MAGENTA), green: countNear(pixels, GREEN) };
     }
 

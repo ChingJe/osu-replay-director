@@ -16,12 +16,12 @@ import { describeWithHelper } from '../test-support/helper.ts';
 import { osuFile } from '../test-support/osu-file.ts';
 import { SETS } from '../packages/core/src/style-packs/builtin/sets/index.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
-import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { playStart, previewPixels, waitForPreview } from './preview-rig.ts';
 import { openPlay } from './preview-setup.ts';
 import { patchSavedProject } from './saved.ts';
-import { SAVES_SHOTS, keepShot } from './shots.ts';
+import { SAVES_SHOTS, keepShot, writeResult } from './shots.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 
 const TIMEOUT = 600_000;
@@ -114,10 +114,8 @@ function lit(frame: Buffer, box: { x: number; y: number; width: number; height: 
 async function keep(page: Page, name: string): Promise<void> {
   if (!SAVES_SHOTS) return;
   const url = await page.evaluate(() => window.__ordTestPreview!.png());
-  const dir = path.join(screenshotDir, 'sets');
-  await mkdir(dir, { recursive: true });
-  const file = path.join(dir, `${name}.png`);
-  await writeFile(file, Buffer.from(url!.split(',')[1]!, 'base64'));
+  const picture = Buffer.from(url!.split(',')[1]!, 'base64');
+  const file = await writeResult(`sets/${name}.png`, picture);
   await keepShot(file, name);
 }
 

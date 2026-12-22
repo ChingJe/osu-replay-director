@@ -34,7 +34,7 @@
 // Without ORD_FRAME_BASELINE the suite is skipped. The hashes depend on the renderer that drew
 // them, so a baseline is only compared where it was recorded (run both with ORD_E2E_GPU=1 or both
 // without). The pictures of the frames that differ go to `test-results/e2e/default-frames`.
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob, ExportQueueItem } from '@ord/core';
 import { playfieldClipsOf, timelineEnd } from '@ord/core/edit';
@@ -109,6 +109,7 @@ import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio, openReplayStudio } from './studio-elements.ts';
 import { patchSavedProject, savedProject } from './saved.ts';
+import { writeResult } from './shots.ts';
 
 const MODE = process.env.ORD_FRAME_BASELINE;
 const ALLOW_BASELINE_SPANS = process.env.ORD_FRAME_ALLOW === 'baseline';
@@ -503,8 +504,7 @@ async function checkCutResultsCard(
       `${first + shift}–${end + shift - 1} of the uncut one: ${a.hashes.length - unequal.length} of ` +
       `${a.hashes.length} equal`,
   );
-  await mkdir(OUT_DIR, { recursive: true });
-  await writeFile(
+  await writeResult(
     path.join(OUT_DIR, `${c.id}-results-card-check.json`),
     JSON.stringify({
       cutFrames: [first, end],
@@ -637,8 +637,7 @@ async function compare(job: ExportJob, plan: PlanFacts, baseline: CaseBaseline) 
     lost > 0 ? (lost * 1000) / fps : null,
   );
   if (mixPlan.hard !== null || mixPlan.soft !== null) {
-    await mkdir(OUT_DIR, { recursive: true });
-    await writeFile(
+    await writeResult(
       path.join(OUT_DIR, `${baseline.id}.mixplan.json`),
       JSON.stringify(plan.mixPlan),
     );
@@ -698,10 +697,9 @@ async function keepPictures(
   );
   const { item } = await drawWindow(job, window, `${id}-pictures`);
   await keepExportFrames(page, []);
-  await mkdir(OUT_DIR, { recursive: true });
   for (const frame of frames) {
     const picture = await exportedPicture(page, item, frame - window.first);
-    await writeFile(
+    await writeResult(
       path.join(OUT_DIR, `${id}-${window.why.replace(/\W+/g, '_')}-f${frame}.png`),
       picture,
     );
@@ -714,9 +712,8 @@ async function keepPictures(
  */
 async function playScreen(c: FrameCase, baseline: CaseBaseline): Promise<void> {
   const pictures = await screenPictures(page, c.screen!);
-  await mkdir(OUT_DIR, { recursive: true });
   for (const { shot, png } of pictures) {
-    await writeFile(
+    await writeResult(
       path.join(OUT_DIR, `${c.id}-screen-${MODE}-${shot.why.replace(/\W+/g, '_')}.png`),
       png,
     );
@@ -773,8 +770,7 @@ async function runCase(c: FrameCase): Promise<void> {
 
 /** The summary of the run, written beside the pictures. */
 async function writeSummary(): Promise<void> {
-  await mkdir(OUT_DIR, { recursive: true });
-  await writeFile(
+  await writeResult(
     path.join(OUT_DIR, `summary-${MODE}.json`),
     `${JSON.stringify({ mode: MODE, renderer, reports }, null, 1)}\n`,
   );

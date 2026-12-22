@@ -7,7 +7,6 @@
 // (`ORD_EXPORT_FRAMES_DIR` names another folder) to be looked at.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { clockRate } from '@ord/core';
 import { editTimelineOf, longPlayFacts } from './edit-timeline.ts';
@@ -123,7 +122,6 @@ describeWithLocalData(
       expect(probed.video).toMatchObject({ width: 1920, height: 1080, frames });
       expect(probed.audio).toMatchObject({ sampleRate: 48_000, channels: 2 });
       expect(probed.durationSeconds).toBeCloseTo(frames / 60, 0);
-      await mkdir(framesDir, { recursive: true });
       for (const at of seconds) extractFrame(file, at, path.join(framesDir, `${name}-${at}s.png`));
       console.info(
         `${name}: ${frames} frames, ${item.progress?.renderFps?.toFixed(1)} fps at the end, ` +

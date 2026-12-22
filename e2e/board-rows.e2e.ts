@@ -416,7 +416,6 @@ describeWithFfmpeg('the rows of a leaderboard clip', () => {
       hashes.with.length / 2,
     );
     const middle = (withRows.progress?.frames ?? 0) / 30 / 2;
-    await mkdir(exportFramesDir('board-rows'), { recursive: true });
     for (const [name, item] of [
       ['with', withRows],
       ['without', without],

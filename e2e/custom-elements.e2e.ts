@@ -266,7 +266,6 @@ describeWithFfmpeg('elements of the user', () => {
       track.clips.some((clip) => clip.kind === 'playfield'),
     );
     expect(gameplay).toBe(true);
-    await mkdir(framesDir, { recursive: true });
     const seconds = (first.progress?.frames ?? 0) / 30 / 2;
     extractFrame(path.join(out, first.fileName), seconds, path.join(framesDir, 'gameplay.png'));
     expect((await readFile(path.join(framesDir, 'gameplay.png'))).length).toBeGreaterThan(1000);

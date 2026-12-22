@@ -423,7 +423,6 @@ describeWithFfmpeg('where a leaderboard clip takes its scores from', () => {
     expect(hashes.local.filter((hash, at) => hash !== hashes.website[at]).length).toBeGreaterThan(
       hashes.local.length / 2,
     );
-    await mkdir(exportFramesDir('leaderboard-local'), { recursive: true });
     for (const [name, item] of [
       ['local', withLocal],
       ['website', website],

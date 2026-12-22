@@ -8,7 +8,7 @@
 // exactly the scores the list lists, and a typed pp gain wins over it.
 // What the weighting and the list rules give for every case is the unit tests' business: here
 // the figures are checked against a formula written out again in this file.
-import { mkdir, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { cardClipsOf } from '@ord/core/edit';
 import type { SceneClip } from '@ord/core/edit';
@@ -257,7 +257,6 @@ describeWithFfmpeg('the Top plays of a results card clip', () => {
     expect(hashes.changed.length).toBeGreaterThan(5);
     expect(hashes.changed.length).toBe(hashes.without.length);
     expect(hashes.changed.every((hash, at) => hash !== hashes.without[at])).toBe(true);
-    await mkdir(exportFramesDir('top-plays'), { recursive: true });
     for (const [name, item] of [
       ['changed', changed],
       ['without', without],

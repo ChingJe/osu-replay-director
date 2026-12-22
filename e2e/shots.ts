@@ -6,6 +6,32 @@ import type { Locator, Page } from 'playwright';
 import { screenshotDir } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 
+/**
+ * Writes `data` to `file`, relative to `test-results/e2e`, and answers its whole path. Everything a
+ * test leaves there is written here: a new checkout has no such folder, and a run that saves no
+ * screenshots does not make it on the way.
+ */
+export async function writeResult(file: string, data: string | Uint8Array): Promise<string> {
+  const target = path.resolve(screenshotDir, file);
+  await mkdir(path.dirname(target), { recursive: true });
+  await writeFile(target, data);
+  return target;
+}
+
+/** Adds `line` to `file`, which is named as `writeResult` names it. */
+export async function appendResult(file: string, line: string): Promise<void> {
+  const target = path.resolve(screenshotDir, file);
+  await mkdir(path.dirname(target), { recursive: true });
+  await appendFile(target, `${line}\n`);
+}
+
+/** Writes `text` as `file` into `folder` of the results, and into `ORD_LOOK_SHOTS_DIR` when that is set. */
+export async function writeLookNumbers(folder: string, file: string, text: string): Promise<void> {
+  await writeResult(path.join(folder, file), text);
+  const extra = process.env.ORD_LOOK_SHOTS_DIR;
+  if (extra) await writeResult(path.resolve(extra, file), text);
+}
+
 /** Whether this run saves pictures. */
 export const SAVES_SHOTS =
   process.env.ORD_E2E_SHOTS === '1' || Boolean(process.env.ORD_E2E_SHOTS_DIR);
@@ -56,8 +82,7 @@ export async function saveShotOf(
   if (!SAVES_SHOTS) return;
   const png = await make();
   const file = shotFile(name);
-  await mkdir(screenshotDir, { recursive: true });
-  await writeFile(path.join(screenshotDir, file), png);
+  await writeResult(file, png);
   const extra = process.env.ORD_E2E_SHOTS_DIR;
   if (extra) {
     await mkdir(extra, { recursive: true });
@@ -70,9 +95,8 @@ export async function saveShotOf(
  * the run's report is made from), else next to the screenshots.
  */
 export async function appendShotNote(name: string, line: string): Promise<void> {
-  const folder = process.env.ORD_E2E_SHOTS_DIR ?? screenshotDir;
-  await mkdir(folder, { recursive: true });
-  await appendFile(path.join(folder, name), `${line}\n`);
+  const extra = process.env.ORD_E2E_SHOTS_DIR;
+  await appendResult(extra ? path.resolve(extra, name) : name, line);
 }
 
 /**

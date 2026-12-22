@@ -1,6 +1,7 @@
 // Helpers of the end-to-end tests that export real videos: queueing a job from the page, waiting
 // for the render window to finish it, and reading the file back with ffprobe and ffmpeg.
 import { spawnSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { isFinishedItem, parseOsr } from '@ord/core';
@@ -427,6 +428,7 @@ export function regionDifference(
 
 /** Writes the frame at `seconds` of `file` as a PNG. */
 export function extractFrame(file: string, seconds: number, png: string): void {
+  mkdirSync(path.dirname(png), { recursive: true });
   const result = spawnSync(
     FFMPEG,
     ['-v', 'error', '-y', '-ss', String(seconds), '-i', file, '-frames:v', '1', png],

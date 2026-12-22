@@ -268,7 +268,6 @@ describeWithFfmpeg('the video element', () => {
     expect(await coloursAt(first, out(), TIMES)).toEqual(TIMES.map(expected));
     // A frame of the gameplay, for the eye.
     const frames = exportFramesDir('custom-video');
-    await mkdir(frames, { recursive: true });
     const start = gameplayStart(first.job);
     extractFrame(
       path.join(out(), first.fileName),

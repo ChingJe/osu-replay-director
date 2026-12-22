@@ -6,14 +6,12 @@
 // goes to test-results/e2e/shape-memory-4K.json (and to ORD_LOOK_SHOTS_DIR). The checks are that
 // an ordinary card holds no more than its ceiling, and that the shapes of a card are pictures at
 // all.
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { lookCases } from '../packages/core/test/look-cases.ts';
 import { openHarness } from './harness-page.ts';
 import type { HarnessPage } from './harness-page.ts';
 import type { CardRequest } from '../test-support/look-request.ts';
-import { screenshotDir } from './launch.ts';
+import { writeLookNumbers } from './shots.ts';
 
 /**
  * What an ordinary card may hold live, bytes (texture and canvas both counted). The pictures' share
@@ -100,17 +98,11 @@ describe('the memory of the smooth shapes of the built-in styles', () => {
         peakCard: peak('card'),
         rows,
       };
-      for (const folder of [
-        path.join(screenshotDir, 'shape-memory'),
-        process.env.ORD_LOOK_SHOTS_DIR,
-      ]) {
-        if (folder === undefined) continue;
-        await mkdir(folder, { recursive: true });
-        await writeFile(
-          path.join(folder, `shape-memory-${name}.json`),
-          JSON.stringify(summary, null, 1),
-        );
-      }
+      await writeLookNumbers(
+        'shape-memory',
+        `shape-memory-${name}.json`,
+        JSON.stringify(summary, null, 1),
+      );
       const mib = (bytes: number): string => (bytes / 1024 / 1024).toFixed(2);
       console.info(
         `${name}: ${rows.length} cases; peak card ${mib(summary.peakCard.bytes)} MiB (${summary.peakCard.count} pictures, ${summary.peakCard.pack} ${summary.peakCard.where})`,
@@ -149,14 +141,11 @@ describe('the pictures of a card while its elements enter', () => {
           ).shapes.largest,
         });
       }
-      for (const folder of [
-        path.join(screenshotDir, 'shape-memory'),
-        process.env.ORD_LOOK_SHOTS_DIR,
-      ]) {
-        if (folder === undefined) continue;
-        await mkdir(folder, { recursive: true });
-        await writeFile(path.join(folder, `shape-pop-${name}.json`), JSON.stringify(rows, null, 1));
-      }
+      await writeLookNumbers(
+        'shape-memory',
+        `shape-pop-${name}.json`,
+        JSON.stringify(rows, null, 1),
+      );
       console.info(
         `${name}: ${rows
           .map(

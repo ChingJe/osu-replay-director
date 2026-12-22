@@ -414,7 +414,6 @@ describeWithFfmpeg('the player values of a clip', () => {
     const middle = (withValues.progress?.frames ?? 0) / 30 / 2;
     const at = (name: string, item: { fileName: string }) => path.join(out, item.fileName ?? name);
     // The frames, for the eye.
-    await mkdir(exportFramesDir('player-overrides'), { recursive: true });
     for (const [name, item] of [
       ['with', withValues],
       ['without', without],
