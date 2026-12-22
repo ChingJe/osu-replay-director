@@ -761,7 +761,6 @@
   color: var(--color-text-2);
 }
 
-/* The notice under the top bar that the default library is open instead of the chosen one. */
 .library-notice {
   align-items: center;
   margin: 0 var(--space-4) var(--space-3);

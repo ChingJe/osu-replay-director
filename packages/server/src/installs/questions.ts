@@ -22,7 +22,6 @@ export type Ask = <T>(question: () => Promise<T>, otherwise: T) => Promise<T>;
 export class Questions {
   #last: Promise<unknown> = Promise.resolve();
 
-  /** What is asked through the function returned has 1.5 s, all together. */
   round(): Ask {
     const deadline = performance.now() + LIMIT_MS;
     const left = (): number => deadline - performance.now();

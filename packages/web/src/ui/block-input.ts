@@ -1,7 +1,6 @@
 import { el } from '../dom.ts';
 import { openDialog } from './dialog.ts';
 
-/** Shows `title` over the page, which takes no input until the function returned is called. */
 export function blockInput(title: string): () => void {
   let done = false;
   const { dialog, body, close } = openDialog({

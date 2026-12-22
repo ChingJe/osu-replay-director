@@ -21,7 +21,6 @@ interface Countdown {
   run: () => void;
 }
 
-/** Counts the time of a start, without the time a question to the person is open. */
 export class StartupClock {
   readonly #countdowns = new Set<Countdown>();
   #stopped = false;

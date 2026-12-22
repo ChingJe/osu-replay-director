@@ -13,7 +13,6 @@ import {
 } from './library-setting.ts';
 
 export interface LinkQuestion {
-  /** The folders of the library that lead out of it, and where. */
   links: readonly { name: string; place: string }[];
   /** What a no does; `stay`: the library that is open stays. */
   no: 'default' | 'quit' | 'stay';
