@@ -38,11 +38,11 @@ function setUp(inOut: { in: number | null; out: number | null }, facts: PlayFact
   return { playhead, preview, calls, placed, state };
 }
 
-describe('the studio opened after a failed replay', () => {
+describe('the studio opened from the player', () => {
   it.each([
     ['ended', 1],
     ['is still winding down', 0.4],
-  ])('has its playhead where the video stands when the replay %s', (_, progress) => {
+  ])('has its playhead where the video stands when a failed replay %s', (_, progress) => {
     const { playhead, state, calls } = setUp({ in: null, out: null }, FAILED);
     const { timing } = timingOf(() => state.timeline, FAILED);
     const time = 3000 + progress * 700;
@@ -54,6 +54,21 @@ describe('the studio opened after a failed replay', () => {
     calls.length = 0;
     playhead.adoptPlayer(time);
     expect(calls).toEqual([`seek ${moment.at}`]);
+    playhead.dispose();
+  });
+
+  it('has it where the video stands where no play shows', () => {
+    const { playhead, state } = setUp({ in: null, out: null });
+    for (const track of state.timeline.video) {
+      if (track.clips.some(({ kind }) => kind === 'playfield')) track.disabled = true;
+    }
+    const { timing } = timingOf(() => state.timeline);
+    const moment = timing.clock(500)!;
+    expect(moment.clip).toBeNull();
+    placeAtPlayer(playhead, 500, moment);
+    expect(playhead.time).toBeCloseTo(11_500, 3);
+    playhead.adoptPlayer(500);
+    expect(playhead.time).toBeCloseTo(11_500, 3);
     playhead.dispose();
   });
 

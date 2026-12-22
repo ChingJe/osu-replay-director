@@ -74,7 +74,7 @@ export function momentWithoutPlay(timeline: Readonly<EditTimeline>, time: number
 
 /**
  * Puts the studio's playhead where the player stands: at `time` of the play, or, where the player
- * shows a failure effect, at that `moment` of the video.
+ * shows a failure effect or no play, at that `moment` of the video.
  */
 export function placeAtPlayer(
   playhead: { fromPlayer(time: number): void; seek(ms: number): void },
@@ -82,5 +82,5 @@ export function placeAtPlayer(
   moment: Moment | null,
 ): void {
   playhead.fromPlayer(time);
-  if (moment?.clip?.kind === 'fail') playhead.seek(moment.at);
+  if (moment !== null && moment.clip?.kind !== 'playfield') playhead.seek(moment.at);
 }

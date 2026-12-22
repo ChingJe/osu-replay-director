@@ -134,7 +134,6 @@ export class Studio {
   /** Whether the monitor header last said how far an exact frame is. */
   private exactShown = false;
 
-  /** The moment of the video the player shows at a beatmap time. */
   private readonly playerClock: PlayerTiming['clock'];
 
   constructor(playerClock: PlayerTiming['clock'], config: StudioConfig) {
@@ -226,7 +225,8 @@ export class Studio {
     return listenGain(this.config.prefs().volume.listen);
   }
 
-  toggle(): void {
+  /** `goingOn`: {@link resumeAt} puts the playhead back, unless it is moved before that. */
+  toggle({ goingOn = false } = {}): void {
     this.open = !this.open;
     const { screen } = this.config;
     screen.toggleAttribute('data-studio', this.open);
@@ -255,7 +255,7 @@ export class Studio {
       this.updateMarks();
       // The playhead starts where the playback is, and the preview is made (or shown).
       const time = this.time();
-      placeAtPlayer(this.playhead, time, this.playerClock(time));
+      placeAtPlayer(this.playhead, time, goingOn ? null : this.playerClock(time));
       this.preview.open();
     }
     this.mixer.setVisible(this.open && this.timeline.view === 'mixer');

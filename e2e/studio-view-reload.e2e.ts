@@ -3,10 +3,11 @@
 // inspector's scroll are what they were once the studio is made again. The project and its
 // selection are the studio state's; the rest is remembered for the session.
 import { playfieldClipsOf } from '@ord/core/edit';
+import type { TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { LaunchedApp } from './launch.ts';
-import { waitForPreview } from './preview-rig.ts';
+import { FRAME_MS, waitForFrame, waitForPreview } from './preview-rig.ts';
 import { osuFile } from '../test-support/osu-file.ts';
 import { launchApp } from './launch.ts';
 import { openAutoStudio } from './studio-elements.ts';
@@ -178,6 +179,30 @@ describe('the studio after the playback loads again', () => {
     await page.waitForFunction(() =>
       document.querySelector('[data-select="player-skin"] .val')?.textContent?.startsWith('Flat'),
     );
+  });
+
+  it('keeps the playhead while the track of the play is hidden', async () => {
+    const { video } = (await savedProject(page)).project.timeline;
+    const track = video.find(({ clips }) => clips.some(({ kind }) => kind === 'playfield'))!;
+    const [first] = playfieldClipsOf({ video });
+    const edit = (change: TimelineEdit) =>
+      page.evaluate((asked) => window.__ordTestEdit!(asked), change);
+    expect(await edit({ op: 'setTrack', track: track.id, patch: { disabled: true } })).toBeNull();
+    // Neither where the play starts nor where the video does.
+    const frame = Math.round((first!.start + 2500) / FRAME_MS);
+    await page.evaluate((to) => window.__ordTestPreview!.seekFrame(to), frame);
+    await waitForFrame(page, frame);
+    await markTimeline();
+    expect(
+      await edit({
+        op: 'setPlayfieldLook',
+        clips: [first!.id],
+        patch: { skinId: 'builtin:clean' },
+      }),
+    ).toBeNull();
+    await madeAgain();
+    await waitForFrame(page, frame);
+    expect(await edit({ op: 'setTrack', track: track.id, patch: { disabled: false } })).toBeNull();
   });
 
   it('keeps the selected clip in view and the zoom when Skip intro lays the play out again', async () => {
