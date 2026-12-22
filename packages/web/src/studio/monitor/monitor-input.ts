@@ -91,6 +91,7 @@ export class MonitorInput {
     handle: FramingHandle;
     frame: FramingHandle['frame'];
     timer: ReturnType<typeof setTimeout>;
+    release: () => void;
   } | null = null;
   private readonly lifetime = new AbortController();
 
@@ -101,11 +102,19 @@ export class MonitorInput {
     frame.addEventListener('pointerdown', (event) => this.down(event), listen);
     frame.addEventListener('pointermove', (event) => this.move(event), listen);
     frame.addEventListener('pointerup', (event) => this.up(event), listen);
-    frame.addEventListener('pointercancel', () => this.cancel(), listen);
+    frame.addEventListener('pointercancel', () => this.cancelPress(), listen);
     // A drag whose button-up never came (the capture taken away, the window left) is taken back:
-    // else the press would stay for good and every later press would be ignored.
-    frame.addEventListener('lostpointercapture', () => this.cancel(), listen);
-    window.addEventListener('blur', () => this.cancel(), listen);
+    // else the press would stay for good and every later press would be ignored. The browser also
+    // sends it after every release, so it must not take back anything but a press.
+    frame.addEventListener('lostpointercapture', () => this.cancelPress(), listen);
+    window.addEventListener(
+      'blur',
+      () => {
+        this.keepZoom();
+        this.cancelPress();
+      },
+      listen,
+    );
     frame.addEventListener('pointerleave', () => this.leave(), listen);
     config.view.backdrop.addEventListener(
       'pointerdown',
@@ -192,6 +201,7 @@ export class MonitorInput {
   private down(event: PointerEvent): void {
     // One press at a time: another finger or pen does not start a second drag over the first.
     if (event.button !== 0 || this.press !== null) return;
+    this.keepZoom();
     const { view, state } = this.config;
     // The arrow keys move the clips selected while the monitor has the keyboard.
     view.frame.focus({ preventScroll: true });
@@ -250,22 +260,31 @@ export class MonitorInput {
     event.preventDefault();
     const { state } = this.config;
     const zooming = this.zoom?.handle;
-    const before =
-      zooming?.field === handle.field && zooming.clipId === handle.clipId
-        ? this.zoom!.frame
-        : handle.frame;
-    const frame = zoomedPictureFrame(before, event.deltaY);
+    // A preview starts from the committed project: the zoom of another picture is kept first.
+    if (zooming && (zooming.field !== handle.field || zooming.clipId !== handle.clipId)) {
+      this.keepZoom();
+    }
+    const frame = zoomedPictureFrame(this.zoom?.frame ?? handle.frame, event.deltaY);
     if (this.zoom !== null) clearTimeout(this.zoom.timer);
     state.previewEdit(frameEdit(handle, this.peers, { scale: frame.scale }));
     const timer = setTimeout(() => this.keepZoom(), WHEEL_QUIET_MS);
-    this.zoom = { handle, frame, timer };
+    const release =
+      this.zoom?.release ??
+      holdHalfDone({ drop: () => this.forgetZoom(), leave: () => this.keepZoom() });
+    this.zoom = { handle, frame, timer, release };
   }
 
   private keepZoom(): void {
+    if (this.forgetZoom()) this.config.state.finish('Zoom of the picture');
+  }
+
+  private forgetZoom(): boolean {
     const zoom = this.zoom;
-    if (zoom === null) return;
+    if (zoom === null) return false;
     this.zoom = null;
-    this.config.state.finish('Zoom of the picture');
+    clearTimeout(zoom.timer);
+    zoom.release();
+    return true;
   }
 
   /**
@@ -419,11 +438,9 @@ export class MonitorInput {
     else press.click?.();
   }
 
-  /** Takes back the drag in progress (Esc); returns whether there was one. */
+  /** Takes back the drag or the zoom in progress (Esc); returns whether there was one. */
   cancel(): boolean {
-    if (this.zoom !== null) {
-      clearTimeout(this.zoom.timer);
-      this.zoom = null;
+    if (this.forgetZoom()) {
       this.config.state.cancel();
       return true;
     }
@@ -527,7 +544,7 @@ export class MonitorInput {
   }
 
   dispose(): void {
-    if (this.zoom !== null) clearTimeout(this.zoom.timer);
+    this.keepZoom();
     this.cancelPress();
     this.lifetime.abort();
     cancelAnimationFrame(this.hoverFrame);
