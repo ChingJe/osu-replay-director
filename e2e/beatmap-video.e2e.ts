@@ -393,6 +393,8 @@ describeWithFfmpeg('the beatmap video', () => {
     // The fake folder is put back as it was before the check at the end.
     await rename(file, away);
     try {
+      // Coming back to the window looks at once; that it is there again is seen without that.
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
       await row.locator('[data-mark="offline"]').waitFor({ timeout: 20_000 });
       expect(await row.getAttribute('data-state')).toBe('offline');
       expect(await row.locator('[data-media-relink]').count()).toBe(1);

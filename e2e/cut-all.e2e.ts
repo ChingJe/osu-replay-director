@@ -299,8 +299,6 @@ describe('linking many clips', () => {
     for (const id of six) {
       const at = await centre(clipNode(id));
       await page.mouse.click(at.x, at.y);
-      // Not a double press with the click before.
-      await spacedBy(500);
     }
     await page.keyboard.up('Control');
     await expect.poll(selectedClips, { timeout: 10_000 }).toEqual([...six].sort());

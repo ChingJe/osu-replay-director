@@ -99,7 +99,6 @@ describe('selection', () => {
       () => document.querySelector('.studio-insp__kind')?.textContent === 'Audio clip',
     );
     await shot('select-a-linked-clip');
-    await spacedBy(600);
     await clipNode('playfield-1').click();
     await expect.poll(selectedClips).toEqual(['gameplay-audio-1', 'playfield-1']);
     await page.waitForFunction(
@@ -108,7 +107,6 @@ describe('selection', () => {
   });
 
   it('selects one side of a link with Alt+click; its partner is outlined, not selected', async () => {
-    await spacedBy(600);
     await clipNode('gameplay-audio-1').click({ modifiers: ['Alt'] });
     await expect.poll(selectedClips).toEqual(['gameplay-audio-1']);
     expect(await attr('[data-clip="playfield-1"]', 'data-follow')).toBe('true');
@@ -119,21 +117,17 @@ describe('selection', () => {
   });
 
   it('adds and takes out whole links with Ctrl+click and Shift+click', async () => {
-    await spacedBy(600);
     await clipNode('background-gameplay').click();
     await expect.poll(selectedClips).toEqual(['background-gameplay']);
     for (const key of ['Control', 'Shift'] as const) {
-      await spacedBy(600);
       await clipNode('gameplay-audio-1').click({ modifiers: [key] });
       await expect
         .poll(selectedClips)
         .toEqual(['background-gameplay', 'gameplay-audio-1', 'playfield-1']);
-      await spacedBy(600);
       await clipNode('playfield-1').click({ modifiers: [key] });
       await expect.poll(selectedClips).toEqual(['background-gameplay']);
     }
     // With Alt too, only the clip itself is added.
-    await spacedBy(600);
     await clipNode('gameplay-audio-1').click({ modifiers: ['Control', 'Alt'] });
     await expect.poll(selectedClips).toEqual(['background-gameplay', 'gameplay-audio-1']);
     await shot('select-two-clips');
@@ -375,7 +369,6 @@ describe('edits on a selection of several clips', () => {
     const names = ['playfield-1', 'results'];
     // Alt picks the clips alone, leaving their links out of the selection.
     await clipNode('playfield-1').click({ modifiers: ['Alt'] });
-    await spacedBy(600);
     await clipNode('results').click({ modifiers: ['Control', 'Alt'] });
     await expect.poll(selectedClips).toEqual([...names].sort());
     const was = await Promise.all(
@@ -384,7 +377,6 @@ describe('edits on a selection of several clips', () => {
       ),
     );
     // Without Alt the press does not narrow the selection: both clips and their partners move.
-    await spacedBy(600);
     const at = await centreOf(page, '[data-clip="playfield-1"]');
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
@@ -486,7 +478,6 @@ describe('a group with a locked member track', () => {
     // The row is selected when all of what can be selected is; the locked clip is left alone.
     expect(await attr('[data-group-head="skin-hud"]', 'aria-selected')).toBe('true');
     expect(await attr(`[data-clip="${lockedTrack.clips[0]!.id}"]`, 'aria-selected')).toBe('false');
-    await spacedBy(600);
     await shot('select-group-locked-member');
     const span = page.locator('[data-lane-group="skin-hud"] .tl-gspan').first();
     const box = await settledBox(span);
