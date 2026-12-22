@@ -1,9 +1,6 @@
-/** What the pointer and the keys do to a range input: its moves, its commit, and a drag taken back. */
-
 import { holdPress } from './held-press.ts';
 
 export interface SliderPress {
-  /** The slider was moved to `value`. */
   move(value: number): void;
   /** It was let go, or a key moved it (the browser's `change`). */
   commit?(value: number): void;
@@ -17,7 +14,8 @@ export interface SliderPress {
 
 export function onSlider(input: HTMLInputElement, on: SliderPress): void {
   let press: { readonly was: string; moved: boolean; release(): void } | null = null;
-  // The browser goes on with a drag of its own that was taken back, and ends it with a `change`.
+  // The browser goes on with a drag of its own that was taken back, and ends it with a `change`
+  // (Chromium's `SliderThumbElement::DefaultEventHandler` and `StopDragging`).
   let refused: (() => string) | null = null;
   const end = (): void => {
     press?.release();
@@ -46,7 +44,7 @@ export function onSlider(input: HTMLInputElement, on: SliderPress): void {
       if (up.pointerId !== pointerId) return;
       listening.abort();
       end();
-      // The `change` of this release comes in the same task.
+      // Chromium ends the drag at the `mouseup`, which follows this event in the same task.
       setTimeout(() => (refused = null));
     };
     const listen = { capture: true, signal: listening.signal };

@@ -2,10 +2,9 @@
 
 import { holdHalfDone } from '../project/half-done.ts';
 
+/** A `HalfDone` thing whose `leave` is what Esc does too. */
 export interface HeldPress {
-  /** Another project was put in: ends the press without writing anything. */
   drop(): void;
-  /** Esc was pressed, or the screen the press is on is taken down: puts back what it showed. */
   takeBack(): void;
 }
 

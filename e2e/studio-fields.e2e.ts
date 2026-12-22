@@ -56,7 +56,7 @@ describe('a slider that is dragged when Esc is pressed', () => {
     const options = async (): Promise<string> =>
       JSON.stringify((await savedElementClip(page, id)).options);
     const [value, saved] = [await slider.first().inputValue(), await options()];
-    /** Presses the middle of the slider and goes to its end; whether Esc comes before the release. */
+    /** Drags from the middle of the slider to the right; whether Esc comes before the release. */
     const drag = async (escaped: boolean): Promise<void> => {
       await slider.first().scrollIntoViewIfNeeded();
       const { x, y } = await fieldCentre(slider.first());

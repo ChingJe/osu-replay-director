@@ -1,7 +1,4 @@
-/** The keys of a row that has the focus in a list: Up and Down go to another row, Space and Enter choose it. */
-
 export interface RowKeys {
-  /** The rows of the list, in its order. */
   rows(): readonly HTMLElement[];
   choose(event: KeyboardEvent): void;
 }

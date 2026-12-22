@@ -82,7 +82,6 @@ export interface VersionOpsHost {
   over(): void;
 }
 
-/** How many times what this version has is written, changes made meanwhile included, before it gives up. */
 const MAX_ROUNDS = 5;
 
 export class VersionOps {
