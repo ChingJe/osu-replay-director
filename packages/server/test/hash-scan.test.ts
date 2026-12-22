@@ -42,6 +42,6 @@ it('finds a key that the reading cuts in two pieces, of either kind', async () =
 
 it('finds nothing in a file that is gone, when asked to be easy about it', async () => {
   const found = new Set<string>();
-  await scanHashesIfThere(path.join(root, 'gone.json'), found);
+  await scanHashesIfThere(path.join(root, 'gone.json'), found, async () => {});
   expect(found.size).toBe(0);
 });

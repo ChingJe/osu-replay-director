@@ -28,6 +28,7 @@ import { OrdError } from '../errors.ts';
 import { layoutPresetText, tooLargeTo } from './preset-json.ts';
 import { scanHashesIfThere } from '../fs/hash-scan.ts';
 import { isRecord } from '../fs/json-guards.ts';
+import { requireReachable } from '../fs/reachable.ts';
 import type { TrashItem } from '../fs/trash.ts';
 
 const FILE = /^([a-z0-9][a-z0-9-]{0,63})\.json$/;
@@ -84,13 +85,19 @@ export class LayoutPresetStore {
     return path.join(this.#folder(), `${id}.json`);
   }
 
-  async #ids(): Promise<string[]> {
+  /** Without the library folder every layout preset would look deleted. */
+  #requireLibrary(done = 'the layout presets were not read'): Promise<void> {
+    return requireReachable(this.#folder(), 'The library folder', done);
+  }
+
+  async #ids(done?: string): Promise<string[]> {
     let names: string[];
     try {
       names = await readdir(this.#folder());
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
-      throw error;
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      await this.#requireLibrary(done);
+      return [];
     }
     return names.flatMap((name) => FILE.exec(name)?.[1] ?? []);
   }
@@ -112,8 +119,9 @@ export class LayoutPresetStore {
       modifiedAt = info.mtimeMs;
       json = await readFile(file, 'utf-8');
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
-      throw error;
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      await this.#requireLibrary();
+      return null;
     }
     const read = readLayoutPresetJson(json);
     if ('error' in read) {
@@ -250,10 +258,15 @@ export class LayoutPresetStore {
     return newer;
   }
 
+  /** Adds the hashes the file of `id` holds; none for a layout preset deleted meanwhile. */
+  #scan(id: string, hashes: Set<string>): Promise<void> {
+    return scanHashesIfThere(this.#file(id), hashes, () => this.#requireLibrary());
+  }
+
   /** The SHA-256 hashes the file of the layout preset `id` holds; none when the file is gone. */
   async hashesOf(id: string): Promise<Set<string>> {
     const hashes = new Set<string>();
-    await scanHashesIfThere(this.#file(id), hashes);
+    await this.#scan(id, hashes);
     return hashes;
   }
 
@@ -266,8 +279,7 @@ export class LayoutPresetStore {
   async hashes(): Promise<Set<string>> {
     const hashes = new Set<string>();
     for (const id of await this.#ids()) {
-      // A layout preset deleted meanwhile uses nothing.
-      await scanHashesIfThere(this.#file(id), hashes);
+      await this.#scan(id, hashes);
     }
     return hashes;
   }
@@ -345,7 +357,7 @@ export class LayoutPresetStore {
     id: string | null,
     layoutPreset: Readonly<LayoutPreset>,
   ): Promise<StoredLayoutPreset> {
-    const ids = await this.#ids();
+    const ids = await this.#ids('the layout preset was not saved');
     if ((id === null || !ids.includes(id)) && ids.length >= MAX_LAYOUT_PRESETS) {
       throw new OrdError(
         'BAD_REQUEST',
@@ -372,7 +384,7 @@ export class LayoutPresetStore {
   delete(id: string, trash: TrashItem): Promise<void> {
     const file = this.#file(id);
     return this.#serial(async () => {
-      if (!(await this.#ids()).includes(id)) {
+      if (!(await this.#ids('the layout preset was not deleted')).includes(id)) {
         throw new OrdError('NOT_FOUND', 'That layout preset is not there.');
       }
       await trash(file);

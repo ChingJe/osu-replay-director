@@ -1,4 +1,15 @@
-import { chmod, mkdir, readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  mkdir,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  stat,
+  symlink,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DraftStore } from '../src/index.ts';
@@ -214,6 +225,42 @@ describe('cleaning the drafts', () => {
     expect(await exists(fresh.directory(unnamed.sha256))).toBe(true);
     expect(await exists(path.join(fresh.folder, `${unnamed.sha256}.unused`))).toBe(false);
     expect(warnings.some((message) => message.includes('not cleaned'))).toBe(true);
+  });
+
+  it('stops the round while the folder of the projects is a link to a drive that is not there', async () => {
+    const kept = await keepDraft(store(), 1);
+    const drafts = store();
+    const drive = path.join(root, 'drive');
+    await nameIn(path.join(drive, 'p.json'), kept.id);
+    await symlink(drive, path.join(library(), 'projects'), 'junction');
+    expect(await sweep(drafts, 0)).toMatchObject({ stopped: false, marked: 0 });
+    await rename(drive, path.join(root, 'unplugged'));
+    expect(await sweep(drafts, 0)).toEqual({ stopped: true, marked: 0, unmarked: 0, deleted: 0 });
+    expect(warnings.some((message) => message.includes('not cleaned'))).toBe(true);
+  });
+
+  it('stops the round when the library is away for a moment, just as it is read', async () => {
+    const kept = await keepDraft(store(), 1);
+    const drafts = store();
+    await nameIn(path.join(library(), 'projects', 'p.json'), kept.id);
+    const listed = drafts.hashes.bind(drafts);
+    const away = path.join(root, 'away');
+    drafts.hashes = async () => {
+      const hashes = await listed();
+      await rename(library(), away);
+      return hashes;
+    };
+    const result = await sweepDrafts({
+      drafts,
+      scanFolders: [path.join(library(), 'projects'), path.join(library(), 'layout-presets')],
+      scanFiles: async () => {
+        await rename(away, library());
+        return [];
+      },
+      now: 0,
+      warn: (message) => warnings.push(message),
+    });
+    expect(result).toEqual({ stopped: true, marked: 0, unmarked: 0, deleted: 0 });
   });
 
   it('leaves alone a draft kept or listed in this run, whatever its mark says', async () => {

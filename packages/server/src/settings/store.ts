@@ -16,8 +16,9 @@ import { keepCopy, setAside } from '../fs/aside.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { filesystemFailure } from '../fs/failures.ts';
-import { scanHashes } from '../fs/hash-scan.ts';
+import { scanHashesIfThere } from '../fs/hash-scan.ts';
 import { isRecord } from '../fs/json-guards.ts';
+import { requireReachable } from '../fs/reachable.ts';
 import { WriteTracker } from '../fs/write-tracker.ts';
 import { guardedCalls } from '../logging/guarded.ts';
 import type { Guarded } from '../logging/guarded.ts';
@@ -210,11 +211,10 @@ export class SettingsStore {
    */
   async hashes(): Promise<Set<string>> {
     const hashes = new Set<string>();
-    try {
-      await scanHashes(this.#options.portableFile(), hashes);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    }
+    const file = this.#options.portableFile();
+    await scanHashesIfThere(file, hashes, () =>
+      requireReachable(file, 'The library folder', 'the settings were not read'),
+    );
     return hashes;
   }
 

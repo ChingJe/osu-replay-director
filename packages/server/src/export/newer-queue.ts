@@ -5,6 +5,7 @@ import { OrdError } from '../errors.ts';
 import { asideCopies, keepCopy, setAside } from '../fs/aside.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { scanHashesIfThere } from '../fs/hash-scan.ts';
+import { requireReachable } from '../fs/reachable.ts';
 import { queueText, readQueue, writeQueue } from './queue-store.ts';
 import type { QueueEntry, QueueFile, StoredQueue } from './queue-store.ts';
 
@@ -23,10 +24,15 @@ export async function queueFiles(file: string): Promise<string[]> {
   return [file, ...(await asideCopies(file, 'newer'))];
 }
 
+const scanQueueFile = (file: string, keys: Set<string>): Promise<void> =>
+  scanHashesIfThere(file, keys, () =>
+    requireReachable(file, 'The settings folder', 'the exports that wait were not read'),
+  );
+
 /** The keys of the library's files that these exports name; throws when one of them cannot be read. */
 export async function keysInQueueFiles(file: string): Promise<Set<string>> {
   const keys = new Set<string>();
-  for (const one of await queueFiles(file)) await scanHashesIfThere(one, keys);
+  for (const one of await queueFiles(file)) await scanQueueFile(one, keys);
   return keys;
 }
 
@@ -49,7 +55,7 @@ export async function keysOfKeptJobs(
     }
     if (state === 'later' || state === 'damaged') {
       const keys = new Set<string>();
-      await scanHashesIfThere(one, keys);
+      await scanQueueFile(one, keys);
       jobs.push([...keys]);
     }
     const own = entries.filter(({ item }) => item.job !== undefined && !queued.has(item.id));
