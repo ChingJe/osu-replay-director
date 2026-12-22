@@ -1,6 +1,8 @@
 /** The layout presets a newer version wrote, in the Layouts tab: told of, with nothing to press. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { builtinSceneLooks } from '@ord/core';
+import { builtinSceneLooks, layoutPresetOfShape } from '@ord/core';
+import type { FrameShape } from '@ord/core';
+import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { LayoutsTab } from '../src/studio/layout-presets/layouts-tab.ts';
@@ -27,10 +29,12 @@ afterEach(() => {
   delete (globalThis as unknown as { window?: unknown }).window;
 });
 
-async function panel(): Promise<FakeElement[]> {
+async function panel(shape: FrameShape = 'horizontal'): Promise<FakeElement[]> {
+  const project = loadProject('replay:1', builtinSceneLooks(), projectMemory());
+  const timeline = shape === 'vertical' ? { shape, ...project.timeline } : project.timeline;
   const library = new LayoutPresetLibrary();
   const tab = new LayoutsTab({
-    state: newState(loadProject('replay:1', builtinSceneLooks(), projectMemory())),
+    state: newState({ ...project, timeline }),
     bins: { isOpen: () => true, setOpen: () => {} },
     layoutPresets: library,
     prefs: () => DEFAULT_PREFS,
@@ -66,6 +70,51 @@ it('says for each one that the app has to be updated, by its name or its file', 
   expect(rows.flatMap((row) => allOf(row, 'button'))).toEqual([]);
   expect(found(nodes, '[data-bin="layouts-mine"]')[0]!.textContent).toContain('3');
   expect(found(nodes, '.studio-empty')).toEqual([]);
+});
+
+const TOO_LARGE = 'This layout preset is too large to open.';
+const own = (id: string, shape: FrameShape) => ({
+  id,
+  modifiedAt: 0,
+  layoutPreset: layoutPresetOfShape(sampleLayoutPreset(`Mine ${id}`), shape),
+});
+
+it.each([
+  ['horizontal', 'layouts-mine', 'Mine 1'],
+  ['vertical', 'layouts-vertical', 'Mine 2'],
+] as const)(
+  'puts them after the user’s own of the project’s shape: %s, in %s',
+  async (shape, group, last) => {
+    const value = [own('1', 'horizontal'), own('2', 'vertical')];
+    answers['layoutPresets.list'] = { ok: true, value };
+    const rowsOf = (nodes: FakeElement[], id: string): string[] =>
+      found(nodes, `[data-bin-body="${id}"]`)[0]!.children.map((row) => row.textContent);
+    const countOf = (nodes: FakeElement[], id: string): number =>
+      Number(found(nodes, `[data-bin="${id}"]`)[0]!.textContent.replace(/\D/g, ''));
+    const before = await panel(shape);
+    answers['layoutPresets.listNewer'] = {
+      ok: true,
+      value: [
+        { id: 'a1', name: 'Channel look' },
+        { id: 'b2', name: null, problem: TOO_LARGE },
+      ],
+    };
+    const nodes = await panel(shape);
+    const rows = rowsOf(nodes, group);
+    const first = rows.findIndex((row) => row.startsWith('Channel look'));
+    expect(rows[first - 1]).toContain(last);
+    expect(rows[first + 1]).toBe(`b2.json${TOO_LARGE}`);
+    expect(rows[first + 2]).toContain('Save current as layout preset');
+    expect(rows.toSpliced(first, 2)).toEqual(rowsOf(before, group));
+    expect(countOf(nodes, group)).toBe(countOf(before, group) + 2);
+    expect(found(nodes, '[data-newer-preset]')).toHaveLength(2);
+  },
+);
+
+it('does not call the vertical group empty when it has only such ones', async () => {
+  expect(found(await panel('vertical'), '.studio-empty')).toHaveLength(1);
+  answers['layoutPresets.listNewer'] = { ok: true, value: [{ id: 'a1', name: 'Channel look' }] };
+  expect(found(await panel('vertical'), '.studio-empty')).toEqual([]);
 });
 
 it('lists the others all the same when they cannot be told', async () => {
