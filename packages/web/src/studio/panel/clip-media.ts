@@ -12,6 +12,7 @@ import { createSwitch } from '../../ui/switch.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import { formatClock, formatLength, formatTenths } from '../../ui/time-format.ts';
+import { showToast } from '../../ui/toast.ts';
 import { toastCutShort, toastIfCutShort } from '../timeline/cut-short.ts';
 import type { ClipMedia } from '../media/media-status.ts';
 import type { PanelContext } from './context.ts';
@@ -22,8 +23,11 @@ import type { AssetType } from '@ord/core';
 /** What replacing the file of a clip does: the kinds of file it takes, and the replacement. */
 export interface Replacement {
   readonly types: readonly AssetType[];
-  /** Makes the file `sha256` the clip's file (one step of the history). */
-  apply(sha256: string): void;
+  /**
+   * Makes the file `sha256` the clip's file (one step of the history); null, or why the project
+   * refuses it.
+   */
+  apply(sha256: string): string | null;
 }
 
 /** Old and new file name of the replacement just made, shown in the clip's panel. */
@@ -31,6 +35,8 @@ let justReplaced: {
   clip: string;
   from: string;
   to: string;
+  /** The time line it was made in: the note is not drawn for that one. */
+  before: unknown;
   /** The time line the note was first drawn for; null before it was drawn. */
   shownFor: unknown;
 } | null = null;
@@ -59,9 +65,13 @@ export function fileRows(
                 clip: clipId,
                 from: media.name,
                 to: files.name(sha256),
+                before: ctx.state.timeline,
                 shownFor: null,
               };
-              replacement.apply(sha256);
+              const refused = replacement.apply(sha256);
+              if (refused === null) return;
+              justReplaced = null;
+              showToast(refused, 'warning');
             });
           }),
         ];
@@ -88,7 +98,8 @@ export function fileRows(
   // panel, ends it), however often the panel is drawn again meanwhile.
   const now = ctx.state.timeline;
   if (justReplaced?.clip === clipId) {
-    justReplaced.shownFor ??= now;
+    if (justReplaced.before !== now) justReplaced.shownFor ??= now;
+    if (justReplaced.shownFor === null) return rows;
     if (justReplaced.shownFor === now) {
       rows.push(
         note(

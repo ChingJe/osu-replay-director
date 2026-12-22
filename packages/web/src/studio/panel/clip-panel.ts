@@ -9,6 +9,7 @@
 import { BACKGROUND_LIMITS, clipEnd, clipPlaces } from '@ord/core/edit';
 import type {
   ClipPlace,
+  EditTimeline,
   ElementClip,
   StoryboardAudioClip,
   StoryboardFrameChoice,
@@ -88,6 +89,10 @@ function fileSection(ctx: PanelContext, place: ClipPlace, media: ClipMedia | nul
   if (media === null) return [];
   const { state } = ctx;
   const clip = place.clip;
+  const replaced = (timeline: EditTimeline): string | null => {
+    const made = state.commit({ timeline }, 'Replace file of the clip');
+    return made.ok ? null : made.reason;
+  };
   let replacement: Replacement | null = null;
   if (clip.kind === 'element') {
     const types = clipFileTypes(clip);
@@ -97,13 +102,13 @@ function fileSection(ctx: PanelContext, place: ClipPlace, media: ClipMedia | nul
         // This clip, and the sounds linked to it that play the same file.
         apply: (sha256) => {
           const info = knownAssets().get(sha256);
-          if (info === undefined) return;
+          if (info === undefined) return null;
           const next = replaceClipFile(state.timeline, clip.id, {
             sha256,
             type: info.type,
             name: info.name,
           });
-          if (next !== null) state.commit({ timeline: next }, 'Replace file of the clip');
+          return next === null ? null : replaced(next);
         },
       };
     }
@@ -113,13 +118,13 @@ function fileSection(ctx: PanelContext, place: ClipPlace, media: ClipMedia | nul
       types: replacementTypes(assetType(media.sha256) ?? asset.type),
       apply: (sha256) => {
         const info = knownAssets().get(sha256);
-        if (info === undefined) return;
+        if (info === undefined) return null;
         const next = replaceSoundFile(state.timeline, clip.id, {
           sha256,
           type: info.type,
           name: info.name,
         });
-        if (next !== null) state.commit({ timeline: next }, 'Replace file of the clip');
+        return next === null ? null : replaced(next);
       },
     };
   }
