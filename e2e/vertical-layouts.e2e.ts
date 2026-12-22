@@ -1,6 +1,6 @@
 // Layout presets and styles for the two shapes of video, on a synthetic map played by Auto.
 // Nothing in the interface makes a vertical project yet, so its file is written by hand.
-import { writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   BUILTIN_LAYOUT_PRESETS,
@@ -11,6 +11,7 @@ import {
 import type { FrameShape, LayoutPreset, StoredLayoutPreset } from '@ord/core';
 import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, LayoutPresetTracks } from '@ord/core/edit';
+import { newFolder } from '@ord/core/style-commands';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { stylePackZip } from '../test-support/style-packs.ts';
@@ -20,6 +21,7 @@ import type { LaunchedApp } from './launch.ts';
 import { onFrameGrid, playStart, previewPixels, waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { layoutPresetNamed, savedProject, savedProjectWhen } from './saved.ts';
+import { answerSaveDialog } from './save-dialog.ts';
 import { saveShot } from './shots.ts';
 import { selectClip } from './studio-elements.ts';
 import { chooseStyleMenuItem } from './style-menu.ts';
@@ -345,6 +347,94 @@ describe('the list of layout presets', () => {
     expect(covered).toBe(0);
     expect(await page.locator('[data-studio="vertical-layouts"]').count()).toBe(0);
     await saveShot(page, 'vertical-layouts-list-vertical');
+  }, 300_000);
+});
+
+describe('a look folder in a vertical project', () => {
+  const ROW = '[data-studio="style-folder"]';
+  const DIALOG = 'dialog[data-dialog="new-look-folder"]';
+  interface Layout {
+    shape?: string;
+    theme: { accent: string };
+    elements: Record<string, { box?: Box }>;
+  }
+  const layoutIn = async (folder: string): Promise<Layout> =>
+    JSON.parse(await readFile(path.join(folder, 'layout.json'), 'utf8'));
+  const versionShown = (text: string): Promise<unknown> =>
+    page.locator(`${ROW} [data-studio="folder-version"]`, { hasText: text }).waitFor();
+
+  /** Where the element of `type` is in the middle of the upright frame for `box` of the horizontal one. */
+  const middleOf = (box: Box): number[] =>
+    [(box.x + box.width / 2) * SCALE, (box.y + box.height / 2) * SCALE + TOP].map(Math.round);
+  async function untilAt(type: string, box: Box, accent: string): Promise<void> {
+    const { project } = await savedProjectWhen(page, (saved) =>
+      elementClipsOf(saved.project.timeline).some(
+        (clip) => clip.type === type && clip.theme.accent === accent,
+      ),
+    );
+    const clip = elementClipsOf(project.timeline).find((entry) => entry.type === type)!;
+    const rect = clip.transform.rect!;
+    const middle = [rect.x + rect.width / 2, rect.y + rect.height / 2].map(Math.round);
+    expect(middle, `${type} with ${accent}`).toEqual(middleOf(box));
+    expect(rect.width * clip.transform.scale.value).toBeCloseTo(box.width * SCALE, 6);
+  }
+
+  it('is made smaller when it is opened, and stays so while its files are saved', async () => {
+    const folder = path.join(launched.tempDir, 'wide-look');
+    const made = newFolder('arc');
+    if ('error' in made) throw new Error(made.error);
+    for (const [name, text] of made.files) {
+      const file = path.join(folder, ...name.split('/'));
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(file, text);
+    }
+    await reopenAs('vertical');
+    await answerImportDialog(launched.app, [folder]);
+    await page.click('[data-studio="open-style-folder"]');
+    await page.locator('.toast', { hasText: '“wide-look” applied, scaled down to 56%' }).waitFor();
+    await versionShown('Version 1 of 1');
+    const layout = await layoutIn(folder);
+    const combo = layout.elements.combo!.box!;
+    await untilAt('combo', combo, layout.theme.accent);
+
+    const save = (change: Layout): Promise<void> =>
+      writeFile(path.join(folder, 'layout.json'), JSON.stringify(change, null, 2));
+    const orange: Layout = { ...layout, theme: { ...layout.theme, accent: '#ff8a3d' } };
+    await save(orange);
+    await versionShown('Version 2 of 2');
+    await untilAt('combo', combo, '#ff8a3d');
+    const box = { ...combo, x: combo.x + 100 };
+    await save({
+      ...orange,
+      theme: { ...layout.theme, accent: '#3dff8a' },
+      elements: { ...layout.elements, combo: { ...layout.elements.combo, box } },
+    });
+    await versionShown('Version 3 of 3');
+    await untilAt('combo', box, '#3dff8a');
+    await untilAt('pp', layout.elements.pp!.box!, '#3dff8a');
+    expect(await page.locator('[data-studio="folder-modified"]').count()).toBe(0);
+    await saveShot(page, 'vertical-look-folder');
+  }, 300_000);
+
+  it('is a vertical one when it is made from the project as it looks now', async () => {
+    const folder = path.join(launched.tempDir, 'tall-look');
+    await answerSaveDialog(launched.app, folder);
+    await page.click('[data-studio="new-style-folder"]');
+    await page.waitForSelector(`${DIALOG}[open]`);
+    await page.click(`${DIALOG} [data-select="look-start"] .select__btn`);
+    await page.click(`${DIALOG} [data-select="look-start"] [role="option"][data-value="now"]`);
+    await page.waitForSelector(`${DIALOG} [data-action="create"]:not([disabled])`);
+    await page.click(`${DIALOG} [data-action="create"]`);
+    await page.waitForSelector(DIALOG, { state: 'detached' });
+    expect((await layoutIn(folder)).shape).toBe('vertical');
+    const row = page.locator(`${ROW}[aria-label="tall-look"]`);
+    await row.waitFor();
+    expect(await row.locator('[data-studio="folder-modified"]').count()).toBe(0);
+
+    await reopenAs('horizontal');
+    await answerImportDialog(launched.app, [folder]);
+    await page.click('[data-studio="open-style-folder"]');
+    await page.locator('.toast', { hasText: 'is for vertical (9:16) videos' }).waitFor();
   }, 300_000);
 });
 
