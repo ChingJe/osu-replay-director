@@ -40,6 +40,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'app.saveCapture': async () => ({ folder: '/logs/audio-captures/x' }),
     'library.listBeatmapSets': async () => [],
     'library.listSkins': async () => [],
+    'library.skinPresence': async () => [],
     'library.beatmapSetManifest': async ({ id }) => ({ id, files: {} }),
     'library.skinManifest': async ({ id }) => ({ id, files: {}, ini: defaultSkinIni() }),
     'library.listReplays': async () => [],
@@ -351,6 +352,11 @@ describe('request validation', () => {
     }
     expect(isValidRequest('library.import', { tokens: [] })).toBe(true);
     expect(isValidRequest('library.listReplays', {})).toBe(true);
+    // A project may name a skin of a source this version does not know.
+    expect(isValidRequest('library.skinPresence', { ids: ['imported:a', 'cloud:b'] })).toBe(true);
+    expect(isValidRequest('library.skinPresence', { ids: [1] })).toBe(false);
+    expect(isValidRequest('library.skinPresence', { ids: 'imported:a' })).toBe(false);
+    expect(isValidRequest('library.skinPresence', {})).toBe(false);
     expect(
       isValidRequest('library.listReplays', { beatmapMd5: '0123456789abcdef'.repeat(2) }),
     ).toBe(true);

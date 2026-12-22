@@ -195,6 +195,7 @@ export function changedKinds(results: readonly ImportResult[]): LibraryKind[] {
 export const REFUSED_WHILE_MOVING = [
   'library.listBeatmapSets',
   'library.listSkins',
+  'library.skinPresence',
   'library.beatmapSetManifest',
   'library.skinManifest',
   'library.listReplays',
@@ -380,6 +381,7 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     },
     'library.listBeatmapSets': () => library.listBeatmapSets(),
     'library.listSkins': () => library.listSkins(),
+    'library.skinPresence': ({ ids }) => library.skinPresence(ids),
     'library.beatmapSetManifest': ({ id }) => library.beatmapSetManifest(id),
     'library.skinManifest': ({ id }) => library.skinManifest(id),
     'library.listReplays': ({ beatmapMd5 }) => library.listReplays(beatmapMd5),

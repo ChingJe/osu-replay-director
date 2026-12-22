@@ -129,6 +129,11 @@ export class SourceEntry {
     return this.#adapter.items;
   }
 
+  /** Whether the index listed comes from a full read of the installation in this run. */
+  get readFully(): boolean {
+    return this.#state === 'ready' && this.items !== null && !this.#partial;
+  }
+
   /** See {@link reconfigure}. */
   get generation(): number {
     return this.#generation;

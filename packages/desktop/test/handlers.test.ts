@@ -757,6 +757,7 @@ describe('library files', () => {
     const requests: Record<(typeof REFUSED_WHILE_MOVING)[number], unknown> = {
       'library.listBeatmapSets': {},
       'library.listSkins': {},
+      'library.skinPresence': { ids: ['imported:a'] },
       'library.beatmapSetManifest': { id: 'imported:a' },
       'library.skinManifest': { id: 'imported:a' },
       'library.listReplays': {},

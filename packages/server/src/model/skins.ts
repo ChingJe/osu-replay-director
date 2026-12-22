@@ -2,7 +2,9 @@ import type { Dirent } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { builtinSkinId, defaultSkinIni, isSafeSegment, parseSkinIni } from '@ord/core';
-import type { SkinInfo, SkinManifest } from '@ord/core';
+import type { SkinInfo, SkinManifest, SkinPresence } from '@ord/core';
+import { folderLacks } from '../fs/folder-lacks.ts';
+import { isFolder } from '../fs/is-folder.ts';
 import { compareCodeUnits } from '../ordering.ts';
 import { buildFileIndex } from './file-index.ts';
 import { DUPLICATE_ID_MESSAGE, IdMap } from './id-map.ts';
@@ -41,6 +43,20 @@ function skinInfo(manifest: SkinManifest, fallbackName: string, builtin: boolean
     author: manifest.ini.general.author,
     builtin,
   };
+}
+
+/**
+ * Where the skin folder `folder` of `dir` stands, which the application itself keeps; `name`
+ * is that of the skin when it is listed.
+ */
+async function ownSkinPresence(
+  dir: string,
+  folder: string,
+  name: string | null,
+): Promise<SkinPresence> {
+  if (await folderLacks(dir, folder)) return { state: 'gone', name };
+  if (name !== null && (await isFolder(path.join(dir, folder)))) return { state: 'here', name };
+  return { state: 'away', name, reason: 'unreadable' };
 }
 
 function byNameThenId(a: SkinInfo, b: SkinInfo): number {
@@ -94,6 +110,12 @@ export class SkinLibrary {
 
   manifest(skinId: string): SkinManifest | undefined {
     return this.skins.get(skinId);
+  }
+
+  presence(skinId: string): Promise<SkinPresence> {
+    const entry = this.skins.entry(skinId);
+    const name = entry ? skinInfo(entry.value, entry.id, false).name : null;
+    return ownSkinPresence(this.skinsDir, entry?.id ?? skinId, name);
   }
 
   set(skinId: string, manifest: SkinManifest): void {
@@ -163,6 +185,13 @@ export class BuiltinSkinLibrary {
     return [...this.skins]
       .map(([, { manifest, name }]) => skinInfo(manifest, name, true))
       .sort(byNameThenId);
+  }
+
+  /** `folder` is the skin's id without its source. */
+  presence(folder: string): Promise<SkinPresence> {
+    const skin = this.skins.get(builtinSkinId(folder));
+    const name = skin ? skinInfo(skin.manifest, skin.name, true).name : null;
+    return ownSkinPresence(this.root, skin?.name ?? folder, name);
   }
 
   /** The manifest of `skinId` in any case; its `id` is spelled like the folder. */

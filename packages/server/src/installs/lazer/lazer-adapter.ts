@@ -1,7 +1,9 @@
 /** A local osu!lazer installation as a source of the library (see `SourceAdapter`). */
 
+import path from 'node:path';
 import { defaultSkinIni, parseSkinIni } from '@ord/core';
 import type { SkinManifest } from '@ord/core';
+import { isFolder } from '../../fs/is-folder.ts';
 import type { HelperClient } from '../../helper/client.ts';
 import { readSkinIni } from '../../model/skin-ini-file.ts';
 import { detectLazer } from '../detect.ts';
@@ -19,7 +21,7 @@ import type { LocalSourceSettings } from '../settings.ts';
 import { resolveLazerFile } from './lazer-files.ts';
 import { lazerFilePath } from './lazer-index.ts';
 import type { LazerIndex } from './lazer-index.ts';
-import { cachedLazerIndex, lazerCacheDir, scanLazer } from './lazer-scan.ts';
+import { cachedLazerIndex, cachedLazerSkinNames, lazerCacheDir, scanLazer } from './lazer-scan.ts';
 import type { LazerScanResult } from './lazer-scan.ts';
 
 export interface LazerAdapterOptions {
@@ -73,6 +75,9 @@ function lazerItems(index: LazerIndex, warn: AdapterContext['warn']): SourceItem
       return Promise.resolve(files && { id: `lazer:${id.toLowerCase()}`, files });
     },
     skinManifest: (id) => skinManifest(index, id, warn),
+    skinReachable: async (id) =>
+      index.skinFiles(id) !== null && (await isFolder(path.join(index.root, 'files'))),
+    lacksSkin: (id) => Promise.resolve(index.lacksSkin(id)),
     // lazer keeps every file under its hash: there is no folder of an item to show.
     itemPath: () => null,
     resolve: (kind, segments, listings) => resolveLazerFile(index, kind, segments, listings),
@@ -105,8 +110,11 @@ export class LazerAdapter implements SourceAdapter {
   }
 
   configured(settings: LocalSourceSettings, change: SettingChange): LocalSourceSettings {
-    const { mode, path } = change;
-    return { ...settings, lazer: mode === 'manual' ? { mode, path } : { ...settings.lazer, mode } };
+    const { mode, path: folder } = change;
+    return {
+      ...settings,
+      lazer: mode === 'manual' ? { mode, path: folder } : { ...settings.lazer, mode },
+    };
   }
 
   statusDetails(): StatusDetails {
@@ -130,6 +138,10 @@ export class LazerAdapter implements SourceAdapter {
         this.#items = cached ? lazerItems(cached.index, warn) : null;
       },
     };
+  }
+
+  cachedSkinNames(): Promise<Map<string, string>> {
+    return cachedLazerSkinNames(this.cacheDir());
   }
 
   async scan(request: ScanRequest): Promise<ScanOutcome> {

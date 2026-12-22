@@ -179,6 +179,16 @@ export async function cachedLazerIndex(
   }
 }
 
+/** The names of the skins in the cached index, by id; none when there is no index. */
+export async function cachedLazerSkinNames(cacheDir: string): Promise<Map<string, string>> {
+  try {
+    const { skins } = await readLazerIndexFile(path.join(cacheDir, LAZER_INDEX_FILE));
+    return new Map([...skins].map(([id, skin]) => [id, skin.name]));
+  } catch {
+    return new Map();
+  }
+}
+
 /**
  * Brings the index of the lazer installation at `options.root` up to date:
  * reads the database again when `client.realm` changed since the cached

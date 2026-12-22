@@ -63,6 +63,10 @@ export interface SourceItems {
   beatmapSetManifest(id: string): Promise<BeatmapSetManifest | null>;
   /** Like {@link beatmapSetManifest}, for a skin. */
   skinManifest(id: string): Promise<SkinManifest | null>;
+  /** Whether the skin `id` is listed and its files can be reached now. */
+  skinReachable(id: string): Promise<boolean>;
+  /** Whether it is certain that the installation holds no skin `id`, once it was read fully. */
+  lacksSkin(id: string): Promise<boolean>;
   /**
    * The file or folder of an item, to show in the system's file manager: a set's or skin's
    * folder, a replay's file. Null when there is no such item, and for every item of an
@@ -139,6 +143,8 @@ export interface SourceAdapter {
   readFolders(root: string): string[];
   /** The index of the last run's scan of `root`, from the cache alone. */
   readCached(root: string): Promise<IndexRead>;
+  /** The names of the skins of the last index cached, by id, whatever folder it was made of. */
+  cachedSkinNames(): Promise<Map<string, string>>;
   /** Brings the index of `root` up to date (cancelling rejects). */
   scan(request: ScanRequest): Promise<ScanOutcome>;
   /** Before a rescan the user asked for. */

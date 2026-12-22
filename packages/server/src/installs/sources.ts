@@ -24,6 +24,7 @@ import type {
   ReplayInfo,
   SkinInfo,
   SkinManifest,
+  SkinPresence,
 } from '@ord/core';
 import { DirectoryListings } from '../directory-listings.ts';
 import { OrdError } from '../errors.ts';
@@ -37,6 +38,7 @@ import { LazerAdapter } from './lazer/lazer-adapter.ts';
 import { libraryPlaces } from './library-places.ts';
 import { OsuFolders } from './osu-folders.ts';
 import type { KnownOsu } from './osu-folders.ts';
+import { SkinNames, localSkinPresence } from './skin-presence.ts';
 import type { ScanProgress } from './scan-progress.ts';
 import { readLocalSourceSettings, withoutLoss, writeLocalSourceSettings } from './settings.ts';
 import type { LocalSourceSettings } from './settings.ts';
@@ -95,6 +97,7 @@ export class LocalSources implements LocalFileResolver {
     stable: EMPTY_LISTS,
     lazer: EMPTY_LISTS,
   };
+  private readonly skinNames: Record<LocalSource, SkinNames>;
   private settings: LocalSourceSettings = { stable: { mode: 'auto' }, lazer: { mode: 'auto' } };
   /** Listings for serving files, dropped whenever an index changes. */
   private readonly listings = new DirectoryListings();
@@ -146,6 +149,10 @@ export class LocalSources implements LocalFileResolver {
         }),
         context,
       ),
+    };
+    this.skinNames = {
+      stable: new SkinNames(this.entries.stable.adapter),
+      lazer: new SkinNames(this.entries.lazer.adapter),
     };
   }
 
@@ -402,6 +409,13 @@ export class LocalSources implements LocalFileResolver {
     return manifest;
   }
 
+  /** Where the skin `id` of `source` stands (see `SkinPresence`). */
+  async skinPresence(source: LocalSource, id: string): Promise<SkinPresence> {
+    await this.start();
+    const off = this.settings[source].mode === 'off';
+    return localSkinPresence(this.entries[source], this.skinNames[source], id, off);
+  }
+
   /**
    * The file or folder of an item of `source` (see `SourceItems.itemPath`). Rejects with
    * `SOURCE_UNAVAILABLE` while the installation has no index, `NOT_FOUND` for an unknown item.
@@ -459,11 +473,9 @@ export class LocalSources implements LocalFileResolver {
   private updateLists(): LibraryKind[] {
     const changed = new Set<LibraryKind>();
     for (const source of LOCAL_SOURCES) {
-      const next = listsFingerprint(
-        this.listBeatmapSets(source),
-        this.listSkins(source),
-        this.listReplays(source),
-      );
+      const skins = this.listSkins(source);
+      this.skinNames[source].remember(skins);
+      const next = listsFingerprint(this.listBeatmapSets(source), skins, this.listReplays(source));
       for (const kind of ['songs', 'skins', 'replays'] as const) {
         if (this.lists[source][kind] !== next[kind]) changed.add(kind);
       }

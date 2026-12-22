@@ -181,6 +181,20 @@ function stableCacheFromJson(value: unknown): StableCache | null {
   return { root, songsPath, osuDb, sets, skins, songsScan, replays };
 }
 
+async function readCacheFile(cacheDir: string): Promise<StableCache | null> {
+  try {
+    return stableCacheFromJson(JSON.parse(await readFile(stableCachePath(cacheDir), 'utf-8')));
+  } catch {
+    return null;
+  }
+}
+
+/** The names of the skins in the cache, by folder, whatever installation it is of. */
+export async function cachedStableSkinNames(cacheDir: string): Promise<Map<string, string>> {
+  const cache = await readCacheFile(cacheDir);
+  return new Map(cache?.skins.map((skin) => [skin.folder, skin.name]));
+}
+
 /**
  * The cache of the installation at `root` with the Songs folder `songsPath`;
  * null when there is none, it cannot be read or parsed, it is of another
@@ -191,13 +205,7 @@ export async function readStableCache(
   root: string,
   songsPath: string,
 ): Promise<StableCache | null> {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(await readFile(stableCachePath(cacheDir), 'utf-8'));
-  } catch {
-    return null;
-  }
-  const cache = stableCacheFromJson(parsed);
+  const cache = await readCacheFile(cacheDir);
   if (cache === null || cache.root !== root || cache.songsPath !== songsPath) return null;
   return cache;
 }

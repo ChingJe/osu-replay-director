@@ -60,6 +60,8 @@ export interface LazerIndexContents {
   helperVersion: string;
   sets: Map<string, LazerSet>;
   skins: Map<string, LazerSkin>;
+  /** The skins left out for another reason than lazer deleting them. */
+  unusableSkins: Set<string>;
   /** One per replay file (several scores sharing a file count once). */
   scores: LazerScore[];
   /** Lines that were not understood and left out. */
@@ -215,6 +217,7 @@ export async function readLazerIndexFile(
     helperVersion: '',
     sets: new Map(),
     skins: new Map(),
+    unusableSkins: new Set(),
     scores: [],
     skippedLines: 0,
   };
@@ -253,6 +256,7 @@ export async function readLazerIndexFile(
       } else if (value.type === 'skin') {
         const skin = skinOf(value);
         if (skin !== null) contents.skins.set(id, skin);
+        else if (value.deletePending !== true) contents.unusableSkins.add(id);
       } else if (value.type === 'score') {
         const score = scoreOf(value);
         if (score !== null && !scoreHashes.has(score.hash)) {
@@ -295,17 +299,21 @@ export class LazerIndex {
   readonly root: string;
   private readonly sets: ReadonlyMap<string, LazerSet>;
   private readonly skins: ReadonlyMap<string, LazerSkin>;
+  private readonly unusableSkins: ReadonlySet<string>;
+  private readonly skippedLines: number;
   /** By replay id: the file's hash and its header. */
   private readonly replays: ReadonlyMap<string, { hash: string; info: StoredReplay }>;
 
   constructor(
     root: string,
-    contents: Pick<LazerIndexContents, 'sets' | 'skins'>,
+    contents: Pick<LazerIndexContents, 'sets' | 'skins' | 'unusableSkins' | 'skippedLines'>,
     replays: ReadonlyMap<string, { hash: string; info: StoredReplay }>,
   ) {
     this.root = root;
     this.sets = contents.sets;
     this.skins = contents.skins;
+    this.unusableSkins = contents.unusableSkins;
+    this.skippedLines = contents.skippedLines;
     this.replays = replays;
   }
 
@@ -348,6 +356,12 @@ export class LazerIndex {
   skinFiles(id: string): FileIndex | null {
     const skin = this.skins.get(id.toLowerCase());
     return skin ? fileIndexOf(skin.files) : null;
+  }
+
+  /** Whether the database lists no skin `id`, nor anything unclear that could be it. */
+  lacksSkin(id: string): boolean {
+    const key = id.toLowerCase();
+    return this.skippedLines === 0 && !this.skins.has(key) && !this.unusableSkins.has(key);
   }
 
   /** The hash of the file `name` (any case) of the set or skin `id`; null when there is none. */

@@ -132,6 +132,25 @@ export interface SkinInfo {
   alsoIn?: string[];
 }
 
+/** Why a skin cannot be read now, though nothing says it is gone. */
+export type SkinAwayReason =
+  /** The local osu! installation it belongs to is set to off. */
+  | 'off'
+  /** That installation was not read to its end yet in this run. */
+  | 'reading'
+  /** Its folder, or the list it would be in, cannot be read. */
+  | 'unreadable';
+
+/**
+ * Where a skin that something names stands. `gone` needs proof: its source was read fully in
+ * this run and does not hold it. Whatever is not clear is `away`. The names are those of the
+ * last time the skin was listed; null when it is not known.
+ */
+export type SkinPresence =
+  | { state: 'here'; name: string }
+  | { state: 'away'; name: string | null; reason: SkinAwayReason }
+  | { state: 'gone'; name: string | null };
+
 /**
  * Maps each file's folded (Unicode NFC, then lower-cased), `/`-separated
  * relative path to its actual relative path on disk. Clients look names up here (case-insensitively)

@@ -12,6 +12,7 @@ import type {
   ReplayInfo,
   SkinInfo,
   SkinManifest,
+  SkinPresence,
 } from '@ord/core';
 import { dataPaths } from '../data-dir.ts';
 import type { DataPaths } from '../data-dir.ts';
@@ -43,6 +44,8 @@ export interface LibraryService {
    * stable's and lazer's (`readOnly: true`); each group sorted by name.
    */
   listSkins(): Promise<SkinInfo[]>;
+  /** Whether each of the skins `ids` can be read, is away or is gone, in the order of `ids`. */
+  skinPresence(ids: readonly string[]): Promise<SkinPresence[]>;
   /**
    * Rejects with `NOT_FOUND` for an unknown id, and with `SOURCE_UNAVAILABLE`
    * for an item of a local installation that cannot be read right now.
@@ -242,6 +245,16 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       ...imported.skins.list().map((skin) => ({ ...skin, id: importedId(skin.id) })),
       ...(await localList((sources, source) => sources.listSkins(source))).flat(),
     ],
+    skinPresence: (ids) =>
+      Promise.all(
+        ids.map((id) => {
+          const ref = parseLibraryId(id);
+          if (ref?.source === 'builtin') return builtinSkins.presence(ref.id);
+          if (ref?.source === 'imported') return imported.skins.presence(ref.id);
+          const unknown: SkinPresence = { state: 'away', name: null, reason: 'unreadable' };
+          return ref && local ? local.skinPresence(ref.source, ref.id) : unknown;
+        }),
+      ),
     beatmapSetManifest: async (id) => {
       const ref = parseLibraryId(id);
       if (ref && isLocalSource(ref.source)) {
