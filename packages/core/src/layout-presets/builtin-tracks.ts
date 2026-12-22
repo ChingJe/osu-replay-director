@@ -50,6 +50,7 @@ export interface ResolvedTrackEntry {
   options: OptionValues;
   /** The clip's box in the reference frame; null for the style's own place. */
   rect: LayoutRect | null;
+  scale?: number;
   /** The theme the clip is drawn with. */
   theme: Readonly<ComponentTheme>;
 }
@@ -67,6 +68,8 @@ function resolvedClip(
   entry: Readonly<ResolvedTrackEntry>,
   anchor: TracksPlacing['anchor'] = 'auto',
 ): LayoutPresetElementClip {
+  const transform = restingTransform(entry.rect);
+  if (entry.scale !== undefined) transform.scale.value = entry.scale;
   return {
     id: `${entry.id}-1`,
     kind: 'element',
@@ -78,7 +81,7 @@ function resolvedClip(
     anchor,
     replay: REPLAY_ELEMENT_TYPES.includes(entry.type) ? { offset: 0 } : null,
     media: { inPoint: 0, speed: 1 },
-    transform: restingTransform(entry.rect),
+    transform,
     timing: {
       start: { to: 'gameplayStart', offset: 0 },
       end: { to: 'playEnd', offset: 0 },

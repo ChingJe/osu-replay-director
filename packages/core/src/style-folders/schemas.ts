@@ -7,6 +7,7 @@
 
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { EASINGS, FONT_IDS, FONT_ROLES, PLATES } from '../theme/theme.ts';
+import { TRANSFORM_LIMITS } from '../edit/limits.ts';
 import { LAYOUT_RECT_LIMITS } from '../styles/reference-frame.ts';
 import {
   LAYOUT_FILE_LIMITS,
@@ -141,6 +142,12 @@ const LAYOUT_SCHEMA = {
                   },
                 },
               ],
+            },
+            scale: {
+              description:
+                'Only with the shape "vertical": how big it is drawn, about the middle of its box. None: 1.',
+              type: 'number',
+              ...range(TRANSFORM_LIMITS.scale),
             },
             track: { type: 'string', pattern: '^[a-z][a-z0-9-]{0,63}$' },
           }),

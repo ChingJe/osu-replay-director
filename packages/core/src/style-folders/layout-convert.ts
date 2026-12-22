@@ -150,6 +150,7 @@ export function lookFolderToPreset(
       styleId: chosen.styleId,
       options: resolveOptions(chosen.schema, element.options ?? {}).values,
       rect: element.box === undefined || element.box === null ? null : { ...element.box },
+      ...(element.scale === undefined ? {} : { scale: element.scale }),
       theme: mergeTheme(layout.theme, element.theme),
     });
   }
@@ -328,6 +329,7 @@ export function presetToLookFolder(
     options: OptionValues;
     theme: ComponentTheme;
     box: FolderElement['box'];
+    scale: number;
   }[] = [];
   for (const track of parts.tracks?.video ?? []) {
     if (!('clips' in track)) continue;
@@ -341,6 +343,7 @@ export function presetToLookFolder(
         options: clip.options,
         theme: clip.theme,
         box: clip.transform.rect === null ? null : { ...clip.transform.rect },
+        scale: clip.transform.scale.value,
       });
     }
   }
@@ -352,10 +355,12 @@ export function presetToLookFolder(
     ...(parts.thumb === undefined ? [] : [parts.thumb.theme]),
   ];
   const shared = sharedTheme(themes);
+  const vertical = shapeOfLayoutPreset(preset) === 'vertical';
   for (const clip of clips) {
     elements[clip.type] = {
       ...choiceOf(clip.styleId, clip.options, clip.theme, shared, defaultOptions, held),
       ...(clip.box === null || clip.box === undefined ? {} : { box: clip.box }),
+      ...(vertical && clip.scale !== 1 ? { scale: clip.scale } : {}),
       ...(clip.track === trackIdOf(clip.type) ? {} : { track: clip.track }),
     };
   }

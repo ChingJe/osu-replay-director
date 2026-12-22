@@ -19,6 +19,7 @@ import {
   text,
 } from '../field-checks.ts';
 import { isLaterVersion } from '../newer-version.ts';
+import { TRANSFORM_LIMITS } from '../edit/limits.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { checkOptionShape } from '../styles/option-schema.ts';
@@ -65,6 +66,8 @@ export interface FolderStyleChoice {
 export interface FolderElement extends FolderStyleChoice {
   /** Its box; absent or null: the style's own place. */
   box?: LayoutRect | null;
+  /** Only in a vertical layout: how big it is drawn, about the middle of its box; absent: 1. */
+  scale?: number;
   /**
    * The id of the element's track, which is how a layout preset's tracks are matched with a
    * project's; the element type in kebab-case (`hit-error`) when left out.
@@ -172,6 +175,10 @@ function checkChoice(
   if (extra.includes('box') && fields.box !== undefined && fields.box !== null) {
     collect(problems, () => checkBox(fields.box, `${path}.box`));
   }
+  if (extra.includes('scale') && fields.scale !== undefined) {
+    const { min, max } = TRANSFORM_LIMITS.scale;
+    collect(problems, () => number(fields.scale, `${path}.scale`, min, max));
+  }
   if (extra.includes('track') && fields.track !== undefined) {
     collect(problems, () =>
       pattern(
@@ -267,6 +274,7 @@ export function readLayoutFile(
   if (!isPlainObject(json.elements)) {
     problems.push({ path: 'elements', message: 'must be an object' });
   } else {
+    const fields = json.shape === 'vertical' ? ['box', 'scale', 'track'] : ['box', 'track'];
     for (const key of Object.keys(json.elements)) {
       if (!(LOOK_ELEMENT_TYPES as readonly string[]).includes(key)) {
         problems.push({
@@ -274,7 +282,7 @@ export function readLayoutFile(
           message: `is not an element type (${LOOK_ELEMENT_TYPES.join(', ')})`,
         });
       } else {
-        checkChoice(json.elements[key], `elements.${key}`, ['box', 'track'], problems);
+        checkChoice(json.elements[key], `elements.${key}`, fields, problems);
       }
     }
   }

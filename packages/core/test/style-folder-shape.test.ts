@@ -42,6 +42,14 @@ function backFrom(preset: LayoutPreset): { again: LayoutPreset; unheld: string[]
   return { again: lookFolderToPreset({ layout: read.layout!, styles: new Map() }, MADE), unheld };
 }
 
+/** The user's own texts are no part of a look. */
+function withoutTexts(tracks: LayoutPresetTracks): LayoutPresetTracks {
+  const video = tracks.video.filter(
+    (track) => !('clips' in track) || track.clips.every(({ type }) => type !== 'text'),
+  );
+  return { ...tracks, video };
+}
+
 const layoutOf = (): Record<string, unknown> =>
   structuredClone(
     presetToLookFolder(builtinAsLayoutPreset(BUILTIN_LAYOUT_PRESETS[0]!)).layout,
@@ -58,14 +66,13 @@ describe.each(BUILTIN_LAYOUT_PRESETS.map((preset) => [preset.name, preset] as co
       expect(again.parts).toEqual(preset.parts);
     });
 
-    it('keeps where the play is when it is a horizontal one made smaller', () => {
+    it('comes back as it was when it is a horizontal one made smaller', () => {
       const preset: LayoutPreset = { ...builtinAsLayoutPreset(builtin), shape: 'vertical' };
       preset.parts.tracks = shrunkTracks(preset.parts.tracks!, context);
-      const { tracks } = backFrom(preset).again.parts;
-      expect(tracks!.horizontalPicture).toBe(true);
-      const playfield = ({ video }: LayoutPresetTracks) =>
-        video.find((track) => 'role' in track && track.role === 'playfield');
-      expect(playfield(tracks!)).toEqual(playfield(preset.parts.tracks));
+      const { again, unheld } = backFrom(preset);
+      expect(unheld).toEqual(['Text (a folder has no place for them)']);
+      expect(again.parts.tracks!.horizontalPicture).toBe(true);
+      expect(again.parts.tracks).toEqual(withoutTexts(preset.parts.tracks));
     });
   },
 );
@@ -85,6 +92,20 @@ describe('the shape in layout.json', () => {
     expect(readLayoutFile({ ...layoutOf(), shape }).problems).toEqual([
       { path: 'shape', message: expect.stringContaining('must be "vertical", or left out') },
     ]);
+  });
+
+  it('takes the scale of an element in a vertical layout only', () => {
+    const problemsOf = (scale: unknown, shape: object): unknown => {
+      const layout = layoutOf();
+      const [type] = Object.keys(layout.elements as object);
+      (layout.elements as Record<string, object>)[type!] = { scale };
+      return readLayoutFile({ ...layout, ...shape }).problems.map(({ path }) => path);
+    };
+    const at = [expect.stringMatching(/^elements\.[a-zA-Z]+\.scale$/)];
+    expect(problemsOf(0.5625, { shape: 'vertical' })).toEqual([]);
+    expect(problemsOf(0.5625, {})).toEqual(at);
+    expect(problemsOf(0, { shape: 'vertical' })).toEqual(at);
+    expect(problemsOf('1', { shape: 'vertical' })).toEqual(at);
   });
 
   it.each([
