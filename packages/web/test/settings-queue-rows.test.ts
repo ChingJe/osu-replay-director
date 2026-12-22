@@ -28,6 +28,12 @@ describe('the Queue settings', () => {
     for (const row of video) expect(helpTopic(row.help!)?.title).toBe(row.label);
   });
 
+  it('tell when the computer stays awake', () => {
+    expect(helpTopic('settings-keep-awake')!.body).toEqual([
+      'The computer does not go to sleep while a video is being exported. The screen can still turn off. When the queue is paused, the video that is being exported is finished first.',
+    ]);
+  });
+
   it.each(ROWS)('%s turns its own preference off and on', (id, label, key) => {
     let prefs: Prefs = DEFAULT_PREFS;
     const ctx = {

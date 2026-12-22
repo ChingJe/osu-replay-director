@@ -396,7 +396,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-keep-awake',
     'Keep the computer awake',
     [
-      'The computer does not go to sleep while a video is being exported. The screen can still turn off. A paused or finished queue does not keep it awake.',
+      'The computer does not go to sleep while a video is being exported. The screen can still turn off. When the queue is paused, the video that is being exported is finished first.',
     ],
     ['sleep', 'awake', 'screen', 'export', 'queue'],
   ),
