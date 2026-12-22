@@ -72,6 +72,8 @@ export interface ProjectSummary {
   bytes: number;
   /** The file cannot be read as a project: it is damaged, or a newer version made it (`newer`). */
   damaged: boolean;
+  /** Only for a vertical (9:16) project, as in its time line. */
+  shape?: 'vertical';
   /** A newer version of the application made it: the plays it names, none when that is unknown. */
   newer?: { plays: ProjectPlay[] };
 }
