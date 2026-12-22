@@ -154,7 +154,7 @@ describe('a version whose time line could not be used', () => {
     expect(kept()).toBe(true);
     projects.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
     await projects.file.rename('Renamed again');
-    expect(changes().slice(1)).toEqual(['projects.setAside', 'projects.save']);
+    expect(changes().slice(1)).toEqual(['projects.setAside', 'projects.save', 'projects.rename']);
     expect(files.get(ID_A)).toMatchObject({ layoutPresetId: 'edited' });
     expect(metas.get(ID_A)!.name).toBe('Renamed again');
     expect(projects.name).toBe('Renamed again');
@@ -459,5 +459,21 @@ describe('edits made before a play their time line cannot be fitted to', () => {
       (project) => (project as StudioProject).timeline,
     );
     expect(kept).toContainEqual(timeline);
+  });
+
+  it('stay the file of the version when it is only renamed after that', async () => {
+    const { files, metas, aside } = page();
+    const projects = host();
+    await projects.ready();
+    const { state } = projects.attach(FACTS, context, LOAD_LOOK);
+    const { timeline } = withElement(state.committed.timeline, 'text', null, MAX_VIDEO_MS - 6000);
+    state.commit({ timeline }, 'Add a text');
+    const slower = { ...FACTS, play: { ...FACTS.play, clockRate: 0.5 } };
+    expect(projects.attach(slower, context, LOAD_LOOK).instead).toBe('timeline');
+    await projects.file.rename('Renamed');
+    await flushProjects();
+    expect(files.get(projects.id!)).toMatchObject({ timeline });
+    expect(metas.get(projects.id!)!.name).toBe('Renamed');
+    expect(aside).toEqual([]);
   });
 });

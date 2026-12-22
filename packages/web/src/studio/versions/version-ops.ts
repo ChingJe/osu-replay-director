@@ -152,11 +152,17 @@ export class VersionOps {
     const wanted = name.trim();
     const { ident } = this.h;
     // A write that makes the file is on its way: it carries the name it was asked with, which a
-    // rename now would not change (the file keeps its name). It is waited for, then the file is renamed.
-    const newFile = !ident.hasFile || ident.unusable !== null;
-    if (ident.id !== null && newFile && isBeingWritten(ident.id)) await flushProjects();
+    // rename now would not change (the file keeps its name). It is waited for, then the file is
+    // renamed. So is what waits for the file of a project that could not be used: edits of the one
+    // made in its place, or only edits from before that, which that file is to keep.
+    if (
+      ident.id !== null &&
+      (ident.unusable !== null || (!ident.hasFile && isBeingWritten(ident.id)))
+    ) {
+      await flushProjects();
+    }
     const id = ident.id;
-    // So does the write of an edit that waits to make the file of an unusable one anew.
+    // Those writes failed: they are tried again, the last with the new name.
     if (id === null || !ident.hasFile || (ident.unusable !== null && writeStatusOf(id).edited)) {
       if (this.h.state() === null) throw new Error('The project has not loaded yet');
       ident.name = wanted;
