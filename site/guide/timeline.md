@@ -69,10 +69,13 @@ Two buttons after **Split** cut the whole video in one step. Ctrl+Z takes it bac
   every unlocked track ends with the video. When the card has something in **Behind the card** (see
   [the studio](/guide/studio#behind-the-card)), the play goes on under it until the card ends; when it has
   none, the play stops where the card starts. Without a results card the video ends at the playhead
-  itself. Move the playhead and press it again to end the video earlier or later: what was only cut
-  comes back.
+  itself. Move the playhead and press it again to end the video earlier or later. When you end it
+  later, the play, its HUD, sound and background, and the clips that start together with the play grow
+  back to the end. Other texts, pictures, videos and sounds keep the length they were cut to, and a
+  clip that was removed does not come back.
 - **Start here** starts the play at the playhead. The time before it is taken out of every unlocked
-  track, and the intro cards stay as they are.
+  track. The cards that start with the play or before it stay as they are; a card later in the play is
+  cut like any other clip.
 
 Right-click the time ruler for the same two commands at the time under the pointer: **Start video
 here** and **End video here**. A button that can do nothing now is greyed out, and says why when you point at it. Locked
