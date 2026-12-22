@@ -61,8 +61,8 @@ interface LeaderboardPictured {
    * misses, and beside four.
    */
   readonly comboGives: { readonly hundreds: number; readonly thousands: number };
-  /** The mods tag's size. */
-  readonly mods: { readonly width: number; readonly height: number };
+  /** The mods tag's size, and the room kept free at each side of its writing. */
+  readonly mods: { readonly width: number; readonly height: number; readonly padding: number };
   /**
    * The rank: its centre's x, its size, its middle line with and without a picture, and how wide
    * it may be (`maxWidth`: ranks of one and two digits never fill it) and how wide a rank of

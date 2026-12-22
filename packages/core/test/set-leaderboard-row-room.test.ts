@@ -143,6 +143,16 @@ describe('the numbers of a leaderboard row', () => {
   }
 });
 
+describe('the mods of a leaderboard row', () => {
+  for (const set of CHECKED_SETS) {
+    it(`write three mods whole, in the ${set.tokens.id} set`, () => {
+      const { frame } = drawRows(set, [{ mods: 'HDHRDT' }]);
+      const written = [...texts(frame, 'mods-text'), ...texts(frame, 'mods')];
+      expect(written.map((mods) => mods.text)).toEqual(['HDHRDT']);
+    });
+  }
+});
+
 describe('the name of a leaderboard row', () => {
   for (const set of CHECKED_SETS) {
     it(`stays clear of the pp however wide both are, in the ${set.tokens.id} set`, () => {

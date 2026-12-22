@@ -28,9 +28,6 @@ import type { SetTokens } from './token-types.ts';
 /** The rows of a leaderboard that have a profile picture: plain, or on blocks. */
 type Rows = LeaderboardPlain | LeaderboardBlocks | LeaderboardCut;
 
-/** The room kept free at each side of the mods' writing inside its plate. */
-const MODS_PADDING = 3;
-
 /** The `Mods gap` option: the space between the pp column and the mods column. */
 const MODS_GAP_KEY = 'modsGap';
 
@@ -301,7 +298,13 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         width: mods.width,
         height: mods.height,
         children: [
-          { type: 'rect', id: 'mods-plate', ...mods, fill: platePalette(tokens).raised },
+          {
+            type: 'rect',
+            id: 'mods-plate',
+            width: mods.width,
+            height: mods.height,
+            fill: platePalette(tokens).raised,
+          },
           setText(tokens, {
             id: 'mods-text',
             // A long combination is shrunk evenly to the plate, then cut with an ellipsis.
@@ -311,7 +314,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
             align: 'center',
             size: 10,
             weight: 800,
-            maxWidth: mods.width - 2 * MODS_PADDING,
+            maxWidth: mods.width - 2 * mods.padding,
             shrink: 'x',
             minShrink: MODS_TEXT_FLOOR,
             overflow: 'ellipsis',
