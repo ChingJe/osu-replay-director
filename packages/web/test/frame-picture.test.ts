@@ -4,6 +4,7 @@
  * from, the frame it is asked for and how it gets there.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTurn } from '../../../test-support/timing.ts';
 import { installFakeDom } from './fake-dom.ts';
 
 interface Made {
@@ -66,7 +67,7 @@ vi.mock('../src/export/play-games.ts', () => ({
       this.host = host;
     }
     async ensure() {
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await nextTurn();
       fakes.ready = true;
       return true;
     }
