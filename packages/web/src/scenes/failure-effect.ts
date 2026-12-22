@@ -20,11 +20,16 @@ import { ColorMatrixFilter, Container, Graphics } from 'pixi.js';
 import type { ColorMatrix, Filter } from 'pixi.js';
 import { DEFAULT_TIMELINE_RULES, slowedTime } from '@ord/core/edit';
 import { clampUnit } from '@ord/core';
-import type { ComponentTheme, FailureStyle, SceneData } from '@ord/core';
+import type { ComponentTheme, FailureStyle } from '@ord/core';
 import type { LookTarget, StageLook } from '../render/types.ts';
 import { drawStamp, drawStampNote, stampNote, stampPalette } from './failure-stamp.ts';
-import type { StampPalette } from './failure-stamp.ts';
+import type { StampData, StampPalette } from './failure-stamp.ts';
 import { easeOut } from './scene-timing.ts';
+
+interface FrameSize {
+  readonly width: number;
+  readonly height: number;
+}
 
 export interface FailureEffect {
   readonly display: Container;
@@ -39,18 +44,18 @@ export interface FailureEffect {
    * `at`; freeze: `at`).
    */
   gameplayTime(at: number, progress: number, effectMs: number, clockRate: number): number;
-  /** Applies the effect at `progress` to `gameplay` (the renderer's stage) and draws its overlay. */
-  update(gameplay: StageLook, progress: number, frame: { width: number; height: number }): void;
+  /**
+   * Applies the effect at `progress` to `gameplay` (the renderer's stage) and draws its overlay,
+   * both at `opacity` (1 when absent, as for a composed frame, which fades the drawn layer).
+   */
+  update(gameplay: StageLook, progress: number, frame: FrameSize, opacity?: number): void;
   destroy(): void;
 }
 
 /** What the effect shows of the play. */
 export interface FailureEffectOptions {
-  /**
-   * The play (its `play.failed` gives the line under the freeze stamp); null where it is not
-   * known (the player), when the stamp has no line under it.
-   */
-  data: SceneData | null;
+  /** The play (its `play.failed` gives the line under the freeze stamp); null: no line. */
+  data: StampData | null;
   /** The video's component theme: the stamp's colour and the line's font. */
   theme: Readonly<ComponentTheme>;
   /**
@@ -134,11 +139,7 @@ abstract class BaseEffect implements FailureEffect {
     clockRate: number,
   ): number;
 
-  abstract update(
-    gameplay: StageLook,
-    progress: number,
-    frame: { width: number; height: number },
-  ): void;
+  abstract update(gameplay: StageLook, progress: number, frame: FrameSize, opacity?: number): void;
 
   /** How `part` was before the effect first touched it. */
   protected original(part: LookTarget | Filtered): Saved {
@@ -182,14 +183,15 @@ class ClassicEffect extends BaseEffect {
     return slowedTime(at, progress, effectMs, clockRate);
   }
 
-  update(gameplay: StageLook, progress: number, frame: { width: number; height: number }): void {
+  update(gameplay: StageLook, progress: number, frame: FrameSize, opacity = 1): void {
     const play = gameplay.play;
     const saved = this.original(play);
     const p = clampUnit(progress);
     const sink = p * p;
     // Only the play sinks and fades; the background stays and darkens under the tint.
     play.y = saved.y + SINK * frame.height * sink;
-    play.alpha = saved.alpha * (1 - sink);
+    play.alpha = saved.alpha * (1 - sink) * opacity;
+    this.display.alpha = opacity;
     this.dark
       .clear()
       .rect(0, 0, frame.width, frame.height)
@@ -244,7 +246,7 @@ class FreezeEffect extends BaseEffect {
     }
   }
 
-  update(gameplay: StageLook, progress: number, frame: { width: number; height: number }): void {
+  update(gameplay: StageLook, progress: number, frame: FrameSize, opacity = 1): void {
     const elapsed = clampUnit(progress) * this.effectMs;
     this.filter ??= new ColorMatrixFilter();
     this.filter.matrix = freezeMatrix(easeOut(clampUnit(elapsed / DESATURATE_MS)));
@@ -254,6 +256,9 @@ class FreezeEffect extends BaseEffect {
       const stage = gameplay.stage;
       const saved = this.original(stage);
       stage.filters = [...(saved.filters ?? []), this.filter];
+      this.filter.alpha = opacity;
+      gameplay.play.alpha = this.original(gameplay.play).alpha * opacity;
+      this.display.alpha = opacity;
     }
 
     const scale = frame.height / FRAME_HEIGHT;

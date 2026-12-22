@@ -244,6 +244,17 @@ export const SCENE_FIELDS = [
 ] as const;
 export type SceneField = (typeof SCENE_FIELDS)[number];
 
+/** Where a play failed and how much of the beatmap it got through, as written on the picture. */
+export function failedTexts(failed: NonNullable<SceneData['play']['failed']>): {
+  at: string;
+  share: string;
+} {
+  return {
+    at: formatDuration(failed.atMs),
+    share: `${Math.floor(clampUnit(failed.fraction) * 100)}%`,
+  };
+}
+
 /**
  * A field as text, the way every template writes it: thousands separators (`1,284`), accuracy
  * with two decimals and `%`, pp rounded with `pp`, stars with two decimals, lengths as `m:ss`,
@@ -364,9 +375,9 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'play.countMiss':
       return formatWholeNumber(play.counts.countMiss);
     case 'play.failedAt':
-      return play.failed ? formatDuration(play.failed.atMs) : null;
+      return play.failed ? failedTexts(play.failed).at : null;
     case 'play.failedFraction':
-      return play.failed ? `${Math.floor(clampUnit(play.failed.fraction) * 100)}%` : null;
+      return play.failed ? failedTexts(play.failed).share : null;
     case 'play.calculator':
       return play.calculator;
     case 'online.leaderboardRank':

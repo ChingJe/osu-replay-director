@@ -6,7 +6,7 @@
 
 import { Container, Graphics, Text } from 'pixi.js';
 import type { TextStyleFontWeight } from 'pixi.js';
-import { sceneText } from '@ord/core';
+import { failedTexts } from '@ord/core';
 import type { ComponentTheme, SceneData } from '@ord/core';
 import { videoFontFamily } from '../render/hud/font.ts';
 import { pixiColourOf, widgetColours } from '../render/hud/widget.ts';
@@ -37,12 +37,16 @@ export function stampPalette(theme: Readonly<ComponentTheme>): StampPalette {
   };
 }
 
+/** What the stamp's line says of a play: a scene's data, or its fail alone. */
+export interface StampData {
+  readonly play: Pick<SceneData['play'], 'failed'>;
+}
+
 /** The line under the stamp for `data`; null for a play that did not fail. */
-export function stampNote(data: SceneData | null): string | null {
+export function stampNote(data: StampData | null): string | null {
   if (data === null || data.play.failed === null) return null;
-  const at = sceneText(data, 'play.failedAt');
-  const share = sceneText(data, 'play.failedFraction');
-  return at === null || share === null ? null : `Failed at ${at} · ${share} of the map`;
+  const { at, share } = failedTexts(data.play.failed);
+  return `Failed at ${at} · ${share} of the map`;
 }
 
 /** A line of text at the top left of its place, in the theme's fonts (callers place it). */

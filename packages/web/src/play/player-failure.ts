@@ -1,27 +1,40 @@
-/**
- * How a failed replay ends in the player: with the project's failure effect clip, the one the
- * export draws, or at the fail itself when the project has none.
- */
-
-import { failureClip, failureProgress } from '@ord/core/edit';
+import type { LayoutRect } from '@ord/core';
+import { failureClip, failureProgress, placementOf } from '@ord/core/edit';
 import type { EditTimeline, FailClip } from '@ord/core/edit';
+import { placementMap } from '../geometry/affine.ts';
+import {
+  REFERENCE_FRAME,
+  boxOfPlay,
+  centreOf,
+  playfieldOfPlacement,
+} from '../geometry/layer-place.ts';
+import { failedPlay } from '../scenes/build-scene-data.ts';
+import type { FailSources } from '../scenes/build-scene-data.ts';
 import { createFailureEffect } from '../scenes/failure-effect.ts';
+import type { FailureEffect } from '../scenes/failure-effect.ts';
+import type { StageLook } from '../render/types.ts';
 import type { FailPlan, FailingPlay } from './playback-controller.ts';
 
-type ShownFailure = Readonly<Pick<FailClip, 'style' | 'theme' | 'duration'>>;
+type SettingsFailure = Readonly<Pick<FailClip, 'style' | 'theme' | 'duration'>>;
+type ShownFailure = Readonly<FailClip> | SettingsFailure;
 
 export interface PlayerFailureInput {
   /** Where the replay failed, beatmap ms. */
   readonly time: number;
   readonly clockRate: number;
-  /** The project's time line now; null before there is one. */
+  /** Null before there is a project. */
   timeline(): Readonly<EditTimeline> | null;
-  /** The failure effect of a playback without a project. */
-  withoutProject(): ShownFailure;
+  withoutProject(): SettingsFailure;
+  /** Null until they are loaded. */
+  sources(): FailSources | null;
+  /** The boxes drawn, reference pixels (the playfield's under `playfield`). */
+  boxes(): ReadonlyMap<string, LayoutRect>;
 }
 
 export class PlayerFailure implements FailPlan {
   readonly time: number;
+  /** Where the clip whose effect shows puts the playfield (null: the layout's place); null while none shows. */
+  place: { readonly playfield: LayoutRect | null } | null = null;
   private readonly input: PlayerFailureInput;
 
   constructor(input: PlayerFailureInput) {
@@ -42,13 +55,45 @@ export class PlayerFailure implements FailPlan {
     const shown = this.shown();
     if (shown === null) return null;
     const { style, theme, duration } = shown;
-    const effect = createFailureEffect(style, { data: null, theme });
+    const sources = this.input.sources();
+    const data = sources === null ? null : { play: { failed: failedPlay(sources) } };
+    const effect = createFailureEffect(style, { data, theme });
     return {
-      effect,
+      effect: {
+        display: effect.display,
+        update: (look, progress, frame) => {
+          if ('transform' in shown) this.drawPlaced(effect, shown, look, progress, frame);
+          else effect.update(look, progress, frame);
+        },
+        destroy: () => {
+          this.place = null;
+          effect.destroy();
+        },
+      },
       progressAt: (time) => this.progressOf(shown, time),
       pictureAt: (progress) =>
         effect.gameplayTime(this.time, progress, duration, this.input.clockRate),
     };
+  }
+
+  /** Draws the effect where `clip` is then. As a play in the player, it is not turned or cropped. */
+  private drawPlaced(
+    effect: FailureEffect,
+    clip: Readonly<FailClip>,
+    look: StageLook,
+    progress: number,
+    frame: { width: number; height: number },
+  ): void {
+    const at = clip.start + progress * clip.duration;
+    const placement = { ...placementOf(clip, this.input.clockRate, at), rotation: 0 };
+    const boxes = this.input.boxes();
+    this.place = { playfield: playfieldOfPlacement(placement, boxes) };
+    effect.update(look, progress, frame, placement.opacity);
+    look.play.y *= placement.scale;
+    const centre = centreOf(boxOfPlay(placement.rect, boxes));
+    const map = placementMap(placement, centre, frame.height / REFERENCE_FRAME.height);
+    effect.display.position.set(map.tx, map.ty);
+    effect.display.scale.set(placement.scale);
   }
 
   /** How fast the song runs at beatmap time `time` relative to its own speed: below 1 only while the classic effect slows it to a stop. */

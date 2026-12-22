@@ -439,7 +439,6 @@ export function showLoadedPlayback(
   else setup.session.prepare(clampToTimeline(from, result.range));
 }
 
-/** The failure of the replay at `time` (beatmap ms): the project's, or without a project the settings'. */
 function playerFailure(ctx: PlayContext, time: number, clockRate: number): PlayerFailure {
   return new PlayerFailure({
     time,
@@ -450,5 +449,7 @@ function playerFailure(ctx: PlayContext, time: number, clockRate: number): Playe
       const { style, effectMs } = timeline.failure;
       return { style, duration: effectMs, theme: classicThemeWithAccent(accent) };
     },
+    sources: () => ctx.controller.current?.session.widgetSources ?? null,
+    boxes: () => studioBoxes(ctx),
   });
 }

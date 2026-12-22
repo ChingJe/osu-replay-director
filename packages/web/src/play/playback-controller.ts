@@ -62,7 +62,7 @@ export interface FailPlan {
 
 /** The failure effect while it shows. */
 export interface FailingPlay {
-  readonly effect: FailureEffect;
+  readonly effect: Pick<FailureEffect, 'display' | 'update' | 'destroy'>;
   /** How far the effect is (0 to 1) when the song is at beatmap time `time`. */
   progressAt(time: number): number;
   /** The beatmap time the play is drawn at, `progress` into the effect. */

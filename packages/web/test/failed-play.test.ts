@@ -23,18 +23,32 @@ import type { StudioState } from '../src/project/studio-state.ts';
 import type { LayoutRect } from '@ord/core';
 
 const effects = vi.hoisted(
-  () => [] as { style: string; theme: unknown; progress: number; destroyed: boolean }[],
+  () =>
+    [] as {
+      style: string;
+      theme: unknown;
+      data: unknown;
+      progress: number;
+      opacity: number;
+      place: { x: number; y: number; scale: number };
+      destroyed: boolean;
+    }[],
 );
 vi.mock('../src/scenes/failure-effect.ts', () => ({
-  createFailureEffect: (style: string, options: { theme: unknown }) => {
-    const effect = { style, theme: options.theme, progress: -1, destroyed: false };
+  createFailureEffect: (style: string, options: { theme: unknown; data: unknown }) => {
+    const place = { x: 0, y: 0, scale: 1 };
+    const effect = { style, ...options, progress: -1, opacity: 1, place, destroyed: false };
     effects.push(effect);
     return {
-      display: {},
+      display: {
+        position: { set: (x: number, y: number) => void Object.assign(place, { x, y }) },
+        scale: { set: (scale: number) => void Object.assign(place, { scale }) },
+      },
       gameplayTime: (at: number, progress: number, effectMs: number, rate: number) =>
         style === 'classic' ? slowedTime(at, progress, effectMs, rate) : at,
-      update(_look: unknown, progress: number) {
+      update(_look: unknown, progress: number, _frame: unknown, opacity = 1) {
         effect.progress = progress;
+        effect.opacity = opacity;
       },
       destroy() {
         effect.destroyed = true;
@@ -138,6 +152,13 @@ function rig({
     clockRate: facts.play.clockRate,
     timeline: () => project,
     withoutProject: () => ({ style: 'freeze', duration: 600, theme: 'settings' as never }),
+    sources: () => ({
+      markedFailTime: FAIL,
+      firstObjectTime: 1000,
+      lastObjectEnd: 6000,
+      clockRate: facts.play.clockRate,
+    }),
+    boxes: () => new Map([['playfield', PLAYFIELD]]),
   });
   const state = { timeline: project } as unknown as StudioState;
   const plans = new PlanSource({
@@ -156,15 +177,16 @@ function rig({
       drawn.push(time);
       picture = {
         elements: hudShown ? [...(timing?.shown(time)?.keys() ?? [])] : [],
-        playfield: timing?.playfield(time) ?? null,
+        playfield:
+          failure.place === null ? (timing?.playfield(time) ?? null) : failure.place.playfield,
       };
     },
     reset() {},
     setHudShown(shown: boolean) {
       hudShown = shown;
     },
-    stageLook: {},
-    frameSize: { width: 1, height: 1 },
+    stageLook: { play: { y: 0 } },
+    frameSize: { width: 1280, height: 720 },
     setOverlay() {},
   };
   const session = new PlaybackSession({
@@ -380,6 +402,42 @@ describe('which failure effect a failed replay ends with', () => {
     expect(hudShown()).toBe(true);
     tick();
     expect(session.playing).toBe(false);
+  });
+
+  it('has the place, size and opacity of the clip, as they change over it', () => {
+    const project = failedProject('freeze');
+    const { clip } = failureOf(project);
+    const rect = { x: 100, y: 200, width: 800, height: 600 };
+    clip.transform = {
+      ...clip.transform,
+      rect,
+      position: { value: [30, 60], keys: [] },
+      scale: { value: 0.5, keys: [] },
+      opacity: {
+        value: 1,
+        keys: [
+          { id: 'a', at: 0, value: 1, curve: 'hold' },
+          { id: 'b', at: 1000, value: 0.4, curve: 'hold' },
+        ],
+      },
+    };
+    const { playOut, picture, controller, tick } = rig({ project });
+    playOut();
+    expect(picture()!.playfield).toEqual({ x: 330, y: 410, width: 400, height: 300 });
+    // The effect is scaled about the box's centre (500, 500) and moved, at 2/3 of a pixel per reference pixel.
+    const { place, opacity: shown } = effects[0]!;
+    expect(place.scale).toBe(0.5);
+    expect(place.x).toBeCloseTo((500 * 0.5 + 30) * (2 / 3), 6);
+    expect(place.y).toBeCloseTo((500 * 0.5 + 60) * (2 / 3), 6);
+    expect(shown).toBeCloseTo(0.4, 6);
+    controller.seekTo(1000);
+    tick();
+    expect(picture()!.playfield).toBeNull();
+  });
+
+  it('says where the play failed and how much of the map it got through', () => {
+    rig({ project: failedProject('freeze') }).playOut();
+    expect(effects[0]!.data).toEqual({ play: { failed: { atMs: 2000, fraction: 0.4 } } });
   });
 
   it('leaves the last frame of the play without a clip, also after a click past the fail', () => {

@@ -143,11 +143,17 @@ export function buildSceneData(input: SceneDataInput): SceneData {
   };
 }
 
+/** What of the widgets' sources says how far a failed play got. */
+export type FailSources = Pick<
+  WidgetSources,
+  'markedFailTime' | 'firstObjectTime' | 'lastObjectEnd' | 'clockRate'
+>;
+
 /**
  * When a play marked failed failed (real ms into the play) and how much of it was played
  * (0–1), by the widgets' sources; null for a play that is not marked failed.
  */
-function failedPlay(widgets: WidgetSources): SceneData['play']['failed'] {
+export function failedPlay(widgets: FailSources): SceneData['play']['failed'] {
   const at = widgets.markedFailTime;
   if (at === null) return null;
   const { firstObjectTime: first, lastObjectEnd: last, clockRate } = widgets;
