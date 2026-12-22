@@ -18,7 +18,7 @@ import {
 } from '@ord/core';
 import type { OrdBridge, PlayRecord, SceneData, ScoreSnapshot } from '@ord/core';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { describeRealDataWithHelper, helperExecutable } from '../../../test-support/helper.ts';
+import { describeRealDataWithHelper, openHelper } from '../../../test-support/helper.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import {
   playReplayPath,
@@ -27,7 +27,6 @@ import {
 } from '../../../test-support/plays-manifest.ts';
 import { sampleScore } from '../../../test-support/scene-data.ts';
 import { TEST_SAMPLE_SCENE_DATA } from '../../../test-support/sample-play.ts';
-import { HelperClient } from '../../server/src/helper/client.ts';
 import { ManualMusic, SILENT_HIT_SOUNDS } from '../src/export/manual-music.ts';
 import { playSceneInput } from '../src/export/scene-play.ts';
 import { capturingRenderer } from '../src/export/shot-capture.ts';
@@ -41,6 +40,8 @@ import { askThrough } from '../src/playback/online-play.ts';
 import { loadWidgetSources } from '../src/playback/widget-sources.ts';
 import type { HudState } from '../src/render/types.ts';
 import { buildSceneData, sceneDataAt } from '../src/scenes/build-scene-data.ts';
+
+type Helper = ReturnType<typeof openHelper>;
 
 const TIMEOUT = 900_000;
 const MOMENTS = 20;
@@ -57,7 +58,7 @@ interface Played {
 }
 
 /** Plays a replay as the export does, with the helper's pp and a leaderboard made up around them. */
-async function load(helper: HelperClient, replayFile: string, osu: string): Promise<Played> {
+async function load(helper: Helper, replayFile: string, osu: string): Promise<Played> {
   const replay = parseOsr(await readFile(replayFile));
   const rules = replayRules(replay);
   const parsed = parseBeatmap(await readFile(osu, 'utf8'), rules.client);
@@ -186,11 +187,11 @@ describeWithLocalData(
   () => {
     describeRealDataWithHelper('with the real helper', () => {
       let root: string;
-      let helper: HelperClient;
+      let helper: Helper;
 
       beforeAll(async () => {
         root = await mkdtemp(path.join(tmpdir(), 'ord-live-values-'));
-        helper = new HelperClient({ executable: helperExecutable(), cacheDir: root });
+        helper = openHelper(root);
       });
 
       afterAll(async () => {
