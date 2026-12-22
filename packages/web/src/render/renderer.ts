@@ -484,37 +484,29 @@ export class GameRenderer {
 
   /**
    * Draws one frame into `target` (a render texture of the frame's size), or onto the canvas
-   * when null, for the export's composition. `hud`: `shown` draws the HUD at `hudOpacity`;
-   * `hidden` leaves it out and as it was; `apart` brings it up to the frame without drawing it.
-   * `shot` picks the cursor trail and shakes. `clear`: whether the target is cleared first (to
+   * when null, for the export's composition: the play alone, without the HUD. `shot` picks the
+   * cursor trail and shakes. `clear`: whether the target is cleared first (to
    * black); false draws over what is in it, as a renderer without a background does over the
    * background clip. Fixed-size renderers only.
    */
   drawTo(
     frame: RenderFrame,
     target: RenderTexture | null,
-    options: {
-      hud: 'shown' | 'hidden' | 'apart';
-      hudOpacity: number;
-      shot: ShotIndex;
-      clear: boolean;
-    },
+    options: { shot: ShotIndex; clear: boolean },
   ): void {
     if (this.destroyed || this.lost) return;
     if (!this.fixed) throw new Error('Only a fixed-size renderer draws into textures');
     this.shots.use(options.shot);
-    this.prepare(frame, options.hud !== 'hidden');
+    this.prepare(frame, false);
     const layers = [this.hud.below, this.hud.container];
     const shown = this.hud.container.visible;
     for (const layer of layers) {
-      layer.visible = shown && options.hud === 'shown' && options.hudOpacity > 0;
-      layer.alpha = options.hudOpacity;
+      layer.visible = false;
     }
     if (target === null) this.renderer.render({ container: this.root, clear: options.clear });
     else this.renderer.render({ container: this.root, target, clear: options.clear });
     for (const layer of layers) {
       layer.visible = shown;
-      layer.alpha = 1;
     }
   }
 
@@ -529,25 +521,6 @@ export class GameRenderer {
    */
   get contextLost(): boolean {
     return this.lost || this.renderer.gl.isContextLost();
-  }
-
-  /**
-   * Draws the HUD as the last `drawTo` left it (`apart`) over `target`, at `opacity`. Elements
-   * behind the playfield are drawn over the picture too: the picture is a blend of several.
-   */
-  drawHud(target: RenderTexture | null, opacity: number): void {
-    if (this.destroyed || this.lost || opacity <= 0 || !this.hud.container.visible) return;
-    // The stage with only the HUD showing: its opacity applies to it as a child.
-    const layers: readonly Container[] = [this.hud.below, this.hud.container];
-    const shown = this.stage.children.map((child) => child.visible);
-    for (const child of this.stage.children) child.visible = layers.includes(child);
-    for (const layer of layers) layer.alpha = opacity;
-    if (target === null) this.renderer.render({ container: this.root, clear: false });
-    else this.renderer.render({ container: this.root, target, clear: false });
-    for (const layer of layers) layer.alpha = 1;
-    this.stage.children.forEach((child, i) => {
-      child.visible = shown[i] ?? true;
-    });
   }
 
   /**
