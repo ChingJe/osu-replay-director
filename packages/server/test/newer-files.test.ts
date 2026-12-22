@@ -189,6 +189,7 @@ describe('a layout preset of the library that a newer version wrote', () => {
   it.each([
     ['in another place', { manifest: { title: 'x' } }],
     ['not text', { manifest: { name: { en: 'x' } } }],
+    ['blank', { manifest: { name: '  ' } }],
     ['nowhere', {}],
   ])('is listed without a name that is %s', async (_name, rest) => {
     const format = sampleLayoutPreset().format;

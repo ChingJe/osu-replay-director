@@ -218,7 +218,7 @@ export function describeRemoval(input: RemovalInput): RemovalFacts {
     unlisted:
       unreadable === 0
         ? null
-        : `${plural(unreadable, 'other file')} of the app also ${unreadable === 1 ? 'names' : 'name'} ${them} (the settings, or one that could not be read); not listed above.`,
+        : `${plural(unreadable, 'file')} that could not be read, or the settings, also ${unreadable === 1 ? 'names' : 'name'} ${them}; not listed above.`,
     queued:
       queuedJobs === 0
         ? null

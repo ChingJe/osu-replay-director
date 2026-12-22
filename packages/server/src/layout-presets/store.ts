@@ -242,7 +242,8 @@ export class LayoutPresetStore {
       const value = (await this.#readRaw(id))?.value;
       if (!isNewer(value) || !isRecord(value)) continue;
       const name = isRecord(value.manifest) ? value.manifest.name : null;
-      newer.push({ id, name: typeof name === 'string' && name.trim() !== '' ? name : null });
+      const shown = typeof name === 'string' ? name.trim().slice(0, LAYOUT_PRESET_LIMITS.name) : '';
+      newer.push({ id, name: shown === '' ? null : shown });
     }
     return newer;
   }

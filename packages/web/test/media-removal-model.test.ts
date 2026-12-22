@@ -101,7 +101,7 @@ describe('what a removal from the library says', () => {
       held: new Set([LINKED.sha256]),
     });
     expect(facts.queued).toBe('3 jobs in the export queue use them; they end with a warning.');
-    expect(facts.unlisted).toContain('1 other file of the app also names them');
+    expect(facts.unlisted).toContain('1 file that could not be read');
     expect(facts.held).toContain('rec.mkv is still held by what is open in the studio');
     // A file a saved project names is told by its users, not as held.
     const named = ask({
