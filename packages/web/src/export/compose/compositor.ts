@@ -548,11 +548,11 @@ export class Compositor {
   ): void {
     this.ensureBase(target, canvas);
     const view = this.input.scenes.get(layer.look);
-    if (view === undefined) return;
     const { data, placement, finalTag = false } = layer;
     // From the last judgement on the card tells the result itself, as the game recorded it.
     const decided = data === undefined || playIsDecided(this.input.facts, data.time);
     const live = decided ? null : this.hudOf(data, time);
+    if (view === undefined || (!decided && live === null)) return;
     view.update(layer.sceneTime, layer.sceneDuration, { live, finalTag });
     const map = placementMap(placement, centreOf(this.referenceFrame), this.perReference);
     const crop = croppedBox(this.referenceFrame, placement.crop, this.perReference);

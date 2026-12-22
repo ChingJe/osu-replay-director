@@ -138,10 +138,22 @@ describe('the play a card shows at a moment', () => {
     expect([later.pp, later.fcPp]).toEqual([null, null]);
   });
 
-  it('is not known while the pp and the boards are not loaded', () => {
-    expect(
-      sceneDataAt(DATA, { widgets: null } as unknown as HudState, DEFAULT_BOARD_QUERY),
-    ).toBeNull();
+  it('has what the HUD has while the pp and the boards are not loaded', () => {
+    const rules = createRules({ client: 'stable', mods: [] });
+    const state = play(rules, playSources('stable'))(after(12));
+    const loading = at({ ...state, widgets: null, widgetSources: null });
+    expect(loading.play).toMatchObject({
+      score: state.score,
+      accuracy: state.accuracy,
+      maxCombo: 11,
+      counts: state.judgements,
+    });
+    expect([loading.play.pp, loading.play.fcPp, loading.play.failed]).toEqual([null, null, null]);
+    expect(loading.online?.leaderboardRank).toBeNull();
+    const values = sceneValues(loading);
+    for (const name of ['play.grade', 'play.grade.colour', 'play.pp.text']) {
+      expect(values.get(name), name).toBeNull();
+    }
   });
 });
 
@@ -159,6 +171,31 @@ describe('the values made for the moments of a play', () => {
     live.reset();
     live.at(hudAt(circleAt(14)));
     expect(make).toHaveBeenCalledTimes(2);
+  });
+
+  it('are those made afresh in a play that is marked failed and goes on', () => {
+    const rules = createRules({ client: 'lazer', mods: [] });
+    const hudAt = play(rules, { ...playSources('lazer'), markedFailTime: 5000 });
+    const live = new LiveValues(DATA, DEFAULT_BOARD_QUERY, (data) => sceneValues(data));
+    expect(live.at(hudAt(4900)).get('play.failedAt')).toBeNull();
+    const failed = live.at(hudAt(5100));
+    expect(failed.get('play.failedAt.text')).toBe('0:04');
+    expect(failed).toEqual(sceneValues(at(hudAt(5100))));
+  });
+
+  it('have the place on the board of the card', () => {
+    const rules = createRules({ client: 'stable', mods: [] });
+    const sources = playSources('stable');
+    const board = sources.boards(DEFAULT_BOARD_QUERY)!;
+    const own = { ...DEFAULT_BOARD_QUERY, boardSize: 1 };
+    const boards = (query: typeof DEFAULT_BOARD_QUERY) =>
+      query === own ? { ...board, scores: board.scores.slice(0, 1) } : board;
+    const state = play(rules, { ...sources, boards })(5300);
+    const rankOn = (query: typeof DEFAULT_BOARD_QUERY) =>
+      new LiveValues(DATA, query, (data) => sceneValues(data))
+        .at(state)
+        .get('online.leaderboardRank');
+    expect([rankOn(DEFAULT_BOARD_QUERY), rankOn(own)]).toEqual([5, 2]);
   });
 
   it('do not reach another card of the same play', () => {

@@ -4,11 +4,11 @@
  * another shape, and that a frame is a function of the moment alone. The pack here shows its
  * clock and events as texts, so what the view puts in the scope can be read off the display.
  */
-import { CLASSIC_THEME, validateStylePack } from '@ord/core';
-import type { SceneData, StylePackManifest } from '@ord/core';
+import { CLASSIC_THEME, DEFAULT_BOARD_QUERY, validateStylePack } from '@ord/core';
+import type { BoardQuery, SceneData, StylePackManifest } from '@ord/core';
 import { Texture, Text } from 'pixi.js';
 import type { Container } from 'pixi.js';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 import { packResources, preparePacks } from '../src/render/pack/pack-resources.ts';
@@ -77,8 +77,10 @@ async function open(
   scene: Record<string, unknown>,
   data: SceneData = DATA,
   images: ScenePictures = { avatar: null, background: null },
+  board?: BoardQuery,
+  source: StylePackManifest = manifest(scene),
 ): Promise<{ view: ScenePackView; pack: ScenePackSource }> {
-  const result = validateStylePack(JSON.parse(JSON.stringify(manifest(scene))), [], {
+  const result = validateStylePack(JSON.parse(JSON.stringify(source)), [], {
     allowBuiltin: false,
   });
   if (!result.ok) throw new Error(result.errors.map((e) => `${e.path}: ${e.message}`).join('; '));
@@ -90,6 +92,7 @@ async function open(
     theme: CLASSIC_THEME,
     data,
     images,
+    board,
   });
   view.layout({ width: 1920, height: 1080 });
   return { view, pack };
@@ -104,6 +107,13 @@ function texts(node: Container): string[] {
   };
   walk(node);
   return found;
+}
+
+/** The texts under `node` that are drawn: no part of the way to them is hidden. */
+function visibleTexts(node: Container): string[] {
+  if (!node.visible) return [];
+  if (node instanceof Text) return [node.text];
+  return node.children.flatMap((child) => visibleTexts(child as Container));
 }
 
 /** The card (what the view scales and fades) and the pack's own display inside it. */
@@ -150,13 +160,40 @@ describe('a pack of the first format version in a card that counts on with the r
     view.destroy();
   });
 
-  it('shows the result while the pp and the boards are not loaded', async () => {
+  it('shows the score of the moment also while the pp and the boards are not loaded', async () => {
     const { view } = await open({ natural: 4000 });
-    view.update(2000, 4000);
-    const result = scoreOf(view);
     const loading = { ...hudAt(1234), widgets: null } as Readonly<HudState>;
     view.update(2000, 4000, { live: loading, finalTag: false });
-    expect(scoreOf(view)).toBe(result);
+    expect(scoreOf(view)).toBe('1,234');
+    view.destroy();
+  });
+
+  it('ranks the play on the board of the card', async () => {
+    const boards = vi.fn(() => null);
+    const hud = hudAt(1234);
+    const live = { ...hud, widgetSources: { ...hud.widgetSources!, boards } };
+    const query = { ...DEFAULT_BOARD_QUERY, boardSize: 7 };
+    const { view } = await open({ natural: 4000 }, DATA, undefined, query);
+    view.update(2000, 4000, { live, finalTag: false });
+    expect(boards.mock.calls).toEqual([[query]]);
+    view.destroy();
+  });
+});
+
+describe('a view that two clips of one look share', () => {
+  it('writes the tag for the clip that has it, and not for the next', async () => {
+    const pack = {
+      ...manifest({ natural: 4000 }),
+      formatVersion: 5,
+      root: [{ type: 'text', id: 'tag', text: 'Final', size: 20, visible: 'scene.finalTag' }],
+    } as unknown as StylePackManifest;
+    const { view } = await open({ natural: 4000 }, DATA, undefined, undefined, pack);
+    const shown: boolean[] = [];
+    for (const finalTag of [false, true, false]) {
+      view.update(2000, 4000, { live: null, finalTag });
+      shown.push(visibleTexts(view.display).includes('Final'));
+    }
+    expect(shown).toEqual([false, true, false]);
     view.destroy();
   });
 });

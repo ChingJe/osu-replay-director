@@ -266,7 +266,7 @@ export class ScenePackView implements SceneView {
       this.values = this.valuesNow(this.data);
       this.live.reset();
     }
-    const values = (live === null ? null : this.live.at(live)) ?? this.values;
+    const values = live === null ? this.values : this.live.at(live);
     values.set('scene.finalTag', finalTag);
     const clock = sceneClock(this.timing, sceneTime, duration);
     const look = cardLook({ inMs: this.timing.in, outMs: this.timing.out }, sceneTime, duration);

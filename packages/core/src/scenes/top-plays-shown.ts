@@ -375,7 +375,7 @@ export function addedTopPlayOfPlay(id: string, data: SceneData): AddedTopPlay {
     mods: textOfMods(modAcronyms(play.mods).filter((mod) => mod !== 'NM')),
     accuracy: play.accuracy,
     pp: data.online?.countsAs?.pp ?? play.pp ?? 0,
-    grade: play.grade,
+    ...(play.grade === null ? {} : { grade: play.grade }),
     combo: play.maxCombo,
   };
 }

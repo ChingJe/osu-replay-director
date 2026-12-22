@@ -101,7 +101,8 @@ export interface SceneData {
     accuracy: number;
     maxCombo: number;
     counts: HitCounts;
-    grade: ReplayGrade;
+    /** Null at a moment of a play whose information is not loaded yet, as the HUD has it. */
+    grade: ReplayGrade | null;
     /** null until computed (or for a failed play, which the website gives none; see `failed`). */
     pp: number | null;
     fcPp: number | null;
@@ -365,7 +366,7 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'play.maxCombo':
       return formatCombo(play.maxCombo);
     case 'play.grade':
-      return gradeLetter(play.grade);
+      return play.grade === null ? null : gradeLetter(play.grade);
     case 'play.mods':
       return modAcronyms(play.mods).join(' ');
     case 'play.pp':

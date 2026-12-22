@@ -287,7 +287,7 @@ export function sceneFacts(
       bpm: bpmToken(beatmap.bpm.main),
       country: player.online?.countryCode ?? '',
       rank: placeToken(place),
-      grade: gradeLetter(play.grade),
+      grade: play.grade === null ? '' : gradeLetter(play.grade),
       ...fixedPlayTokens({ playedAt: player.playedAt ?? now, skin, ids, online: beatmap.online }),
     },
     status: {

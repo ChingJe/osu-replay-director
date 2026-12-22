@@ -24,10 +24,8 @@ export class LiveValues {
     this.make = make;
   }
 
-  /** Null while the information the HUD draws from is not loaded. */
-  at(state: Readonly<HudState>): Map<string, Value> | null {
+  at(state: Readonly<HudState>): Map<string, Value> {
     const data = sceneDataAt(this.data, state, this.query);
-    if (data === null) return null;
     const { play, online } = data;
     const shown = JSON.stringify([
       play.score,

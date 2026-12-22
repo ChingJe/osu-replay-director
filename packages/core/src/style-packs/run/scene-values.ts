@@ -144,6 +144,9 @@ function coverOf(data: SceneData, score: ShownTopPlay, row: number): Value {
   return inView ? websitePicture(data, score.coverUrl) : null;
 }
 
+const colourOfGrade = (grade: SceneData['play']['grade']): Value =>
+  grade === null ? null : colourOfNumber(gradeColour(grade));
+
 /** The picture of the play's own beatmap. */
 function ownPicture(data: SceneData): Value {
   return data.beatmap.backgroundUrl === null
@@ -211,7 +214,7 @@ function topPlayLists(
       rank,
       live,
       grade: sceneText({ ...data, play: { ...data.play, grade: row.grade } }, 'play.grade'),
-      'grade.colour': colourOfNumber(gradeColour(row.grade)),
+      'grade.colour': colourOfGrade(row.grade),
       'combo.max': row.maxCombo,
       'accuracy.text': `${formatAccuracy(row.accuracy, data.play.client)}%`,
       pp: row.pp,
@@ -257,7 +260,7 @@ const PLAY_FIELDS: readonly SceneField[] = [
 /** What is worked out from the fields of `PLAY_FIELDS`. */
 function setPlayLists(values: Map<string, Value>, data: SceneData): void {
   const judgements = judgementItems(data);
-  values.set('play.grade.colour', colourOfNumber(gradeColour(data.play.grade)));
+  values.set('play.grade.colour', colourOfGrade(data.play.grade));
   values.set(
     'play.judgements',
     judgements.map(({ name, kind, count, text, share, countBefore, usedBefore }): Item => ({

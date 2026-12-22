@@ -147,25 +147,15 @@ export function buildSceneData(input: SceneDataInput): SceneData {
 /**
  * The moment of the play the HUD state `state` is at, as the scene data `data` of the same play
  * tells its result: the values are the HUD's own, and the place is among the board `query` names.
- * Null while the information the HUD draws from is not loaded.
+ * What comes from information that is not loaded yet (the pp, the grade, the place) is not known,
+ * as in the HUD.
  */
 export function sceneDataAt(
   data: SceneData,
   state: Readonly<HudState>,
   query: Readonly<BoardQuery>,
-): SceneData | null {
-  const { widgets, widgetSources: sources } = state;
-  if (widgets == null || sources == null) return null;
-  const failed = hasFailedBy(sources, widgets.time);
-  const pp = failed ? null : widgets.pp.current;
-  const place = scenePlace({
-    player: sources.player,
-    board: sources.boards(query),
-    pp: widgets.pp.current,
-    score: state.score,
-    failed,
-    client: sources.client,
-  });
+): SceneData {
+  const loaded = loadedPlayOf(data, state, query);
   return {
     ...data,
     unfinished: true,
@@ -175,13 +165,43 @@ export function sceneDataAt(
       accuracy: state.accuracy,
       maxCombo: state.maxCombo ?? state.combo,
       counts: state.judgements,
+      ...loaded.play,
+    },
+    online: data.online === null ? null : { ...data.online, ...loaded.place },
+  };
+}
+
+type LoadedPlay = Pick<SceneData['play'], 'grade' | 'sliderBreaks' | 'pp' | 'fcPp' | 'failed'>;
+
+/** What a moment of the play has from the information that loads after it. */
+function loadedPlayOf(
+  data: SceneData,
+  { widgets, widgetSources: sources, score }: Readonly<HudState>,
+  query: Readonly<BoardQuery>,
+): { play: LoadedPlay; place: ReturnType<typeof scenePlace> } {
+  if (widgets == null || sources == null) {
+    return {
+      play: { grade: null, sliderBreaks: 0, pp: null, fcPp: null, failed: null },
+      place: { leaderboardRank: null, leaderboardFilter: null },
+    };
+  }
+  const failed = hasFailedBy(sources, widgets.time);
+  return {
+    play: {
       grade: widgets.grade,
       sliderBreaks: data.play.auto ? 0 : sliderBreaksAt(sources, widgets.time),
-      pp,
+      pp: failed ? null : widgets.pp.current,
       fcPp: failed ? null : widgets.pp.fcNow,
       failed: failed ? failedPlay(sources) : null,
     },
-    online: data.online === null ? null : { ...data.online, ...place },
+    place: scenePlace({
+      player: sources.player,
+      board: sources.boards(query),
+      pp: widgets.pp.current,
+      score,
+      failed,
+      client: sources.client,
+    }),
   };
 }
 
