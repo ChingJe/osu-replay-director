@@ -47,6 +47,9 @@ const MAX_SLIDES = 9000;
 /** An object with a position, a control point or a length beyond this is dropped, osu! pixels. */
 const MAX_DISTANCE = 1_000_000;
 
+/** An object with a B-spline of a higher degree is dropped; osu!lazer's editor writes 4. */
+const MAX_SPLINE_DEGREE = 32;
+
 const HEADER_PATTERN = /^osu file format v(\d+)/;
 
 function createEmptyBeatmap(formatVersion: number): Beatmap {
@@ -427,6 +430,7 @@ function parseCurve(value: string): SliderCurveSegment[] | null {
     if (isTooFar(x) || isTooFar(y)) return null;
     curve.at(-1)!.points.push({ x, y });
   }
+  if (curve.some(({ degree = 0 }) => degree > MAX_SPLINE_DEGREE)) return null;
   // A later segment without a point has nowhere to start.
   return curve.slice(1).some((segment) => segment.points.length === 0) ? null : curve;
 }

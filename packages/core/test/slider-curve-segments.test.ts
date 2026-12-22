@@ -377,6 +377,11 @@ describe('slider curves', () => {
     },
   );
 
+  it('are dropped when a B-spline has an absurd degree', () => {
+    expect(curveOf('B32|100:0|200:100', 128)).toHaveLength(1);
+    expect(curveOf('B33|100:0|200:100', 128)).toBeUndefined();
+  });
+
   it.each([14, 128])('are dropped when a later segment has no point (v%d)', (version) => {
     expect(curveOf('L|100:0|P', version)).toBeUndefined();
     expect(curveOf('L|100:0|B|P|200:0', version)).toBeUndefined();
