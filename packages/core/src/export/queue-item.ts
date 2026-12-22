@@ -11,3 +11,11 @@ export function isFinishedItem(item: Pick<ExportQueueItem, 'state'>): boolean {
 export function isUnfinishedItem(item: ExportQueueItem): item is ExportUnfinishedItem {
   return !isFinishedItem(item);
 }
+
+/**
+ * Whether the job `item` failed only when its complete video was to get its name. The video is
+ * the user's all the same: only removing this very item deletes it.
+ */
+export function hasUnnamedVideo(item: Pick<ExportQueueItem, 'state' | 'bytes'>): boolean {
+  return item.state === 'failed' && item.bytes !== null;
+}

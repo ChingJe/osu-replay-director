@@ -2,8 +2,8 @@
  * The file an export writes. The video is written to `<name>.mp4.part` beside its final place and
  * renamed to `<name>.mp4` only when complete, so that a half-written file never looks finished
  * and an interrupted export leaves only a `.part` file (deleted with the job, or by "Clear
- * temporary files"). A complete video whose renaming is refused stays in its `.part` file
- * ({@link UnnamedVideoError}). Names are unique: when `<name>.mp4` (or its `.part`) exists,
+ * temporary files"). A complete video whose renaming is refused stays in its `.part` file until
+ * its job is removed ({@link UnnamedVideoError}). Names are unique: when `<name>.mp4` (or its `.part`) exists,
  * ` (2)`, ` (3)`, … is added before the extension; the `.part` file is created exclusively, so
  * two exports never pick the same name.
  */
@@ -66,14 +66,17 @@ async function reserve(
   throw new Error(`No free file name for "${name}" in ${folder}.`);
 }
 
-/** The video is complete but could not be given its name `fileName`: it is in the file `partPath`. */
+/** The video, `bytes` long, is complete but could not be given its name `fileName`: it is in the file `partPath`. */
 export class UnnamedVideoError extends OrdError {
-  constructor(fileName: string, partPath: string, cause: unknown) {
+  readonly bytes: number;
+
+  constructor(fileName: string, partPath: string, bytes: number, cause: unknown) {
     super(
       'WRITE_FAILED',
-      `The video is complete, but it could not be renamed to "${fileName}" (another program may have it open). It is in the folder for videos as "${path.basename(partPath)}": rename it to keep it, as it is deleted with this export or with the temporary files.`,
+      `The video is complete, but it could not be renamed to "${fileName}" (another program may have it open). It is in the folder for videos as "${path.basename(partPath)}": rename it there. Removing this export from the list deletes it.`,
       cause,
     );
+    this.bytes = bytes;
   }
 }
 
@@ -158,7 +161,7 @@ export class OutputFile {
     try {
       await this.rename();
     } catch (error) {
-      throw new UnnamedVideoError(this.fileName, this.partPath, error);
+      throw new UnnamedVideoError(this.fileName, this.partPath, size, error);
     }
     return size;
   }

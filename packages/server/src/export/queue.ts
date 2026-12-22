@@ -12,7 +12,7 @@
  *   not paused.
  * - **Files**: the name is settled when the job starts (`formatFileName` with the job's values,
  *   then `OutputFile.create` in the job's folder or `defaultFolder`); the ffmpeg path's audio goes
- *   to `tempFolder`. A failed or cancelled job's files are deleted.
+ *   to `tempFolder`. An ended job's files are deleted, but no complete video (`hasUnnamedVideo`).
  * - **Cancelling** a running job marks it `cancelling`; the render window learns it from its next
  *   `progress` call and ends with `fail`; ffmpeg is killed at once.
  * - **Errors** from the worker's writes (disk full, ffmpeg crashed) fail the job with a message
@@ -22,7 +22,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { formatFileName, isFinishedItem } from '@ord/core';
+import { formatFileName, hasUnnamedVideo, isFinishedItem } from '@ord/core';
 import type {
   ExportJob,
   ExportProgress,
@@ -476,7 +476,7 @@ export class ExportQueue {
       let changed = false;
       for (const entry of this.entries) {
         if (isRunning(entry) || (entry.partFile === null && entry.audioFile === null)) continue;
-        entry.partFile = null;
+        if (!hasUnnamedVideo(entry.item)) entry.partFile = null;
         entry.audioFile = null;
         changed = true;
       }
@@ -553,7 +553,11 @@ export class ExportQueue {
         return new OrdError('CANCELLED', 'The export was cancelled.', error);
       }
       const failure = writeFailure(error);
-      await this.end(entry, failure.message, error instanceof UnnamedVideoError);
+      await this.end(
+        entry,
+        failure.message,
+        error instanceof UnnamedVideoError ? error.bytes : null,
+      );
       return failure;
     });
   }
@@ -592,6 +596,10 @@ export class ExportQueue {
         this.options.profile !== undefined,
       );
       this.active = active;
+      // The name was free: what an earlier job left under it is gone, and this file is not its.
+      for (const other of this.entries) {
+        if (other.partFile === output.partPath) other.partFile = null;
+      }
       entry.folder = folder;
       entry.partFile = output.partPath;
       entry.audioFile = job.video.encoder.kind === 'ffmpeg' ? active.audioFile : null;
@@ -630,18 +638,26 @@ export class ExportQueue {
   }
 
   /**
-   * Ends running `entry`: deletes its partial files (`keepVideo`: not its video, which is
-   * complete); `cancelled` when it was being cancelled, else `failed` with `message`.
+   * Ends running `entry`: deletes its partial files (not a complete video that only lacks its
+   * name, `unnamedBytes` long); `cancelled` when it was being cancelled, else `failed` with
+   * `message`.
    */
-  private async end(entry: QueueEntry, message: string | null, keepVideo = false): Promise<void> {
+  private async end(
+    entry: QueueEntry,
+    message: string | null,
+    unnamedBytes: number | null = null,
+  ): Promise<void> {
     const active = this.active?.id === entry.item.id ? this.active : null;
     this.active = null;
-    const left = active ? await active.abort(keepVideo) : { partLeft: false, audioLeft: false };
+    const left = active
+      ? await active.abort(unnamedBytes !== null)
+      : { partLeft: false, audioLeft: false };
     if (!left.partLeft) entry.partFile = null;
     if (!left.audioLeft) entry.audioFile = null;
     const cancelled = entry.item.state === 'cancelling';
     settle(entry.item, cancelled ? 'cancelled' : 'failed');
     entry.item.error = cancelled ? null : (message ?? 'The export failed.');
+    entry.item.bytes = unnamedBytes;
     entry.item.finishedAt = this.now();
     this.log(entry.item.id, cancelled ? 'cancelled' : `failed: ${entry.item.error}`);
     await this.changed();
@@ -664,7 +680,7 @@ export class ExportQueue {
     return info.path;
   }
 
-  /** Leftover files: the temporary folder's and the `.part` files of jobs no longer running. */
+  /** Leftover files: the temporary folder's and the `.part` files of jobs no longer running, but no complete video. */
   private async leftovers(): Promise<string[]> {
     const files = new Set<string>();
     let names: string[] = [];
@@ -676,7 +692,7 @@ export class ExportQueue {
     for (const name of names) files.add(path.join(this.options.tempFolder, name));
     for (const entry of this.entries) {
       if (isRunning(entry)) continue;
-      if (entry.partFile !== null) files.add(entry.partFile);
+      if (entry.partFile !== null && !hasUnnamedVideo(entry.item)) files.add(entry.partFile);
       if (entry.audioFile !== null) files.add(entry.audioFile);
     }
     for (const file of this.activeFiles()) files.delete(file);

@@ -5,8 +5,8 @@
  * ones. It follows `export.changed` and `export.progress`.
  */
 
-import { isFinishedItem } from '@ord/core';
-import type { ExportQueueState } from '@ord/core';
+import { hasUnnamedVideo, isFinishedItem } from '@ord/core';
+import type { ExportQueueItem, ExportQueueState } from '@ord/core';
 import { el, placeChildren } from '../dom.ts';
 import { call, onEvent } from '../ipc.ts';
 import { icon } from '../ui/icons.ts';
@@ -43,6 +43,11 @@ function progressRing(): { svg: SVGSVGElement; set(share: number): void } {
       arc.setAttribute('stroke-dashoffset', String(RING_LENGTH * (1 - share)));
     },
   };
+}
+
+/** Whether "Clear finished" takes `item` away: not when that would delete a complete video. */
+function isClearable(item: ExportQueueItem): boolean {
+  return isFinishedItem(item) && !hasUnnamedVideo(item);
 }
 
 export function createQueuePanel(): QueuePanel {
@@ -128,7 +133,7 @@ export function createQueuePanel(): QueuePanel {
       );
     }
     panel.classList.toggle('is-paused', state.paused);
-    clearButton.hidden = !state.items.some(isFinishedItem);
+    clearButton.hidden = !state.items.some(isClearable);
     const queued = state.items.filter((item) => item.state === 'queued');
     rows = new Map(
       state.items.map((item) => {
@@ -172,7 +177,7 @@ export function createQueuePanel(): QueuePanel {
   clearButton.addEventListener(
     'click',
     () => {
-      const ids = state.items.filter(isFinishedItem).map((item) => item.id);
+      const ids = state.items.filter(isClearable).map((item) => item.id);
       if (ids.length > 0) runOrToast('export.remove', { ids });
     },
     listen,

@@ -79,6 +79,20 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the export queue panel', () => {
+  it('clears no complete video that lacks only its name: its own row deletes it, and says so', () => {
+    const unnamed = item('b', 'failed', { error: 'No name.', bytes: 4 });
+    openPanel([item('a', 'done', { bytes: 4 }), unnamed, item('c', 'failed')]);
+    const clear = allOf(FakeElement.body, '[data-queue-action="clear"]')[0]!;
+    clear.click();
+    expect(asked.at(-1)).toEqual(['export.remove', { ids: ['a', 'c'] }]);
+    expect(action('b', 'remove')!.getAttribute('data-tip')).toMatch(/delete the video/);
+    expect(action('c', 'remove')!.getAttribute('data-tip')).toBe('Remove from the list');
+    action('b', 'remove')!.click();
+    expect(asked.at(-1)).toEqual(['export.remove', { ids: ['b'] }]);
+    tell('export.changed', { items: [unnamed], paused: false });
+    expect(clear.hidden).toBe(true);
+  });
+
   it('keeps the icon of the pause button until the queue is paused or goes on', () => {
     openPanel([item('a', 'running')]);
     const pause = (): FakeElement =>

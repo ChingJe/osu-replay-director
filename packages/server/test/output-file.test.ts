@@ -120,6 +120,7 @@ describe('OutputFile', () => {
     expect(error).toBeInstanceOf(UnnamedVideoError);
     expect((error as Error).message).toContain('"clip (2).mp4"');
     expect((error as Error).message).toContain('as "clip.mp4.part"');
+    expect((error as UnnamedVideoError).bytes).toBe(1);
     expect(file.partPath).toBe(part);
     expect(await sorted(root)).toEqual(['clip.mp4', 'clip.mp4.part']);
     expect([...(await readFile(part))]).toEqual([5]);

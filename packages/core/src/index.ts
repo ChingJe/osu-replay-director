@@ -70,7 +70,7 @@ export {
 export { MAX_LAYOUT_PRESETS, LAYOUT_PRESET_ID } from './api-layout-presets.ts';
 export { EXPORT_PAGE_ANSWER_MS, EXPORT_VIDEO_STALL_MS, MAX_EXPORT_WARNINGS } from './api-export.ts';
 export { usableEncoders } from './usable-encoders.ts';
-export { isFinishedItem, isUnfinishedItem } from './export/queue-item.ts';
+export { hasUnnamedVideo, isFinishedItem, isUnfinishedItem } from './export/queue-item.ts';
 export { rawFrameBytes } from './export/raw-frame.ts';
 export {
   BT709_LUMA,

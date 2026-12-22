@@ -9,7 +9,7 @@ import type {
   FfmpegInfo,
   FileNameValues,
 } from '@ord/core';
-import { FFMPEG_VIDEO_ENCODERS, NO_FFMPEG_MEDIA } from '@ord/core';
+import { FFMPEG_VIDEO_ENCODERS, NO_FFMPEG_MEDIA, hasUnnamedVideo } from '@ord/core';
 import { OrdError } from '../src/errors.ts';
 import { OutputFile, UnnamedVideoError } from '../src/export/output-file.ts';
 import { INTERRUPTED_MESSAGE, ExportQueue } from '../src/export/queue.ts';
@@ -540,7 +540,7 @@ describe('ExportQueue: a complete video that cannot be renamed', () => {
     await queue.writeFile(a.id, 0, new Uint8Array(4));
     const part = path.join(videos(), 'a.mp4.part');
     vi.spyOn(OutputFile.prototype, 'finish').mockRejectedValueOnce(
-      new UnnamedVideoError('a.mp4', part, new Error('refused')),
+      new UnnamedVideoError('a.mp4', part, 4, new Error('refused')),
     );
     await expect(queue.finish(a.id)).rejects.toMatchObject({ code: 'WRITE_FAILED' });
     return { queue, id: a.id };
@@ -552,12 +552,35 @@ describe('ExportQueue: a complete video that cannot be renamed', () => {
     expect(item).toMatchObject({ id, state: 'failed' });
     expect(item!.error).toContain('"a.mp4.part"');
     expect(await readdir(videos())).toEqual(['a.mp4.part']);
-    expect(await queue.tempUsage()).toBe(4);
-    // Still there, and known, after a restart.
+    expect(hasUnnamedVideo(item!)).toBe(true);
+  });
+
+  it('is no temporary file, also after a restart', async () => {
+    const { queue, id } = await unnamed();
+    expect(await queue.tempUsage()).toBe(0);
+    await queue.clearTemp();
     await queue.close();
     const reopened = await openQueue();
+    expect(hasUnnamedVideo(reopened.state().items[0]!)).toBe(true);
+    expect(await reopened.tempUsage()).toBe(0);
+    await reopened.clearTemp();
     expect(await readdir(videos())).toEqual(['a.mp4.part']);
-    expect(await reopened.tempUsage()).toBe(4);
+    // The queue still knows it: it goes with its own row.
+    await reopened.remove([id]);
+    expect(await readdir(videos())).toEqual([]);
+  });
+
+  it('is not deleted with an earlier export whose video had the same temporary name', async () => {
+    const { queue, id } = await unnamed();
+    await rename(path.join(videos(), 'a.mp4.part'), path.join(videos(), 'mine.mp4'));
+    const second = await queue.enqueue(jobNamed('a'));
+    await queue.next();
+    vi.spyOn(OutputFile.prototype, 'finish').mockRejectedValueOnce(
+      new UnnamedVideoError('a.mp4', path.join(videos(), 'a.mp4.part'), 0, new Error('refused')),
+    );
+    await expect(queue.finish(second.id)).rejects.toMatchObject({ code: 'WRITE_FAILED' });
+    await queue.remove([id]);
+    expect((await readdir(videos())).sort()).toEqual(['a.mp4.part', 'mine.mp4']);
   });
 
   it('deletes the video with the job, unless the user has renamed it', async () => {

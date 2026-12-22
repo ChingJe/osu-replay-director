@@ -71,7 +71,7 @@ export interface ExportItemFields {
   queuedAt: number;
   startedAt: number | null;
   finishedAt: number | null;
-  /** Size of the finished file, bytes; null unless `done`. */
+  /** Size of the complete video, bytes; null unless `done`, or `failed` with an unnamed video (`hasUnnamedVideo`). */
   bytes: number | null;
   /**
    * What the finished video draws otherwise than the job says (an element in a style this

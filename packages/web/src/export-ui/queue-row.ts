@@ -4,7 +4,7 @@
  * press that spans an update is a click.
  */
 
-import { isFinishedItem } from '@ord/core';
+import { hasUnnamedVideo, isFinishedItem } from '@ord/core';
 import type { ExportQueueItem, IpcChannel, IpcRequest } from '@ord/core';
 import { el, placeChildren } from '../dom.ts';
 import { call } from '../ipc.ts';
@@ -113,6 +113,11 @@ export function createQueueRow(): QueueRow {
         ...(loudness !== null ? [note] : []),
         bar,
       ]);
+      const removes = hasUnnamedVideo(item)
+        ? 'Remove from the list and delete the video'
+        : 'Remove from the list';
+      remove.setAttribute('aria-label', removes);
+      remove.setAttribute('data-tip', removes);
       const waits = item.state === 'queued';
       placeChildren(actions, [
         ...(waits && queuedIndex > 0 ? [up] : []),
