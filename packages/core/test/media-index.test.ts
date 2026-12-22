@@ -264,6 +264,32 @@ describe('the index of a file', () => {
     expect(sound.outputFrames).toBe(5880);
   });
 
+  it('starts a sound where its packets say, although its first blocks were put off', () => {
+    const sound = (first: number) =>
+      indexOf(
+        makeWebm({
+          frames: [{ time: 0, key: true, size: 10 }],
+          videoless: true,
+          sounds: [
+            {
+              codecId: 'A_MPEG/L3',
+              channels: 2,
+              sampleRate: 48_000,
+              // Blocks of 24 ms from 500 ms on; one that is late has put off those after it.
+              blocks: Array.from({ length: 200 }, (_, i) => ({
+                time: Math.max(500 + i * 24, first + i),
+                sizes: [10],
+              })),
+            },
+          ],
+        }),
+      ).header.sounds[0]!;
+    expect(sound(500).startUs).toBe(500_000);
+    const late = sound(3500);
+    expect(Math.abs(late.startUs - 500_000)).toBeLessThanOrEqual(11_000);
+    expect(late.outputFrames).toBe(200 * 1152);
+  });
+
   it('keeps all of a PCM track whose sample table states another size than a frame has', () => {
     // 16-bit stereo: 4 bytes a frame, whatever is said; an entry of whole frames is as long as said.
     for (const [packetBytes, statedBytes, frames] of [

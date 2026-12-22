@@ -4,7 +4,8 @@
  * clock. In an ordinary file the two agree and each packet starts where the one before it ends.
  * In a file made of clips joined together, or saved after packets were lost, they do not: the
  * packet after a hole starts at its own time and nothing is heard before it, and a packet that
- * starts before the end of the one before it cuts that one off.
+ * starts before the end of the one before it cuts that one off. A time that is wrong by itself
+ * moves nothing (`sound-clock.ts`).
  */
 
 import type { SoundCodec } from './sound-codecs.ts';
@@ -12,14 +13,7 @@ import { parseAudioConfig } from './sound-codecs.ts';
 import type { VideoReader } from './reader.ts';
 import { flacHeaderSamples } from './flac.ts';
 import { opusPacketSamples } from './opus.ts';
-
-/**
- * How far the count of the samples may be from the times of the file before the times are
- * followed, ms: a recorder's times shake by a few milliseconds around the sound it saved without
- * a break, and following each would put a click there. A sound this much off its picture is not
- * noticed, and a single lost packet of AAC, MP3 or Opus (20 ms and more) is.
- */
-const SLACK_MS = 10;
+import { followTimes } from './sound-clock.ts';
 
 export interface SoundPackets {
   /** When each packet plays by the file, in samples, from any origin. */
@@ -37,36 +31,31 @@ export interface PlacedPackets {
   /** The sample each packet's own first sample is, never before that of the packet before. */
   starts: Float64Array;
   samples: Uint32Array;
+  /** How many samples after the time of its packet the first sample plays: 0 when that time is right. */
+  later: number;
 }
 
 /** Where the packets start, counted from the first one that gives samples. */
 export function placePackets(sound: SoundPackets): PlacedPackets {
-  const { times } = sound;
-  const count = times.length;
-  const slack = (SLACK_MS * sound.sampleRate) / 1000 + sound.tick;
+  const { times, sampleRate, tick } = sound;
   const samples = sound.samples ?? timedSamples(times, sound.lastSamples);
-  const starts = new Float64Array(count);
+  const given = new Float64Array(times.length + 1);
+  for (let i = 1; i < given.length; i++) given[i] = given[i - 1]! + samples[i - 1]!;
   // A packet that gives nothing (the first of a Vorbis stream) has a time all the same.
   const first = Math.max(
     0,
-    samples.findIndex((given) => given > 0),
+    samples.findIndex((count) => count > 0),
   );
-  let origin = times[first] ?? 0;
-  let next = 0;
-  for (let i = 0; i < count; i++) {
-    let start = next;
-    if (i > first) {
-      const step = times[i]! - times[i - 1]!;
-      const at = Math.round(times[i]! - origin);
-      // Packets of one time have no time of their own (frames in one Matroska block), and times
-      // that run back (a stream that began again) say nothing of the sound before them.
-      if (step < 0) origin = times[i]! - next;
-      else if (step > 0 && Math.abs(at - next) > slack) start = Math.max(starts[i - 1]!, at);
-    }
-    starts[i] = start;
-    next = start + samples[i]!;
+  const { later, shifts } = followTimes({ times, given, first, sampleRate, tick });
+  const starts = given.slice(0, times.length);
+  for (const [n, { packet, shift }] of shifts.entries()) {
+    const end = shifts[n + 1]?.packet ?? starts.length;
+    for (let i = packet; i < end; i++) starts[i] = Math.max(0, given[i]! + shift);
+    // Where the sound goes on before the end of what came before, that is cut off there.
+    for (let i = packet - 1; i >= 0 && starts[i]! > starts[packet]!; i--)
+      starts[i] = starts[packet]!;
   }
-  return { starts, samples };
+  return { starts, samples, later };
 }
 
 /** The samples of packets that last until the next one's time. */

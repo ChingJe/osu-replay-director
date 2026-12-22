@@ -24,6 +24,10 @@ function startsOf(times: readonly number[], tick = 1): number[] {
   return [...placePackets({ times, samples, lastSamples: 0, sampleRate: RATE, tick }).starts];
 }
 
+/** The starts of `count` packets one after the other from `start` on. */
+const follow = (start: number, count: number): number[] =>
+  Array.from({ length: count }, (_, i) => start + i * PACKET);
+
 describe('where the packets of a sound start', () => {
   it('is where the one before ends, from whatever time the first one has', () => {
     expect(startsOf([700, 1724, 2748, 3772])).toEqual([0, 1024, 2048, 3072]);
@@ -42,15 +46,16 @@ describe('where the packets of a sound start', () => {
   });
 
   it('is the time of the file after a hole, a lost packet among them', () => {
-    expect(startsOf([0, 1024, 2048 + 5000, 3072 + 5000])).toEqual([0, 1024, 7048, 8072]);
-    expect(startsOf([0, 1024, 3072, 4096])).toEqual([0, 1024, 3072, 4096]);
+    const after = (hole: number): number[] => [0, 1024, ...follow(2048 + hole, 3)];
+    expect(startsOf(after(5000))).toEqual(after(5000));
+    expect(startsOf(after(1024))).toEqual(after(1024));
     // The same on a clock of milliseconds.
     expect(
       startsOf(
-        [0, 21, 64, 85].map((ms) => ms * MS),
+        [0, 21, 64, 85, 107].map((ms) => ms * MS),
         MS,
       ),
-    ).toEqual([0, 1024, 3072, 4096]);
+    ).toEqual([0, 1024, 3072, 4096, 5120]);
   });
 
   it('is the time of the file once small gaps have added up to more than it allows', () => {
@@ -66,17 +71,28 @@ describe('where the packets of a sound start', () => {
   });
 
   it('is before the end of the packet before when the two overlap, never before its start', () => {
-    expect(startsOf([0, 1024, 1424, 2448])).toEqual([0, 1024, 1424, 2448]);
-    const crowded = startsOf([0, 1024, 1030, 1040, 1050, 2074]);
-    expect(crowded).toEqual([0, 1024, 1030, 1040, 1050, 2074]);
-    const catching = startsOf([0, 500, 600, 700, 800]);
-    expect(catching.every((start, i) => i === 0 || start >= catching[i - 1]!)).toBe(true);
+    const overlapping = [...follow(0, 3), ...follow(2448, 3)];
+    expect(startsOf(overlapping)).toEqual(overlapping);
+    // A clip that starts 3000 samples before the end of the one before it: that is cut off there.
+    const cutAt = (at: number, count: number): number[] =>
+      follow(0, count).map((start) => Math.min(start, at));
+    expect(startsOf([...follow(0, 5), ...follow(2120, 6)])).toEqual([
+      ...cutAt(2120, 5),
+      ...follow(2120, 6),
+    ]);
+    // The same when a muxer put off its first two packets so that the times rise.
+    expect(startsOf([...follow(0, 5), 4097, 4098, ...follow(4168, 4)])).toEqual([
+      ...cutAt(4168, 7),
+      ...follow(4168, 4),
+    ]);
   });
 
   it('goes on from the packet before when packets share a time or the times run back', () => {
-    expect(startsOf([0, 0, 0, 3072, 3072, 5120])).toEqual([0, 1024, 2048, 3072, 4096, 5120]);
+    const shared = [0, 0, 0, 3072, 3072, 5120];
+    expect(startsOf(shared)).toEqual(follow(0, 6));
     // A stream that began again, and a hole after it.
-    expect(startsOf([90_000, 91_024, 0, 1024, 7048])).toEqual([0, 1024, 2048, 3072, 9096]);
+    const again = [...follow(90_000, 3), ...follow(0, 4), ...follow(9096, 3)];
+    expect(startsOf(again)).toEqual([...follow(0, 7), ...follow(7168 + 5000, 3)]);
   });
 
   it('is told by the times alone when the packets do not say how long they are', () => {

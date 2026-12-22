@@ -105,7 +105,7 @@ function soundOf(
     sampleRate,
     scaleUs,
   );
-  const first = frames.times[0] === undefined ? 0 : Math.round(frames.times[0] * scaleUs);
+  const startUs = (frames.times[0] ?? 0) * scaleUs + (placed.later * 1e6) / sampleRate;
   return {
     codec,
     codecString,
@@ -115,7 +115,7 @@ function soundOf(
     primingFrames,
     // The first block's time: what the file says plays then is the first sample kept, after the
     // codec's delay (an Opus decoder's first samples are before it).
-    startUs: first,
+    startUs: Math.round(startUs),
     outputFrames: outputEnd(placed, Math.round((discardNs * sampleRate) / 1e9)),
     prerollUs,
     pcm,

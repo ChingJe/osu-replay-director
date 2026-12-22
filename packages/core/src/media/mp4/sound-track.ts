@@ -150,7 +150,7 @@ function soundSource(
   const durations = Float64Array.from(table.durations, (duration) => duration * tick);
   const last = durations.length - 1;
   const lengths = packetSamples(reader, sound, sampleRate, table, durations);
-  const { starts, samples } = placePackets({
+  const { starts, samples, later } = placePackets({
     times: Float64Array.from(table.times, (time) => time * tick),
     samples: lengths,
     lastSamples: Math.round(durations[last] ?? 0),
@@ -159,6 +159,7 @@ function soundSource(
   });
   return {
     ...common,
+    startUs: common.startUs + Math.round((later * 1e6) / sampleRate),
     outputFrames: last < 0 ? 0 : starts[last]! + samples[last]!,
     table: {
       offsets: table.offsets,
