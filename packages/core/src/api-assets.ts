@@ -62,7 +62,7 @@ export interface AssetUsage {
   layoutPresets: AssetUser[];
   /** How many jobs of the export queue that are not finished name it. */
   queuedJobs: number;
-  /** How many exports that a newer version left name it (the queue does not show them); absent for none. */
+  /** How many exports that this version cannot read name it (the queue does not show them; a file that cannot be read counts as one); absent for none. */
   keptJobs?: number;
   /**
    * How many files that cannot be listed by name name it: a project file or layout preset file
