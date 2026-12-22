@@ -383,7 +383,7 @@ describe('the mods of a leaderboard row', () => {
     if (shape.kind === 'lines') return shape.fromRight.pp - shape.fromRight.mods - 4;
     if (shape.kind === 'bracket') return shape.modsText.room;
     if (shape.kind === 'slabs') return shape.mods.width - 2 * shape.mods.lean;
-    return shape.mods.width - 6;
+    return shape.mods.width - 2 * ('padding' in shape.mods ? shape.mods.padding : 3);
   }
   for (const { tokens } of CHECKED_SETS) {
     for (const [label, measurer] of [
