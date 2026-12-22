@@ -39,7 +39,7 @@ import { filesystemFailure } from '../fs/failures.ts';
 import { isTrashLock } from '../fs/file-locks.ts';
 import { scanHashesIfThere } from '../fs/hash-scan.ts';
 import { isRecord } from '../fs/json-guards.ts';
-import { requireReachable } from '../fs/reachable.ts';
+import { requireFileReachable, requireReachable } from '../fs/reachable.ts';
 import type { TrashItem } from '../fs/trash.ts';
 import { WriteTracker } from '../fs/write-tracker.ts';
 import { checkedName } from './checks.ts';
@@ -580,7 +580,9 @@ export class ProjectStore {
 
   /** Adds the hashes `file` holds; none for a project deleted meanwhile. */
   #scan(file: string, hashes: Set<string>): Promise<void> {
-    return scanHashesIfThere(file, hashes, () => this.#requireLibrary(NOT_READ));
+    return scanHashesIfThere(file, hashes, () =>
+      requireFileReachable(file, LIBRARY_FOLDER, NOT_READ),
+    );
   }
 
   /** The SHA-256 hashes the file of the project `id` holds; none when the file is gone. */
@@ -588,6 +590,18 @@ export class ProjectStore {
     const hashes = new Set<string>();
     await this.#scan(this.#file(id), hashes);
     return hashes;
+  }
+
+  /** The hashes in the project files that cannot be read as projects, one set for each. */
+  async unreadableHashes(): Promise<Set<string>[]> {
+    const readable = new Set(
+      (await this.list()).filter((entry) => entry.meta !== null).map((entry) => entry.id),
+    );
+    const sets: Set<string>[] = [];
+    for (const id of await this.#ids()) {
+      if (!readable.has(id)) sets.push(await this.hashesOf(id));
+    }
+    return sets;
   }
 
   /**

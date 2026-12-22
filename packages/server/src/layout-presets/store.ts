@@ -28,8 +28,11 @@ import { OrdError } from '../errors.ts';
 import { layoutPresetText, tooLargeTo } from './preset-json.ts';
 import { scanHashesIfThere } from '../fs/hash-scan.ts';
 import { isRecord } from '../fs/json-guards.ts';
-import { requireReachable } from '../fs/reachable.ts';
+import { requireFileReachable, requireReachable } from '../fs/reachable.ts';
 import type { TrashItem } from '../fs/trash.ts';
+
+const LIBRARY_FOLDER = 'The library folder';
+const NOT_READ = 'the layout presets were not read';
 
 const FILE = /^([a-z0-9][a-z0-9-]{0,63})\.json$/;
 
@@ -86,8 +89,8 @@ export class LayoutPresetStore {
   }
 
   /** Without the library folder every layout preset would look deleted. */
-  #requireLibrary(done = 'the layout presets were not read'): Promise<void> {
-    return requireReachable(this.#folder(), 'The library folder', done);
+  #requireLibrary(done = NOT_READ): Promise<void> {
+    return requireReachable(this.#folder(), LIBRARY_FOLDER, done);
   }
 
   async #ids(done?: string): Promise<string[]> {
@@ -260,7 +263,10 @@ export class LayoutPresetStore {
 
   /** Adds the hashes the file of `id` holds; none for a layout preset deleted meanwhile. */
   #scan(id: string, hashes: Set<string>): Promise<void> {
-    return scanHashesIfThere(this.#file(id), hashes, () => this.#requireLibrary());
+    const file = this.#file(id);
+    return scanHashesIfThere(file, hashes, () =>
+      requireFileReachable(file, LIBRARY_FOLDER, NOT_READ),
+    );
   }
 
   /** The SHA-256 hashes the file of the layout preset `id` holds; none when the file is gone. */

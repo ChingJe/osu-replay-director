@@ -5,6 +5,7 @@ import path from 'node:path';
 import { LINK_KEY, SHA256_HEX, isNewerFile } from '@ord/core';
 import { atomicTemporaryTarget } from '../fs/atomic-write.ts';
 import { isFiniteNumber, isRecord } from '../fs/json-guards.ts';
+import { isLink } from '../fs/reachable.ts';
 import { MEDIA_FILE, MEDIA_FORMAT, MEDIA_VERSION, NEWER_LIST } from './link-registry.ts';
 import { isWhole, readFileEntry, readLinkEntry } from './list-records.ts';
 
@@ -19,6 +20,7 @@ export async function whyNotCleaned(folder: string): Promise<string | null> {
     if (problem !== null) return problem;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') return unread(MEDIA_FILE);
+    if (await isLink(path.join(folder, MEDIA_FILE))) return unread(MEDIA_FILE);
   }
   try {
     const aside = (await readdir(folder)).find(

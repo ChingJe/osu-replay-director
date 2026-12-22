@@ -11,7 +11,7 @@ import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path';
 import { draftHashOf, draftHashesIn } from '@ord/core';
 import { scanHashesIfThere } from '../fs/hash-scan.ts';
-import { requireReachable } from '../fs/reachable.ts';
+import { requireFileReachable, requireReachable } from '../fs/reachable.ts';
 import { appliedFileParts, parseAppliedRecord } from './applied-store.ts';
 import type { AppliedStore } from './applied-store.ts';
 import { SCRATCH_PREFIX } from '../style-packs/store.ts';
@@ -49,9 +49,16 @@ export interface SweepResult {
   deleted: number;
 }
 
-/** Throws when `place`, which was not found, may only be out of reach. */
-const whenGone = (place: string): Promise<void> =>
-  requireReachable(place, 'A folder that may name drafts', 'nothing was cleaned');
+const PLACE = 'A folder that may name drafts';
+const NOT_CLEANED = 'nothing was cleaned';
+
+/** Adds the drafts `file` names to `named`. */
+const scanDrafts = (
+  file: string,
+  named: Set<string>,
+  reachable = requireFileReachable,
+): Promise<void> =>
+  scanHashesIfThere(file, named, () => reachable(file, PLACE, NOT_CLEANED), draftHashesIn);
 
 /** Every file below `folder` (one that was never made holds none); a failure to list or read throws. */
 async function filesBelow(folder: string): Promise<string[]> {
@@ -60,7 +67,7 @@ async function filesBelow(folder: string): Promise<string[]> {
     entries = await readdir(folder, { withFileTypes: true });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    await whenGone(folder);
+    await requireReachable(folder, PLACE, NOT_CLEANED);
     return [];
   }
   const files: string[] = [];
@@ -76,13 +83,9 @@ async function filesBelow(folder: string): Promise<string[]> {
 async function namedDrafts(options: SweepOptions): Promise<Set<string>> {
   const named = new Set<string>();
   for (const folder of options.scanFolders) {
-    for (const file of await filesBelow(folder)) {
-      await scanHashesIfThere(file, named, () => whenGone(folder), draftHashesIn);
-    }
+    for (const file of await filesBelow(folder)) await scanDrafts(file, named);
   }
-  for (const file of await options.scanFiles()) {
-    await scanHashesIfThere(file, named, () => whenGone(file), draftHashesIn);
-  }
+  for (const file of await options.scanFiles()) await scanDrafts(file, named, requireReachable);
   return named;
 }
 
@@ -137,9 +140,7 @@ async function sweepApplied(options: SweepOptions, result: SweepResult): Promise
       let used = false;
       if (record !== null) {
         const named = new Set<string>();
-        const project = projectFile(parts.project);
-        const gone = () => whenGone(path.dirname(project));
-        await scanHashesIfThere(project, named, gone, draftHashesIn);
+        await scanDrafts(projectFile(parts.project), named);
         used = record.drafts.some((hash) => named.has(hash));
       }
       const mark = `${file}${MARK_SUFFIX}`;

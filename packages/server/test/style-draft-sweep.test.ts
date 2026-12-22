@@ -239,6 +239,22 @@ describe('cleaning the drafts', () => {
     expect(warnings.some((message) => message.includes('not cleaned'))).toBe(true);
   });
 
+  it.each(['projects/p.json', 'projects/archive/p.json', 'layout-presets/l.json'])(
+    'stops the round while %s is a link to a drive that is not there',
+    async (name) => {
+      await keepDraft(store(), 1);
+      const file = path.join(library(), name);
+      await mkdir(path.dirname(file), { recursive: true });
+      await symlink(path.join(root, 'unplugged', 'p.json'), file, 'junction');
+      expect(await sweep(store(), 0)).toEqual({
+        stopped: true,
+        marked: 0,
+        unmarked: 0,
+        deleted: 0,
+      });
+    },
+  );
+
   it('stops the round when the library is away for a moment, just as it is read', async () => {
     const kept = await keepDraft(store(), 1);
     const drafts = store();

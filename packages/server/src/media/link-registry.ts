@@ -29,6 +29,7 @@ import type { AssetType, BeatmapVideoOrigin, LinkState, SoundChoice } from '@ord
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { sizeText } from './disk-space.ts';
 import { isRecord } from '../fs/json-guards.ts';
+import { isLink } from '../fs/reachable.ts';
 import { OrdError } from '../errors.ts';
 import { entryToWrite, readFileEntry, readLinkEntry } from './list-records.ts';
 import type { DamagedFields } from './list-records.ts';
@@ -358,7 +359,8 @@ export class LinkRegistry {
     try {
       info = await stat(file);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return emptyLoaded();
+      const missing = (error as NodeJS.ErrnoException).code === 'ENOENT' && !(await isLink(file));
+      if (missing) return emptyLoaded();
       throw unusable('it cannot be read', error);
     }
     if (this.#cache?.mtimeMs === info.mtimeMs && this.#cache.size === info.size) {

@@ -1,5 +1,5 @@
 /** The export queue with what this version cannot read: jobs of a newer version, and a file that is locked or damaged. */
-import { chmod, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { EXPORT_JOB_VERSION } from '@ord/core';
@@ -264,6 +264,14 @@ describe('a queue file that cannot be used', () => {
       expect(after.state()).not.toHaveProperty('unsaved');
     },
   );
+
+  it('is not written over while it is a link to a drive that is not there', async () => {
+    await symlink(path.join(root, 'unplugged', 'queue.json'), file, 'junction');
+    const queue = await open();
+    expect(queue.state().unsaved).toBe(true);
+    await queue.enqueue(sampleExportJob());
+    expect((await lstat(file)).isSymbolicLink()).toBe(true);
+  });
 
   it('is moved aside when it is damaged', async () => {
     await writeFile(file, '{ not json');

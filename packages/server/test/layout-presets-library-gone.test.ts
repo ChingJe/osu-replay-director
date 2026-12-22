@@ -113,6 +113,21 @@ it('does not take them for unused while their folder is a link to a drive that i
   await expect(assets.unusedFiles([])).rejects.toMatchObject({ code: 'FOLDER_UNREACHABLE' });
 });
 
+it('does not take the files of one preset for unused whose file is a link to a drive that is not there', async () => {
+  const id = await presetWithPicture();
+  const kept = await presets.save(null, sampleLayoutPreset('Kept'));
+  const file = path.join(library, 'layout-presets', `${id}.json`);
+  await rm(file);
+  await symlink(path.join(root, 'unplugged', 'preset.json'), file, 'junction');
+  const unreachable = {
+    code: 'FOLDER_UNREACHABLE',
+    message: expect.stringContaining(`${id}.json`) as string,
+  };
+  await expect(assets.unusedFiles([])).rejects.toMatchObject(unreachable);
+  await expect(presets.unreadableUses()).rejects.toMatchObject(unreachable);
+  expect((await presets.list()).map((entry) => entry.id)).toEqual([kept.id]);
+});
+
 it('has no presets, and nothing used, in a library that never had any', async () => {
   expect(await presets.list()).toEqual([]);
   expect(await presets.assetHashes()).toEqual(new Set());

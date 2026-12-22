@@ -23,6 +23,7 @@ import type {
 } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isFiniteNumber, isRecord, isString } from '../fs/json-guards.ts';
+import { isLink } from '../fs/reachable.ts';
 
 const STORE_VERSION = 1;
 
@@ -246,7 +247,7 @@ export async function readQueue(file: string): Promise<QueueFile> {
   try {
     text = await readFile(file, 'utf8');
   } catch (error) {
-    const missing = (error as NodeJS.ErrnoException).code === 'ENOENT';
+    const missing = (error as NodeJS.ErrnoException).code === 'ENOENT' && !(await isLink(file));
     return missing ? { ...nothing, state: 'missing' } : { ...nothing, state: 'unread', error };
   }
   let data: unknown;
