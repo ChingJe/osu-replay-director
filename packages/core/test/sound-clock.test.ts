@@ -157,6 +157,24 @@ describe('the times of packets that are followed', () => {
     }
   });
 
+  it('are those after a hole or an overlap with one or two wrong times right beside it', () => {
+    for (const { size, tick } of KINDS) {
+      for (const gap of [156, -300]) {
+        const sound = soundOf(2000, size, tick, [{ at: 700, ms: gap }]);
+        // Where the break is can be a packet or two out; what an overlap replaces goes with it.
+        const from = 697 - Math.ceil((Math.max(0, -gap) * MS) / size);
+        for (const ms of [-3000, 3000]) {
+          for (const at of [[699], [698, 699], [699, 700], [700], [700, 701]]) {
+            const far = off(wrong(sound, at, ms));
+            far.fill(0, from, 703);
+            const name = `${size} samples, ${gap} ms, ${at.join(' and ')} by ${ms} ms`;
+            expect(Math.max(...far), name).toBeLessThan(SLACK);
+          }
+        }
+      }
+    }
+  });
+
   it('are those after a hole in a sound whose times shake, as near as the shaking lets tell', () => {
     const random = numbers(4);
     for (const { size, tick } of KINDS) {

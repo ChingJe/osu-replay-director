@@ -67,8 +67,12 @@ export function followTimes(sound: PacketTimes): FollowedTimes {
     if (clock.agree(k, late, before.late)) {
       // Back on the clock left last: the times since were wrong.
       origin = before.origin;
-    } else if (clock.recent(k) - (given[packet]! + late) > BEGAN_AGAIN_MS * ms) {
-      // The times of a stream that began again say nothing of the sound before them.
+    } else if (
+      now.late - late > BEGAN_AGAIN_MS * ms &&
+      clock.recent(k) - (given[packet]! + late) > BEGAN_AGAIN_MS * ms
+    ) {
+      // The times of a stream that began again say nothing of the sound before them. Both are
+      // asked: two wrong times just before a hole or an overlap make the recent time wrong too.
       origin = late - (now.late - now.origin);
     }
     before = now;
