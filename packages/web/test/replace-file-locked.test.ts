@@ -110,10 +110,10 @@ describe('Replace file… on a locked track', () => {
       editContext(),
     );
     if (!placed.ok) throw new Error(placed.reason);
-    const linked = placed.timeline.links.at(-1)!.clips;
+    const picture = placed.select![0]!;
+    const link = placed.timeline.links.find((entry) => entry.clips.includes(picture))!;
     const places = clipPlaces(placed.timeline);
-    const picture = linked.find((id) => places.get(id)!.clip.kind === 'element')!;
-    const sound = linked.find((id) => places.get(id)!.clip.kind === 'media')!;
+    const sound = link.clips.find((id) => places.get(id)!.clip.kind === 'media')!;
     const state = newState({ ...base, timeline: locking(placed.timeline, sound) });
     const before = state.timeline;
     await replace(state, picture);
