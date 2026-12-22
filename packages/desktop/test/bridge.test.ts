@@ -166,7 +166,10 @@ describe('dropped files', () => {
     const fake = { name: 'x', size: 1, type: '', lastModified: 0 };
     expect(await bridge.dropFiles([fake])).toEqual({ ok: true, value: [] });
     for (const dropOne of [bridge.dropLayoutPresetFile, bridge.dropProjectFile]) {
-      expect(await dropOne(fake)).toMatchObject({ ok: false, error: { code: 'INVALID_CALL' } });
+      expect(await dropOne(fake)).toMatchObject({
+        ok: false,
+        error: { code: 'BAD_REQUEST', message: expect.stringContaining('Save it first') },
+      });
     }
     const noPrefs = {} as Parameters<typeof bridge.dropMediaFiles>[1];
     expect(await bridge.dropMediaFiles([file('made-by-the-page'), fake], noPrefs)).toEqual({

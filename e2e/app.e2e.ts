@@ -249,9 +249,9 @@ describe('desktop app', () => {
     expect(results).toEqual([
       bad('library.import'),
       bad('library.import'),
-      { ok: false, error: expect.objectContaining({ code: 'BAD_REQUEST' }) },
-      { ok: false, error: expect.objectContaining({ code: 'BAD_REQUEST' }) },
-      { ok: false, error: expect.objectContaining({ code: 'BAD_REQUEST' }) },
+      { ok: false, error: expect.objectContaining({ code: 'INVALID_CALL' }) },
+      { ok: false, error: expect.objectContaining({ code: 'INVALID_CALL' }) },
+      { ok: false, error: expect.objectContaining({ code: 'INVALID_CALL' }) },
       { ok: true, value: [] },
       { ok: false, error: expect.objectContaining({ code: 'BAD_REQUEST' }) },
       { ok: true, value: [] },
