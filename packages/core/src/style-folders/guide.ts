@@ -27,6 +27,8 @@ import { SCENE_GENERAL_VALUES } from '../style-packs/scene-names.ts';
 import type { Value } from '../style-packs/run/values.ts';
 import type { StylePackManifest } from '../style-packs/types.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
+import { REFERENCE_FRAMES } from '../styles/reference-frame.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
 import { BOARD_DATA_KEYS, BOARD_SCORES_FROM_KEY } from '../widgets/board-query.ts';
 import { DEFAULT_LEADERBOARD_ORDER } from '../widgets/leaderboard-order.ts';
 import { DEFAULT_LEADERBOARD_SIZE } from '../widgets/leaderboard-size.ts';
@@ -291,6 +293,11 @@ export function mistakeRows(): { what: string; says: string; fix: string }[] {
 }
 
 const code = (text: string): string => `\`${text}\``;
+
+function frameSize(shape: FrameShape): string {
+  const { width, height } = REFERENCE_FRAMES[shape];
+  return `${width} × ${height}`;
+}
 
 function table(head: string[], rows: string[][]): string {
   const line = (cells: string[]): string => `| ${cells.join(' | ')} |`;
@@ -634,6 +641,8 @@ export function guideText(kind: GuideKind): string {
       '',
       `${code('theme')} is the theme the styles share: the accent and the colours, the three fonts, the plates, the letter spacing. Every element reads it through ${code('theme.*')}, so changing ${code('theme.accent')} changes every style that follows the accent.`,
       '',
+      `The frame of a look is ${frameSize('horizontal')}. With ${code('"shape": "vertical"')} the look is for vertical videos (9:16), and its frame is ${frameSize('vertical')}: every ${code('box')} below is then a place in that frame. A vertical look can be put in vertical projects only; one without ${code('shape')} goes in both, scaled down to 56% and centred in a vertical one. Two more keys are for vertical looks only: ${code('"horizontalPicture": true')} puts the play and its background as a horizontal picture in the middle, over a blurred background (left out, the background fills the frame), and an element’s ${code('scale')}.`,
+      '',
       `${code('elements')}, ${code('cards')} and ${code('thumbnail')} say what each place draws. An entry has:`,
       '',
       table(
@@ -653,7 +662,11 @@ export function guideText(kind: GuideKind): string {
           ],
           [
             code('box'),
-            `Elements only: where it sits, ${code('{ "x", "y", "width", "height" }')} in the 1920 × 1080 frame. Left out: the style’s own place. A folder made from a look writes one for every element: when you change the size of a style’s ${code('box')}, change this one too, or take it out. A style with ${code('resize: scale')} is scaled to this box as “A style, in short” says (stretched for some types, kept in proportion for others); one with ${code('resize: fill')} is laid out at this box’s own size.`,
+            `Elements only: where it sits, ${code('{ "x", "y", "width", "height" }')} in the frame (${frameSize('horizontal')}, or ${frameSize('vertical')} in a vertical look). Left out: the style’s own place. A folder made from a look writes one for every element: when you change the size of a style’s ${code('box')}, change this one too, or take it out. A style with ${code('resize: scale')} is scaled to this box as “A style, in short” says (stretched for some types, kept in proportion for others); one with ${code('resize: fill')} is laid out at this box’s own size.`,
+          ],
+          [
+            code('scale'),
+            `Elements of a vertical look only: how big the element is drawn, about the middle of its box (${code('0.5625')} is 56%). Left out: 1.`,
           ],
           [
             code('track'),

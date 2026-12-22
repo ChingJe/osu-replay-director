@@ -15,6 +15,7 @@ import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { lookFolderToPreset, presetToLookFolder } from '../src/style-folders/layout-convert.ts';
 import { readLayoutFile } from '../src/style-folders/layout-file.ts';
 import type { LayoutFile } from '../src/style-folders/layout-file.ts';
+import { guideText } from '../src/style-folders/guide.ts';
 import { newFolder } from '../src/style-folders/new-folder.ts';
 import { LAYOUT_SCHEMA_TEXT } from '../src/style-folders/schemas.ts';
 
@@ -116,5 +117,14 @@ describe('the shape in layout.json', () => {
     expect(readLayoutFile({ ...layoutOf(), ...fields }).problems).toEqual([
       { path: 'horizontalPicture', message: expect.stringMatching(/^must be /) },
     ]);
+  });
+});
+
+describe('the guide of a look folder', () => {
+  it('says how big the frame of a vertical look is, and which keys are for it', () => {
+    const [, section] = guideText('look').split('## layout.json');
+    expect(section).toContain('its frame is 1080 × 1920');
+    expect(section).toContain('`"horizontalPicture": true`');
+    expect(section).toContain('| `scale` |');
   });
 });
