@@ -39,7 +39,7 @@ interface Actions {
   runImport(token: string, sha256: string, choice: ImportChoice): Promise<void>;
 }
 
-/** The tab over a project; `meanwhile` runs while the main process is asked for the first time after `begin`. */
+/** The tab over a project; `meanwhile` runs at the first question to the main process after `begin`. */
 function setUp(meanwhile: (state: StudioState) => void, storing = true) {
   const state = newState(project());
   let begun = false;
