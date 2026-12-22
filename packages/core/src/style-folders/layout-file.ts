@@ -28,6 +28,7 @@ import type { LayoutRect } from '../styles/reference-frame.ts';
 import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
+import { STORED_SHAPE } from '../layout-presets/layout-preset.ts';
 import { LOOK_ELEMENT_TYPES } from './names.ts';
 import type { LookElementType } from './names.ts';
 
@@ -57,7 +58,10 @@ export interface FolderStyleChoice {
   theme?: ThemeOverride;
 }
 
-/** An element: where it sits in the 1920 by 1080 reference frame, besides what it uses. */
+/**
+ * An element: where it sits in the reference frame (1920 by 1080, or 1080 by 1920 in a vertical
+ * layout), besides what it uses.
+ */
 export interface FolderElement extends FolderStyleChoice {
   /** Its box; absent or null: the style's own place. */
   box?: LayoutRect | null;
@@ -75,6 +79,10 @@ export interface LayoutFile {
   name: string;
   author: string;
   description: string;
+  /** Left out for a horizontal video. */
+  shape?: 'vertical';
+  /** Only in a vertical layout: the play and its background are a horizontal picture in the middle. */
+  horizontalPicture?: true;
   /** The theme the styles share (the colours, fonts and plates their `theme.*` values read). */
   theme: ComponentTheme;
   elements: Partial<Record<LookElementType, FolderElement>>;
@@ -225,6 +233,19 @@ export function readLayoutFile(
   collect(problems, () => {
     if (json.$schema !== undefined) text(json.$schema, '$schema', 200);
   });
+  collect(problems, () => {
+    if (Object.hasOwn(json, 'shape') && json.shape !== 'vertical') {
+      throw new Invalid(`shape must be ${STORED_SHAPE}`);
+    }
+  });
+  collect(problems, () => {
+    if (!Object.hasOwn(json, 'horizontalPicture')) return;
+    if (json.horizontalPicture !== true || json.shape !== 'vertical') {
+      throw new Invalid(
+        'horizontalPicture must be true in a layout whose shape is "vertical", or left out',
+      );
+    }
+  });
   collect(problems, () => checkComponentTheme(json.theme, 'theme'));
   const known = [
     '$schema',
@@ -233,6 +254,8 @@ export function readLayoutFile(
     'name',
     'author',
     'description',
+    'shape',
+    'horizontalPicture',
     'theme',
     'elements',
     'cards',

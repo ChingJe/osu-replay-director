@@ -50,6 +50,7 @@ import {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
   LAYOUT_PRESET_LIMITS,
+  STORED_SHAPE,
   LAYOUT_PRESET_PARTS,
 } from './layout-preset.ts';
 import type { LayoutPresetAsset, LayoutPresetParts } from './layout-preset.ts';
@@ -267,10 +268,7 @@ export function checkLayoutPreset(
     if (fields.version !== LAYOUT_PRESET_FORMAT_VERSION)
       fail('layoutPreset.version', String(LAYOUT_PRESET_FORMAT_VERSION));
     if (Object.hasOwn(fields, 'shape') && fields.shape !== 'vertical') {
-      fail(
-        'layoutPreset.shape',
-        '"vertical", or left out for a horizontal video; any other shape needs a newer osu-replay-director',
-      );
+      fail('layoutPreset.shape', STORED_SHAPE);
     }
     checkManifest(fields.manifest, 'manifest');
     // The files first: the saved tracks name sound files among them.

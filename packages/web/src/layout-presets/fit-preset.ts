@@ -7,6 +7,7 @@ import type {
   StyleRegistry,
 } from '@ord/core';
 import {
+  HORIZONTAL_PLAYFIELD,
   primaryPlayfieldLook,
   savedElementClips,
   shapeOf,
@@ -24,7 +25,6 @@ import type {
   ShrinkableElement,
 } from '@ord/core/edit';
 import { stylePlaceOf, styleDefaultBox } from '../render/hud/hud-styles.ts';
-import { computeLayout, playfieldBox } from '../render/layout.ts';
 import { skinFromParts } from './layout-preset-look.ts';
 import type { SkinBoxes, SkinnedLook } from './skin-boxes.ts';
 
@@ -58,8 +58,6 @@ export function misfitOf(
     ? 'This layout preset is for vertical (9:16) videos, and this project is horizontal.'
     : null;
 }
-
-const PLAYFIELD = playfieldBox(computeLayout(1920, 1080));
 
 export class PresetFitter {
   private readonly boxes: SkinBoxes;
@@ -120,7 +118,11 @@ export class PresetFitter {
             timeline,
             this.context(() => null),
           )
-        : withoutHorizontalPicture(timeline, PLAYFIELD, new Set(tracks.video.map(({ id }) => id)));
+        : withoutHorizontalPicture(
+            timeline,
+            HORIZONTAL_PLAYFIELD,
+            new Set(tracks.video.map(({ id }) => id)),
+          );
     return sameData(placed, timeline) ? timeline : placed;
   }
 
@@ -131,7 +133,7 @@ export class PresetFitter {
       styles: this.styles(),
       placeOf: stylePlaceOf,
       boxOf: (clip) => styleDefaultBox(clip, 'horizontal') ?? skinBoxOf(clip),
-      playfield: PLAYFIELD,
+      playfield: HORIZONTAL_PLAYFIELD,
     };
   }
 

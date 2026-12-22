@@ -147,6 +147,10 @@ export interface LayoutPreset {
   stylePacks: LayoutPresetStylePack[];
 }
 
+/** What the `shape` of a stored layout must be. */
+export const STORED_SHAPE =
+  '"vertical", or left out for a horizontal video; any other shape needs a newer osu-replay-director';
+
 export function shapeOfLayoutPreset(layoutPreset: Pick<LayoutPreset, 'shape'>): FrameShape {
   return layoutPreset.shape ?? 'horizontal';
 }

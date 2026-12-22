@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { HORIZONTAL_PLAYFIELD } from '@ord/core/edit';
 import { frameDuration, frameIndex, sourceFrameDuration } from '../src/render/animation.ts';
 import { cursorSizeFor } from '../src/render/cursor.ts';
 import { glyphSuffix, layoutGlyphs } from '../src/render/font-layout.ts';
@@ -84,6 +85,10 @@ describe('layout', () => {
     expect(osuToScreenX(layout, 512)).toBe(1536);
     expect(osuToScreenY(layout, 0)).toBe(126);
     expect(osuToScreenY(layout, 384)).toBe(990);
+  });
+
+  it('puts the playfield of a horizontal frame where a layout made smaller takes it from', () => {
+    expect(playfieldBox(computeLayout(1920, 1080))).toEqual(HORIZONTAL_PLAYFIELD);
   });
 
   it('fits the virtual screen into the width of a vertical frame, in its middle', () => {

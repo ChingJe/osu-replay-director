@@ -20,6 +20,7 @@ import { sameData } from '../same-data.ts';
 import {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
+  layoutPresetOfShape,
   shapeOfLayoutPreset,
 } from '../layout-presets/layout-preset.ts';
 import type {
@@ -28,8 +29,11 @@ import type {
   LayoutPresetStylePack,
 } from '../layout-presets/layout-preset.ts';
 import { lookTracks } from '../layout-presets/builtin-tracks.ts';
-import type { ResolvedTrackEntry } from '../layout-presets/builtin-tracks.ts';
+import type { ResolvedTrackEntry, TracksPlacing } from '../layout-presets/builtin-tracks.ts';
+import { restingTransform } from '../edit/element-tracks.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
+import { HORIZONTAL_PLAYFIELD } from '../edit/shrink-frame.ts';
+import { shrunkPlay } from '../edit/shrink-transform.ts';
 import type { ElementClipType } from '../edit/edit-timeline.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
@@ -98,6 +102,21 @@ function chosenStyle(
 
 const roleOfElement = (type: LookElementType): FolderRole => ({ kind: 'element', type });
 
+/** Where `shrunkTracks` puts the playfield, and how it anchors the elements. */
+const HORIZONTAL_PICTURE: TracksPlacing = {
+  anchor: 'center',
+  playfield: shrunkPlay(restingTransform(), HORIZONTAL_PLAYFIELD),
+};
+
+function tracksOfLayout(
+  { horizontalPicture }: Pick<LayoutFile, 'horizontalPicture'>,
+  entries: readonly ResolvedTrackEntry[],
+): LayoutPresetTracks {
+  return horizontalPicture === true
+    ? { ...lookTracks(entries, HORIZONTAL_PICTURE), horizontalPicture }
+    : lookTracks(entries);
+}
+
 /** The layout preset a look folder describes (an ordinary one, with the parts the form holds). */
 export function lookFolderToPreset(
   folder: LookFolder,
@@ -149,7 +168,7 @@ export function lookFolderToPreset(
       },
     ];
   }
-  const parts: LayoutPresetParts = { tracks: lookTracks(entries), scenes };
+  const parts: LayoutPresetParts = { tracks: tracksOfLayout(layout, entries), scenes };
   if (layout.thumbnail !== undefined) {
     const role: FolderRole = { kind: 'thumbnail' };
     const chosen = chosenStyle(layout.thumbnail, role, styles);
@@ -165,7 +184,7 @@ export function lookFolderToPreset(
     };
     parts.thumb = design;
   }
-  return {
+  const preset: LayoutPreset = {
     format: LAYOUT_PRESET_FORMAT,
     version: LAYOUT_PRESET_FORMAT_VERSION,
     manifest: {
@@ -180,6 +199,7 @@ export function lookFolderToPreset(
     assets: [],
     stylePacks: [...used.values()],
   };
+  return layoutPresetOfShape(preset, layout.shape ?? 'horizontal');
 }
 
 /** The options of a thumbnail: the values a new one starts with, over them what the file sets. */
@@ -275,6 +295,16 @@ function choiceOf(
   };
 }
 
+function shapeFields(
+  preset: Readonly<LayoutPreset>,
+): Pick<LayoutFile, 'shape' | 'horizontalPicture'> {
+  if (shapeOfLayoutPreset(preset) === 'horizontal') return {};
+  return {
+    shape: 'vertical',
+    ...(preset.parts.tracks?.horizontalPicture === true ? { horizontalPicture: true } : {}),
+  };
+}
+
 /**
  * Writes `preset` as a look folder's `layout.json`. Its styles are named by id (a built-in one;
  * a style of an installed pack is named the same way and the folder then has to be given its
@@ -348,6 +378,7 @@ export function presetToLookFolder(
     name: preset.manifest.name,
     author: preset.manifest.author,
     description: preset.manifest.description ?? '',
+    ...shapeFields(preset),
     theme: shared,
     elements,
     cards,
@@ -364,7 +395,6 @@ export function presetToLookFolder(
           ),
         }),
   };
-  if (shapeOfLayoutPreset(preset) === 'vertical') unheld.push('the vertical shape');
   unheld.push(...whatIsLost(preset, layout, held));
   return { layout, unheld };
 }
