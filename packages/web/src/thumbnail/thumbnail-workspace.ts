@@ -158,6 +158,7 @@ export class ThumbnailWorkspace {
       selected: () => (this.selected === STYLE_LAYER ? null : this.selected),
       styleTag: () => `Style · ${this.styleName()} (locked)`,
       select: (id) => this.select(id),
+      pressed: () => this.nudging.end(),
       preview: (id, change) => this.preview(id, change),
       finish: (label) => state.finish(label),
       cancel: () => state.cancel(),

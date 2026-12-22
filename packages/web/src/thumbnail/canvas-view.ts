@@ -59,6 +59,8 @@ export interface CanvasConfig {
   /** What the box over the whole canvas says when the style's row is selected (hidden: null). */
   styleTag(): string | null;
   select(id: string | null): void;
+  /** A press began: whatever is shown and not yet kept is kept before it shows its own. */
+  pressed(): void;
   /** Shows `change` of the element `id` as an edit in progress (from the design as committed). */
   preview(id: string, change: Partial<ThumbnailElement>): void;
   /** Ends the edit in progress as one step called `label`. */
@@ -383,6 +385,7 @@ export class ThumbnailCanvas {
   private down(event: PointerEvent): void {
     if (event.button !== 0 || event.target === this.typing?.field || this.exportPreview) return;
     this.keepZoom();
+    this.config.pressed();
     if (this.typing !== null) this.endTyping(true);
     this.layer.focus({ preventScroll: true });
     const point = this.point(event);

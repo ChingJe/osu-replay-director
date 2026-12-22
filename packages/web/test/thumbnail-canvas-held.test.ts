@@ -8,6 +8,7 @@ import { leaveHalfDone } from '../src/project/half-done.ts';
 import type { StudioState } from '../src/project/studio-state.ts';
 import { ThumbnailCanvas } from '../src/thumbnail/canvas-view.ts';
 import { findElement, updateElement } from '../src/thumbnail/design-edit.ts';
+import { Nudge } from '../src/ui/nudge.ts';
 import { FakeElement, installFakeDom } from './fake-dom.ts';
 import { newState } from './project-fixtures.ts';
 import { FAILED, wholeProject } from './skin-project.ts';
@@ -24,6 +25,7 @@ beforeEach(() => {
   }) as never;
   vi.stubGlobal('requestAnimationFrame', () => 1);
   vi.stubGlobal('cancelAnimationFrame', () => {});
+  vi.stubGlobal('window', globalThis);
 });
 afterEach(() => {
   leaveHalfDone();
@@ -57,7 +59,16 @@ function avatarProject() {
 /** The canvas over `state`, wired as the thumbnail's workspace wires it. */
 function canvasOver(state: StudioState) {
   const design = () => state.committed.thumbnail;
+  const nudge = new Nudge<{ x: number; y: number }>({
+    show: (id, start, dx, dy) =>
+      state.preview({
+        thumbnail: updateElement(design(), id, { x: start.x + dx, y: start.y + dy }),
+      }),
+    finish: () => state.finish('Nudge Avatar'),
+    cancel: () => void state.cancel(),
+  });
   const canvas = new ThumbnailCanvas({
+    pressed: () => nudge.end(),
     scene: () => ({ design: design() }) as never,
     selected: () => 'avatar',
     styleTag: () => null,
@@ -96,6 +107,7 @@ function canvasOver(state: StudioState) {
     for (const listener of layer.listeners.get(type) ?? []) listener(event as never);
   };
   return {
+    arrow: () => nudge.move('avatar', 10, 0, () => ({ x: 0, y: 0 })),
     wheel: () => fire('wheel', { deltaY: -200 }),
     press: (more?: object) => fire('pointerdown', more),
     drag: (clientX: number) => fire('pointermove', { clientX }),
@@ -160,6 +172,21 @@ describe('a zoom of the avatar that is not yet kept', () => {
     leaveHalfDone();
     expect(state.dragging).toBe(false);
     expect(scaleOf(state)).toBeGreaterThan(1);
+  });
+});
+
+describe('arrow moves of a layer that are not yet kept', () => {
+  it('are a step of their own before a drag that follows at once', () => {
+    const state = newState(avatarProject(), FAILED);
+    const { arrow, press, drag, up } = canvasOver(state);
+    arrow();
+    press();
+    drag(50);
+    vi.runAllTimers();
+    drag(50);
+    up();
+    expect(findElement(state.committed.thumbnail, 'avatar')!.x).toBe(50);
+    expect(steps(state)).toEqual(['Move Avatar', 'Nudge Avatar']);
   });
 });
 
