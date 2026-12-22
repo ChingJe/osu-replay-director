@@ -54,13 +54,24 @@ export interface ToldVersion {
   readonly number: number;
   /** The SHA-256 of the version's `layout.json`; undefined when the link did not list the version. */
   readonly sha256: string | undefined;
-  readonly parts: LayoutPresetParts;
+  /** Null when they could not be read. */
+  readonly parts: LayoutPresetParts | null;
   readonly frame: LookFrame;
 }
 
 /** Whether the version the main process holds as applied (`applied` of a state) is `told`. */
 export function isEchoed(applied: StyleFolderState['applied'], told: ToldVersion): boolean {
   return applied !== null && applied.number === told.number && applied.sha256 === told.sha256;
+}
+
+/** The version the main process holds as applied, which gives `parts`; null when it holds none. */
+export function appliedVersion(
+  { applied }: StyleFolderState,
+  parts: LayoutPresetParts | null,
+): ToldVersion | null {
+  if (applied === null) return null;
+  const { number, sha256, layout } = applied;
+  return { number, sha256, parts, frame: frameOf(applied, layout) };
 }
 
 /** The SHA-256 of the `layout.json` of the version `state` shows. */

@@ -228,7 +228,7 @@ export async function putLookIn(input: {
   const follows = links.follows(latest);
   const made = state.commit(changeOf(next), label);
   if (!made.ok) throw new Error(made.reason);
-  if (!follows) links.startedNow(latest.link);
+  if (!follows) links.startedNow(latest, plan.base);
   if (isShrunkFor(shapeOfShown(latest), timeline)) input.shrunk?.(unreadSkinNotes(plan));
   await links.markApplied(latest.link, plan.number, placesGivenBy(plan), plan);
   return 'done';

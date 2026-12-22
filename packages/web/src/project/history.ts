@@ -30,10 +30,10 @@ export class EditHistory<T> {
     return true;
   }
 
-  /** Whether `at` (the step it is at now, when not said) is `step` or was made after it; false once `step` is dropped. */
-  isSince(step: object, at: object = this.step): boolean {
+  /** Whether `at` (the step it is at now, when not said) is `step` or was made after it; null once `step` is dropped. */
+  isSince(step: object, at: object = this.step): boolean | null {
     const from = this.entries.findIndex((entry) => entry === step);
-    return from >= 0 && this.entries.findIndex((entry) => entry === at) >= from;
+    return from < 0 ? null : this.entries.findIndex((entry) => entry === at) >= from;
   }
 
   /** Every state it holds, undone or not. */

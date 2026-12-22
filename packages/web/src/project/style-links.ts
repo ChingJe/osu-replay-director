@@ -11,7 +11,7 @@ import { IpcCallError, call, onEvent } from '../ipc.ts';
 import { holdDrafts } from '../render/pack/installed-packs.ts';
 import { LaterEdit } from './later-edit.ts';
 import type { LookFit } from './look-fit.ts';
-import { isReshaped } from './look-plan.ts';
+import { appliedVersion, isReshaped } from './look-plan.ts';
 import type { LookPlan, ToldVersion } from './look-plan.ts';
 import { LookModified } from './look-modified.ts';
 import type { LookDifferences } from './look-modified.ts';
@@ -27,9 +27,15 @@ export interface StyleLinksPort {
   show(link: string, number: number): Promise<StyleFolderState>;
   /**
    * Says that version `number` of the look `link` is in the project, and which places a track was
-   * given for; the state with it kept.
+   * given for; the state with it kept. `sha256` (of its `layout.json`) names one that is no
+   * longer listed.
    */
-  applied?(link: string, number: number, given: string[]): Promise<StyleFolderState>;
+  applied?(
+    link: string,
+    number: number,
+    given: string[],
+    sha256?: string,
+  ): Promise<StyleFolderState>;
   /** `unsaved` when the folder has changes that are in no version and `replace` is false. */
   useVersion(link: string, number: number, replace: boolean): Promise<StyleFolderUseAnswer>;
   stop(link: string): Promise<void>;
@@ -43,7 +49,13 @@ const ipcStyleLinksPort: StyleLinksPort = {
   drafts: (except, want) =>
     call('styleFolders.drafts', want === undefined ? { except } : { except, want }),
   show: (link, number) => call('styleFolders.show', { link, number }),
-  applied: (link, number, given) => call('styleFolders.applied', { link, number, given }),
+  applied: (link, number, given, sha256) =>
+    call('styleFolders.applied', {
+      link,
+      number,
+      given,
+      ...(sha256 === undefined ? {} : { sha256 }),
+    }),
   useVersion: (link, number, replace) => call('styleFolders.useVersion', { link, number, replace }),
   stop: async (link) => {
     await call('styleFolders.stop', { link });
@@ -60,6 +72,17 @@ const ipcStyleLinksPort: StyleLinksPort = {
 function afterMs(ms: number, run: () => void): () => void {
   const timer = setTimeout(run, ms);
   return () => clearTimeout(timer);
+}
+
+type VersionId = Pick<ToldVersion, 'number' | 'sha256'>;
+
+/** A step of the history that put a look in another shape than the one the project had. */
+interface ShapeStep {
+  readonly step: object;
+  /** Whether the project is at the step or after it. */
+  done: boolean;
+  /** The version the project has on the other side of the step. */
+  other: ToldVersion;
 }
 
 /** Which project the page had open at a moment (see `StyleLinks.here`). */
@@ -103,21 +126,16 @@ export class StyleLinks {
   private bound: object | null = null;
   /** How many times in a row the main process did not answer which links the project has. */
   private failures = 0;
-  /** The version each link was told to have in the project last, until the project is left. */
+  /** The version the project has of each link, as it was told last, until the project is left. */
   private readonly last = new Map<string, ToldVersion>();
-  /** The step that put a look in another shape in the project: the steps before it are not the link's. */
-  private readonly since = new Map<string, { whose: object; step: object }>();
+  /** The steps that put each link in another shape, in the order they were made. */
+  private readonly shapes = new Map<string, ShapeStep[]>();
   /** The number of the latest `markApplied` call of each link. */
   private readonly calls = new Map<string, number>();
   /** What the main process could not be told of what was applied, by link: told again when a state of the link comes. */
   private readonly owed = new Map<
     string,
-    {
-      number: number;
-      given: readonly string[];
-      look: Pick<LookPlan, 'next' | 'frame'> | undefined;
-      mark: ProjectMark;
-    }
+    { version: VersionId; given: readonly string[]; mark: ProjectMark }
   >();
 
   private readonly projectId: () => string | null;
@@ -181,28 +199,44 @@ export class StyleLinks {
    */
   modified(link: string): LookDifferences {
     const held = this.known.get(link);
-    return held === undefined || !this.isIn(link)
+    return held === undefined
       ? NO_DIFFERENCES
       : this.differences.of(this.state, held, this.last.get(link) ?? null);
   }
 
-  private isIn(link: string, step?: object): boolean {
-    const since = this.since.get(link);
-    const { state } = this;
-    if (since === undefined || state === null || since.whose !== state.lineage) return true;
-    return state.isSince(since.step, step);
+  private isIn(link: string, at: object): boolean {
+    return (this.shapes.get(link) ?? []).every(
+      ({ step, done }) => this.state?.isSince(step, at) === done,
+    );
+  }
+
+  /** An undo or a redo went over a step that put a look in another shape: the project has the version of that side. */
+  private followSteps(state: StudioState): void {
+    for (const [link, all] of this.shapes) {
+      const kept = all.filter(({ step }) => state.isSince(step) !== null);
+      this.shapes.set(link, kept);
+      const crossed = kept.find(({ step, done }) => state.isSince(step) !== done);
+      if (crossed === undefined) continue;
+      const has = crossed.other;
+      crossed.other = this.last.get(link)!;
+      crossed.done = !crossed.done;
+      this.last.set(link, has);
+      this.applier.switched(link);
+      void this.tellApplied(link, has, this.known.get(link)?.applied?.given ?? []);
+    }
   }
 
   /** Whether the project takes the version `folder` shows by itself: not one in another shape than it has. */
   follows(folder: StyleFolderState): boolean {
-    return this.isIn(folder.link) && !isReshaped(folder, this.last.get(folder.link) ?? null);
+    return !isReshaped(folder, this.last.get(folder.link) ?? null);
   }
 
-  /** The last step put the whole look `link` in a project that did not follow it. */
-  startedNow(link: string): void {
-    if (this.state !== null) {
-      this.since.set(link, { whose: this.state.lineage, step: this.state.step });
-    }
+  /** The last step put the whole look `folder` in, in another shape than the version the project had (which gave `base`). */
+  startedNow(folder: StyleFolderState, base: LookPlan['base']): void {
+    const other = this.last.get(folder.link) ?? appliedVersion(folder, base);
+    if (this.state === null || other === null) return;
+    const before = this.shapes.get(folder.link) ?? [];
+    this.shapes.set(folder.link, [...before, { step: this.state.step, done: true, other }]);
   }
 
   /** Calls `listener` when a state of a link changed or a link was added or ended; returns what stops it. */
@@ -232,7 +266,9 @@ export class StyleLinks {
     FOLLOWERS.set(state, this);
     // Anything that puts an older version in the project is put right after it.
     this.stopState = state.subscribe((change) => {
-      if (change === 'project') this.applier.keepUp();
+      if (change !== 'project') return;
+      this.followSteps(state);
+      this.applier.keepUp();
     });
     for (const held of this.known.all()) void this.applier.apply(held.link);
   }
@@ -333,7 +369,7 @@ export class StyleLinks {
    * again when the next state of the link comes (the main process sends it every few seconds),
    * for as long as the page has the project open. Calls of a link are numbered: a call that fails
    * after a newer one began leaves nothing owed, so an older version is never told after a newer
-   * one; a version the main process does not list is not told again.
+   * one; a version the main process does not know is not told again.
    */
   async markApplied(
     link: string,
@@ -341,17 +377,21 @@ export class StyleLinks {
     given: readonly string[],
     look?: Pick<LookPlan, 'next' | 'frame'>,
   ): Promise<void> {
+    const sha256 = this.known.get(link)?.versions.find((v) => v.number === number)?.layout;
+    if (look !== undefined) {
+      this.last.set(link, { number, sha256, parts: look.next, frame: look.frame });
+    }
+    await this.tellApplied(link, { number, sha256 }, given);
+  }
+
+  private async tellApplied(link: string, version: VersionId, given: readonly string[]) {
     if (this.port.applied === undefined) return;
     const mark = this.here();
     const call = (this.calls.get(link) ?? 0) + 1;
     this.calls.set(link, call);
     this.owed.delete(link);
-    if (look !== undefined) {
-      const sha256 = this.known.get(link)?.versions.find((v) => v.number === number)?.layout;
-      this.last.set(link, { number, sha256, parts: look.next, frame: look.frame });
-    }
     try {
-      this.accept(await this.port.applied(link, number, [...given]), false);
+      this.accept(await this.port.applied(link, version.number, [...given], version.sha256), false);
     } catch (error) {
       const gone = error instanceof IpcCallError && error.code === 'BAD_REQUEST';
       if (
@@ -360,7 +400,7 @@ export class StyleLinks {
         this.isHere(mark) &&
         this.known.get(link) !== undefined
       ) {
-        this.owed.set(link, { number, given, look, mark });
+        this.owed.set(link, { version, given, mark });
         this.changed();
       }
     }
@@ -370,12 +410,11 @@ export class StyleLinks {
   private payOwed(link: string): void {
     const debt = this.owed.get(link);
     if (debt === undefined) return;
-    const listed = this.known.get(link)?.versions.some((version) => version.number === debt.number);
-    if (!this.isHere(debt.mark) || listed !== true) {
+    if (!this.isHere(debt.mark)) {
       this.owed.delete(link);
       return;
     }
-    void this.markApplied(link, debt.number, debt.given, debt.look);
+    void this.tellApplied(link, debt.version, debt.given);
   }
 
   /** Shows version `number` of `link` (a click on `‹` or `›`). */
@@ -417,7 +456,7 @@ export class StyleLinks {
     this.owed.clear();
     this.calls.clear();
     this.last.clear();
-    this.since.clear();
+    this.shapes.clear();
     this.known.clear();
     this.differences.forget();
     this.applier.forget();
@@ -429,7 +468,7 @@ export class StyleLinks {
     this.owed.delete(link);
     this.calls.delete(link);
     this.last.delete(link);
-    this.since.delete(link);
+    this.shapes.delete(link);
     this.known.drop(link);
     this.differences.forget(link);
     this.applier.forget(link);

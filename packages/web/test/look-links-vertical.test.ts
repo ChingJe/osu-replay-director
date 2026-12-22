@@ -368,17 +368,22 @@ describe('a look folder that changes its shape while a vertical project follows 
       await save({ ...to, accent: '#778899', ...boxesAt(100) });
       expect(ppOf(state.committed).theme.accent).toBe('#778899');
 
-      // The steps before are not the folder's any more, whatever it saves.
+      // The steps before have the version they had, whatever the folder saves in the new shape.
       state.undo();
       expect(state.committed).toBe(before);
-      expect(links.modified(LOOK_LINK)).toEqual(QUIET);
+      expect(links.modified(LOOK_LINK)).toEqual({ ...QUIET, reshaped: true });
+      await settle();
+      expect(folder.applied!.number).toBe(1);
       folder.save(spec({ ...to, accent: '#998877' }));
       opened.link.emit(folder.state);
       await settle();
       expect(state.committed).toBe(before);
       expect(first.every((project) => state.projects.includes(project))).toBe(true);
-      expect(links.modified(LOOK_LINK)).toEqual(QUIET);
+      expect(links.modified(LOOK_LINK)).toEqual({ ...QUIET, reshaped: true });
       state.redo();
+      await settle();
+      expect(folder.applied!.number).toBe(4);
+      expect(links.modified(LOOK_LINK)).toEqual(QUIET);
       expect(ppOf(state.committed).theme.accent).toBe('#998877');
       state.undo();
       await again(opened);
@@ -386,6 +391,191 @@ describe('a look folder that changes its shape while a vertical project follows 
       expect(links.modified(LOOK_LINK)).toEqual(QUIET);
       state.undo();
       expect(state.committed).toBe(before);
+      links.dispose();
+    });
+  });
+
+  describe('after Open again was undone', () => {
+    const V = { ...vertical, accent: '#445566', ...boxesAt(100) };
+    async function again() {
+      const opened = await open('vertical');
+      await opened.put();
+      const before = opened.state.committed;
+      await opened.emit(V);
+      await openAgain(opened);
+      return { ...opened, before };
+    }
+    /** The project left as `project` and opened again, by a page that knows only what the folder's record says. */
+    async function reopened(folder: LookFolder, project: StudioProject) {
+      const state = studioState(project);
+      const link = lookPort(folder);
+      const links = new StyleLinks(() => 'p1', link.port);
+      links.fitWith(skinnedFit().fit);
+      links.attach(state);
+      links.sync(false);
+      await settle();
+      return { link, folder, state, links } as unknown as Opened;
+    }
+    const RUNS: [string, (folder: LookFolder, shown: Partial<LayoutSpec>) => LookFolder][] = [
+      ['in the same run', (folder) => folder],
+      ['in a later run', (folder, shown) => folder.restarted(spec(shown))],
+    ];
+
+    describe.each(RUNS)('and the project is left and opened again %s', (_run, later) => {
+      it('leaves the project as it is, and offers Open again', async () => {
+        const { folder, state, links, before } = await again();
+        state.undo();
+        await settle();
+        links.dispose();
+        const next = await reopened(later(folder, V), state.committed);
+        expect(next.state.committed).toBe(before);
+        expect(next.links.modified(LOOK_LINK)).toEqual({ ...QUIET, reshaped: true });
+        // The version of the record is told again also when the folder lists it no longer.
+        await openAgain(next);
+        expect(next.links.modified(LOOK_LINK)).toEqual(QUIET);
+        next.state.undo();
+        await settle();
+        expect(next.state.committed).toBe(before);
+        expect(next.folder.applied).toMatchObject({ number: 1, styles: folder.applied!.styles });
+        expect(next.links.modified(LOOK_LINK)).toEqual({ ...QUIET, reshaped: true });
+        next.links.dispose();
+        const last = await reopened(next.folder, next.state.committed);
+        expect(last.state.committed).toBe(before);
+        last.links.dispose();
+      });
+
+      it('follows the new shape when the step was done again before', async () => {
+        const { folder, state, links } = await again();
+        state.undo();
+        await settle();
+        state.redo();
+        await settle();
+        links.dispose();
+        const next = await reopened(later(folder, V), state.committed);
+        expect(next.links.modified(LOOK_LINK)).toEqual(QUIET);
+        next.folder.save(spec({ ...V, accent: '#998877' }));
+        next.link.emit(next.folder.state);
+        await settle();
+        expect(ppOf(next.state.committed).theme.accent).toBe('#998877');
+        next.links.dispose();
+      });
+
+      it('leaves the project as it is when the new shape was saved in between', async () => {
+        const { folder, state, links, emit, before } = await again();
+        state.undo();
+        await emit({ ...V, accent: '#998877' });
+        expect(state.committed).toBe(before);
+        links.dispose();
+        const next = await reopened(later(folder, { ...V, accent: '#998877' }), state.committed);
+        expect(next.state.committed).toBe(before);
+        expect(next.links.modified(LOOK_LINK)).toEqual({ ...QUIET, reshaped: true });
+        next.links.dispose();
+      });
+
+      it('follows the old shape when that was saved in between, and has the new one after a redo', async () => {
+        const { folder, state, links, emit } = await again();
+        const done = state.committed;
+        state.undo();
+        await emit({ accent: '#998877' });
+        expect(ppOf(state.committed).theme.accent).toBe('#998877');
+        expect(folder.applied!.number).toBe(3);
+        links.dispose();
+        const next = await reopened(later(folder, { accent: '#998877' }), state.committed);
+        expect(next.links.modified(LOOK_LINK)).toEqual(QUIET);
+        expect(rects(next.state.committed)).toEqual(both(1100));
+        next.links.dispose();
+        state.redo();
+        expect(state.committed).toBe(done);
+      });
+    });
+
+    it('goes back one version for each change of shape that is undone', async () => {
+      const opened = await again();
+      const { folder, state, links, emit, before } = opened;
+      const second = state.committed;
+      await emit({ ...picture, accent: '#998877' });
+      await openAgain(opened);
+      const third = state.committed;
+      state.undo();
+      await settle();
+      expect(state.committed).toBe(second);
+      expect(folder.applied!.number).toBe(2);
+      expect(links.modified(LOOK_LINK).reshaped).toBe(true);
+      state.undo();
+      await settle();
+      expect(state.committed).toBe(before);
+      expect(folder.applied!.number).toBe(1);
+      expect(links.modified(LOOK_LINK).reshaped).toBe(true);
+      state.redo();
+      state.redo();
+      await settle();
+      expect(state.committed).toBe(third);
+      expect(folder.applied!.number).toBe(3);
+      expect(links.modified(LOOK_LINK)).toEqual(QUIET);
+      // The step is gone for good once another is made in its place.
+      state.undo();
+      state.undo();
+      state.commit({ ...state.committed }, 'Other');
+      await emit({ accent: '#112233' });
+      expect(ppOf(state.committed).theme.accent).toBe('#112233');
+      expect(folder.applied!.number).toBe(4);
+      links.dispose();
+    });
+
+    it.each([
+      ['told', false, 1],
+      ['not told', true, 2],
+    ])(
+      'leaves the project as it is when the undo comes while a new version is being put in, the main process %s of it',
+      async (_name, fails, number) => {
+        const { link, folder, state, links, before } = await again();
+        link.control.failApplied = fails;
+        let release = (): void => {};
+        link.control.holdDrafts = new Promise((resolve) => (release = resolve));
+        folder.save(spec({ ...V, accent: '#998877' }));
+        link.emit(folder.state);
+        state.undo();
+        release();
+        await settle();
+        expect(state.committed).toBe(before);
+        expect(links.modified(LOOK_LINK)).toEqual({ ...QUIET, reshaped: true });
+        expect(folder.applied!.number).toBe(number);
+        links.dispose();
+      },
+    );
+
+    it('is told again when the main process could not be told', async () => {
+      const { link, folder, state, links } = await again();
+      link.control.failApplied = true;
+      state.undo();
+      await settle();
+      expect(folder.applied!.number).toBe(2);
+      expect(links.modified(LOOK_LINK).reshaped).toBe(true);
+      link.control.failApplied = false;
+      link.emit(folder.state);
+      await settle();
+      expect(folder.applied!.number).toBe(1);
+      links.dispose();
+    });
+
+    it('keeps the version the project has when the history is started again', async () => {
+      const { folder, state, links, emit } = await again();
+      state.reset(state.committed, true);
+      await emit({ ...V, accent: '#998877' });
+      expect(ppOf(state.committed).theme.accent).toBe('#998877');
+      expect(folder.applied!.number).toBe(3);
+      links.dispose();
+    });
+
+    it('does not count for the first opening, which the folder stays told of', async () => {
+      const { folder, state, links, put, emit } = await open('vertical');
+      const before = state.committed;
+      await put();
+      state.undo();
+      await emit(V);
+      expect(state.committed).toBe(before);
+      expect(links.modified(LOOK_LINK)).toEqual(QUIET);
+      expect(folder.told).toEqual([1]);
       links.dispose();
     });
   });
@@ -451,6 +641,8 @@ describe('a look folder that changes its shape while a vertical project follows 
     const { folder, state, links, put } = await open('vertical');
     await put();
     const { timeline } = state.committed;
+    const pp = ppOf(state.committed);
+    const own = { ...pp, id: 'own-pp' };
     const moved = { x: 0, y: 0, width: 500, height: 375 };
     const video = timeline.video
       .filter(({ id }) => id !== 'vertical-backdrop' && id !== 'vertical-title')
@@ -462,7 +654,16 @@ describe('a look folder that changes its shape while a vertical project follows 
             : clip,
         ),
       }));
-    state.commit({ timeline: { ...timeline, video } as typeof timeline }, 'Mine');
+    const row = {
+      ...video.find(({ clips }) => clips.includes(pp))!,
+      id: 'own',
+      group: null,
+      clips: [own],
+      transitions: [],
+    };
+    const mine = { ...timeline, video: [...video, row] } as typeof timeline;
+    const made = state.commit({ timeline: mine }, 'Mine');
+    expect(made).toEqual({ ok: true, label: 'Mine' });
     editClip(state, comboOf(state.committed).id, (clip) => ({
       ...clip,
       transform: { ...clip.transform, rect: BOX },
@@ -472,6 +673,7 @@ describe('a look folder that changes its shape while a vertical project follows 
     expect(rects(state.committed)).toEqual(both(1100));
     expect(state.committed.timeline.video.map(({ id }) => id)).toEqual(tracks);
     expect(playOf(state.committed)).toEqual(moved);
+    expect(state.committed.timeline.video.at(-1)!.clips).toEqual([own]);
     links.dispose();
   });
 });

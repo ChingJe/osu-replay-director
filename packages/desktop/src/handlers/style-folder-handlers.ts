@@ -177,7 +177,8 @@ export function createStyleFolderHandlers(
       }
       return { status: 'linked', state: outcome.state, unheld: prepared.unheld };
     },
-    'styleFolders.applied': ({ link, number, given }) => styleFolders.applied(link, number, given),
+    'styleFolders.applied': ({ link, number, given, sha256 }) =>
+      styleFolders.applied(link, number, given, sha256),
     'styleFolders.saveLayout': ({ link, preset, replace }) =>
       styleFolders.saveLayout(link, preset, replace),
     'styleFolders.saveToMine': async ({ link }) =>

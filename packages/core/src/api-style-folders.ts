@@ -166,11 +166,12 @@ export interface StyleFolderChannels {
    * link's `applied` is that version, kept (with the text of its `layout.json`) beside the drafts
    * so that the same folder opened again in the same project names it again. `given` are the
    * places the page has put a track for in the project (the places already given stay given). The
-   * drafts of that version join the link's `families`, also in a later run. BAD_REQUEST for a
-   * number that is not listed, or a link of one style.
+   * drafts of that version join the link's `families`, also in a later run. With `sha256` (of its
+   * `layout.json`) it can be a version applied before that is no longer listed. BAD_REQUEST for
+   * a version that is neither, or a link of one style.
    */
   'styleFolders.applied': {
-    request: { link: string; number: number; given: string[] };
+    request: { link: string; number: number; given: string[]; sha256?: string };
     response: StyleFolderState;
   };
   /**

@@ -163,8 +163,8 @@ export class StudioState {
     return this.history.step;
   }
 
-  /** Whether `at` (the step it is at now, when not said) is `step` or was made after it. */
-  isSince(step: object, at?: object): boolean {
+  /** Whether `at` (the step it is at now, when not said) is `step` or was made after it; null once `step` is dropped. */
+  isSince(step: object, at?: object): boolean | null {
     return this.history.isSince(step, at);
   }
 

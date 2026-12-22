@@ -54,7 +54,7 @@ export interface ApplyHost {
   ): Promise<void>;
   /** The version of `link` the page told last that the main process may not hold yet; null when none. */
   told(link: string): ToldVersion | null;
-  /** Whether the look `link` is in the project at `step`, which it is not before the step that put it in. */
+  /** Whether the project has the same version of the look `link` at `step` as now, not one in another shape. */
   isIn(link: string, step: object): boolean;
   /** Tells the person something (a message in English). */
   tell(message: string): void;
@@ -148,6 +148,12 @@ export class LinkApplier {
     return (this.applied.get(link)?.revision ?? -1) >= held.revision;
   }
 
+  /** The project has another version of `link` now, in another shape: what was applied is not of it. */
+  switched(link: string): void {
+    this.applied.delete(link);
+    void this.apply(link);
+  }
+
   forget(link?: string): void {
     for (const [own, retry] of this.retries) {
       if (link !== undefined && own !== link) continue;
@@ -228,14 +234,14 @@ export class LinkApplier {
           this.report(link, 'misfit', misfit);
           return;
         }
-        if (isReshaped(state, this.host.told(link))) {
+        const told = this.host.told(link);
+        if (isReshaped(state, told)) {
           // No edit may draw what the project holds of the folder in the version shown.
           this.applied.delete(link);
           return;
         }
         // The drafts of the version applied last are what a merge is made against: without them
         // nothing is put in (as when a draft of the version shown is missing).
-        const told = this.host.told(link);
         const pending = told !== null && !isEchoed(state.applied, told);
         const ids = swaps.map((swap) => swap.to);
         if (state.kind === 'look' && state.applied !== null && !pending) {
@@ -250,6 +256,7 @@ export class LinkApplier {
           this.states.get(link) !== state ||
           this.host.state() !== target ||
           target.lineage !== whose ||
+          this.host.told(link) !== told ||
           this.host.disposed()
         ) {
           if (this.states.get(link) !== undefined && !this.host.disposed()) continue;
@@ -306,7 +313,7 @@ export class LinkApplier {
   keepUp(): void {
     const state = this.host.state();
     if (state === null || this.applied.size === 0) return;
-    const swaps = this.swapsFor(state);
+    const swaps = this.swapsFor(state.lineage);
     if (staysBehind(state.project, swaps)) this.rewrite(state, state.lineage);
   }
 
@@ -331,11 +338,11 @@ export class LinkApplier {
     return outcome;
   }
 
-  /** The swaps made for the project `state` holds: what was made for another is never applied. */
-  private swapsFor({ lineage, step }: StudioState): StyleVersionSwap[] {
-    return [...this.applied]
-      .filter(([link, { whose }]) => whose === lineage && this.host.isIn(link, step))
-      .flatMap(([, { swaps }]) => swaps);
+  /** The swaps made for the project `whose` names: what was made for another is never applied. */
+  private swapsFor(whose: object): StyleVersionSwap[] {
+    return [...this.applied.values()]
+      .filter((entry) => entry.whose === whose)
+      .flatMap((entry) => entry.swaps);
   }
 
   private change(
