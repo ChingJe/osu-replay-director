@@ -665,7 +665,7 @@ export class LibraryLocationService {
    * error is reported.
    */
   async #finishForward(to: string, next: LibrarySetting, cause: unknown): Promise<void> {
-    const { beforeStep, library, onSwitch, settingsFile, warn } = this.#options;
+    const { beforeStep, library, onSwitch, warn } = this.#options;
     try {
       await beforeStep?.('forward');
       await this.#write(next);
