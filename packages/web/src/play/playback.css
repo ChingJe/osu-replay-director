@@ -154,11 +154,11 @@ body[data-manual='open'] .playback {
   min-width: 112px;
 }
 
-/* The studio's bar is the fuller one: there the skin and a passing notice give way before the mods do. */
+/* The studio's bar is the fuller one: there a passing notice, and then the skin, give way before the mods do. */
+.playback[data-studio] .playback-top .toast-slot {
+  flex-shrink: 100;
+}
 @media (max-width: 1399px) {
-  .playback[data-studio] .playback-top .toast-slot {
-    flex-shrink: 100;
-  }
   .playback[data-studio] .playback-top .select[data-player='skin'] {
     flex-shrink: 100;
     min-width: 68px;
