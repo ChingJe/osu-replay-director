@@ -24,6 +24,8 @@ const hooks = vi.hoisted(() => ({
   rename: null as RenameHook | null,
   /** Decides whether reading a file fails (the file a playing beatmap holds open, say). */
   readFile: null as ((file: string) => Error | undefined) | null,
+  /** Decides whether removing a folder fails (a virus scanner holds a file in it). */
+  rm: null as ((target: string) => Error | undefined) | null,
 }));
 
 vi.mock('node:fs/promises', async (importOriginal) => {
@@ -38,10 +40,15 @@ vi.mock('node:fs/promises', async (importOriginal) => {
     if (error) throw error;
     return (actual.readFile as (...args: unknown[]) => unknown)(file, ...rest);
   }) as typeof actual.readFile;
-  return { ...actual, default: { ...actual, rename, readFile }, rename, readFile };
+  const rm: typeof actual.rm = async (target, options) => {
+    const error = hooks.rm?.(String(target));
+    if (error) throw error;
+    return actual.rm(target, options);
+  };
+  return { ...actual, default: { ...actual, rename, readFile, rm }, rename, readFile, rm };
 });
 
-const { readdir, rename } = await import('node:fs/promises');
+const { mkdir, readdir, rename, writeFile } = await import('node:fs/promises');
 
 function fsError(code: string): NodeJS.ErrnoException {
   return Object.assign(new Error(`${code}: simulated, rename '/secret/path'`), {
@@ -77,6 +84,7 @@ beforeEach(async () => {
 afterEach(async () => {
   hooks.rename = null;
   hooks.readFile = null;
+  hooks.rm = null;
   await removeTempRoot(tempRoot);
 });
 
@@ -142,5 +150,53 @@ describe('replacing an existing entry', () => {
     const restarted = (await openTestLibrary(dataDir)).library;
     expect(await storedVersions(restarted)).toEqual(['Old']);
     expect(await readdir(scratch)).toEqual([]);
+  });
+});
+
+describe('the work folders of interrupted imports', () => {
+  const scratch = (): string => path.join(dataDir, '.ord-import-tmp');
+
+  /** A work folder a crash left, with the set `name` parked in it. */
+  async function crashed(name: string): Promise<string> {
+    const workDir = path.join(scratch(), workDirName(await deadProcessId()));
+    const parked = path.join(workDir, 'previous', 'songs', name);
+    await mkdir(parked, { recursive: true });
+    await writeFile(path.join(parked, 'map.osu'), sampleOsuFile({ version: name }));
+    return workDir;
+  }
+
+  it('do not keep the library from opening when one cannot be removed', async () => {
+    const stuck = await crashed('First');
+    const other = await crashed('Second');
+    hooks.rm = (target) => (target === stuck ? fsError('EBUSY') : undefined);
+    const { library: opened, logs } = await openTestLibrary(dataDir);
+    expect((await storedVersions(opened)).sort()).toEqual(['First', 'Old', 'Second']);
+    expect(await readdir(scratch())).toEqual([path.basename(stuck)]);
+    expect(other).not.toBe(stuck);
+    expect(logs.map((entry) => entry.message).join()).toContain('could not be removed');
+    // A later start removes it.
+    hooks.rm = null;
+    await openTestLibrary(dataDir);
+    expect(await readdir(scratch())).toEqual([]);
+  });
+
+  it('keep the data that cannot be put back, for a later start', async () => {
+    const stuck = await crashed('First');
+    await crashed('Second');
+    const target = path.join(dataDir, 'songs', 'First');
+    hooks.rename = (_from, to) => (to === target ? fsError('EIO') : undefined);
+    const { library: opened, logs } = await openTestLibrary(dataDir);
+    expect((await storedVersions(opened)).sort()).toEqual(['Old', 'Second']);
+    expect(await listTree(stuck)).toContain('previous/songs/First/map.osu');
+    expect(logs.map((entry) => entry.message).join()).toContain('could not be put back');
+    hooks.rename = null;
+    const again = (await openTestLibrary(dataDir)).library;
+    expect((await storedVersions(again)).sort()).toEqual(['First', 'Old', 'Second']);
+  });
+
+  it('do not turn a finished import into a failure when one cannot be removed', async () => {
+    hooks.rm = (target) => (target.startsWith(scratch()) ? fsError('EBUSY') : undefined);
+    expect(await importSet('New')).toMatchObject({ ok: true });
+    expect(await storedVersions()).toEqual(['New']);
   });
 });

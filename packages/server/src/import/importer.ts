@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import type { Stats } from 'node:fs';
-import { copyFile, mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ImportChange, ImportKind } from '@ord/core';
 import type { DataPaths } from '../data-dir.ts';
@@ -25,7 +25,7 @@ import { parseReplay, readReplayFile, replayTooLarge } from '../model/replay-fil
 import { filesystemFailure } from '../fs/failures.ts';
 import { isLockError } from '../fs/file-locks.ts';
 import { sameFiles } from './same-files.ts';
-import { nameVariants, newWorkDir, parkedPath } from './scratch.ts';
+import { nameVariants, newWorkDir, parkedPath, removeWorkDir } from './scratch.ts';
 import type { LibraryDirName } from './scratch.ts';
 
 const KIND_BY_EXTENSION: Readonly<Record<string, ImportKind>> = {
@@ -197,7 +197,7 @@ export class Importer {
         if (error instanceof RestoreFailedError) keepWorkDir = true;
         throw error;
       } finally {
-        if (!keepWorkDir) await rm(workDir, { recursive: true, force: true });
+        if (!keepWorkDir) await removeWorkDir(workDir, this.options.warn);
       }
     });
   }
@@ -235,7 +235,7 @@ export class Importer {
         await mkdir(workDir, { recursive: true });
         return await this.installReplay(bytes, fileName, workDir, apiScoreId);
       } finally {
-        await rm(workDir, { recursive: true, force: true });
+        await removeWorkDir(workDir, this.options.warn);
       }
     });
   }

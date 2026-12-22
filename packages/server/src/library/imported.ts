@@ -43,7 +43,7 @@ export async function openImportedItems(
     mkdir(paths.replays, { recursive: true }),
     mkdir(paths.scratch, { recursive: true }),
   ]);
-  await recoverScratch(paths);
+  await recoverScratch(paths, warn);
 
   const songs = new SongLibrary(paths.songs);
   const skins = new SkinLibrary(paths.skins);
