@@ -57,6 +57,7 @@ export const LIBRARY_WRITES = {
   'export.move': NOTHING,
   'export.setPaused': NOTHING,
   'export.showFile': NOTHING,
+  'export.playFile': NOTHING,
   'ffmpeg.status': NOTHING,
   'ffmpeg.refresh': NOTHING,
   'ffmpeg.configure': NOTHING,

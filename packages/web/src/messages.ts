@@ -55,6 +55,8 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, string>> = {
   API_RATE_LIMITED: 'Too many requests to the osu! website. Try again in a minute.',
   API_ERROR: 'The osu! website answered with an error. Try again later.',
   REPLAY_UNAVAILABLE: 'The osu! website has no replay for this score.',
+  NO_PLAYER:
+    'No program on this computer plays this file. Use Show in folder and open it from there.',
   KEYCHAIN_UNAVAILABLE:
     'This system offers no keychain to keep the osu! API secret in, so the API cannot be set up.',
   FFMPEG_UNAVAILABLE: 'No working ffmpeg was found. Choose it in Settings → Video export.',

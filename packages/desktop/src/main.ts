@@ -23,6 +23,7 @@ import {
   ipcMain,
   nativeTheme,
   net,
+  powerSaveBlocker,
   protocol,
   safeStorage,
   screen,
@@ -66,6 +67,7 @@ import { failStart } from './app/start-failure.ts';
 import { updateFeedFor } from './app/update-feed.ts';
 import { pageReplayJob } from './windows/render-window.ts';
 import type { RenderWindowKeeper } from './windows/render-window-keeper.ts';
+import { ExportSignals } from './windows/export-signals.ts';
 import { askLinks } from './windows/link-question.ts';
 import { createSecondInstance } from './windows/second-instance.ts';
 import {
@@ -76,6 +78,7 @@ import {
 } from './files/boot-background.ts';
 import type { BootBackground } from './files/boot-background.ts';
 import { openFolder } from './files/open-folder.ts';
+import { playVideo } from './files/play-video.ts';
 import { trashItem } from './files/trash.ts';
 import { defaultVideoFolder } from './files/video-folder.ts';
 import { EVENT_CHANNEL, FRAME_PORT_CHANNEL } from './shared.ts';
@@ -342,6 +345,9 @@ if (testSystemTheme === 'dark' || testSystemTheme === 'light') {
 let cliExport: CliExport | null = null;
 /** The render window while the export queue has work; null when tests stand in for it. */
 let renderWindows: RenderWindowKeeper<BrowserWindow> | null = null;
+const exportSignals = new ExportSignals(powerSaveBlocker, (text, error) =>
+  appLog.warn(text, error),
+);
 /** Who wants to know that a file is being brought into the library (the wait for a command line job's page). */
 const importSigns = new Set<() => void>();
 /** What the loading page was told last: a page that loads later is told again. */
@@ -357,6 +363,7 @@ function sendEvent<E extends IpcEventName>(event: E, payload: IpcEvents[E]): voi
   if (event === 'media.importProgress' || event === 'media.importDone') {
     for (const listener of importSigns) listener();
   }
+  exportSignals.heard(event, payload);
   if (event === 'library.linkWait') linkWait = payload as typeof linkWait;
   if (cliExport) {
     if (event === 'export.changed') cliExport.changed(payload as IpcEvents['export.changed']);
@@ -368,6 +375,7 @@ function sendEvent<E extends IpcEventName>(event: E, payload: IpcEvents[E]): voi
   if (event === 'export.changed') {
     renderWindows?.queueChanged(payload as IpcEvents['export.changed']);
   }
+  if (event === 'exportWorker.wake') renderWindows?.wake();
   for (const window of [mainWindow, renderWindows?.current ?? null]) {
     if (!window || window.isDestroyed()) continue;
     const frame = window.webContents.mainFrame;
@@ -436,6 +444,8 @@ function createWindow(): BrowserWindow {
   // Esc leaves it), whether F11 or the page itself changed it.
   window.on('enter-full-screen', () => sendEvent('window.fullScreenChanged', { on: true }));
   window.on('leave-full-screen', () => sendEvent('window.fullScreenChanged', { on: false }));
+
+  exportSignals.setWindow(window);
 
   window.webContents.on('did-finish-load', () => sendEvent('library.linkWait', linkWait));
 
@@ -676,6 +686,7 @@ async function startServices(): Promise<AppServices> {
       return result.canceled ? null : (result.filePaths[0] ?? null);
     },
     showInFolder: (file) => shell.showItemInFolder(file),
+    playVideo: (file) => playVideo(file, (p) => shell.openPath(p)),
     isFullScreen: () => mainWindow?.isFullScreen() ?? false,
     setFullScreen: (on) => mainWindow?.setFullScreen(on),
     answerClose: (answer) => closeGuard.answer(answer),
@@ -696,6 +707,7 @@ async function startServices(): Promise<AppServices> {
       renderWindows = keeper;
     },
   });
+  await exportSignals.begin(started.settings, started.exports);
   filesGate.open(files);
   startupTimeline.mark('services built');
   // Only the render window's page may open a channel for its frames; any other sender's ports

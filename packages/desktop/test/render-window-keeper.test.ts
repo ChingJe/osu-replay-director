@@ -48,10 +48,14 @@ function state(states: ExportQueueItem['state'][], paused = false): ExportQueueS
 function setUp() {
   const windows: FakeWindow[] = [];
   const timers: { callback: () => void; ms: number; cancelled: boolean }[] = [];
+  const warnings: string[] = [];
+  /** Whether the next window cannot be made. */
+  const system = { broken: false };
   let lost = 0;
   let gaveUp = 0;
   const keeper = new RenderWindowKeeper<FakeWindow>({
     create: () => {
+      if (system.broken) throw new Error('no window');
       const window = new FakeWindow();
       windows.push(window);
       return window;
@@ -62,6 +66,7 @@ function setUp() {
     gaveUp: () => {
       gaveUp++;
     },
+    warn: (message) => warnings.push(message),
     setTimer: (callback, ms) => {
       const timer = { callback, ms, cancelled: false };
       timers.push(timer);
@@ -70,7 +75,7 @@ function setUp() {
       };
     },
   });
-  return { keeper, windows, timers, lost: () => lost, gaveUp: () => gaveUp };
+  return { keeper, windows, timers, system, warnings, lost: () => lost, gaveUp: () => gaveUp };
 }
 
 describe('the render window', () => {
@@ -152,6 +157,37 @@ describe('the render window', () => {
     // Counted from one again: the first delay.
     expect(timers.at(-1)!.ms).toBe(RENDER_WINDOW_RESTART_MS);
     expect(gaveUp()).toBe(0);
+  });
+
+  it('that cannot be made keeps nobody from hearing of the queue; who asks for work is told', () => {
+    const { keeper, windows, system, warnings } = setUp();
+    system.broken = true;
+    keeper.queueChanged(state(['queued']));
+    expect(() => keeper.wake()).toThrow('no window');
+    keeper.queueChanged(state(['queued', 'queued']));
+    expect(warnings).toEqual(['The render window could not be made.']);
+    system.broken = false;
+    keeper.wake();
+    keeper.wake();
+    expect(windows).toHaveLength(1);
+  });
+
+  it('that cannot be made again after its delay is only logged', () => {
+    const { keeper, windows, timers, system, warnings } = setUp();
+    keeper.queueChanged(state(['queued']));
+    system.broken = true;
+    windows[0]!.destroy();
+    keeper.wake();
+    expect(warnings).toEqual([]);
+    timers[0]!.callback();
+    expect(warnings).toHaveLength(1);
+  });
+
+  it('is not made by a wake while nothing is due', () => {
+    const { keeper, windows } = setUp();
+    keeper.queueChanged(state(['queued'], true));
+    keeper.wake();
+    expect(windows).toHaveLength(0);
   });
 
   it('closes at once when asked, without failing anything', () => {
