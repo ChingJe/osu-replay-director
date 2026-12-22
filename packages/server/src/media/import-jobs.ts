@@ -414,6 +414,7 @@ export class ImportJobs {
       : 'libx264';
     if (encoder === null) throw new OrdError('FFMPEG_UNAVAILABLE', blockedMessage('noEncoder'));
     const folder = this.#options.folder();
+    await assets.refuseWrites();
     await requireSpace(folder, work.bytes, this.#options.freeSpace);
     await mkdir(folder, { recursive: true });
     const kind = convertedKind(facts);

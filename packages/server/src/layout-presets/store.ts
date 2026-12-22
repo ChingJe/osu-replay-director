@@ -41,13 +41,19 @@ function byName(a: StoredLayoutPreset, b: StoredLayoutPreset): number {
 export class LayoutPresetStore {
   readonly #folder: () => string;
   readonly #warn: (message: string, error?: unknown) => void;
+  readonly #refuseWrites: () => Promise<void>;
   /** The last change of the files asked for; each change waits for it (see {@link #serial}). */
   #lastChange: Promise<unknown> = Promise.resolve();
 
   /** `folder` gives the folder (in the library's, which can move). */
-  constructor(folder: () => string, warn: (message: string, error?: unknown) => void) {
+  constructor(
+    folder: () => string,
+    warn: (message: string, error?: unknown) => void,
+    refuseWrites: () => Promise<void> = async () => {},
+  ) {
     this.#folder = folder;
     this.#warn = warn;
+    this.#refuseWrites = refuseWrites;
   }
 
   /**
@@ -136,6 +142,7 @@ export class LayoutPresetStore {
     preset: Readonly<LayoutPreset>,
     modifiedAt?: Date,
   ): Promise<void> {
+    await this.#refuseWrites();
     try {
       await copyFile(file, `${file}${V1_BACKUP_SUFFIX}`, constants.COPYFILE_EXCL);
     } catch (error) {

@@ -111,6 +111,8 @@ export interface LinkLook {
 export interface LinkRegistryOptions {
   /** The asset folder (the library's, which can move). */
   folder(): string;
+  /** Rejects while nothing may be written into the folder. */
+  refuseWrites?(): Promise<void>;
   /** The time now, ms since 1970 (tests pass their own). */
   now?: () => number;
   /** The path of a file as the system spells it (tests pass their own); {@link realpathNative} by default. */
@@ -392,6 +394,7 @@ export class LinkRegistry {
   /** Changes the registry as `change` says, one change at a time, and writes it. */
   #change<T>(change: (data: RegistryData) => T): Promise<T> {
     const next = this.#writes.then(async () => {
+      await this.#options.refuseWrites?.();
       const loaded = await this.#load();
       // A file that is not this version's registry is kept beside the one made anew (never silently lost).
       if (loaded.asideReason !== null) await this.#setAside(loaded.asideReason);
@@ -688,7 +691,7 @@ export class LinkRegistry {
       }
       if (sameFingerprint(print, record)) {
         // The same content under another time (copied away and back): ok, and remembered.
-        await this.#touch(key, info.mtimeMs);
+        await this.#touch(key, info.mtimeMs).catch(() => {});
         return { state: 'ok', note: null, displayPath: where };
       }
     }

@@ -3,15 +3,27 @@
  * cannot be read, drives and links that lead nowhere. Everything the application does with them is
  * wired as in the application (`createAppServices`).
  */
-import { mkdir, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import {
+  copyFile,
+  mkdir,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  symlink,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IpcEventName } from '@ord/core';
 import { mediaWorkers } from '../../../test-support/media-workers.ts';
+import { makePng } from '../../../test-support/images.ts';
 import { makeFakeStableInstall } from '../../../test-support/stable-install.ts';
 import { until } from '../../../test-support/timing.ts';
 import { createAppServices } from '../src/app-services.ts';
+import { dataPaths } from '../src/data-dir.ts';
 import type { AppServices } from '../src/app-services.ts';
 import {
   autoStableFolder,
@@ -390,6 +402,77 @@ describe('a library and what is known of osu!', () => {
     for (const reject of drive.release.splice(0)) reject(new Error('Gone.'));
     expect(await app.libraryLocation.openChosen()).toMatchObject({ path: chosen, problem: null });
     expect(await imports(app, songs)).toBe(true);
+  });
+
+  it('is only read while osu! says nothing, by what tidies as it reads too', async () => {
+    await makeOsu('no');
+    const real = path.join(root, 'disk', 'library');
+    await makeLibrary(real);
+    await symlink(real, chosen, 'junction');
+    await choose();
+    const app = await start();
+    await app.local.start();
+    await app.local.idle();
+    const { layoutPresets, projects, settings, assets, libraryLocation } = app;
+    const sound = path.join(root, 'song.mp3');
+    await writeFile(sound, 'sound');
+    const dated = async (year: number) => utimes(sound, new Date(year, 0), new Date(year, 0));
+    await dated(2020);
+    const sounds = { tracks: [0], mix: false };
+    const record = { type: 'mp3', durationMs: 1000, sounds, video: false } as const;
+    const { key } = await assets.links.add(sound, record);
+    await dated(2021);
+    const picture = path.join(root, 'picture.png');
+    await writeFile(
+      picture,
+      makePng(2, 2, () => [0, 0, 0, 255]),
+    );
+    const preset = new URL('../../core/test/fixtures/v0.2.2/layout-preset.json', import.meta.url);
+    const folders = dataPaths(real);
+    await mkdir(folders.layoutPresets, { recursive: true });
+    await copyFile(preset, path.join(folders.layoutPresets, 'mine.json'));
+    await mkdir(folders.projects, { recursive: true });
+    await writeFile(path.join(folders.projects, '111111111111.json'), '{');
+    await writeFile(path.join(real, 'settings.json'), '{');
+    goOn('threw');
+    await libraryLocation.osuFoldersChanged();
+    const held = { kind: 'unknownOsu', folder: chosen, open: true };
+    expect(await libraryLocation.problem()).toMatchObject(held);
+
+    const readAll = async () => {
+      expect(await layoutPresets.list()).toHaveLength(1);
+      expect(await layoutPresets.get('mine')).toMatchObject({ id: 'mine' });
+      expect(await projects.get('111111111111')).toEqual({ status: 'damaged' });
+      expect((await assets.links.look(key)).state).toBe('ok');
+    };
+    const contents = async () => {
+      const files = (await readdir(real, { recursive: true, withFileTypes: true })).filter(
+        (entry) => entry.isFile(),
+      );
+      const texts = files.map(async (file) => {
+        const name = path.join(file.parentPath, file.name);
+        return [name, await readFile(name, 'latin1')] as const;
+      });
+      return new Map(await Promise.all(texts));
+    };
+    const before = await contents();
+    await readAll();
+    expect((await settings.read()).portable).toBeNull();
+    await expect(assets.addFile(picture, ['png'])).rejects.toMatchObject({ code: 'WRITE_FAILED' });
+    await expect(assets.begin()).rejects.toMatchObject({ code: 'WRITE_FAILED' });
+    await expect(assets.links.remove(key)).rejects.toMatchObject({ code: 'WRITE_FAILED' });
+    expect(await contents()).toEqual(before);
+
+    Object.assign(drive, { dead: null });
+    expect(await libraryLocation.problem(true)).toBeNull();
+    await readAll();
+    await settings.write('portable', {});
+    const added = [...(await contents()).keys()].filter((name) => !before.has(name));
+    expect(added.map((name) => path.basename(name)).sort()).toEqual([
+      expect.stringMatching(/^111111111111/),
+      'mine.json.v1-backup',
+      expect.stringMatching(/^settings/),
+    ]);
   });
 
   it('is not chosen while osu! says nothing, unless it has no link', async () => {

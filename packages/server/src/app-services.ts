@@ -437,6 +437,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     .catch((error: unknown) => log.warn('The pictures could not be tidied.', error));
   const settings = new SettingsStore({
     portableFile: () => path.join(libraryLocation.path, PORTABLE_SETTINGS_FILE),
+    refuseWrites: () => libraryLocation.refuseWrites(['root']),
     machineFile: settingsFile('machineSettings'),
     warn: (message, error) => log.warn(message, error),
   });
@@ -452,6 +453,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   // queued job uses them.
   const assets = new AssetLibrary({
     folder: () => roots.assets,
+    refuseWrites: () => libraryLocation.refuseWrites(['assets']),
     warn: (message, error) => log.warn(message, error),
     // What was made for a linked file is no longer right when its link is removed or points elsewhere.
     forgetCaches: async (key) => {
@@ -520,6 +522,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     );
   const projects = new ProjectService({
     libraryDir: () => libraryLocation.path,
+    refuseWrites: (places) => libraryLocation.refuseWrites(places),
     assets,
     library,
     resolveFile: async (url) => {
@@ -559,6 +562,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     drafts,
     assets,
     libraryDir: () => libraryLocation.path,
+    refuseWrites: (places) => libraryLocation.refuseWrites(places),
     skins: () => library.listSkins(),
     ffmpegReady: async () => (await ffmpeg.status()).found,
     onChange: () => emit('layoutPresets.changed', {}),

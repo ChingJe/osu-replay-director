@@ -73,6 +73,8 @@ export interface AssetLibraryOptions {
    * not moved to the trash. None when it is not given.
    */
   reading?(): Iterable<string>;
+  /** Rejects while nothing may be written into the folder (`LibraryProblems.refuseWrites`). */
+  refuseWrites?(): Promise<void>;
   /** The time now, ms since 1970 (the system's by default; tests pass their own). */
   now?: () => number;
   /** What reads the movies and sounds that are added: the application's workers (in the calling thread when not given). */
@@ -102,14 +104,19 @@ export class AssetLibrary {
   constructor(options: AssetLibraryOptions) {
     this.#options = options;
     this.media = options.media ?? inProcessChecks;
-    this.files = new AssetFiles(options.folder);
+    this.files = new AssetFiles(options.folder, () => this.refuseWrites());
     this.#names = new AssetNames(options.folder, options.warn ?? (() => {}));
     this.links = new LinkRegistry({
       folder: options.folder,
+      refuseWrites: () => this.refuseWrites(),
       ...(options.now === undefined ? {} : { now: options.now }),
       ...(options.forgetCaches === undefined ? {} : { forgetCaches: options.forgetCaches }),
       ...(options.realpath === undefined ? {} : { realpath: options.realpath }),
     });
+  }
+
+  async refuseWrites(): Promise<void> {
+    await this.#options.refuseWrites?.();
   }
 
   /**
@@ -318,6 +325,7 @@ export class AssetLibrary {
     const sha256 = createHash('sha256').update(bytes).digest('hex');
     const asset = { sha256, type };
     return this.exclusive(async () => {
+      await this.refuseWrites();
       await mkdir(this.#options.folder(), { recursive: true });
       // A file the folder has already counts as just added, so that it is kept for a while.
       if (!(await this.files.claim(asset, bytes.length))) {
@@ -366,6 +374,7 @@ export class AssetLibrary {
       throwIfAborted(options.signal);
       const asset = { sha256, type };
       return await this.exclusive(async () => {
+        await this.refuseWrites();
         if (!(await this.files.claim(asset, bytes))) {
           await rename(temporary, this.files.file(asset));
         }
@@ -390,6 +399,7 @@ export class AssetLibrary {
   ): Promise<AssetInfo> {
     if (!kinds.some((kind) => types.includes(kind))) refuseOther(kinds[0]!, types);
     const folder = this.#options.folder();
+    await this.refuseWrites();
     await mkdir(folder, { recursive: true });
     const temporary = path.join(folder, `${TEMPORARY_PREFIX}${randomBytes(6).toString('hex')}`);
     try {
@@ -400,6 +410,7 @@ export class AssetLibrary {
       const asset = { sha256, type };
       throwIfAborted(options.signal);
       return await this.exclusive(async () => {
+        await this.refuseWrites();
         if (!(await this.files.claim(asset, bytes))) {
           await rename(temporary, this.files.file(asset));
         } else {

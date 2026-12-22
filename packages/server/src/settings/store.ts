@@ -11,7 +11,7 @@ import { mkdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { MAX_SETTINGS_BYTES, SETTINGS_FORMAT } from '@ord/core';
 import type { SettingsObject, StoredSettings } from '@ord/core';
-import { setAside } from '../fs/aside.ts';
+import { keepCopy, setAside } from '../fs/aside.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { scanHashes } from '../fs/hash-scan.ts';
@@ -34,6 +34,8 @@ export interface SettingsStoreOptions {
   portableFile(): string;
   /** The file of this computer's settings. */
   machineFile: string;
+  /** Rejects while nothing may be written where the portable settings are. */
+  refuseWrites?(): Promise<void>;
   warn(message: string, error?: unknown): void;
 }
 
@@ -74,6 +76,8 @@ function checkedText(kind: SettingsKind, settings: SettingsObject): string {
 export class SettingsStore {
   readonly #options: SettingsStoreOptions;
   readonly #writes = new WriteTracker();
+  /** The files that could not be read nor set aside: a copy is kept before they are written over. */
+  readonly #left = new Set<SettingsKind>();
 
   constructor(options: SettingsStoreOptions) {
     this.#options = options;
@@ -123,11 +127,13 @@ export class SettingsStore {
       return null;
     }
     try {
+      if (kind === 'portable') await this.#options.refuseWrites?.();
       const aside = await setAside(file);
       notices.push(
         `${what}${why === undefined ? '' : ` (${why})`}; they start from the defaults. The old file was kept as ${path.basename(aside)}.`,
       );
     } catch (error) {
+      this.#left.add(kind);
       this.#options.warn(`${what}, and the file could not be set aside.`, error);
       notices.push(`${what}${why === undefined ? '' : ` (${why})`}; they start from the defaults.`);
     }
@@ -147,6 +153,7 @@ export class SettingsStore {
     const file = this.#file(kind);
     await this.#writes.track(async () => {
       await mkdir(path.dirname(file), { recursive: true });
+      if (this.#left.delete(kind)) await keepCopy(file).catch(() => {});
       await writeFileAtomic(file, text);
     });
   }

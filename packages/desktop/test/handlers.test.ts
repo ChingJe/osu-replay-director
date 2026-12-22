@@ -681,7 +681,8 @@ describe('library files', () => {
       throw new OrdError('WRITE_FAILED', 'Not among the files of osu!.');
     });
     for (const [channel, places] of Object.entries(LIBRARY_WRITES)) {
-      const handler = handlers[channel as keyof typeof LIBRARY_WRITES] as (
+      if (typeof places === 'string') continue;
+      const handler = handlers[channel as keyof typeof LIBRARY_WRITES] as unknown as (
         request: unknown,
       ) => Promise<unknown>;
       await expect(handler({}), channel).rejects.toMatchObject({ code: 'WRITE_FAILED' });
