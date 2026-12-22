@@ -86,6 +86,13 @@ const LATEST_VERSION = 14;
 
 /** The most characters an event line has once its variables are put in; a longer one is skipped. */
 const MAX_EXPANDED_LINE = 4096;
+/**
+ * How much putting variables in may take over a whole storyboard, in characters (see
+ * `withVariables`). The lines with variables after that are skipped.
+ */
+const MAX_VARIABLE_WORK = 100_000_000;
+/** What trying one variable, and each place it is put in at, takes besides the characters of the line. */
+const VARIABLE_STEP = 16;
 
 const SPACE = 32;
 const SLASH = 47;
@@ -172,6 +179,7 @@ interface LayerDraft {
 class StoryboardReader {
   private readonly layers = new Map<string, LayerDraft>();
   private readonly variables = new Map<string, string>();
+  private variableWork = 0;
   /** The depth the next layer that is not one of the six goes in: in front of the foreground. */
   private minimumLayerDepth = 0;
   private widescreen = false;
@@ -303,18 +311,21 @@ class StoryboardReader {
     this.variables.set(key, value);
   }
 
-  /** Each variable is put in once, in the order they were declared; null for a line too long. */
+  /** Each variable is put in once, in the order they were declared; null for a line to skip. */
   private withVariables(line: string): string | null {
     if (line.length > MAX_EXPANDED_LINE) return null;
     let result = line;
     for (const [name, value] of this.variables) {
       if (name === '') throw new FieldError('empty variable name');
+      if (this.variableWork > MAX_VARIABLE_WORK) return null;
+      this.variableWork += result.length + VARIABLE_STEP;
       // Same output as `replaceAll`, several times faster when most variables are absent.
       if (!result.includes(name)) continue;
       const pieces = result.split(name);
       const added = (pieces.length - 1) * (value.length - name.length);
       if (result.length + added > MAX_EXPANDED_LINE) return null;
       result = pieces.join(value);
+      this.variableWork += result.length + pieces.length * VARIABLE_STEP;
     }
     return result;
   }
@@ -332,8 +343,8 @@ class StoryboardReader {
     let to = end;
     if (hasDollar) {
       const written = text.slice(start, end);
-      // Its indentation alone is skipped as a line that cannot be read is: after a declaration too
-      // long, the commands under it belong to no object.
+      // Its indentation alone is skipped as a line that cannot be read is: after a declaration
+      // left out, the commands under it belong to no object.
       line = this.withVariables(written) ?? /^[ _]*/.exec(written)![0];
       from = 0;
       to = line.length;
