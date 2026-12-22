@@ -85,16 +85,16 @@ describeWithLocalData(
         utcOffset: null,
         skipIntro: true,
       };
-      // 12 s of the play, from 20 s in, between a player card and the results.
+      // 4 s of the play, from 24 s in, between a player card and the results.
       program = {
         ...TEST_PLAN,
-        keep: [{ start: 20_000, end: 32_000 }],
+        keep: [{ start: 24_000, end: 28_000 }],
         intro: {
           ...TEST_PLAN.intro,
-          playerCard: { enabled: true, duration: 3000 },
+          playerCard: { enabled: true, duration: 1500 },
           beatmapCard: { enabled: false, duration: 3000 },
         },
-        outro: { ...TEST_PLAN.outro, results: { enabled: true, duration: 3000 } },
+        outro: { ...TEST_PLAN.outro, results: { enabled: true, duration: 1500 } },
       };
       job.video = { ...job.video, width: 1920, height: 1080, fps: 60 };
       // The play is taken to be long: the time line keeps the part the program names.
@@ -137,7 +137,7 @@ describeWithLocalData(
             page,
             variant((copy) => (copy.output.fileNameTemplate = 'webcodecs')),
           );
-          await check(item, 'webcodecs', [1, 4, 6, 9, 13]);
+          await check(item, 'webcodecs', [1, 2.5, 4, 5, 6.5]);
           builtInItem = item;
           builtInDrawn = await drawnFrameHashes(page, item);
           expect(builtInDrawn.length).toBe(item.progress?.frames);
@@ -202,7 +202,7 @@ describeWithLocalData(
               copy.video.encoder = { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 256_000 };
             }),
           );
-          await check(item, 'ffmpeg', [6]);
+          await check(item, 'ffmpeg', [4]);
           // The frames were packed as YUV on the GPU (rgba is only the fallback).
           expect(render.log).toContainEqual(
             expect.stringContaining('ffmpeg encoder: frames as yuv420p,'),
