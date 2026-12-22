@@ -1,0 +1,227 @@
+// End-to-end check of a replay with a horizontal and a vertical version: the first press of 9:16
+// asks what to start from and makes the vertical one, later presses switch, a change of one
+// leaves the other's file alone, and the library, the player and the command line open the
+// horizontal one however old it is, or the vertical one when there is no other.
+import { readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { onlyVideo, openReplayInStudio, runCli } from './cli-export-rig.ts';
+import { probe } from './export-run.ts';
+import { invoke, launchApp } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForStableLayout } from './layout.ts';
+import { flushSaves, savedProject } from './saved.ts';
+import { leaveToLibrary } from './screen-report.ts';
+import { saveShot } from './shots.ts';
+import { addElement } from './studio-elements.ts';
+import { spacedBy, untilValue } from './timing.ts';
+
+const START = '.menu [data-item="vertical-start"]';
+const VERTICAL_ITEM = '.menu [data-item="vertical-version"]';
+/** Versions are ordered by the time of their files, in whole milliseconds. */
+const DISTINCT_TIME_MS = 30;
+
+let launched: LaunchedApp;
+let page: Page;
+let replayFile: string;
+let horizontal = '';
+let vertical = '';
+
+const side = (shape: 'horizontal' | 'vertical') => `[data-studio="shape"] [data-shape="${shape}"]`;
+const projectsDir = () => path.join(launched.dataDir, 'projects');
+
+/** The file of the version `id`. */
+async function fileOf(id: string): Promise<string> {
+  const name = (await readdir(projectsDir())).find((entry) => entry.startsWith(id));
+  if (name === undefined) throw new Error(`The version ${id} has no file`);
+  return path.join(projectsDir(), name);
+}
+
+async function shapeOpen(shape: 'horizontal' | 'vertical'): Promise<void> {
+  await page.waitForSelector('.playback[data-studio][data-state="ready"]', { timeout: 60_000 });
+  await page.waitForSelector(`${side(shape)}[aria-pressed="true"]`, { timeout: 60_000 });
+  await page.waitForSelector('[data-studio="shape"]:not([aria-busy])');
+}
+
+async function openReplayMenu(): Promise<void> {
+  await page.click('#detail [data-replay]', { button: 'right' });
+  await page.waitForSelector(VERTICAL_ITEM);
+}
+
+/** The menu's item once the library's list of projects has reached it. */
+async function verticalItemSays(label: string): Promise<void> {
+  await untilValue(
+    async () => {
+      if (await page.isVisible('.menu')) await page.keyboard.press('Escape');
+      await openReplayMenu();
+      return page.innerText(VERTICAL_ITEM);
+    },
+    (text) => text.includes(label),
+  );
+}
+
+async function openInStudio(): Promise<void> {
+  await openReplayMenu();
+  await page.click('.menu [data-item="open-in-studio"]');
+}
+
+const verticalIds = async (): Promise<string[]> =>
+  (await invoke(page, 'projects.list', {}))
+    .filter((project) => project.shape === 'vertical')
+    .map((project) => project.id);
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  replayFile = await openReplayInStudio(launched);
+  await addElement(page, 'text');
+  horizontal = (await savedProject(page)).id!;
+  expect(horizontal).not.toBeNull();
+}, 180_000);
+
+afterAll(async () => {
+  await launched?.close();
+  if (launched) await rm(launched.tempDir, { recursive: true, force: true });
+});
+
+describe('a horizontal and a vertical version of a replay', () => {
+  it('asks what the first vertical version starts from, and makes it beside the other', async () => {
+    const before = await readFile(await fileOf(horizontal));
+    await page.click(side('vertical'));
+    await page.waitForSelector(START);
+    expect(await page.locator(START).last().innerText()).toContain('Shrink this layout');
+    await saveShot(page, 'shape-switch-start');
+    // Closing the menu makes nothing.
+    await page.keyboard.press('Escape');
+    expect(await verticalIds()).toEqual([]);
+    await page.click(side('vertical'));
+    await page.locator(START).last().click();
+    await page.waitForSelector('.toast:has-text("The 16:9 version is unchanged.")');
+    await shapeOpen('vertical');
+    const made = await verticalIds();
+    expect(made).toHaveLength(1);
+    vertical = made[0]!;
+    expect((await savedProject(page)).id).toBe(vertical);
+    expect((await savedProject(page)).project.timeline.shape).toBe('vertical');
+    expect(await readFile(await fileOf(horizontal))).toEqual(before);
+    await saveShot(page, 'shape-switch-vertical');
+  });
+
+  it('keeps the bar whole on a narrow window', async () => {
+    for (const [width, height] of [
+      [1280, 720],
+      [1536, 864],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await waitForStableLayout(page, ['.playback-top', '[data-studio="shape"]']);
+      const over = await page
+        .locator('.playback-top')
+        .evaluate((node) => node.scrollWidth - node.clientWidth);
+      expect(over, `${width}: the bar overflows`).toBeLessThanOrEqual(1);
+      await saveShot(page, `shape-switch-bar-${width}`);
+    }
+    await page.setViewportSize({ width: 1600, height: 900 });
+  });
+
+  it('then switches at once, and a change of one leaves the file of the other alone', async () => {
+    const horizontalFile = await readFile(await fileOf(horizontal));
+    await addElement(page, 'text');
+    await flushSaves(page);
+    expect(await readFile(await fileOf(horizontal))).toEqual(horizontalFile);
+    await page.click(side('horizontal'));
+    await shapeOpen('horizontal');
+    expect(await page.locator(START).count()).toBe(0);
+    expect((await savedProject(page)).id).toBe(horizontal);
+    const verticalFile = await readFile(await fileOf(vertical));
+    await addElement(page, 'text');
+    await flushSaves(page);
+    expect(await readFile(await fileOf(horizontal))).not.toEqual(horizontalFile);
+    expect(await readFile(await fileOf(vertical))).toEqual(verticalFile);
+    await page.click(side('vertical'));
+    await shapeOpen('vertical');
+    expect(await page.locator(START).count()).toBe(0);
+    expect((await savedProject(page)).id).toBe(vertical);
+    expect(await verticalIds()).toEqual([vertical]);
+  });
+
+  it('opens the horizontal version from the library though the vertical one is newer', async () => {
+    await spacedBy(DISTINCT_TIME_MS);
+    await addElement(page, 'text');
+    await flushSaves(page);
+    expect((await invoke(page, 'projects.list', {}))[0]!.id).toBe(vertical);
+    await leaveToLibrary(page);
+    await openInStudio();
+    await shapeOpen('horizontal');
+    expect((await savedProject(page)).id).toBe(horizontal);
+    await leaveToLibrary(page);
+    // The player, without the studio.
+    await page.click('#detail [data-replay] [data-action="play-replay"]');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    expect((await savedProject(page)).id).toBe(horizontal);
+    await leaveToLibrary(page);
+  });
+
+  it('opens the vertical version from the replay’s menu, and asks there when it has none', async () => {
+    await verticalItemSays('Open vertical version');
+    await saveShot(page, 'shape-switch-library-menu');
+    await page.click(VERTICAL_ITEM);
+    await shapeOpen('vertical');
+    expect((await savedProject(page)).id).toBe(vertical);
+    await leaveToLibrary(page);
+    await invoke(page, 'projects.delete', { id: vertical });
+    await verticalItemSays('Make vertical version…');
+    await page.click(VERTICAL_ITEM);
+    await page.waitForSelector(START, { timeout: 60_000 });
+    await shapeOpen('horizontal');
+    await page.locator(START).last().click();
+    await shapeOpen('vertical');
+    const made = await verticalIds();
+    expect(made).toHaveLength(1);
+    vertical = made[0]!;
+  });
+
+  it('opens the vertical version when there is no horizontal one', async () => {
+    const file = await fileOf(horizontal);
+    const bytes = await readFile(file);
+    const { atime, mtime } = await stat(file);
+    await leaveToLibrary(page);
+    await invoke(page, 'projects.delete', { id: horizontal });
+    await openInStudio();
+    await shapeOpen('vertical');
+    const button = page.locator(side('horizontal'));
+    await page.waitForSelector(`${side('horizontal')}[aria-disabled="true"]`);
+    expect(await button.getAttribute('data-tip')).toBe('No 16:9 version of this replay');
+    await leaveToLibrary(page);
+    // Both are there again for the command line, the horizontal one still the older.
+    await writeFile(file, bytes);
+    await utimes(file, atime, mtime);
+  });
+});
+
+describeWithFfmpeg('a command line export of the replay', () => {
+  async function exportedSize(folder: string): Promise<[number, number]> {
+    const out = path.join(launched.tempDir, folder);
+    const result = await runCli(launched.tempDir, [
+      '--export',
+      '--out',
+      out,
+      '--resolution',
+      '1280x720',
+      '--fps',
+      '30',
+      replayFile,
+    ]);
+    expect(result.code, result.stderr).toBe(0);
+    const video = probe(await onlyVideo(out)).video!;
+    return [video.width, video.height];
+  }
+
+  it('is of the horizontal version, or of the vertical one when there is no other', async () => {
+    await launched.app.close();
+    expect(await exportedSize('both')).toEqual([1280, 720]);
+    await rm(await fileOf(horizontal));
+    expect(await exportedSize('vertical-only')).toEqual([720, 1280]);
+  }, 640_000);
+});
