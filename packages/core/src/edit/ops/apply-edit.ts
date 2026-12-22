@@ -5,12 +5,9 @@
  */
 
 import { Invalid } from '../../field-checks.ts';
-import { usedSkinEnvironments } from '../clip-skins.ts';
-import { MAX_SKIN_ENVIRONMENTS } from '../playfield-look.ts';
-import type { AssetRef } from '../../asset-refs.ts';
-import { editTimelineProblem } from '../check-edit-timeline.ts';
 import type { EditTimeline } from '../edit-timeline.ts';
 import { settleTimelineTransitions } from '../settle-transitions.ts';
+import { timelineRefusal } from '../timeline-refusal.ts';
 import { addElement } from './add-element.ts';
 import { addClip, deleteClips, moveClips, setEnabled } from './clips.ts';
 import { newDraft, refuse, Refusal, verifyTracks } from './draft.ts';
@@ -39,17 +36,6 @@ import type { EditContext, EditResult, TimelineEdit } from './timeline-edit.ts';
 import { addTrack, moveTracks, removeTrack, setGroup, setTrack } from './tracks.ts';
 import { addTransition, removeTransition, setTransition } from './transitions.ts';
 import { trimClips } from './trim.ts';
-
-/** The files a time line's sound clips name: what the check needs to accept them. */
-function assetsOf(timeline: Readonly<EditTimeline>): AssetRef[] {
-  const assets = new Map<string, AssetRef>();
-  for (const track of timeline.audio) {
-    for (const clip of track.clips) {
-      if (clip.kind === 'media') assets.set(clip.source.asset.sha256, clip.source.asset);
-    }
-  }
-  return [...assets.values()];
-}
 
 /** Runs one edit on the draft. */
 function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
@@ -185,14 +171,8 @@ export function applyEdit(
     const outcome = run(draft, edit);
     verifyTracks(draft);
     settleTimelineTransitions(draft.tl);
-    // The one refusal a user meets in an ordinary edit gets a plain sentence.
-    if (usedSkinEnvironments(draft.tl, draft.ctx.styles).length > MAX_SKIN_ENVIRONMENTS) {
-      refuse(
-        `A time line can use at most ${MAX_SKIN_ENVIRONMENTS} different skins (counting the ignore-beatmap switches). Use the Skin menu, or select the clips that still use the old skin too.`,
-      );
-    }
-    const problem = editTimelineProblem(draft.tl, { looks: 'stored', assets: assetsOf(draft.tl) });
-    if (problem !== null) refuse(`That would make the time line invalid: ${problem}`);
+    const refusal = timelineRefusal(draft.tl, draft.ctx.styles);
+    if (refusal !== null) refuse(refusal);
     return {
       ok: true,
       timeline: draft.tl,

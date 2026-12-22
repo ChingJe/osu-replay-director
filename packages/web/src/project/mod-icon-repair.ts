@@ -98,7 +98,7 @@ export function repairMissingModIconSkins(
   const thumbnailLost = thumbnail.skinId !== undefined && !known.has(thumbnail.skinId);
   const lostLooks = withoutLostSceneSkins(scenes, known);
   if (clips.length === 0 && !thumbnailLost && lostLooks === null) return false;
-  state.commit(
+  const made = state.commit(
     {
       ...(clips.length > 0 ? { timeline: withoutSkins(state.timeline, new Set(clips)) } : {}),
       ...(thumbnailLost ? { thumbnail: withThumbnailSkin(thumbnail, null) } : {}),
@@ -108,6 +108,7 @@ export function repairMissingModIconSkins(
       ? 'Mod icons of a clip back to text badges'
       : 'Mod icons back to text badges',
   );
+  if (!made.ok) return false;
   // The skin is gone from the library, so its name is not known: only that it is not there.
   const lost = [
     ...(clips.length === 0 ? [] : [clips.length === 1 ? 'a clip' : `${clips.length} clips`]),

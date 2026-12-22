@@ -57,8 +57,9 @@ export function clipFolderTarget(
         return outcome.ok ? null : outcome.reason;
       }
       const next = after(state.committed);
-      if (next !== state.committed) state.commit({ timeline: next.timeline }, 'Style of clips');
-      return null;
+      if (next === state.committed) return null;
+      const made = state.commit({ timeline: next.timeline }, 'Style of clips');
+      return made.ok ? null : made.reason;
     },
     picture: () => monitorPicture(),
   };

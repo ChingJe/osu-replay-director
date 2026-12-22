@@ -7,7 +7,7 @@
  */
 
 import type { LayoutPresetParts, StyleFolderState } from '@ord/core';
-import { followLook } from '@ord/core/edit';
+import { followLook, timelineRefusal } from '@ord/core/edit';
 import type { StyleVersionSwap } from '@ord/core/edit';
 import { installedPack } from '../render/pack/installed-packs.ts';
 import type { FetchDrafts } from '../render/pack/draft-packs.ts';
@@ -305,7 +305,8 @@ export class LinkApplier {
    * The change of a project that puts every link of the project `whose` names in the version it
    * shows: the styles of the folders of one style (and of the looks that have no plan), and for a
    * look the styles with the values of its layout merged. What the merges found is added to
-   * `outcome`; a link whose merge throws is left out of the steps after it.
+   * `outcome`; a link whose merge throws, or gives a time line no project may have, is left out of
+   * the steps after it.
    */
   private change(
     whose: object,
@@ -338,6 +339,13 @@ export class LinkApplier {
         if (outcome.failed.has(link)) continue;
         try {
           const followed = followLook(next, input);
+          if (
+            followed.project.timeline !== next.timeline &&
+            timelineRefusal(followed.project.timeline, target.editContext().styles) !== null
+          ) {
+            outcome.failed.add(link);
+            continue;
+          }
           next = followed.project;
           const places = outcome.gave.get(link) ?? new Set<string>();
           for (const place of followed.gave) places.add(place);

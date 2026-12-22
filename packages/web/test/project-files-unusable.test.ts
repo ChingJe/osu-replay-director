@@ -1,11 +1,11 @@
 /** A version whose file holds a time line that cannot be used: the file stays until an edit is written over it. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { DEFAULT_TIMELINE_RULES, MAX_VIDEO_MS } from '@ord/core/edit';
 import { flushProjects, saveProject } from '../src/project/project-files.ts';
 import { saveProblem } from '../src/save-problems.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
-import { FACTS, LOAD_LOOK } from './project-fixtures.ts';
+import { FACTS, LOAD_LOOK, withElement } from './project-fixtures.ts';
 import { ID_A, ID_B, META, OTHER_META, PLAY, page } from './project-files-fake.ts';
 import type { Call } from './project-files-fake.ts';
 
@@ -144,6 +144,28 @@ describe('a version whose time line could not be used', () => {
     projects.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
     await flushProjects();
     expect(changes().slice(1)).toEqual(['projects.setAside', 'projects.save']);
+  });
+
+  it('is set aside too when the play changes to one its time line cannot be fitted to', async () => {
+    const { calls, files } = page();
+    const projects = host();
+    await projects.ready();
+    const { state } = projects.attach(FACTS, context, LOAD_LOOK);
+    // A text so near the longest a video may be that the play at half the speed moves it past that.
+    const { timeline } = withElement(state.committed.timeline, 'text', null, MAX_VIDEO_MS - 6000);
+    expect(state.commit({ timeline }, 'Add a text').ok).toBe(true);
+    await flushProjects();
+    calls.length = 0;
+    const skipIntro = !state.committed.skipIntro;
+    state.commit({ skipIntro }, 'Skip intro');
+    const slower = { ...FACTS, play: { ...FACTS.play, clockRate: 0.5 } };
+    expect(projects.attach(slower, context, { ...LOAD_LOOK, skipIntro }).origin).toBe('rebuilt');
+    await flushProjects();
+    expect(calls.map((call) => call.channel)).toEqual(['projects.setAside', 'projects.save']);
+    expect(files.has(projects.id!)).toBe(true);
+    // One undo gives back the time line and the setting.
+    state.undo();
+    expect(state.committed.timeline).toEqual(timeline);
   });
 
   it('sets the file aside before writing over a time line that could not be used', async () => {

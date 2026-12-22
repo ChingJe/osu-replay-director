@@ -550,6 +550,8 @@ export class ProjectHost {
       // line with it, so that one undo gives back both. Any other change of the play starts the
       // history anew.
       const byLook = this.attachedLook === null || !sameLook(loadedWith, this.attachedLook);
+      // What the file has is kept beside the time line made in its place.
+      if (origin === 'rebuilt' && this.ident.hasFile) this.ident.unusable = true;
       // The refit is part of the step, so the file takes it too (no `asFitting`).
       if (byLook) state.refit(project);
       else this.asFitting(() => state.reset(project, true));

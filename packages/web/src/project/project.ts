@@ -596,6 +596,9 @@ export function projectOf(
     const fit = fitTimelineToPlayWithMap(read, facts);
     const { timeline } = fit;
     const same = JSON.stringify(timeline) === JSON.stringify(read);
+    // A slower play makes a very long video longer than one may be, say.
+    const unfit = storedTimelineProblem(same ? read : timeline);
+    if (unfit !== null) throw new RangeError(unfit);
     return {
       project: {
         ...look,
