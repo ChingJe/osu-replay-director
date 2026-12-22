@@ -70,7 +70,7 @@ describe('the files beside a video', () => {
   it('are the thumbnail at 1280 × 720 and the text, with the values typed in for this video', async () => {
     const design = { ...newThumbnailDesign(), fields: { pp: { kind: 'manual', value: '727' } } };
     const { files } = filesOf(async () => DATA, design as never);
-    expect(await files.read(false)).toBe(true);
+    expect(await files.read(false)).toBeNull();
     expect(await files.make()).toEqual({
       files: { png: PNG, text: 'Ann | Song\n\n727pp by Ann\n' },
       warning: null,
@@ -95,7 +95,7 @@ describe('the files beside a video', () => {
 
   it('are made with what is known when the play’s data could not be, and say so', async () => {
     const { files } = filesOf(async () => ({ ...DATA, partial: true }));
-    expect(await files.read(false)).toBe(false);
+    expect(await files.read(false)).toBe('values');
     const made = (await files.make())!;
     expect(made.files!.text).toMatch(/^Ann \| Song\n/);
     expect(made.warning).toBe(LACKING);
@@ -105,16 +105,20 @@ describe('the files beside a video', () => {
     const { files } = filesOf(async () => {
       throw new Error('gone');
     });
-    expect(await files.read(false)).toBe(false);
+    expect(await files.read(false)).toBe('values');
     expect(await files.make()).toMatchObject({ files: { png: PNG }, warning: LACKING });
   });
 
   it('lack something too when a picture cannot be read', async () => {
     fetchImageBitmap.mockRejectedValue(new Error('gone'));
     const { files } = filesOf(async () => DATA);
-    expect(await files.read(false)).toBe(false);
+    expect(await files.read(false)).toBe('pictures');
+    expect(await files.make()).toEqual({
+      files: { png: PNG, text: 'Ann | Song\n\n500pp by Ann\n' },
+      warning: 'A picture of the thumbnail could not be read: the thumbnail was drawn without it.',
+    });
     fetchImageBitmap.mockResolvedValue({ close: () => {} });
-    expect(await files.read(true)).toBe(true);
+    expect(await files.read(true)).toBeNull();
   });
 
   describe('and a picture that cannot be read', () => {
@@ -136,14 +140,13 @@ describe('the files beside a video', () => {
     );
     afterEach(() => setInstalledPacks([]));
 
-    /** Whether nothing is said to be lacking when the picture at `lost` cannot be read. */
     async function whole(lost: string, design: ThumbnailDesign): Promise<boolean> {
       fetchImageBitmap.mockImplementation(async (url: string) => {
         if (url.includes(lost)) throw new Error('gone');
         return { close: () => {} };
       });
       const { files } = filesOf(async () => ({ ...DATA, avatarUrl: AVATAR }), design);
-      return files.read(false);
+      return (await files.read(false)) === null;
     }
 
     it.each<[string, string, ThumbnailDesign, boolean]>([
@@ -187,6 +190,10 @@ describe('the files beside a video', () => {
       files: { png: null, text: 'Ann | Song\n\n500pp by Ann\n' },
       warning: 'The thumbnail could not be drawn: only the text was saved beside the video.',
     });
+    fetchImageBitmap.mockRejectedValue(new Error('gone'));
+    expect((await filesOf(async () => DATA).files.make())!.warning).toBe(
+      'The thumbnail could not be drawn: only the text was saved beside the video.',
+    );
     const lacking = filesOf(async () => ({ ...DATA, partial: true }));
     expect((await lacking.files.make())!.warning).toBe(
       'The thumbnail could not be drawn: only the text was saved beside the video. The thumbnail’s data could not be read: the text lacks its values.',

@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportSettingsChoice } from '../src/prefs/export-prefs.ts';
 import { openExportDialog } from '../src/export-ui/export-dialog.ts';
+import type { ThumbnailLack } from '../src/export-ui/youtube-row.ts';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { nextTurn, until } from '../../../test-support/timing.ts';
 import { FakeElement, installFakeDom } from './fake-dom.ts';
@@ -9,14 +10,14 @@ import { FakeElement, installFakeDom } from './fake-dom.ts';
 const FILES = { files: { png: new Uint8Array([1]), text: 'Title' }, warning: null };
 
 let asked: [string, unknown][];
-let whole: boolean;
+let lacking: ThumbnailLack | null;
 let reads: boolean[];
 
 beforeEach(() => {
   installFakeDom();
   asked = [];
   reads = [];
-  whole = true;
+  lacking = null;
   vi.stubGlobal('window', {
     setTimeout: () => 0,
     clearTimeout: () => {},
@@ -40,7 +41,7 @@ function open(on: boolean) {
   const maker = {
     read: vi.fn(async (again: boolean) => {
       reads.push(again);
-      return whole;
+      return lacking;
     }),
     make: vi.fn(async () => FILES),
     dispose: vi.fn(),
@@ -130,8 +131,17 @@ describe('YouTube files in the export dialog', () => {
     expect(kept).toEqual([]);
   });
 
+  it('says that only a picture is missing when the values are there', async () => {
+    lacking = 'pictures';
+    open(true);
+    await until(() => !warning().hidden);
+    expect(warning().textContent).toBe(
+      'A picture of the thumbnail could not be read. The video and the text are not affected; the thumbnail will be drawn without it.Try again',
+    );
+  });
+
   it('warns when the thumbnail’s data cannot be read, tries again, and exports all the same', async () => {
-    whole = false;
+    lacking = 'values';
     const { kept } = open(true);
     await until(() => !warning().hidden);
     expect(warning().textContent).toBe(
@@ -147,11 +157,11 @@ describe('YouTube files in the export dialog', () => {
     expect(retry.textContent).toBe('Trying…');
     await until(() => retry.textContent === 'Try again');
     expect(warning().hidden).toBe(false);
-    whole = true;
+    lacking = null;
     retry.click();
     await until(() => warning().hidden);
     expect(reads.filter(Boolean).length).toBe(2);
-    whole = false;
+    lacking = 'values';
     one('[data-export-action="export"]').click();
     await until(() => kept.length > 0);
     expect(queued()).toHaveProperty('youtube');

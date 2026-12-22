@@ -7,10 +7,20 @@ import { exportRow } from './export-row.ts';
 
 const BESIDE = 'Thumbnail and text, beside the video';
 
+/** What could not be read: values, which both files show, or only pictures of the thumbnail. */
+export type ThumbnailLack = 'values' | 'pictures';
+
+const LACKS: Readonly<Record<ThumbnailLack, string>> = {
+  values:
+    'The thumbnail’s data could not be read. The video is not affected; the thumbnail and the text will lack its values.',
+  pictures:
+    'A picture of the thumbnail could not be read. The video and the text are not affected; the thumbnail will be drawn without it.',
+};
+
 /** Makes the two files from the project as it was when the dialog was opened. */
 export interface YoutubeFilesMaker {
-  /** Reads what they show, unless it is read already (`again`: in any case); whether all of it could be. */
-  read(again: boolean): Promise<boolean>;
+  /** Reads what they show, unless it is read already (`again`: in any case); null when all of it could be. */
+  read(again: boolean): Promise<ThumbnailLack | null>;
   /** What could not be read or drawn is in the `warning`; null once disposed. */
   make(): Promise<QueuedYoutube | null>;
   dispose(): void;
@@ -27,7 +37,8 @@ export function youtubeRow(
   changed: () => void,
 ): YoutubeRow {
   let on = initial;
-  let lacking = false;
+  let lacking: ThumbnailLack | null = null;
+  const told = el('span');
   const retry = el('button', {
     class: 'export-loudness__link',
     text: 'Try again',
@@ -36,16 +47,14 @@ export function youtubeRow(
   const warning = el(
     'p',
     { class: 'export-note export-warning', attrs: { 'data-export-youtube-warning': '' } },
-    [
-      'The thumbnail’s data could not be read. The video is not affected; the thumbnail and the text will lack its values.',
-      retry,
-    ],
+    [told, retry],
   );
   const show = (): void => {
-    warning.hidden = !(on && lacking);
+    if (lacking !== null) told.textContent = LACKS[lacking];
+    warning.hidden = !on || lacking === null;
   };
   const read = async (again: boolean): Promise<void> => {
-    lacking = !(await maker.read(again));
+    lacking = await maker.read(again);
     show();
   };
   retry.addEventListener('click', () => {

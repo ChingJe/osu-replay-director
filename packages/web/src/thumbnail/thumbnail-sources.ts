@@ -2,6 +2,7 @@
 
 import { boardQueryKey, boardQueryOf, jobAssetHashes, thumbnailAssetHashes } from '@ord/core';
 import type { BoardQuery, ThumbnailDesign } from '@ord/core';
+import type { ThumbnailLack } from '../export-ui/youtube-row.ts';
 import { describeError } from '../messages.ts';
 import type { ToastKind } from '../messages.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
@@ -64,16 +65,15 @@ export class ThumbnailSources {
     return this.shown.state === 'failed' && this.shown.key !== '';
   }
 
-  /** Whether the data and every picture the thumbnail draws is read (once `ready`). */
-  get complete(): boolean {
+  /** What of the data and the pictures the thumbnail draws could not be read (once `ready`). */
+  get lacking(): ThumbnailLack | null {
     const { data } = this;
-    return (
-      data !== null &&
-      data.partial !== true &&
+    if (data === null || data.partial === true) return 'values';
+    const pictures =
       (!this.drawn.background || data.backgroundUrl === null || this.background !== null) &&
       (!this.drawn.avatar || data.avatarUrl === null || this.avatar !== null) &&
-      [...this.drawn.hashes].every((sha256) => this.assets.has(sha256))
-    );
+      [...this.drawn.hashes].every((sha256) => this.assets.has(sha256));
+    return pictures ? null : 'pictures';
   }
 
   /** What the source is, in words, or that it is being read or failed to be. */
