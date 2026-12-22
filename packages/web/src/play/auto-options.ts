@@ -34,6 +34,7 @@ export interface AutoOptionsConfig {
   readonly generator: AutoGenerator;
   /** The settings changed (to remember them). */
   onChange(settings: AutoSettings): void;
+  onDrag(settings: AutoSettings | null): void;
   /** The studio's Mods picker applied other mods (settings with them): the project's, as a step of its own. */
   onMods(settings: AutoSettings): void;
   /** What the Mods picker compares and measures with. */
@@ -108,6 +109,11 @@ export class AutoOptions {
     this.panel = new NaturalPanel({
       settings: this.settings,
       onChange: (part) => this.change(withNaturalPart(this.settings, part)),
+      onDrag: (part) => {
+        // Taken back: `apply` brings the settings the project has.
+        if (part === null) config.onDrag(null);
+        else this.change(withNaturalPart(this.settings, part), (next) => config.onDrag(next));
+      },
       onClose: () => {
         this.setOpen(false);
         this.button.focus();
@@ -184,10 +190,16 @@ export class AutoOptions {
     this.regenerate();
   }
 
-  private change(settings: AutoSettings): void {
+  private change(
+    settings: AutoSettings,
+    tell: (settings: AutoSettings) => void = (next) => this.config.onChange(next),
+  ): void {
+    const played = autoChange(this.settings, settings) === 'none';
     this.settings = settings;
-    this.config.onChange(settings);
+    tell(settings);
     this.syncButton();
+    // A slider let go: the play follows its last move already.
+    if (played) return;
     this.regenerate();
   }
 

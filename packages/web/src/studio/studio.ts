@@ -9,7 +9,7 @@
  * Every edit can be undone (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y) and is kept with the project.
  */
 
-import type { CardPlaceJudge } from '@ord/core';
+import type { AssetRef, CardPlaceJudge } from '@ord/core';
 import { restoreViewWhenLaidOut, resumeWhenReady } from './control/resume.ts';
 import { restoreUntouched, withTouched } from './control/studio-view.ts';
 import type { StudioView } from './control/studio-view.ts';
@@ -17,6 +17,7 @@ import { timelineEnd } from '@ord/core/edit';
 import type { ProjectMediaParams } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
+import { showToast } from '../ui/toast.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
 import type { StudioLayout } from './workspace/panel-layout.ts';
@@ -46,11 +47,12 @@ import type { LibraryPanel } from './library/library-panel.ts';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
 import type { Monitor } from './monitor/monitor.ts';
 import type { MonitorHeader } from './monitor/monitor-header.ts';
+import { FrameSaver } from './monitor/save-frame.ts';
 import type { MonitorZoom } from './monitor/monitor-zoom.ts';
 import type { MonitorNudge } from './monitor/monitor-nudge.ts';
 import type { StudioKeys } from './control/keys.ts';
 import type { StudioChange, StudioState } from '../project/studio-state.ts';
-import type { StudioWorkspaces } from './workspace/workspaces.ts';
+import type { StudioWorkspaces, ThumbnailHost } from './workspace/workspaces.ts';
 import { buildStudio } from './build-studio.ts';
 import { sameVideo } from '../playback/video-look.ts';
 import type { PlayerTiming, ProjectVideo } from '../playback/video-look.ts';
@@ -103,6 +105,7 @@ export class Studio {
   /** Arrow keys held down: their moves show live and become one step when they stop. */
   private readonly nudging: MonitorNudge;
   private readonly keys: StudioKeys;
+  private readonly frames: FrameSaver;
   /** The places held for files being imported. */
   private readonly pending: PendingPlacements;
   /** Files let go are being looked at, or the import panel for them is open. */
@@ -148,6 +151,7 @@ export class Studio {
       runTimeline: (action, alone) => this.runTimeline(action, alone),
       saveAs: () => this.saveAs(),
       renameProject: () => this.renameProject(),
+      saveFrame: () => void this.frames.save(),
       refreshFiles: () => this.refreshFiles(),
       filesChanged: () => this.filesChanged(),
       seekVideo: (ms) => this.seekVideo(ms),
@@ -190,6 +194,16 @@ export class Studio {
     this.inOutControls = parts.io.element;
     this.listenControl = parts.listen.element;
     this.saveStatus = parts.saved.element;
+    this.frames = new FrameSaver({
+      state: config.state,
+      shown: () => this.open && !this.workspaces.thumbnail,
+      title: () => config.parts().data.parsed.metadata.title,
+      draw: () => this.preview.framePicture(),
+      busy: (on) => this.monitorHead.setSavingFrame(on),
+      arrived: (sha256) => this.library.markArrived(sha256),
+      use: (picture) => shownIn.get(config.state)?.useInThumbnail(picture),
+      toast: showToast,
+    });
     this.watchTouches();
     shownIn.set(config.state, this);
     this.changed('project');
@@ -272,6 +286,12 @@ export class Studio {
     this.timeline.setView('mixer');
   }
 
+  private useInThumbnail(picture: AssetRef): void {
+    if (this.lifetime.signal.aborted) return;
+    if (!this.open) this.toggle();
+    this.workspaces.addPicture(picture);
+  }
+
   /** Where the playback is, beatmap ms. */
   private time(): number {
     return this.config.controller.current?.session.time ?? this.config.range.start;
@@ -281,6 +301,7 @@ export class Studio {
   place(): void {
     // The picture is the preview's canvas once it is made, else the player's own.
     this.preview.fit();
+    this.monitorHead.setFrameReady(this.preview.ready);
     this.zoom.refresh();
     this.monitor.place(
       this.preview.ready ? this.preview.canvas : this.config.stage.querySelector('canvas'),
@@ -470,6 +491,10 @@ export class Studio {
     return this.preview.cardPlaces();
   }
 
+  get thumbnailHost(): ThumbnailHost {
+    return this.config.thumbnail;
+  }
+
   /** Why the project cannot be exported now; null when it can. */
   exportProblem(): string | null {
     return timelineEnd(this.state.timeline) <= 0
@@ -655,6 +680,7 @@ export class Studio {
       save: () => void this.config.file.save().then(() => this.saved.flash()),
       saveAs: () => this.saveAs(),
       renameProject: () => this.renameProject(),
+      saveFrame: () => void this.frames.save(),
     });
     if (!done) this.timeline.run(action, alone);
   }

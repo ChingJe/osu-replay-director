@@ -1,0 +1,217 @@
+/** Loads what one frame of the video shows before it is drawn, as an export loads its job. */
+
+import { findOfflineMedia, offlineWarning, subframePlans } from '@ord/core';
+import type { AssetRef, ExportOnline, WidgetSources } from '@ord/core';
+import { FramePlanner, cardClipsOf, clipLayers, styledClipsOf, timelineEnd } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
+import { knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
+import { loadPictures } from '../../export/export-load.ts';
+import type { LoadedPictures } from '../../export/export-load.ts';
+import { drawnAvatars, previewOnline } from '../../export/job-online.ts';
+import { NO_ONLINE, askThrough } from '../../playback/online-play.ts';
+import { projectBoardQueries } from '../../playback/project-boards.ts';
+import { INCOMPLETE_LEADERBOARD_MESSAGE } from '../../playback/widget-sources.ts';
+import { resolveHudStyle } from '../../render/hud/hud-styles.ts';
+import { readsFeed } from '../../render/pack/feed-reads.ts';
+import { currentStyles, installedPacks, packSourceOf } from '../../render/pack/installed-packs.ts';
+import { preparePacks } from '../../render/pack/pack-resources.ts';
+import { scenePlayOf } from '../../scenes/build-scene-data.ts';
+import type { PreviewProject, PreviewRendererInput, PreviewScenes } from './preview-renderer.ts';
+import type { FrameHost, FrameParts } from './frame-host.ts';
+import { frameIndexAt } from './preview-transport.ts';
+import { needsSceneData } from './scene-need.ts';
+
+export interface LoadedFrame {
+  readonly index: number;
+  readonly input: Omit<PreviewRendererInput, 'container'>;
+  readonly scenes: PreviewScenes | null;
+  /** What the frame is drawn without, for the user. */
+  readonly warnings: readonly string[];
+  release(): void;
+}
+
+const LATE =
+  'The osu! website’s data of this play is still loading. Save the frame again in a moment.';
+
+/** How often the frame is made ready when its data changes while it is. */
+const TRIES = 3;
+
+function shownIn({ project, facts, video }: FrameParts, index: number): EditTimeline {
+  const { timeline } = project;
+  const planner = new FramePlanner({
+    timeline,
+    facts,
+    frameMs: 1000 / video.fps,
+    offline: new Map(),
+    styles: currentStyles(),
+    resolvedRects: new Map(),
+  });
+  const { plans } = subframePlans(planner, video.fps, video.motionBlur, index);
+  const ids = new Set(plans.flatMap((plan) => clipLayers(plan.layers)).map((clip) => clip.clipId));
+  return {
+    ...timeline,
+    audio: [],
+    video: timeline.video.map((track) => ({
+      ...track,
+      clips: track.clips.filter((clip) => ids.has(clip.id)),
+    })),
+  };
+}
+
+function showsFeed(shown: EditTimeline): boolean {
+  if (needsSceneData(shown)) return true;
+  return styledClipsOf(shown).some((clip) => {
+    if (clip.kind === 'scene') return true;
+    const drawn = resolveHudStyle(clip);
+    if (!('id' in drawn)) return false;
+    const pack = packSourceOf(drawn.id);
+    return pack !== undefined && readsFeed(pack, drawn.options, clip.replay !== null);
+  });
+}
+
+async function loadOnline(
+  host: FrameHost,
+  timeline: EditTimeline,
+  shown: EditTimeline,
+  open: () => boolean,
+): Promise<{ online: ExportOnline; sources: WidgetSources | null } | null> {
+  const { feed } = host;
+  let sources = host.sources();
+  const online = await previewOnline(askThrough(window.ord!), feed, shown, {
+    waiting: () => host.waiting(),
+    open,
+    // Every clip's, not only the shown ones': the feed lets go of the boards it is not asked for.
+    boards: () => projectBoardQueries(timeline, null, currentStyles(), host.cardPlaces()),
+    ...(feed !== null && cardClipsOf(timeline).length > 0
+      ? { judge: () => feed.judgeCards() }
+      : {}),
+    // Asked for in the turn the feed's data is taken in: the sources of that data.
+    play: () => {
+      sources = host.sources();
+      return sources === null ? null : scenePlayOf(sources);
+    },
+  });
+  if (online === 'closed') return null;
+  if (online === 'loading') throw new Error(LATE);
+  return { online, sources };
+}
+
+function withAbsent(
+  project: PreviewProject,
+  shown: readonly AssetRef[],
+  lost: ReadonlySet<string>,
+): PreviewProject {
+  const present = new Set(shown.map((asset) => asset.sha256).filter((sha256) => !lost.has(sha256)));
+  const absent = new Set([...project.absent, ...lost].filter((sha256) => !present.has(sha256)));
+  const names = new Map(shown.map((asset) => [asset.sha256, asset.name]));
+  const offline = new Map(
+    [...absent].map((sha256) => [
+      sha256,
+      project.offline.get(sha256) ?? names.get(sha256) ?? sha256,
+    ]),
+  );
+  return { ...project, absent, offline };
+}
+
+interface Ready {
+  readonly pictures: LoadedPictures;
+  readonly scenes: PreviewScenes | null;
+  readonly parts: FrameParts;
+}
+
+/** What the frame is drawn from once all of it has loaded; null once `read` gives nothing. */
+async function waitFor(
+  host: FrameHost,
+  timeline: EditTimeline,
+  shown: EditTimeline,
+  assets: readonly AssetRef[],
+  read: () => FrameParts | null,
+): Promise<Ready | null> {
+  const feeds = showsFeed(shown);
+  for (let tried = 0; tried < TRIES; tried++) {
+    const told = feeds
+      ? await loadOnline(host, timeline, shown, () => read() !== null)
+      : { online: NO_ONLINE, sources: null };
+    if (told === null) return null;
+    const { online, sources } = told;
+    const pictures = await loadPictures({
+      look: { assets },
+      online: { avatars: drawnAvatars(online, shown), pictures: online.pictures },
+    });
+    let kept = false;
+    try {
+      const scenes = needsSceneData(shown) ? await host.scenes() : null;
+      // Read after the last wait: what was read before one may have been replaced since.
+      const parts = read();
+      if (parts === null) return null;
+      kept = !feeds || host.sources() === sources;
+      if (kept) return { pictures, scenes, parts };
+    } finally {
+      if (!kept) pictures.release();
+    }
+  }
+  throw new Error(LATE);
+}
+
+/** The frame at video time `ms`; null when the project was changed or the playback let go of meanwhile. */
+export async function loadFrame(host: FrameHost, ms: number): Promise<LoadedFrame | null> {
+  const pressed = host.read();
+  if (pressed === null) return null;
+  const { timeline } = pressed.project;
+  const { fps } = pressed.video;
+  const index = frameIndexAt(ms, 1000 / fps, timelineEnd(timeline));
+  const installed = installedPacks();
+  const asked = JSON.stringify(pressed.video);
+  const unchanged = (): FrameParts | null => {
+    const now = host.read();
+    const same =
+      now?.project.timeline === timeline &&
+      JSON.stringify(now.video) === asked &&
+      installedPacks() === installed;
+    return same ? now : null;
+  };
+
+  const shown = shownIn(pressed, index);
+  const clips = styledClipsOf(shown);
+  const stylePacks = installed.filter((pack) =>
+    clips.some((clip) => clip.styleId === pack.manifest.id),
+  );
+  const packs = await preparePacks(stylePacks);
+  if (packs.missing.length > 0) {
+    throw new Error(
+      `The files of a style pack in this frame are no longer kept (${packs.missing.join(', ')}). Install the pack again.`,
+    );
+  }
+  const assets = layoutAssets({ clips }, knownAssets());
+  const ready = await waitFor(host, timeline, shown, assets, unchanged);
+  if (ready === null) return null;
+
+  const { pictures, scenes, parts } = ready;
+  const missing = offlineWarning(
+    findOfflineMedia(
+      { look: { assets, stylePacks }, timeline: shown },
+      (sha256) => !pictures.absent.has(sha256),
+    ),
+  );
+  const boards = host.feed?.exportedBoards(projectBoardQueries(shown)) ?? [];
+  const { video, ...drawn } = parts;
+  return {
+    index,
+    input: {
+      ...drawn,
+      widgets: { sources: parts.widgets.sources },
+      project: withAbsent(parts.project, assets, pictures.absent),
+      size: { width: video.width, height: video.height },
+      fps,
+      motionBlur: video.motionBlur,
+    },
+    scenes,
+    warnings: [
+      ...(missing === null ? [] : [missing]),
+      ...pictures.warnings,
+      ...packs.problems,
+      ...(boards.some((board) => board.incomplete) ? [INCOMPLETE_LEADERBOARD_MESSAGE] : []),
+    ],
+    release: pictures.release,
+  };
+}

@@ -113,6 +113,7 @@ describe('the studio’s timeline actions', () => {
     let saves = 0;
     let saveAs = 0;
     let renames = 0;
+    let frames = 0;
     const base = {
       state,
       controller: {
@@ -136,12 +137,14 @@ describe('the studio’s timeline actions', () => {
       save: () => saves++,
       saveAs: () => saveAs++,
       renameProject: () => renames++,
+      saveFrame: () => frames++,
     };
     return {
       base,
       saves: () => saves,
       saveAs: () => saveAs,
       renames: () => renames,
+      frames: () => frames,
       seen,
       state,
       loops: () => loops,
@@ -188,6 +191,21 @@ describe('the studio’s timeline actions', () => {
     const { base, saves } = host();
     expect(runStudioAction({ type: 'save' }, base)).toBe(true);
     expect(saves()).toBe(1);
+  });
+
+  it('saves the frame with Ctrl+Shift+E in both key sets', () => {
+    const keys = { shiftKey: true, ctrlKey: true };
+    for (const preset of ['premiere', 'resolve'] as const) {
+      setTimelineKeymap(preset);
+      expect(matchTimelineKey(press('KeyE', keys)), preset).toMatchObject({
+        action: { type: 'saveFrame' },
+      });
+      expect(matchTimelineKey(press('KeyE', { ctrlKey: true })), preset).toBeNull();
+    }
+    setTimelineKeymap('premiere');
+    const { base, frames } = host();
+    expect(runStudioAction({ type: 'saveFrame' }, base)).toBe(true);
+    expect(frames()).toBe(1);
   });
 
   it('asks for a name with the save as and rename actions', () => {

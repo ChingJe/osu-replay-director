@@ -251,6 +251,7 @@ export const REFUSED_WHILE_MOVING = [
   // So are the files of the elements the user adds.
   'assets.list',
   'dialog.pickAsset',
+  'assets.addPicture',
   'assets.removeUnused',
   'assets.unused',
   'assets.trash',

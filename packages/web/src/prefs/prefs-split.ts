@@ -5,7 +5,7 @@
  *
  * - portable: the skin, Auto's setup, the 300 judgements, the interface's theme and layout, the
  *   player's look, the export defaults (the resolution, the start music and the loudness
- *   normalization of new projects, the file name template),
+ *   normalization of new projects, the file name template, the files beside a video),
  *   the shortcut keys, how media files are brought in, and the layout preset new projects start from;
  * - this computer's: the volume, whether the library plays a preview of the selected song and
  *   loads leaderboards by itself, the library screen's tab, filter, sorts and selection, the
@@ -57,6 +57,7 @@ export function splitPrefs(prefs: Prefs): { portable: SettingsObject; machine: S
     export: {
       video: without(exported.video, 'encoder'),
       output: { fileNameTemplate: exported.output.fileNameTemplate },
+      youtubeFiles: exported.youtubeFiles,
       timeline: editableTimelineRules(exported.timeline),
       accent: exported.accent,
     },

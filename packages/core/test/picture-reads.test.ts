@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_PACKS, shownPictureReads } from '@ord/core';
+import { BUILTIN_PACKS, readsBackground, shownPictureReads } from '@ord/core';
 import { packPictureReads } from '../src/style-packs/picture-reads.ts';
 
 const manifestOf = (id: string) => BUILTIN_PACKS.find((pack) => pack.manifest.id === id)!.manifest;
@@ -32,6 +32,11 @@ describe('the pictures a style pack reads', () => {
     const info = manifestOf('builtin:playerInfo.arc');
     expect(shownPictureReads(info, { avatar: false })).toEqual({ player: false, rows: false });
     expect(shownPictureReads(info, { avatar: true }).player).toBe(true);
+  });
+
+  it('finds the beatmap’s background', () => {
+    expect(readsBackground(manifestOf('builtin:thumbnail.arc'))).toBe(true);
+    expect(readsBackground(manifestOf('builtin:score.classic'))).toBe(false);
   });
 
   it('reads whole names only', () => {

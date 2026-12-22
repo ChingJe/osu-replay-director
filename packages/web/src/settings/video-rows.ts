@@ -588,6 +588,16 @@ export function fileNameControl(ctx: SettingsContext): HTMLElement {
   ]);
 }
 
+export function youtubeFilesControl(ctx: SettingsContext): HTMLElement {
+  return createSwitch({
+    label: 'YouTube files',
+    stateText: { on: 'On', off: 'Off' },
+    checked: exportPrefs(ctx).youtubeFiles,
+    name: 'youtube-files',
+    onChange: (youtubeFiles) => ctx.update({ export: { ...exportPrefs(ctx), youtubeFiles } }),
+  });
+}
+
 export function exportNoticeControl(
   ctx: SettingsContext,
   key: keyof ExportNotices,

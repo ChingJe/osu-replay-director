@@ -121,6 +121,7 @@ describe('the studio actions', () => {
       save: () => {},
       saveAs: () => {},
       renameProject: () => {},
+      saveFrame: () => {},
     };
     return { base, seen, state };
   }

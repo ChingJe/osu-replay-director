@@ -20,6 +20,7 @@ function contextWith(canLeave: () => Promise<boolean>) {
     wanted: () => ({}) as never,
     applyPrefs: () => {},
     changeAuto: () => {},
+    dragAuto: () => {},
     changeAutoMods: () => {},
     modsUndo: () => null,
     syncLook: () => {},

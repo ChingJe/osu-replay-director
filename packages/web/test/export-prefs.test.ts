@@ -295,6 +295,7 @@ describe('the export dialog and the settings share one copy', () => {
       motionBlur: { ...DEFAULT_VIDEO_SETTINGS.motionBlur, enabled: true },
     },
     output: { folder: '/videos/mine', fileNameTemplate: '{title} {diff}' },
+    youtubeFiles: true,
   };
 
   it('keeps what a job was queued with as the settings, and the rest as it was', () => {
@@ -302,6 +303,7 @@ describe('the export dialog and the settings share one copy', () => {
     const next = withExportChoice(before, chosen);
     expect(next.export.video).toEqual(chosen.video);
     expect(next.export.output).toEqual(chosen.output);
+    expect(next.export.youtubeFiles).toBe(true);
     expect(next.export.timeline).toBe(before.export.timeline);
     expect(next.export.accent).toBe(before.export.accent);
     expect(next.skinId).toBe('builtin:neon');

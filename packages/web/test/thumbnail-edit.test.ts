@@ -9,6 +9,7 @@ import type { ThumbnailDesign } from '@ord/core';
 import type { BadgeElement, ModsElement, RectElement, TextElement } from '@ord/core';
 import {
   addElement,
+  addPicture,
   deleteElement,
   duplicateElement,
   findElement,
@@ -16,6 +17,7 @@ import {
   newName,
   resizeElement,
   updateElement,
+  withPicture,
 } from '../src/thumbnail/design-edit.ts';
 import { layoutText } from '../src/thumbnail/render-text.ts';
 import { badgeColours, modsLayout } from '../src/thumbnail/render-shapes.ts';
@@ -98,6 +100,29 @@ describe('thumbnail design edits', () => {
     expect(added.design.layers.at(-1)?.name).toBe('Text 1');
     expect(newName(added.design, 'Text')).toBe('Text 2');
     expect(design.layers).toHaveLength(added.design.layers.length - 1);
+  });
+
+  it('adds a picture of the project, wide and in the open', () => {
+    const picture = { sha256: 'a'.repeat(64), type: 'png' as const, name: '1m02-345 Song.png' };
+    const first = addPicture(newThumbnailDesign(), picture)!;
+    const second = addPicture(first.design, picture)!;
+    expect(second.design.layers.map((element) => element.name)).toEqual(['Image 1', 'Image 2']);
+    expect(findElement(second.design, second.id)).toMatchObject({
+      type: 'image',
+      source: picture,
+      x: 760,
+      y: 300,
+      w: 480,
+      h: 270,
+      shape: 'rounded',
+      border: 6,
+    });
+  });
+
+  it('makes a square picture layer wide for a picture of the project, and no other', () => {
+    const picture = { sha256: 'a'.repeat(64), type: 'png' as const, name: 'a.png' };
+    expect(withPicture({ w: 240, h: 240 }, picture)).toEqual({ source: picture, w: 480, h: 270 });
+    expect(withPicture({ w: 300, h: 240 }, picture)).toEqual({ source: picture });
   });
 
   it('duplicates above the original, offset', () => {

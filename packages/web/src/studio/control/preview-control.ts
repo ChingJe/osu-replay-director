@@ -11,6 +11,7 @@ import { timelineEnd } from '@ord/core/edit';
 import type { TransportDelegate } from '../../playback/transport.ts';
 import { playTimeOf } from '../monitor/frame-name.ts';
 import type { PlanSource } from '../preview/plan-source.ts';
+import type { FramePicture } from '../preview/frame-picture.ts';
 import { PreviewHost } from '../preview/preview-host.ts';
 import type { MeterReading } from '../preview/level-bank.ts';
 import { loudnessMemory } from '../preview/loudness-memory.ts';
@@ -101,6 +102,7 @@ export class StudioPreview {
       prefs: () => config.prefs(),
       listenGain: () => this.studio.listenGain(),
       scenes: () => config.scenes.playScenes(),
+      cardPlaces: () => this.cardPlaces(),
       sceneDataMade: () => this.studio.sceneDataMade(),
       solo: () => this.studio.solo(),
       loudness: this.loudness,
@@ -203,6 +205,14 @@ export class StudioPreview {
 
   seek(ms: number): void {
     this.host.seek(ms);
+  }
+
+  /** Pauses and draws the video's frame where the preview is, as the export draws it; null before the preview is made. */
+  framePicture(): { readonly ms: number; readonly picture: Promise<FramePicture | null> } | null {
+    this.host.pause();
+    if (!this.host.ready) return null;
+    const ms = this.host.time;
+    return { ms, picture: this.host.framePicture(ms) };
   }
 
   /** The project changed (an edit, a file): the picture and the sound follow from the next frame. */

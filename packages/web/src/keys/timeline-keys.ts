@@ -46,6 +46,7 @@ export type TimelineAction =
   | { readonly type: 'save' }
   | { readonly type: 'saveAs' }
   | { readonly type: 'renameProject' }
+  | { readonly type: 'saveFrame' }
   | { readonly type: 'loop' }
   | { readonly type: 'link' }
   | { readonly type: 'speed' }
@@ -285,6 +286,12 @@ const ROWS: readonly TimelineRow[] = [
     text: 'Rename the project’s version…',
     action: { type: 'renameProject' },
     ...same(k('F2')),
+  },
+  {
+    id: 'studio.saveFrame',
+    text: 'Save the frame at the playhead as a picture, into Media',
+    action: { type: 'saveFrame' },
+    ...same(k('C+S+KeyE')),
   },
   {
     id: 'studio.selectAll',

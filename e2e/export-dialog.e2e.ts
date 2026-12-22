@@ -3,7 +3,7 @@
 // the video's own and whose file name takes the {range} token; a picture taken out of the library
 // makes the dialog list it with the clips that use it, "Export anyway" queues the job, and the
 // finished item carries the warning. The video is drawn by the render window and read back.
-import { copyFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob } from '@ord/core';
 import type { Page } from 'playwright';
@@ -15,6 +15,7 @@ import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { waitForStableLayout } from './layout.ts';
+import { pngSize } from './png-size.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { markAt } from './timeline-parts.ts';
 import { saveShotsAtSizes } from './shots.ts';
@@ -253,6 +254,35 @@ describeWithFfmpeg('exporting with a file that is gone', () => {
     // Closing the application while a video is being made asks first.
     await invoke(page, 'export.cancel', { id: item.id });
     await exportEnd(page, item.id);
+  });
+});
+
+describeWithFfmpeg('exporting with YouTube files', () => {
+  it('writes the thumbnail and the text beside the video, under its name', async () => {
+    const before = (await invoke(page, 'export.queue', {})).items.at(-1)!;
+    await invoke(page, 'export.cancel', { id: before.id });
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    await page.fill('[data-export-name]', 'with files');
+    await page.click('[data-segmented="export-range"] [data-value="marks"]');
+    await page.click('[data-switch="export-youtube-files"]');
+    await page.waitForFunction(() =>
+      document
+        .querySelector('[data-export-preview]')
+        ?.textContent?.startsWith('with files.mp4 + .png + .txt'),
+    );
+    await shot('export-youtube-files');
+    await page.click('#export-start');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+    const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
+    const item = await exportEnd(page, queued.id);
+    expect(item.state).toBe('done');
+    expect(item.warnings).toEqual([]);
+    const folder = path.join(launched.tempDir, 'videos');
+    const png = pngSize(await readFile(path.join(folder, 'with files.png')));
+    expect(png.width / png.height).toBeCloseTo(16 / 9, 2);
+    expect(await readFile(path.join(folder, 'with files.txt'), 'utf8')).toContain('Synthetic Song');
+    expect(render.errors).toEqual([]);
   });
 });
 

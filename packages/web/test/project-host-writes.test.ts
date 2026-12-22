@@ -98,7 +98,7 @@ const ENDS: Record<string, (drag: Dragged, projects: ProjectHost) => void | Prom
     drag.putBack(state!);
     drag.finish(state!);
   },
-  dropped: (_drag, { file }) => file.switchTo(ID_B),
+  dropped: async (_drag, { file }) => void (await file.switchTo(ID_B)),
 };
 
 // `-`: no write. `anew`: the unusable file is set aside and a new one made. `keep`: the file is

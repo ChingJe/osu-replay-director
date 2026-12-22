@@ -2,12 +2,21 @@
  * Request checks of the asset channels (`AssetChannels` in `@ord/core`): the kinds of file (pictures
  * and videos) a file may be (distinct, at least one) and lists of hashes.
  */
-import { ASSET_TYPES } from '@ord/core';
+import { ASSET_TYPES, IMAGE_LIMITS } from '@ord/core';
 import type { AssetChannels } from '@ord/core';
-import { hasExactKeys, isAssetKey, isEmptyRequest, isSha256 } from './request-shapes.ts';
+import {
+  hasExactKeys,
+  isAssetKey,
+  isBytes,
+  isEmptyRequest,
+  isSha256,
+  isText,
+} from './request-shapes.ts';
 
 /** Most keys one request may keep (the page's projects' files). */
 const MAX_KEPT = 10_000;
+
+const MAX_NAME = 255;
 
 /** Distinct kinds of file, at least one. */
 function isAssetTypes(value: unknown): boolean {
@@ -32,6 +41,10 @@ export const ASSET_VALIDATORS: {
 } = {
   'assets.list': isEmptyRequest,
   'dialog.pickAsset': (value) => hasExactKeys(value, ['types']) && isAssetTypes(value.types),
+  'assets.addPicture': (value) =>
+    hasExactKeys(value, ['png', 'name']) &&
+    isBytes(value.png, IMAGE_LIMITS.bytes) &&
+    isText(value.name, MAX_NAME),
   'assets.removeUnused': (value) =>
     hasExactKeys(value, ['keep', 'only']) && isHashes(value.keep) && isOptionalHashes(value.only),
   'assets.unused': (value) => hasExactKeys(value, ['keep']) && isHashes(value.keep),

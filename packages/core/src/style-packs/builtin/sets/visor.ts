@@ -240,4 +240,28 @@ export const VISOR_TOKENS: SetTokens = {
     plates: null,
   },
   scoreSeparator: 'space',
+  variants: {
+    chase: {
+      shape: {
+        kind: 'bracket',
+        height: 14,
+        lift: 0,
+        size: 12,
+        weight: 600,
+        nearWeight: 700,
+        minSize: 11,
+        minHeight: 10,
+        clearance: 1.3,
+        inkSpan: 29.5,
+        ppUnit: 'pp',
+        fade: 0.05,
+        right: 18,
+        cell: { right: 5, left: 11 },
+        arrow: { half: 4 },
+        rise: { far: 1.2, near: 0.5 },
+        gap: 4,
+        edge: 'theme.surfaceSolid',
+      },
+    },
+  },
 };

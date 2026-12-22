@@ -1,6 +1,7 @@
 /** The slider component: a range input with its value beside it. */
 
 import { el } from '../dom.ts';
+import { onSlider } from './slider-press.ts';
 
 export interface SliderConfig {
   readonly name: string;
@@ -14,7 +15,7 @@ export interface SliderConfig {
   /** Text shown in place of the value until the slider is moved (several things differ: `Mixed`). */
   readonly blank?: string;
   format(value: number): string;
-  /** Every move of the slider. */
+  /** Every move of the slider, and the value from before a drag that is taken back. */
   onInput(value: number): void;
   /** The slider was let go (the browser's `change`): a drag is over. */
   onCommit?(value: number): void;
@@ -39,25 +40,38 @@ export function slider(config: SliderConfig): HTMLElement {
     },
   });
   const output = el('output', { class: 'setting-slider__value num' });
+  let current = config.value;
   const show = (value: number): void => {
+    current = value;
     input.value = String(value);
     output.textContent = config.format(value);
     input.setAttribute('aria-valuetext', config.format(value));
     const share = ((value - config.min) / (config.max - config.min)) * 100;
     input.style.setProperty('--fill', `${share}%`);
   };
-  input.addEventListener('input', () => {
-    const value = Number(input.value);
-    show(value);
-    config.onInput(value);
-  });
-  input.addEventListener('change', () => config.onCommit?.(Number(input.value)));
-  input.disabled = config.disabled === true;
-  show(config.value);
-  if (config.blank !== undefined) {
+  const showBlank = (): void => {
+    if (config.blank === undefined) return;
     output.textContent = config.blank;
     input.removeAttribute('aria-valuetext');
-  }
+  };
+  const move = (value: number): void => {
+    show(value);
+    config.onInput(value);
+  };
+  const takeBack = (was: number): void => {
+    move(was);
+    if (was === config.value) showBlank();
+  };
+  onSlider(input, {
+    at: () => current,
+    move,
+    commit: (value) => config.onCommit?.(value),
+    takeBack,
+    drop: takeBack,
+  });
+  input.disabled = config.disabled === true;
+  show(config.value);
+  showBlank();
   config.follow?.(show);
   return el('div', { class: 'setting-slider' }, [input, output]);
 }

@@ -15,7 +15,7 @@ import type { ThumbnailScene } from './render.ts';
 /** The largest thumbnail file YouTube accepts, bytes. */
 const YOUTUBE_THUMBNAIL_BYTES = 2 * 1024 * 1024;
 
-async function thumbnailPng(
+export async function thumbnailPng(
   scene: ThumbnailScene,
   size: ThumbnailSize,
 ): Promise<Uint8Array<ArrayBuffer>> {

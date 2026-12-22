@@ -18,6 +18,7 @@ import { Segmented } from './segmented.ts';
 import { Select } from './select.ts';
 import { createSwitch } from './switch.ts';
 import { attachScrub } from './number-scrub.ts';
+import { onSlider } from './slider-press.ts';
 import type { ScrubConfig } from './number-scrub.ts';
 
 /**
@@ -128,14 +129,31 @@ export function rangeControl(config: {
       ...config.attrs,
     },
   });
+  /** The value the slider was last given, which its steps may not hold. */
+  let current = config.value;
   const fill = (): void =>
     slider.style.setProperty('--fill', `${((slider.valueAsNumber - min) / (max - min)) * 100}%`);
   fill();
-  slider.addEventListener('input', () => {
+  const takeBack = (was: number): void => {
+    current = was;
     fill();
-    config.live?.(slider.valueAsNumber);
+    if (config.cancel) config.cancel();
+    else config.live?.(was);
+  };
+  onSlider(slider, {
+    at: () => current,
+    move: (value) => {
+      current = value;
+      fill();
+      config.live?.(value);
+    },
+    commit: (value) => config.commit(value),
+    takeBack,
+    drop: (was) => {
+      current = was;
+      fill();
+    },
   });
-  slider.addEventListener('change', () => config.commit(slider.valueAsNumber));
   // A drag across about 300 pixels covers the whole range; a value is kept on the slider's step.
   const decimals = Math.max(0, Math.ceil(-Math.log10(step * scale)) + 1);
   const commit = (shown: number): void => config.commit(onStep(shown / scale, min, max, step));
@@ -153,15 +171,14 @@ export function rangeControl(config: {
       live: (next) => {
         const value = onStep(next / scale, min, max, step);
         slider.value = String(value);
+        current = value;
         fill();
         config.live?.(value);
       },
       end: commit,
       cancel: (was) => {
         slider.value = String(was);
-        fill();
-        if (config.cancel) config.cancel();
-        else config.live?.(was);
+        takeBack(was);
       },
     },
     onCommit: commit,

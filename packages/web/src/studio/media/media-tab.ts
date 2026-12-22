@@ -37,7 +37,8 @@ import { deleteFromLibrary } from './media-delete.ts';
 import { openMediaLibrary } from '../media-library/media-library-window.ts';
 import type { RemovalProject } from './library-removal.ts';
 import { removeFromProject } from './media-remove.ts';
-import { mediaKind, mediaRows, mediaUse, useText } from './media-rows.ts';
+import { ArrivedRow } from './arrived-row.ts';
+import { mediaKind, mediaRows, projectUseText } from './media-rows.ts';
 import { bin } from '../library/bin.ts';
 import type { BinState } from '../library/bin.ts';
 import { projectSection } from './project-section.ts';
@@ -119,6 +120,8 @@ export class MediaTab {
   private selected: string | null = null;
   /** Whether a row had the keyboard when the tab was last drawn: it gets it back when drawn again. */
   private keyboardInRow = false;
+
+  readonly arrived = new ArrivedRow();
 
   /** Stops what the tab listens to and looks at. */
   private stop: (() => void) | null = null;
@@ -363,7 +366,7 @@ export class MediaTab {
       length === undefined ? null : formatLength(length),
       known === undefined ? null : formatBytes(known.bytes),
       status !== null && !status.indexed ? 'Indexing…' : null,
-      useText(mediaUse(this.config.state.project, asset.sha256)),
+      projectUseText(this.config.state.project, asset.sha256),
     ]
       .filter((part) => part !== null)
       .join(' · ');
@@ -442,6 +445,7 @@ export class MediaTab {
       openContextMenu(this.menuOf(asset, item, missing), event.clientX, event.clientY, row);
     });
     if (!missing) this.config.draggable(row, item);
+    this.arrived.show(row, asset.sha256);
     return row;
   }
 

@@ -22,6 +22,7 @@ import {
   rangeToken,
   usableEncoders,
   videoBitrate,
+  withYoutubeFiles,
 } from '@ord/core';
 import type {
   BeatmapSetInfo,
@@ -50,6 +51,8 @@ import { createSwitch } from '../ui/switch.ts';
 import { showToast } from '../ui/toast.ts';
 import { shutterChoices, shutterFraction, shutterPercent } from '../prefs/shutter-choices.ts';
 import { fileNameValues } from './job-names.ts';
+import { youtubeRow } from './youtube-row.ts';
+import type { YoutubeFilesMaker } from './youtube-row.ts';
 import { formatLength } from '../ui/time-format.ts';
 import { exportRow } from './export-row.ts';
 import { playEstimate, videoSummary } from './video-summary.ts';
@@ -116,6 +119,7 @@ function saveJobFile(job: ExportJob, name: string): void {
 export interface ExportDialogHost extends OfflineHost {
   /** The In and Out marks (video ms; null: not set) and the video's length. */
   readonly marks: { readonly in: number | null; readonly out: number | null; readonly end: number };
+  readonly youtube: { readonly on: boolean; readonly maker: YoutubeFilesMaker };
   /**
    * Keeps what the dialog was queued with as the settings (Video export): the dialog and the
    * settings edit one copy, so that the next dialog, and the settings page, start from it. The
@@ -460,10 +464,15 @@ function outputSection({ draft, update }: DialogContext) {
       namePreview,
     ],
     /** Shows the folder and the file name `name` makes; false when the template is empty. */
-    refresh(name: ReturnType<typeof formatFileName>, placeholder: boolean): boolean {
+    refresh(
+      name: ReturnType<typeof formatFileName>,
+      placeholder: boolean,
+      youtubeFiles: boolean,
+    ): boolean {
       folderText.textContent = draft.output.folder ?? 'Videos › osu-replay-director (default)';
       defaultFolder.hidden = draft.output.folder === null;
-      namePreview.replaceChildren(`${name.name}.mp4`);
+      const video = `${name.name}.mp4`;
+      namePreview.replaceChildren(youtubeFiles ? withYoutubeFiles(video) : video);
       namePreview.classList.toggle('is-placeholder', placeholder);
       if (name.unknownTokens.length > 0) {
         namePreview.append(
@@ -491,7 +500,10 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       title: 'Export video',
       name: 'export',
       size: 'md',
-      onClose: () => resolve(),
+      onClose: () => {
+        host.youtube.maker.dispose();
+        resolve();
+      },
     });
 
     const context: DialogContext = { draft, update: () => update() };
@@ -499,22 +511,23 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
     const picture = pictureSection(context);
     const loudness = loudnessRow(draft, host, () => parts.close());
     const range = rangeSection(context, host);
+    const youtube = youtubeRow(host.youtube.on, host.youtube.maker, () => update());
     const output = outputSection(context);
     const summary = el('p', { class: 'export-summary', attrs: { 'data-export-summary': '' } });
     const errorText = el('p', { class: 'export-error', attrs: { role: 'alert' } });
     errorText.hidden = true;
 
-    parts.body.append(
-      el('div', { class: 'export-form' }, [
-        ...encoder.rows,
-        ...picture.rows,
-        loudness,
-        ...range.rows,
-        ...output.rows,
-        summary,
-        errorText,
-      ]),
-    );
+    const form = el('div', { class: 'export-form' }, [
+      ...encoder.rows,
+      ...picture.rows,
+      loudness,
+      ...range.rows,
+      ...youtube.rows,
+      ...output.rows,
+      summary,
+      errorText,
+    ]);
+    parts.body.append(form);
 
     // The job file is for the command line, a power feature: it sits in a menu in the header.
     const moreButton = el('button', {
@@ -540,7 +553,11 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       class: 'btn btn--primary',
       attrs: { type: 'button', id: 'export-start', 'data-export-action': 'export' },
     });
-    exportButton.append(icon('film'), 'Export');
+    const showPreparing = (on: boolean): void =>
+      exportButton.replaceChildren(
+        ...(on ? [el('span', { class: 'spinner' }), 'Preparing…'] : [icon('film'), 'Export']),
+      );
+    showPreparing(false);
     parts.footer.append(el('span', { class: 'toolbar__spacer' }), cancelButton, exportButton);
 
     function fileName(): ReturnType<typeof formatFileName> {
@@ -554,8 +571,9 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       range.refresh();
       const encoderUsable = encoder.refresh(ffmpeg);
       picture.refresh();
-      const named = output.refresh(fileName(), values === null);
+      const named = output.refresh(fileName(), values === null, youtube.on);
       summary.textContent = videoSummary(draft, play);
+      form.inert = busy;
       exportButton.disabled = busy || !named || !encoderUsable;
     }
 
@@ -566,6 +584,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       update();
       void queueJob().catch((error: unknown) => {
         busy = false;
+        showPreparing(false);
         errorText.textContent = describeError(error);
         errorText.hidden = false;
         update();
@@ -594,10 +613,17 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
         draft.timeline = job.timeline;
         draft.online = job.online;
       }
-      const item = await call('export.enqueue', { job });
+      if (youtube.on) showPreparing(true);
+      const beside = youtube.on ? await host.youtube.maker.make() : null;
+      if (!parts.dialog.open) return;
+      const item = await call('export.enqueue', {
+        job,
+        ...(beside === null ? {} : { youtube: beside }),
+      });
       host.remember({
         video: structuredClone(job.video),
         output: { folder: job.output.folder, fileNameTemplate: job.output.fileNameTemplate },
+        youtubeFiles: youtube.on,
       });
       showToast(`Queued ${item.fileName}`, 'success');
       parts.close();

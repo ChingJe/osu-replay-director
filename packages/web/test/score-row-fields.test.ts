@@ -911,3 +911,120 @@ describe('the framing of the pictures of several rows selected together', () => 
     expect(cardOf(state, cards[0]).topPlays).toEqual(before);
   });
 });
+
+describe('the rows of a list of scores by keyboard', () => {
+  const sections = {
+    leaderboard: (rows: readonly RowId[]) => {
+      const { state, boards } = studio();
+      return rowsSection(state, [boards[0]], rows);
+    },
+    'top plays': (rows: readonly RowId[]) => {
+      const { state, cards } = studio();
+      return topSection(state, [cards[0]], rows);
+    },
+  };
+  const listed = (lines: FakeElement[]): FakeElement[] =>
+    allOf(one(lines, '.studio-rows'), '.studio-rows__row').filter(
+      (row) => row.dataset.row !== 'live',
+    );
+  const idOf = (row: FakeElement): RowId => row.dataset.row as RowId;
+  const press = (row: FakeElement, key: string, more: object = {}, target = row): boolean => {
+    let taken = false;
+    const event = { key, target, preventDefault: () => {}, stopPropagation: () => (taken = true) };
+    for (const listener of row.listeners.get('keydown') ?? []) {
+      listener({ ...event, ...more } as never);
+    }
+    return taken;
+  };
+  const focused = (): FakeElement | null => document.activeElement as unknown as FakeElement | null;
+  const stops = (lines: FakeElement[], tabindex: string): RowId[] =>
+    listed(lines)
+      .filter((row) => row.getAttribute('tabindex') === tabindex)
+      .map(idOf);
+
+  it.each(['leaderboard', 'top plays'] as const)('of a %s are moved over and chosen', (name) => {
+    const { ctx, lines } = sections[name]([]);
+    const rows = listed(lines);
+    expect(rows.length).toBeGreaterThan(2);
+    const chosen = (): readonly RowId[] => ctx.rowSelection.rowsFor(ctx.state.selected.clips);
+    expect(stops(lines, '0')).toEqual([idOf(rows[0]!)]);
+    rows[0]!.focus();
+    expect(press(rows[0]!, 'ArrowDown')).toBe(true);
+    expect(focused()).toBe(rows[1]);
+    expect(chosen()).toEqual([]);
+    expect(press(rows[1]!, ' ')).toBe(true);
+    expect(chosen()).toEqual([idOf(rows[1]!)]);
+    press(rows[1]!, 'ArrowUp');
+    expect(focused()).toBe(rows[0]);
+    expect(press(rows[0]!, 'ArrowUp')).toBe(true);
+    expect(focused()).toBe(rows[0]);
+    press(rows[0]!, 'Enter');
+    expect(chosen()).toEqual([idOf(rows[0]!)]);
+  });
+
+  it.each(['leaderboard', 'top plays'] as const)(
+    'of a %s are read as rows of cells, the play’s own among them',
+    (name) => {
+      const { lines } = sections[name]([]);
+      const rows = allOf(one(lines, '[role="grid"]'), '.studio-rows__row');
+      expect(rows.some((row) => row.dataset.row === 'live')).toBe(true);
+      for (const row of rows) {
+        expect(row.getAttribute('role')).toBe('row');
+        const cells = row.children.map((cell) => cell.getAttribute('role'));
+        expect(cells).toEqual(Array.from({ length: 6 }, () => 'gridcell'));
+        expect(allOf(row.children[0]!, 'input')).toHaveLength(1);
+      }
+    },
+  );
+
+  it('add a row with Ctrl and extend to one with Shift, as a click does', () => {
+    const { ctx, lines } = sections.leaderboard(['s:1']);
+    const rows = listed(lines);
+    press(rows[2]!, ' ', { ctrlKey: true });
+    expect(ctx.rowSelection.rowsFor(ctx.state.selected.clips)).toEqual(['s:1', 's:3']);
+    press(rows[2]!, 'Enter', { shiftKey: true });
+    expect(ctx.rowSelection.rowsFor(ctx.state.selected.clips)).toEqual(['s:1', 's:2', 's:3']);
+  });
+
+  it('have one stop of Tab, at the row chosen last or the one the focus is in', () => {
+    const { lines } = sections.leaderboard(['s:3', 's:2']);
+    const rows = listed(lines);
+    expect(stops(lines, '0')).toEqual(['s:2']);
+    expect(rows[1]!.getAttribute('aria-selected')).toBe('true');
+    rows[3]!.querySelector('input')!.dispatch('focusin');
+    expect(stops(lines, '0')).toEqual(['s:4']);
+    expect(rows.map((row) => row.querySelector('input')!.getAttribute('tabindex'))).toEqual([
+      '-1',
+      '-1',
+      '-1',
+      '0',
+    ]);
+  });
+
+  it('leave the keys of the tick, and Alt with an arrow, to others', () => {
+    const { ctx, lines } = sections.leaderboard([]);
+    const rows = listed(lines);
+    expect(press(rows[0]!, ' ', {}, rows[0]!.querySelector('input')!)).toBe(false);
+    expect(press(rows[0]!, 'ArrowDown', { altKey: true })).toBe(false);
+    expect(press(rows[0]!, 'Delete')).toBe(false);
+    expect(ctx.rowSelection.rowsFor(ctx.state.selected.clips)).toEqual([]);
+  });
+
+  it('do not take the focus at a press of the mouse, which leaves the field typed in', () => {
+    const { lines } = sections.leaderboard([]);
+    const left = vi.fn();
+    Object.defineProperty(document, 'activeElement', { value: { blur: left } });
+    const row = listed(lines)[0]!;
+    const kept = vi.fn();
+    const down = (target: FakeElement): void => {
+      for (const listener of row.listeners.get('mousedown') ?? []) {
+        listener({ type: 'mousedown', target, preventDefault: kept } as never);
+      }
+    };
+    down(row.querySelector('input')!);
+    expect(kept).not.toHaveBeenCalled();
+    down(row.querySelector('.studio-rows__name')!);
+    expect(kept).toHaveBeenCalledOnce();
+    expect(left).toHaveBeenCalledOnce();
+  });
+});

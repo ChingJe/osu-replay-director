@@ -17,7 +17,11 @@ import type {
   ThumbnailElement,
 } from '@ord/core';
 import { el } from '../dom.ts';
+import { assetThumbnail } from '../ui/asset-chooser.ts';
+import { attachDropdown } from '../ui/dropdown.ts';
+import type { DropdownItem } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
+import { withPicture } from './design-edit.ts';
 import { formRow } from '../ui/options-form.ts';
 import { choice, hint, number, section, toggle } from './property-controls.ts';
 import { badgeColours } from './render-shapes.ts';
@@ -206,19 +210,22 @@ function modsSections(config: PropertiesConfig, element: ModsElement): HTMLEleme
   ];
 }
 
-/** "Choose…" and "Use avatar" for a picture's source. */
+/** "Choose…" (the project's pictures, or a file) and "Use avatar" for a picture's source. */
 function pictureSource(
   config: PropertiesConfig,
   edit: Editor<ImageElement>,
   own: string,
   reset: ImageElement['source'],
 ): HTMLElement {
-  const choose = el('button', {
-    class: 'btn btn--sm',
-    text: 'Choose…',
-    attrs: { type: 'button', 'data-thumb-pick': '', 'data-focus-key': 'pick' },
-  });
-  choose.addEventListener('click', () => {
+  const choose = el(
+    'button',
+    {
+      class: 'btn btn--sm',
+      attrs: { type: 'button', 'data-thumb-pick': '', 'data-focus-key': 'pick' },
+    },
+    ['Choose…', icon('chevron-down', 'sm')],
+  );
+  const fromDisk = (): void => {
     choose.disabled = true;
     void config
       .pickPicture()
@@ -228,7 +235,25 @@ function pictureSource(
       .finally(() => {
         choose.disabled = false;
       });
-  });
+  };
+  const pictures: DropdownItem[] = config.pictures().map((picture) => ({
+    name: picture.sha256,
+    label: picture.name,
+    icon: null,
+    picture: assetThumbnail(picture.sha256),
+    run: () => edit.set(withPicture(edit.current(), picture), 'Picture'),
+  }));
+  if (pictures.length === 0)
+    pictures.push({ name: 'none', label: 'None yet', icon: null, disabled: true, run: () => {} });
+  pictures[0]!.heading = 'Pictures of this project';
+  pictures.at(-1)!.separated = true;
+  const disk = {
+    name: 'disk',
+    label: 'File on disk…',
+    icon: 'folder-open',
+    run: fromDisk,
+  } as const;
+  attachDropdown(choose, [...pictures, disk], `picture:${edit.element.id}`);
   const back = el('button', {
     class: 'btn btn--sm btn--ghost',
     text: own,

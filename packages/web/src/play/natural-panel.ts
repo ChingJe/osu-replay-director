@@ -18,6 +18,7 @@ import { el } from '../dom.ts';
 import { DEFAULT_AUTO_SETTINGS } from '../prefs/prefs.ts';
 import type { AutoSettings, NaturalPart } from '../prefs/prefs.ts';
 import { icon } from '../ui/icons.ts';
+import { onSlider } from '../ui/slider-press.ts';
 import { Segmented } from '../ui/segmented.ts';
 import { controlUsesKey } from '../keys/control-keys.ts';
 import { Select } from '../ui/select.ts';
@@ -40,6 +41,8 @@ export interface NaturalPanelConfig {
    * elsewhere since the panel was made, and the panel must not bring an old one back.
    */
   onChange(part: NaturalPart): void;
+  /** What a slider shows while it moves, before `onChange`; null: its drag was taken back. */
+  onDrag(part: NaturalPart | null): void;
   onClose(): void;
 }
 
@@ -237,6 +240,7 @@ export class NaturalPanel {
   /** Shows `settings`, which something else set (the project's undo, a layout preset). */
   setSettings(settings: AutoSettings): void {
     this.settings = settings;
+    for (const { option, input } of this.sliders) input.value = this.positionOf(option);
     this.render();
   }
 
@@ -252,6 +256,7 @@ export class NaturalPanel {
   private change(
     cursor: NaturalCursorPatch,
     naturalPreset: NaturalPresetId = this.settings.naturalPreset,
+    tell: (part: NaturalPart) => void = (part) => this.config.onChange(part),
   ): void {
     this.settings = {
       ...this.settings,
@@ -260,7 +265,11 @@ export class NaturalPanel {
     };
     this.render();
     const { keys, seed, tuning } = this.settings.cursor;
-    this.config.onChange({ keys, seed, tuning, naturalPreset });
+    tell({ keys, seed, tuning, naturalPreset });
+  }
+
+  private positionOf(option: NaturalOption): string {
+    return String(Math.round(option.position(this.settings.cursor.tuning) * STEPS));
   }
 
   private slider(option: NaturalOption): HTMLElement {
@@ -269,11 +278,20 @@ export class NaturalPanel {
       class: 'slider',
       attrs: { type: 'range', min: '0', max: String(STEPS), id, 'data-option': option.id },
     });
-    input.addEventListener('input', () =>
-      this.change({
-        tuning: option.withPosition(this.settings.cursor.tuning, Number(input.value) / STEPS),
-      }),
-    );
+    const moved = (value: number): NaturalCursorPatch => ({
+      tuning: option.withPosition(this.settings.cursor.tuning, value / STEPS),
+    });
+    const takeBack = (): void => this.config.onDrag(null);
+    onSlider(input, {
+      at: () => Number(this.positionOf(option)),
+      move: (value, by) => {
+        // The `change` of a key comes with it, and is what is kept.
+        if (by === 'drag') this.change(moved(value), undefined, (part) => this.config.onDrag(part));
+      },
+      commit: (value) => this.change(moved(value)),
+      takeBack,
+      drop: takeBack,
+    });
     const value = el('span', { class: 'natural-option__value num' });
     const marks = el('div', { class: 'natural-option__marks', attrs: { 'aria-hidden': 'true' } });
     const at = (position: number): string => `${(100 * position).toFixed(2)}%`;
@@ -329,9 +347,8 @@ export class NaturalPanel {
     this.keys.setValue(keys);
     if (document.activeElement !== this.seedInput) this.seedInput.value = String(seed);
     for (const { option, input, value } of this.sliders) {
-      const position = option.position(tuning);
       // Not while it is dragged: its own position is finer than the value's.
-      if (document.activeElement !== input) input.value = String(Math.round(position * STEPS));
+      if (document.activeElement !== input) input.value = this.positionOf(option);
       input.style.setProperty('--fill', `${(100 * Number(input.value)) / STEPS}%`);
       value.textContent = option.format(tuning);
       input.setAttribute('aria-valuetext', value.textContent);

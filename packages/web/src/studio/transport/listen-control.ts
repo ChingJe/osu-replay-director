@@ -12,6 +12,7 @@ import { volumeGain } from '../../audio/volume.ts';
 import { currentMutes, setMuted } from '../../audio/volume-sync.ts';
 import { el } from '../../dom.ts';
 import { icon } from '../../ui/icons.ts';
+import { onSlider } from '../../ui/slider-press.ts';
 
 /** What the control needs of the studio. */
 export interface ListenControlHost {
@@ -70,14 +71,21 @@ export class ListenControl {
         'data-studio': 'listen-volume',
       },
     });
-    this.slider.addEventListener('input', () => {
-      // Moving the slider is wanting to hear: it takes the mute off. The value is read first:
-      // ending the mute makes `update` draw the old volume on the slider.
-      const percent = Number(this.slider.value);
-      setMuted('listen', false);
+    const set = (percent: number, muted: boolean): void => {
+      setMuted('listen', muted);
       host.setVolume(percent);
       this.update();
       host.changed();
+    };
+    let mutedBefore = false;
+    this.slider.addEventListener('pointerdown', () => (mutedBefore = currentMutes().listen));
+    const takeBack = (was: number): void => set(was, mutedBefore);
+    // Moving the slider is wanting to hear: it takes the mute off.
+    onSlider(this.slider, {
+      at: () => host.volume(),
+      move: (percent) => set(percent, false),
+      takeBack,
+      drop: takeBack,
     });
     this.read = el('span', {
       class: 'studio-listen__pct num',

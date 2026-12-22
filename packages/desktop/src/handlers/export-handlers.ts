@@ -9,6 +9,7 @@ import type { IpcHandlers } from '../ipc/dispatcher.ts';
 import { isLocalPath } from '../validate/offered-paths.ts';
 import type { OutputFolders } from '../files/output-folders.ts';
 import { readQueueableJob } from '../validate/validate-export.ts';
+import { checkThumbnailPng } from './thumbnail-handlers.ts';
 
 /** A job the dispatcher accepted. */
 function queueableJob(value: unknown) {
@@ -60,8 +61,10 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
   };
   return {
     // The dispatcher has checked the job; it is read again here to get it as a typed job.
-    'export.enqueue': async ({ job }) => {
+    'export.enqueue': async ({ job, youtube }) => {
       const queueable = queueableJob(job);
+      const png = youtube?.files.png ? bytesOf(youtube.files.png) : null;
+      if (png !== null) checkThumbnailPng(png);
       const { folder } = queueable.output;
       if (folder !== null && !(await usableFolder(folder))) {
         throw new OrdError(
@@ -69,7 +72,8 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
           'The folder for videos is on a network share and was not chosen in this version of the app; choose it again (Change… in the video settings, or Browse… here).',
         );
       }
-      return exports.enqueue(queueable);
+      const beside = youtube ? { ...youtube, files: { ...youtube.files, png } } : null;
+      return exports.enqueue(queueable, [], beside);
     },
     'dialog.pickOutputFolder': async ({ title }) => {
       const folder = await context.pickFolder(title);

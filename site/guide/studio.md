@@ -130,7 +130,9 @@ or right-click to list everything under the pointer). Then:
 - With several clips selected, drag inside the shared box to move them together, or a corner of it to
   scale them about its centre.
 - With the monitor in focus (click it), the arrow keys move the selection by 1 px, with Shift by 10.
-  Esc takes a drag back.
+  Esc takes back a drag that changes the project, here and everywhere else in the studio: a clip, a
+  slider, a fader of the mixer or a picture being framed goes back to where it was. A drag of the
+  playhead changes nothing in the project, so the playhead stays where you dragged it.
 
 Each drag is one step of the history, named after what it changed ("Position of Score", "Size of
 Score").
@@ -138,6 +140,13 @@ Score").
 To look closely at the picture, choose a zoom in the menu above the monitor, or hold Ctrl and turn
 the wheel. Space and drag, or the middle button, pans. Shift+Z (Alt+Z with the DaVinci Resolve keys) goes back to Fit. A zoomed picture is
 drawn at a lower resolution while the video plays; paused, it is the exported picture.
+
+**Save frame** above the monitor (Ctrl+Shift+E) keeps the frame at the playhead as a PNG picture, at
+the size the video is exported at and the same as that frame of the video. While the video plays, it
+pauses first. It waits for the files and the leaderboard the frame shows, and tells you when a file is
+missing from it. A change to the project while it waits gives the frame up: save it again. The picture goes into this project's **Media**, named after its time and the song
+(`1m02-345 Song.png`); **Show in library folder** in its menu finds the file. **Use in thumbnail** in
+the notice puts it on the project's [thumbnail](/guide/export#thumbnail).
 
 <Shot name="studio-select-element" caption="Selecting an element on the monitor" />
 
@@ -287,7 +296,8 @@ the video lists what the preview did.
 
 A leaderboard also has a **Rows** section that lists the scores it shows, with the place each has on the board. Untick a row to leave it
 off, or tick it again; your own score on the website that is this replay is left off by default
-(marked `= replay`), and ticking it lists it next to the replay's row. Select a row (Ctrl or Shift for more rows), in the list or by clicking it on the monitor, to change what it shows: its
+(marked `= replay`), and ticking it lists it next to the replay's row. Select a row (Ctrl or Shift for more rows), in the list or by clicking it on the monitor, to change what it shows (by keyboard, Tab goes into the list, the up
+and down arrow keys move between rows, and Space or Enter selects): its
 name, picture, grade, mods, accuracy, combo, misses, pp and score, the same nine for every row. A field shows
 the value the row started with (the website's, or the replay file's) until you type one over it; a typed value
 wins, the button beside the field gives the starting value back, and **Reset the row** does so for all nine. A
@@ -326,6 +336,15 @@ dims them by its style's default; one saved before the option existed keeps show
 The Arc leaderboard also has **Mods gap**, the space between the pp and the mods column (0 to 20 px).
 A new Arc leaderboard has 4 px; the built-in Arc layout preset sets 13 px, to match its wider box. A
 clip saved without the option keeps the 4 px it always had.
+
+Some elements have a second way to be drawn, listed right after the look's own style in **Style**.
+**Rank chase** (the leaderboard, in every look) adds how far the player is behind the row above and
+ahead of the row below; a gap under **Near level** stands out. **Chips** turns the two marks off,
+and they are not drawn when a board of many rows leaves no room for them. The Arc look has three
+more: **Difficulty badge** (the stars) puts the rating on the colour of its difficulty, **Combo
+track** (the combo) shows the combo against the full combo of the beatmap, with a mark at the best
+so far and **FC** while nothing has been missed, and **Histogram** (the hit error) shows every hit
+of the play from early to late. The built-in layout presets use none of them.
 
 The **Mods** element writes the mods of the play, one mark each in the order the game lists them, and
 after them the speed (`1.30×`) when the play's speed mod runs at a rate of its own. It draws nothing

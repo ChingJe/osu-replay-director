@@ -6,14 +6,16 @@
 // export's size, as the export does.
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import type { AssetRef, ExportJob, ThumbnailDesign } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { solidPng } from '../test-support/images.ts';
+import { withElementClips } from './edit-timeline.ts';
 import { makeVideo } from './test-videos.ts';
 import { invoke } from './launch.ts';
-import { exportFramesDir, extractFrame } from './export-run.ts';
+import { exportFramesDir, exportedPicture, extractFrame } from './export-run.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   FRAME_MS,
@@ -29,7 +31,8 @@ import {
 } from './preview-rig.ts';
 import type { Comparison } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
-import { savedProject } from './saved.ts';
+import { savedProject, savedProjectWhen } from './saved.ts';
+import type { SavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { addMediaElement, savedElementClip } from './studio-elements.ts';
 
@@ -135,6 +138,120 @@ describe('the preview of a still frame, with the export’s motion blur on', () 
         { name: 'play blurred later', at: 2000 },
       ],
     });
+  }, 900_000);
+});
+
+/** Holds back the difficulty, and with it everything the widgets show, until the result is called. */
+async function holdDifficulty({ app }: LaunchedApp): Promise<() => Promise<void>> {
+  type Handler = (event: unknown, ...args: unknown[]) => unknown;
+  type Held = { ordTestReleaseDifficulty?: () => void };
+  await app.evaluate(({ ipcMain }) => {
+    const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })
+      ._invokeHandlers;
+    const original = handlers.get('ord:invoke')!;
+    const released = new Promise<void>((resolve) => {
+      (globalThis as Held).ordTestReleaseDifficulty = () => {
+        handlers.set('ord:invoke', original);
+        resolve();
+      };
+    });
+    handlers.set('ord:invoke', async (event, ...args) => {
+      if (args[0] === 'pp.difficulty') await released;
+      return original(event, ...args);
+    });
+  });
+  return () => app.evaluate(() => (globalThis as Held).ordTestReleaseDifficulty!());
+}
+
+function withTitleOver(timeline: EditTimeline, start: number): EditTimeline {
+  const heading = {
+    id: 'heading',
+    type: 'text' as const,
+    styleId: 'builtin:text.plain',
+    options: { text: '{title} {grade}' },
+    duration: 3000,
+  };
+  const made = withElementClips({ timeline } as ExportJob, [heading]).timeline;
+  made.video.at(-1)!.clips[0]!.start = start;
+  return made;
+}
+
+/** The saved `picture` is the frame at `at` of an export of the open project's marks, `tight`. */
+async function expectExported(
+  picture: AssetRef,
+  tight: { start: number; comparison: Comparison },
+  at: number,
+): Promise<void> {
+  await comparePreviewWithExport(page, tight.start, tight.comparison);
+  const item = (await invoke(page, 'export.queue', {})).items.at(-1)!;
+  const saved = await readFile(path.join(launched.dataDir, 'assets', `${picture.sha256}.png`));
+  const exported = await exportedPicture(page, item, Math.round((at - tight.start) / FRAME_MS));
+  expect(rgba(saved).equals(rgba(exported))).toBe(true);
+  expect(render.errors).toEqual([]);
+}
+
+describe('a frame saved as a picture', () => {
+  it('is the frame the export draws there, and goes on the thumbnail', async () => {
+    const { timeline } = (await savedProject(page)).project;
+    const from = onFrameGrid(playStart(timeline) + 1000);
+    const tight = tightRange(from, {
+      span: 2000,
+      scenarios: [{ name: 'the saved frame', at: 1000 }],
+    });
+    await openMarked(tight.start, tight.comparison.span);
+    await previewPixels(page, from + 1000);
+    await page.keyboard.press('Control+Shift+KeyE');
+    const toast = page.locator('.toast', { hasText: 'Frame saved to Media' });
+    await toast.waitFor({ timeout: 120_000 });
+    expect(await page.locator('dialog[open]').count()).toBe(0);
+    await toast.getByText('Use in thumbnail').click();
+    await page.waitForSelector('.thumb-insp [data-thumb-pick]');
+    const layersOf = (saved: SavedProject) =>
+      (saved.project as unknown as { thumbnail: ThumbnailDesign }).thumbnail.layers;
+    const kept = await savedProjectWhen(page, (saved) => layersOf(saved).length > 0);
+    const picture = (kept.project.media as AssetRef[]).at(-1)!;
+    expect(picture.name).toMatch(/^\dm\d\d-\d{3} .+\.png$/);
+    expect(layersOf(kept).at(-1)).toMatchObject({ type: 'image', source: picture });
+    await page.click('.thumb-insp [data-thumb-pick]');
+    await page.waitForSelector(`.menu--pictures [data-item="${picture.sha256}"]`);
+    await saveShot(page, 'thumbnail-choose-picture');
+    await page.keyboard.press('Escape');
+    await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
+
+    await expectExported(picture, tight, from + 1000);
+  }, 900_000);
+
+  it('has the values of a text on a card that load after the play was opened', async () => {
+    const card = scenesOf((await savedProject(page)).project.timeline).get('playerCard')!;
+    const from = onFrameGrid(card.start);
+    const at = from + 1000;
+    const tight = tightRange(from, { span: 2000, scenarios: [{ name: 'the text', at: 1000 }] });
+    const release = await holdDifficulty(launched);
+    let before: AssetRef[];
+    try {
+      await openStudioWith(
+        page,
+        false,
+        () => undefined,
+        (project) => {
+          project.inOut = { in: tight.start, out: tight.start + tight.comparison.span };
+          project.timeline = withTitleOver(project.timeline, card.start);
+        },
+      );
+      await waitForPreview(page, (now) => now.ready, 120_000);
+      const index = Math.round(at / FRAME_MS);
+      await page.evaluate((frame) => window.__ordTestPreview!.seekFrame(frame), index);
+      await waitForPreview(page, (now) => now.frame === index);
+      before = (await savedProject(page)).project.media as AssetRef[];
+      await page.keyboard.press('Control+Shift+KeyE');
+      await page.locator('.toast', { hasText: 'Preparing online data…' }).waitFor();
+    } finally {
+      await release();
+    }
+    await page.locator('.toast', { hasText: 'Frame saved to Media' }).waitFor({ timeout: 120_000 });
+    const mediaOf = (saved: SavedProject) => saved.project.media as AssetRef[];
+    const kept = await savedProjectWhen(page, (now) => mediaOf(now).length > before.length);
+    await expectExported(mediaOf(kept).at(-1)!, tight, at);
   }, 900_000);
 });
 

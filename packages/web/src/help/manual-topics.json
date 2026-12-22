@@ -56,6 +56,7 @@
     "settings-loudness": "guide/studio#mixer",
     "settings-output-folder": "guide/export#export-a-video",
     "settings-file-name": "guide/export#export-a-video",
+    "settings-youtube-files": "guide/export#thumbnail-and-text-beside-the-video",
     "settings-taskbar-progress": "guide/export#while-you-do-something-else",
     "settings-flash-when-finished": "guide/export#while-you-do-something-else",
     "settings-keep-awake": "guide/export#while-you-do-something-else",

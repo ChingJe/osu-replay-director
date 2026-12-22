@@ -52,6 +52,12 @@ export function progressText(progress: ExportProgress): string {
   return parts.join(' · ');
 }
 
+/** `fileName` in two: what may be cut off with "…", and its last word, number and extension. */
+export function fileNameParts(fileName: string): [start: string, end: string] {
+  const end = /\S{1,12}( \(\d+\))?\.\w+$/u.exec(fileName)?.[0] ?? '';
+  return [fileName.slice(0, fileName.length - end.length), end];
+}
+
 /** The second line of an item: its progress, error, size or place in the queue. */
 export function itemDetail(item: ExportQueueItem): string {
   switch (item.state) {
@@ -60,7 +66,12 @@ export function itemDetail(item: ExportQueueItem): string {
     case 'failed':
       return failureReason(item);
     case 'done':
-      return item.bytes === null ? 'Done' : `Done · ${formatBytes(item.bytes)}`;
+      return [
+        'Done',
+        ...(item.bytes === null ? [] : [formatBytes(item.bytes)]),
+        ...(item.youtubeFiles === 'both' ? ['with thumbnail and text'] : []),
+        ...(item.youtubeFiles === 'text' ? ['with text'] : []),
+      ].join(' · ');
     default:
       return STATE_LABELS[item.state];
   }

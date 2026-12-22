@@ -317,7 +317,23 @@ export class AssetLibrary {
     ) {
       throw new OrdError('UNSUPPORTED_TYPE', notTakenMessage(types));
     }
-    const bytes = await readLimited(file, IMAGE_LIMITS.bytes);
+    return this.#addPicture(await readLimited(file, IMAGE_LIMITS.bytes), file, types);
+  }
+
+  /** Adds the PNG picture `bytes` the application drew, shown as `name` (see `addFile`). */
+  async addPng(bytes: Uint8Array, name: string): Promise<AssetInfo> {
+    try {
+      return await this.#addPicture(bytes, name, ['png']);
+    } catch (error) {
+      throw filesystemFailure(error, 'the picture was not added', 'write') ?? error;
+    }
+  }
+
+  async #addPicture(
+    bytes: Uint8Array,
+    name: string,
+    types: readonly AssetType[],
+  ): Promise<AssetInfo> {
     const { type } = await checkImage(bytes);
     refuseOther(type, types);
     const sha256 = createHash('sha256').update(bytes).digest('hex');
@@ -329,7 +345,7 @@ export class AssetLibrary {
       if (!(await this.files.claim(asset, bytes.length))) {
         await writeFileAtomic(this.files.file(asset), bytes);
       }
-      return this.#named(asset, file, bytes.length);
+      return this.#named(asset, name, bytes.length);
     });
   }
 

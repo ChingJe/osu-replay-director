@@ -1,11 +1,11 @@
 /**
  * A press on a fader of the mixer, against stand-ins for the page: it writes to the project it was
- * made on only, and the screen taken down under it takes it back.
+ * made on only, and Esc or the screen taken down under it takes it back.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dropHalfDone, leaveHalfDone } from '../src/project/half-done.ts';
 import { Fader } from '../src/studio/mixer/fader.ts';
-import { FakeElement, installFakeDom } from './fake-dom.ts';
+import { FakeElement, fireOnDocument, installFakeDom } from './fake-dom.ts';
 import { newState, newTimeline, FACTS } from './project-fixtures.ts';
 import { wholeProject } from './skin-project.ts';
 
@@ -73,5 +73,20 @@ describe('a press on a fader of the mixer', () => {
     leaveHalfDone();
     expect(state.dragging).toBe(false);
     expect(state.undoLabel).toBeNull();
+  });
+
+  it('is taken back by Esc, which leaves the selection, and writes nothing at the release', () => {
+    const { state, press, drag, up } = masterFader();
+    press();
+    drag();
+    expect(state.dragging).toBe(true);
+    // Cancelled: the studio's own Esc, which clears the selection, does not get it.
+    expect(fireOnDocument('keydown', { code: 'Escape' })).toBe(true);
+    expect(state.dragging).toBe(false);
+    drag();
+    up();
+    expect(state.dragging).toBe(false);
+    expect(state.undoLabel).toBeNull();
+    expect(fireOnDocument('keydown', { code: 'Escape' })).toBe(false);
   });
 });

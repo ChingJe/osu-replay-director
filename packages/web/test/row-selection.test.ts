@@ -24,7 +24,10 @@ describe('the row a press selects', () => {
   it('reaches from the last selected row with Shift, upwards or downwards', () => {
     const shift = { ...PLAIN, shiftKey: true };
     expect(nextSelection(ORDER, ['s:2'], 's:4', shift)).toEqual(['s:2', 's:3', 's:4']);
-    expect(nextSelection(ORDER, ['s:4'], 's:2', shift)).toEqual(['s:4', 's:2', 's:3']);
+    expect(nextSelection(ORDER, ['s:4'], 's:2', shift)).toEqual(['s:4', 's:3', 's:2']);
+    // The row pressed is the last one: the next range reaches from it.
+    expect(nextSelection(ORDER, ['s:4', 's:3', 's:2'], 's:1', shift).at(-1)).toBe('s:1');
+    expect(nextSelection(ORDER, ['s:1', 's:2', 's:3'], 's:2', shift).at(-1)).toBe('s:2');
   });
 
   it('is the row alone with Shift when nothing is selected or the row is not in the list', () => {

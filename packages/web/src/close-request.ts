@@ -7,18 +7,21 @@
 export interface CloseRequestDeps {
   /** Writes what is waiting; whether everything is saved. */
   settle(): Promise<boolean>;
+  /** Whether nothing is under way that closing would end. */
+  idle(): Promise<boolean>;
   /** Asks the user, calling `shown` with the question on the screen; true to quit anyway. */
-  ask(shown: () => void): Promise<boolean>;
+  ask(saved: boolean, shown: () => void): Promise<boolean>;
   /** Answers the main process. */
   answer(answer: 'close' | 'asking' | 'shown' | 'stay'): Promise<unknown>;
 }
 
 export async function answerCloseRequest(deps: CloseRequestDeps): Promise<void> {
-  if (await deps.settle()) {
+  const saved = await deps.settle();
+  if (saved && (await deps.idle())) {
     await deps.answer('close');
     return;
   }
   await deps.answer('asking');
-  const goOn = await deps.ask(() => void deps.answer('shown').catch(() => {}));
+  const goOn = await deps.ask(saved, () => void deps.answer('shown').catch(() => {}));
   await deps.answer(goOn ? 'close' : 'stay');
 }

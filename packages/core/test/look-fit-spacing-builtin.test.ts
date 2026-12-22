@@ -39,7 +39,7 @@ const FITTING = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
 const FITTING_BY_LOOK: Record<LookId | 'standalone', number> = {
   arc: 3,
   block: 5,
-  hairline: 6,
+  hairline: 7,
   arcade: 4,
   riso: 5,
   visor: 3,
@@ -47,14 +47,14 @@ const FITTING_BY_LOOK: Record<LookId | 'standalone', number> = {
   standalone: 7,
 };
 const SETS_BY_LOOK: Record<LookId, number> = {
-  // With its optional Combo track, Rank chase and Histogram.
+  // With its optional Rank chase, and Arc's Combo track and Histogram.
   arc: 7,
-  block: 6,
-  hairline: 10,
+  block: 7,
+  hairline: 11,
   arcade: 3,
-  riso: 7,
-  visor: 9,
-  facet: 7,
+  riso: 8,
+  visor: 10,
+  facet: 8,
 };
 
 /** `counts` of the packs `ids`, by the look each belongs to (`standalone` for none). */

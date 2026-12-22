@@ -16,6 +16,10 @@ export interface DropdownItem {
   label: string;
   /** The picture before the label; a command that selects (and has no picture of its own) has none. */
   icon: IconName | null;
+  /** Drawn before the label in place of an icon: a small view of what the item stands for. */
+  picture?: HTMLElement;
+  /** Said over the item: what it and the items after it are. */
+  heading?: string;
   /** A line is drawn under the item, to set it apart from the commands after it. */
   separated?: boolean;
   /** For tests (`data-item`). */
@@ -66,7 +70,14 @@ function showMenu(
       },
       [
         item.icon === null ? null : icon(item.icon),
-        item.label,
+        item.picture === undefined
+          ? null
+          : el('span', { class: 'menu__picture', attrs: { 'aria-hidden': 'true' } }, [
+              item.picture,
+            ]),
+        item.picture === undefined
+          ? item.label
+          : el('span', { class: 'menu__label', text: item.label }),
         item.note ? el('span', { class: 'shortcut', text: item.note }) : null,
       ],
     );
@@ -90,10 +101,17 @@ function showMenu(
     return entry;
   });
   const children = items.flatMap((item, at) => [
+    ...(item.heading === undefined
+      ? []
+      : [el('div', { class: 'menu__header', text: item.heading })]),
     entries[at]!,
     ...(item.separated === true ? [el('hr', { class: 'menu__rule' })] : []),
   ]);
   const menu = el('div', { class: 'menu is-open', attrs: { role: 'menu' } }, children);
+  menu.classList.toggle(
+    'menu--pictures',
+    items.some((item) => item.picture !== undefined),
+  );
   const close = (): void => {
     if (!open) return;
     open = false;

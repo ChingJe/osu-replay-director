@@ -144,4 +144,26 @@ export const HAIRLINE_TOKENS: SetTokens = {
     rest: '#00000000',
     plates: null,
   },
+  variants: {
+    chase: {
+      shape: {
+        kind: 'lines',
+        height: 12,
+        lift: 2.55,
+        size: 13.5,
+        weight: 500,
+        nearWeight: 700,
+        minSize: 12,
+        minHeight: 10,
+        clearance: 1,
+        inkSpan: 32,
+        ppUnit: ' pp',
+        fade: 0.05,
+        right: 2,
+        rule: { width: 176, height: 1, colour: 'alpha(var(--ink), 0.45)', gap: 6 },
+        arrow: { half: 4, stroke: 1.5 },
+        gap: 5,
+      },
+    },
+  },
 };

@@ -107,6 +107,23 @@ describe('the export queue panel', () => {
     expect(clear.hidden).toBe(true);
   });
 
+  it('names every file of an export in the tooltip, and tells of missing values once it is done', () => {
+    const youtube = { youtubeFiles: 'both', fileName: 'Ann - Song (2).mp4' };
+    openPanel([
+      item('a', 'done', { ...youtube, warnings: ['It lacks its values.'] }),
+      item('b', 'queued', youtube),
+      item('c', 'queued'),
+    ]);
+    const file = (id: string): FakeElement => rowOf(id).querySelector('.queue-item__file')!;
+    expect(file('a').textContent).toBe('Ann - Song (2).mp4');
+    expect(file('a').getAttribute('data-tip')).toBe('Ann - Song (2).mp4 + .png + .txt');
+    expect(file('c').getAttribute('data-tip')).toBe('c.mp4');
+    expect(rowOf('a').querySelector('[data-queue-warnings]')!.textContent).toBe(
+      'It lacks its values.',
+    );
+    expect(rowOf('b').querySelector('[data-queue-warnings]')).toBeNull();
+  });
+
   it('keeps the icon of the pause button until the queue is paused or goes on', () => {
     openPanel([item('a', 'running')]);
     const pause = (): FakeElement =>

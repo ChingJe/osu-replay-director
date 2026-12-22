@@ -3,7 +3,7 @@
  * user adds to a video, each kept once under the SHA-256 of its content and named by that hash
  * everywhere (layouts, export jobs, layout presets). The page reads a file as
  * `ord://asset/<sha256>`; it never sends or receives a path: a file is added through the main
- * process's open dialog, which reads and checks it itself.
+ * process's open dialog, which reads and checks it itself, or the page sends a picture it drew.
  */
 
 import type { EmptyRequest } from './api.ts';
@@ -100,6 +100,14 @@ export interface AssetChannels {
    */
   'dialog.pickAsset': { request: { types: AssetType[] }; response: AssetInfo | null };
   /**
+   * Adds the PNG picture `png` the page drew, shown as `name`; a file already there is kept as it
+   * was. UNSUPPORTED_TYPE for bytes that are not a whole PNG or are beyond the limits.
+   */
+  'assets.addPicture': {
+    request: { png: Uint8Array | ArrayBuffer; name: string };
+    response: AssetInfo;
+  };
+  /**
    * Removes the files of the asset folder that nothing uses: neither `keep` (the files the page's
    * projects use) nor any layout preset of the library nor any job of the export queue. With
    * `only`, just those of the files listed by `assets.unused` that the user confirmed (a file that
@@ -146,6 +154,7 @@ export interface AssetChannels {
 export const ASSET_IPC_CHANNELS = [
   'assets.list',
   'dialog.pickAsset',
+  'assets.addPicture',
   'assets.removeUnused',
   'assets.unused',
   'assets.usage',

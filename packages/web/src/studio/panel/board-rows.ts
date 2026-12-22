@@ -12,14 +12,13 @@ import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { assetPictureUrl } from '../../thumbnail/pictures.ts';
 import type { PanelContext } from './context.ts';
-import { nextSelection } from './row-selection.ts';
 import { listDeps, withLive } from './rows-list-cache.ts';
 import { drawnRowsKey } from '../../render/pack/board-row-sites.ts';
 import type { DrawnRow } from '../../render/pack/board-row-sites.ts';
 import { elementClipOf } from '../timeline/key-model.ts';
 import { ROWS_KIND, boardQueryOfClip } from './board-row-fields.ts';
 import { scoreFields } from './score-fields.ts';
-import { listHeading, tickBox, unionRows } from './score-list.ts';
+import { listHeading, rowCells, selectableLines, tickBox, unionRows } from './score-list.ts';
 import type { UnionRow as ListUnionRow } from './score-list.ts';
 
 /** One leaderboard clip of the selection and the rows its board lists. */
@@ -119,7 +118,6 @@ function listRow(
   place: string,
   selected: boolean,
   order: BoardQuery['order'],
-  pick: (id: RowId, event: MouseEvent) => void,
 ): HTMLElement {
   const { entry: first, view } = row.per[0]!;
   const shown = row.per.map(({ entry }) => entry.shown);
@@ -138,7 +136,7 @@ function listRow(
       }${ticked ? ' is-ticked' : ''}`,
       attrs: { 'data-row': row.id, 'data-focus-key': row.id },
     },
-    [
+    rowCells(
       tickBox(ctx, ROWS_KIND, row),
       el('span', { class: 'studio-rows__place', text: place }),
       picture(pictureOf(ctx, view, first)),
@@ -148,10 +146,9 @@ function listRow(
         text: originText(first),
       }),
       el('span', { class: 'studio-rows__value', text: valueText(first, order) }),
-    ],
+    ),
   );
   line.dataset.tip = rowTip(first);
-  line.addEventListener('click', (event) => pick(row.id, event));
   return line;
 }
 
@@ -186,8 +183,11 @@ function liveLine(
   box.disabled = true;
   const line = el(
     'div',
-    { class: 'studio-rows__row is-live', attrs: { 'data-row': 'live', 'data-focus-key': 'live' } },
-    [
+    {
+      class: 'studio-rows__row is-live',
+      attrs: { role: 'row', 'data-row': 'live', 'data-focus-key': 'live' },
+    },
+    rowCells(
       box,
       el('span', { class: 'studio-rows__place', text: placeText(live?.rank, views.length > 1) }),
       picture(pictureOf(ctx, first, null)),
@@ -197,7 +197,7 @@ function liveLine(
       }),
       el('span', { class: 'studio-rows__origin', text: 'replay' }),
       el('span', { class: 'studio-rows__value', text: figure(live?.value ?? null, order) }),
-    ],
+    ),
   );
   line.dataset.tip =
     'This replay. Always listed, in the place its value gives. Its name and picture are this clip’s Player values.';
@@ -247,17 +247,6 @@ export function drawRows(ctx: PanelContext, clips: readonly ElementClip[]): HTML
   const selected = ctx.rowSelection
     .rowsFor(ctx.state.selected.clips)
     .filter((id) => rows.some((r) => r.id === id));
-  const pick = (id: RowId, event: MouseEvent): void => {
-    ctx.rowSelection.set(
-      ctx.state.selected.clips,
-      nextSelection(
-        rows.map((row) => row.id),
-        selected,
-        id,
-        event,
-      ),
-    );
-  };
   // The places are the ones the style draws (one rule); a clip drawn nowhere now has none.
   const several = views.length > 1;
   const drawn = ctx.drawnRows(views[0]!.clip);
@@ -267,15 +256,12 @@ export function drawRows(ctx: PanelContext, clips: readonly ElementClip[]): HTML
   // listed last with neither (the places of the scores are blank then too).
   const live = several ? null : liveOf(drawn);
   const list = ctx.rowsList.get(listDeps(views, ctx, selected, live?.rank ?? null), () => {
-    const lines = rows.map((row) =>
-      listRow(
-        ctx,
-        row,
-        placeText(ranks.get(row.id), several),
-        selected.includes(row.id),
-        order,
-        pick,
-      ),
+    const lines = selectableLines(
+      ctx,
+      rows.map((row) => row.id),
+      selected,
+      (id, at) =>
+        listRow(ctx, rows[at]!, placeText(ranks.get(id), several), selected.includes(id), order),
     );
     const own = liveLine(ctx, views, live, order);
     return el(
@@ -283,6 +269,9 @@ export function drawRows(ctx: PanelContext, clips: readonly ElementClip[]): HTML
       {
         class: 'studio-rows',
         attrs: {
+          role: 'grid',
+          'aria-label': ROWS_KIND.title,
+          'aria-multiselectable': 'true',
           'data-prop': 'rows:shown',
           'data-focus-key': 'rows:shown',
           'data-studio': 'rows-list',

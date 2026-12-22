@@ -19,6 +19,7 @@ import type { EmptyRequest } from './api.ts';
 import type { FfmpegMediaSupport } from './media/capabilities.ts';
 import type { ExportBeatmap, ExportJob, FfmpegVideoEncoder } from './export/job.ts';
 import type { ProfileSide } from './export/profile.ts';
+import type { YoutubeFiles, YoutubeFilesKept } from './export/youtube-files.ts';
 import type { LayoutPreset } from './layout-presets/layout-preset.ts';
 
 // ---------------------------------------------------------------------------
@@ -85,6 +86,15 @@ export interface ExportItemFields {
    * result, not a problem with it; null otherwise.
    */
   peakLimited: PeakLimitedLoudness | null;
+  /** What goes beside the video, or is there once it is `done`; absent: nothing. */
+  youtubeFiles?: YoutubeFilesKept;
+}
+
+/** What goes beside the video of a job, as it was when the job was queued. */
+export interface QueuedYoutube {
+  readonly files: YoutubeFiles;
+  /** What the finished export tells of them; null when nothing is missing. */
+  readonly warning: string | null;
 }
 
 /** An item whose video is still to be made or being made: it carries its job. */
@@ -271,7 +281,10 @@ export interface ExportChannels {
    * `dialog.pickOutputFolder` (see `export.checkOutputFolder`); NOT_FOUND when its replay, beatmap or skin is not in the library; FFMPEG_UNAVAILABLE when it
    * asks for ffmpeg and none works. Sends `export.changed`.
    */
-  'export.enqueue': { request: { job: ExportJob }; response: ExportQueueItem };
+  'export.enqueue': {
+    request: { job: ExportJob; youtube?: QueuedYoutube };
+    response: ExportQueueItem;
+  };
   /**
    * Shows a folder picker for the folder of videos; the folder chosen, which `export.enqueue`
    * then takes wherever it is, or null when cancelled.

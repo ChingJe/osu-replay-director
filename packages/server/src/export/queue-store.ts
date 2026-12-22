@@ -10,7 +10,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { EXPORT_JOB_VERSION, MAX_EXPORT_WARNINGS, isLaterVersion, parseExportJob } from '@ord/core';
-import { isFinishedItem } from '@ord/core';
+import { YOUTUBE_FILES_KEPT, isFinishedItem } from '@ord/core';
 import type {
   ExportFinishedItem,
   ExportItemFields,
@@ -80,6 +80,8 @@ export interface QueueEntry {
   partFile: string | null;
   /** The ffmpeg path's raw audio (absolute); null when there is none. */
   audioFile: string | null;
+  /** What the finished item tells of its thumbnail and text (`QueuedYoutube`). */
+  youtubeWarning?: string;
 }
 
 export interface StoredQueue {
@@ -151,6 +153,7 @@ function readItem(value: unknown): StoredItem | null {
   if (!nullableNumber(startedAt) || !nullableNumber(finishedAt) || !nullableNumber(bytes)) {
     return null;
   }
+  const kept = YOUTUBE_FILES_KEPT.find((files) => files === value.youtubeFiles);
   const fields = {
     id,
     title,
@@ -164,6 +167,7 @@ function readItem(value: unknown): StoredItem | null {
     // A damaged file may lack them or hold something else.
     warnings: readWarnings(value.warnings),
     peakLimited: readPeakLimited(value.peakLimited),
+    ...(kept === undefined ? {} : { youtubeFiles: kept }),
   };
   // A job in the file is read by the same check as ever, for a finished item too: one this
   // version cannot read drops the item, as before. A finished item is then kept without it
@@ -206,10 +210,16 @@ function readPartFile(value: string | null): string | null {
 function readEntry(value: unknown): QueueEntry | null {
   if (!isRecord(value)) return null;
   const item = readItem(value.item);
-  const { folder, partFile, audioFile } = value;
+  const { folder, partFile, audioFile, youtubeWarning } = value;
   if (!item || !nullableString(folder) || !nullableString(partFile)) return null;
   if (!nullableString(audioFile)) return null;
-  return { item, folder, partFile: readPartFile(partFile), audioFile };
+  return {
+    item,
+    folder,
+    partFile: readPartFile(partFile),
+    audioFile,
+    ...(isString(youtubeWarning) ? { youtubeWarning } : {}),
+  };
 }
 
 /** A queue file as it was read; its queue is empty unless it is `read`. */

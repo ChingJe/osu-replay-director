@@ -25,6 +25,7 @@ export function askSaveAs(file: VersionFile, toast: Toast): Promise<void> {
 }
 
 async function saveAs(file: VersionFile, toast: Toast): Promise<void> {
+  file.stay();
   let taken: string[];
   try {
     taken = namesOf(await file.versions());
@@ -53,6 +54,7 @@ export function askRename(file: VersionFile, toast: Toast): Promise<void> {
 }
 
 async function rename(file: VersionFile, toast: Toast): Promise<void> {
+  file.stay();
   let taken: string[];
   try {
     taken = namesOf(await file.versions(), file.id());

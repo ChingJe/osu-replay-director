@@ -1,18 +1,15 @@
-/**
- * What a thumbnail workspace reads for its canvas: the data of the project's own play and the
- * pictures it shows (the background, the avatar, the files of the asset folder).
- * Each is read once and again only after it failed when asked to; the
- * pictures the thumbnail no longer shows are let go of. An export waits for all of it, so that
- * it draws what a later one would.
- */
+/** The data and the pictures a thumbnail is drawn from; an export waits for all of it (`ready`). */
 
 import { boardQueryKey, boardQueryOf, jobAssetHashes, thumbnailAssetHashes } from '@ord/core';
 import type { BoardQuery, ThumbnailDesign } from '@ord/core';
+import type { ThumbnailLack } from '../export-ui/youtube-row.ts';
 import { describeError } from '../messages.ts';
 import type { ToastKind } from '../messages.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { PictureCache, assetPictureUrl } from './pictures.ts';
 import type { ThumbnailPictures } from './render.ts';
+import { shownPictures } from './shown-pictures.ts';
+import type { ShownPictures } from './shown-pictures.ts';
 import type { SourceData } from './source-data.ts';
 
 export interface SourcesConfig {
@@ -49,6 +46,7 @@ export class ThumbnailSources {
   private background: ImageBitmap | null = null;
   private avatar: ImageBitmap | null = null;
   private readonly assets = new Map<string, ImageBitmap>();
+  private drawn: ShownPictures = { background: false, avatar: false, hashes: new Set() };
   /** The pictures the thumbnail shows now, by URL. */
   private wanted = new Set<string>();
   private readonly pending = new Set<Promise<unknown>>();
@@ -67,6 +65,17 @@ export class ThumbnailSources {
     return this.shown.state === 'failed' && this.shown.key !== '';
   }
 
+  /** What of the data and the pictures the thumbnail draws could not be read (once `ready`). */
+  get lacking(): ThumbnailLack | null {
+    const { data } = this;
+    if (data === null || data.partial === true) return 'values';
+    const pictures =
+      (!this.drawn.background || data.backgroundUrl === null || this.background !== null) &&
+      (!this.drawn.avatar || data.avatarUrl === null || this.avatar !== null) &&
+      [...this.drawn.hashes].every((sha256) => this.assets.has(sha256));
+    return pictures ? null : 'pictures';
+  }
+
   /** What the source is, in words, or that it is being read or failed to be. */
   get label(): string {
     if (this.shown.state === 'ready') return this.shown.data.label;
@@ -79,6 +88,7 @@ export class ThumbnailSources {
 
   /** Reads what `design` shows and is not read yet. */
   follow(design: Readonly<ThumbnailDesign>): void {
+    this.drawn = shownPictures(design);
     // Another board (the Data tab changed) reads the place again.
     const query = boardOf(design);
     if (this.shown.key !== dataKeyOf(query)) this.track(this.readData(query));

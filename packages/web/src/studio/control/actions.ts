@@ -34,6 +34,7 @@ export interface StudioActionHost {
   saveAs(): void;
   /** Asks for a new name for the version. */
   renameProject(): void;
+  saveFrame(): void;
 }
 
 /** Runs `action` when it is the studio's; false when it is for the timeline. */
@@ -86,6 +87,9 @@ export function runStudioAction(action: TimelineAction, host: StudioActionHost):
       return true;
     case 'renameProject':
       host.renameProject();
+      return true;
+    case 'saveFrame':
+      host.saveFrame();
       return true;
     case 'deselect':
       state.deselectAll();

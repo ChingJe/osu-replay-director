@@ -1,18 +1,8 @@
-/**
- * The studio's preview, put together: the canvas the video's frames are drawn on (`PreviewRenderer`),
- * the sound (`PreviewAudio`, `PreviewMix`) and the transport that plays them
- * (`PreviewTransport`), made from the playback the studio is on and the project it edits. The
- * monitor shows its canvas in place of the player's while the studio is open, so what is on the
- * monitor is the video: the same plan and the same compositor as the export, and the plan the
- * export mixes, heard.
- *
- * It is made when the studio first opens (the playback is loaded by then) and follows the project:
- * `changed()` says it did, and the next animation frame makes the picture and the sound follow.
- */
+/** The studio's preview: the picture (`PreviewScreen`), the sound (`PreviewMix`) and the transport that plays them. */
 
 import { installedPacks } from '../../render/pack/installed-packs.ts';
 import { shapedVideo } from '@ord/core';
-import type { LayoutRect, SceneData, VideoSettings } from '@ord/core';
+import type { CardPlaceJudge, LayoutRect, SceneData, VideoSettings } from '@ord/core';
 import { primaryPlayfieldLook, shapeOf, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
@@ -34,7 +24,10 @@ import type { PreviewSound } from './preview-audio.ts';
 import { PreviewMix } from './preview-mix.ts';
 import type { LoudnessMemory } from './loudness-memory.ts';
 import type { MixLoop, MixProject } from './preview-mix.ts';
-import type { PreviewProject, PreviewScenes } from './preview-renderer.ts';
+import { frameHostOf } from './frame-host.ts';
+import { framePicture } from './frame-picture.ts';
+import type { FramePicture } from './frame-picture.ts';
+import type { PreviewProject, PreviewRendererInput, PreviewScenes } from './preview-renderer.ts';
 import { PreviewResult } from './preview-result.ts';
 import { PreviewScreen } from './preview-screen.ts';
 import { RestTimer } from './rest-timer.ts';
@@ -70,6 +63,8 @@ export interface PreviewHostConfig {
    * boards it ranks the play among change, then made again.
    */
   scenes(): Promise<PlayScenes | null>;
+  /** Whether a card draws the play's place; undefined while that is not known. */
+  cardPlaces(): CardPlaceJudge | undefined;
   /** Called when the scene data has been made and `sceneData()` gives it (what the studio draws from it follows). */
   sceneDataMade?(): void;
   /** The audio tracks soloed in the timeline. */
@@ -353,24 +348,14 @@ export class PreviewHost {
       // the boot on (60 until it is known), and a later change of it makes the preview again
       // (`stale`).
       this.fps = this.chosenRate();
-      const project = this.projectOf();
       const feed = playback.session.widgetFeed;
       const renderer = await PreviewScreen.create({
+        ...this.sourceOf(playback),
         container: this.holder,
-        play: playback.parts,
-        widgets: feed ?? { sources: playback.session.widgetSources },
-        facts: this.config.facts,
-        look: primaryPlayfieldLook(this.config.state.timeline),
         size,
         videoSize: { width: video.width, height: video.height },
         motionBlur: video.motionBlur,
         fps: this.fps,
-        project,
-        onProblem: (message) => {
-          if (this.told.has(message)) return;
-          this.told.add(message);
-          this.config.toast(message, 'warning');
-        },
       });
       made.screen = renderer;
       if (this.disposed) {
@@ -499,6 +484,33 @@ export class PreviewHost {
     } finally {
       this.starting = false;
     }
+  }
+
+  private sourceOf(
+    playback: PreviewPlayback,
+  ): Omit<PreviewRendererInput, 'container' | 'size' | 'fps' | 'motionBlur'> {
+    const { widgetFeed, widgetSources } = playback.session;
+    return {
+      play: playback.parts,
+      widgets: widgetFeed ?? { sources: widgetSources },
+      facts: this.config.facts,
+      look: primaryPlayfieldLook(this.config.state.timeline),
+      project: this.projectOf(),
+      onProblem: (message) => {
+        if (this.told.has(message)) return;
+        this.told.add(message);
+        this.config.toast(message, 'warning');
+      },
+    };
+  }
+
+  /** The video's frame at `ms` as the export draws it; null when it changed meanwhile or was let go of. */
+  framePicture(ms: number): Promise<FramePicture | null> {
+    const source = (playback: PreviewPlayback) => this.sourceOf(playback);
+    return framePicture(
+      frameHostOf(this.config, source, () => this.disposed),
+      ms,
+    );
   }
 
   /** The sound of the preview; null when the computer has no audio output to make it on. */

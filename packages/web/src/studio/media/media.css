@@ -9,6 +9,14 @@
   border-radius: var(--radius-xs);
   cursor: grab;
 }
+.studio-media.is-new {
+  animation: studio-media-new 1.6s var(--ease-out);
+}
+@keyframes studio-media-new {
+  from {
+    background: var(--color-accent-soft-hover);
+  }
+}
 .studio-media:hover {
   background: var(--color-hover-layer);
 }

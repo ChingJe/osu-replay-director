@@ -152,6 +152,15 @@ export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
 export { checkExportJob } from './export/validate.ts';
 export type { ExportBoard, ExportOnline } from './export/online.ts';
 export { parseExportJob } from './export/parse-job.ts';
+export {
+  MAX_YOUTUBE_TEXT,
+  YOUTUBE_FILES_KEPT,
+  YOUTUBE_FILE_EXTENSIONS,
+  withYoutubeFiles,
+  youtubeExtensions,
+  youtubeFileText,
+} from './export/youtube-files.ts';
+export type { YoutubeFiles, YoutubeFilesKept } from './export/youtube-files.ts';
 export { findOfflineMedia, offlineWarning } from './export/offline-media.ts';
 export type { OfflineMedia } from './export/offline-media.ts';
 export { CHOOSE_OSU_AGAIN, NO_FFMPEG, isIpcChannel, isPlainObject } from './api.ts';
@@ -416,7 +425,7 @@ export { STYLE_PACK_LIMITS } from './styles/style-pack-limits.ts';
 export { copiedStyleName } from './style-packs/copy-name.ts';
 export { STYLE_PACK_FORMAT_VERSION } from './style-packs/types.ts';
 export { packStyleDefinition } from './style-packs/pack-style.ts';
-export { shownPictureReads } from './style-packs/picture-reads.ts';
+export { readsBackground, shownPictureReads } from './style-packs/picture-reads.ts';
 export { BUILTIN_PACKS } from './style-packs/builtin/index.ts';
 export type { StylePackError } from './style-packs/pack-context.ts';
 export type { SceneTiming, StylePackManifest } from './style-packs/types.ts';

@@ -1,5 +1,5 @@
-// End-to-end check of Arc's optional styles in the running studio: choosing one in the inspector
-// brings Arc's theme to a clip whose theme was not edited, in one step that one Undo takes back,
+// End-to-end check of the looks' optional styles in the running studio: choosing one in the inspector
+// brings its look's theme to a clip whose theme was not edited, in one step that one Undo takes back,
 // and choosing it again changes nothing; a clip changed to one, and its options changed, leaves
 // the picture of another clip of the same element exactly as it was (for the rank chase, of the
 // same board); and the rank chase on a board where the play is below every score listed draws what
@@ -48,7 +48,12 @@ let page: Page;
 
 /** The pair of clips of each element looked at: A, which is changed, and B, its other half. */
 const pairs = new Map<PropertyOwner, { a: string; b: string }>();
-const OWNERS: readonly PropertyOwner[] = ['element:combo', 'element:stars', 'element:hitError'];
+const OWNERS: readonly PropertyOwner[] = [
+  'element:combo',
+  'element:stars',
+  'element:hitError',
+  'element:leaderboard',
+];
 
 /** The play's facts as the saved time line says them (the synthetic map is 40 s long). */
 function factsOf(timeline: EditTimeline) {
@@ -114,7 +119,7 @@ async function pictureOf(id: string): Promise<string> {
   return previewHash(page, ms, 60_000, 20);
 }
 
-describe('an optional style of Arc chosen in the inspector', () => {
+describe('an optional style chosen in the inspector', () => {
   beforeAll(async () => {
     app = await launchWithLongMap();
     page = app.page;
@@ -130,7 +135,7 @@ describe('an optional style of Arc chosen in the inspector', () => {
           timeline = pair.timeline;
           pairs.set(owner, { a: pair.a.id, b: pair.b.id });
         }
-        // Both halves in Block's theme, not edited: a style of Arc brings Arc's.
+        // Both halves in Block's theme, not edited: a style of a look brings that look's.
         for (const clip of clipsOf(timeline)) {
           if ([...pairs.values()].some((pair) => pair.a === clip.id || pair.b === clip.id)) {
             (clip as { theme: unknown }).theme = structuredClone(BUILTIN_THEMES.block);
@@ -146,11 +151,12 @@ describe('an optional style of Arc chosen in the inspector', () => {
     await app?.launched.close();
   });
 
-  for (const [owner, styleId] of [
-    ['element:combo', 'builtin:combo.arc-track'],
-    ['element:hitError', 'builtin:hitError.arc-histogram'],
+  for (const [owner, styleId, look] of [
+    ['element:combo', 'builtin:combo.arc-track', 'arc'],
+    ['element:hitError', 'builtin:hitError.arc-histogram', 'arc'],
+    ['element:leaderboard', 'builtin:leaderboard.riso-chase', 'riso'],
   ] as const) {
-    it(`brings Arc’s theme to an unedited theme in one step, which one Undo takes back (${styleId})`, async () => {
+    it(`brings the look’s theme to an unedited theme in one step, which one Undo takes back (${styleId})`, async () => {
       const { a } = pairs.get(owner)!;
       const before = await savedClip(a);
       expect((before as { theme: unknown }).theme).toEqual(BUILTIN_THEMES.block);
@@ -161,7 +167,7 @@ describe('an optional style of Arc chosen in the inspector', () => {
       await waitForInspector(page);
       const chosen = (await savedClip(a)) as { styleId: string; theme: unknown };
       expect(chosen.styleId).toBe(styleId);
-      expect(chosen.theme).toEqual(BUILTIN_THEMES.arc);
+      expect(chosen.theme).toEqual(BUILTIN_THEMES[look]);
       // Chosen again: nothing changes.
       await page.click(`${INSPECTOR} [data-style="${styleId}"]`);
       await waitForInspector(page);
@@ -307,65 +313,77 @@ describe('the rank chase on a board the play is below', () => {
     expect(chaseAmong).not.toBe(arcAmong);
   }, 900_000);
 
-  it('keeps the picture of another board of the chase as it was when Near level is changed on one', async () => {
-    // One board cut in two: A until `CUT`, B after it. Each is looked at once chips are drawn.
-    const ids = { a: '', b: '' };
-    await openStudioWith(
-      board,
-      false,
-      () => undefined,
-      (project) => {
-        setBoard(project, 'builtin:leaderboard.arc-chase', '100');
-        const ctx = contextFor(BUILTIN_STYLES, factsOf(project.timeline));
-        const whole = (elementClipsOf(project.timeline) as ElementClip[]).find(
-          (clip) => clip.type === 'leaderboard',
-        )!;
-        const known = new Set(clipsOf(project.timeline).map((clip) => clip.id));
-        const at = onFrameGrid(playStart(project.timeline) + CUT);
-        project.timeline = run(
-          project.timeline,
-          { op: 'split', clips: [whole.id], at, alone: true },
-          ctx,
-        );
-        ids.a = whole.id;
-        ids.b = clipsOf(project.timeline).find((clip) => !known.has(clip.id))!.id;
-      },
-    );
-    await waitForPreview(board, (now) => now.ready && now.exact, 120_000);
-    const start = playStart((await savedProject(board)).project.timeline);
-    const inA = onFrameGrid(start + AMONG);
-    const picture = (at: number, name: string) => boxPicture(at, `rank-chase-near-${name}`);
+  it.each(['arc-chase', 'riso-chase', 'visor-chase'])(
+    'keeps the picture of another board of the chase as it was when Near level is changed on one (%s)',
+    async (chase) => {
+      // One board cut in two: A until `CUT`, B after it. Each is looked at once chips are drawn.
+      const ids = { a: '', b: '' };
+      await openStudioWith(
+        board,
+        false,
+        () => undefined,
+        (project) => {
+          setBoard(project, `builtin:leaderboard.${chase}`, '100');
+          const ctx = contextFor(BUILTIN_STYLES, factsOf(project.timeline));
+          const boards = () =>
+            (elementClipsOf(project.timeline) as ElementClip[])
+              .filter((clip) => clip.type === 'leaderboard')
+              .sort((x, y) => x.start - y.start)
+              .map((clip) => clip.id);
+          // The looks share a project: from the second one on, the board is cut already.
+          if (boards().length === 1) {
+            const at = onFrameGrid(playStart(project.timeline) + CUT);
+            const cut = { op: 'split', clips: boards(), at, alone: true } as const;
+            project.timeline = run(project.timeline, cut, ctx);
+          }
+          expect(boards()).toHaveLength(2);
+          [ids.a, ids.b] = boards() as [string, string];
+        },
+      );
+      await waitForPreview(board, (now) => now.ready && now.exact, 120_000);
+      const start = playStart((await savedProject(board)).project.timeline);
+      const inA = onFrameGrid(start + AMONG);
+      const picture = (at: number, name: string) =>
+        boxPicture(at, `rank-chase-near-${chase}-${name}`);
 
-    // The moments that tell something about B are the ones where its own picture depends on its Near
-    // level (a row passing the play's hides the chips). One of them is looked at.
-    const moments = LATER.map((after) => onFrameGrid(start + after));
-    const setNear = (clip: string, value: number) =>
-      applyToStudio({ op: 'setLook', clips: [clip], option: { key: 'near', value } });
-    const farOf: string[] = [];
-    await setNear(ids.b, 0.5);
-    for (const at of moments) farOf.push(await picture(at, `b-far-${at}`));
-    await setNear(ids.b, 10);
-    let inB = -1;
-    for (const [i, at] of moments.entries()) {
-      if ((await picture(at, `b-near-${at}`)) !== farOf[i]) {
-        inB = at;
-        break;
+      // The moments that tell something about B are the ones where its own picture depends on its Near
+      // level (a row passing the play's hides the chips). One of them is looked at.
+      const moments = LATER.map((after) => onFrameGrid(start + after));
+      const setNear = (clip: string, value: number) =>
+        applyToStudio({ op: 'setLook', clips: [clip], option: { key: 'near', value } });
+      const farOf: string[] = [];
+      await setNear(ids.b, 0.5);
+      for (const at of moments) farOf.push(await picture(at, `b-far-${at}`));
+      await setNear(ids.b, 10);
+      let inB = -1;
+      for (const [i, at] of moments.entries()) {
+        if ((await picture(at, `b-near-${at}`)) !== farOf[i]) {
+          inB = at;
+          break;
+        }
       }
-    }
-    expect(inB, 'B’s picture follows its own Near level at one of the moments').toBeGreaterThan(0);
-    // B stays at its least, the far side of A's last change below: a leak of A's 10 would show in B.
-    await setNear(ids.b, 0.5);
+      expect(inB, 'B’s picture follows its own Near level at one of the moments').toBeGreaterThan(
+        0,
+      );
+      // B stays at its least, the far side of A's last change below: a leak of A's 10 would show in B.
+      await setNear(ids.b, 0.5);
 
-    // A's Near level goes to its least, then its most: A's chips turn bright, and B's board stays.
-    await setNear(ids.a, 0.5);
-    const aFar = await picture(inA, 'a-far');
-    const bBefore = await picture(inB, 'b-before');
-    await setNear(ids.a, 10);
-    expect(await picture(inA, 'a-near'), 'A is seen').not.toBe(aFar);
-    expect(await picture(inB, 'b-after'), 'B is unchanged').toBe(bBefore);
+      // A's Near level goes to its least, then its most: A's chips turn bright, and B's board stays.
+      await setNear(ids.a, 0.5);
+      const aFar = await picture(inA, 'a-far');
+      const bBefore = await picture(inB, 'b-before');
+      await setNear(ids.a, 10);
+      expect(await picture(inA, 'a-near'), 'A is seen').not.toBe(aFar);
+      expect(await picture(inB, 'b-after'), 'B is unchanged').toBe(bBefore);
 
-    // B's chips are drawn at that moment: its own Chips option is seen there.
-    await applyToStudio({ op: 'setLook', clips: [ids.b], option: { key: 'chips', value: false } });
-    expect(await picture(inB, 'b-chips-off'), 'B has chips').not.toBe(bBefore);
-  }, 600_000);
+      // B's chips are drawn at that moment: its own Chips option is seen there.
+      await applyToStudio({
+        op: 'setLook',
+        clips: [ids.b],
+        option: { key: 'chips', value: false },
+      });
+      expect(await picture(inB, 'b-chips-off'), 'B has chips').not.toBe(bBefore);
+    },
+    600_000,
+  );
 });

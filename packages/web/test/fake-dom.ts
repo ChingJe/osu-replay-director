@@ -108,6 +108,10 @@ export class FakeElement {
         return true;
       },
       has: (_, key: string) => this.attributes.has(`data-${kebab(key)}`),
+      deleteProperty: (_, key: string) => {
+        this.attributes.delete(`data-${kebab(key)}`);
+        return true;
+      },
       ownKeys: () =>
         [...this.attributes.keys()]
           .filter((name) => name.startsWith('data-'))
@@ -204,6 +208,9 @@ export class FakeElement {
       0,
       node,
     );
+  }
+  before(node: FakeElement): void {
+    this.parent?.insertBefore(node, this);
   }
   replaceChildren(...nodes: (FakeElement | string)[]): void {
     if (FakeElement.focused !== null && this.contains(FakeElement.focused))
@@ -339,6 +346,7 @@ export function installFakeDom(): void {
       documentListeners.push({ type, signal: options?.signal, listener });
     },
     body: FakeElement.body,
+    querySelector: (selector: string) => FakeElement.body.querySelector(selector),
     querySelectorAll: (selector: string) => FakeElement.body.querySelectorAll(selector),
     createElement: (tag: string) => new FakeElement(tag),
     createElementNS: (_: string, tag: string) => new FakeElement(tag),
@@ -351,4 +359,19 @@ export function installFakeDom(): void {
 /** `root` and everything under it that matches `selector`, in document order. */
 export function allOf(root: FakeElement, selector: string): FakeElement[] {
   return [...(matches(root, selector) ? [root] : []), ...root.querySelectorAll(selector)];
+}
+
+/** Tells the listeners on the document that are not ended of `type`; returns whether it was cancelled. */
+export function fireOnDocument(type: string, more: object = {}): boolean {
+  let cancelled = false;
+  const event = {
+    type,
+    preventDefault: () => (cancelled = true),
+    stopPropagation: () => {},
+    ...more,
+  };
+  for (const { type: of, signal, listener } of [...documentListeners]) {
+    if (of === type && signal?.aborted !== true) listener(event);
+  }
+  return cancelled;
 }

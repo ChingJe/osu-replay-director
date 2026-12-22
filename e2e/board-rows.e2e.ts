@@ -283,6 +283,63 @@ describeWithFfmpeg('the rows of a leaderboard clip', () => {
     );
   });
 
+  it('selects rows by keyboard: Tab into the list, the arrows, Space and Enter', async () => {
+    const focused = (): Promise<string | null> =>
+      page.evaluate(() => document.activeElement?.getAttribute('data-row') ?? null);
+    // A click on a row leaves the focus where the keys are the timeline's.
+    await page.click(`${LISTED}[data-row="s:1"] .studio-rows__name`);
+    await expect.poll(selectedRows).toEqual(['s:1']);
+    expect(await focused()).toBeNull();
+    await page.focus(`${INSPECTOR} [data-studio="rows-add"]`);
+    // The reset button is on the way when something was changed.
+    for (let at = 0; at < 2 && (await focused()) === null; at++) await page.keyboard.press('Tab');
+    expect(await focused()).toBe('s:1');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    expect(await focused()).toBe('s:3');
+    expect(await selectedRows()).toEqual(['s:1']);
+    await page.keyboard.press('Space');
+    await expect.poll(selectedRows).toEqual(['s:3']);
+    // The list was drawn again: the focus is on the same row of it.
+    expect(await focused()).toBe('s:3');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Shift+Enter');
+    await expect.poll(selectedRows).toEqual(['s:2', 's:3']);
+    // Tab goes on to the tick of the row, then out of the list.
+    await page.keyboard.press('Tab');
+    expect(
+      await page.evaluate(() => document.activeElement?.getAttribute('data-field') ?? null),
+    ).toBe('row-shown-s:2');
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate((list) => document.activeElement?.closest(list) ?? null, LIST)).toBe(
+      null,
+    );
+  });
+
+  it('keeps the row that has the focus in view when the keys add it to the selection', async () => {
+    // Too low for all the rows.
+    await page.evaluate(() => {
+      const sheet = document.styleSheets[0]!;
+      sheet.insertRule('.studio-rows { max-height: 50px !important; }', sheet.cssRules.length);
+    });
+    await page.click(`${LISTED}[data-row="s:1"] .studio-rows__name`);
+    await expect.poll(selectedRows).toEqual(['s:1']);
+    await page.focus(`${LISTED}[data-row="s:5"]`);
+    await page.keyboard.press('Control+Space');
+    await expect.poll(selectedRows).toEqual(['s:1', 's:5']);
+    const inView = await page.evaluate(() => {
+      const row = document.activeElement!;
+      const list = row.closest('.studio-rows')!.getBoundingClientRect();
+      const { top, bottom } = row.getBoundingClientRect();
+      return { row: row.getAttribute('data-row'), whole: top >= list.top && bottom <= list.bottom };
+    });
+    expect(inView).toEqual({ row: 's:5', whole: true });
+    await page.evaluate(() => {
+      const sheet = document.styleSheets[0]!;
+      sheet.deleteRule(sheet.cssRules.length - 1);
+    });
+  });
+
   it('selects a row by a click on it on the monitor, and more rows with Shift, as the list does', async () => {
     await selectClipOnMonitor(page, first);
     await waitForInspector(page, [first]);
