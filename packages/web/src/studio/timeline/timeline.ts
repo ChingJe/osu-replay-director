@@ -787,8 +787,9 @@ export class StudioTimeline {
   }
 
   destroy(): void {
+    // First: a drag that is taken back may draw the time line.
+    this.held.dispose();
     this.waveStore.dispose();
-    this.held.stop();
     this.cleanup.abort();
     this.element.remove();
   }

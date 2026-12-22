@@ -171,9 +171,24 @@ describe('a drag under way when another version is opened', () => {
     held.set(move(host).drag);
     state.reset(state.committed, true);
     expect(held.current).not.toBeNull();
-    held.stop();
+  });
+
+  it.each(cases)('is taken back when the screen is taken down: %s', (_name, begin, moves) => {
+    const { host, state } = setUp();
+    state.setInOut(FLAGS);
+    const before = state.committed;
+    const dropped = vi.fn();
+    const held = new HeldDrag(state, dropped);
+    const { drag, x } = begin(host);
+    held.set(drag);
+    for (const dx of moves) held.current?.move(at(x + dx));
+    held.dispose();
+    expect(held.current).toBeNull();
+    expect(state.dragging).toBe(false);
+    expect(state.project).toEqual(before);
+    expect(state.undoLabel).toBeNull();
     state.reset({ ...state.committed });
-    expect(held.current).not.toBeNull();
+    expect(dropped).not.toHaveBeenCalled();
   });
 });
 

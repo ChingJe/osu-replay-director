@@ -10,8 +10,7 @@ import type { Drag } from './pointer.ts';
 export class HeldDrag {
   private held: { readonly drag: Drag; readonly whose: object } | null = null;
   private readonly state: StudioState;
-  /** Stops following the project. */
-  readonly stop: () => void;
+  private readonly stop: () => void;
 
   /** `dropped` runs after a drag was let go of because another version was opened. */
   constructor(state: StudioState, dropped: () => void) {
@@ -23,6 +22,12 @@ export class HeldDrag {
       else drag.drop();
       dropped();
     });
+  }
+
+  dispose(): void {
+    this.stop();
+    // The state outlives the screen, and would go on showing the project half-dragged.
+    this.take()?.cancel();
   }
 
   get current(): Drag | null {
