@@ -30,6 +30,8 @@ import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { sizeText } from './disk-space.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { OrdError } from '../errors.ts';
+import { entryToWrite, readFileEntry, readLinkEntry } from './list-records.ts';
+import type { DamagedFields } from './list-records.ts';
 
 export const MEDIA_FORMAT = 'osu-replay-director/media';
 export const MEDIA_VERSION = 1;
@@ -53,8 +55,8 @@ export interface FileRecord {
   origin: string;
   /** What a conversion made it from (`HEVC HDR MOV → H.264 SDR MP4`); null for a file kept as it was. */
   converted: string | null;
-  /** The sound tracks chosen when it was imported. */
-  sounds: SoundChoice;
+  /** The sound tracks chosen when it was imported; absent when the list does not tell. */
+  sounds?: SoundChoice;
   /** For a converted file: what it was converted from and how, so that the same import again is not converted again. */
   source: { bytes: number; head: string; tail: string; options: string } | null;
   /** Set when the file is a beatmap's video (recorded when the file is first added; a later import does not change it). */
@@ -78,7 +80,8 @@ export interface LinkRecord extends Fingerprint {
   /** How long it plays, ms; null when the file does not say. */
   durationMs: number | null;
   linkedAt: string;
-  sounds: SoundChoice;
+  /** Absent when the list does not tell. */
+  sounds?: SoundChoice;
   /** The SHA-256 of the copy "Copy into library" made; null while there is none. */
   copy: string | null;
   /** The copy was in the library already (the same file copied before, perhaps used on its own): it is not the link's to hide or remove. */
@@ -189,44 +192,20 @@ function driveOf(file: string): string | null {
   return match === null ? null : `${match[1]!.toUpperCase()}:`;
 }
 
-/** A sound choice as the registry writes it: ascending track numbers, and `mix` only with two or more. */
-function isSoundChoice(value: unknown): boolean {
-  if (!isRecord(value) || typeof value.mix !== 'boolean' || !Array.isArray(value.tracks)) {
-    return false;
-  }
-  const { tracks } = value;
-  if (value.mix && tracks.length < 2) return false;
-  return tracks.every(
-    (track, place) =>
-      Number.isInteger(track) &&
-      (track as number) >= 0 &&
-      (place === 0 || (track as number) > (tracks[place - 1] as number)),
-  );
+/** What `media.json` holds that this version cannot use: written again as it is. */
+interface Unused {
+  files: Record<string, unknown>;
+  links: Record<string, unknown>;
+  /** By the key of the entry. */
+  damaged: Map<string, DamagedFields>;
+  /** The fields of the file itself that this version does not know. */
+  rest: Record<string, unknown>;
 }
 
-export function isFileRecord(value: unknown): value is FileRecord {
-  return isRecord(value) && typeof value.origin === 'string' && isSoundChoice(value.sounds);
-}
-
-export function isLinkRecord(value: unknown): value is LinkRecord {
-  return (
-    isRecord(value) &&
-    typeof value.path === 'string' &&
-    typeof value.name === 'string' &&
-    typeof value.bytes === 'number' &&
-    typeof value.mtimeMs === 'number' &&
-    typeof value.head === 'string' &&
-    typeof value.tail === 'string' &&
-    typeof value.type === 'string' &&
-    typeof value.video === 'boolean' &&
-    isSoundChoice(value.sounds)
-  );
-}
-
-/** What was read of `media.json`: the records this version understands, and the entries it does not (kept as they are when the file is written again). */
+/** What was read of `media.json`: the records this version understands, and what it does not. */
 interface Loaded {
   data: RegistryData;
-  other: { files: Record<string, unknown>; links: Record<string, unknown> };
+  other: Unused;
   /**
    * Why the file is there but is not a registry of this version (`damaged`, `version-0`): what is
    * held here is empty, and the next change sets the file aside under a name that says why. Null
@@ -259,7 +238,7 @@ class NotThisRegistry extends Error {
 function emptyLoaded(asideReason: string | null = null): Loaded {
   return {
     data: { files: {}, links: {}, missingSince: {} },
-    other: { files: {}, links: {} },
+    other: { files: {}, links: {}, damaged: new Map(), rest: {} },
     asideReason,
     newer: false,
   };
@@ -282,23 +261,44 @@ function parseRecords(text: string): Loaded {
   // Read as none, they would be written over by the next change.
   if (!isRecord(parsed.files) || !isRecord(parsed.links)) throw new NotThisRegistry('damaged');
   const loaded = emptyLoaded();
-  for (const [key, value] of Object.entries(parsed.files)) {
-    if (SHA256_HEX.test(key) && isFileRecord(value)) loaded.data.files[key] = value;
-    else loaded.other.files[key] = value;
+  const { format: _format, version: _version, files, links, missingSince, ...rest } = parsed;
+  loaded.other.rest = rest;
+  for (const [key, value] of Object.entries(files)) {
+    const entry = SHA256_HEX.test(key) ? readFileEntry(value) : null;
+    if (entry === null) {
+      loaded.other.files[key] = value;
+      continue;
+    }
+    loaded.data.files[key] = entry.record;
+    loaded.other.damaged.set(key, entry.damaged);
   }
-  for (const [key, value] of Object.entries(parsed.links)) {
-    if (LINK_KEY.test(key) && isLinkRecord(value)) loaded.data.links[key] = value;
-    else loaded.other.links[key] = value;
+  for (const [key, value] of Object.entries(links)) {
+    const entry = LINK_KEY.test(key) ? readLinkEntry(value) : null;
+    if (entry === null) {
+      loaded.other.links[key] = value;
+      continue;
+    }
+    loaded.data.links[key] = entry.record;
+    loaded.other.damaged.set(key, entry.damaged);
   }
   // A stamp that is not a time is dropped: the file is then first seen missing again.
-  if (isRecord(parsed.missingSince)) {
-    for (const [key, value] of Object.entries(parsed.missingSince)) {
+  if (isRecord(missingSince)) {
+    for (const [key, value] of Object.entries(missingSince)) {
       if (SHA256_HEX.test(key) && typeof value === 'number' && Number.isFinite(value)) {
         loaded.data.missingSince[key] = value;
       }
     }
   }
   return loaded;
+}
+
+function entriesToWrite(
+  records: Readonly<Record<string, object>>,
+  { damaged }: Unused,
+): Record<string, object> {
+  return Object.fromEntries(
+    Object.entries(records).map(([key, record]) => [key, entryToWrite(record, damaged.get(key))]),
+  );
 }
 
 export class LinkRegistry {
@@ -408,8 +408,9 @@ export class LinkRegistry {
         {
           format: MEDIA_FORMAT,
           version: MEDIA_VERSION,
-          files: { ...other.files, ...data.files },
-          links: { ...other.links, ...data.links },
+          ...other.rest,
+          files: { ...other.files, ...entriesToWrite(data.files, other) },
+          links: { ...other.links, ...entriesToWrite(data.links, other) },
           ...(Object.keys(data.missingSince).length === 0
             ? {}
             : { missingSince: data.missingSince }),
