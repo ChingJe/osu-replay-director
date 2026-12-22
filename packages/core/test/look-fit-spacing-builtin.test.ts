@@ -50,8 +50,8 @@ const FITTING_BY_LOOK: Record<LookId | 'standalone', number> = {
 /** The results card; the beatmap card for vertical videos has no spaced label. */
 const VERTICAL_CARDS = 1;
 const SETS_BY_LOOK: Record<LookId, number> = {
-  // With its optional Rank chase, Combo track and Histogram, and its styles for vertical videos.
-  arc: 12,
+  // With its optional Rank chase, Combo track and Histogram, and its vertical combo and pp.
+  arc: 9,
   block: 7,
   hairline: 11,
   arcade: 3,
