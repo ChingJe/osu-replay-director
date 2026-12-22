@@ -1,11 +1,4 @@
-// End-to-end check of a results card that lies over the end of the play, in the running studio on
-// a long synthetic map, with the export's motion blur on:
-//  - End here in the toolbar moves the card to the playhead and ends every unlocked track with it,
-//    in one step; it is greyed out there with the reason, and does nothing then;
-//  - Behind the card dims and blurs the tracks under the card and no pixel of a picture on a track
-//    above it, in the preview as in the export, and another card keeps its picture;
-//  - the ruler's menu has both commands for the time under the pointer, and Start video here
-//    starts the play there and leaves the intro cards.
+// A results card over the end of the play, in the running studio with the export's motion blur on.
 // The tests share one launch and go on from the state the one before left.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -14,7 +7,7 @@ import type { AnyClip, EditTimeline, SceneClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { solidPng } from '../test-support/images.ts';
+import { makePng, solidPng } from '../test-support/images.ts';
 import { invoke } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
@@ -31,6 +24,7 @@ import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { addMediaElement, clickClip } from './studio-elements.ts';
 import { rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
+import { untilValue } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -140,38 +134,132 @@ describe('ending the video at the playhead', () => {
 });
 
 describeWithFfmpeg('the picture under the card', () => {
-  it('is dimmed and blurred, and a track above the card is not', async () => {
-    const png = path.join(launched.tempDir, 'above.png');
-    await writeFile(png, solidPng(64, 36, [220, 30, 30, 255]));
-    const id = await addMediaElement(launched, png);
-    const saved = await savedTimeline(page);
-    const card = cardOf(saved, 'results');
-    const rect = { x: 100, y: 700, width: 320, height: 180 };
-    const at = onFrameGrid(card.start + 2500);
-    const show = async (behind: SceneClip['behind']): Promise<Buffer> => {
-      await openStudioWith(
-        page,
-        false,
-        () => undefined,
-        (project) => {
-          for (const clip of clipsOf(project.timeline)) {
-            if (clip.kind === 'scene' && clip.id === card.id) {
-              delete clip.behind;
-              if (behind !== undefined) clip.behind = behind;
-            }
-            if (clip.id === id && clip.kind === 'element') {
-              clip.start = card.start;
-              clip.duration = card.duration;
-              clip.transform.rect = rect;
-            }
+  const RED = { x: 100, y: 700, width: 320, height: 180 };
+  /** The dark box in the middle of the white picture under the card. */
+  const DARK = { x: 480, y: 270, width: 960, height: 540 };
+  let red = '';
+  let white = '';
+
+  type Colour = readonly [number, number, number];
+  const colourAt = (pixels: Buffer, x: number, y: number): Colour => {
+    const i = (y * 1920 + x) * 4;
+    return [pixels[i]!, pixels[i + 1]!, pixels[i + 2]!];
+  };
+  /** The frame at `ms`, once the picture at (`x`, `y`) has the colour `is` (it is loaded when first drawn). */
+  async function pixelsOnce(
+    ms: number,
+    { x, y }: { x: number; y: number },
+    is: (colour: Colour) => boolean,
+  ): Promise<Buffer> {
+    let pixels: Buffer = Buffer.alloc(0);
+    await untilValue(
+      async () => {
+        pixels = await previewPixels(page, ms);
+        return colourAt(pixels, x, y);
+      },
+      is,
+      { intervalMs: 500 },
+    );
+    return pixels;
+  }
+  const withRed = (ms: number): Promise<Buffer> =>
+    pixelsOnce(
+      ms,
+      { x: RED.x + RED.width / 2, y: RED.y + RED.height / 2 },
+      ([r, g, b]) => r > 150 && g < 100 && b < 100,
+    );
+
+  /** Opens the project with `behind` on the results card, and the white picture under it or not. */
+  async function open(behind: SceneClip['behind'], whiteUnder: boolean): Promise<number> {
+    const card = cardOf(await savedTimeline(page), 'results');
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      ({ timeline }) => {
+        for (const clip of clipsOf(timeline)) {
+          if (clip.kind === 'scene' && clip.id === card.id) {
+            delete clip.behind;
+            if (behind !== undefined) clip.behind = behind;
           }
-        },
-      );
-      await settle();
-      return previewPixels(page, at);
-    };
-    const plain = await show(undefined);
-    const dimmed = await show({ dim: 0.7, blur: 28 });
+          if (clip.kind !== 'element' || (clip.id !== red && clip.id !== white)) continue;
+          clip.start = card.start;
+          clip.duration = card.duration;
+          clip.transform.rect = clip.id === red ? RED : { x: 0, y: 0, width: 1920, height: 1080 };
+          clip.disabled = clip.id === white && !whiteUnder;
+        }
+        const { video } = timeline;
+        const holding = (id: string): number =>
+          video.findIndex((track) => track.clips.some((clip) => clip.id === id));
+        // Under the whole folder of the card's track: the tracks of a folder stay together.
+        const { group } = video[holding(card.id)]!;
+        const under =
+          group === null ? holding(card.id) : video.findIndex((track) => track.group === group);
+        if (holding(white) > under) video.splice(under, 0, ...video.splice(holding(white), 1));
+      },
+    );
+    await settle();
+    return onFrameGrid(card.start + 2500);
+  }
+
+  beforeAll(async () => {
+    const under = path.join(launched.tempDir, 'under.png');
+    const above = path.join(launched.tempDir, 'above.png');
+    const dark = (x: number, y: number): boolean =>
+      x >= DARK.x && x < DARK.x + DARK.width && y >= DARK.y && y < DARK.y + DARK.height;
+    await writeFile(
+      under,
+      makePng(960, 540, (x, y) => (dark(2 * x, 2 * y) ? [0, 0, 0, 255] : [255, 255, 255, 255])),
+    );
+    await writeFile(above, solidPng(64, 36, [220, 30, 30, 255]));
+    white = await addMediaElement(launched, under);
+    red = await addMediaElement(launched, above);
+  }, 180_000);
+
+  it('is blurred over a clear edge, with no dark border at the sides of the frame', async () => {
+    const isWhite = (colour: Colour): boolean => colour.every((value) => value >= 250);
+    const corner = { x: 4, y: 4 };
+    const sharp = await pixelsOnce(await open(undefined, true), corner, isWhite);
+    const blurred = await pixelsOnce(
+      await open({ dim: 0, blur: 28 }, true),
+      corner,
+      (colour) => colour[0] > 100,
+    );
+    await saveShot(page, 'video-ends-blurred-edge');
+
+    let clearRows = 0;
+    const edges = [
+      { white: DARK.x - 6, black: DARK.x + 6 },
+      { white: DARK.x + DARK.width + 6, black: DARK.x + DARK.width - 6 },
+    ];
+    for (const { white: outside, black: inside } of edges) {
+      for (let y = DARK.y + 60; y < DARK.y + DARK.height - 60; y++) {
+        // Not where the card draws over the edge.
+        if (!isWhite(colourAt(sharp, outside, y)) || colourAt(sharp, inside, y)[0] > 5) continue;
+        clearRows++;
+        expect(colourAt(blurred, outside, y)[0], `${outside}, ${y}`).toBeLessThan(230);
+        expect(colourAt(blurred, inside, y)[0], `${inside}, ${y}`).toBeGreaterThan(25);
+      }
+    }
+    expect(clearRows).toBeGreaterThan(100);
+
+    const sides = [
+      ...Array.from({ length: 1920 }, (_, x) => [x, 0, x, 1079]),
+      ...Array.from({ length: 1080 }, (_, y) => [0, y, 1919, y]),
+    ].flatMap(([x0, y0, x1, y1]) => [
+      { x: x0!, y: y0! },
+      { x: x1!, y: y1! },
+    ]);
+    const clear = sides.filter(({ x, y }) => isWhite(colourAt(sharp, x, y)));
+    expect(clear.length).toBeGreaterThan(sides.length / 2);
+    const darkened = clear.filter(({ x, y }) => colourAt(blurred, x, y)[0] < 245);
+    expect(darkened.slice(0, 5)).toEqual([]);
+  }, 300_000);
+
+  it('is dimmed and blurred, and a track above the card is not', async () => {
+    const rect = RED;
+    const plain = await withRed(await open(undefined, false));
+    const dimmed = await withRed(await open({ dim: 0.7, blur: 28 }, false));
     let above = 0;
     let differ = 0;
     let light = 0;
@@ -210,6 +298,8 @@ describeWithFfmpeg('the picture under the card', () => {
       },
     );
     await settle();
+    // The export has the picture above the card from its first frame.
+    await withRed(onFrameGrid(card.start + 2500));
     const { unequal } = await comparePreviewWithExport(page, tight.start, tight.comparison);
     expect(unequal).toEqual([]);
   }, 600_000);
