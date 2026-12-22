@@ -439,9 +439,15 @@ describe('the HUD widgets of a session', () => {
         marks: [{ offset: 20, result: 300, fade: 10 / 10_000 }],
         // The arrow has had 10 of its 800 ms towards the average, 4 (a fifth of the error).
         average: expect.closeTo(4 * (0.0125 * 1.9875), 6),
+        bins: expect.any(Array),
       },
       judgements: { count300: 1, count100: 0, count50: 0, countMiss: 0 },
     });
+    // The one hit is in the bin the late 20 ms is in, 10 ms into its 350 ms of being lit.
+    const bins = renderer.last!.hud.hitError.bins!;
+    expect(bins.flatMap((bin, index) => (bin.count > 0 ? [index] : []))).toEqual([12]);
+    expect(bins[12]).toMatchObject({ count: 1, height: 0.25, result: 300 });
+    expect(bins[12]!.lit).toBeCloseTo(1 - 10 / 350, 6);
     run(13000);
     const end = renderer.last!.hud;
     expect(end.judgements).toEqual(session.game.counts);

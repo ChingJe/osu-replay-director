@@ -159,6 +159,15 @@ on it.
 A pack of version 3 needs osu-replay-director 0.3.0 or later; an earlier release refuses it and
 says that the pack needs a newer version.
 
+Version 4 adds the list `hitError.bins`, the distribution of every hit so far over the 50 window:
+21 bins from early to late, each with `offset` (the middle of the bin in beatmap ms, early negative, the unit of `hitWindow.*` and of the offsets of `hitError.marks`),
+`count` (the hits in it so far), `height` (`count` over the highest count, which counts as at
+least 4, so a bar's height is the same share of the box all play), `result` (300, 100 or 50 by the
+window the middle of the bin is in) and `lit` (1 for the newest hit's bin as it lands, falling to
+0 over 350 ms, 0 for every other bin). It counts the same hits as the unstable rate: circles and
+slider heads that were hit. A pack of version 4 needs a release of osu-replay-director after 0.3.0;
+0.3.0 refuses it and says that the pack needs a newer version.
+
 A pack that uses something its own version does not have is refused, with the version it needs:
 writing one of the five properties counts whatever its value, so `"overflow": "clip"` needs
 version 3 too. A pack of a later version than the application knows asks for a newer application.

@@ -358,7 +358,7 @@ function windowBar(tokens: SetTokens): StyleNode[] {
 }
 
 /** What the panel stands on: the plate under its rule in the accent, or the thin rule alone. */
-function panelBacking(tokens: SetTokens, width: number, height: number): StyleNode[] {
+export function panelBacking(tokens: SetTokens, width: number, height: number): StyleNode[] {
   const { backing } = tokens;
   if (backing.kind === 'rule') {
     return [{ type: 'rect', id: 'rule', width, height: backing.thickness, fill: backing.colour }];
