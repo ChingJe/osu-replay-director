@@ -21,6 +21,7 @@ import {
   MOTION_BLUR_LIMITS,
   OUTPUT_RESOLUTIONS,
   QUALITY_PRESETS,
+  shapedVideo,
   WEBCODECS_CODECS,
   WEBCODECS_HARDWARE,
 } from '@ord/core';
@@ -128,12 +129,13 @@ export function withExportChoice<T extends { readonly export: ExportPrefs }>(
   prefs: T,
   choice: ExportSettingsChoice,
 ): T {
-  const { video, output } = choice;
+  const { output } = choice;
   return {
     ...prefs,
     export: {
       ...prefs.export,
-      video: structuredClone(video),
+      // The settings keep one size for both shapes: that of a 16:9 video.
+      video: structuredClone(shapedVideo(choice.video, 'horizontal')),
       output: {
         ...prefs.export.output,
         folder: output.folder,
