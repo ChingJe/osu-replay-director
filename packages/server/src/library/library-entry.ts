@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { OrdError } from '../errors.ts';
 import { isFolder } from '../fs/is-folder.ts';
-import { brokenLinkIn } from '../installs/library-places.ts';
+import { brokenLinkIn, libraryPlaces } from '../installs/library-places.ts';
 import type { LibraryPlace } from '../installs/library-places.ts';
 import type { LibraryLook } from '../installs/osu-folders.ts';
 import {
@@ -26,17 +26,24 @@ export interface EntryOptions {
   defaultDir: string;
   /** The folder is fixed by `ORD_DATA_DIR` (see `isDataDirFixed`). */
   fixed: boolean;
-  lookForOsu?: ((library: string) => Promise<LibraryLook>) | undefined;
+  lookForOsu?: ((places: readonly LibraryPlace[]) => Promise<LibraryLook>) | undefined;
   /** Absent where nobody can be asked. */
   askLinks?: ((question: LinkQuestion) => Promise<boolean>) | undefined;
+  memory: EntryMemory;
   warn: (message: string, error?: unknown) => void;
 }
 
+export interface EntryMemory {
+  /** Confirmed in this run: the file may not have taken it yet (damaged, or not to be written). */
+  confirmed: string[];
+  /** Why the library that the settings name was not opened, at the last try. */
+  passedOver: { dir: string; closed: Closed } | null;
+}
+
 export type Closed =
-  | { kind: 'missing' | 'osuData'; folder: string }
+  | { kind: 'missing' | 'noAnswer' | 'osuData'; folder: string }
   | { kind: 'unconfirmed'; folder: string; places: readonly LibraryPlace[] };
 
-/** A library has links that nobody confirmed, and nobody can be asked. */
 export class LinksUnconfirmed extends OrdError {
   constructor(message: string) {
     super('BAD_REQUEST', message);
@@ -56,6 +63,8 @@ export function closedText(closed: Closed): string {
   switch (closed.kind) {
     case 'missing':
       return `The library folder ${closed.folder} is a link to a place that is not there. Connect its drive, or replace the link with a folder, then try again.`;
+    case 'noAnswer':
+      return `The library folder ${closed.folder} is a link to a place that did not answer within 30 seconds. Wait until its drive is ready, or connect it, then try again.`;
     case 'osuData':
       return `The library folder ${closed.folder} leads into an osu! folder, which is never written to. Copy your files from there into a new folder, put it in place of the link, then try again.`;
     case 'unconfirmed':
@@ -66,33 +75,33 @@ export function closedText(closed: Closed): string {
 /** Null when the library in `root` may be opened. Asks nobody. */
 export async function whyClosed(
   root: string,
-  { settingsFile, lookForOsu }: EntryOptions,
-  confirmedNow: readonly string[] = [],
+  { settingsFile, lookForOsu, memory }: EntryOptions,
 ): Promise<Closed | null> {
-  const broken = await brokenLinkIn(root);
-  if (broken !== null) return { kind: 'missing', folder: broken };
+  const all = await libraryPlaces(root);
+  const broken = brokenLinkIn(all);
+  if (broken !== undefined) {
+    return { kind: broken.state === 'missing' ? 'missing' : 'noAnswer', folder: broken.folder };
+  }
   if (lookForOsu === undefined) return null;
-  const { own, outward } = await lookForOsu(root);
+  const { own, outward } = await lookForOsu(all);
   if (own !== null) return { kind: 'osuData', folder: own.folder };
   if (outward.length === 0) return null;
   const { linkedFolders = [] } = await readLibrarySettings(settingsFile).catch(() => ({
     linkedFolders: [],
   }));
-  const confirmed = new Set([...linkedFolders, ...confirmedNow]);
+  const confirmed = new Set([...linkedFolders, ...memory.confirmed]);
   const places = outward.filter(({ real }) => !confirmed.has(real));
   const [first] = places;
   return first === undefined ? null : { kind: 'unconfirmed', folder: first.folder, places };
 }
 
-/** As {@link whyClosed}, but the person is asked about the links nobody confirmed. */
 export async function enterLibrary(
   root: string,
   options: EntryOptions,
   no: LinkQuestion['no'],
 ): Promise<Closed | null> {
-  const confirmedNow: string[] = [];
   for (;;) {
-    const closed = await whyClosed(root, options, confirmedNow);
+    const closed = await whyClosed(root, options);
     if (closed?.kind !== 'unconfirmed') return closed;
     if (options.askLinks === undefined) {
       throw new LinksUnconfirmed(
@@ -103,7 +112,7 @@ export async function enterLibrary(
     if (!(await options.askLinks({ links, no }))) return closed;
     // Looked at again: the question may stay for long, and osu! be found meanwhile.
     const places = links.map(({ place }) => place);
-    confirmedNow.push(...places);
+    options.memory.confirmed.push(...places);
     await confirmPlaces(options.settingsFile, places).catch((error: unknown) =>
       options.warn('The answer about the links of the library could not be saved.', error),
     );
@@ -147,7 +156,8 @@ async function isThere(folder: string, warn: EntryOptions['warn']): Promise<bool
  * logged, and the default folder is used.
  */
 export async function resolveLibraryDir(options: EntryOptions, open?: string): Promise<string> {
-  const { defaultDir, fixed, warn } = options;
+  const { defaultDir, fixed, memory, warn } = options;
+  memory.passedOver = null;
   if (fixed) {
     const closed = await whyClosed(defaultDir, options);
     if (closed === null) return defaultDir;
@@ -162,6 +172,7 @@ export async function resolveLibraryDir(options: EntryOptions, open?: string): P
   } else if (await isThere(chosen, warn)) {
     const closed = await enterLibrary(chosen, options, open === defaultDir ? 'stay' : 'default');
     if (closed === null) return chosen;
+    memory.passedOver = { dir: chosen, closed };
     const why = closedText(closed);
     warn(`The library chosen in the settings is not opened; the default one is used: ${why}`);
   } else {

@@ -48,6 +48,15 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
         retry: true,
         settingsAdvice: STAY,
       };
+    case 'noAnswer':
+      return {
+        lead: 'Your library was not opened, because the place this folder of it leads to did not answer in time:',
+        path: problem.folder,
+        advice:
+          'The default library is open for now, and imports go there. Wait until the drive is ready, or connect it, then try again.',
+        retry: true,
+        settingsAdvice: STAY,
+      };
     case 'unconfirmed':
       return {
         lead: 'Your library was not opened, because this folder of it is a link you have not confirmed:',

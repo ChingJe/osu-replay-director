@@ -277,11 +277,12 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     defaultDir: options.dataDir,
     fixed,
     // Looking for osu! would hold up every start with the application's own folder.
-    lookForOsu: async (folder) =>
-      folder === options.dataDir && !(await leadsElsewhere(folder))
+    lookForOsu: async (places) =>
+      places[0]!.folder === options.dataDir && !leadsElsewhere(places)
         ? CLEAR_OF_OSU
-        : local.osuFolders.look(folder),
+        : local.osuFolders.look(places),
     askLinks: options.askLinks,
+    memory: { confirmed: [], passedOver: null },
     warn: (message, error) => log.warn(message, error),
   };
   const paths = dataPaths(await resolveLibraryDir(entry));

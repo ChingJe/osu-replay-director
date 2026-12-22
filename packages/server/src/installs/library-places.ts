@@ -5,14 +5,50 @@ import type { DataPaths } from '../data-dir.ts';
 import { isFolder } from '../fs/is-folder.ts';
 import { folderContains } from '../inside.ts';
 import { realPathOf, realPathOrGiven } from './folder-overlap.ts';
-import { Questions } from './questions.ts';
-import type { Ask } from './questions.ts';
+import { within } from './questions.ts';
 
-export interface LibraryPlace {
+const LINK_LIMIT_MS = 30_000;
+// Node has four file threads, and one that waits for a drive is taken: the last is for the files
+// of the library that opens instead.
+const MOST_ASKED = 3;
+
+interface Lead {
+  real: string;
+  state: 'there' | 'missing' | 'noAnswer';
+}
+
+export interface LibraryPlace extends Lead {
   name: keyof DataPaths;
   folder: string;
-  real: string;
   outward: boolean;
+}
+
+/** By where the link says it leads. One that does not answer is joined, not asked again. */
+const asking = new Map<string, Promise<Lead>>();
+const waiting: (() => void)[] = [];
+let asked = 0;
+
+async function askLead(link: string, place: string): Promise<Lead> {
+  while (asked >= MOST_ASKED) await new Promise<void>((resolve) => waiting.push(resolve));
+  asked++;
+  try {
+    const real = await realPathOf(link).catch(() => place);
+    return { real, state: (await isFolder(link)) ? 'there' : 'missing' };
+  } finally {
+    asked--;
+    asking.delete(place);
+    waiting.shift()?.();
+  }
+}
+
+async function leadOf(link: string): Promise<Lead> {
+  const place = path.resolve(path.dirname(link), await readlink(link));
+  let answer = asking.get(place);
+  if (answer === undefined) {
+    answer = askLead(link, place);
+    asking.set(place, answer);
+  }
+  return within(answer, LINK_LIMIT_MS, { real: place, state: 'noAnswer' });
 }
 
 function isLink(folder: string): Promise<boolean> {
@@ -22,41 +58,33 @@ function isLink(folder: string): Promise<boolean> {
   );
 }
 
-async function leadsTo(link: string, ask: Ask): Promise<string> {
-  const real = await ask<string | null>(() => realPathOf(link), null);
-  return real ?? path.resolve(path.dirname(link), await readlink(link));
-}
-
 /** The library itself first. */
 export async function libraryPlaces(root: string): Promise<LibraryPlace[]> {
   const { root: _, ...folders } = dataPaths(root);
   const realRoot = await realPathOrGiven(root);
-  const ask = new Questions().round();
   const places = Object.entries(folders).map(async ([key, folder]): Promise<LibraryPlace> => {
     const name = key as keyof DataPaths;
-    // A plain folder is not asked where it leads: some drives do not tell (RAM disks).
-    if (!(await isLink(folder))) {
-      return { name, folder, real: path.join(realRoot, path.basename(folder)), outward: false };
+    if (await isLink(folder)) {
+      const lead = await leadOf(folder);
+      return { name, folder, ...lead, outward: !folderContains(realRoot, lead.real, false) };
     }
-    const real = await leadsTo(folder, ask);
-    return { name, folder, real, outward: !folderContains(realRoot, real, false) };
+    // A plain folder is not asked where it leads: some drives do not tell (RAM disks).
+    const real = path.join(realRoot, path.basename(folder));
+    return { name, folder, real, state: 'there', outward: false };
   });
   return [
-    { name: 'root', folder: root, real: realRoot, outward: false },
+    { name: 'root', folder: root, real: realRoot, state: 'there', outward: false },
     ...(await Promise.all(places)),
   ];
 }
 
-export async function leadsElsewhere(root: string): Promise<boolean> {
-  const places = await libraryPlaces(root);
-  return places[0]!.real !== path.resolve(root) || places.some((place) => place.outward);
+export function leadsElsewhere([library, ...folders]: readonly LibraryPlace[]): boolean {
+  return library!.real !== path.resolve(library!.folder) || folders.some(({ outward }) => outward);
 }
 
-export async function brokenLinkIn(root: string): Promise<string | null> {
-  const { songs, skins, replays, scratch } = dataPaths(root);
-  const ask = new Questions().round();
-  for (const folder of [songs, skins, replays, scratch]) {
-    if ((await isLink(folder)) && !(await ask(() => isFolder(folder), false))) return folder;
-  }
-  return null;
+/** Folders that a library makes when it opens, which cannot be made in the place of a link. */
+const MADE = ['songs', 'skins', 'replays', 'scratch'];
+
+export function brokenLinkIn(places: readonly LibraryPlace[]): LibraryPlace | undefined {
+  return places.find(({ name, state }) => state !== 'there' && MADE.includes(name));
 }

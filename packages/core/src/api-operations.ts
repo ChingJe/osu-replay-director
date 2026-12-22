@@ -58,6 +58,8 @@ export type LibraryProblem =
   | { kind: 'damaged'; file: string }
   | { kind: 'unreadable'; file: string }
   | { kind: 'osuData'; folder: string }
+  /** `folder` is a link to a place that did not answer in time. */
+  | { kind: 'noAnswer'; folder: string }
   /** `folder` is a link out of the library, which the user did not confirm. */
   | { kind: 'unconfirmed'; folder: string }
   | { kind: 'insideOsu'; folder: string }

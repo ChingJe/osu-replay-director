@@ -1,5 +1,17 @@
 const LIMIT_MS = 1500;
 
+export async function within<T>(answer: Promise<T>, limitMs: number, otherwise: T): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<T>((resolve) => {
+    timer = setTimeout(() => resolve(otherwise), limitMs);
+  });
+  try {
+    return await Promise.race([answer, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Answers `otherwise` when the question fails, or is not answered in time. */
 export type Ask = <T>(question: () => Promise<T>, otherwise: T) => Promise<T>;
 
@@ -19,15 +31,7 @@ export class Questions {
         .then(() => (left() > 0 ? question() : otherwise))
         .catch(() => otherwise);
       this.#last = turn;
-      let timer: NodeJS.Timeout | undefined;
-      const late = new Promise<typeof otherwise>((resolve) => {
-        timer = setTimeout(() => resolve(otherwise), Math.max(0, left()));
-      });
-      try {
-        return await Promise.race([turn, late]);
-      } finally {
-        clearTimeout(timer);
-      }
+      return within(turn, Math.max(0, left()), otherwise);
     };
   }
 }

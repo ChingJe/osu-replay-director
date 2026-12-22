@@ -6,6 +6,7 @@ import { makeFakeStableInstall, snapshotTree } from '../../../test-support/stabl
 import { nodeDetectHost } from '../src/installs/detect.ts';
 import { LocalSources } from '../src/installs/sources.ts';
 import { LibraryLocationService } from '../src/library/library-location.ts';
+import { libraryPlaces } from '../src/installs/library-places.ts';
 import { resolveLibraryDir } from '../src/library/library-entry.ts';
 import type { LibraryService } from '../src/index.ts';
 import {
@@ -64,9 +65,17 @@ async function start(chosen?: string): Promise<LibraryLocationService> {
   if (chosen !== undefined) {
     await writeFile(settingsFile, JSON.stringify({ version: 1, libraryDir: chosen }));
   }
-  const lookForOsu = (folder: string) => sources.osuFolders.look(folder);
+  const lookForOsu = sources.osuFolders.look.bind(sources.osuFolders);
   const askLinks = async () => true;
-  const base = { settingsFile, defaultDir, fixed: false, lookForOsu, askLinks, warn: () => {} };
+  const base = {
+    settingsFile,
+    defaultDir,
+    fixed: false,
+    memory: { confirmed: [], passedOver: null },
+    lookForOsu,
+    askLinks,
+    warn: () => {},
+  };
   ({ library } = await openTestLibrary(await resolveLibraryDir(base)));
   return new LibraryLocationService({
     ...base,
@@ -246,7 +255,7 @@ describe('a library that would write among the files of osu!', () => {
     const manual = { source: 'stable', mode: 'manual', path: stable, songsPath: songs } as const;
     await sources.configure(manual);
     await sources.idle();
-    const { own } = await sources.osuFolders.look(disk);
+    const { own } = await sources.osuFolders.look(await libraryPlaces(disk));
     expect(own?.folder ?? null).toEqual(sensitive ? null : path.join(disk, 'songs'));
   });
 

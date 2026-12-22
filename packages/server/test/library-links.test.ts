@@ -9,21 +9,43 @@ import { LibraryRig, namesIn } from './library-rig.ts';
 
 const drive = vi.hoisted(() => ({
   root: null as string | null,
-  /** Null: no answer ever comes. */
+  /** Links that lead there: a call on one asks the drive too, but for `lstat`. */
+  links: [] as string[],
+  /** Null: the answer comes at `wakesAt` (of `performance.now()`), or never. */
   code: 'EISDIR' as string | null,
+  wakesAt: null as number | null,
   calls: ['realpath'],
+  waiting: new Set<string>(),
+  /** What waits for the drive goes on. */
+  release: [] as (() => void)[],
 }));
+const EVERY_CALL = ['stat', 'lstat', 'realpath', 'readFile', 'readdir'];
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs/promises')>();
   type Call = (target: unknown, ...rest: unknown[]) => Promise<unknown>;
   const guarded = Object.fromEntries(
     (['stat', 'lstat', 'realpath', 'readFile', 'readdir'] as const).map((name) => {
       const call: Call = (target, ...rest) => {
-        const { root, code, calls } = drive;
-        if (root === null || !calls.includes(name) || !String(target).startsWith(root)) {
+        const { root, links, code, calls } = drive;
+        const at = String(target);
+        const followed = name !== 'lstat' && links.some((link) => at.startsWith(link));
+        if (root === null || !calls.includes(name) || !(followed || at.startsWith(root))) {
           return (actual[name] as unknown as Call)(target, ...rest);
         }
-        if (code === null) return new Promise(() => {});
+        if (code === null) {
+          const left = drive.wakesAt === null ? null : drive.wakesAt - performance.now();
+          if (left !== null && left <= 0) {
+            return (actual[name] as unknown as Call)(target, ...rest);
+          }
+          drive.waiting.add(at);
+          return new Promise<void>((resolve) => {
+            drive.release.push(resolve);
+            if (left !== null) setTimeout(resolve, left);
+          }).then(() => {
+            drive.waiting.delete(at);
+            return (actual[name] as unknown as Call)(target, ...rest);
+          });
+        }
         return Promise.reject(Object.assign(new Error(code), { code }));
       };
       return [name, call];
@@ -49,7 +71,16 @@ beforeEach(async () => {
   answer = true;
 });
 afterEach(async () => {
-  Object.assign(drive, { root: null, code: 'EISDIR', calls: ['realpath'] });
+  vi.useRealTimers();
+  Object.assign(drive, {
+    root: null,
+    links: [],
+    code: 'EISDIR',
+    wakesAt: null,
+    calls: ['realpath'],
+  });
+  drive.waiting.clear();
+  for (const goOn of drive.release.splice(0)) goOn();
   await Promise.all(opened.map((app) => app.close()));
   vi.unstubAllEnvs();
   await removeTempRoot(rig.root);
@@ -289,7 +320,7 @@ describe('a drive that never answers', () => {
     Object.assign(drive, {
       root: nas(),
       code: null,
-      calls: ['stat', 'lstat', 'realpath', 'readFile', 'readdir'],
+      calls: EVERY_CALL,
     });
     const before = performance.now();
     const app = await open();
@@ -310,13 +341,134 @@ describe('a drive that never answers', () => {
     expect(questions).toEqual([]);
     expect(took - usual).toBeLessThan(LIMIT_MS + 500);
   });
+});
 
-  it('with a folder of the library on it opens the default library', async () => {
-    await rig.choose();
-    const link = await rig.link('songs', path.join(nas(), 'songs'));
-    const [app] = await timed(start);
-    expect(app.libraryLocation.path).toBe(rig.defaultDir);
-    expect(await app.libraryLocation.problem()).toEqual({ kind: 'missing', folder: link });
+describe('a link to a drive that is slow to answer', () => {
+  const NEVER = null;
+  // Far from a second 30 s: the clock also runs while other files are read.
+  const ONE_WAIT_MS = 40_000;
+
+  const slowLink = async (...link: Parameters<LibraryRig['link']>): Promise<string> => {
+    const place = await rig.link(...link);
+    drive.links.push(place);
+    return place;
+  };
+  const started = async () => {
+    await start();
+  };
+
+  /** The time that passes for `work` while the drive of `disk` wakes after `wakesAfterMs`. */
+  async function timed<T>(
+    work: () => Promise<T>,
+    wakesAfterMs: number | null,
+  ): Promise<{ result: PromiseSettledResult<T>; tookMs: number }> {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const before = performance.now();
+    Object.assign(drive, {
+      root: path.dirname(disk),
+      code: null,
+      wakesAt: wakesAfterMs === null ? null : before + wakesAfterMs,
+      calls: EVERY_CALL,
+    });
+    let settled = false;
+    const all = Promise.allSettled([work()]).finally(() => (settled = true));
+    while (!settled) {
+      for (let turn = 0; turn < 50; turn++) await new Promise((resolve) => setImmediate(resolve));
+      if (!settled && drive.waiting.size > 0) await vi.advanceTimersByTimeAsync(10);
+    }
+    const tookMs = performance.now() - before;
+    vi.useRealTimers();
+    return { result: (await all)[0], tookMs };
+  }
+
+  it.each([4000, 10_000])('opens the library when it answers after %i ms', async (wakes) => {
+    await slowLink('songs', disk);
+    await rig.choose({ linkedFolders: [disk] });
+    const { result, tookMs } = await timed(started, wakes);
+    expect(result.status).toBe('fulfilled');
+    expect(opened[0]!.libraryLocation.path).toBe(rig.chosen);
+    expect(await opened[0]!.libraryLocation.problem()).toBeNull();
     expect(questions).toEqual([]);
+    expect(tookMs).toBeGreaterThanOrEqual(wakes);
+    expect(tookMs).toBeLessThan(wakes + 1000);
+  });
+
+  it('opens the default library too, once it answers', async () => {
+    await rig.makeLibrary(rig.defaultDir);
+    await slowLink('songs', disk, rig.defaultDir);
+    await rig.writeSettings('app-settings.json', { linkedFolders: [disk] });
+    const { result, tookMs } = await timed(started, 4000);
+    expect(result.status).toBe('fulfilled');
+    expect(questions).toEqual([]);
+    expect(tookMs).toBeLessThan(5000);
+  });
+
+  it('says that it did not answer after 30 s, and asks once more for each try', async () => {
+    const link = await slowLink('songs', disk);
+    await slowLink('skins', path.join(path.dirname(disk), 'Skins'));
+    await rig.choose({ linkedFolders: [disk] });
+    const { tookMs } = await timed(started, NEVER);
+    const { libraryLocation } = opened[0]!;
+    expect(libraryLocation.path).toBe(rig.defaultDir);
+    expect(tookMs).toBeGreaterThanOrEqual(30_000);
+    expect(tookMs).toBeLessThan(ONE_WAIT_MS);
+    expect([...drive.waiting].map((each) => path.basename(each)).sort()).toEqual([
+      'skins',
+      'songs',
+    ]);
+    const asked = await timed(() => libraryLocation.problem(), NEVER);
+    expect(asked.result).toMatchObject({ value: { kind: 'noAnswer', folder: link } });
+    expect(asked.tookMs).toBeLessThan(30_000);
+    const again = await timed(async () => {
+      await libraryLocation.problem(true);
+      await libraryLocation.openChosen();
+    }, NEVER);
+    expect(again.result).toMatchObject({
+      reason: { code: 'WRITE_FAILED', message: expect.stringContaining('does not answer') },
+    });
+    expect(again.tookMs).toBeLessThan(ONE_WAIT_MS);
+    for (const goOn of drive.release.splice(0)) goOn();
+    const awake = await timed(() => libraryLocation.openChosen(), 0);
+    expect(awake.result).toMatchObject({ reason: { code: 'NOT_FOUND' } });
+    await mkdir(path.join(path.dirname(disk), 'Skins'));
+    answer = true;
+    expect(await libraryLocation.openChosen()).toMatchObject({ path: rig.chosen });
+    expect(questions).toHaveLength(1);
+    expect(questions[0]!.links.map(({ name }) => name)).toEqual(['skins']);
+  });
+
+  it('does not start with the default library on it, and says why', async () => {
+    await rig.makeLibrary(rig.defaultDir);
+    await slowLink('songs', disk, rig.defaultDir);
+    const { result } = await timed(started, NEVER);
+    expect(result).toMatchObject({
+      reason: { code: 'WRITE_FAILED', message: expect.stringContaining('did not answer') },
+    });
+  });
+});
+
+describe('an answer while the file that names the library is damaged', () => {
+  const damage = async () => {
+    await rig.choose();
+    await writeFile(rig.settingsFile('app-settings.json'), '{"half');
+  };
+
+  it('is kept once that library is chosen again', async () => {
+    await damage();
+    await rig.link('songs', disk);
+    const { libraryLocation } = await start();
+    await libraryLocation.use(rig.chosen);
+    expect((await start()).libraryLocation.path).toBe(rig.chosen);
+    expect(questions).toHaveLength(1);
+  });
+
+  it('is kept once the library is reset to the default one', async () => {
+    await rig.makeLibrary(rig.defaultDir);
+    await rig.link('songs', disk, rig.defaultDir);
+    await damage();
+    const { libraryLocation } = await start();
+    await libraryLocation.resetLocation();
+    await start();
+    expect(questions).toHaveLength(1);
   });
 });

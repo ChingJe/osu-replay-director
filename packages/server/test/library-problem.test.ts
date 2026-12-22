@@ -35,7 +35,13 @@ beforeEach(async () => {
 afterEach(() => removeTempRoot(root));
 
 async function start(more: Partial<LibraryLocationOptions> = {}): Promise<LibraryLocationService> {
-  const base = { settingsFile, defaultDir, fixed: false, warn: () => {} };
+  const base = {
+    settingsFile,
+    defaultDir,
+    fixed: false,
+    memory: { confirmed: [], passedOver: null },
+    warn: () => {},
+  };
   ({ library } = await openTestLibrary(await resolveLibraryDir(base)));
   return new LibraryLocationService({
     ...base,
@@ -137,8 +143,9 @@ it('is not opened when it came back with a folder that leads into osu!', async (
   await mkdir(osu);
   const folder = path.join(chosen, 'songs');
   const location = await start({
-    lookForOsu: async (library) => {
-      const leads = library === chosen && (await sameFolder(osu, folder).catch(() => false));
+    lookForOsu: async ([library]) => {
+      const leads =
+        library!.folder === chosen && (await sameFolder(osu, folder).catch(() => false));
       return { own: leads ? { folder, places: ['songs'] } : null, inside: false, outward: [] };
     },
   });

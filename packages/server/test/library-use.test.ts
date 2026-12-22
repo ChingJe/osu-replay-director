@@ -37,6 +37,7 @@ function service(options: Partial<LibraryLocationOptions> = {}): LibraryLocation
     settingsFile,
     defaultDir,
     fixed: false,
+    memory: { confirmed: [], passedOver: null },
     cacheDir,
     overlapsOsu: (folder) => overlapsAny([osuDir], folder),
     onSwitch: (paths, kind) => {

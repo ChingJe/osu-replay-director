@@ -44,7 +44,13 @@ describe('the file that names the library folder', () => {
   const file = () => path.join(settings, 'app-settings.json');
   const defaultDir = () => path.join(root, 'library');
   const resolve = () =>
-    resolveLibraryDir({ settingsFile: file(), defaultDir: defaultDir(), fixed: false, warn });
+    resolveLibraryDir({
+      settingsFile: file(),
+      defaultDir: defaultDir(),
+      fixed: false,
+      memory: { confirmed: [], passedOver: null },
+      warn,
+    });
 
   it.each(['\0\0\0\0', '', '{ "version": 9 }'])(
     'is logged and kept when damaged (%j)',
@@ -76,6 +82,7 @@ describe('the file that names the library folder', () => {
       settingsFile: file(),
       defaultDir: defaultDir(),
       fixed: false,
+      memory: { confirmed: [], passedOver: null },
       cacheDir: path.join(root, 'cache'),
       overlapsOsu: async () => false,
       onSwitch: () => {},
@@ -105,6 +112,7 @@ describe('a move that fails while the file that names the library is held', () =
       settingsFile: file,
       defaultDir: from,
       fixed: false,
+      memory: { confirmed: [], passedOver: null },
       cacheDir: path.join(root, 'cache'),
       overlapsOsu: async () => false,
       onSwitch: () => {},

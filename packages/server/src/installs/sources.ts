@@ -34,6 +34,7 @@ import type { LocalFileResolver } from '../ord-url.ts';
 import { nodeDetectHost } from './detect.ts';
 import type { DetectHost } from './detect.ts';
 import { LazerAdapter } from './lazer/lazer-adapter.ts';
+import { libraryPlaces } from './library-places.ts';
 import { OsuFolders } from './osu-folders.ts';
 import type { KnownOsu } from './osu-folders.ts';
 import type { ScanProgress } from './scan-progress.ts';
@@ -290,7 +291,9 @@ export class LocalSources implements LocalFileResolver {
   private async refuseOwnFolders(next: LocalSourceSettings): Promise<void> {
     const library = this.options.openLibrary?.();
     if (library === undefined) return;
-    const { own } = await new OsuFolders(this.host, async () => ({ settings: next })).look(library);
+    const { own } = await new OsuFolders(this.host, async () => ({ settings: next })).look(
+      await libraryPlaces(library),
+    );
     if (own === null) return;
     throw new OrdError(
       'WRITE_FAILED',

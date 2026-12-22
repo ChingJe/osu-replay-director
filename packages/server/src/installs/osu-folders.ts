@@ -13,7 +13,6 @@ import {
   realPathOf,
   realPathOrGiven,
 } from './folder-overlap.ts';
-import { libraryPlaces } from './library-places.ts';
 import type { LibraryPlace } from './library-places.ts';
 import { Questions } from './questions.ts';
 import type { Ask } from './questions.ts';
@@ -85,11 +84,10 @@ export class OsuFolders {
   }
 
   /** What is not known of osu! in time counts as not there. */
-  async look(root: string): Promise<LibraryLook> {
+  async look(places: readonly LibraryPlace[]): Promise<LibraryLook> {
     const ask = this.#questions.round();
     const host = asked(this.#host, ask);
-    const places = await libraryPlaces(root);
-    const [library] = places as [LibraryPlace, ...LibraryPlace[]];
+    const [library] = places as readonly [LibraryPlace, ...LibraryPlace[]];
     const outward = places.filter((place) => place.outward);
     // The library's own surroundings first: they answer when a far place does not.
     const folders = new Set<string>();

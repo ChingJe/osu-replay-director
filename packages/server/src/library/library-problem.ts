@@ -4,6 +4,7 @@ import { OrdError } from '../errors.ts';
 import { isFolder } from '../fs/is-folder.ts';
 import { sameFolder } from '../installs/folder-overlap.ts';
 import { CLEAR_OF_OSU } from '../installs/osu-folders.ts';
+import { libraryPlaces } from '../installs/library-places.ts';
 import type { LibraryLook } from '../installs/osu-folders.ts';
 import { whyClosed } from './library-entry.ts';
 import type { EntryOptions } from './library-entry.ts';
@@ -25,6 +26,11 @@ export function stillError(problem: LibraryProblem): OrdError {
       return new OrdError(
         'WRITE_FAILED',
         `${place} still leads into osu!’s own files, so nothing is saved there.`,
+      );
+    case 'noAnswer':
+      return new OrdError(
+        'WRITE_FAILED',
+        `The place that ${place} leads to still does not answer, so your library was not opened.`,
       );
     case 'unconfirmed':
       return new OrdError('CANCELLED', `${place} was not confirmed, so your library stays closed.`);
@@ -104,9 +110,15 @@ export class LibraryProblems {
       // First of all whether it is there: a share that is not takes long over every question.
       if (dir !== null && !(await isFolder(dir))) return { kind: 'missing', folder: dir };
       if (dir !== null && !(await sameFolder(dir, defaultDir).catch(() => false))) {
-        const lookForOsu = (library: string) => this.#inOsu(library);
-        const closed = await whyClosed(dir, { ...this.#options, lookForOsu });
-        return { kind: closed?.kind ?? 'missing', folder: closed?.folder ?? dir };
+        // Not asked again for every notice: a drive may take its whole time over each answer.
+        const { memory } = this.#options;
+        if (memory.passedOver?.dir !== dir) {
+          const closed = await whyClosed(dir, this.#options);
+          if (closed === null) return { kind: 'missing', folder: dir };
+          memory.passedOver = { dir, closed };
+        }
+        const { kind, folder } = memory.passedOver.closed;
+        return { kind, folder };
       }
     }
     const { own, inside } = await this.#inOsu(open);
@@ -120,7 +132,8 @@ export class LibraryProblems {
   #inOsu(library: string): Promise<LibraryLook> {
     let look = this.#looks.get(library);
     if (look === undefined) {
-      look = this.#options.lookForOsu?.(library) ?? Promise.resolve(CLEAR_OF_OSU);
+      const { lookForOsu = async () => CLEAR_OF_OSU } = this.#options;
+      look = libraryPlaces(library).then(lookForOsu);
       this.#looks.set(library, look);
       look.catch(() => this.#looks.delete(library));
     }

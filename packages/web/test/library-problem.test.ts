@@ -7,6 +7,7 @@ const PROBLEMS: readonly LibraryProblem[] = [
   { kind: 'damaged', file: 'C:\\app\\app-settings.json.damaged' },
   { kind: 'unreadable', file: 'C:\\app\\app-settings.json' },
   { kind: 'osuData', folder: 'D:\\Mine\\songs' },
+  { kind: 'noAnswer', folder: 'D:\\Mine\\songs' },
   { kind: 'unconfirmed', folder: 'D:\\Mine\\songs' },
 ];
 

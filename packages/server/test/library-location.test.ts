@@ -54,6 +54,7 @@ function service(options: Partial<LibraryLocationOptions> = {}): LibraryLocation
     settingsFile,
     defaultDir,
     fixed: false,
+    memory: { confirmed: [], passedOver: null },
     cacheDir,
     overlapsOsu: (folder) => overlapsAny([osuDir], folder),
     onSwitch: (paths) => switched.push(paths),
@@ -683,6 +684,7 @@ describe('library.move', () => {
       settingsFile,
       defaultDir,
       fixed: false,
+      memory: { confirmed: [], passedOver: null },
       warn: (message) => warnings.push(message),
     });
     expect(opened).toBe(target);
@@ -715,6 +717,7 @@ describe('library.move', () => {
       settingsFile,
       defaultDir,
       fixed: false,
+      memory: { confirmed: [], passedOver: null },
       warn: (message) => warnings.push(message),
     });
     expect(opened).toBe(target);
@@ -828,6 +831,7 @@ describe('resolveLibraryDir', () => {
       settingsFile,
       defaultDir,
       fixed,
+      memory: { confirmed: [], passedOver: null },
       warn: (message) => warnings.push(message),
     });
 
