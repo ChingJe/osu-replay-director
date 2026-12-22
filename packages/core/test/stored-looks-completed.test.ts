@@ -24,7 +24,7 @@ import type { StylePackManifest } from '../src/index.ts';
 import { projectWithAddedOptions } from '../src/stored-looks/added-options.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
-import { CHECKED_LOOKS, ONLINE, cardFrame } from './card-fixtures.ts';
+import { ONLINE, cardFrame, lookOfCard } from './card-fixtures.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: parsed JSON of the sample files.
 type Json = Record<string, any>;
@@ -77,7 +77,7 @@ describe('a project of the current format', () => {
     const { values } = resolveOptions(BUILTIN_STYLES.get(clip.styleId)!.options, clip.options);
     expect(values.showMods).toBe(false);
     const manifest = CARD_MANIFESTS.find((entry) => entry.id === clip.styleId)!;
-    const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
+    const { theme } = lookOfCard(manifest.id);
     const at = manifest.scene!.settle!;
     const drawn = (options: Record<string, boolean | string>) =>
       JSON.stringify(cardFrame(manifest, ONLINE, options, at, theme));

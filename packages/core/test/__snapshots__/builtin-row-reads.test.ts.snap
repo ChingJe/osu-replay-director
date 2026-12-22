@@ -81,6 +81,13 @@ builtin:leaderboard.arc-chase
 builtin:combo.arc-track
 builtin:hitError.arc-histogram
   hitError.bins: item.count item.height item.lit item.result
+builtin:mapInfo.arc-vertical
+builtin:playerInfo.arc-vertical
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:combo.arc-vertical
+builtin:pp.arc-vertical
+builtin:leaderboard.arc-vertical
+  follow.rows: item.live item.name item.pp item.rank item.rank.text item.score item.slot
 builtin:health.block
 builtin:playerInfo.block
 builtin:stars.block
@@ -342,6 +349,11 @@ builtin:results.facet (reads online.topPlays.mods)
   beatmap.strainCurve.ticks: item.label item.x
   online.topPlays: item.ago item.at item.cover item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.pp item.rank item.title
   online.topPlays.mods: item.acronym item.icon item.icon.aspect
+  play.judgements: item.kind item.name item.text
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:beatmapCard.arc-vertical
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.arc-vertical
   play.judgements: item.kind item.name item.text
   play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:thumbnail.arc

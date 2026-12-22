@@ -44,7 +44,10 @@ describe('a style made for vertical videos', () => {
     expect(shapeOfStyle(styleOf(vertical()))).toBe('vertical');
     expect(shapeOfStyle(styleOf(minimalPack()))).toBe('horizontal');
     expect(styleOf(minimalPack())).not.toHaveProperty('orientation');
-    for (const style of BUILTIN_STYLES.styles) expect(shapeOfStyle(style)).toBe('horizontal');
+    for (const style of BUILTIN_STYLES.styles)
+      expect(shapeOfStyle(style), style.id).toBe(
+        style.id.endsWith('-vertical') ? 'vertical' : 'horizontal',
+      );
   });
 
   it('is refused by a pack of an earlier format version, naming the one it needs', () => {
@@ -138,7 +141,7 @@ describe('the vertical style of a group', () => {
   });
 
   it('is none for a group without one, a style that only has the name, and a vertical style', () => {
-    expect(verticalStyleOf(styles, 'builtin:results.arc')).toBeNull();
+    expect(verticalStyleOf(styles, 'builtin:results.block')).toBeNull();
     expect(verticalStyleOf(styles, 'test:results.other')).toBeNull();
     expect(verticalStyleOf(styles, tall.id)).toBeNull();
     expect(verticalStyleOf(styles, 'gone:results.lost')).toBeNull();

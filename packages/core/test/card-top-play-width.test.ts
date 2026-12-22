@@ -3,9 +3,8 @@
  * of the pp, whatever its width, in every look.
  */
 import { describe, expect, it } from 'vitest';
-import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import type { TextFrame } from '../src/style-packs/run/frame-types.ts';
-import { CHECKED_LOOKS, ONLINE, cardFrame, placed } from './card-fixtures.ts';
+import { HORIZONTAL_CARDS, ONLINE, cardFrame, placed, lookOfCard } from './card-fixtures.ts';
 
 const LONG_TITLES = [
   'A Considerably Long Song Title That Keeps Going On And On',
@@ -25,8 +24,8 @@ function withPp(pp: number): typeof ONLINE {
 }
 
 describe('the rows of the best scores', () => {
-  for (const manifest of CARD_MANIFESTS.filter((entry) => entry.type === 'results')) {
-    const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
+  for (const manifest of HORIZONTAL_CARDS.filter((entry) => entry.type === 'results')) {
+    const { theme } = lookOfCard(manifest.id);
     for (const pp of [98, 857, 1857, 12_345]) {
       it(`${manifest.id}: a pp of ${pp} leaves the title and the line their own room`, () => {
         const frame = cardFrame(manifest, withPp(pp), {}, manifest.scene!.settle!, theme);

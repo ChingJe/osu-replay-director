@@ -11,14 +11,21 @@ import {
   shownMods,
   withHiddenMods,
 } from '../src/scenes/hidden-mods.ts';
-import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { modIconRef } from '../src/style-packs/run/mod-icon-items.ts';
 import type { ModIconLookup } from '../src/style-packs/run/mod-icon-items.ts';
 import type { TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import { sceneValues } from '../src/style-packs/run/scene-values.ts';
 import type { Item } from '../src/style-packs/run/values.ts';
-import { CHECKED_LOOKS, AUTO, OFFLINE, ONLINE, cardFrame, placed } from './card-fixtures.ts';
+import {
+  HORIZONTAL_CARDS,
+  AUTO,
+  OFFLINE,
+  ONLINE,
+  cardFrame,
+  placed,
+  lookOfCard,
+} from './card-fixtures.ts';
 
 const mods = (...acronyms: string[]) => acronyms.map((acronym) => ({ acronym }));
 const withMods = (list: { acronym: string }[], base: SceneData = ONLINE): SceneData =>
@@ -141,8 +148,8 @@ describe('what the cards draw', () => {
   /** The ids of the texts that write the mods of the play, by the kind of card. */
   const CHIPS = { results: /^result-mods/, playerCard: /^mods/, beatmapCard: /^beatmap-mods/ };
   for (const kind of ['results', 'playerCard', 'beatmapCard'] as const) {
-    for (const manifest of CARD_MANIFESTS.filter((entry) => entry.type === kind)) {
-      const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
+    for (const manifest of HORIZONTAL_CARDS.filter((entry) => entry.type === kind)) {
+      const { theme } = lookOfCard(manifest.id);
       const at = manifest.scene!.settle!;
       const written = (hidden: string[]): string[] => {
         // The player card draws the chips on the card that has no website data.
@@ -162,10 +169,10 @@ describe('what the cards draw', () => {
     }
   }
 
-  it.each(CARD_MANIFESTS.filter((entry) => entry.type === 'results'))(
+  it.each(HORIZONTAL_CARDS.filter((entry) => entry.type === 'results'))(
     '$id: the line of an Auto play has no separator left when every mod is hidden',
     (manifest) => {
-      const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
+      const { theme } = lookOfCard(manifest.id);
       const at = manifest.scene!.settle!;
       const auto = withMods(mods('HD'), AUTO);
       const written = (hidden: string[]): string[] =>
@@ -181,8 +188,8 @@ describe('what the cards draw', () => {
 });
 
 describe('a beatmap card whose mods are hidden', () => {
-  for (const manifest of CARD_MANIFESTS.filter((entry) => entry.type === 'beatmapCard')) {
-    const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
+  for (const manifest of HORIZONTAL_CARDS.filter((entry) => entry.type === 'beatmapCard')) {
+    const { theme } = lookOfCard(manifest.id);
     const at = manifest.scene!.settle!;
     const gapOf = (hidden: string[]): { chips: number; gap: number } => {
       const frame = cardFrame(
