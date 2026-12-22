@@ -46,25 +46,12 @@ export const ROW_MODS_SHOWN = "var(--showMods) and item.mods != ''";
 
 /**
  * A name as the rows write it. Usernames have at most 15 characters and are fitted by width (see
- * `nameFit`), so only a longer name (a player of a local replay) is cut, with an ellipsis.
+ * `endsBefore`), so only a longer name (a player of a local replay) is cut, with an ellipsis.
  */
 export const NAME_TEXT = '{ellipsis(item.name, 16)}';
 
 /** The least a name is shrunk to, as a share of its size. */
 export const NAME_MIN_SHRINK = 0.4;
-
-/**
- * How a name is fitted into `room` px (a number or an expression): shrunk evenly, as far as 0.4,
- * so that a name of wide letters ends before the pp instead of running into it, and a name that
- * fits is written whole.
- */
-export function nameFit(room: number | string): {
-  readonly maxWidth: number | string;
-  readonly shrink: 'both';
-  readonly minShrink: number;
-} {
-  return { maxWidth: room, shrink: 'both', minShrink: NAME_MIN_SHRINK };
-}
 
 /** A row's value in the board's order as a text: its pp (`—` when unknown) or its score. */
 const ROW_VALUE =
@@ -129,7 +116,9 @@ export function valueColumn(spec: {
         id: 'value',
         text: ROW_VALUE,
         align: 'right',
-        ...nameFit(spec.maxWidth),
+        maxWidth: spec.maxWidth,
+        shrink: 'both',
+        minShrink: NAME_MIN_SHRINK,
       },
       { ...spec.unit, id: 'unit', visible: 'var(--byPp)', align: 'right' },
     ],

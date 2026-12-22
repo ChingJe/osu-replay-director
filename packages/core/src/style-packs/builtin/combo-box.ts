@@ -45,7 +45,7 @@ export const COMBO_BOX = builtinManifest({
             {
               type: 'text',
               id: 'value',
-              text: '{combo}',
+              text: '{thousands(combo)}',
               y: 32,
               align: 'right',
               valign: 'middle',

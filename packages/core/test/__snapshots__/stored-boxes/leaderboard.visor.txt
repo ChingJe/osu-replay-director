@@ -7,14 +7,15 @@ group#fit 0,0 0x0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "01" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Alder" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Alder" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "702" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "9.1M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,548x" numbers 11 w600 left/middle #8fb9b0
               text#misses 71,33 0x0 "1×" numbers 11 w600 left/middle #ff6b6b
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "702" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "99.00%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HD" numbers 10 w600 right/middle #8fb9b0
       group#row 0,46 304x46
@@ -22,13 +23,14 @@ group#fit 0,0 0x0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "02" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Birch" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Birch" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "681" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "8.5M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,511x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "681" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "98.60%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HDHR" numbers 10 w600 right/middle #8fb9b0
       group#row 0,92 304x46
@@ -36,13 +38,14 @@ group#fit 0,0 0x0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "03" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Cedar" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Cedar" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "660" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "7.9M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,474x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "660" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "98.20%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HD" numbers 10 w600 right/middle #8fb9b0
       group#row 0,138 304x46
@@ -55,14 +58,15 @@ group#fit 0,0 0x0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0
             text#rank 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4
-            text#name 30,14 0x0 "Player" body 15 w500 left/middle #3ee8c4
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Player" body 15 w500 left/middle #3ee8c4
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #3ee8c4
+                text#pp -14,0 0x0 "515" numbers 16 w600 right/middle #3ee8c4
             group#details 30,0 166x0
               text#score 0,33 0x0 "7.3M" numbers 11 w600 left/middle #3ee8c4
               text#combo 30,33 0x0 "1,437x" numbers 11 w600 left/middle #3ee8c4
               text#misses 71,33 0x0 "1×" numbers 11 w600 left/middle #ff6b6b
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #3ee8c4
-              text#pp -14,0 0x0 "515" numbers 16 w600 right/middle #3ee8c4
             text#accuracy 252,33 0x0 "97.80%" numbers 11 w600 right/middle #3ee8c4
             text#mods 296,23 0x0 "HDDT" numbers 10 w600 right/middle #3ee8c4
       group#row 0,184 304x46
@@ -70,13 +74,14 @@ group#fit 0,0 0x0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "05" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Elm" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Elm" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "618" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "6.7M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,400x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "618" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "97.40%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "DT" numbers 10 w600 right/middle #8fb9b0
       group#row 0,230 304x46
@@ -84,27 +89,29 @@ group#fit 0,0 0x0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "06" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Fir" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Fir" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "597" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "6.1M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,363x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "597" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "97.00%" numbers 11 w600 right/middle #8fb9b0
       group#row 0,276 304x46
         group#content 4,0 296x46
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "07" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Gorse" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Gorse" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "576" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "5.5M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,326x" numbers 11 w600 left/middle #8fb9b0
               text#misses 71,33 0x0 "1×" numbers 11 w600 left/middle #ff6b6b
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "576" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "96.60%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HR" numbers 10 w600 right/middle #8fb9b0
       group#row 0,322 304x46
@@ -112,13 +119,14 @@ group#fit 0,0 0x0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "08" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Hazel" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Hazel" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "555" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "4.9M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,289x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "555" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "96.20%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HDDTHR" numbers 10 w600 right/middle #8fb9b0
     text#footer 152,383 0x0 "SORTED BY SCORE" body 10 w500 center/middle #8fb9b0
@@ -132,14 +140,15 @@ group#fit 0,0 0x0
           rect#rule 0,45 332x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "01" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Alder" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Alder" body 15 w500 left/middle #e6fff8
+              group#pp-line 288,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "702" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 202x0
               text#score 0,33 0x0 "9.1M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,548x" numbers 11 w600 left/middle #8fb9b0
               text#misses 71,33 0x0 "1×" numbers 11 w600 left/middle #ff6b6b
-            group#pp-line 288,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "702" numbers 16 w600 right/middle #e6fff8
             text#accuracy 288,33 0x0 "99.00%" numbers 11 w600 right/middle #8fb9b0
             text#mods 332,23 0x0 "HD" numbers 10 w600 right/middle #8fb9b0
       group#row 0,46 340x46
@@ -147,13 +156,14 @@ group#fit 0,0 0x0
           rect#rule 0,45 332x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "02" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Birch" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Birch" body 15 w500 left/middle #e6fff8
+              group#pp-line 288,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "681" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 202x0
               text#score 0,33 0x0 "8.5M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,511x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 288,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "681" numbers 16 w600 right/middle #e6fff8
             text#accuracy 288,33 0x0 "98.60%" numbers 11 w600 right/middle #8fb9b0
             text#mods 332,23 0x0 "HDHR" numbers 10 w600 right/middle #8fb9b0
       group#row 0,92 340x46
@@ -161,13 +171,14 @@ group#fit 0,0 0x0
           rect#rule 0,45 332x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "03" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Cedar" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Cedar" body 15 w500 left/middle #e6fff8
+              group#pp-line 288,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "660" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 202x0
               text#score 0,33 0x0 "7.9M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,474x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 288,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "660" numbers 16 w600 right/middle #e6fff8
             text#accuracy 288,33 0x0 "98.20%" numbers 11 w600 right/middle #8fb9b0
             text#mods 332,23 0x0 "HD" numbers 10 w600 right/middle #8fb9b0
       group#row 0,138 340x46
@@ -180,14 +191,15 @@ group#fit 0,0 0x0
           rect#rule 0,45 332x1 fill #3ee8c4@0.16
           group#others 0,0 0x0
             text#rank 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4
-            text#name 30,14 0x0 "Player" body 15 w500 left/middle #3ee8c4
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Player" body 15 w500 left/middle #3ee8c4
+              group#pp-line 288,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #3ee8c4
+                text#pp -14,0 0x0 "515" numbers 16 w600 right/middle #3ee8c4
             group#details 30,0 202x0
               text#score 0,33 0x0 "7.3M" numbers 11 w600 left/middle #3ee8c4
               text#combo 30,33 0x0 "1,437x" numbers 11 w600 left/middle #3ee8c4
               text#misses 71,33 0x0 "1×" numbers 11 w600 left/middle #ff6b6b
-            group#pp-line 288,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #3ee8c4
-              text#pp -14,0 0x0 "515" numbers 16 w600 right/middle #3ee8c4
             text#accuracy 288,33 0x0 "97.80%" numbers 11 w600 right/middle #3ee8c4
             text#mods 332,23 0x0 "HDDT" numbers 10 w600 right/middle #3ee8c4
       group#row 0,184 340x46
@@ -195,13 +207,14 @@ group#fit 0,0 0x0
           rect#rule 0,45 332x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "05" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Elm" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Elm" body 15 w500 left/middle #e6fff8
+              group#pp-line 288,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "618" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 202x0
               text#score 0,33 0x0 "6.7M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,400x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 288,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "618" numbers 16 w600 right/middle #e6fff8
             text#accuracy 288,33 0x0 "97.40%" numbers 11 w600 right/middle #8fb9b0
             text#mods 332,23 0x0 "DT" numbers 10 w600 right/middle #8fb9b0
       group#row 0,230 340x46
@@ -209,27 +222,29 @@ group#fit 0,0 0x0
           rect#rule 0,45 332x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "06" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Fir" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Fir" body 15 w500 left/middle #e6fff8
+              group#pp-line 288,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "597" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 202x0
               text#score 0,33 0x0 "6.1M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,363x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 288,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "597" numbers 16 w600 right/middle #e6fff8
             text#accuracy 288,33 0x0 "97.00%" numbers 11 w600 right/middle #8fb9b0
       group#row 0,276 340x46
         group#content 4,0 332x46
           rect#rule 0,45 332x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "07" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Gorse" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Gorse" body 15 w500 left/middle #e6fff8
+              group#pp-line 288,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "576" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 202x0
               text#score 0,33 0x0 "5.5M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,326x" numbers 11 w600 left/middle #8fb9b0
               text#misses 71,33 0x0 "1×" numbers 11 w600 left/middle #ff6b6b
-            group#pp-line 288,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "576" numbers 16 w600 right/middle #e6fff8
             text#accuracy 288,33 0x0 "96.60%" numbers 11 w600 right/middle #8fb9b0
             text#mods 332,23 0x0 "HR" numbers 10 w600 right/middle #8fb9b0
       group#row 0,322 340x46
@@ -237,13 +252,14 @@ group#fit 0,0 0x0
           rect#rule 0,45 332x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "08" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Hazel" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Hazel" body 15 w500 left/middle #e6fff8
+              group#pp-line 288,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "555" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 202x0
               text#score 0,33 0x0 "4.9M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,289x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 288,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "555" numbers 16 w600 right/middle #e6fff8
             text#accuracy 288,33 0x0 "96.20%" numbers 11 w600 right/middle #8fb9b0
             text#mods 332,23 0x0 "HDDTHR" numbers 10 w600 right/middle #8fb9b0
     text#footer 170,383 0x0 "SORTED BY SCORE" body 10 w500 center/middle #8fb9b0
@@ -257,14 +273,15 @@ group#fit 0,0 0x0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "01" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Alder" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Alder" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "702" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "9.1M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,548x" numbers 11 w600 left/middle #8fb9b0
               text#misses 71,33 0x0 "1×" numbers 11 w600 left/middle #ff6b6b
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "702" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "99.00%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HD" numbers 10 w600 right/middle #8fb9b0
       group#row 0,46 304x46
@@ -272,13 +289,14 @@ group#fit 0,0 0x0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "02" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Birch" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Birch" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "681" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "8.5M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,511x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "681" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "98.60%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HDHR" numbers 10 w600 right/middle #8fb9b0
       group#row 0,92 304x46
@@ -286,13 +304,14 @@ group#fit 0,0 0x0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "03" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Cedar" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Cedar" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "660" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "7.9M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,474x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "660" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "98.20%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HD" numbers 10 w600 right/middle #8fb9b0
       group#row 0,138 304x46
@@ -305,14 +324,15 @@ group#fit 0,0 0x0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0
             text#rank 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4
-            text#name 30,14 0x0 "Player" body 15 w500 left/middle #3ee8c4
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Player" body 15 w500 left/middle #3ee8c4
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #3ee8c4
+                text#pp -14,0 0x0 "515" numbers 16 w600 right/middle #3ee8c4
             group#details 30,0 166x0
               text#score 0,33 0x0 "7.3M" numbers 11 w600 left/middle #3ee8c4
               text#combo 30,33 0x0 "1,437x" numbers 11 w600 left/middle #3ee8c4
               text#misses 71,33 0x0 "1×" numbers 11 w600 left/middle #ff6b6b
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #3ee8c4
-              text#pp -14,0 0x0 "515" numbers 16 w600 right/middle #3ee8c4
             text#accuracy 252,33 0x0 "97.80%" numbers 11 w600 right/middle #3ee8c4
             text#mods 296,23 0x0 "HDDT" numbers 10 w600 right/middle #3ee8c4
       group#row 0,184 304x46
@@ -320,13 +340,14 @@ group#fit 0,0 0x0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "05" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Elm" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Elm" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "618" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "6.7M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,400x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "618" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "97.40%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "DT" numbers 10 w600 right/middle #8fb9b0
       group#row 0,230 304x46
@@ -334,27 +355,29 @@ group#fit 0,0 0x0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "06" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Fir" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Fir" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "597" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "6.1M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,363x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "597" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "97.00%" numbers 11 w600 right/middle #8fb9b0
       group#row 0,276 304x46
         group#content 4,0 296x46
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "07" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Gorse" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Gorse" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "576" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "5.5M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,326x" numbers 11 w600 left/middle #8fb9b0
               text#misses 71,33 0x0 "1×" numbers 11 w600 left/middle #ff6b6b
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "576" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "96.60%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HR" numbers 10 w600 right/middle #8fb9b0
       group#row 0,322 304x46
@@ -362,13 +385,14 @@ group#fit 0,0 0x0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "08" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Hazel" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Hazel" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "555" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "4.9M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,289x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "555" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "96.20%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HDDTHR" numbers 10 w600 right/middle #8fb9b0
     text#footer 152,383 0x0 "SORTED BY SCORE" body 10 w500 center/middle #8fb9b0
@@ -382,14 +406,15 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "01" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Alder" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Alder" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "702" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "9.1M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,548x" numbers 11 w600 left/middle #8fb9b0
               text#misses 71,33 0x0 "1×" numbers 11 w600 left/middle #ff6b6b
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "702" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "99.00%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HD" numbers 10 w600 right/middle #8fb9b0
       group#row 0,46 304x46
@@ -397,13 +422,14 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "02" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Birch" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Birch" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "681" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "8.5M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,511x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "681" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "98.60%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HDHR" numbers 10 w600 right/middle #8fb9b0
       group#row 0,92 304x46
@@ -411,13 +437,14 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "03" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Cedar" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Cedar" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "660" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "7.9M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,474x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "660" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "98.20%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HD" numbers 10 w600 right/middle #8fb9b0
       group#row 0,138 304x46
@@ -430,14 +457,15 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0
             text#rank 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4
-            text#name 30,14 0x0 "Player" body 15 w500 left/middle #3ee8c4
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Player" body 15 w500 left/middle #3ee8c4
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #3ee8c4
+                text#pp -14,0 0x0 "515" numbers 16 w600 right/middle #3ee8c4
             group#details 30,0 166x0
               text#score 0,33 0x0 "7.3M" numbers 11 w600 left/middle #3ee8c4
               text#combo 30,33 0x0 "1,437x" numbers 11 w600 left/middle #3ee8c4
               text#misses 71,33 0x0 "1×" numbers 11 w600 left/middle #ff6b6b
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #3ee8c4
-              text#pp -14,0 0x0 "515" numbers 16 w600 right/middle #3ee8c4
             text#accuracy 252,33 0x0 "97.80%" numbers 11 w600 right/middle #3ee8c4
             text#mods 296,23 0x0 "HDDT" numbers 10 w600 right/middle #3ee8c4
       group#row 0,184 304x46
@@ -445,13 +473,14 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "05" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Elm" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Elm" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "618" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "6.7M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,400x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "618" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "97.40%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "DT" numbers 10 w600 right/middle #8fb9b0
       group#row 0,230 304x46
@@ -459,27 +488,29 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "06" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Fir" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Fir" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "597" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "6.1M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,363x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "597" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "97.00%" numbers 11 w600 right/middle #8fb9b0
       group#row 0,276 304x46
         group#content 4,0 296x46
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "07" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Gorse" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Gorse" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "576" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "5.5M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,326x" numbers 11 w600 left/middle #8fb9b0
               text#misses 71,33 0x0 "1×" numbers 11 w600 left/middle #ff6b6b
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "576" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "96.60%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HR" numbers 10 w600 right/middle #8fb9b0
       group#row 0,322 304x46
@@ -487,13 +518,14 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "08" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Hazel" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Hazel" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "555" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "4.9M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,289x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "555" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "96.20%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HDDTHR" numbers 10 w600 right/middle #8fb9b0
     text#footer 152,383 0x0 "SORTED BY SCORE" body 10 w500 center/middle #8fb9b0
@@ -507,14 +539,15 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "01" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Alder" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Alder" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "702" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "9.1M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,548x" numbers 11 w600 left/middle #8fb9b0
               text#misses 71,33 0x0 "1×" numbers 11 w600 left/middle #ff6b6b
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "702" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "99.00%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HD" numbers 10 w600 right/middle #8fb9b0
       group#row 0,46 304x46
@@ -522,13 +555,14 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "02" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Birch" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Birch" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "681" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "8.5M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,511x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "681" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "98.60%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HDHR" numbers 10 w600 right/middle #8fb9b0
       group#row 0,92 304x46
@@ -536,13 +570,14 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "03" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Cedar" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Cedar" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "660" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "7.9M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,474x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "660" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "98.20%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HD" numbers 10 w600 right/middle #8fb9b0
       group#row 0,138 304x46
@@ -555,14 +590,15 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0
             text#rank 12,23 0x0 "04" numbers 13 w600 center/middle #3ee8c4
-            text#name 30,14 0x0 "Player" body 15 w500 left/middle #3ee8c4
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Player" body 15 w500 left/middle #3ee8c4
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #3ee8c4
+                text#pp -14,0 0x0 "515" numbers 16 w600 right/middle #3ee8c4
             group#details 30,0 166x0
               text#score 0,33 0x0 "7.3M" numbers 11 w600 left/middle #3ee8c4
               text#combo 30,33 0x0 "1,437x" numbers 11 w600 left/middle #3ee8c4
               text#misses 71,33 0x0 "1×" numbers 11 w600 left/middle #ff6b6b
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #3ee8c4
-              text#pp -14,0 0x0 "515" numbers 16 w600 right/middle #3ee8c4
             text#accuracy 252,33 0x0 "97.80%" numbers 11 w600 right/middle #3ee8c4
             text#mods 296,23 0x0 "HDDT" numbers 10 w600 right/middle #3ee8c4
       group#row 0,184 304x46
@@ -570,13 +606,14 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "05" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Elm" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Elm" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "618" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "6.7M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,400x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "618" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "97.40%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "DT" numbers 10 w600 right/middle #8fb9b0
       group#row 0,230 304x46
@@ -584,27 +621,29 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "06" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Fir" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Fir" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "597" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "6.1M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,363x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "597" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "97.00%" numbers 11 w600 right/middle #8fb9b0
       group#row 0,276 304x46
         group#content 4,0 296x46
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "07" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Gorse" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Gorse" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "576" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "5.5M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,326x" numbers 11 w600 left/middle #8fb9b0
               text#misses 71,33 0x0 "1×" numbers 11 w600 left/middle #ff6b6b
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "576" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "96.60%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HR" numbers 10 w600 right/middle #8fb9b0
       group#row 0,322 304x46
@@ -612,13 +651,14 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
           group#others 0,0 0x0 opacity 0.6
             text#rank 12,23 0x0 "08" numbers 13 w600 center/middle #8fb9b0
-            text#name 30,14 0x0 "Hazel" body 15 w500 left/middle #e6fff8
+            group#name-line 0,0 0x0
+              text#name 30,14 0x0 "Hazel" body 15 w500 left/middle #e6fff8
+              group#pp-line 252,14 0x0
+                text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
+                text#pp -14,0 0x0 "555" numbers 16 w600 right/middle #e6fff8
             group#details 30,0 166x0
               text#score 0,33 0x0 "4.9M" numbers 11 w600 left/middle #8fb9b0
               text#combo 30,33 0x0 "1,289x" numbers 11 w600 left/middle #8fb9b0
-            group#pp-line 252,14 0x0
-              text#pp-unit 0,1 0x0 "pp" numbers 11 w600 right/middle #e6fff8
-              text#pp -14,0 0x0 "555" numbers 16 w600 right/middle #e6fff8
             text#accuracy 252,33 0x0 "96.20%" numbers 11 w600 right/middle #8fb9b0
             text#mods 296,23 0x0 "HDDTHR" numbers 10 w600 right/middle #8fb9b0
     text#footer 152,383 0x0 "SORTED BY SCORE" body 10 w500 center/middle #8fb9b0

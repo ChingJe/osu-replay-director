@@ -3,7 +3,9 @@ import {
   BOARD_VARS,
   ORDER_PARAM,
   SIZE_PARAM,
+  TEXT_GAP,
   boardRoot,
+  endsBefore,
   rowsParam,
 } from '../leaderboard-shared.ts';
 import {
@@ -51,13 +53,33 @@ export const TOTAL_SCORE =
   "{item.score.total == null ? '—' : item.score.total >= 999500000 ? fixed(item.score.total / 1000000000, 2) + 'B' : item.score.total >= 99950000 ? fixed(item.score.total / 1000000, 0) + 'M' : fixed(item.score.total / 1000000, 1) + 'M'}";
 
 /**
- * The room a pp of at most four digits takes (with the thousands separator), whose text is `size`
- * px high (with its `pp` unit when `unit`), so that a name before it can be fitted to what is
- * left. A wide font's digits take about 2.9 times the size, so that is what a pp without its
- * unit reserves.
+ * A row's name at `nameX`: it ends before the pp as drawn, and gives way to it down to 15 of the
+ * widest letters. The name of the play's row leaves a fixed `reserved` px at the content's right
+ * edge instead, so that it keeps one size while the pp grows: its negative gap puts the limit the
+ * pp sets past the content.
+ */
+export function nameBeforePp(nameX: number | string, reserved: number | string) {
+  return {
+    ...endsBefore('pp', `item.live ? -var(--contentWidth) : ${TEXT_GAP}`),
+    maxWidth: `var(--contentWidth) - (item.live ? ${reserved} + ${nameX} : 0)`,
+    minShrink: 0.3,
+  };
+}
+
+/**
+ * The room of a pp of four digits (with the thousands separator) beside the name of the play's
+ * row, with its `pp` unit when `unit`, by the size it is written in.
  */
 export function ppRoom(size: number, unit: boolean): number {
-  return Math.ceil(size * (unit ? 4 : 2.9));
+  return Math.ceil(size * (unit ? 4 : 2.9)) + TEXT_GAP;
+}
+
+/**
+ * A text that ends before another and the node it ends before, in a group of their own: the group
+ * that holds both is laid out twice, so the rest of the row stays out of it.
+ */
+export function endingPair(id: string, children: readonly [StyleNode, StyleNode]): StyleNode {
+  return { type: 'group', id, children: [...children] };
 }
 
 /**

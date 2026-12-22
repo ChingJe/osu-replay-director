@@ -259,6 +259,9 @@ export function shakeAnimation(burst: BreakBurst): Record<string, string> {
   };
 }
 
+/** The room of the highest combo where the number has its mark beside it: what five digits of the widest font leave, px. */
+const REST_BESIDE_MARK = 112;
+
 /** The combo and the highest combo of the play so far, with a pop on every increase. */
 export function comboSet(tokens: SetTokens): StylePackManifest {
   const { width, height } = boxAndPlace('combo').box;
@@ -281,7 +284,7 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
       primary: {
         ...setText(tokens, {
           id: 'value',
-          text: '{combo}',
+          text: '{thousands(combo)}',
           y: 0,
           size: tokens.ramp.primary,
           weight: tokens.primaryWeight,
@@ -306,6 +309,7 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
         weight: tokens.numberWeight,
         colour: inkMuted(tokens),
         tabular: true,
+        ...(markPlace === 'accent-number' ? { maxWidth: REST_BESIDE_MARK, shrink: 'both' } : {}),
       }),
       ...(markPlace === 'accent-end'
         ? {
