@@ -127,12 +127,11 @@ export function findWallClockSpans(text) {
 
 /** The calls of Playwright that wait up to 30 s when no `timeout` is given. */
 const WAITING_CALLS = new Set(
-  `blur check clear click dblclick dispatchEvent dragAndDrop dragTo fill focus getAttribute hover
+  `blur boundingBox check clear click dblclick dispatchEvent dragAndDrop dragTo fill focus getAttribute hover
   innerHTML innerText inputValue isChecked isDisabled isEditable isEnabled press pressSequentially
   scrollIntoViewIfNeeded selectOption selectText setChecked setInputFiles tap textContent type
-  uncheck waitFor waitForEvent waitForFunction waitForLoadState waitForSelector waitForURL`.split(
-    /\s+/,
-  ),
+  uncheck waitFor waitForEvent waitForFunction waitForLoadState waitForRequest waitForResponse waitForSelector
+  waitForURL`.split(/\s+/),
 );
 /** Objects whose methods of the same names do not wait. */
 const NOT_WAITING = new Set(['keyboard', 'mouse']);
@@ -170,7 +169,10 @@ export function findSwallowedWaits(text) {
         close = code.slice(0, call.index).trimEnd().length - 1;
         continue;
       }
-      const limited = /(?<![\w$])timeout(?![\w$])/.test(code.slice(start, close));
+      // A `timeout` of 0 is Playwright's word for no limit.
+      const limited = /(?<![\w$])timeout(?![\w$])(?!\s*:\s*0\s*[,})])/.test(
+        code.slice(start, close),
+      );
       if (WAITING_CALLS.has(name) && !NOT_WAITING.has(owner) && !limited) {
         found.push({
           line: text.slice(0, start).split('\n').length,

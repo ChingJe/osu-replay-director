@@ -123,6 +123,25 @@ describe('the check for swallowed waits in end-to-end tests', () => {
     expect(found(text)).toEqual([1, 5, 7, 8]);
   });
 
+  it('finds the wait for a request or a response, and for the box of an element', () => {
+    const text = [
+      "const asked = page.waitForRequest('**/scores').catch(() => null);",
+      "const answered = page.waitForResponse('**/scores').catch(() => null);",
+      'const box = await page.locator(row).boundingBox().catch(() => null);',
+    ].join('\n');
+    expect(found(text)).toEqual([1, 2, 3]);
+  });
+
+  it('finds a limit of 0, which is none', () => {
+    const text = [
+      'await page.click(button, { timeout: 0 }).catch(() => {});',
+      'await page.click(button, { force: true, timeout : 0, }).catch(() => {});',
+      'await page.click(button, { timeout: 0.5 * SECOND }).catch(() => {});',
+      'await page.click(button, { timeout: 500 }).catch(() => {});',
+    ].join('\n');
+    expect(found(text)).toEqual([1, 2]);
+  });
+
   it('leaves alone a call with a limit, and a catch that throws again', () => {
     const text = [
       'await page.click(button, { timeout: 1000 }).catch(() => {});',
