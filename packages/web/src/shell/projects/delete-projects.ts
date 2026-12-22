@@ -8,7 +8,7 @@ import { plural } from '../../text-format.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { showToast } from '../../ui/toast.ts';
 import { confirmDelete } from '../screen/library-dialogs.ts';
-import { nameOfProject, problemList, projectNames } from './project-names.ts';
+import { namesInShort, problemList, projectNames } from './project-names.ts';
 import type { ProjectProblem } from './project-names.ts';
 
 export interface DeleteAsking {
@@ -81,16 +81,14 @@ export async function deleteEach(projects: readonly ProjectSummary[]): Promise<D
   return { moved, alreadyGone, stayed };
 }
 
-function alreadyGoneText(projects: readonly ProjectSummary[]): string {
-  if (projects.length === 0) return '';
-  if (projects.length === 1) return `“${nameOfProject(projects[0]!)}” was already deleted.`;
-  return `${plural(projects.length, 'project')} were already deleted.`;
-}
+const wasOrWere = ({ length }: readonly unknown[]): string => (length === 1 ? 'was' : 'were');
 
 export function tellDeleted({ moved, alreadyGone, stayed }: Deletion): void {
   const gone = [
-    moved.length === 0 ? '' : `Moved ${plural(moved.length, 'project')} to the trash.`,
-    alreadyGoneText(alreadyGone),
+    moved.length === 0 ? '' : `${namesInShort(moved)} moved to the trash.`,
+    alreadyGone.length === 0
+      ? ''
+      : `${namesInShort(alreadyGone)} ${wasOrWere(alreadyGone)} already deleted.`,
   ]
     .join(' ')
     .trim();
@@ -100,7 +98,7 @@ export function tellDeleted({ moved, alreadyGone, stayed }: Deletion): void {
   }
   if (stayed.length === 1) {
     const { project, why } = stayed[0]!;
-    showToast(`${gone} “${nameOfProject(project)}” was not deleted: ${why}`.trim(), 'error');
+    showToast(`${gone} ${namesInShort([project])} was not deleted: ${why}`.trim(), 'error');
     return;
   }
   const { body, footer, close } = openDialog({

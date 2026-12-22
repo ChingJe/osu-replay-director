@@ -6,6 +6,13 @@ export function nameOfProject(project: ProjectSummary): string {
   return project.meta?.name ?? `${project.id}.json`;
 }
 
+/** “A”, “A” and “B”, or “A” and 3 more. */
+export function namesInShort(projects: readonly ProjectSummary[]): string {
+  const [first, second] = projects.map((project) => `“${nameOfProject(project)}”`);
+  if (projects.length > 2) return `${first} and ${projects.length - 1} more`;
+  return second === undefined ? first! : `${first} and ${second}`;
+}
+
 function playText({ meta }: ProjectSummary): string {
   if (meta === null) return 'Cannot be read';
   return meta.subtitle === '' ? meta.title : `${meta.title} · ${meta.subtitle}`;

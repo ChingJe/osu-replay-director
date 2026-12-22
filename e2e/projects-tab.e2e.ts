@@ -291,7 +291,7 @@ describe('the Projects tab', () => {
       '‘Highlights v2’',
     );
     await page.click('dialog[data-dialog="confirm-delete"] [data-action="confirm"]');
-    await page.waitForSelector('.toast:has-text("Deleted the version.")');
+    await page.waitForSelector('.toast:has-text("“Highlights v2” moved to the trash.")');
     await page.waitForFunction(
       (selector) => document.querySelectorAll(selector).length === 2,
       `${LIST} [data-play="${realKey}"] [data-project]`,
@@ -360,7 +360,7 @@ describe('the Projects tab', () => {
     ]);
     await shot('delete-several');
     await page.click(`${dialog} [data-action="confirm"]`);
-    await page.waitForSelector('.toast:has-text("Moved 2 projects to the trash.")');
+    await page.waitForSelector('.toast:has-text("“Neon cut 2” and “Neon cut” moved to the trash.")');
     await page.waitForSelector(`${LIST}[data-count="2"]`);
     expect(await playKeys()).toEqual([realKey]);
     expect(await names(realKey)).toEqual([`${title} 2`, title]);

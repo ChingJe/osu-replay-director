@@ -23,7 +23,9 @@ describe('deleting the selected projects', () => {
     await tab.press(ASKED, 'confirm');
     expect(tab.called('projects.delete')).toEqual(['a1', 'a3']);
     expect(tab.kept()).toEqual(['a2', 'b1', 'x1']);
-    expect(tab.toasts()).toEqual([expect.stringContaining('Moved 2 projects to the trash.')]);
+    expect(tab.toasts()).toEqual([
+      expect.stringContaining('“Cut a1” and “Cut a3” moved to the trash.'),
+    ]);
     // The list was read once for the two.
     expect(tab.called('projects.list')).toHaveLength(2);
     expect(tab.selected()).toEqual([]);
@@ -74,11 +76,17 @@ describe('deleting the selected projects', () => {
     Object.assign(tab.one('[data-field="dont-ask"]'), { checked: true });
     await tab.press(ASKED, 'confirm');
     expect(tab.settings.confirmDelete).toBe(false);
+    expect(tab.toasts()[0]).toContain('“Cut b1” moved to the trash.');
     tab.click(tab.row('x1'));
     tab.library.tab.deleteSelected();
     expect(tab.open(ASKED)).toBe(false);
     await tab.settled();
     expect(tab.kept()).toEqual(['a1', 'a2', 'a3']);
+    expect(tab.toasts()[0]).toContain('“x1.json” moved to the trash.');
+    tab.click(tab.one('input[data-project-all]'));
+    tab.library.tab.deleteSelected();
+    await tab.settled();
+    expect(tab.toasts()[0]).toContain('“Cut a1” and 2 more moved to the trash.');
   });
 
   it('goes on past one that stays, says why, and keeps it selected', async () => {
@@ -91,7 +99,7 @@ describe('deleting the selected projects', () => {
     expect(tab.called('projects.delete')).toEqual(['a1', 'a2', 'a3']);
     expect(tab.toasts()).toEqual([
       expect.stringContaining(
-        'Moved 1 project to the trash. “Cut a3” was already deleted. “Cut a2” was not deleted: Its file is open.',
+        '“Cut a1” moved to the trash. “Cut a3” was already deleted. “Cut a2” was not deleted: Its file is open.',
       ),
     ]);
     expect(tab.selected()).toContain('a2');
@@ -110,7 +118,7 @@ describe('deleting the selected projects', () => {
     tab.unreachable.list = true;
     await tab.press(ASKED, 'confirm');
     const text = tab.one('[data-dialog="projects-not-deleted"]').textContent;
-    expect(text).toContain('Moved 1 project');
+    expect(text).toContain('“Cut a1” moved to the trash.');
     expect(tab.named('projects-not-deleted')).toEqual(['a2', 'a3']);
     expect(tab.selected()).toEqual(['a2', 'a3']);
     expect(tab.marked()).toEqual(['a2', 'a3']);
@@ -142,7 +150,13 @@ describe('deleting the selected projects', () => {
     await tab.press(ASKED, 'confirm');
     expect(tab.named('projects-not-deleted')).toEqual(['a1', 'x1']);
     const text = tab.one('[data-dialog="projects-not-deleted"]').textContent;
-    for (const part of ['Moved 3 projects', 'Cut a1', 'Its file is open.', 'x1.json', 'No trash.'])
+    for (const part of [
+      '“Cut a2” and 2 more moved to the trash.',
+      'Cut a1',
+      'Its file is open.',
+      'x1.json',
+      'No trash.',
+    ])
       expect(text).toContain(part);
     expect(tab.kept()).toEqual(['a1', 'x1']);
     expect(tab.selected()).toEqual(['a1', 'x1']);
