@@ -171,6 +171,7 @@ export const VISOR_TOKENS: SetTokens = {
       ppRoom: 52,
       accuracyRoom: 56,
       detailsFree: 100,
+      nameFree: 118,
       modsColumn: 32,
       modsText: { size: 10, room: 40, least: 0.7 },
       modBadge: { fill: 'alpha(theme.text, 0)', size: 10, weight: 800, ink: 'theme.muted' },

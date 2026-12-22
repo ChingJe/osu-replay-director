@@ -3,13 +3,14 @@ import { MODS_TEXT_FLOOR, NAME_TEXT, rankRoom } from '../leaderboard-shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   GLIDING_PP,
-  NAME_BEFORE_PP,
   TOTAL_SCORE,
   boardParams,
   boardRows,
   boardVars,
   dimmedPart,
   endingPair,
+  nameBeforePp,
+  ppRoom,
   setBoardRoot,
   rowContent,
 } from './leaderboard-board.ts';
@@ -78,7 +79,7 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
           size: shape.nameSize,
           weight: shape.nameWeight,
           colour: ink,
-          ...NAME_BEFORE_PP,
+          ...nameBeforePp(shape.nameX, shape.fromRight.pp + ppRoom(shape.ppSize, false)),
         }),
         setText(tokens, {
           id: 'pp',

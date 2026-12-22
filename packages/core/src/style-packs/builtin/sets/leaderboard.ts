@@ -5,13 +5,14 @@ import { FIT_WIDTH } from './fit.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   GLIDING_PP,
-  NAME_BEFORE_PP,
   TOTAL_SCORE,
   boardParams,
   boardRows,
   boardVars,
   dimmedPart,
   endingPair,
+  nameBeforePp,
+  ppRoom,
   setBoardRoot,
   rowContent,
 } from './leaderboard-board.ts';
@@ -212,7 +213,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
           size: 17,
           weight: 700,
           colour: text,
-          ...NAME_BEFORE_PP,
+          ...nameBeforePp('var(--nameX)', `${apart(fromRight.pp)} + ${ppRoom(18, true)}`),
           ...(tokens.capitals ? { uppercase: true } : {}),
         }),
         cell(tokens, {

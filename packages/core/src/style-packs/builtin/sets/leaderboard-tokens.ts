@@ -160,6 +160,8 @@ export interface LeaderboardBracket {
   readonly accuracyRoom: number;
   /** What the details leave free at the right of the row. */
   readonly detailsFree: number;
+  /** What the name of the play's row leaves free there. */
+  readonly nameFree: number;
   readonly modsColumn: number;
   /**
    * The mods written as text when no skin has icons for them: their size, the room they have and

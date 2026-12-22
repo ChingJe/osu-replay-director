@@ -4,13 +4,14 @@ import { FIT_WIDTH } from './fit.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   GLIDING_PP,
-  NAME_BEFORE_PP,
   TOTAL_SCORE,
   boardParams,
   boardRows,
   boardVars,
   dimmedPart,
   endingPair,
+  nameBeforePp,
+  ppRoom,
   setBoardRoot,
   rowContent,
 } from './leaderboard-board.ts';
@@ -109,7 +110,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
           size: shape.nameSize,
           weight: 900,
           colour: ink,
-          ...NAME_BEFORE_PP,
+          ...nameBeforePp(shape.nameX, fromRight.pp + ppRoom(shape.ppSize, true)),
         }),
         text({
           id: 'pp',

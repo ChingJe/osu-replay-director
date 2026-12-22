@@ -147,7 +147,7 @@ export const RISO_TOKENS: SetTokens = {
       rank: { x: 15, y: 23, size: 21, maxWidth: 28, tightWidth: 22 },
       avatar: { x: 30, y: 7, side: 32, initialY: 16.5, initialSize: 17 },
       nameX: { withAvatar: 68, without: 32 },
-      name: { y: 14.5, size: 16, weight: 700 },
+      name: { y: 14.5, size: 16, weight: 700, keepRight: 122 },
       pp: { size: 17, right: 46 },
       details: { y: 32, size: 12, gap: 5, scoreShare: 0.3, comboShare: 0.36, right: 104 },
       mods: { fromRight: 38, y: 14.5, width: 32, height: 18, size: 10 },

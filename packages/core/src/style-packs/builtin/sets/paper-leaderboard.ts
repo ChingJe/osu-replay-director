@@ -6,13 +6,13 @@ import { MODS_TEXT_FLOOR, NAME_TEXT, rankRoom } from '../leaderboard-shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   GLIDING_PP,
-  NAME_BEFORE_PP,
   TOTAL_SCORE,
   boardParams,
   boardRows,
   boardVars,
   dimmedPart,
   endingPair,
+  nameBeforePp,
   setBoardRoot,
   rowContent,
 } from './leaderboard-board.ts';
@@ -134,7 +134,7 @@ function content(tokens: SetTokens, shape: LeaderboardPaper): StyleNode {
           y: name.y,
           size: name.size,
           weight: name.weight,
-          ...NAME_BEFORE_PP,
+          ...nameBeforePp('var(--nameX)', name.keepRight),
         }),
         paperNumber(tokens, {
           id: 'pp',

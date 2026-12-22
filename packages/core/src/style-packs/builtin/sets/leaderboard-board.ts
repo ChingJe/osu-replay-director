@@ -3,6 +3,7 @@ import {
   BOARD_VARS,
   ORDER_PARAM,
   SIZE_PARAM,
+  TEXT_GAP,
   boardRoot,
   endsBefore,
   rowsParam,
@@ -51,8 +52,27 @@ export function dimmedPart(children: readonly StyleNode[]): StyleNode {
 export const TOTAL_SCORE =
   "{item.score.total == null ? '—' : item.score.total >= 999500000 ? fixed(item.score.total / 1000000000, 2) + 'B' : item.score.total >= 99950000 ? fixed(item.score.total / 1000000, 0) + 'M' : fixed(item.score.total / 1000000, 1) + 'M'}";
 
-/** A row's name: it ends before the pp as drawn, and gives way to it down to 15 of the widest letters. */
-export const NAME_BEFORE_PP = { ...endsBefore('pp'), minShrink: 0.3 };
+/**
+ * A row's name at `nameX`: it ends before the pp as drawn, and gives way to it down to 15 of the
+ * widest letters. The name of the play's row leaves a fixed `reserved` px at the content's right
+ * edge instead, so that it keeps one size while the pp grows: its negative gap puts the limit the
+ * pp sets past the content.
+ */
+export function nameBeforePp(nameX: number | string, reserved: number | string) {
+  return {
+    ...endsBefore('pp', `item.live ? -var(--contentWidth) : ${TEXT_GAP}`),
+    maxWidth: `var(--contentWidth) - (item.live ? ${reserved} + ${nameX} : 0)`,
+    minShrink: 0.3,
+  };
+}
+
+/**
+ * The room of a pp of four digits (with the thousands separator) beside the name of the play's
+ * row, with its `pp` unit when `unit`, by the size it is written in.
+ */
+export function ppRoom(size: number, unit: boolean): number {
+  return Math.ceil(size * (unit ? 4 : 2.9)) + TEXT_GAP;
+}
 
 /**
  * A text that ends before another and the node it ends before, in a group of their own: the group

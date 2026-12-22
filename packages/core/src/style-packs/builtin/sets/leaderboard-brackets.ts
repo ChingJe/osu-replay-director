@@ -9,13 +9,13 @@ import { NAME_TEXT } from '../leaderboard-shared.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
 import {
   GLIDING_PP,
-  NAME_BEFORE_PP,
   TOTAL_SCORE,
   boardParams,
   boardRows,
   boardVars,
   dimmedPart,
   endingPair,
+  nameBeforePp,
   setBoardRoot,
   rowContent,
 } from './leaderboard-board.ts';
@@ -80,7 +80,7 @@ function content(tokens: SetTokens, shape: LeaderboardBracket): StyleNode {
           size: shape.nameSize,
           weight: shape.nameWeight,
           colour: name,
-          ...NAME_BEFORE_PP,
+          ...nameBeforePp(shape.nameX, shape.nameFree),
         }),
         {
           type: 'group',
