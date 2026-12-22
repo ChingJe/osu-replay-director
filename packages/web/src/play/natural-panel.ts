@@ -283,11 +283,14 @@ export class NaturalPanel {
     });
     const takeBack = (): void => this.config.onDrag(null);
     onSlider(input, {
-      move: (value) => this.change(moved(value), undefined, (part) => this.config.onDrag(part)),
+      at: () => Number(this.positionOf(option)),
+      move: (value, by) => {
+        // The `change` of a key comes with it, and is what is kept.
+        if (by === 'drag') this.change(moved(value), undefined, (part) => this.config.onDrag(part));
+      },
       commit: (value) => this.change(moved(value)),
       takeBack,
       drop: takeBack,
-      rest: () => Number(this.positionOf(option)),
     });
     const value = el('span', { class: 'natural-option__value num' });
     const marks = el('div', { class: 'natural-option__marks', attrs: { 'aria-hidden': 'true' } });

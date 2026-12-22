@@ -110,4 +110,26 @@ describe('Esc during a drag', () => {
     expect(pressEscape()).toBe(true);
     expect([volume, currentMutes().listen]).toEqual([80, true]);
   });
+
+  it('is not needed for the listening volume let go where it began, or only pressed', () => {
+    let volume = 80;
+    const set = vi.fn((percent: number) => (volume = percent));
+    setMuted('listen', true);
+    const control = new ListenControl({ volume: () => volume, setVolume: set, changed: () => {} });
+    const input = allOf(control.element as unknown as FakeElement, 'input')[0]!;
+    const letGo = (): void => {
+      fireOnDocument('pointerup', { pointerId: 1 });
+      fire(input, 'change');
+    };
+    fire(input, 'pointerdown');
+    letGo();
+    expect(set).not.toHaveBeenCalled();
+    fire(input, 'pointerdown');
+    for (const value of ['30', '80']) {
+      Object.assign(input, { value });
+      fire(input, 'input');
+    }
+    letGo();
+    expect([volume, currentMutes().listen]).toEqual([80, true]);
+  });
 });

@@ -40,7 +40,9 @@ export function slider(config: SliderConfig): HTMLElement {
     },
   });
   const output = el('output', { class: 'setting-slider__value num' });
+  let current = config.value;
   const show = (value: number): void => {
+    current = value;
     input.value = String(value);
     output.textContent = config.format(value);
     input.setAttribute('aria-valuetext', config.format(value));
@@ -61,6 +63,7 @@ export function slider(config: SliderConfig): HTMLElement {
     if (was === config.value) showBlank();
   };
   onSlider(input, {
+    at: () => current,
     move,
     commit: (value) => config.onCommit?.(value),
     takeBack,

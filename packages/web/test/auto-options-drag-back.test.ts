@@ -4,7 +4,7 @@
  * drag after that: it moves the input at every pointer move and ends with a `change`.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { builtinSceneLooks } from '@ord/core';
+import { NATURAL_PRESETS, builtinSceneLooks } from '@ord/core';
 import { AutoCommit } from '../src/play/auto-commit.ts';
 import { AutoOptions } from '../src/play/auto-options.ts';
 import { withProjectAuto } from '../src/play/project-look.ts';
@@ -15,6 +15,11 @@ import { FakeElement, allOf, fireOnDocument, installFakeDom } from './fake-dom.t
 import { loadProject, newState } from './project-fixtures.ts';
 
 const AUTO = DEFAULT_PREFS.auto;
+const BETWEEN_STEPS: AutoSettings = {
+  ...AUTO,
+  naturalPreset: 'players',
+  cursor: { ...AUTO.cursor, tuning: NATURAL_PRESETS.players },
+};
 
 class FakeInput extends FakeElement {
   private typed: string | null = null;
@@ -44,13 +49,16 @@ afterEach(async () => {
 });
 
 /** Auto's options on a project, joined as the playback screen joins them. */
-async function panel() {
-  const projectWith = (auto: AutoSettings) => ({ ...loadProject('k', builtinSceneLooks()), auto });
-  const state = newState(projectWith(AUTO));
+async function panel(auto: AutoSettings = AUTO, option = 'anticipation') {
+  const projectWith = (its: AutoSettings) => ({
+    ...loadProject('k', builtinSceneLooks()),
+    auto: its,
+  });
+  const state = newState(projectWith(auto));
   const commits = new AutoCommit(() => state);
   const generate = vi.fn(() => Promise.resolve([]));
   const options = new AutoOptions({
-    settings: AUTO,
+    settings: auto,
     generator: { generate } as never,
     onChange: (auto) => commits.set(auto),
     onDrag: (auto) => commits.drag(auto),
@@ -68,7 +76,7 @@ async function panel() {
   const host = options.host as unknown as FakeElement;
   FakeElement.body.append(host);
   options.setOpen(true);
-  const input = allOf(host, 'input[type="range"]')[0] as FakeInput;
+  const input = allOf(host, `[data-option="${option}"]`)[0] as FakeInput;
   input.focus();
   const fire = async (type: string): Promise<void> => {
     for (const listener of input.listeners.get(type) ?? []) {
@@ -92,6 +100,10 @@ async function panel() {
     key: async (value: number) => {
       await to(value);
       await fire('change');
+    },
+    undo: async () => {
+      state.undo();
+      await vi.advanceTimersByTimeAsync(0);
     },
     letGo: async () => {
       fireOnDocument('pointerup', { pointerId: 1 });
@@ -150,6 +162,31 @@ describe('a drag of a slider of the natural cursor’s options', () => {
     await letGo();
     expect(state.dragging).toBe(false);
     expect(state.committed.auto).toEqual(AUTO);
+    expect(state.undoLabel).toBeNull();
+  });
+
+  it('is no step when the thumb was only pressed, and what was undone can still be redone', async () => {
+    const { state, press, key, undo, letGo } = await panel();
+    await key(600);
+    await undo();
+    const { step } = state;
+    await press();
+    await letGo();
+    expect(state.step).toBe(step);
+    expect(state.redoLabel).toBe('Auto cursor');
+  });
+
+  it('leaves a value the slider’s steps cannot hold as it was when it is let go where it began', async () => {
+    const { state, options, was, press, to, letGo } = await panel(BETWEEN_STEPS, 'jumpArc');
+    await press();
+    await letGo();
+    expect(options.current).toEqual(BETWEEN_STEPS);
+    await press();
+    await to(900);
+    await to(Number(was));
+    await letGo();
+    expect(options.current).toEqual(BETWEEN_STEPS);
+    expect(state.project.auto).toEqual(BETWEEN_STEPS);
     expect(state.undoLabel).toBeNull();
   });
 

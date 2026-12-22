@@ -46,10 +46,6 @@ export class AutoCommit {
   set(auto: AutoSettings): void {
     const state = this.state();
     if (state === null) return;
-    if (state.dragging && JSON.stringify(auto) === JSON.stringify(state.committed.auto)) {
-      state.cancel();
-      return;
-    }
     const at = this.now();
     const { last } = this;
     if (last !== null && state.undoStep === last.step && at - last.at < MERGE_MS) {

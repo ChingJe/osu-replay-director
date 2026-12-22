@@ -81,7 +81,12 @@ export class ListenControl {
     this.slider.addEventListener('pointerdown', () => (mutedBefore = currentMutes().listen));
     const takeBack = (was: number): void => set(was, mutedBefore);
     // Moving the slider is wanting to hear: it takes the mute off.
-    onSlider(this.slider, { move: (percent) => set(percent, false), takeBack, drop: takeBack });
+    onSlider(this.slider, {
+      at: () => host.volume(),
+      move: (percent) => set(percent, false),
+      takeBack,
+      drop: takeBack,
+    });
     this.read = el('span', {
       class: 'studio-listen__pct num',
       attrs: { 'data-studio': 'listen-read' },

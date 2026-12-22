@@ -1,66 +1,87 @@
 import { holdPress } from './held-press.ts';
 
 export interface SliderPress {
-  move(value: number): void;
-  /** It was let go, or a key moved it (the browser's `change`). */
+  /** The value the setting has, when the slider's steps may not hold it; read when a drag begins. */
+  at?(): number;
+  move(value: number, by: 'drag' | 'key'): void;
+  /** A drag that moved it was let go at another place than it began, or a key moved it. */
   commit?(value: number): void;
-  /** Its drag was taken back: it is at `was` again, and what `move` showed is to be put back. */
+  /** Its drag was taken back, or let go where it began: what `move` showed is to be put back to `was`. */
   takeBack(was: number): void;
-  /** Another project was put in during its drag: it is at `was` again, and nothing may be written. */
+  /** Another project was put in during its drag: nothing may be written. */
   drop(was: number): void;
-  /** What it stands at until the pointer is let go after that, when that can be another value than `was`. */
-  rest?(): number;
 }
 
 export function onSlider(input: HTMLInputElement, on: SliderPress): void {
-  let press: { readonly was: string; moved: boolean; release(): void } | null = null;
-  // The browser goes on with a drag of its own that was taken back, and ends it with a `change`
-  // (Chromium's `SliderThumbElement::DefaultEventHandler` and `StopDragging`).
-  let refused: (() => string) | null = null;
-  const end = (): void => {
-    press?.release();
-    press = null;
-  };
+  /** From the press until the `change` of its release has come. */
+  let press: {
+    readonly start: string;
+    readonly was: number;
+    /**
+     * It was taken back. The browser goes on with its own drag, and ends it with a `change`
+     * (Chromium's `SliderThumbElement::DefaultEventHandler` and `StopDragging`).
+     */
+    refused: boolean;
+    release(): void;
+  } | null = null;
+  // A `change` also ends a press that moved nothing.
+  let moved = false;
+  const valueNow = (): number => on.at?.() ?? Number(input.value);
   const putBack = (tell: (was: number) => void): void => {
     if (press === null) return;
-    const { was, moved } = press;
-    end();
-    refused = () => (on.rest === undefined ? was : String(on.rest()));
-    input.value = was;
-    if (moved) tell(Number(was));
+    press.release();
+    press.refused = true;
+    input.value = String(press.was);
+    if (!moved) return;
+    moved = false;
+    tell(press.was);
+  };
+  const refuse = (was: number): void => {
+    input.value = String(on.at?.() ?? was);
+  };
+  const settle = (): void => {
+    if (!moved) return;
+    moved = false;
+    if (press !== null && input.value === press.start) on.takeBack(press.was);
+    else on.commit?.(Number(input.value));
   };
   input.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || input.disabled) return;
-    end();
-    refused = null;
+    press?.release();
+    moved = false;
     const { pointerId } = event;
     const listening = new AbortController();
     const release = holdPress({
       drop: () => putBack((was) => on.drop(was)),
       takeBack: () => putBack((was) => on.takeBack(was)),
     });
-    press = { was: input.value, moved: false, release };
+    const mine = { start: input.value, was: valueNow(), refused: false, release };
+    press = mine;
     const letGo = (up: PointerEvent): void => {
       if (up.pointerId !== pointerId) return;
       listening.abort();
-      end();
+      release();
       // Chromium ends the drag at the `mouseup`, which follows this event in the same task.
-      setTimeout(() => (refused = null));
+      setTimeout(() => {
+        if (press !== mine) return;
+        if (input.value === mine.start) settle();
+        press = null;
+      });
     };
     const listen = { capture: true, signal: listening.signal };
     document.addEventListener('pointerup', letGo, listen);
     document.addEventListener('pointercancel', letGo, listen);
   });
   input.addEventListener('input', () => {
-    if (refused !== null) {
-      input.value = refused();
+    if (press?.refused === true) {
+      refuse(press.was);
       return;
     }
-    if (press !== null) press.moved = true;
-    on.move(Number(input.value));
+    moved = true;
+    on.move(Number(input.value), press === null ? 'key' : 'drag');
   });
   input.addEventListener('change', () => {
-    if (refused === null) on.commit?.(Number(input.value));
-    else input.value = refused();
+    if (press?.refused === true) refuse(press.was);
+    else settle();
   });
 }

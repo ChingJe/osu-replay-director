@@ -135,6 +135,19 @@ describe('a drag of a slider with a number', () => {
     expect(pressEscape()).toBe(false);
   });
 
+  it('is no edit when nothing was moved, or it was let go where it began', () => {
+    const { press, to, letGo, state, commits } = volume();
+    press();
+    letGo();
+    expect(commits).toEqual([]);
+    press();
+    to(-10);
+    to(0);
+    letGo();
+    expect(state.dragging).toBe(false);
+    expect(commits).toEqual([]);
+  });
+
   it('follows the keys and another drag after one that was taken back', () => {
     const { press, to, letGo, key, commits } = volume();
     press();
@@ -161,7 +174,7 @@ describe('a drag of a slider with a number', () => {
 });
 
 describe('a drag of a slider of a setting', () => {
-  const setting = (blank?: string) => {
+  const setting = (blank?: string, value = 40) => {
     const told: number[] = [];
     const commits: number[] = [];
     const root = slider({
@@ -170,11 +183,11 @@ describe('a drag of a slider of a setting', () => {
       min: 0,
       max: 100,
       step: 1,
-      value: 40,
+      value,
       ...(blank === undefined ? {} : { blank }),
-      format: (value) => `${value}%`,
-      onInput: (value) => told.push(value),
-      onCommit: (value) => commits.push(value),
+      format: (shown) => `${shown}%`,
+      onInput: (now) => told.push(now),
+      onCommit: (now) => commits.push(now),
     });
     const output = allOf(root as unknown as FakeElement, 'output')[0]!;
     return { ...handOn(root), told, commits, output };
@@ -190,6 +203,21 @@ describe('a drag of a slider of a setting', () => {
     expect(told).toEqual([70, 40]);
     expect(commits).toEqual([]);
     expect(output.textContent).toBe('40%');
+  });
+
+  it('puts back a value its steps cannot hold, and tells nothing of a press alone', () => {
+    const { input, press, to, letGo, told, commits } = setting(undefined, 40.4);
+    // As the browser rounds it.
+    input.value = '40';
+    press();
+    letGo();
+    expect(told).toEqual([]);
+    press();
+    to(70);
+    to(40);
+    letGo();
+    expect(told).toEqual([70, 40, 40.4]);
+    expect(commits).toEqual([]);
   });
 
   it('says again that the values differ', () => {
