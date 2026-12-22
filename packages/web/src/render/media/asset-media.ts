@@ -301,7 +301,6 @@ export class AssetMedia {
   private readonly listeners = new Set<() => void>();
   private readonly cache: FrameCache;
   private readonly decoders: DecoderPool;
-  private asked: readonly Picture[] = [];
   /** The names of the files exports load, to name one that cannot be shown. */
   private readonly names = new Map<string, string>();
 
@@ -506,33 +505,13 @@ export class AssetMedia {
   }
 
   /**
-   * A video is known from when its element is made, a picture only once it is drawn: one that nobody
-   * has drawn yet is held here until the next frame.
-   */
-  private async loadNeeded(needs: readonly MediaNeed[]): Promise<void> {
-    const files = [...new Set(needs.map(({ file }) => file))];
-    const before = this.asked;
-    this.asked = files
-      .filter((file) => {
-        const picture = this.pictures.get(file);
-        return !this.videos.has(file) && (picture === undefined || before.includes(picture));
-      })
-      .map((file) => this.use(file));
-    for (const picture of before) this.release(picture);
-    await Promise.all(
-      files.map((file) => (this.videos.get(file) ?? this.pictures.get(file))?.loaded),
-    );
-  }
-
-  /**
-   * Loads and decodes the frames the elements show: each need names a file (a picture's or a video's
+   * Decodes the frames the elements show: each need names a file (a picture's or a video's
    * SHA-256), whether the element loops it, and the file time it shows. Only those frames are
    * decoded and kept, until the next call, whatever the budget: a file no element of the frame
    * shows is left alone (decoding a clip nobody sees would be the most of a far seek's time).
    * Fails with a {@link MissingPicture} (naming the file) when a frame cannot be decoded.
    */
   async prepare(needs: readonly MediaNeed[]): Promise<void> {
-    await this.loadNeeded(needs);
     type Wanted<T> = { owner: T; loop: boolean; time: number };
     const pictures: Wanted<Picture>[] = [];
     const videos: Wanted<VideoClip>[] = [];
@@ -542,7 +521,11 @@ export class AssetMedia {
         pictures.push({ owner: picture, loop: need.loop, time: need.time });
       }
       const video = this.videos.get(need.file);
-      if (video !== undefined && video.status !== 'missing' && video.users.has(need.loop)) {
+      if (
+        video !== undefined &&
+        (video.status === 'ready' || video.status === 'failed') &&
+        video.users.has(need.loop)
+      ) {
         videos.push({ owner: video, loop: need.loop, time: need.time });
       }
     }

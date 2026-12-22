@@ -203,40 +203,6 @@ describe('the pictures of the asset folder', () => {
     expect(media.frameBytes).toBe(0);
   });
 
-  it('are waited for while they load, also one that nothing has drawn yet', async () => {
-    const decoder = fakeDecoder();
-    const arrived: (() => void)[] = [];
-    const { fetch } = decoder;
-    decoder.fetch = async (key) => {
-      await new Promise<void>((resolve) => arrived.push(resolve));
-      return fetch(key);
-    };
-    const media = new AssetMedia(decoder);
-    const animation = media.use(ANIMATION_HASH);
-    let ready = false;
-    const prepared = media
-      .prepare([...needs(ANIMATION_HASH, [120]), ...needs(STILL_HASH, [0])])
-      .then(() => (ready = true));
-    await nextTurn();
-    expect(arrived).toHaveLength(2);
-    expect(ready).toBe(false);
-    for (const arrive of arrived) arrive();
-    await prepared;
-    expect(label(new Sprite(animation.textureAt(120)!))).toBe('frame 1');
-    const still = media.use(STILL_HASH);
-    expect(label(new Sprite(still.textureAt(0)!))).toBe('still');
-    media.release(still);
-    // Nothing draws it any more: the next frame lets go of it.
-    await media.prepare([]);
-    expect(media.peek(STILL_HASH)).toBeUndefined();
-  });
-
-  it('do not hold a frame up for one that is not in the library', async () => {
-    const media = new AssetMedia(fakeDecoder());
-    await media.prepare(needs('c'.repeat(64), [0]));
-    expect(media.peek('c'.repeat(64))?.status).toBe('missing');
-  });
-
   it('stop asking for a frame that cannot be decoded, and fail an export naming the file', async () => {
     const decoder = fakeDecoder([1]);
     const media = new AssetMedia(decoder);
