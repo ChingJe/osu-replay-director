@@ -66,13 +66,19 @@ export function playerTiming({ state, plans }: TimingSources): PlayerTiming {
     const at = moment?.at ?? Math.min(...enabledPlays(state.timeline).map((clip) => clip.start));
     return Number.isFinite(at) ? plans.at(at) : null;
   };
+  /** The layer of the clip of `moment`, or the one a dip to black off the middle of the cut shows for it. */
   const playOf = (moment: Moment | null): LayerOf<'play' | 'fail'> | null => {
     const id = moment?.clip?.id;
     if (id === undefined) return null;
     const plays = clipLayers(planOf(moment)?.layers ?? []).filter(
       (layer) => layer.kind === 'play' || layer.kind === 'fail',
     );
-    return plays.find(({ clipId }) => clipId === id) ?? null;
+    const own = plays.find(({ clipId }) => clipId === id);
+    if (own !== undefined) return own;
+    const track = state.timeline.video.findIndex(({ clips }) =>
+      clips.some((clip) => clip.id === id),
+    );
+    return plays.find((layer) => layer.track === track) ?? null;
   };
   const clipOf = (moment: Moment | null): PlayfieldClip | FailClip | null => {
     const layer = playOf(moment);
@@ -99,6 +105,7 @@ export function playerTiming({ state, plans }: TimingSources): PlayerTiming {
       return drawnPlayfieldLook(state.timeline, plan?.layers ?? []).skinId;
     },
     look: (moment) => clipOf(moment)?.look ?? primaryPlayfieldLook(state.timeline),
+    failing: (moment) => playOf(moment)?.kind === 'fail',
     scene: (moment) => {
       const plan = planOf(moment);
       const layer = playOf(moment);

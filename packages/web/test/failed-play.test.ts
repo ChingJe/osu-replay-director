@@ -220,6 +220,7 @@ function rig({
       clockRate: facts.play.clockRate,
     }),
     boxes: () => new Map([['playfield', PLAYFIELD]]),
+    failing: (moment) => video.timing.failing(moment),
   });
   const video = timingOf(() => project!, facts);
   const player = createPlayContext({ options: {}, controller: {}, chrome: {} } as never);

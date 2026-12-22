@@ -123,6 +123,7 @@ describe('the look of the plain player', () => {
         skinAt: () => null,
         look: () => null,
         scene: () => null,
+        failing: () => false,
       },
     );
     // The looks are those of the time line's clips.

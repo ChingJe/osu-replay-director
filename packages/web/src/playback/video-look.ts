@@ -41,6 +41,8 @@ export interface PlayerTiming {
   readonly shown: ElementsShown;
   readonly playfield: PlayfieldAt;
   readonly scene: SceneAt;
+  /** False also in the half of a dip to black that shows the play before the failure effect. */
+  readonly failing: (moment: Moment) => boolean;
   readonly skinAt: (moment: Moment | null) => string | null;
   /** Null before the play is loaded. */
   readonly look: (moment: Moment | null) => Readonly<PlayfieldLook> | null;

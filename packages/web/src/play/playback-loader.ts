@@ -441,5 +441,6 @@ function playerFailure(ctx: PlayContext, time: number, clockRate: number): Playe
     },
     sources: () => ctx.controller.current?.session.widgetSources ?? null,
     boxes: () => studioBoxes(ctx),
+    failing: (moment) => ctx.timing.failing(moment),
   });
 }

@@ -118,6 +118,7 @@ function player(line: EditTimeline) {
     withoutProject: () => ({ style: 'freeze', duration: 600, theme: {} as never }),
     sources: () => null,
     boxes: () => new Map([['playfield', PLAYFIELD]]),
+    failing: timing.failing,
   });
   const context = createPlayContext({ options: {}, controller: {}, chrome: {} } as never);
   context.loaded = { failure, studio: { timing } } as never;
@@ -308,7 +309,9 @@ describe('every moment of a play', () => {
     );
 
   const PROJECTS: Record<string, () => EditTimeline> = {
+    'dipping to black before a cut': dipping('end'),
     'dipping to black around a cut': dipping('center'),
+    'dipping to black after a cut': dipping('start'),
     'as a simple project has it': plain,
     'with the track of the play hidden': () => {
       const line = plain();
@@ -454,6 +457,37 @@ describe.each(['freeze', 'classic'] as const)('every moment of a %s failure effe
         const at = 500 + FAIL_AT + progress * LENGTH;
         expectSame(seenAt[i]!, exported(line, at, 'fail'), `${progress}`);
       });
+    },
+  );
+
+  // A dip shows the clip after the cut held at its start, or the one before it going on: only the
+  // time of the play drawn may differ.
+  const untimed = (shown: Shown): Shown =>
+    shown.map(
+      (pixel) =>
+        new Map([...pixel].map(([part, amount]) => [part.replace(/ \d+\.\d+ /, ' '), amount])),
+    );
+
+  it.each(['start', 'center', 'end'] as const)(
+    'comes in through a dip to black at the %s of the cut as in the export',
+    (align) => {
+      const line = failed();
+      const track = line.video[2]!;
+      const at = { edge: 'join', left: 'main', right: 'fail', align } as const;
+      track.transitions = [transition('dip', 'dipToBlack', 800, at)];
+      const { draw, clock, failing } = player(line);
+      for (let time = FAIL_AT - 1000; time < FAIL_AT; time += 50) {
+        const clip = clock(time)!.clip!.id;
+        expectSame(untimed(draw(time)), untimed(exported(line, time + 500, clip)), `${time}`);
+      }
+      const steps = [0, 0.1, 0.2, 0.25, 0.3, 0.5, 0.6, 0.9];
+      let step = 0;
+      failing(steps, (shown) => {
+        const progress = steps[step++]!;
+        const video = exported(line, 500 + FAIL_AT + progress * LENGTH, 'fail');
+        expectSame(untimed(shown), untimed(video), `${progress}`);
+      });
+      expect(step).toBe(steps.length);
     },
   );
 });
