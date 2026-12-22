@@ -7,6 +7,7 @@
 
 import type {
   IpcRequest,
+  LibraryProblem,
   LocalSource,
   LocalSourceStatus,
   OpenableFolder,
@@ -17,6 +18,7 @@ import { el } from '../dom.ts';
 import { IpcCallError, call } from '../ipc.ts';
 import { MOVE_PROBLEM_TEXTS, describeError } from '../messages.ts';
 import { formatBytes, plural } from '../text-format.ts';
+import { canReset, libraryProblemWords } from '../library/library-problem.ts';
 import { statusText } from '../library/source-model.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
@@ -217,6 +219,7 @@ function moveLibrary(
     if (location !== null) ctx.data.location = location;
     ctx.data.moveProblem = lastingMoveProblem(error);
     ctx.refreshRow('library-location');
+    ctx.refreshRow('library-use');
     ctx.refreshRow('data-folder');
     refreshUsage(ctx);
   });
@@ -225,6 +228,20 @@ function moveLibrary(
 function moveProblemNote(problem: NonNullable<SettingsData['moveProblem']>): HTMLElement {
   const element = note('danger', [problem.text]);
   element.setAttribute('data-move-problem', problem.code);
+  return element;
+}
+
+/** The library chosen is not the one open: what the library screen says, and what a reset does. */
+function problemNote(problem: LibraryProblem): HTMLElement {
+  const { lead, path } = libraryProblemWords(problem);
+  const element = note('warning', [
+    el('span', {}, [
+      `${lead} `,
+      el('span', { class: 'mono', text: path }),
+      '. To stay with the default library, choose Reset to default.',
+    ]),
+  ]);
+  element.setAttribute('data-library-problem', problem.kind);
   return element;
 }
 
@@ -246,7 +263,7 @@ export function locationControl(ctx: SettingsContext): HTMLElement {
   // restart after a move that left the library unusable.
   const fixed = location === null || location.fixed || moveProblem?.code === 'RESTART_REQUIRED';
   change.disabled = fixed;
-  reset.disabled = fixed || location?.isDefault !== false;
+  reset.disabled = fixed || !canReset(location);
   open.disabled = location === null && locationError !== null;
   let detail: HTMLElement;
   if (locationError !== null) {
@@ -271,6 +288,7 @@ export function locationControl(ctx: SettingsContext): HTMLElement {
       reset,
     ]),
     detail,
+    ...(location === null || location.problem === null ? [] : [problemNote(location.problem)]),
     ...(moveProblem === null ? [] : [moveProblemNote(moveProblem)]),
   ]);
 }

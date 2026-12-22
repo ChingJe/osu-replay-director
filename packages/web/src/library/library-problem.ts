@@ -1,6 +1,6 @@
 /** What the user is told while the default library is open instead of the one they chose. Pure. */
 
-import type { LibraryProblem } from '@ord/core';
+import type { LibraryLocation, LibraryProblem } from '@ord/core';
 
 export interface ProblemWords {
   /** What is wrong, before the path of the folder or file. */
@@ -39,4 +39,9 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
         retry: true,
       };
   }
+}
+
+/** Whether "Reset to default" does something: moves the library, or gives up the one chosen. */
+export function canReset({ fixed, isDefault, problem }: LibraryLocation): boolean {
+  return !fixed && (!isDefault || problem !== null);
 }

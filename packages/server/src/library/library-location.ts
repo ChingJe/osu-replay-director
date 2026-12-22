@@ -290,10 +290,18 @@ export class LibraryLocationService {
 
   /** See `library.resetLocation`. */
   async resetLocation(): Promise<LibraryLocation> {
-    if (!this.#options.fixed && (await this.#same(this.path, this.#options.defaultDir))) {
-      return this.location();
-    }
-    return this.#moveTo(this.#options.defaultDir);
+    const { defaultDir, fixed, settingsFile } = this.#options;
+    if (fixed || !(await this.#same(this.path, defaultDir))) return this.#moveTo(defaultDir);
+    if ((await this.problem()) === null) return this.location();
+    // The default library is open already: only the choice that could not be followed goes, which
+    // no export is in the way of.
+    return this.#change(
+      async () => {
+        const { movedFrom } = await readLibrarySettings(settingsFile);
+        await writeLibrarySetting(settingsFile, { dir: null, movedFrom });
+      },
+      () => false,
+    );
   }
 
   async #same(a: string, b: string): Promise<boolean> {

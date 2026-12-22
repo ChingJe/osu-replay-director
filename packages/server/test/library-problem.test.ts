@@ -71,6 +71,18 @@ it('names the missing folder and keeps the choice, also after imports and tries'
   expect(switched).toEqual([]);
 });
 
+it('is given up for the default folder by a reset, also with exports waiting', async () => {
+  const location = await start({ exportsUnfinished: () => true });
+  await importBytes(library, root, 'new.osz', makeZip([{ name: 'a.osu', data: sampleOsuFile() }]));
+  expect(await location.resetLocation()).toMatchObject({ path: defaultDir, problem: null });
+  expect(await location.problem()).toBeNull();
+  expect(JSON.parse(await readFile(settingsFile, 'utf8'))).toEqual({ version: 1 });
+  expect(await sets()).toEqual(['imported:new']);
+  expect(switched).toEqual([]);
+  await connectDrive();
+  expect((await start()).path).toBe(defaultDir);
+});
+
 it.each(['', '{"version":1,"libr'])(
   'is asked for again when the file that names it is damaged (%j)',
   async (text) => {
@@ -90,6 +102,13 @@ it.each(['', '{"version":1,"libr'])(
     expect(names.sort()).toEqual(['app-settings.json', 'app-settings.json.damaged']);
   },
 );
+
+it('is given up by a reset after damage too', async () => {
+  await writeFile(settingsFile, '');
+  const location = await start();
+  expect(await location.resetLocation()).toMatchObject({ path: defaultDir, problem: null });
+  expect(await (await start()).problem()).toBeNull();
+});
 
 it('is opened by trying again when the file that names it could not be read', async () => {
   await connectDrive();

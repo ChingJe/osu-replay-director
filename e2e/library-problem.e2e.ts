@@ -1,6 +1,7 @@
 // The library folder the user chose cannot be opened when the application starts (its drive is not
 // connected, or the file that names it is damaged): the default library opens with a notice that
-// stays and the choice is kept, until "Try again" opens the chosen folder without a restart.
+// stays and the choice is kept, until "Try again" opens the chosen folder without a restart, or a
+// reset gives it up.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -68,7 +69,7 @@ it('says that the folder is missing until it is there again and opened', async (
   await saveShot(page, 'library-problem-missing');
 
   await page.click(`${NOTICE} [data-action="library-location"]`);
-  await page.waitForSelector(`${LOCATION} [data-field="library-facts"]`);
+  await page.waitForSelector(`${LOCATION} [data-library-problem="missing"]`);
   await page.click('[data-settings="close"]');
 
   await page.click(`${NOTICE} [data-action="retry-library"]`);
@@ -91,7 +92,7 @@ it('says that the folder is missing until it is there again and opened', async (
   expect(await readFile(settingsFile, 'utf8')).toBe(settingsText);
 });
 
-it('says that the file that names the folder is damaged', async () => {
+it('says that the file that names the folder is damaged until a reset gives it up', async () => {
   const { page, settingsFile } = await launchWith(() => '{"version":1,"libr');
   await page.waitForSelector(`${NOTICE} [data-library-problem="damaged"]`);
   expect(await page.textContent(`${NOTICE} [data-field="problem-path"]`)).toBe(
@@ -99,5 +100,16 @@ it('says that the file that names the folder is damaged', async () => {
   );
   expect(await page.locator(`${NOTICE} [data-action="retry-library"]`).count()).toBe(0);
   await page.click(`${NOTICE} [data-action="library-location"]`);
-  await page.waitForSelector(`${LOCATION} [data-field="library-facts"]`);
+  await page.waitForSelector(`${LOCATION} [data-library-problem="damaged"]`);
+  // What the notice asks for can be done at once.
+  await page.waitForSelector('[data-action="use-library-folder"]:enabled');
+  await saveShot(page, 'library-problem-settings');
+  await page.click(`${LOCATION} [data-action="reset-library"]`);
+  await page.waitForSelector(`${LOCATION} [data-library-problem]`, { state: 'detached' });
+  await page.waitForSelector(`${NOTICE} > *`, { state: 'detached' });
+  expect(JSON.parse(await readFile(settingsFile, 'utf8'))).toEqual({ version: 1 });
+  expect(await readFile(`${settingsFile}.damaged`, 'utf8')).toBe('{"version":1,"libr');
+  await page.waitForSelector('dialog [data-action="close"]:enabled');
+  await page.click('dialog [data-action="close"]');
+  expect(await page.isDisabled(`${LOCATION} [data-action="reset-library"]`)).toBe(true);
 });

@@ -12,6 +12,7 @@ import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
 import { MOVE_PROBLEM_TEXTS, describeError, moveProgressText } from '../../messages.ts';
 import { formatBytes, plural } from '../../text-format.ts';
+import { canReset } from '../../library/library-problem.ts';
 import { goesInside } from './move-target.ts';
 
 function button(
@@ -247,8 +248,9 @@ export function openMoveDialog(options: MoveDialogOptions): void {
     }
     const fixed = location?.fixed ?? true;
     change.disabled = moving || fixed;
-    reset.disabled = moving || fixed || location?.isDefault !== false;
-    reset.hidden = location?.isDefault !== false;
+    const resets = location !== null && canReset(location);
+    reset.disabled = moving || !resets;
+    reset.hidden = !resets;
     move.disabled = moving || target === null || target.problem !== null;
     openFolder.disabled = moving;
     done.disabled = moving;
