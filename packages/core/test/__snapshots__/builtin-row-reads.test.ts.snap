@@ -79,6 +79,8 @@ builtin:leaderboard.arc-chase
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
   leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total
 builtin:combo.arc-track
+builtin:hitError.arc-histogram
+  hitError.bins: item.count item.height item.lit item.result
 builtin:health.block
 builtin:playerInfo.block
 builtin:stars.block

@@ -18,6 +18,8 @@ import type { GameEvent, GameFrame, TimingResult } from '../game/types.ts';
 import { hitCounts } from '../rules/results.ts';
 import type { BaseResult, HitCounts, HitResult, HitStatistics } from '../rules/results.ts';
 import type { RulesClient } from '../types.ts';
+import { recordHitBins } from './hit-bins.ts';
+import type { HitBinRecord } from './hit-bins.ts';
 import { recordValues } from './value-record.ts';
 import type { ValueEntry } from './value-record.ts';
 
@@ -57,6 +59,11 @@ export interface PlayRecord {
    * negative when early): each hit moves it a fifth of the way to the hit's timing error.
    */
   readonly averages: readonly number[];
+  /**
+   * The distribution of the hits' timing errors in bins across the 50 window (`hitBinsAt`), in
+   * the unit of `unstableRates`.
+   */
+  readonly hitBins: HitBinRecord;
   /** The 300s, 100s, 50s and misses so far, at every time they change, in time order. */
   readonly counts: readonly CountsEntry[];
   /** The score after each judgement that changed it, in time order. */
@@ -137,6 +144,7 @@ export function recordPlay(game: Game, frames: Iterable<GameFrame>): RecordedPla
       hits,
       unstableRates: unstableRates(hits, rate),
       averages: movingAverages(hits),
+      hitBins: recordHitBins(hits, game.hitWindows),
       counts: cumulativeCounts(changes),
       scores,
       combos,

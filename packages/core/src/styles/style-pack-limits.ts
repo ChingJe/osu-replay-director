@@ -68,6 +68,7 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
     400,
     'The key presses `keys.presses` lists: the newest of the last 10 seconds.',
   ),
+  hitErrorBins: count(21, 'The bins `hitError.bins` lists: the distribution of the hits so far.'),
   leaderboardRows: count(
     101,
     'The rows `leaderboard.rows` lists: the website’s scores (100 at most) and the player’s own row.',

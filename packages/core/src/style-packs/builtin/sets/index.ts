@@ -16,6 +16,7 @@ import { healthSet } from './health.ts';
 import { SET_ELEMENT_TYPES } from './geometry.ts';
 import type { SetElementType } from './geometry.ts';
 import { hitErrorSet } from './hit-error.ts';
+import { hitHistogramSet } from './hit-histogram.ts';
 import { keysSet } from './keys.ts';
 import { modsSet } from './mods.ts';
 import { leaderboardSet } from './leaderboard.ts';
@@ -81,6 +82,9 @@ export function variantManifests(tokens: SetTokens): StylePackManifest[] {
     ...(variants.comboTrack === undefined
       ? []
       : [comboTrackSet(tokens, variants.comboTrack.shape)]),
+    ...(variants.histogram === undefined
+      ? []
+      : [hitHistogramSet(tokens, variants.histogram.shape)]),
   ];
 }
 

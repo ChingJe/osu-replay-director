@@ -4,7 +4,14 @@
  * time however the playback got there.
  */
 
-import { countsAt, hitErrorAverageAt, keyStateAt, recentHits, unstableRate } from '@ord/core';
+import {
+  countsAt,
+  hitBinsAt,
+  hitErrorAverageAt,
+  keyStateAt,
+  recentHits,
+  unstableRate,
+} from '@ord/core';
 import type { KeyRecord, PlayRecord } from '@ord/core';
 import {
   HIT_ERROR_ARROW_MS,
@@ -55,6 +62,7 @@ export function applyHudRecords(
   hud.hitError = {
     unstableRate: unstableRate(play, time),
     marks,
+    bins: hitBinsAt(play, time),
     average: hitErrorAverageAt(play, time, HIT_ERROR_ARROW_MS * rate),
   };
   hud.judgements = countsAt(play, time);
