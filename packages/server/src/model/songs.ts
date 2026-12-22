@@ -3,6 +3,7 @@ import { readdir, readFile, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
   BeatmapParseError,
+  BeatmapTooLargeError,
   fileIndexKey,
   isMd5Hex,
   lastObjectEndTime,
@@ -63,7 +64,8 @@ function beatmapBpm(beatmap: Beatmap): number | null {
   let end: number;
   try {
     end = lastObjectEndTime(beatmap);
-  } catch {
+  } catch (error) {
+    if (error instanceof BeatmapTooLargeError) throw error;
     // A beatmap the player cannot process either; its objects' start times are close enough.
     end = lastObjectTime(beatmap);
   }
@@ -77,20 +79,25 @@ function tooLargeBeatmap(): OrdError {
   return new OrdError('FILE_TOO_LARGE', 'A beatmap file is too large to be read.');
 }
 
-/** Describes one `.osu` file; null when it cannot be parsed or is not an osu!standard beatmap. */
+/**
+ * Describes one `.osu` file; null when it cannot be parsed, is too large to be played or is not
+ * an osu!standard beatmap.
+ */
 function describeDifficulty(
   filename: string,
   content: Uint8Array,
   files: FileIndex,
 ): DifficultyInfo | null {
   let beatmap: Beatmap;
+  let bpm: number | null;
   try {
     beatmap = parseBeatmap(new TextDecoder('utf-8').decode(content));
+    if (beatmap.general.mode !== 0) return null;
+    bpm = beatmapBpm(beatmap);
   } catch (err) {
-    if (err instanceof BeatmapParseError) return null;
+    if (err instanceof BeatmapParseError || err instanceof BeatmapTooLargeError) return null;
     throw err;
   }
-  if (beatmap.general.mode !== 0) return null;
 
   return {
     filename,
@@ -111,7 +118,7 @@ function describeDifficulty(
       ? resolveInIndex(files, beatmap.events.background.filename)
       : null,
     md5: createHash('md5').update(content).digest('hex'),
-    bpm: beatmapBpm(beatmap),
+    bpm,
     // Computed in the background and added when the list is made.
     starRating: null,
   };

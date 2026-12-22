@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   batchTimeoutMs,
@@ -24,9 +25,21 @@ describe('helper timeouts', () => {
   });
 
   it('gives a batch more time for every item', () => {
-    expect(batchTimeoutMs({}, 0)).toBe(30_000);
-    expect(batchTimeoutMs({}, 10)).toBe(30_000 + 10 * 2_000);
-    expect(batchTimeoutMs({ timeoutMs: 1_000, ppItemTimeoutMs: 5 }, 4)).toBe(1_020);
+    expect(batchTimeoutMs({}, 0)).toBe(90_000);
+    expect(batchTimeoutMs({}, 10)).toBe(90_000 + 10 * 2_000);
+    expect(batchTimeoutMs({ ppBatchTimeoutMs: 1_000, ppItemTimeoutMs: 5 }, 4)).toBe(1_020);
+  });
+
+  it('waits for a batch longer than the helper works on one item', () => {
+    // The helper gives up on a single item by its own clock; were the request over first, the
+    // other items of the batch would be lost with it.
+    const source = readFileSync(
+      new URL('../../../helpers/ord-helper/src/OrdHelper/Methods/PpBatch.cs', import.meta.url),
+      'utf8',
+    );
+    const limit = /ItemTimeLimit\b.*= TimeSpan\.FromSeconds\((\d+)\);/.exec(source)?.[1];
+    expect(Number(limit)).toBeGreaterThan(0);
+    expect(batchTimeoutMs({}, 1)).toBeGreaterThanOrEqual(Number(limit) * 1_000 + 10_000);
   });
 
   it('grows the time of a pp request with the square of the objects', () => {

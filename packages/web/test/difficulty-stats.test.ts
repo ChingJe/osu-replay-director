@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseBeatmap } from '@ord/core';
+import { MAX_SLIDER_POINTS, parseBeatmap } from '@ord/core';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import {
   autoSpeed,
@@ -25,8 +25,14 @@ const BEATMAP = parseBeatmap(
 );
 
 describe('the detail panel’s numbers', () => {
+  it('are missing for a beatmap that is too large to be played', () => {
+    const points = Array.from({ length: MAX_SLIDER_POINTS + 1 }, (_, i) => `${i % 2}:1`);
+    const text = osuFile({ hitObjects: [`0,0,1000,2,0,L|${points.join('|')},1`] });
+    expect(difficultyStats(parseBeatmap(text))).toBeNull();
+  });
+
   it('counts the objects and finds the BPM range and the main BPM', () => {
-    const stats = difficultyStats(BEATMAP);
+    const stats = difficultyStats(BEATMAP)!;
     expect(stats.circles).toBe(4);
     expect(stats.sliders).toBe(1);
     expect(stats.spinners).toBe(0);

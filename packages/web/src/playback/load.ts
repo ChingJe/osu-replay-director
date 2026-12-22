@@ -1,6 +1,13 @@
 /** Loads what a playback needs that does not depend on the browser's audio or graphics. */
 
-import { BeatmapParseError, DEFAULT_SKIN_ID, parseBeatmap, processBeatmap } from '@ord/core';
+import {
+  BeatmapParseError,
+  BeatmapTooLargeError,
+  DEFAULT_SKIN_ID,
+  MAX_SLIDER_POINTS,
+  parseBeatmap,
+  processBeatmap,
+} from '@ord/core';
 import type {
   AppliedMod,
   Beatmap,
@@ -13,6 +20,7 @@ import { loadStoryboardSource } from '../render/storyboard/storyboard-source.ts'
 import type { StoryboardSource } from '../render/storyboard/storyboard-source.ts';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
 import { call } from '../ipc.ts';
+import { formatCount } from '../text-format.ts';
 import { playedSkinFolder } from './beatmap-overrides.ts';
 import type { PlaybackPrefs } from '../prefs/export-prefs.ts';
 import { usesBeatmapSkin } from '../render/skin-textures.ts';
@@ -116,6 +124,23 @@ export async function loadPlaySkin(
 }
 
 /**
+ * `parsed` processed for the play's mods. Throws `PlayLoadError` when it is too large.
+ *
+ * @internal Exported for its tests.
+ */
+export function playableBeatmap(parsed: Beatmap, mods: readonly AppliedMod[]): ProcessedBeatmap {
+  try {
+    return processBeatmap(parsed, { mods });
+  } catch (error) {
+    if (!(error instanceof BeatmapTooLargeError)) throw error;
+    const most = formatCount(MAX_SLIDER_POINTS);
+    throw new PlayLoadError(
+      `This beatmap is too large to be played: its sliders have more than ${most} points.`,
+    );
+  }
+}
+
+/**
  * Fetches the difficulty and processes it for the play's mods, and resolves
  * the skin, with the skin elements of the set's folder in front of it unless
  * `look` ignores them. Throws `PlayLoadError` or an IPC error.
@@ -146,7 +171,7 @@ export async function loadPlayData(
     throw error;
   }
   const { skin, hasBeatmapSkin } = resolvePlaySkin(selected, fallback, manifest, look);
-  const beatmap = processBeatmap(parsed, { mods });
+  const beatmap = playableBeatmap(parsed, mods);
   if (beatmap.hitObjects.length === 0) throw new PlayLoadError('This difficulty has no objects.');
 
   const audioUrl = beatmapSetFileUrlByName(manifest, parsed.general.audioFilename);

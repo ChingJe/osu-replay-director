@@ -13,7 +13,7 @@ export interface HelperRequestOptions {
   timeoutMs?: number;
   onProgress?: (progress: HelperProgressParams) => void;
   /**
-   * The request reads untrusted input (a copy of a database that may be torn or corrupt) that
+   * The request reads untrusted input (a database copy that may be torn, an extreme beatmap) that
    * can make the helper's native code abort. The process ending during it fails the request
    * with EXITED as usual, but does not count toward the restart limit: a bad file is not a
    * broken helper, and the caller handles it (by copying again, then reporting busy).
