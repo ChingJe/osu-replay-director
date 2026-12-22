@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { elementClipsOf } from '@ord/core/edit';
 import { leaveHalfDone } from '../src/project/half-done.ts';
+import { frameLines } from '../src/geometry/snapping.ts';
 import { hitsAt } from '../src/studio/monitor/monitor-pick.ts';
 import type { PickSurface } from '../src/studio/monitor/monitor-pick.ts';
 import { MonitorInput } from '../src/studio/monitor/monitor-input.ts';
@@ -88,6 +89,7 @@ function monitorWithClip() {
     targets: () => targets,
     surface: SURFACE,
     playhead: () => T,
+    frame: () => frameLines('horizontal', 'off'),
     rows: NO_ROWS,
   });
   // A spot at the middle of the front-most clip that can be picked.
@@ -341,6 +343,7 @@ describe('a click on the black around the picture', () => {
       targets: () => targetsOf(timeline),
       surface: SURFACE,
       playhead: () => T,
+      frame: () => frameLines('horizontal', 'off'),
       rows: NO_ROWS,
     });
     state.select({ clips: ['results'] });
@@ -407,6 +410,7 @@ describe('a press on the selection’s own drawing', () => {
       targets: () => targets,
       surface: SURFACE,
       playhead: () => T,
+      frame: () => frameLines('horizontal', 'off'),
       rows: NO_ROWS,
     });
     let found: { x: number; y: number; hits: ReturnType<typeof hitsAt> } | null = null;
@@ -539,6 +543,7 @@ describe('a click on a row of a leaderboard on the monitor', () => {
       targets: () => targets,
       surface: SURFACE,
       playhead: () => T,
+      frame: () => frameLines('horizontal', 'off'),
       rows: {
         selection,
         at: (target): RowPick | null =>

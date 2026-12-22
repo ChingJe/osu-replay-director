@@ -156,6 +156,7 @@
   --color-peek: #050506;
   --color-picture-badge: rgba(0, 0, 0, 0.7);
   --color-picture-button: rgba(0, 0, 0, 0.55);
+  --color-platform-covered: rgba(255, 72, 96, 0.3);
   --color-problem: light-dark(rgba(201, 53, 69, 0.09), rgba(255, 107, 120, 0.12));
   --color-progress-track: light-dark(#d5d9e1, #2f3542);
   --color-range-thumb-a: #fff;

@@ -121,6 +121,10 @@
   position: absolute;
   border: var(--border-safe-area);
 }
+.studio-safe__covered {
+  position: absolute;
+  background: var(--color-platform-covered);
+}
 .studio-selection {
   position: absolute;
   inset: 0;

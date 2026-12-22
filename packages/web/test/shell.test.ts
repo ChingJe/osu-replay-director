@@ -407,6 +407,7 @@ describe('remembered choices', () => {
         closedBins: ['media-imported'],
         styleFolds: { 'style:hp': false, 'packs:hp': true },
         markerKinds: ['miss', 'hit100'],
+        platformAreas: 'tiktok',
       },
       performance: {
         studioMemoryMb: 768,
@@ -497,6 +498,7 @@ describe('the studio layout prefs', () => {
         closedBins: ['media-project', 'media-project', 7, 'elements-own'],
         styleFolds: { 'style:hp': false, 'packs:hp': 'yes' },
         markerKinds: ['hit50', 'miss', 'miss', 'x'],
+        platformAreas: 'reels',
       }),
     ).toEqual({
       library: 0.2,
@@ -508,6 +510,7 @@ describe('the studio layout prefs', () => {
       closedBins: ['media-project', 'elements-own'],
       styleFolds: { 'style:hp': false },
       markerKinds: ['miss', 'hit50'],
+      platformAreas: 'reels',
     });
     expect(
       parseStudioLayout({
@@ -518,6 +521,7 @@ describe('the studio layout prefs', () => {
         mixer: 'yes',
         closedBins: 'media-project',
         markerKinds: 'miss',
+        platformAreas: 'toString',
       }),
     ).toEqual(DEFAULT_STUDIO_LAYOUT);
     expect(parseStudioLayout(null)).toEqual(DEFAULT_STUDIO_LAYOUT);

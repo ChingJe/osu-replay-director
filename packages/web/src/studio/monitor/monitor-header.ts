@@ -1,11 +1,14 @@
 /**
  * The header over the studio's monitor: its title, the scene it shows, the fit, the range a loop
  * plays while Loop is on, the marks about the frame and the project (see `monitor-badges.ts`) and
- * the safe areas' button.
+ * the safe areas' control.
  */
 
+import type { FrameShape } from '@ord/core';
 import type { FramePlan } from '@ord/core/edit';
 import { el } from '../../dom.ts';
+import { PLATFORM_AREAS } from '../../geometry/platform-areas.ts';
+import type { PlatformAreas } from '../../geometry/platform-areas.ts';
 import { shortcutLabel } from '../../keys/shortcuts.ts';
 import { icon } from '../../ui/icons.ts';
 import { Select } from '../../ui/select.ts';
@@ -32,6 +35,7 @@ export interface HeaderMarks {
   readonly loudnessWait: { readonly progress: number | null } | null;
   /** Whether any audio track is soloed. */
   readonly solo: boolean;
+  readonly shape: FrameShape;
 }
 
 /** The readout of play waiting for the loudness gain ("Measuring loudness… 43 %"); empty when it does not wait. */
@@ -52,6 +56,8 @@ export function exactText(progress: number | null): string {
 export interface MonitorHeaderHost {
   readonly zoom: MonitorZoom;
   toggleSafeAreas(): boolean;
+  /** Which platform's covered areas are shown over a vertical video. */
+  readonly platformAreas: { get(): PlatformAreas; set(platforms: PlatformAreas): void };
   saveFrame(): void;
 }
 
@@ -67,6 +73,9 @@ export class MonitorHeader {
   private frameReady = false;
   private saving = false;
   private saveMark: Element = icon('camera', 'sm');
+  /** The control of the safe areas of each shape of video; the header has one of them. */
+  private readonly safeControls: Readonly<Record<FrameShape, HTMLElement>>;
+  private safeControl: HTMLElement;
   private readonly zoomMenu: Select<string>;
   private readonly sharp: HTMLElement;
   private readonly zoom: MonitorZoom;
@@ -74,7 +83,7 @@ export class MonitorHeader {
   private zoomShown = '';
   private playing = false;
 
-  constructor({ toggleSafeAreas, zoom, saveFrame }: MonitorHeaderHost) {
+  constructor({ toggleSafeAreas, platformAreas, zoom, saveFrame }: MonitorHeaderHost) {
     this.zoom = zoom;
     this.saveButton = el(
       'button',
@@ -105,6 +114,22 @@ export class MonitorHeader {
     safe.addEventListener('click', () =>
       safe.setAttribute('aria-pressed', String(toggleSafeAreas())),
     );
+    const platforms = new Select<PlatformAreas>({
+      label: 'Safe areas',
+      prefix: 'Safe areas',
+      options: PLATFORM_AREAS,
+      value: platformAreas.get(),
+      small: true,
+      tip: 'Shades what the platform’s own buttons and text cover on a phone (an estimate)',
+      name: 'platform-areas',
+      onChange: (value) => {
+        platformAreas.set(value);
+        // The keys go to the studio again, as after a zoom.
+        platforms.element.querySelector('button')?.blur();
+      },
+    });
+    this.safeControls = { horizontal: safe, vertical: platforms.element };
+    this.safeControl = safe;
     this.loop = el('span', {
       class: 'studio-readout studio-readout--loop',
       attrs: { 'data-studio': 'loop-range' },
@@ -239,6 +264,11 @@ export class MonitorHeader {
   /** Draws the loop range and the marks for `marks`, touching the page only where they changed. */
   update(marks: HeaderMarks): void {
     const { inOut } = marks;
+    const safeControl = this.safeControls[marks.shape];
+    if (safeControl !== this.safeControl) {
+      this.safeControl.replaceWith(safeControl);
+      this.safeControl = safeControl;
+    }
     const range = `Loop ${formatTenths(inOut.in ?? 0)} – ${formatTenths(Math.min(inOut.out ?? marks.end, marks.end))}`;
     this.loop.hidden = !marks.looping;
     if (this.loop.textContent !== range) this.loop.textContent = range;

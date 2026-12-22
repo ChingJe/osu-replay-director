@@ -25,6 +25,7 @@ describe('the Save frame button', () => {
     const header = new MonitorHeader({
       zoom,
       toggleSafeAreas: () => true,
+      platformAreas: { get: () => 'off', set: () => {} },
       saveFrame: () => saves++,
     });
     const element = header.element as unknown as FakeElement;

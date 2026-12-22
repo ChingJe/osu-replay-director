@@ -275,6 +275,9 @@ export class FakeElement {
   scrollIntoView(): void {
     this.revealed++;
   }
+  blur(): void {
+    if (FakeElement.focused === this) FakeElement.focused = null;
+  }
   focus(): void {
     FakeElement.focused = this;
   }
