@@ -61,6 +61,32 @@ describe('the arrows in the studio', () => {
     await page.keyboard.press('Shift+ArrowLeft');
     await timeIs(0);
   });
+
+  it('stay with a slider reached by the keyboard, and step frames after one is dragged', async () => {
+    await page.locator('[data-clip="playfield-1"]').first().click();
+    const slider = page.locator('[data-setting-slider="clip-cursor-size"]');
+    const size = async (): Promise<number> => Number(await slider.inputValue());
+    const from = await time();
+    await slider.focus();
+    await page.keyboard.press('ArrowRight');
+    // The panel was drawn again for the first step: the slider drawn in its place takes the second.
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(size).toBeCloseTo(1.1);
+    await timeIs(from);
+
+    await slider.scrollIntoViewIfNeeded();
+    const box = (await slider.boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width * 0.5, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.8, y, { steps: 4 });
+    await page.mouse.up();
+    await expect.poll(size).toBeGreaterThan(1.4);
+    const dragged = await size();
+    await page.keyboard.press('ArrowRight');
+    await timeIs(from + FRAME);
+    expect(await size()).toBe(dragged);
+  });
 });
 
 describe('the edit keys', () => {

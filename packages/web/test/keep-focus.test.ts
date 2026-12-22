@@ -37,11 +37,15 @@ class FakeElement {
     return false;
   }
 
-  /** Only the selectors the module uses: tags, `[name]`, `[name=value]` and `:not(...)` of those. */
+  /** Whether its focus would be drawn: it came from the keyboard. */
+  focusVisible = false;
+
+  /** Only the selectors the module uses: tags, `[name]`, `[name=value]`, `:not(...)` of those and of `:focus-visible`. */
   matches(selector: string): boolean {
     return selector.split(',').some((part) => {
       const [, tag = '', rest = ''] = /^\s*([a-z]*)(.*?)\s*$/.exec(part)!;
       if (tag !== '' && tag.toUpperCase() !== this.tagName) return false;
+      if (rest.includes(':not(:focus-visible)') && this.focusVisible) return false;
       return [...rest.matchAll(/(:not\()?\[([a-z-]+)(?:=([a-z-]+))?\]\)?/g)].every(
         ([, not, name, value]) => {
           const actual = this.getAttribute(name!);
@@ -175,15 +179,25 @@ describe('keeping the focus on a control as its panel is drawn again', () => {
     expect(focusedAmong('input')).toBe(1);
   });
 
-  it('keeps it on a slider, which the arrow keys move one step at a time', () => {
-    const row = () =>
-      new FakeElement('div', { 'data-prop': 'x', 'data-focus-key': 'x' }, [
-        new FakeElement('input', { type: 'range' }),
-      ]);
-    root.replaceChildren(row());
-    root.querySelectorAll('input')[0]!.focus();
-    redraw(row());
+  const sliderRow = () =>
+    new FakeElement('div', { 'data-prop': 'x', 'data-focus-key': 'x' }, [
+      new FakeElement('input', { type: 'range' }),
+    ]);
+
+  it('keeps it on a slider reached by the keyboard, which the arrow keys move', () => {
+    root.replaceChildren(sliderRow());
+    const slider = root.querySelectorAll('input')[0]!;
+    slider.focusVisible = true;
+    slider.focus();
+    redraw(sliderRow());
     expect(focusedAmong('input')).toBe(0);
+  });
+
+  it('leaves it on the page after a slider was dragged by the mouse', () => {
+    root.replaceChildren(sliderRow());
+    root.querySelectorAll('input')[0]!.focus();
+    redraw(sliderRow());
+    expect(page.activeElement).toBe(page.body);
   });
 
   it('leaves a field being typed in, a focus outside the panel and one the drawing moved', () => {
