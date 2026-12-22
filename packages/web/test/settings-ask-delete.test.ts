@@ -5,7 +5,8 @@ import type { Prefs } from '../src/prefs/prefs.ts';
 import { BUILDERS } from '../src/settings/settings-builders.ts';
 import type { SettingsContext } from '../src/settings/settings-context.ts';
 import { SETTING_ROWS } from '../src/settings/setting-rows.ts';
-import { FakeElement, installFakeDom } from './fake-dom.ts';
+import { installFakeDom } from './fake-dom.ts';
+import type { FakeElement } from './fake-dom.ts';
 
 afterEach(() => vi.unstubAllGlobals());
 
