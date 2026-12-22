@@ -595,7 +595,7 @@ export type {
 } from './media/inspection.ts';
 export { AUDIO_LIMITS, AUDIO_TYPES, AudioProblem, SOUND_TYPES } from './sound/audio-info.ts';
 export type { AudioInfo } from './sound/audio-info.ts';
-export { readAudio, soundLength } from './sound/probe.ts';
+export { longSoundOf, readAudio } from './sound/probe.ts';
 export { declareReorderFor } from './media/h264-reorder.ts';
 export type { DeclaredReorder } from './media/h264-reorder.ts';
 export type { PngPixels } from './images/png.ts';

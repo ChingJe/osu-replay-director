@@ -47,20 +47,51 @@ export function readAudio(file: Uint8Array | AudioBytes): AudioInfo {
   return info;
 }
 
+/** The bits a second Ogg sound has: Opus goes down to 6 kb/s, and no song of two channels comes near 1 Mb/s. */
+const OGG_BIT_RATES = { least: 6_000, most: 1_000_000 };
+
 /**
- * What the sound file `file` of any length says of its length and channels, without decoding it;
- * null when it does not say, or is not a kind of file read here.
+ * What the sound file `file` says of its length and channels when it is longer than a sound that is
+ * read whole; null when it is not, or its length is only known by decoding it. `pause` is awaited
+ * now and then, so that the thread is never held for more than a few milliseconds.
  */
-export function soundLength(file: Uint8Array): { durationMs: number; channels: number } | null {
+export async function longSoundOf(
+  file: Uint8Array,
+  pause: () => Promise<void>,
+): Promise<{ durationMs: number; channels: number } | null> {
   try {
     const source = audioBytes(file);
     const { type, durationMs, channels } = describeAudio(source);
-    if (durationMs === null) return null;
-    // Without a length in its header an MP3's is a guess from the bit rate of its first frame.
-    const guessedLong = type === 'mp3' && durationMs > AUDIO_LIMITS.durationMs;
-    return { durationMs: guessedLong ? countedMp3Ms(source) : durationMs, channels };
+    if (durationMs === null || durationMs <= AUDIO_LIMITS.durationMs) return null;
+    const known = await checkedMs(type, durationMs, source, pause);
+    return known === null || known <= AUDIO_LIMITS.durationMs
+      ? null
+      : { durationMs: known, channels };
   } catch (error) {
     if (error instanceof AudioProblem) return null;
     throw error;
+  }
+}
+
+/** The length `durationMs` that the header of `file` tells, checked against what the file holds; null when that does not bear it out. */
+async function checkedMs(
+  type: AudioInfo['type'],
+  durationMs: number,
+  file: AudioBytes,
+  pause: () => Promise<void>,
+): Promise<number | null> {
+  switch (type) {
+    case 'wav':
+      // Worked out from the bytes that are there.
+      return durationMs;
+    case 'mp3':
+      return countedMp3Ms(file, pause);
+    case 'ogg': {
+      const bitRate = (file.length * 8) / (durationMs / 1000);
+      return bitRate >= OGG_BIT_RATES.least && bitRate <= OGG_BIT_RATES.most ? durationMs : null;
+    }
+    case 'flac':
+      // Silence takes next to no bytes: a file of any size may be as long as it says.
+      return null;
   }
 }
