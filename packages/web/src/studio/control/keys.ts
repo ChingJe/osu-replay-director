@@ -50,14 +50,15 @@ export class StudioKeys {
       // The control acts on the key itself. Over the thumbnail, the player's own shortcuts on
       // the window must not act on it too: the playback under the workspace is paused and
       // hidden (Space on a button would start it, an arrow on a checkbox seek it). A field
-      // typed into keeps every key from them (a digit would set the playback speed).
+      // typed into and a slider keep every key they use from them (a digit would set the
+      // playback speed, an arrow jump a second and leave the slider where it was).
       // Shortcuts with Ctrl, Meta or Alt (export…) are not the field's: they go on.
-      const typing =
-        target?.matches?.('input:not([type="range"]), textarea') === true &&
+      const entering =
+        target?.matches?.('input, textarea') === true &&
         !event.ctrlKey &&
         !event.metaKey &&
         !event.altKey;
-      if (this.h.isOpen() && (this.h.workspaces.thumbnail || typing)) event.stopPropagation();
+      if (this.h.isOpen() && (this.h.workspaces.thumbnail || entering)) event.stopPropagation();
       return;
     }
     if (event.code === 'Escape' && this.escape()) {

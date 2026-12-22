@@ -127,6 +127,21 @@ describe('the arrow keys in the studio', () => {
     expect(act).not.toHaveBeenCalled();
   });
 
+  it('move a slider that has the keyboard, and the player behind it stays where it is', () => {
+    const { keys, runTimeline, act } = setup();
+    const slider = {
+      closest: () => null,
+      matches: (s: string) =>
+        s.split(', ').some((one) => one === 'input' || one.endsWith('range"]')),
+    };
+    const event = arrow('ArrowRight', false, slider);
+    keys.key(event as unknown as KeyboardEvent);
+    expect(event.stopPropagation).toHaveBeenCalled();
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(runTimeline).not.toHaveBeenCalled();
+    expect(act).not.toHaveBeenCalled();
+  });
+
   it('are not the studio’s while it is closed', () => {
     const { keys, runTimeline, act } = setup({ open: false });
     const event = arrow('ArrowRight');
