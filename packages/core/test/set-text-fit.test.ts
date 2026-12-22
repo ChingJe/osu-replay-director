@@ -13,7 +13,6 @@ import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
 import { MODS_TEXT_FLOOR } from '../src/style-packs/builtin/leaderboard-shared.ts';
-import type { LookId } from '../src/theme/looks.ts';
 
 describe('the keys', () => {
   for (const { tokens } of CHECKED_SETS) {
@@ -292,20 +291,6 @@ describe('the total score of a leaderboard row', () => {
   }
 });
 
-/**
- * The least room, in px, a name has in each set before its pp: the Arcade's names are not
- * squeezed into what is left between the rank, a grade and the pp (they have at least 140).
- */
-const ROOM: Record<LookId, number> = {
-  arc: 112,
-  block: 96,
-  hairline: 120,
-  arcade: 140,
-  riso: 114,
-  visor: 118,
-  facet: 96,
-};
-
 describe('the names of a leaderboard row', () => {
   for (const { tokens } of CHECKED_SETS) {
     it(`write a name of fifteen letters whole and clear of the pp in the ${tokens.id} set`, () => {
@@ -318,18 +303,12 @@ describe('the names of a leaderboard row', () => {
       }
     });
 
-    it(`give a name of fifteen letters its room, clear of the pp, in the ${tokens.id} set`, () => {
-      // Measured with wide letters the name fills its room, whatever its letters: the room before
-      // the pp.
-      const room = ROOM[tokens.id];
-      const frame = leaderboardRow(
-        tokens,
-        { name: 'WWWWWWWWWWWWWWW' },
-        PESSIMISTIC_MEASURER,
-      )('name');
-      // The room is a sum of tokens; the width is its product with a shrink: float noise only.
-      expect(frame.textWidth).toBeGreaterThanOrEqual(room - 1e-6);
-      expect(frame.shrink).toBeGreaterThanOrEqual(0.4);
+    it(`give a name of fifteen full-width letters all the room but 8 px before the pp in the ${tokens.id} set`, () => {
+      // Full-width letters: the wide ones of the Visor's small names fit as they are.
+      const at = leaderboardRow(tokens, { name: '夜'.repeat(15) }, PESSIMISTIC_MEASURER);
+      expect(at('name').shrink).toBeLessThan(1);
+      expect(at('name').shrink).toBeGreaterThan(0.3);
+      expect(edges(at('pp'))[0] - edges(at('name'))[1]).toBeCloseTo(8, 6);
     });
 
     it(`keep a name that fits at its full size in the ${tokens.id} set`, () => {
