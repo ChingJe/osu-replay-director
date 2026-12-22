@@ -4,7 +4,7 @@ import type { LayoutRect } from '../styles/reference-frame.ts';
 import { defaultOptions } from '../styles/option-schema.ts';
 import { CLASSIC_THEME } from '../theme/theme.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
-import type { ElementClip } from './edit-timeline.ts';
+import type { ElementClip, VideoClip } from './edit-timeline.ts';
 import { CLIP_DEFAULTS, restingTransform, videoTrack } from './element-tracks.ts';
 import { EDIT_LIMITS } from './limits.ts';
 import { savedElementClips } from './preset-tracks.ts';
@@ -38,6 +38,13 @@ const ADDED_TEXTS: readonly AddedText[] = [
 ];
 
 export const ADDED_TEXT_TRACKS: readonly string[] = ADDED_TEXTS.map(({ id }) => id);
+
+/** Whether `clip` still says what was added on the track `trackId`: with other words it is the user's. */
+export function isAddedText(trackId: string, clip: Readonly<VideoClip>): boolean {
+  const added = ADDED_TEXTS.find(({ id }) => id === trackId);
+  if (added === undefined || clip.kind !== 'element' || clip.type !== 'text') return false;
+  return (clip.options as { text?: unknown }).text === added.text;
+}
 
 export function addedTextClipId(id: string): string {
   return `${id}-text`;

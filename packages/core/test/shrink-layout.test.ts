@@ -455,6 +455,26 @@ describe('the tracks a horizontal picture adds', () => {
       ['mine'],
     ]);
   });
+
+  it('keep the texts the user wrote, on a new clip or on the one that was added', () => {
+    const timeline = shrunkTimeline(projectOf(), context);
+    const texts = (id: string) => timeline.video.find((track) => track.id === id)!.clips;
+    const [title, player] = [texts('vertical-title')[0]!, texts('vertical-player')[0]!];
+    texts('vertical-title').push({
+      ...structuredClone(title),
+      id: 'cut',
+      start: title.start + 1000,
+    });
+    const mine = { ...structuredClone(title), id: 'mine', options: { text: 'My own words' } };
+    texts('vertical-title').push(mine as typeof title);
+    (player as unknown as { options: { text: string } }).options.text = 'A better name';
+    const { video } = withoutHorizontalPicture(timeline, PLAYFIELD, new Set());
+    const left = video.filter((track) => track.id.startsWith('vertical-'));
+    expect(left.map((track) => track.clips.map((clip) => clip.id))).toEqual([
+      ['mine'],
+      ['vertical-player-text'],
+    ]);
+  });
 });
 
 describe('a horizontal time line made vertical', () => {

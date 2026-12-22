@@ -18,7 +18,7 @@ import { EDIT_LIMITS } from './limits.ts';
 import { backgroundClip } from './media-clips.ts';
 import { timelineStructure } from './preset-tracks.ts';
 import { BACKDROP_TRACK, SHRUNK_FRAME, isShrunkFrame } from './shrink-frame.ts';
-import { ADDED_TEXT_TRACKS, addedTextClipId, addedTexts } from './shrink-tracks.ts';
+import { ADDED_TEXT_TRACKS, addedTextClipId, addedTexts, isAddedText } from './shrink-tracks.ts';
 import {
   inVerticalStyle,
   shrunkCard,
@@ -50,9 +50,7 @@ const ADDED_TRACKS: readonly string[] = [...ADDED_TEXT_TRACKS, BACKDROP_TRACK];
 // The second part of a cut clip has another id, so what was added is told by its track.
 function addedClips({ id, clips }: Readonly<VideoTrack>): string[] {
   const added = (clip: Readonly<VideoClip>): boolean =>
-    id === BACKDROP_TRACK
-      ? clip.kind === 'background'
-      : ADDED_TEXT_TRACKS.includes(id) && clip.kind === 'element' && clip.type === 'text';
+    id === BACKDROP_TRACK ? clip.kind === 'background' : isAddedText(id, clip);
   return clips.filter(added).map((clip) => clip.id);
 }
 
