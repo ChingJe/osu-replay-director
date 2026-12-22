@@ -347,7 +347,6 @@ export class PreviewHost {
       sound: null,
     };
     try {
-      const prefs = this.config.prefs();
       const video = this.video();
       const size = previewSize(video);
       // The setting "Preview frame rate"; one that follows the display uses the rate measured from
