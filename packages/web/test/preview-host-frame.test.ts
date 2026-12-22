@@ -17,11 +17,13 @@ const drawn = vi.hoisted(() => ({
   boards: [] as boolean[],
   results: [] as unknown[],
   scenes: [] as unknown[],
+  sizes: [] as unknown[],
   watch: '',
   boardsIn: false,
   fails: null as Error | null,
 }));
 interface Created {
+  size: { width: number; height: number };
   project: { absent: ReadonlySet<string>; result: { widgetSources: unknown } };
   widgets: { sources: unknown };
 }
@@ -29,13 +31,14 @@ vi.mock('../src/studio/preview/preview-renderer.ts', async () => {
   const { windowAssetMedia } = await import('../src/render/media/asset-media.ts');
   return {
     PreviewRenderer: {
-      create: async ({ project, widgets }: Created) => ({
+      create: async ({ project, widgets, size }: Created) => ({
         lost: false,
         complete: true,
         sync: (_: unknown, scenes: unknown) => {
           drawn.absent.push([...project.absent]);
           drawn.results.push(project.result.widgetSources, widgets.sources);
           drawn.scenes.push(scenes);
+          drawn.sizes.push([size.width, size.height]);
         },
         prepare: async () => {},
         draw: async (index: number) => {
@@ -176,6 +179,7 @@ beforeEach(() => {
     boards: [],
     results: [],
     scenes: [],
+    sizes: [],
     boardsIn: false,
     fails: null,
   });
@@ -201,6 +205,16 @@ afterEach(() => {
 });
 
 describe('a saved frame', () => {
+  it('has the shape of the project', async () => {
+    const upright: EditTimeline = { ...newTimeline(), shape: 'vertical' };
+    await hostOf({}).host.framePicture(DURING);
+    await hostOf({ timeline: upright }).host.framePicture(DURING);
+    expect(drawn.sizes).toEqual([
+      [1280, 720],
+      [720, 1280],
+    ]);
+  });
+
   it('is drawn once its files are loaded, and lets go of them', async () => {
     const file = picture('late.png');
     drawn.watch = file.sha256;

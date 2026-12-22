@@ -508,7 +508,7 @@ export class PreviewHost {
   framePicture(ms: number): Promise<FramePicture | null> {
     const source = (playback: PreviewPlayback) => this.sourceOf(playback);
     return framePicture(
-      frameHostOf(this.config, source, () => this.disposed),
+      frameHostOf({ ...this.config, video: () => this.video() }, source, () => this.disposed),
       ms,
     );
   }

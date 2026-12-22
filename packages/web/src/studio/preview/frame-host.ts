@@ -3,7 +3,6 @@
 import type { CardPlaceJudge, VideoSettings, WidgetSources } from '@ord/core';
 import type { PlaybackSession } from '../../playback/session.ts';
 import type { WidgetFeed } from '../../playback/widget-sources.ts';
-import type { Prefs } from '../../prefs/prefs.ts';
 import type { PreviewRendererInput, PreviewScenes } from './preview-renderer.ts';
 
 type PreviewSource = Omit<PreviewRendererInput, 'container' | 'size' | 'fps' | 'motionBlur'>;
@@ -25,7 +24,8 @@ export interface FrameHost {
 
 interface FrameConfig<Playback> {
   playback(): Playback | null;
-  prefs(): Prefs;
+  /** As an export of the project has them now. */
+  video(): VideoSettings;
   scenes(): Promise<PreviewScenes | null>;
   cardPlaces(): CardPlaceJudge | undefined;
   toast(message: string): void;
@@ -49,7 +49,7 @@ export function frameHostOf<
     gone: () => current() === null,
     read: () => {
       const playback = current();
-      return playback && { ...sourceOf(playback), video: config.prefs().export.video };
+      return playback && { ...sourceOf(playback), video: config.video() };
     },
     scenes: () => config.scenes(),
     cardPlaces: () => config.cardPlaces(),
