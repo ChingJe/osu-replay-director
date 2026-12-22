@@ -144,6 +144,7 @@ function player(line: EditTimeline) {
   };
   return {
     draw,
+    renderer,
     clock: (time: number) => context.timing.clock(time),
     /** Shows the failure effect at each of `steps` (0–1), as the controller does. */
     failing(steps: readonly number[], see: (shown: Shown) => void): void {
@@ -430,6 +431,23 @@ describe('every moment of a play', () => {
       const skinId = skinIn(shown);
       if (skinId !== undefined) expect(named, `${time}`).toEqual(new Set([skinId]));
     }
+  });
+});
+
+describe('the player with the UI hidden', () => {
+  it('keeps the elements hidden when an edit makes them again, and shows them when asked', () => {
+    const line = project([background('bg', 0, 5000)], [mark('first', 500, FAIL_AT)]);
+    const { draw, renderer } = player(line);
+    const elements = (): string[] =>
+      [...draw(1000)[0]!.keys()].filter((part) => part.startsWith('element'));
+    expect(elements()).toEqual(['element first']);
+    renderer.setHudShown(false);
+    line.video.push(videoTrack('more', [mark('second', 500, FAIL_AT)]));
+    const { timing } = timingOf(() => line, PLAYED);
+    renderer.setVideo(projectVideoLook({ timeline: line }, timing));
+    expect(elements()).toEqual([]);
+    renderer.setHudShown(true);
+    expect(elements().sort()).toEqual(['element first', 'element second']);
   });
 });
 
