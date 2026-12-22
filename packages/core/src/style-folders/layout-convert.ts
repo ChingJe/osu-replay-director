@@ -109,12 +109,15 @@ const HORIZONTAL_PICTURE: TracksPlacing = {
 };
 
 function tracksOfLayout(
-  { horizontalPicture }: Pick<LayoutFile, 'horizontalPicture'>,
+  { horizontalPicture, playfield }: Pick<LayoutFile, 'horizontalPicture' | 'playfield'>,
   entries: readonly ResolvedTrackEntry[],
 ): LayoutPresetTracks {
   return horizontalPicture === true
     ? { ...lookTracks(entries, HORIZONTAL_PICTURE), horizontalPicture }
-    : lookTracks(entries);
+    : lookTracks(entries, {
+        anchor: 'auto',
+        playfield: restingTransform(playfield === undefined ? null : { ...playfield }),
+      });
 }
 
 /** The layout preset a look folder describes (an ordinary one, with the parts the form holds). */
@@ -298,12 +301,16 @@ function choiceOf(
 
 function shapeFields(
   preset: Readonly<LayoutPreset>,
-): Pick<LayoutFile, 'shape' | 'horizontalPicture'> {
+): Pick<LayoutFile, 'shape' | 'horizontalPicture' | 'playfield'> {
   if (shapeOfLayoutPreset(preset) === 'horizontal') return {};
-  return {
-    shape: 'vertical',
-    ...(preset.parts.tracks?.horizontalPicture === true ? { horizontalPicture: true } : {}),
-  };
+  if (preset.parts.tracks?.horizontalPicture === true) {
+    return { shape: 'vertical', horizontalPicture: true };
+  }
+  const place = preset.parts.tracks?.video.find(
+    (entry) => 'role' in entry && entry.role === 'playfield',
+  );
+  const box = place !== undefined && 'transform' in place ? place.transform?.rect : null;
+  return { shape: 'vertical', ...(box ? { playfield: { ...box } } : {}) };
 }
 
 /**

@@ -82,6 +82,18 @@ const choice = (extra: Record<string, unknown> = {}): Record<string, unknown> =>
   },
 });
 
+const BOX = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['x', 'y', 'width', 'height'],
+  properties: {
+    x: { type: 'number', ...range(LAYOUT_RECT_LIMITS.position) },
+    y: { type: 'number', ...range(LAYOUT_RECT_LIMITS.position) },
+    width: { type: 'number', ...range(LAYOUT_RECT_LIMITS.size) },
+    height: { type: 'number', ...range(LAYOUT_RECT_LIMITS.size) },
+  },
+};
+
 const LAYOUT_SCHEMA = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   title: 'osu-replay-director look (layout.json)',
@@ -116,6 +128,11 @@ const LAYOUT_SCHEMA = {
         'Only with shape: the play is a horizontal picture in the middle of the frame, over a blurred background.',
       const: true,
     },
+    playfield: {
+      description:
+        'Only with shape and without horizontalPicture: where the osu! playfield (512 by 384) is in the frame. None: its usual place.',
+      ...BOX,
+    },
     theme: { ...themeSchema(false), description: 'The theme the styles share.' },
     elements: {
       description: 'The elements of the look, back to front, by element type.',
@@ -128,20 +145,7 @@ const LAYOUT_SCHEMA = {
             box: {
               description:
                 'Where it sits in the frame (1920 by 1080; 1080 by 1920 with the shape "vertical"); none: the style own place.',
-              oneOf: [
-                { type: 'null' },
-                {
-                  type: 'object',
-                  additionalProperties: false,
-                  required: ['x', 'y', 'width', 'height'],
-                  properties: {
-                    x: { type: 'number', ...range(LAYOUT_RECT_LIMITS.position) },
-                    y: { type: 'number', ...range(LAYOUT_RECT_LIMITS.position) },
-                    width: { type: 'number', ...range(LAYOUT_RECT_LIMITS.size) },
-                    height: { type: 'number', ...range(LAYOUT_RECT_LIMITS.size) },
-                  },
-                },
-              ],
+              oneOf: [{ type: 'null' }, BOX],
             },
             scale: {
               description:
@@ -161,7 +165,8 @@ const LAYOUT_SCHEMA = {
     },
     thumbnail: choice(),
   },
-  dependentRequired: { horizontalPicture: ['shape'] },
+  dependentRequired: { horizontalPicture: ['shape'], playfield: ['shape'] },
+  not: { required: ['horizontalPicture', 'playfield'] },
   anyOf: [
     { required: ['shape'] },
     {

@@ -86,6 +86,8 @@ export interface LayoutFile {
   shape?: 'vertical';
   /** Only in a vertical layout: the play and its background are a horizontal picture in the middle. */
   horizontalPicture?: true;
+  /** Only in a vertical layout without a horizontal picture: where the osu! playfield is; absent: its usual place. */
+  playfield?: LayoutRect;
   /** The theme the styles share (the colours, fonts and plates their `theme.*` values read). */
   theme: ComponentTheme;
   elements: Partial<Record<LookElementType, FolderElement>>;
@@ -253,6 +255,15 @@ export function readLayoutFile(
       );
     }
   });
+  collect(problems, () => {
+    if (!Object.hasOwn(json, 'playfield')) return;
+    if (json.shape !== 'vertical' || Object.hasOwn(json, 'horizontalPicture')) {
+      throw new Invalid(
+        'playfield must be left out, except in a layout whose shape is "vertical" without horizontalPicture',
+      );
+    }
+    checkBox(json.playfield, 'playfield');
+  });
   collect(problems, () => checkComponentTheme(json.theme, 'theme'));
   const known = [
     '$schema',
@@ -263,6 +274,7 @@ export function readLayoutFile(
     'description',
     'shape',
     'horizontalPicture',
+    'playfield',
     'theme',
     'elements',
     'cards',

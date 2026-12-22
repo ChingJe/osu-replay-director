@@ -32,6 +32,10 @@ const context: ShrinkContext = {
     return { placement: resize === 'fill' ? 'fill' : 'box', defaultBox: { width, height } };
   },
   boxOf: () => null,
+  verticalBoxOf: ({ styleId }) => {
+    const pack = BUILTIN_PACKS.find(({ manifest }) => manifest.id === styleId);
+    return pack === undefined ? null : { ...pack.manifest.place, ...pack.manifest.box };
+  },
   playfield: HORIZONTAL_PLAYFIELD,
 };
 
@@ -68,20 +72,26 @@ describe.each(BUILTIN_LAYOUT_PRESETS.map((preset) => [preset.name, preset] as co
       expect(again.parts).toEqual(preset.parts);
     });
 
-    it('comes back as it was when it is a horizontal one made smaller', () => {
-      const preset: LayoutPreset = { ...builtinAsLayoutPreset(builtin), shape: 'vertical' };
-      preset.parts.tracks = shrunkTracks(preset.parts.tracks!, context);
-      const { again, unheld } = backFrom(preset);
-      expect(unheld).toEqual(['Text (a folder has no place for them)']);
-      expect(again.parts.tracks!.horizontalPicture).toBe(true);
-      expect(again.parts.tracks).toEqual(withoutTexts(preset.parts.tracks));
-    });
+    it.skipIf(builtin.shape === 'vertical')(
+      'comes back as it was when it is a horizontal one made smaller',
+      () => {
+        const preset: LayoutPreset = { ...builtinAsLayoutPreset(builtin), shape: 'vertical' };
+        preset.parts.tracks = shrunkTracks(preset.parts.tracks!, context);
+        const { again, unheld } = backFrom(preset);
+        expect(unheld).toEqual([
+          // The vertical player info says what the second text would.
+          `Text (a folder has no place for ${builtin.id === 'builtin:arc' ? 'it' : 'them'})`,
+        ]);
+        expect(again.parts.tracks!.horizontalPicture).toBe(true);
+        expect(again.parts.tracks).toEqual(withoutTexts(preset.parts.tracks));
+      },
+    );
   },
 );
 
 describe('the shape in layout.json', () => {
   it('is not written for a horizontal layout', () => {
-    for (const name of builtinLookNames()) {
+    for (const name of builtinLookNames().filter((look) => look !== 'arc-vertical')) {
       const made = newFolder(name);
       if ('error' in made) throw new Error(made.error);
       const layout = JSON.parse(made.files.get('layout.json')!) as object;
@@ -152,6 +162,28 @@ describe('the shape in layout.json', () => {
     expect(readLayoutFile(layout).problems).toEqual([
       { path: 'horizontalPicture', message: expect.stringMatching(/^must be /) },
     ]);
+  });
+});
+
+describe('the playfield in layout.json', () => {
+  const playfield = { x: 80, y: 446, width: 920, height: 690 };
+
+  it('is there for a vertical look that places it, and refused in any other', () => {
+    const made = newFolder('arc-vertical');
+    if ('error' in made) throw new Error(made.error);
+    expect(made.unheld).toEqual([]);
+    const layout = JSON.parse(made.files.get('layout.json')!) as object;
+    expect(layout).toMatchObject({ shape: 'vertical', playfield });
+    const refused = (fields: object): void => {
+      const json = { ...layoutOf(), ...fields };
+      expect(readLayoutFile(json).problems).toEqual([
+        { path: 'playfield', message: expect.stringMatching(/^must be /) },
+      ]);
+      expect(schemaAccepts(SCHEMA, SCHEMA, json)).toBe(false);
+    };
+    refused({ playfield });
+    refused({ playfield, shape: 'vertical', horizontalPicture: true });
+    refused({ playfield: null, shape: 'vertical' });
   });
 });
 
