@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { ClipTransform, Curve, EditTimeline, Vec2 } from '../src/edit/edit-timeline.ts';
+import { timelineEnd } from '../src/edit/clips.ts';
 import { cropAt, numberAt, vec2At } from '../src/edit/keyframes.ts';
 import { MAX_KEYS_PER_PROPERTY } from '../src/edit/limits.ts';
 import { applyLayoutPresetTracks } from '../src/edit/preset-tracks-apply.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
-import { timelineStructure } from '../src/edit/preset-tracks.ts';
 import { shrunkTimeline } from '../src/edit/index.ts';
 import { withHorizontalPicture, withoutHorizontalPicture } from '../src/edit/shrink-timeline.ts';
 import { shrunkTracks } from '../src/edit/shrink-tracks.ts';
@@ -330,6 +330,18 @@ describe('the tracks of a horizontal layout preset for a vertical project', () =
     expect(again.video).toHaveLength(tracks.video.length);
   });
 
+  it('does not part a group of the cards and what is under them', () => {
+    const tracks = structuredClone(PROJECT_TRACKS);
+    const cards = tracks.video.findIndex((entry) => 'role' in entry && entry.role === 'cards');
+    const pair = tracks.video.slice(cards - 1, cards + 1);
+    for (const entry of pair) entry.group = 'mine';
+    tracks.groups.push({ id: 'mine', kind: 'video', name: 'Mine', collapsed: false });
+    const { video } = shrunkTracks(tracks, context);
+    const mine = video.flatMap((entry, at) => (entry.group === 'mine' ? [at] : []));
+    expect(mine).toEqual([mine[0]!, mine[0]! + 1]);
+    expect(video[mine[1]! + 1]!.id).toBe('vertical-title');
+  });
+
   it('keeps the sounds, groups, links and locks, and does not change what it is given', () => {
     const given = structuredClone(DEFAULT_PRESET_TRACKS);
     for (const track of given.video) if ('clips' in track) track.locked = true;
@@ -358,10 +370,23 @@ describe('a time line with a horizontal picture in the middle', () => {
     expect(backdrop!.clips).toHaveLength(1);
     const [picture] = backdrop!.clips;
     expect(picture).toMatchObject({ kind: 'background', start: 0, transform: { rect: null } });
-    expect((picture as { duration: number }).duration).toBe(timelineStructure(timeline).videoEnd);
+    expect((picture as { duration: number }).duration).toBe(timelineEnd(timeline));
     const own = result.video.find((track) => track.id === 'background')!.clips;
     expect(own.map((clip) => clip.transform.rect)).toEqual(own.map(() => BAND));
     expect(withHorizontalPicture(result, context)).toEqual(result);
+  });
+
+  it('makes the video no longer when a horizontal layout is applied and the last card is off', () => {
+    const timeline = verticalOf();
+    const last = timeline.video.flatMap(({ clips }) => clips).filter((c) => c.kind !== 'playfield');
+    for (const clip of last) if (clip.start > 0) clip.disabled = true;
+    timeline.audio = [];
+    timeline.links = [];
+    const end = timelineEnd(timeline);
+    expect(end).toBeLessThan(timelineEnd({ ...verticalOf(), audio: [] }));
+    const result = withHorizontalPicture(timeline, context);
+    expect(timelineEnd(result)).toBe(end);
+    expect(result.video[0]!.clips).toMatchObject([{ start: 0, duration: end }]);
   });
 
   it('is told by the saved tracks, whatever was done to the play in it', () => {
@@ -524,6 +549,18 @@ describe('a horizontal time line made vertical', () => {
     expect(cards[0]!.transform).toEqual({ ...at, position: moved });
     expect(cards[1]!.transform).toEqual({ ...shrunkCard(at), position: moved });
     expect(cards[1]!.transform.crop).not.toEqual(at.crop);
+  });
+
+  it('adds nothing past the end of a video whose play is off', () => {
+    const timeline = timelineOf();
+    timeline.audio = [];
+    timeline.links = [];
+    for (const clip of timeline.video.flatMap(({ clips }) => clips)) {
+      if (clip.start > 0) clip.disabled = true;
+    }
+    const end = timelineEnd(timeline);
+    expect(end).toBeGreaterThan(0);
+    expect(timelineEnd(shrunkTimeline(timeline, context))).toBe(end);
   });
 
   it('is what it was when it is vertical already', () => {

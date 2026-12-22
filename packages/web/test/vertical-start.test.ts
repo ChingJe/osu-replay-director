@@ -7,6 +7,7 @@ import {
   backgroundsOfCards,
   clipDuration,
   cardClipsOf,
+  editTimelineProblem,
   elementClipsOf,
   shapeOf,
   timelineEnd,
@@ -25,6 +26,7 @@ import { openProject as openStored, projectOf } from '../src/project/project.ts'
 import type { StudioProject } from '../src/project/project.ts';
 import { currentStyles } from '../src/render/pack/installed-packs.ts';
 import { verticalStarts } from '../src/studio/versions/vertical-start.ts';
+import { random } from '../../../test-support/random.ts';
 import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 import { FACTS, PLAYER_DIM, editContext, loadProject, withElement } from './project-fixtures.ts';
 
@@ -137,6 +139,52 @@ describe('Shrink this layout', () => {
     const without = edited(project, { op: 'delete', clips } as TimelineEdit);
     expect(cardClipsOf(without.timeline)).toHaveLength(3 - scenes.length);
     await expectSame(without);
+  });
+
+  it.each([
+    ['the results card', (track: EditTimeline['video'][number]) => track.clips],
+    ['the track of the cards', (track: EditTimeline['video'][number]) => [track]],
+  ])('is no longer than a project with %s off', async (_, off) => {
+    const project = structuredClone(newProject());
+    const full = timelineEnd(project.timeline);
+    for (const track of project.timeline.video) {
+      if (track.id === 'cards') for (const each of off(track)) each.disabled = true;
+      for (const clip of track.clips) {
+        if (clip.kind === 'background' && clip.start > 0) clip.disabled = true;
+      }
+    }
+    for (const track of project.timeline.audio) track.clips = [];
+    project.timeline.links = [];
+    expect(timelineEnd(project.timeline)).toBeLessThan(full);
+    await expectSame(project);
+  });
+
+  it('opens whatever the user grouped, the added texts over the group of the cards', async () => {
+    const next = random(5);
+    let grouped = 0;
+    for (let round = 0; round < 60; round++) {
+      let project = newProject();
+      for (let step = 0; step < 6; step++) {
+        const { timeline } = project;
+        const track = () => timeline.video[Math.floor(next() * timeline.video.length)]!.id;
+        const at = next() * timelineEnd(timeline);
+        const edit = [
+          { op: 'addElement', type: 'text', at },
+          { op: 'group', tracks: [track(), track()], name: 'Mine' },
+          { op: 'removeTrack', track: track() },
+        ][Math.floor(next() * 3)] as TimelineEdit;
+        const result = applyEdit(timeline, edit, editContext());
+        if (result.ok) project = { ...project, timeline: result.timeline };
+      }
+      grouped += project.timeline.groups.length;
+      const { project: made } = await shrunk(project);
+      expect(editTimelineProblem(made.timeline, { looks: 'stored', assets: [] })).toBeNull();
+      expect(made.timeline.groups).toEqual(project.timeline.groups);
+      const members = (timeline: EditTimeline) =>
+        timeline.video.filter(({ group }) => group !== null).map(({ id, group }) => [id, group]);
+      expect(members(made.timeline)).toEqual(members(project.timeline));
+    }
+    expect(grouped).toBeGreaterThan(60);
   });
 
   it('makes what is on locked tracks smaller too, and keeps them locked', async () => {
