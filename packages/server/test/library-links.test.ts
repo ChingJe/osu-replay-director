@@ -33,15 +33,11 @@ vi.mock('node:fs/promises', async (importOriginal) => {
           return (actual[name] as unknown as Call)(target, ...rest);
         }
         if (code === null) {
-          const left = drive.wakesAt === null ? null : drive.wakesAt - performance.now();
-          if (left !== null && left <= 0) {
+          if (drive.wakesAt !== null && performance.now() >= drive.wakesAt) {
             return (actual[name] as unknown as Call)(target, ...rest);
           }
           drive.waiting.add(at);
-          return new Promise<void>((resolve) => {
-            drive.release.push(resolve);
-            if (left !== null) setTimeout(resolve, left);
-          }).then(() => {
+          return new Promise<void>((resolve) => drive.release.push(resolve)).then(() => {
             drive.waiting.delete(at);
             return (actual[name] as unknown as Call)(target, ...rest);
           });
@@ -80,11 +76,15 @@ afterEach(async () => {
     calls: ['realpath'],
   });
   drive.waiting.clear();
-  for (const goOn of drive.release.splice(0)) goOn();
+  goOn();
   await Promise.all(opened.map((app) => app.close()));
   vi.unstubAllEnvs();
   await removeTempRoot(rig.root);
 });
+
+const goOn = () => {
+  for (const resolve of drive.release.splice(0)) resolve();
+};
 
 async function start(...more: Parameters<LibraryRig['start']>): Promise<AppServices> {
   const app = await rig.start({
@@ -375,6 +375,7 @@ describe('a link to a drive that is slow to answer', () => {
     while (!settled) {
       for (let turn = 0; turn < 50; turn++) await new Promise((resolve) => setImmediate(resolve));
       if (!settled && drive.waiting.size > 0) await vi.advanceTimersByTimeAsync(10);
+      if (drive.wakesAt !== null && performance.now() >= drive.wakesAt) goOn();
     }
     const tookMs = performance.now() - before;
     vi.useRealTimers();
@@ -427,7 +428,7 @@ describe('a link to a drive that is slow to answer', () => {
       reason: { code: 'WRITE_FAILED', message: expect.stringContaining('does not answer') },
     });
     expect(again.tookMs).toBeLessThan(ONE_WAIT_MS);
-    for (const goOn of drive.release.splice(0)) goOn();
+    goOn();
     const awake = await timed(() => libraryLocation.openChosen(), 0);
     expect(awake.result).toMatchObject({ reason: { code: 'NOT_FOUND' } });
     await mkdir(path.join(path.dirname(disk), 'Skins'));
