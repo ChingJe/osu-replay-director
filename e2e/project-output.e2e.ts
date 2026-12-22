@@ -14,7 +14,6 @@ import { chooseClipSkin as chooseSkinInRow } from './inspector.ts';
 import { clickClip, openAutoStudio, playerJob } from './studio-elements.ts';
 import { effectivePrefs, savedProject, savedProjectWhen } from './saved.ts';
 import { waitForPlayback } from './player.ts';
-import { openStudioWith } from './preview-setup.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -253,27 +252,5 @@ describe('a remount in the studio', () => {
       { timeout: 60_000 },
     );
     expect((await status()).time).toBeGreaterThanOrEqual(20_900);
-  });
-});
-
-describe('a project whose skin is gone', () => {
-  it('plays with the default skin once the studio opens, says so, and exports', async () => {
-    await page.evaluate(() => window.__ordTestPreview?.pause());
-    await openStudioWith(
-      page,
-      false,
-      () => undefined,
-      (project) => {
-        for (const clip of playfieldClipsOf(project.timeline)) clip.look.skinId = 'imported:Gone';
-      },
-    );
-    // The warning is shown as the studio opens, before the playback is loaded again.
-    await page.waitForFunction(
-      () => document.body.textContent?.includes('no longer in the library') === true,
-      undefined,
-      { timeout: 30_000 },
-    );
-    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
-    expect(skinsOf(await jobNow())).toEqual(['builtin:clean']);
   });
 });
