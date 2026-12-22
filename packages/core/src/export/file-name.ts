@@ -70,6 +70,8 @@ export interface FormattedFileName {
   unknownTokens: string[];
   /** Whether characters not allowed in file names were removed. */
   removedCharacters: boolean;
+  /** Whether the name was longer than file names may be here and lost its end. */
+  shortened: boolean;
 }
 
 /** Longest name produced, in characters (room is left for ` (12)`, `.mp4` and `.part`). */
@@ -112,8 +114,9 @@ export function formatFileName(template: string, values: FileNameValues): Format
   let name = cleaned.replace(/\s+/g, ' ').replace(/^[\s.]+|[\s.]+$/g, '');
   if (isReservedDeviceName(name)) name = `_${name}`;
   const cut = cutToLimits(name);
-  if (cut !== name) name = cut.replace(/[\s.]+$/, '');
-  return { name: name === '' ? 'video' : name, unknownTokens, removedCharacters };
+  const shortened = cut !== name;
+  if (shortened) name = cut.replace(/[\s.]+$/, '');
+  return { name: name === '' ? 'video' : name, unknownTokens, removedCharacters, shortened };
 }
 
 /** A time as the `{range}` token writes it: whole minutes and seconds, `1m05s`. */

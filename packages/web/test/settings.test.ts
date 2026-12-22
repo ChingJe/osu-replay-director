@@ -163,8 +163,17 @@ describe('the file name preview', () => {
     expect(tooLong.templateTooLong).toBe(true);
     expect(fileNameWarnings(tooLong)).toEqual([
       `The template is longer than ${MAX_TEMPLATE_LENGTH} characters.`,
-      `Names longer than ${MAX_FILE_NAME_LENGTH} characters are shortened.`,
+      `Names longer than ${MAX_FILE_NAME_LENGTH} characters are shortened (about 79 in Chinese, Japanese or Korean).`,
     ]);
+  });
+
+  it('warns of a name with too many bytes, although it has few characters', () => {
+    // Three bytes a character: 79 of them are the most that fit.
+    expect(fileNamePreview('曲'.repeat(79))).toMatchObject({ shortened: false });
+    const preview = fileNamePreview('曲'.repeat(80));
+    expect(preview.fileName).toBe(`${'曲'.repeat(79)}.mp4`);
+    expect(fileNameWarnings(preview)).toHaveLength(1);
+    expect(fileNameWarnings(preview)[0]).toContain('are shortened');
   });
 
   it('never gives an empty name', () => {

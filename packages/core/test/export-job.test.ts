@@ -114,6 +114,7 @@ describe('formatFileName', () => {
       name: 'Sample Player - Lumen Drift - Velvet Horizon [Crimson Insane] HDDT 98.71%',
       unknownTokens: [],
       removedCharacters: false,
+      shortened: false,
     });
   });
 
@@ -122,6 +123,7 @@ describe('formatFileName', () => {
       name: 'Velvet Horizon {Player} {}',
       unknownTokens: ['{Player}', '{}'],
       removedCharacters: false,
+      shortened: false,
     });
   });
 
@@ -131,6 +133,7 @@ describe('formatFileName', () => {
       name: 'Velvet Horizon abc x',
       unknownTokens: [],
       removedCharacters: true,
+      shortened: false,
     });
     expect(formatFileName('nul', values).name).toBe('_nul');
     expect(formatFileName('COM1.txt', values).name).toBe('_COM1.txt');
@@ -149,6 +152,7 @@ describe('formatFileName', () => {
       name: 'abc 😀',
       unknownTokens: [],
       removedCharacters: true,
+      shortened: false,
     });
   });
 
