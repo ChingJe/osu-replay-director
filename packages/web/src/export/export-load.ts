@@ -103,7 +103,7 @@ function needsScenes(timeline: Readonly<EditTimeline>): boolean {
 }
 
 /** The pictures loaded for an export, and what lets go of them. */
-interface LoadedPictures {
+export interface LoadedPictures {
   release: () => void;
   /** The job's profile pictures that are kept (a lost one's player gets their initial). */
   avatars: AvatarRef[];
@@ -192,7 +192,7 @@ function lostPictures(avatars: number, others: number): string[] {
  * player's initial, a card without a cover), and said in a warning.
  */
 export async function loadPictures(job: {
-  readonly look: Pick<ExportJob['look'], 'assets'>;
+  readonly look: { readonly assets: readonly AssetRef[] };
   readonly online: Pick<ExportJob['online'], 'avatars' | 'pictures'>;
 }): Promise<LoadedPictures> {
   const media = windowAssetMedia();

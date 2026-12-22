@@ -23,6 +23,7 @@ import type { PreviewSound } from './preview-audio.ts';
 import { PreviewMix } from './preview-mix.ts';
 import type { LoudnessMemory } from './loudness-memory.ts';
 import type { MixLoop, MixProject } from './preview-mix.ts';
+import { frameHostOf } from './frame-host.ts';
 import { framePicture } from './frame-picture.ts';
 import type { FramePicture } from './frame-picture.ts';
 import type { PreviewProject, PreviewRendererInput, PreviewScenes } from './preview-renderer.ts';
@@ -516,21 +517,13 @@ export class PreviewHost {
     };
   }
 
-  /** The video's frame at `ms` as the export draws it; null when the playback was let go of meanwhile. */
-  async framePicture(ms: number): Promise<FramePicture | null> {
-    const playback = this.config.playback();
-    if (playback === null) return null;
-    const { session } = playback;
-    const source = {
-      ...this.sourceOf(playback),
-      video: { ...this.config.prefs().export.video },
-      session,
-      scenes: () => this.config.scenes(),
-      cardPlaces: () => this.config.cardPlaces(),
-      waiting: () => this.config.toast('Preparing online data…'),
-      gone: () => this.disposed || this.config.playback()?.session !== session,
-    };
-    return framePicture(source, ms);
+  /** The video's frame at `ms` as the export draws it; null when it changed meanwhile or was let go of. */
+  framePicture(ms: number): Promise<FramePicture | null> {
+    const source = (playback: PreviewPlayback) => this.sourceOf(playback);
+    return framePicture(
+      frameHostOf(this.config, source, () => this.disposed),
+      ms,
+    );
   }
 
   /** The sound of the preview; null when the computer has no audio output to make it on. */

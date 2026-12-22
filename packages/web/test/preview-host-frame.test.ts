@@ -1,6 +1,7 @@
 /** What a saved frame waits for: the renderer is a fake that notes which files are loaded when it draws. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AssetInfo } from '@ord/core';
+import type { EditTimeline } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
 import type { PreviewHostConfig } from '../src/studio/preview/preview-host.ts';
 import { solidPng } from '../../../test-support/images.ts';
@@ -14,18 +15,28 @@ const drawn = vi.hoisted(() => ({
   files: [] as (string | undefined)[],
   absent: [] as string[][],
   boards: [] as boolean[],
+  results: [] as unknown[],
+  scenes: [] as unknown[],
   watch: '',
   boardsIn: false,
   fails: null as Error | null,
 }));
+interface Created {
+  project: { absent: ReadonlySet<string>; result: { widgetSources: unknown } };
+  widgets: { sources: unknown };
+}
 vi.mock('../src/studio/preview/preview-renderer.ts', async () => {
   const { windowAssetMedia } = await import('../src/render/media/asset-media.ts');
   return {
     PreviewRenderer: {
-      create: async ({ project }: { project: { absent: ReadonlySet<string> } }) => ({
+      create: async ({ project, widgets }: Created) => ({
         lost: false,
         complete: true,
-        sync: () => drawn.absent.push([...project.absent]),
+        sync: (_: unknown, scenes: unknown) => {
+          drawn.absent.push([...project.absent]);
+          drawn.results.push(project.result.widgetSources, widgets.sources);
+          drawn.scenes.push(scenes);
+        },
         prepare: async () => {},
         draw: async (index: number) => {
           drawn.frames.push(index);
@@ -39,7 +50,9 @@ vi.mock('../src/studio/preview/preview-renderer.ts', async () => {
     },
   };
 });
-vi.mock('../src/playback/result-hud.ts', () => ({ resultHud: () => ({}) }));
+vi.mock('../src/playback/result-hud.ts', () => ({
+  resultHud: (_: unknown, widgetSources: unknown) => ({ widgetSources }),
+}));
 
 const { rememberAsset } = await import('../src/assets/asset-catalogue.ts');
 const { windowAssetMedia } = await import('../src/render/media/asset-media.ts');
@@ -69,11 +82,23 @@ function picture(name: string) {
 let library: AssetInfo[];
 let bytes: Map<string, Promise<Partial<Response>>>;
 let toasts: string[];
+let fetched: number;
 
-/** The host of a project with the pictures `files` over its play. */
-function hostWith(files: readonly string[], feed: unknown = null) {
+const SOURCES = { mods: [], markedFailTime: null };
+
+interface HostParts {
+  readonly timeline?: EditTimeline;
+  readonly feed?: { readonly sources: unknown } | null;
+  scenes?(): Promise<unknown>;
+}
+
+function withPictures(files: readonly string[]): EditTimeline {
   let timeline = newTimeline();
   for (const file of files) ({ timeline } = withElement(timeline, 'image', file, 12_000));
+  return timeline;
+}
+
+function hostOf({ timeline = newTimeline(), feed = null, scenes = async () => null }: HostParts) {
   const state = newState({
     timeline,
     media: [],
@@ -81,26 +106,55 @@ function hostWith(files: readonly string[], feed: unknown = null) {
   } as unknown as StudioProject);
   const session = {
     widgetFeed: feed,
-    widgetSources: { mods: [], markedFailTime: null },
+    get widgetSources() {
+      return feed === null ? SOURCES : feed.sources;
+    },
     events: [],
     result: {},
   };
+  const video = { width: 1280, height: 720, fps: 60, motionBlur: { enabled: false } };
   const config = {
     stage: { append: () => {}, removeAttribute: () => {} },
     state,
     facts: FACTS,
     playback: () => ({ parts: { data: { storyboard: null } }, session, songUrl: null }),
-    prefs: () => ({
-      export: { video: { width: 1280, height: 720, fps: 60, motionBlur: { enabled: false } } },
-    }),
-    scenes: async () => null,
+    prefs: () => ({ export: { video: { ...video } } }),
+    scenes,
     cardPlaces: () => undefined,
     toast: (message: string) => toasts.push(message),
   } as unknown as PreviewHostConfig;
-  return new PreviewHost(config);
+  return { host: new PreviewHost(config), state, video };
+}
+
+/** A feed whose data comes when `load` is called. */
+function laterFeed() {
+  let load!: () => void;
+  const loaded = new Promise<void>((resolve) => (load = resolve));
+  const feed = {
+    sources: null as unknown,
+    waitsFor: () => feed.sources === null,
+    current: vi.fn(async (): Promise<null> => {
+      await loaded;
+      return null;
+    }),
+    exportedBoards: () => [],
+    judgeCards: async () => undefined,
+  };
+  return {
+    feed,
+    load: (sources: unknown = { ...SOURCES }) => {
+      feed.sources = sources;
+      drawn.boardsIn = true;
+      load();
+    },
+  };
 }
 
 const DURING = 12_000;
+/** Within the first card of a new project. */
+const ON_CARD = 1000;
+const LATE =
+  'The osu! website’s data of this play is still loading. Save the frame again in a moment.';
 
 beforeEach(() => {
   installFakeDom();
@@ -112,6 +166,8 @@ beforeEach(() => {
     files: [],
     absent: [],
     boards: [],
+    results: [],
+    scenes: [],
     boardsIn: false,
     fails: null,
   });
@@ -124,7 +180,11 @@ beforeEach(() => {
           : { ok: false, error: { code: 'NOT_FOUND', message: channel } },
     },
   });
-  vi.stubGlobal('fetch', (url: string) => bytes.get(url.split('/').at(-1)!));
+  fetched = 0;
+  vi.stubGlobal('fetch', (url: string) => {
+    fetched++;
+    return bytes.get(url.split('/').at(-1)!);
+  });
   vi.stubGlobal('createImageBitmap', async () => ({ width: 4, height: 2, close: () => {} }));
 });
 afterEach(() => {
@@ -136,7 +196,7 @@ describe('a saved frame', () => {
   it('is drawn once its files are loaded, and lets go of them', async () => {
     const file = picture('late.png');
     drawn.watch = file.sha256;
-    const saved = hostWith([file.sha256]).framePicture(DURING);
+    const saved = hostOf({ timeline: withPictures([file.sha256]) }).host.framePicture(DURING);
     await nextTurn();
     await nextTurn();
     expect(drawn.files).toEqual([]);
@@ -148,7 +208,9 @@ describe('a saved frame', () => {
 
   it('shows the placeholder of a file that is lost, and says which', async () => {
     const [gone, broken] = [picture('gone.png'), picture('broken.png')];
-    const saved = hostWith([gone.sha256, broken.sha256]).framePicture(DURING);
+    const saved = hostOf({
+      timeline: withPictures([gone.sha256, broken.sha256]),
+    }).host.framePicture(DURING);
     gone.lose();
     broken.serve(new Uint8Array([1, 2, 3]));
     expect((await saved)!.warnings).toEqual([
@@ -159,56 +221,78 @@ describe('a saved frame', () => {
 
   it('neither waits for nor tells of a file that is not in it', async () => {
     const elsewhere = picture('elsewhere.png');
-    expect(await hostWith([elsewhere.sha256]).framePicture(0)).toEqual({ png: PNG, warnings: [] });
+    expect(
+      await hostOf({ timeline: withPictures([elsewhere.sha256]) }).host.framePicture(0),
+    ).toEqual({ png: PNG, warnings: [] });
   });
 
   it('is the last frame at the end of the video', async () => {
-    const host = hostWith([]);
+    const { host } = hostOf({});
     await host.framePicture(29_000);
     await host.framePicture(2050);
     expect(drawn.frames).toEqual([29 * 60 - 1, 123]);
   });
 
-  it('waits for the leaderboards, and says so', async () => {
-    let load!: () => void;
-    const feed = {
-      sources: {},
-      waitsFor: () => !drawn.boardsIn,
-      current: () =>
-        new Promise((resolve) => {
-          load = () => {
-            drawn.boardsIn = true;
-            resolve(null);
-          };
-        }),
-      exportedBoards: () => [],
-      judgeCards: async () => undefined,
-    };
-    const saved = hostWith([], feed).framePicture(DURING);
-    await until(() => load !== undefined);
+  it('shows the result with the data that came while it waited, and says that it waits', async () => {
+    const { feed, load } = laterFeed();
+    const saved = hostOf({ feed }).host.framePicture(DURING);
+    await until(() => feed.current.mock.calls.length > 0);
     expect(drawn.boards).toEqual([]);
     expect(toasts).toEqual(['Preparing online data…']);
     load();
     expect((await saved)!.png).toBe(PNG);
     expect(drawn.boards).toEqual([true]);
+    expect(drawn.results).toEqual([feed.sources, feed.sources]);
   });
 
-  it('is not saved without a leaderboard that could not be loaded, or is late', async () => {
-    const feed = {
-      waitsFor: () => true,
-      current: (): Promise<null> => Promise.reject(new Error('HTTP 500')),
-      exportedBoards: () => [],
-      judgeCards: async () => undefined,
+  it('is made ready again when the data changes while its cards are', async () => {
+    const { feed, load } = laterFeed();
+    load();
+    const made = [{ card: 1 }, { card: 2 }];
+    let asked = 0;
+    const scenes = async () => {
+      if (asked === 0) feed.sources = { ...SOURCES };
+      return made[asked++];
     };
-    await expect(hostWith([], feed).framePicture(DURING)).rejects.toThrow(
+    expect((await hostOf({ feed, scenes }).host.framePicture(ON_CARD))!.png).toBe(PNG);
+    expect(drawn.scenes).toEqual([made[1]]);
+    expect(drawn.results).toEqual([feed.sources, feed.sources]);
+  });
+
+  it('is not saved while the data goes on changing', async () => {
+    const { feed, load } = laterFeed();
+    load();
+    const scenes = async () => {
+      feed.sources = { ...SOURCES };
+      return {};
+    };
+    await expect(hostOf({ feed, scenes }).host.framePicture(ON_CARD)).rejects.toThrow(LATE);
+  });
+
+  it.each(['project', 'size'] as const)(
+    'is given up when the %s was changed meanwhile',
+    async (what) => {
+      const file = picture('late.png');
+      const { host, state, video } = hostOf({ timeline: withPictures([file.sha256]) });
+      const saved = host.framePicture(DURING);
+      await until(() => fetched > 0);
+      if (what === 'project') state.commit({ timeline: newTimeline() }, 'Changed');
+      else video.width = 1920;
+      file.serve(solidPng(4, 2, [1, 2, 3, 255]));
+      expect(await saved).toBeNull();
+      expect(drawn.files).toEqual([]);
+      expect(windowAssetMedia().peek(file.sha256)).toBeUndefined();
+    },
+  );
+
+  it('is not saved without a leaderboard that could not be loaded, or is late', async () => {
+    const { feed } = laterFeed();
+    feed.current.mockRejectedValueOnce(new Error('HTTP 500'));
+    await expect(hostOf({ feed }).host.framePicture(DURING)).rejects.toThrow(
       'The leaderboard could not be loaded for its filter: HTTP 500',
     );
     vi.useFakeTimers();
-    feed.current = () => new Promise(() => {});
-    const late = hostWith([], feed).framePicture(DURING);
-    const told = expect(late).rejects.toThrow(
-      'The osu! website’s data of this play is still loading. Save the frame again in a moment.',
-    );
+    const told = expect(hostOf({ feed }).host.framePicture(DURING)).rejects.toThrow(LATE);
     await vi.advanceTimersByTimeAsync(30_000);
     await told;
     vi.useRealTimers();
@@ -217,19 +301,37 @@ describe('a saved frame', () => {
 
   it('is given up when the preview is let go of while it waits', async () => {
     const file = picture('late.png');
-    const host = hostWith([file.sha256]);
+    const { host } = hostOf({ timeline: withPictures([file.sha256]) });
     const saved = host.framePicture(DURING);
+    await until(() => fetched > 0);
     host.dispose();
     file.serve(solidPng(4, 2, [1, 2, 3, 255]));
     expect(await saved).toBeNull();
     expect(drawn.files).toEqual([]);
+    expect(windowAssetMedia().peek(file.sha256)).toBeUndefined();
+  });
+
+  it('lets go of its files when its cards cannot be made', async () => {
+    const file = picture('a.png');
+    file.serve(solidPng(4, 2, [1, 2, 3, 255]));
+    const { timeline, id } = withElement(newTimeline(), 'image', file.sha256, 12_000);
+    const video = timeline.video.map((track) => ({
+      ...track,
+      clips: track.clips.map((clip) => (clip.id === id ? { ...clip, start: 0 } : clip)),
+    }));
+    const scenes = () => Promise.reject(new Error('No cards.'));
+    const { host } = hostOf({ timeline: { ...timeline, video }, scenes });
+    await expect(host.framePicture(ON_CARD)).rejects.toThrow('No cards.');
+    expect(windowAssetMedia().peek(file.sha256)).toBeUndefined();
   });
 
   it('lets go of its files when it cannot be drawn', async () => {
     const file = picture('a.png');
     file.serve(solidPng(4, 2, [1, 2, 3, 255]));
     drawn.fails = new Error('No memory.');
-    await expect(hostWith([file.sha256]).framePicture(DURING)).rejects.toThrow('No memory.');
+    await expect(
+      hostOf({ timeline: withPictures([file.sha256]) }).host.framePicture(DURING),
+    ).rejects.toThrow('No memory.');
     expect(windowAssetMedia().peek(file.sha256)).toBeUndefined();
   });
 });

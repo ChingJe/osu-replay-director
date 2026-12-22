@@ -1,13 +1,11 @@
 /** One frame of the video as a PNG of the export's size, drawn by a renderer of its own. */
 
-import { timelineEnd } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { Abandoned } from '../../export/frame-run.ts';
+import type { FrameHost } from './frame-host.ts';
 import { loadFrame } from './frame-load.ts';
-import type { FrameLoadInput } from './frame-load.ts';
 import { PreviewRenderer } from './preview-renderer.ts';
 import type { PreviewRendererInput, PreviewScenes } from './preview-renderer.ts';
-import { frameIndexAt } from './preview-transport.ts';
 
 export interface FramePicture {
   readonly png: Uint8Array;
@@ -54,23 +52,14 @@ export async function drawPicture(
   }
 }
 
-export type FramePictureSource = Omit<FrameLoadInput, 'index'> &
-  Omit<PreviewRendererInput, 'container' | 'size' | 'fps' | 'motionBlur'>;
-
-/** The frame at video time `ms`; null when its session was let go of meanwhile. */
-export async function framePicture(
-  source: FramePictureSource,
-  ms: number,
-): Promise<FramePicture | null> {
-  const { width, height, fps, motionBlur } = source.video;
-  const index = frameIndexAt(ms, 1000 / fps, timelineEnd(source.project.timeline));
-  const gone = () => source.gone();
-  const loaded = await loadFrame({ ...source, index });
+/** The frame at video time `ms`; null when it changed while it loaded, or was let go of. */
+export async function framePicture(host: FrameHost, ms: number): Promise<FramePicture | null> {
+  const loaded = await loadFrame(host, ms);
   if (loaded === null) return null;
   try {
-    const input = { ...source, project: loaded.project, size: { width, height }, fps, motionBlur };
-    const png = await drawPicture(input, loaded.scenes, index, gone);
-    return png && { png, warnings: loaded.warnings };
+    const { input, scenes, index, warnings } = loaded;
+    const png = await drawPicture(input, scenes, index, () => host.gone());
+    return png && { png, warnings };
   } finally {
     loaded.release();
   }
