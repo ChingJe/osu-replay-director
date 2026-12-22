@@ -339,7 +339,6 @@ export function pathAngleAt(path: SliderPath, progress: number): number {
   );
 }
 
-/** Direction of the piece nearest to `segment` that is longer than `minLength`, or null. */
 function angleOfNearestPiece(
   points: readonly Vec2[],
   segment: number,
