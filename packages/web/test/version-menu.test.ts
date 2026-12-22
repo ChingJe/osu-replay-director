@@ -1,0 +1,64 @@
+/** What the menu of the versions says of the version chosen, and what its dialogs do to one still being opened. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { VersionFile } from '../src/studio/versions/file-host.ts';
+import { askRename, askSaveAs } from '../src/studio/versions/version-actions.ts';
+import { VersionMenu } from '../src/studio/versions/version-menu.ts';
+import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
+import { ID_A, ID_B, META } from './project-files-fake.ts';
+
+beforeEach(() => {
+  installFakeDom();
+  vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 800, addEventListener: () => {} });
+  vi.stubGlobal('getComputedStyle', () => ({}));
+});
+afterEach(() => vi.unstubAllGlobals());
+
+function file(more: Partial<VersionFile> = {}): VersionFile {
+  return {
+    id: () => ID_A,
+    name: () => 'Song',
+    versions: async () => [{ id: ID_B, meta: META, modifiedAt: 1, bytes: 1, damaged: false }],
+    saveAs: async () => {},
+    rename: async () => {},
+    switchTo: async () => true,
+    stay: () => {},
+    play: () => ({ title: 'Song', subtitle: 'Auto' }),
+    ...more,
+  };
+}
+
+describe('the menu of the versions', () => {
+  it.each([
+    ['says that a version was opened', true, ['Opened ‘Song’']],
+    ['says nothing of one that was given up', false, []],
+  ])('%s', async (_, opened, told) => {
+    const toasts: string[] = [];
+    const menu = new VersionMenu({
+      file: file({ switchTo: async () => opened }),
+      toast: (message) => void toasts.push(message),
+      saveAs: () => {},
+      rename: () => {},
+      showInProjects: () => {},
+    });
+    const anchor = document.createElement('button');
+    document.body.append(anchor);
+    menu.toggle(anchor);
+    await vi.waitFor(() =>
+      expect(allOf(FakeElement.body, `[data-version="${ID_B}"]`)).toHaveLength(1),
+    );
+    allOf(FakeElement.body, `[data-version="${ID_B}"]`)[0]!.click();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(toasts).toEqual(told);
+  });
+});
+
+describe('a dialog about the version shown', () => {
+  it.each([
+    ['Save as…', askSaveAs],
+    ['Rename…', askRename],
+  ])('keeps %s to that version, though another is being opened', async (_, ask) => {
+    const stay = vi.fn();
+    await ask(file({ stay, versions: () => Promise.reject(new Error('no list')) }), () => {});
+    expect(stay).toHaveBeenCalledTimes(1);
+  });
+});

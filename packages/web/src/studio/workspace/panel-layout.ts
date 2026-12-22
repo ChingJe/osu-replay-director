@@ -8,6 +8,7 @@
  */
 
 import { el } from '../../dom.ts';
+import { holdPress } from '../../ui/held-press.ts';
 import type { MarkerKind, StudioLayoutPrefs } from '../../prefs/studio-layout-prefs.ts';
 import { shareOfSize, sizeOfShare } from './panel-layout-limits.ts';
 import type { Border } from './panel-layout-limits.ts';
@@ -192,6 +193,7 @@ export class StudioLayout {
   private listen(border: Border): void {
     const node = this.nodes[border];
     const { signal } = this.lifetime;
+    let release = (): void => {};
     node.addEventListener(
       'pointerdown',
       (event) => {
@@ -199,6 +201,15 @@ export class StudioLayout {
         event.preventDefault();
         node.setPointerCapture(event.pointerId);
         node.dataset.dragging = 'true';
+        const was = this.layout[border];
+        const takeBack = (): void => {
+          delete node.dataset.dragging;
+          release();
+          this.layout = { ...this.layout, [border]: was };
+          this.apply();
+        };
+        release();
+        release = holdPress({ drop: takeBack, takeBack });
       },
       { signal },
     );
@@ -218,6 +229,7 @@ export class StudioLayout {
     const end = (): void => {
       if (node.dataset.dragging !== 'true') return;
       delete node.dataset.dragging;
+      release();
       this.config.save(this.layout);
     };
     node.addEventListener('pointerup', end, { signal });

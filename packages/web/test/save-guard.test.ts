@@ -1,7 +1,7 @@
 /** Finding out whether everything the page holds is written, and what is said while it is not. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { retrySaves, settleSaves } from '../src/project/save-guard.ts';
-import { onSaveProblem, saveProblem } from '../src/save-problems.ts';
+import { holdSaves, onSaveProblem, saveProblem } from '../src/save-problems.ts';
 import { loadPrefs, savePrefs } from '../src/prefs/prefs-store.ts';
 import { flushProjects, saveProject } from '../src/project/project-files.ts';
 
@@ -54,6 +54,28 @@ describe('saves settled', () => {
     stop();
     expect(seen.at(-1)).toBeNull();
     expect(seen.some((entry) => entry !== null)).toBe(true);
+  });
+
+  it('are settled only when what changed during the last write is written too', async () => {
+    page({ fail: false });
+    const written: unknown[] = [];
+    const save = async (_: string, { project }: { project: { a: number } }) => {
+      written.push(project.a);
+      if (project.a < 3) saveProject(ID, META, { a: project.a + 1 }, false);
+      return { ok: true, value: null };
+    };
+    Object.assign(window.ord!, { invoke: save });
+    saveProject(ID, META, { a: 1 }, true);
+    expect(await settleSaves()).toBe(true);
+    expect(written).toEqual([1, 2, 3]);
+  });
+
+  it('are not waited for while nothing may be written', async () => {
+    page({ fail: false });
+    saveProject(ID, META, { a: 1 }, true);
+    const release = holdSaves();
+    expect(await settleSaves()).toBe(true);
+    release();
   });
 
   it('are settled at once when there is nothing to write', async () => {

@@ -11,7 +11,7 @@ import { IpcCallError, call } from '../ipc.ts';
 import { USE_PROBLEM_TEXTS, describeError } from '../messages.ts';
 import { plural } from '../text-format.ts';
 import { settleSaves } from '../project/save-guard.ts';
-import { holdSaves, saveProblem } from '../save-problems.ts';
+import { holdSaves, whyNotSaved } from '../save-problems.ts';
 import { blockInput } from './block-input.ts';
 import { openDialog } from './dialog.ts';
 import { icon } from './icons.ts';
@@ -29,9 +29,7 @@ function holdsText(holds: OfferedUseCheck['holds']): string {
 }
 
 function refuseUnsaved(): Promise<boolean> {
-  throw new Error(
-    `${saveProblem()?.short ?? 'Changes are not saved.'} Fix that before switching library.`,
-  );
+  throw new Error(whyNotSaved('Fix that before switching library.'));
 }
 
 /**
@@ -55,7 +53,7 @@ export async function switchLibrary(
   } catch (error) {
     release();
     unblock();
-    await settleSaves();
+    void settleSaves();
     if (error instanceof IpcCallError && error.code === 'CANCELLED') return false;
     throw error;
   }

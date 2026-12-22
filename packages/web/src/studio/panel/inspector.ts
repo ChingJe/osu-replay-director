@@ -352,7 +352,7 @@ export class Inspector {
     if (held !== null) held.dataset.replaced = '';
     // A list the user has open in a row of the section stays open (see `keepingOpenMenu`).
     const rows = drawRows(this.context(), clips);
-    keepingOpenMenu(host, () => host.replaceChildren(...rows));
+    keepingFocus(host, () => keepingOpenMenu(host, () => host.replaceChildren(...rows)));
     const list = host.querySelector('.studio-rows');
     if (list !== null) list.scrollTop = scrolled;
     if (held !== null) keepTyping(held, this.body);
@@ -395,7 +395,9 @@ export class Inspector {
     const picked = this.config.rowSelection.rowsFor(state.selected.clips);
     if (picked !== this.pickedRows) {
       this.pickedRows = picked;
-      list.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
+      const goTo = this.config.rowSelection.goesTo(state.selected.clips);
+      const row = [...list.children].find((line) => (line as HTMLElement).dataset.row === goTo);
+      row?.scrollIntoView({ block: 'nearest' });
     }
   }
 }

@@ -6,12 +6,23 @@
 
 import { prefsBlocked, flushPrefs } from '../prefs/prefs-store.ts';
 import { saveProblem } from '../save-problems.ts';
-import { flushProjects } from './project-files.ts';
+import { settleProjects } from './project-files.ts';
 
-/** Writes the projects and the settings waiting; whether everything is saved now. */
+/** Less than the main process gives a page that closes before it closes it unasked (`CLOSE_TIMEOUT_MS`). */
+const SETTLE_LIMIT_MS = 5000;
+
+/**
+ * Writes the projects and the settings waiting; whether everything is saved now. False as well when
+ * that is not over within {@link SETTLE_LIMIT_MS} (a folder that does not answer).
+ */
 export async function settleSaves(): Promise<boolean> {
-  await Promise.all([flushProjects(), flushPrefs()]);
-  return saveProblem() === null;
+  let limit: ReturnType<typeof setTimeout> | undefined;
+  const inTime = await Promise.race([
+    Promise.all([settleProjects(), flushPrefs()]).then(() => true),
+    new Promise<false>((resolve) => (limit = setTimeout(resolve, SETTLE_LIMIT_MS, false))),
+  ]);
+  clearTimeout(limit);
+  return inTime && saveProblem() === null;
 }
 
 /**

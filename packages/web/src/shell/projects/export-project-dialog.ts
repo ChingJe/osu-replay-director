@@ -14,7 +14,7 @@ import { call } from '../../ipc.ts';
 import { describeError } from '../../messages.ts';
 import { formatBytes } from '../../text-format.ts';
 import { settleSaves } from '../../project/save-guard.ts';
-import { saveProblem } from '../../save-problems.ts';
+import { whyNotSaved } from '../../save-problems.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
@@ -32,7 +32,7 @@ import {
 export async function exportProject(project: Pick<ProjectSummary, 'id' | 'meta'>): Promise<void> {
   if (!(await settleSaves())) {
     showToast(
-      `${saveProblem()?.short ?? 'Not saved.'} The file would hold an older version of the project, so it was not exported.`,
+      whyNotSaved('The file would hold an older version of the project, so it was not exported.'),
       'error',
     );
     return;

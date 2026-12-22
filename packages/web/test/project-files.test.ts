@@ -905,7 +905,7 @@ describe('a project host', () => {
     let told = 0;
     projects.onChange(() => told++);
     await projects.file.switchTo(ID_B);
-    // What waited was written to the version it belongs to, before the other was read.
+    // What waited was written to the version it belongs to, before the other was opened.
     expect(files.get(ID_A)).toMatchObject({ layoutPresetId: 'edited' });
     expect(projects.id).toBe(ID_B);
     expect(projects.name).toBe('Other');
@@ -951,7 +951,6 @@ describe('a project host', () => {
     state.getGate = new Promise<void>((resolve) => (release = resolve));
     const switching = projects.file.switchTo(ID_B);
     await vi.advanceTimersByTimeAsync(10);
-    // Edited after the open version was written, before the other one has been read.
     projects.state!.commit({ layoutPresetId: 'late edit' }, 'Edit');
     release();
     state.getGate = null;

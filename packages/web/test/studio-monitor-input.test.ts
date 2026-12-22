@@ -575,7 +575,11 @@ describe('a click on a row of a leaderboard on the monitor', () => {
     click(0, { ctrlKey: true });
     expect(selection.rowsFor([clip])).toEqual(['s:3']);
     click(0, { shiftKey: true });
-    expect(selection.rowsFor([clip])).toEqual(['s:3', 's:1', 's:2']);
+    expect(selection.rowsFor([clip])).toEqual(['s:3', 's:2', 's:1']);
+    click(1, { ctrlKey: true });
+    expect(selection.goesTo([clip])).toBeNull();
+    click(2);
+    expect(selection.goesTo([clip])).toBe('s:3');
     input.dispose();
   });
 

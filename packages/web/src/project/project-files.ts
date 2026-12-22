@@ -279,11 +279,49 @@ export function flushProjects(): Promise<void> {
   return writing;
 }
 
-/** The write that follows a change a moment after it: only what waits (what is kept in memory waits for the page to be left). */
+const operations = new Set<Promise<void>>();
+
+/**
+ * A file operation of a project begins, which holds back the writes of the project's changes
+ * until the function returned is called ({@link settleProjects} waits for it).
+ */
+export function beginFileOperation(): () => void {
+  let end!: () => void;
+  const running = new Promise<void>((resolve) => (end = resolve));
+  operations.add(running);
+  return () => {
+    operations.delete(running);
+    end();
+  };
+}
+
+/** {@link flushProjects}, until no file operation is under way and nothing waits but what cannot be written. */
+export async function settleProjects(): Promise<void> {
+  for (;;) {
+    await flushProjects();
+    if (operations.size > 0) await Promise.all(operations);
+    else if (savesHeld() || [...pending.keys()].every((id) => failedIds.has(id))) return;
+  }
+}
+
+/** The write that follows a change a moment after it: what waits, and what is kept in memory only when {@link writeKeptSoon} asked for it. */
 function autosave(): Promise<void> {
   timer = undefined;
-  writing = writing.then(writePending);
+  writing = writing.then(async () => {
+    await writePending();
+    if (keepSoon) await writeKept();
+  });
   return writing;
+}
+
+let keepSoon = false;
+
+/**
+ * While a write is under way: what projects hold in memory only is written right after it, though
+ * the page is not left.
+ */
+export function writeKeptSoon(): void {
+  keepSoon = true;
 }
 
 /** How many more times a flush writes after the hooks have asked for something to be written. */
@@ -296,6 +334,11 @@ const KEEP_ROUNDS = 2;
  */
 async function writeAndKeep(): Promise<void> {
   await writePending();
+  await writeKept();
+}
+
+async function writeKept(): Promise<void> {
+  keepSoon = false;
   for (let round = 0; round < KEEP_ROUNDS; round++) {
     const before = queued;
     for (const hook of beforeFlush) hook();
@@ -383,6 +426,7 @@ export async function loadStoredProject(
   }
   // A write under way may be this project's.
   await writing;
+  const savedBefore = savedAt.get(id);
   const stored = await call('projects.get', options.peek === true ? { id, peek: true } : { id });
   if (stored.status !== 'ok') return stored;
   // A project of the current format keeps every look whole, so a look that lacks an option its
@@ -392,6 +436,8 @@ export async function loadStoredProject(
     const project = projectWithAddedOptions(stored.project, currentStyles());
     return project === stored.project ? stored : { ...stored, project };
   }
+  // Written since the read began, by a screen that opened it sooner: the upgrade would go over that.
+  if (pending.has(id) || savedAt.get(id) !== savedBefore) return loadStoredProject(id, options);
   // A project an earlier version wrote is upgraded as it is read; the upgraded one is written
   // back at once (the main process keeps the file it replaces beside it), so that it is upgraded
   // only once, by the settings of that moment. The window that changes nothing only reads.

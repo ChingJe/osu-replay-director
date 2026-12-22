@@ -193,10 +193,10 @@ const runningAtClose: RunningAtClose = {
 };
 
 const closeRequestDeps: CloseRequestDeps = {
-  // Exports and imports under way are ended by closing: the user is asked first.
-  settle: async () => (await settleSaves()) && (await nothingRunning(runningAtClose)),
-  ask: async (shown) => {
-    if (!(await settleSaves())) {
+  settle: settleSaves,
+  idle: () => nothingRunning(runningAtClose),
+  ask: async (saved, shown) => {
+    if (!saved) {
       const answer = askUnsaved({
         title: 'Quit with changes not saved?',
         consequence: 'Closing now loses them.',

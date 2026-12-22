@@ -383,7 +383,7 @@ export class MonitorInput {
     event: Pick<MouseEvent, 'ctrlKey' | 'metaKey' | 'shiftKey'>,
   ): void {
     const { selection } = this.config.rows;
-    selection.set(clips, nextSelection(row.order, selection.rowsFor(clips), row.id, event));
+    selection.set(clips, nextSelection(row.order, selection.rowsFor(clips), row.id, event), row.id);
   }
 
   private remember(

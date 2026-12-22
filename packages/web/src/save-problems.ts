@@ -81,6 +81,16 @@ export function saveProblem(): SaveProblem | null {
   return problems.get('prefs') ?? problems.get('projects') ?? null;
 }
 
+export const STILL_SAVING = 'Your changes are still being saved.';
+
+/** Why something is refused while not all is saved: `whenFailed` follows the reason of a write that failed. */
+export function whyNotSaved(whenFailed: string): string {
+  const problem = saveProblem();
+  return problem === null
+    ? `${STILL_SAVING} Try again in a moment.`
+    : `${problem.short} ${whenFailed}`;
+}
+
 /** What the page shows: {@link saveProblem}, or else that the settings were not read. */
 export function shownProblem(): SaveProblem | null {
   return saveProblem() ?? problems.get('prefs-read') ?? null;

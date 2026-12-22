@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
+import { settledBox, waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
 import { playStart, waitForPreview } from './preview-rig.ts';
@@ -111,6 +111,56 @@ describe("Auto's options in the studio", () => {
     expect(back.autoGenerations?.checksum).not.toBe(loose.autoGenerations?.checksum);
     await pictureWhen((hash) => hash === original);
     expect(await page.isVisible('[data-studio="timeline"]')).toBe(true);
+  });
+
+  it('takes a drag of a slider back on Esc, the panel still open and nothing to undo', async () => {
+    const slider = page.locator('[data-option="waitActivity"]');
+    const box = await settledBox(slider);
+    const was = await slider.inputValue();
+    const steps = await page.getAttribute('[data-studio="undo"]', 'data-tip');
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width / 4, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + (3 * box.width) / 4, y, { steps: 4 });
+    await expect.poll(() => slider.inputValue()).not.toBe(was);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => slider.inputValue()).toBe(was);
+    await page.mouse.move(box.x + box.width / 2, y, { steps: 2 });
+    await page.mouse.up();
+    expect(await slider.inputValue()).toBe(was);
+    expect(await page.getAttribute('.natural-panel-host', 'data-open')).not.toBeNull();
+    expect(await page.getAttribute('[data-studio="undo"]', 'data-tip')).toBe(steps);
+  });
+
+  it('makes no step of a drag of the thumb that is let go where it began', async () => {
+    const slider = page.locator('[data-option="waitActivity"]');
+    const box = await settledBox(slider);
+    const was = await slider.inputValue();
+    const y = box.y + box.height / 2;
+    const tipOf = (button: string) => page.getAttribute(`[data-studio="${button}"]`, 'data-tip');
+    // From the slider's start, which the way back reaches exactly.
+    await page.mouse.move(box.x + box.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x - 20, y, { steps: 4 });
+    await page.mouse.up();
+    await expect.poll(() => slider.inputValue()).toBe('0');
+    await slider.press('ArrowRight');
+    await page.click('[data-studio="undo"]');
+    await expect.poll(() => slider.inputValue()).toBe('0');
+    const undo = await tipOf('undo');
+    const redo = await tipOf('redo');
+    // The thumb is 14 px wide.
+    await page.mouse.move(box.x + 7, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, y, { steps: 4 });
+    await expect.poll(() => slider.inputValue()).not.toBe('0');
+    await page.mouse.move(box.x - 20, y, { steps: 4 });
+    await expect.poll(() => slider.inputValue()).toBe('0');
+    await page.mouse.up();
+    expect(await tipOf('undo')).toBe(undo);
+    expect(await tipOf('redo')).toBe(redo);
+    await page.click('[data-studio="undo"]');
+    await expect.poll(() => slider.inputValue()).toBe(was);
   });
 
   it('closes with the button and opens again', async () => {

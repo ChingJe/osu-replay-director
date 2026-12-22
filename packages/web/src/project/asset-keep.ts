@@ -14,7 +14,7 @@ import type { AssetChannels, AssetUsage, KeptAsset } from '@ord/core';
 import { call } from '../ipc.ts';
 import { portableSettings } from '../prefs/prefs-store.ts';
 import { settleSaves } from './save-guard.ts';
-import { saveProblem } from '../save-problems.ts';
+import { whyNotSaved } from '../save-problems.ts';
 import { pendingProjects } from './project-files.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
 
@@ -113,7 +113,7 @@ export async function usageForRemoval(sha256: readonly string[]): Promise<UsageF
 async function savePending(): Promise<void> {
   if (await settleSaves()) return;
   throw new Error(
-    `${saveProblem()?.short ?? 'Changes are not saved.'} Unused files cannot be told while changes are not written; fix saving first.`,
+    whyNotSaved('Unused files cannot be told while changes are not written; fix saving first.'),
   );
 }
 

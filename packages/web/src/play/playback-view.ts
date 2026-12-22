@@ -128,6 +128,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     reload,
     applyPrefs,
     changeAuto: (auto) => autoCommit.set(auto),
+    dragAuto: (auto) => autoCommit.drag(auto),
     changeAutoMods: (auto) => autoCommit.setMods(auto),
     modsUndo: () => {
       const { state } = project;
@@ -188,6 +189,7 @@ interface Looks {
   applyPrefs(next: Prefs): void;
   /** Auto's options were changed: the project's Auto play. */
   changeAuto(auto: AutoSettings): void;
+  dragAuto(auto: AutoSettings | null): void;
   /** Auto's mods were applied in the studio: the project's, as a step of its own. */
   changeAutoMods(auto: AutoSettings): void;
   /** What undoes the change of mods the failed load was made for (null: it was not). */
@@ -280,6 +282,7 @@ function mountOnce(
     wanted: looks.wanted,
     applyPrefs,
     changeAuto: looks.changeAuto,
+    dragAuto: looks.dragAuto,
     changeAutoMods: looks.changeAutoMods,
     modsUndo: looks.modsUndo,
     // Not at once: what asks (a toggle) goes on with the rest of its work first.

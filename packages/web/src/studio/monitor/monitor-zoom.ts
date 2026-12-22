@@ -7,6 +7,7 @@
  * frame is the export's own size, a playing one at most 1080p).
  */
 
+import { holdPress } from '../../ui/held-press.ts';
 import {
   FIT_VIEW,
   canPan,
@@ -50,7 +51,7 @@ export class MonitorZoom {
   private spacePanned = false;
   /** The sizes the menu was last told of. */
   private sizesKey = '';
-  private panning: { id: number; x: number; y: number } | null = null;
+  private panning: { id: number; x: number; y: number; release: () => void } | null = null;
 
   constructor(config: MonitorZoomConfig) {
     this.config = config;
@@ -190,7 +191,15 @@ export class MonitorZoom {
     if (!canPan(this.current, this.sizes())) return;
     event.preventDefault();
     event.stopPropagation();
-    this.panning = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    const was = this.current;
+    const release = holdPress({
+      drop: () => this.endPan(),
+      takeBack: () => {
+        this.endPan();
+        this.set(was);
+      },
+    });
+    this.panning = { id: event.pointerId, x: event.clientX, y: event.clientY, release };
     if (this.spaceHeld) this.spacePanned = true;
     this.config.view.classList.add('is-panning');
   }
@@ -205,7 +214,11 @@ export class MonitorZoom {
   }
 
   private onRelease(event: PointerEvent): void {
-    if (this.panning === null || event.pointerId !== this.panning.id) return;
+    if (event.pointerId === this.panning?.id) this.endPan();
+  }
+
+  private endPan(): void {
+    this.panning?.release();
     this.panning = null;
     this.config.view.classList.remove('is-panning');
   }

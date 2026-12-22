@@ -143,9 +143,14 @@ export function keepingFocus(
   const at = was.elements.indexOf(before);
   const around = options.fallback === 'row' ? holders(before, root) : [];
   draw();
-  if (at < 0 || before.isConnected) return;
+  if (at < 0) return;
   const now = document.activeElement;
   if (now !== null && now !== document.body) return;
+  // Taken out of the page and put back as it was, which takes the focus from it as well.
+  if (before.isConnected) {
+    before.focus({ preventScroll: true });
+    return;
+  }
   const drawn = controls(root);
   const index = successorIndex(was.seen, at, drawn.seen);
   const next = index === undefined ? firstOfHolder(root, around) : drawn.elements[index];
