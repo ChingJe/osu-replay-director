@@ -17,10 +17,9 @@ import type { PanelContext } from './context.ts';
 import { coverCell } from './cover-thumb.ts';
 import type { CoverSource } from './cover-thumb.ts';
 import { drawnFrameOf } from './player-data.ts';
-import { nextSelection } from './row-selection.ts';
 import { withLive } from './rows-list-cache.ts';
 import { scoreFields } from './score-fields.ts';
-import { listHeading, tickBox, unionRows } from './score-list.ts';
+import { listHeading, selectableLines, tickBox, unionRows } from './score-list.ts';
 import type { UnionRow as ListUnionRow } from './score-list.ts';
 import { TOP_PLAYS_KIND } from './top-play-fields.ts';
 import type { TopPlaysView } from './top-play-fields.ts';
@@ -92,7 +91,6 @@ function listRow(
   row: TopUnionRow,
   place: string,
   selected: boolean,
-  pick: (id: RowId, event: MouseEvent) => void,
 ): HTMLElement {
   const { entry: first, view } = row.per[0]!;
   const shown = row.per.map(({ entry }) => entry.shown);
@@ -121,7 +119,6 @@ function listRow(
     ],
   );
   line.dataset.tip = scoreTip(first);
-  line.addEventListener('click', (event) => pick(row.id, event));
   return line;
 }
 
@@ -175,17 +172,6 @@ function drawTopPlays(ctx: PanelContext, clips: readonly { kind: string }[]): HT
   const selected = ctx.rowSelection
     .rowsFor(ctx.state.selected.clips)
     .filter((id) => rows.some((r) => r.id === id));
-  const pick = (id: RowId, event: MouseEvent): void => {
-    ctx.rowSelection.set(
-      ctx.state.selected.clips,
-      nextSelection(
-        rows.map((row) => row.id),
-        selected,
-        id,
-        event,
-      ),
-    );
-  };
   const several = views.length > 1;
   const first = views[0]!;
   // The places are the ones the card draws (one rule): this play's place and the rank of each score.
@@ -204,14 +190,14 @@ function drawTopPlays(ctx: PanelContext, clips: readonly { kind: string }[]): HT
       selected.join(','),
     ],
     () => {
-      const lines = rows.map((row) =>
-        listRow(
-          ctx,
-          row,
-          several ? '' : (ranks.get(row.id)?.toString() ?? '–'),
-          selected.includes(row.id),
-          pick,
-        ),
+      const lines = selectableLines(
+        ctx,
+        rows.map((row) => row.id),
+        selected,
+        (id, at) => {
+          const place = several ? '' : (ranks.get(id)?.toString() ?? '–');
+          return listRow(ctx, rows[at]!, place, selected.includes(id));
+        },
       );
       const own = liveLine(
         livePlace,
@@ -223,6 +209,9 @@ function drawTopPlays(ctx: PanelContext, clips: readonly { kind: string }[]): HT
         {
           class: 'studio-rows',
           attrs: {
+            role: 'grid',
+            'aria-label': TOP_PLAYS_KIND.title,
+            'aria-multiselectable': 'true',
             'data-prop': 'topPlays:shown',
             'data-focus-key': 'topPlays:shown',
             'data-studio': 'top-plays-list',

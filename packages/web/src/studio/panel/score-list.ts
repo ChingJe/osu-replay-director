@@ -11,9 +11,11 @@ import type { RowId } from '@ord/core';
 import type { TimelineEdit } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { icon } from '../../ui/icons.ts';
+import { rowKey } from '../../ui/list-keys.ts';
 import { showToast } from '../../ui/toast.ts';
 import type { PanelContext } from './context.ts';
 import { withTip } from './parts.ts';
+import { nextSelection } from './row-selection.ts';
 
 /** One score of a list as the inspector sees it. */
 export interface ListEntry<R> {
@@ -221,6 +223,44 @@ export function tickBox<R, V extends ListView<R>>(
     void ctx.state.edit(kind.edit.set(changes));
   });
   return box;
+}
+
+/** The lines of the scores `ids` that can be selected, as a click or a key on one selects it. */
+export function selectableLines(
+  ctx: PanelContext,
+  ids: readonly RowId[],
+  selected: readonly RowId[],
+  draw: (id: RowId, at: number) => HTMLElement,
+): HTMLElement[] {
+  const lines = ids.map(draw);
+  /** Tab stops at one score of the list and at its tick, not at each of a hundred. */
+  const stopAt = (stop: HTMLElement | undefined): void => {
+    for (const line of lines) {
+      const tabindex = line === stop ? '0' : '-1';
+      line.setAttribute('tabindex', tabindex);
+      line.querySelector('input')?.setAttribute('tabindex', tabindex);
+    }
+  };
+  const last = selected.at(-1);
+  stopAt(lines[last === undefined ? 0 : ids.indexOf(last)]);
+  lines.forEach((line, at) => {
+    const pick = (event: MouseEvent | KeyboardEvent): void =>
+      ctx.rowSelection.set(ctx.state.selected.clips, nextSelection(ids, selected, ids[at]!, event));
+    line.setAttribute('role', 'row');
+    line.setAttribute('aria-selected', String(selected.includes(ids[at]!)));
+    line.addEventListener('click', pick);
+    line.addEventListener('focusin', () => stopAt(line));
+    line.addEventListener('keydown', (event) =>
+      rowKey(event, line, { rows: () => lines, choose: pick }),
+    );
+    // A score clicked does not take the focus: the arrows and Space stay the timeline's.
+    line.addEventListener('mousedown', (event) => {
+      if ((event.target as Element).closest('input') !== null) return;
+      event.preventDefault();
+      (document.activeElement as HTMLElement | null)?.blur();
+    });
+  });
+  return lines;
 }
 
 /** What the "add a score" button says while the values a new score starts with are not known. */

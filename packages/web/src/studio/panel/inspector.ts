@@ -352,7 +352,7 @@ export class Inspector {
     if (held !== null) held.dataset.replaced = '';
     // A list the user has open in a row of the section stays open (see `keepingOpenMenu`).
     const rows = drawRows(this.context(), clips);
-    keepingOpenMenu(host, () => host.replaceChildren(...rows));
+    keepingFocus(host, () => keepingOpenMenu(host, () => host.replaceChildren(...rows)));
     const list = host.querySelector('.studio-rows');
     if (list !== null) list.scrollTop = scrolled;
     if (held !== null) keepTyping(held, this.body);

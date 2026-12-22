@@ -17,6 +17,7 @@ import { keepingOpenMenu } from '../../ui/dropdown.ts';
 import { holdWhilePressed } from '../../ui/press-hold.ts';
 import type { PressHold } from '../../ui/press-hold.ts';
 import { icon } from '../../ui/icons.ts';
+import { rowKey } from '../../ui/list-keys.ts';
 import { keepingFocus } from '../../ui/keep-focus.ts';
 import { bin } from './bin.ts';
 import { addBeatmapVideo } from '../media/beatmap-video.ts';
@@ -326,21 +327,12 @@ export class LibraryPanel {
       if (!(event.target as Element).closest('button')) void this.add(item);
     });
     row.addEventListener('focus', select);
-    row.addEventListener('keydown', (event) => {
-      if (event.target !== row) return;
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        const rows = [...this.body.querySelectorAll<HTMLElement>('.studio-addable')];
-        const next = rows[rows.indexOf(row) + (event.key === 'ArrowDown' ? 1 : -1)];
-        event.preventDefault();
-        event.stopPropagation();
-        next?.focus();
-        return;
-      }
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-      event.stopPropagation();
-      void this.add(item);
-    });
+    row.addEventListener('keydown', (event) =>
+      rowKey(event, row, {
+        rows: () => [...this.body.querySelectorAll<HTMLElement>('.studio-addable')],
+        choose: () => void this.add(item),
+      }),
+    );
     this.draggable(row, item);
     return row;
   }

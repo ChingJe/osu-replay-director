@@ -26,6 +26,10 @@
 .studio-rows__row:hover {
   background: var(--color-surface-2, var(--color-surface-1));
 }
+.studio-rows__row:focus-visible {
+  outline: 1px solid var(--color-accent);
+  outline-offset: -1px;
+}
 .studio-rows__row.is-selected {
   background: var(--color-accent-soft, var(--color-surface-2));
 }

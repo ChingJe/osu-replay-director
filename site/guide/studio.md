@@ -130,7 +130,8 @@ or right-click to list everything under the pointer). Then:
 - With several clips selected, drag inside the shared box to move them together, or a corner of it to
   scale them about its centre.
 - With the monitor in focus (click it), the arrow keys move the selection by 1 px, with Shift by 10.
-  Esc takes a drag back.
+  Esc takes a drag back, here and everywhere else in the studio: a slider, a fader of the mixer or a
+  picture being framed goes back to where it was.
 
 Each drag is one step of the history, named after what it changed ("Position of Score", "Size of
 Score").
@@ -287,7 +288,8 @@ the video lists what the preview did.
 
 A leaderboard also has a **Rows** section that lists the scores it shows, with the place each has on the board. Untick a row to leave it
 off, or tick it again; your own score on the website that is this replay is left off by default
-(marked `= replay`), and ticking it lists it next to the replay's row. Select a row (Ctrl or Shift for more rows), in the list or by clicking it on the monitor, to change what it shows: its
+(marked `= replay`), and ticking it lists it next to the replay's row. Select a row (Ctrl or Shift for more rows), in the list or by clicking it on the monitor, to change what it shows (by keyboard, Tab goes into the list, the up
+and down arrow keys move between rows, and Space or Enter selects): its
 name, picture, grade, mods, accuracy, combo, misses, pp and score, the same nine for every row. A field shows
 the value the row started with (the website's, or the replay file's) until you type one over it; a typed value
 wins, the button beside the field gives the starting value back, and **Reset the row** does so for all nine. A
