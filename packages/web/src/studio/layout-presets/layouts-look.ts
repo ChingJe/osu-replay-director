@@ -25,8 +25,10 @@ import {
 } from '../../layout-presets/layout-preset-look.ts';
 import type { RulesReading } from '../../layout-presets/layout-preset-look.ts';
 import { savedSkinFallback } from '../../layout-presets/saved-skin-fallback.ts';
+import { UNNAMED_SKIN, nameSkinsAsSaved } from '../../layout-presets/unnamed-skins.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import { absentSkin } from '../../skin/absent-skins.ts';
 
 /** What the look is read from. */
 export interface LayoutsLookSource {
@@ -55,24 +57,29 @@ export class LayoutsLook {
 
   /**
    * The parts of the look as it is now; the time line rules are read back against the layout
-   * preset the project is made with (see `rulesBaseOf`).
+   * preset the project is made with (see `rulesBaseOf`). A skin that is away and has no name that
+   * is known keeps the one `saved`, what the parts are saved over or compared with, has there.
    */
-  nowParts(): LayoutPresetParts {
+  nowParts(saved: LayoutPresetParts | null = null): LayoutPresetParts {
     const { project } = this.source.state;
     const prefs = this.source.prefs();
     const { frameMs } = this.source.state.editContext();
     // A layout preset keeps one skin and look: the first playfield clip's (the same clip the
     // gameplay switches are saved from).
     const { skinId } = newPlayfieldSeed(project.timeline, DEFAULT_PLAYFIELD_SEED).look;
-    const skin = this.source.skins().find((entry) => entry.id === skinId);
-    return currentParts({
+    const nameOf = (id: string): string | null =>
+      this.source.skins().find((entry) => entry.id === id)?.name ??
+      (absentSkin(id)?.state === 'away' ? UNNAMED_SKIN : null);
+    const parts = currentParts({
       project,
       prefs,
-      skinName: skin?.name ?? null,
-      skinNameOf: (id) => this.source.skins().find((entry) => entry.id === id)?.name ?? null,
+      skinName: nameOf(skinId),
+      skinNameOf: nameOf,
       rules: this.rulesReading(),
       frameMs,
     });
+    nameSkinsAsSaved(parts, saved);
+    return parts;
   }
 
   shortenedCards(): SceneKind[] {
@@ -107,7 +114,7 @@ export class LayoutsLook {
     }
     const changes = layoutPresetChanges(
       partsAsApplied(saved, this.source.prefs()),
-      this.nowParts(),
+      this.nowParts(saved),
       {
         structure: timelineStructure(project.timeline),
         frameMs: this.source.state.editContext().frameMs,
