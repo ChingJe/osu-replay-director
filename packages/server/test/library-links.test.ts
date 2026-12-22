@@ -443,8 +443,37 @@ describe('a link to a drive that is slow to answer', () => {
     await slowLink('songs', disk, rig.defaultDir);
     const { result } = await timed(started, NEVER);
     expect(result).toMatchObject({
-      reason: { code: 'WRITE_FAILED', message: expect.stringContaining('did not answer') },
+      reason: {
+        code: 'WRITE_FAILED',
+        message: expect.stringMatching(/did not answer .*replace the link with a folder/),
+      },
     });
+  });
+
+  it.each(['assets', 'projects', 'layout-presets', 'style-drafts'])(
+    'does not open the library without its %s',
+    async (name) => {
+      const link = await slowLink(name, disk);
+      await rig.choose({ linkedFolders: [disk] });
+      const { tookMs } = await timed(started, NEVER);
+      const { libraryLocation } = opened[0]!;
+      expect(libraryLocation.path).toBe(rig.defaultDir);
+      expect(await libraryLocation.problem()).toEqual({ kind: 'noAnswer', folder: link });
+      expect(tookMs).toBeLessThan(ONE_WAIT_MS);
+    },
+  );
+
+  it('asks a drive that does not answer nothing more, however many links lead there', async () => {
+    const links: string[] = [];
+    for (const name of ['assets', 'projects', 'layout-presets']) {
+      const place = path.join(path.dirname(disk), name);
+      await mkdir(place);
+      links.push(await slowLink(name, place));
+    }
+    await rig.choose();
+    await timed(started, NEVER);
+    expect(opened[0]!.libraryLocation.path).toBe(rig.defaultDir);
+    expect([...drive.waiting].sort()).toEqual(links.sort());
   });
 });
 

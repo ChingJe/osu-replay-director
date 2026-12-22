@@ -64,7 +64,7 @@ export function closedText(closed: Closed): string {
     case 'missing':
       return `The library folder ${closed.folder} is a link to a place that is not there. Connect its drive, or replace the link with a folder, then try again.`;
     case 'noAnswer':
-      return `The library folder ${closed.folder} is a link to a place that did not answer within 30 seconds. Wait until its drive is ready, or connect it, then try again.`;
+      return `The library folder ${closed.folder} is a link to a place that did not answer within 30 seconds. Wait until its drive is ready, connect it, or replace the link with a folder, then try again.`;
     case 'osuData':
       return `The library folder ${closed.folder} leads into an osu! folder, which is never written to. Copy your files from there into a new folder, put it in place of the link, then try again.`;
     case 'unconfirmed':

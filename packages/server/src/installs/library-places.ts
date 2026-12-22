@@ -86,5 +86,7 @@ export function leadsElsewhere([library, ...folders]: readonly LibraryPlace[]): 
 const MADE = ['songs', 'skins', 'replays', 'scratch'];
 
 export function brokenLinkIn(places: readonly LibraryPlace[]): LibraryPlace | undefined {
-  return places.find(({ name, state }) => state !== 'there' && MADE.includes(name));
+  return places.find(
+    ({ name, state }) => state === 'noAnswer' || (state === 'missing' && MADE.includes(name)),
+  );
 }
