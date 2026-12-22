@@ -257,6 +257,7 @@ export class ProjectHost {
       metaOf: (project) => this.metaOf(project),
       queueWrite: (state, keepTime) => this.queueWrite(state, keepTime),
       created: (state, project) => {
+        this.follow.orphaned = false;
         this.written!.wrote(project);
         this.writeUnwritten(state);
       },
@@ -264,6 +265,7 @@ export class ProjectHost {
       seeListing: (listed) => this.follow.seeListing(listed),
       gone: (id) => this.follow.markGone(id, writeStatusOf(id).edited),
       keep: () => this.keep(),
+      orphaned: () => this.follow.orphaned,
       keepOrphan: () => this.follow.keepOrphan(),
       changed: (switched) => this.changed(switched),
     });

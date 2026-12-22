@@ -72,12 +72,14 @@ export interface VersionOpsHost {
   gone(id: string): void;
   /** Writes the project as it is now and resolves when that has been tried. */
   keep(): Promise<void>;
-  /** Writes what the studio holds as a new version, when no file holds it (its version was deleted). */
+  /** Whether no file holds what the studio does: a write of an edit found its version deleted. */
+  orphaned(): boolean;
+  /** Writes what the studio holds as a new version, when it is `orphaned`. */
   keepOrphan(): void;
   changed(switched?: boolean): void;
 }
 
-/** How many times the changes made while another version is read are written before it gives up. */
+/** How many times what this version has is written, changes made meanwhile included, before it gives up. */
 const MAX_ROUNDS = 5;
 
 export class VersionOps {
@@ -106,6 +108,16 @@ export class VersionOps {
     this.missed = false;
     this.missedEdit = false;
     this.h.queueWrite(state, keepTime);
+  }
+
+  /** Writes until files hold all of this version, though one was deleted elsewhere meanwhile. */
+  private async writeAll(state: StudioState): Promise<void> {
+    for (let round = 0; this.missed || this.h.orphaned(); round++) {
+      if (round >= MAX_ROUNDS) throw new Error('The project kept changing; try again.');
+      if (this.missed) this.writeMissed(state);
+      else this.h.keepOrphan();
+      await flushProjects();
+    }
   }
 
   /** Whether an operation is under way. */
@@ -207,9 +219,8 @@ export class VersionOps {
     if (id === ident.id) return;
     this.operating = true;
     try {
-      // A version deleted elsewhere, with changes only in memory, is written as a new version.
-      this.h.keepOrphan();
       await flushProjects();
+      await this.writeAll(state);
       const stored = await loadStoredProject(id);
       if (stored.status !== 'ok') {
         throw new Error(NOT_SWITCHED[stored.status]);
@@ -220,11 +231,7 @@ export class VersionOps {
       }
       // What was changed on this version while the other was read is written to this one first,
       // until nothing more comes (the state is replaced in the same turn the last check is made).
-      for (let round = 0; this.missed; round++) {
-        if (round >= MAX_ROUNDS) throw new Error('The project kept changing; try again.');
-        this.writeMissed(state);
-        await flushProjects();
-      }
+      await this.writeAll(state);
       // A drag begun while the other version was read would go on in that version.
       if (state.dragging) throw new Error(DRAGGING);
       const { project, origin } = projectOf(opened, this.h.rules(), facts, playerBackgroundDim());
