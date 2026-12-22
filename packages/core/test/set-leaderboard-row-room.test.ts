@@ -33,12 +33,16 @@ const MODS = ['', 'HDHRDT'];
 const WIDE_NAMES = ['WWWWWWWWWWWWWWW', 'MMMMMMMMMMMMMMM', '夜明けの空に架かる虹の橋を渡っ'];
 const PP = [8, 88, 888, 8888];
 
-/** The shipped fonts have no full-width letters: a system font draws them, as wide as their size. */
+/**
+ * Measures as the program does: a digit of a tabular text is as wide as a zero. The shipped fonts
+ * have no full-width letters: a system font draws them, as wide as their size.
+ */
 function measurerOf(fonts: Parameters<typeof fontMeasurer>[0]): TextMeasurer {
   const shipped = fontMeasurer(fonts);
   return {
     measure: (run) => {
-      const own = shipped.measure(run);
+      const text = run.tabular === true ? run.text.replace(/[0-9]/g, '0') : run.text;
+      const own = shipped.measure({ ...run, text });
       if (!/[\u3040-\u9fff]/u.test(run.text)) return own;
       const width = [...run.text].length * (run.size + run.letterSpacing);
       return { ...own, width: width + run.shadowDistance, lines: [width] };
