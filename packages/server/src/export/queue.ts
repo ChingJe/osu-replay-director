@@ -22,7 +22,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { NO_FFMPEG, formatFileName, hasUnnamedVideo, isFinishedItem } from '@ord/core';
+import { formatFileName, hasUnnamedVideo, isFinishedItem } from '@ord/core';
 import type {
   ExportJob,
   ExportProgress,
@@ -38,6 +38,7 @@ import type {
 import { OrdError } from '../errors.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import { ActiveJob, audioFileOf, writeFailure } from './active-job.ts';
+import { ffmpegExecutable } from './job-ffmpeg.ts';
 import { causeCode, jobLine, jobSummary, onlineSummary } from './job-log.ts';
 import { OutputFile, UnnamedVideoError } from './output-file.ts';
 import { writeProfileFiles } from './profile.ts';
@@ -246,7 +247,7 @@ export class ExportQueue {
       this.checkOpen();
       await this.checkOutputFolder(job);
       const { title, fileNameValues } = await this.options.describe(job);
-      if (job.video.encoder.kind === 'ffmpeg') await this.ffmpegExecutable(job);
+      if (job.video.encoder.kind === 'ffmpeg') ffmpegExecutable(await this.options.ffmpeg(), job);
       const item: StoredItem = {
         id: randomUUID(),
         job,
@@ -424,7 +425,11 @@ export class ExportQueue {
           `${format.pixelFormat} ${format.width}x${format.height} at ${format.fps} fps, ` +
           `${threads === 0 ? 'automatic' : threads} threads`,
       );
-      await active.startFfmpeg(await this.ffmpegExecutable(active.job), format, threads);
+      await active.startFfmpeg(
+        ffmpegExecutable(await this.options.ffmpeg(), active.job),
+        format,
+        threads,
+      );
     });
   }
 
@@ -706,22 +711,6 @@ export class ExportQueue {
     this.log(entry.item.id, cancelled ? 'cancelled' : `failed: ${entry.item.error}`);
     await this.changed();
     this.wakeIfDue();
-  }
-
-  /** The ffmpeg executable for `job`; FFMPEG_UNAVAILABLE when none works or lacks the encoder. */
-  private async ffmpegExecutable(job: ExportJob): Promise<string> {
-    const info = await this.options.ffmpeg();
-    if (!info.found || info.path === null) {
-      throw new OrdError('FFMPEG_UNAVAILABLE', NO_FFMPEG);
-    }
-    const { encoder } = job.video;
-    const support = info.encoders.find(
-      (candidate) => encoder.kind === 'ffmpeg' && candidate.encoder === encoder.encoder,
-    );
-    if (support?.state === 'missing' || (encoder.kind === 'ffmpeg' && !info.aac)) {
-      throw new OrdError('FFMPEG_UNAVAILABLE', 'This ffmpeg cannot encode with these settings.');
-    }
-    return info.path;
   }
 
   /** Leftover files: the temporary folder's and the `.part` files of jobs no longer running, but no complete video. */
