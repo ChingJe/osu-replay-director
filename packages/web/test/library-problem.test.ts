@@ -56,6 +56,14 @@ it('says what keeps it from telling where osu! is, and what helps', () => {
   }
 });
 
+it.each(['osuData', 'writesOsu', 'linkedOsu'] as const)(
+  'says to copy the files before the link into osu! goes (%s)',
+  (kind) => {
+    const { advice } = libraryProblemWords({ kind, folder: 'D:\\Mine\\songs' });
+    expect(advice).toMatch(/copy your files .* put that folder in place of the link/i);
+  },
+);
+
 describe('canReset', () => {
   const location: LibraryLocation = {
     path: '/library',

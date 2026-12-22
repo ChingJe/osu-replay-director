@@ -71,7 +71,7 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
         lead: 'Your library was not opened, because it would write among osu!’s own files:',
         path: problem.folder,
         advice:
-          'The default library is open for now, and imports go there. If this is a link, replace it with a folder and try again. If not, choose another library folder.',
+          'The default library is open for now, and imports go there. If this is a link, copy your files from there into a new folder, put that folder in place of the link, then try again. If not, choose another library folder.',
         retry: true,
         settingsAdvice: STAY,
       };
@@ -94,7 +94,7 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
         lead: 'This folder of your library is, or leads to, one of osu!’s own, so nothing is saved in it now:',
         path: problem.folder,
         advice:
-          'If it is a link, replace it with a folder, then try again. While it is not replaced, trying again opens the default library.',
+          'If it is a link, copy your files from there into a new folder, put that folder in place of the link, then try again. While the link is there, trying again opens the default library.',
         retry: true,
         settingsAdvice: RETRY_THERE,
       };
@@ -103,9 +103,9 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
         lead: 'A folder of your library is a link into an osu! folder:',
         path: problem.folder,
         advice:
-          'Replace the link with a folder of its own, then try again. The files of osu! itself stay as they are.',
+          'Copy your files from there into a new folder, put that folder in place of the link, then try again. The files of osu! itself stay as they are.',
         retry: true,
-        settingsAdvice: 'Replace the link with a folder of its own.',
+        settingsAdvice: 'Copy your files into a new folder, then put it in place of the link.',
       };
     case 'insideOsu':
       return {

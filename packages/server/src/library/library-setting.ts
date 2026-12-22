@@ -211,11 +211,11 @@ export async function resolveLibraryDir(options: LibraryDirOptions): Promise<str
 /** What keeps it from being told where osu! is, and what to do while the application does not start. */
 const DOUBT_TEXTS: Readonly<Record<OsuDoubt, (osuSettings: string) => string>> = {
   damaged: (osuSettings) =>
-    `the settings of the osu! folders, ${osuSettings}, are damaged. Replace the link with a folder, or delete that file if you never chose an osu! folder yourself, then start again.`,
+    `the settings of the osu! folders, ${osuSettings}, are damaged. Copy your files from the link into a new folder and put it in place of the link, or delete that file if you never chose an osu! folder yourself, then start again.`,
   unreadable: (osuSettings) =>
     `the settings of the osu! folders, ${osuSettings}, cannot be read. Close what uses that file, then start again.`,
   songs: () =>
-    'osu! stable keeps its Songs in another folder, which is not known here. Replace the link with a folder, then start again.',
+    'osu! stable keeps its Songs in another folder, which is not known here. Copy your files from the link into a new folder, put it in place of the link, then start again.',
   noAnswer: () =>
     'a place where osu! may be, or the one the link leads to, does not answer. Connect its drive, or replace the link with a folder, then start again.',
 };
@@ -231,7 +231,7 @@ async function whyClosed(
   }
   const lies = (await libraryInOsu?.(folder)) ?? null;
   if (lies?.kind === 'own') {
-    return `The library folder ${lies.folder} leads into an osu! folder, which is never written to. Replace the link with a folder, then start again.`;
+    return `The library folder ${lies.folder} leads into an osu! folder, which is never written to. Copy your files from there into a new folder, put it in place of the link, then start again.`;
   }
   if (lies?.kind === 'unknown') {
     const text = DOUBT_TEXTS[lies.why](path.join(path.dirname(settingsFile), LOCAL_SOURCES_FILE));
