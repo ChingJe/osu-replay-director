@@ -166,6 +166,7 @@ export class LookFolders {
           state: config.state,
           parts: config.parts,
           appVersion: config.appVersion,
+          prefs: config.prefs,
           saveAsNew: config.saveAsNew,
           refreshLayoutPresets: () => config.layoutPresets.refresh(),
           install: (shown) => this.install(links, shown),

@@ -11,7 +11,7 @@ import type {
   LayoutPresetParts,
   StyleFolderState,
 } from '@ord/core';
-import { holdsLook, placesOfTracks } from '@ord/core/edit';
+import { holdsLook, placesOfTracks, shapeOf, hasBackdrop } from '@ord/core/edit';
 import type { LookFollowInput, PlaceVersions, PlacedClip } from '@ord/core/edit';
 import { folderRole, lookFolderToPreset, readLayoutFile } from '@ord/core/style-folders';
 import type { FolderStyle, LayoutFile } from '@ord/core/style-folders';
@@ -25,12 +25,16 @@ import { swapContext } from './style-swap.ts';
 /** The place of the thumbnail in a look folder. */
 const THUMBNAIL_PLACE = 'thumbnail';
 
+/** The frame a look is made for, and whether the play is a horizontal picture in a vertical one. */
+export type LookFrame = 'horizontal' | 'vertical' | 'verticalPicture';
+
 /** What a version of a look is, as far as putting it in a project needs. */
 export interface LookPlan {
   /** The version shown. */
   readonly number: number;
   /** What it gives: the parts of the layout preset its folder makes, in the shape of the project. */
   readonly next: LayoutPresetParts;
+  readonly frame: LookFrame;
   /** What the version applied last gave; null when none was applied or it cannot be read now. */
   readonly base: LayoutPresetParts | null;
   /** The ids the shown version has by place, and every id of each place (the family). */
@@ -51,6 +55,7 @@ export interface ToldVersion {
   /** The SHA-256 of the version's `layout.json`; undefined when the link did not list the version. */
   readonly sha256: string | undefined;
   readonly parts: LayoutPresetParts;
+  readonly frame: LookFrame;
 }
 
 /** Whether the version the main process holds as applied (`applied` of a state) is `told`. */
@@ -90,6 +95,41 @@ function layoutOf(text: string): LayoutFile | null {
   } catch {
     return null;
   }
+}
+
+const FRAMES = new WeakMap<object, LookFrame>();
+
+/** The frame of the layout `text` that `holder` holds, which is read once. */
+function frameOf(holder: object, text: string): LookFrame {
+  let frame = FRAMES.get(holder);
+  if (frame === undefined) {
+    const layout = layoutOf(text);
+    const vertical = layout?.horizontalPicture === true ? 'verticalPicture' : 'vertical';
+    frame = layout?.shape === 'vertical' ? vertical : 'horizontal';
+    FRAMES.set(holder, frame);
+  }
+  return frame;
+}
+
+function shownFrame(state: StyleFolderState): LookFrame {
+  return state.shownLayout === null ? 'horizontal' : frameOf(state, state.shownLayout);
+}
+
+/**
+ * Whether the version shown is for another frame than the one in the project: the play and the
+ * background would have to move with the elements, which following does not do.
+ */
+export function isReshaped(state: StyleFolderState, told: ToldVersion | null): boolean {
+  if (state.kind !== 'look' || state.shownLayout === null) return false;
+  if (told !== null && !isEchoed(state.applied, told)) return told.frame !== shownFrame(state);
+  const { applied } = state;
+  return applied !== null && frameOf(applied, applied.layout) !== shownFrame(state);
+}
+
+/** Whether the picture behind the elements is that of another frame (the step that changed it was undone, say). */
+export function hasOtherPicture(state: StyleFolderState, timeline: FitInto['timeline']): boolean {
+  if (shapeOf(timeline) === 'horizontal') return false;
+  return hasBackdrop(timeline) !== (shownFrame(state) !== 'vertical');
 }
 
 /**
@@ -148,9 +188,8 @@ function appliedLook(state: StyleFolderState, pack: FindPack): ShapedParts | nul
 }
 
 /** The shape of the look the version shown is: what `misfitOf` and `isShrunkFor` ask for. */
-export function shapeOfShown({ shownLayout }: StyleFolderState): Pick<LayoutPreset, 'shape'> {
-  const shape = shownLayout === null ? undefined : layoutOf(shownLayout)?.shape;
-  return shape === undefined ? {} : { shape };
+export function shapeOfShown(state: StyleFolderState): Pick<LayoutPreset, 'shape'> {
+  return shownFrame(state) === 'horizontal' ? {} : { shape: 'vertical' };
 }
 
 /** Why the version shown cannot be put in a project of `timeline`; null when it can. */
@@ -192,6 +231,7 @@ export function lookPlanOf(
   const plan = {
     number: state.shown,
     next: next.parts,
+    frame: shownFrame(state),
     places: shownPlaces(state),
     unreadSkins: next.unreadSkins,
     unplaced: unplacedOf(look, next.unplaced),

@@ -6,7 +6,7 @@
  * (`ApplyHost.applied`), which is what the next merge is made against.
  */
 
-import type { LayoutPresetParts, StyleFolderState } from '@ord/core';
+import type { StyleFolderState } from '@ord/core';
 import { followLook, timelineRefusal } from '@ord/core/edit';
 import type { StyleVersionSwap } from '@ord/core/edit';
 import { installedPack } from '../render/pack/installed-packs.ts';
@@ -16,6 +16,7 @@ import type { LookFit } from './look-fit.ts';
 import {
   appliedStyles,
   isEchoed,
+  isReshaped,
   lookInput,
   lookMisfit,
   lookPlanOf,
@@ -49,7 +50,7 @@ export interface ApplyHost {
     link: string,
     number: number,
     given: readonly string[],
-    parts: LayoutPresetParts,
+    look: Pick<LookPlan, 'next' | 'frame'>,
   ): Promise<void>;
   /** The version of `link` the page told last that the main process may not hold yet; null when none. */
   told(link: string): ToldVersion | null;
@@ -225,6 +226,11 @@ export class LinkApplier {
           this.report(link, 'misfit', misfit);
           return;
         }
+        if (isReshaped(state, this.host.told(link))) {
+          // Left for the person to put in whole: until then no edit may draw it in the version shown.
+          this.applied.delete(link);
+          return;
+        }
         // The drafts of the version applied last are what a merge is made against: without them
         // nothing is put in (as when a draft of the version shown is missing).
         const told = this.host.told(link);
@@ -271,7 +277,7 @@ export class LinkApplier {
           const now = this.applied.get(link)!.given;
           if (owesTelling(state, plan, now)) {
             // The main process keeps the version the next merge is made against.
-            void this.host.applied(link, plan.number, [...now], plan.next);
+            void this.host.applied(link, plan.number, [...now], plan);
           }
         }
         return;

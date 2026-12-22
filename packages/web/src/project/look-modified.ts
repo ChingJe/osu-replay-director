@@ -12,7 +12,15 @@ import { elementName, folderRole, sceneName } from '@ord/core/style-folders';
 import type { OptionSpec, StyleFolderState } from '@ord/core';
 import { currentStyles, installedPack, installedPacks } from '../render/pack/installed-packs.ts';
 import type { LookFit } from './look-fit.ts';
-import { lookInput, lookMisfit, lookPlanOf, prepareLook } from './look-plan.ts';
+import {
+  holdsLink,
+  isReshaped,
+  lookInput,
+  lookMisfit,
+  lookPlanOf,
+  prepareLook,
+} from './look-plan.ts';
+import type { ToldVersion } from './look-plan.ts';
 import type { StudioState } from './studio-state.ts';
 
 /** What differs. */
@@ -21,9 +29,12 @@ export interface LookDifferences {
   readonly items: readonly string[];
   /** What differs, one line for each element, card or the thumbnail, by the studio's names (`Combo: position and size`). */
   readonly lines: readonly string[];
+  /** The version shown is for another frame than the one in the project, which therefore does not follow it. */
+  readonly reshaped: boolean;
 }
 
-const NONE: LookDifferences = Object.freeze({ items: [], lines: [] });
+const NONE: LookDifferences = Object.freeze({ items: [], lines: [], reshaped: false });
+const RESHAPED: LookDifferences = Object.freeze({ ...NONE, reshaped: true });
 
 /** The name the studio gives the element, card or thumbnail of a place of the folder. */
 function placeName(place: string): string {
@@ -51,7 +62,7 @@ export class LookModified {
   private readonly made = new Map<
     string,
     {
-      from: readonly object[];
+      from: readonly (object | null)[];
       state: StyleFolderState;
       packs: object;
       result: LookDifferences;
@@ -69,10 +80,10 @@ export class LookModified {
   }
 
   /** The differences of the project `state` holds from the version `link` shows; none for a link that is no look. */
-  of(state: StudioState | null, link: StyleFolderState): LookDifferences {
+  of(state: StudioState | null, link: StyleFolderState, last: ToldVersion | null): LookDifferences {
     if (state === null || link.kind !== 'look') return NONE;
     const project = state.committed;
-    const from = [project.timeline, project.scenes, project.thumbnail];
+    const from = [project.timeline, project.scenes, project.thumbnail, last];
     const packs = installedPacks();
     const had = this.made.get(link.link);
     if (
@@ -83,16 +94,21 @@ export class LookModified {
     ) {
       return had.result;
     }
-    const result = this.compare(state, link);
+    const result = this.compare(state, link, last);
     if (result === null) return NONE;
     this.made.set(link.link, { from, state: link, packs, result });
     return result;
   }
 
   /** Null while the skins that say where its elements belong are being read. */
-  private compare(state: StudioState, link: StyleFolderState): LookDifferences | null {
+  private compare(
+    state: StudioState,
+    link: StyleFolderState,
+    last: ToldVersion | null,
+  ): LookDifferences | null {
     const project = state.committed;
     if (lookMisfit(link, project.timeline) !== null) return NONE;
+    if (isReshaped(link, last)) return holdsLink(project, link) ? RESHAPED : NONE;
     const into = { timeline: project.timeline, fit: this.fit() };
     const plan = lookPlanOf(link, installedPack, into);
     if (plan === 'unfitted') {
@@ -114,6 +130,7 @@ export class LookModified {
         const schema = styleOptions(plan.places[place]?.to);
         return `${placeName(place)}: ${items.map((item) => itemName(item, schema)).join(', ')}`;
       }),
+      reshaped: false,
     };
   }
 

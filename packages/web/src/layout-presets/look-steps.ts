@@ -7,6 +7,7 @@
 import type { StyleFolderState } from '@ord/core';
 import { followLook } from '@ord/core/edit';
 import {
+  hasOtherPicture,
   lookInput,
   lookMisfit,
   lookPlanOf,
@@ -17,9 +18,36 @@ import type { StyleLinks } from '../project/style-links.ts';
 import { swapProjectStyles } from '../project/style-swap.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { installedPack } from '../render/pack/installed-packs.ts';
-import { lockedChange } from './look-put-in.ts';
+import type { Prefs } from '../prefs/prefs.ts';
+import { lockedChange, putLookIn } from './look-put-in.ts';
 
-/** The reason when it is refused (a locked track, say), else null. */
+const APPLY = 'Apply folder changes';
+
+/**
+ * `Apply folder changes`: the values of the version shown; the whole look, as when it was first put
+ * in, when it is for another frame than the one in the project. Throws the reason it is refused.
+ */
+export async function applyFolder(input: {
+  links: StyleLinks;
+  state: StudioState;
+  folder: StyleFolderState;
+  prefs: Prefs;
+  shrunk: (notes: readonly string[]) => void;
+}): Promise<void> {
+  const { links, state } = input;
+  const folder = links.states().find((known) => known.link === input.folder.link) ?? input.folder;
+  if (links.modified(folder.link).reshaped || hasOtherPicture(folder, state.committed.timeline)) {
+    await putLookIn({ ...input, folder, label: APPLY, mark: links.here(), followed: true });
+    return;
+  }
+  const refused = applyFolderChanges(links, state, folder);
+  if (refused !== null) throw new Error(refused);
+}
+
+/**
+ * The reason when it is refused (a locked track, say), else null.
+ * @internal
+ */
 export function applyFolderChanges(
   links: StyleLinks,
   state: StudioState,
@@ -38,14 +66,14 @@ export function applyFolderChanges(
     if (refused !== null) return refused;
     const made = state.commit(
       { timeline: project.timeline, scenes: project.scenes, thumbnail: project.thumbnail },
-      'Apply folder changes',
+      APPLY,
     );
     if (!made.ok) return made.reason;
   }
   // The tracks of this version are in the project now: their places are given.
   const places = placesGivenBy(plan);
   if (owesTelling(latest, plan, places)) {
-    void links.markApplied(latest.link, plan.number, places, plan.next);
+    void links.markApplied(latest.link, plan.number, places, plan);
   }
   return null;
 }

@@ -6,17 +6,12 @@
  * main process reads it and keeps every usable version as a draft, an ordinary style pack.
  */
 
-import type {
-  InstalledStylePack,
-  LayoutPresetParts,
-  StyleFolderState,
-  StyleFolderUseAnswer,
-} from '@ord/core';
+import type { InstalledStylePack, StyleFolderState, StyleFolderUseAnswer } from '@ord/core';
 import { IpcCallError, call, onEvent } from '../ipc.ts';
 import { holdDrafts } from '../render/pack/installed-packs.ts';
 import { LaterEdit } from './later-edit.ts';
 import type { LookFit } from './look-fit.ts';
-import type { ToldVersion } from './look-plan.ts';
+import type { LookPlan, ToldVersion } from './look-plan.ts';
 import { LookModified } from './look-modified.ts';
 import type { LookDifferences } from './look-modified.ts';
 import { LinkApplier } from './style-link-apply.ts';
@@ -72,7 +67,7 @@ export interface ProjectMark {
   readonly whose: object | null;
 }
 
-const NO_DIFFERENCES: LookDifferences = { items: [], lines: [] };
+const NO_DIFFERENCES: LookDifferences = { items: [], lines: [], reshaped: false };
 
 /** The link that owns the project's styles at the moment; only its page may leave the project. */
 let owner: StyleLinks | null = null;
@@ -117,7 +112,7 @@ export class StyleLinks {
     {
       number: number;
       given: readonly string[];
-      parts: LayoutPresetParts | undefined;
+      look: Pick<LookPlan, 'next' | 'frame'> | undefined;
       mark: ProjectMark;
     }
   >();
@@ -146,7 +141,7 @@ export class StyleLinks {
       disposed: () => this.disposed,
       fetch: (except, want) => this.port.drafts(except, want),
       fit: () => this.fitter,
-      applied: (link, number, given, parts) => this.markApplied(link, number, given, parts),
+      applied: (link, number, given, look) => this.markApplied(link, number, given, look),
       told: (link) => this.last.get(link) ?? null,
       tell: (message) => this.tell(message),
       after,
@@ -182,7 +177,9 @@ export class StyleLinks {
    */
   modified(link: string): LookDifferences {
     const held = this.known.get(link);
-    return held === undefined ? NO_DIFFERENCES : this.differences.of(this.state, held);
+    return held === undefined
+      ? NO_DIFFERENCES
+      : this.differences.of(this.state, held, this.last.get(link) ?? null);
   }
 
   /** Calls `listener` when a state of a link changed or a link was added or ended; returns what stops it. */
@@ -319,16 +316,16 @@ export class StyleLinks {
     link: string,
     number: number,
     given: readonly string[],
-    parts?: LayoutPresetParts,
+    look?: Pick<LookPlan, 'next' | 'frame'>,
   ): Promise<void> {
     if (this.port.applied === undefined) return;
     const mark = this.here();
     const call = (this.calls.get(link) ?? 0) + 1;
     this.calls.set(link, call);
     this.owed.delete(link);
-    if (parts !== undefined) {
+    if (look !== undefined) {
       const sha256 = this.known.get(link)?.versions.find((v) => v.number === number)?.layout;
-      this.last.set(link, { number, sha256, parts });
+      this.last.set(link, { number, sha256, parts: look.next, frame: look.frame });
     }
     try {
       this.accept(await this.port.applied(link, number, [...given]), false);
@@ -340,7 +337,8 @@ export class StyleLinks {
         this.isHere(mark) &&
         this.known.get(link) !== undefined
       ) {
-        this.owed.set(link, { number, given, parts, mark });
+        this.owed.set(link, { number, given, look, mark });
+        this.changed();
       }
     }
   }
@@ -354,7 +352,7 @@ export class StyleLinks {
       this.owed.delete(link);
       return;
     }
-    void this.markApplied(link, debt.number, debt.given, debt.parts);
+    void this.markApplied(link, debt.number, debt.given, debt.look);
   }
 
   /** Shows version `number` of `link` (a click on `‹` or `›`). */
@@ -433,8 +431,8 @@ export class StyleLinks {
     }
   }
 
-  /** Keeps the pictures and fonts of the versions the links show. */
+  /** Keeps the pictures and fonts of the versions the links show and of those in the project. */
   private holdShown(): void {
-    holdDrafts(this.known.shownIds());
+    holdDrafts(this.known.drawnIds());
   }
 }

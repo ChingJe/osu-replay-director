@@ -9,14 +9,18 @@ import type { LayoutPreset, StoredLayoutPreset } from '@ord/core';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
 import { putLookIn } from '../src/layout-presets/look-put-in.ts';
-import { applyFolderChanges } from '../src/layout-presets/look-steps.ts';
+import { applyFolder, applyFolderChanges } from '../src/layout-presets/look-steps.ts';
 import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { LookFit } from '../src/project/look-fit.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { StyleLinks } from '../src/project/style-links.ts';
 import { currentStyles, setInstalledPacks } from '../src/render/pack/installed-packs.ts';
-import { saveLayout } from '../src/studio/layout-presets/look-folder-row.ts';
+import {
+  RESHAPED_NOTE,
+  lookRow,
+  saveLayout,
+} from '../src/studio/layout-presets/look-folder-row.ts';
 import { LookFolders } from '../src/studio/layout-presets/look-folders.ts';
 import { projectSource, startOptions } from '../src/studio/layout-presets/new-look-dialog.ts';
 import {
@@ -29,6 +33,8 @@ import {
   studioProjectIn,
   studioState,
 } from './look-links-fixtures.ts';
+import { allOf, installFakeDom } from './fake-dom.ts';
+import type { FakeElement } from './fake-dom.ts';
 import { settle } from './style-folder-fixtures.ts';
 
 const toast = vi.hoisted(() => vi.fn());
@@ -258,6 +264,181 @@ describe('a horizontal look folder in a vertical project', () => {
   });
 });
 
+describe('a look folder that changes its shape while a vertical project follows it', () => {
+  const vertical = { shape: 'vertical' as const };
+  const picture = { ...vertical, horizontalPicture: true as const };
+  const playOf = ({ timeline }: StudioProject) =>
+    timeline.video.flatMap(({ clips }) => clips).find(({ kind }) => kind === 'playfield')!.transform
+      .rect;
+  const trackIds = ({ timeline }: StudioProject): string[] => timeline.video.map(({ id }) => id);
+  const ADDED = ['vertical-backdrop', 'vertical-title', 'vertical-player'];
+  type Opened = Awaited<ReturnType<typeof open>>;
+  const apply = ({ links, state, folder, shrunk }: Opened) =>
+    applyFolder({ links, state, folder: folder.state, prefs: DEFAULT_PREFS as never, shrunk });
+  /** The same look put in a project that did not follow another shape of it. */
+  async function fresh(layout: Partial<LayoutSpec>) {
+    const { state, links, put } = await open('vertical', layout);
+    await put();
+    links.dispose();
+    return { play: playOf(state.committed), rects: rects(state.committed) };
+  }
+
+  it.each([
+    ['from horizontal to vertical', {}, vertical],
+    ['from horizontal to vertical with a horizontal picture', {}, picture],
+    ['from vertical to horizontal', vertical, {}],
+    ['when it takes a horizontal picture', vertical, picture],
+    ['when it gives up its horizontal picture', picture, vertical],
+  ] as [string, Partial<LayoutSpec>, Partial<LayoutSpec>][])(
+    'stays as it is %s, until Apply folder changes puts the whole look in as one step',
+    async (_name, from, to) => {
+      const opened = await open('vertical', from);
+      const { folder, state, links, told, put, emit, save } = opened;
+      await put();
+      // A text of the person's own.
+      const { timeline } = state.committed;
+      const own = structuredClone(
+        timeline.video.find(({ clips }) => clips.some(({ kind }) => kind === 'element'))!,
+      );
+      const clip = {
+        ...own.clips[0]!,
+        id: 'own-1',
+        type: 'text',
+        styleId: 'builtin:text.plain',
+        options: { text: 'Mine' },
+      };
+      const mine = {
+        ...own,
+        id: 'own',
+        group: null,
+        clips: [clip],
+        transitions: [],
+      } as (typeof timeline.video)[number];
+      const step = state.commit(
+        { timeline: { ...timeline, video: [...timeline.video, mine] } },
+        'Own',
+      );
+      expect(step).toMatchObject({ ok: true });
+      const before = state.committed;
+
+      await emit({ ...to, accent: '#445566', ...boxesAt(100) });
+      expect(state.committed).toBe(before);
+      expect(links.modified(LOOK_LINK)).toEqual({ items: [], lines: [], reshaped: true });
+      editClip(state, ppOf(before).id, (now) => ({
+        ...now,
+        options: { ...now.options, size: 44 },
+      }));
+      expect(comboOf(state.committed).styleId).toBe(folder.draft('styles/combo', 1));
+      const edited = state.committed;
+
+      await apply(opened);
+      await settle();
+      expect(told).toEqual([]);
+      expect(state.undoLabel).toBe('Apply folder changes');
+      const like = await fresh({ ...to, ...boxesAt(100) });
+      expect(playOf(state.committed)).toEqual(like.play);
+      expect(rects(state.committed)).toEqual(like.rects);
+      const added =
+        to === vertical ? [] : from === vertical && to === picture ? ADDED.slice(0, 1) : ADDED;
+      expect(
+        trackIds(state.committed)
+          .filter((id) => ADDED.includes(id))
+          .sort(),
+      ).toEqual([...added].sort());
+      expect(trackIds(state.committed)).toContain('own');
+      expect(links.modified(LOOK_LINK)).toEqual({ items: [], lines: [], reshaped: false });
+
+      state.undo();
+      expect(rects(state.committed)).toEqual(rects(edited));
+      expect(playOf(state.committed)).toEqual(playOf(edited));
+      expect(trackIds(state.committed)).toEqual(trackIds(edited));
+      await apply(opened);
+      expect(playOf(state.committed)).toEqual(like.play);
+      expect(rects(state.committed)).toEqual(like.rects);
+
+      await save({ ...to, accent: '#778899', ...boxesAt(100) });
+      expect(ppOf(state.committed).theme.accent).toBe('#778899');
+      expect(rects(state.committed)).toEqual(like.rects);
+      links.dispose();
+    },
+  );
+
+  it('is followed again when it goes back, and an earlier version of another shape stays when applied', async () => {
+    const opened = await open('vertical', vertical);
+    const { folder, link, state, links, put, emit, save } = opened;
+    await put();
+    await emit({});
+    expect(links.modified(LOOK_LINK).reshaped).toBe(true);
+    await save({ ...vertical, ...boxesAt(100) });
+    expect(links.modified(LOOK_LINK)).toEqual({ items: [], lines: [], reshaped: false });
+    folder.show(2);
+    link.emit(folder.state);
+    await settle();
+    expect(links.modified(LOOK_LINK).reshaped).toBe(true);
+    const drawn = new Set<string>();
+    state.subscribe(() => drawn.add(comboOf(state.committed).styleId));
+    await apply(opened);
+    await settle();
+    expect([...drawn]).toEqual([folder.draft('styles/combo', 2)]);
+    expect(comboOf(state.committed).styleId).toBe(folder.draft('styles/combo', 2));
+    expect(rects(state.committed)).toEqual(both(1100));
+    expect(links.modified(LOOK_LINK)).toEqual({ items: [], lines: [], reshaped: false });
+    links.dispose();
+  });
+
+  it('is told of as not reshaped when the main process could not be told of the step', async () => {
+    const opened = await open('vertical', vertical);
+    const { link, state, links, put, emit } = opened;
+    await put();
+    await emit(picture);
+    link.control.failApplied = true;
+    const drawn: boolean[] = [];
+    links.onChange(() => drawn.push(links.modified(LOOK_LINK).reshaped));
+    await apply(opened);
+    await settle();
+    expect(drawn.at(-1)).toBe(false);
+    expect(links.modified(LOOK_LINK).reshaped).toBe(false);
+    expect(trackIds(state.committed)).toContain('vertical-backdrop');
+    links.dispose();
+  });
+
+  it('keeps the link when the step is not made', async () => {
+    const opened = await open('vertical', vertical);
+    const { folder, state, links, put, emit } = opened;
+    await put();
+    await emit({});
+    const { timeline } = state.committed;
+    const video = timeline.video.map((track) => ({ ...track, locked: true }));
+    state.commit({ timeline: { ...timeline, video } }, 'Lock');
+    await expect(apply(opened)).rejects.toThrow(/locked/);
+    expect(folder.stopped).toEqual([]);
+    expect(links.states()).toHaveLength(1);
+    expect(state.undoLabel).toBe('Lock');
+    links.dispose();
+  });
+
+  it('says so in its row, with Apply folder changes and without Save to layout preset', async () => {
+    installFakeDom();
+    {
+      const { folder, state, links, put, emit } = await open('vertical', vertical);
+      await put();
+      const row = (): FakeElement =>
+        lookRow(
+          { links, state } as unknown as Parameters<typeof lookRow>[0],
+          links.states()[0] ?? folder.state,
+        ) as unknown as FakeElement;
+      const shown = (name: string): FakeElement[] => allOf(row(), `[data-studio="${name}"]`);
+      expect(shown('folder-reshaped')).toEqual([]);
+      expect(shown('folder-apply')).toEqual([]);
+      await emit({});
+      expect(shown('folder-reshaped')[0]!.textContent).toBe(RESHAPED_NOTE);
+      expect(shown('folder-apply')).toHaveLength(1);
+      expect(shown('folder-save-layout')).toEqual([]);
+      links.dispose();
+    }
+  });
+});
+
 describe('waiting for the skin', () => {
   it('reads the skin of the version applied before too', async () => {
     const skins = skinnedFit();
@@ -393,7 +574,7 @@ describe('a vertical look folder', () => {
       ...clip,
       options: { ...clip.options, size: 44 },
     }));
-    expect(links.modified(LOOK_LINK)).toEqual({ items: [], lines: [] });
+    expect(links.modified(LOOK_LINK)).toEqual({ items: [], lines: [], reshaped: false });
     links.dispose();
   });
 });
