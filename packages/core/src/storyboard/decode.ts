@@ -90,7 +90,7 @@ const MAX_EXPANDED_LINE = 4096;
  * How much putting variables in may take over a whole storyboard, in characters (see
  * `withVariables`). The lines with variables after that are skipped.
  */
-const MAX_VARIABLE_WORK = 100_000_000;
+const MAX_VARIABLE_WORK = 10_000_000;
 /** What trying one variable, and each place it is put in at, takes besides the characters of the line. */
 const VARIABLE_STEP = 16;
 
