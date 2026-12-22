@@ -34,26 +34,31 @@ export function youtubeFilesOf(source: YoutubeFilesSource): YoutubeFilesMaker {
     sources.follow(design);
     return sources;
   };
-  const dispose = (): void => {
+  const forget = (): void => {
     sources?.dispose();
     sources = null;
   };
+  const ended = new AbortController();
+  const disposed = new Promise<void>((resolve) =>
+    ended.signal.addEventListener('abort', () => resolve()),
+  );
   return {
     async read(again) {
       if (again) {
-        dispose();
+        forget();
         source.retry();
       }
       const read = reading(source.design());
       await read.ready();
       return read.complete;
     },
-    async make(): Promise<QueuedYoutube> {
+    async make(): Promise<QueuedYoutube | null> {
       const design = source.design();
       const templates = source.templates();
       const read = reading(design);
       try {
-        await Promise.all([loadThumbnailFonts(), read.ready()]);
+        await Promise.race([Promise.all([loadThumbnailFonts(), read.ready()]), disposed]);
+        if (ended.signal.aborted) return null;
         const facts = read.data?.facts ?? NO_FACTS;
         const data = thumbnailData(facts, design.fields, design.player);
         const scene = { design, data, pictures: read.pictures() };
@@ -67,6 +72,9 @@ export function youtubeFilesOf(source: YoutubeFilesSource): YoutubeFilesMaker {
         return { files: null, warning: UNDRAWN };
       }
     },
-    dispose,
+    dispose() {
+      ended.abort();
+      forget();
+    },
   };
 }

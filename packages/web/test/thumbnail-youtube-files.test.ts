@@ -73,7 +73,7 @@ describe('the files beside a video', () => {
   it('are made with what is known when the play’s data could not be, and say so', async () => {
     const { files } = filesOf(async () => ({ ...DATA, partial: true }));
     expect(await files.read(false)).toBe(false);
-    const made = await files.make();
+    const made = (await files.make())!;
     expect(made.files!.text).toMatch(/^Ann \| Song\n/);
     expect(made.warning).toBe(LACKING);
   });
@@ -92,6 +92,14 @@ describe('the files beside a video', () => {
     expect(await files.read(false)).toBe(false);
     fetchImageBitmap.mockResolvedValue({ close: () => {} });
     expect(await files.read(true)).toBe(true);
+  });
+
+  it('are not waited for any longer once the dialog is closed', async () => {
+    const { files } = filesOf(() => new Promise(() => {}));
+    const made = files.make();
+    files.dispose();
+    expect(await made).toBeNull();
+    expect(thumbnailPng).not.toHaveBeenCalled();
   });
 
   it('are left out when the thumbnail cannot be drawn', async () => {

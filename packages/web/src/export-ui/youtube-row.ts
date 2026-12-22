@@ -13,8 +13,8 @@ const BESIDE = 'Thumbnail and text, beside the video';
 export interface YoutubeFilesMaker {
   /** Reads what they show, unless it is read already (`again`: in any case); whether all of it could be. */
   read(again: boolean): Promise<boolean>;
-  /** Never rejects: what could not be read or drawn is in the `warning`. */
-  make(): Promise<QueuedYoutube>;
+  /** What could not be read or drawn is in the `warning`; null once disposed. */
+  make(): Promise<QueuedYoutube | null>;
   dispose(): void;
 }
 

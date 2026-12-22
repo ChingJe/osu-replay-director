@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportSettingsChoice } from '../src/prefs/export-prefs.ts';
 import { openExportDialog } from '../src/export-ui/export-dialog.ts';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
-import { until } from '../../../test-support/timing.ts';
+import { nextTurn, until } from '../../../test-support/timing.ts';
 import { FakeElement, installFakeDom } from './fake-dom.ts';
 
 const FILES = { files: { png: new Uint8Array([1]), text: 'Title' }, warning: null };
@@ -95,6 +95,39 @@ describe('YouTube files in the export dialog', () => {
     one('[data-export-action="cancel"]').click();
     expect(kept).toEqual([]);
     expect(queued()).toBeUndefined();
+  });
+
+  it('gets ready before the job is queued, and Cancel then queues and keeps nothing', async () => {
+    const { kept, maker } = open(true);
+    let made!: () => void;
+    maker.make.mockReturnValue(new Promise((resolve) => (made = () => resolve(FILES))));
+    const start = one('[data-export-action="export"]');
+    start.click();
+    await until(() => maker.make.mock.calls.length > 0);
+    expect(start.disabled).toBe(true);
+    expect(start.textContent).toBe('Preparing…');
+    expect(one('.export-form').inert).toBe(true);
+    expect(one('[data-export-action="cancel"]').disabled).toBe(false);
+    one('[data-export-action="cancel"]').click();
+    made();
+    await until(() => maker.dispose.mock.calls.length > 0);
+    await nextTurn();
+    await nextTurn();
+    expect(queued()).toBeUndefined();
+    expect(kept).toEqual([]);
+    expect(FakeElement.body.textContent).not.toContain('Queued');
+  });
+
+  it('can be exported again when the files could not be made', async () => {
+    const { kept, maker } = open(true);
+    maker.make.mockRejectedValueOnce(new Error('No memory.'));
+    const start = one('[data-export-action="export"]');
+    start.click();
+    await until(() => !one('.export-error').hidden);
+    expect(start.textContent).toBe('Export');
+    expect(start.disabled).toBe(false);
+    expect(one('.export-form').inert).toBe(false);
+    expect(kept).toEqual([]);
   });
 
   it('warns when the thumbnail’s data cannot be read, tries again, and exports all the same', async () => {

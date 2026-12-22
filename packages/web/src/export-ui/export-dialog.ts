@@ -518,18 +518,17 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
     const errorText = el('p', { class: 'export-error', attrs: { role: 'alert' } });
     errorText.hidden = true;
 
-    parts.body.append(
-      el('div', { class: 'export-form' }, [
-        ...encoder.rows,
-        ...picture.rows,
-        loudness,
-        ...range.rows,
-        ...youtube.rows,
-        ...output.rows,
-        summary,
-        errorText,
-      ]),
-    );
+    const form = el('div', { class: 'export-form' }, [
+      ...encoder.rows,
+      ...picture.rows,
+      loudness,
+      ...range.rows,
+      ...youtube.rows,
+      ...output.rows,
+      summary,
+      errorText,
+    ]);
+    parts.body.append(form);
 
     // The job file is for the command line, a power feature: it sits in a menu in the header.
     const moreButton = el('button', {
@@ -555,7 +554,11 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       class: 'btn btn--primary',
       attrs: { type: 'button', id: 'export-start', 'data-export-action': 'export' },
     });
-    exportButton.append(icon('film'), 'Export');
+    const showPreparing = (on: boolean): void =>
+      exportButton.replaceChildren(
+        ...(on ? [el('span', { class: 'spinner' }), 'Preparing…'] : [icon('film'), 'Export']),
+      );
+    showPreparing(false);
     parts.footer.append(el('span', { class: 'toolbar__spacer' }), cancelButton, exportButton);
 
     function fileName(): ReturnType<typeof formatFileName> {
@@ -571,6 +574,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       picture.refresh();
       const named = output.refresh(fileName(), values === null, youtube.on);
       summary.textContent = videoSummary(draft, play);
+      form.inert = busy;
       exportButton.disabled = busy || !named || !encoderUsable;
     }
 
@@ -581,6 +585,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       update();
       void queueJob().catch((error: unknown) => {
         busy = false;
+        showPreparing(false);
         errorText.textContent = describeError(error);
         errorText.hidden = false;
         update();
@@ -609,7 +614,9 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
         draft.timeline = job.timeline;
         draft.online = job.online;
       }
+      if (youtube.on) showPreparing(true);
       const beside = youtube.on ? await host.youtube.maker.make() : null;
+      if (!parts.dialog.open) return;
       const item = await call('export.enqueue', {
         job,
         ...(beside === null ? {} : { youtube: beside }),
