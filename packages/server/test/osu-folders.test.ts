@@ -149,6 +149,25 @@ describe('the folders of osu!', () => {
     expect(await sources.osuFolders.contain(path.join(root, 'games', 'a.png'))).toBe(false);
   });
 
+  it('are known by any two of the database, the program and Songs', async () => {
+    const parts = { 'osu!.db': false, 'osu!.exe': false, Songs: true };
+    const names = Object.keys(parts) as (keyof typeof parts)[];
+    for (const missing of names) {
+      const osu = path.join(root, 'games', `without ${missing}`);
+      await mkdir(osu, { recursive: true });
+      for (const name of names) {
+        if (name === missing) continue;
+        if (parts[name]) await mkdir(path.join(osu, name));
+        else await writeFile(path.join(osu, name), 'x');
+      }
+      const skin = path.join(osu, 'Skins', 'a.png');
+      expect(await sources.osuFolders.contain(skin), `without ${missing}`).toBe(true);
+    }
+    // The application's own library, its `songs` matching `Songs` where case does not count.
+    const { library } = await openTestLibrary(path.join(root, 'library'));
+    expect(await sources.osuFolders.contain(library.dataDir())).toBe(false);
+  });
+
   it('are found behind a link', async () => {
     const stable = await makeStable(autoStableFolder(home));
     await setSources('off');

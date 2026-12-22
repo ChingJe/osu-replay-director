@@ -313,9 +313,9 @@ export async function allOsuFolders(
 }
 
 /**
- * Whether `folder` holds an installation of osu!, known or not: stable's database beside its
- * program or its `Songs`, or a lazer data folder. A `Songs` folder alone says nothing: the
- * application's own library has one.
+ * Whether `folder` holds an installation of osu!, known or not: two of stable's database, its
+ * program and its `Songs` (a backup or a new installation lacks one of them), or a lazer data
+ * folder. One alone says nothing: the application's own library has a `songs` folder.
  */
 export async function looksLikeOsu(host: DetectHost, folder: string): Promise<boolean> {
   const p = pathOf(host);
@@ -325,5 +325,6 @@ export async function looksLikeOsu(host: DetectHost, folder: string): Promise<bo
     host.kind(p.join(folder, 'Songs')),
     isLazerFolder(host, folder),
   ]);
-  return lazer || (db === 'file' && (program === 'file' || songs === 'directory'));
+  const parts = [db === 'file', program === 'file', songs === 'directory'];
+  return lazer || parts.filter(Boolean).length >= 2;
 }
