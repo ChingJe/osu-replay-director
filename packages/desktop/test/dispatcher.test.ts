@@ -161,6 +161,7 @@ function rejectingServiceHandlers() {
     'osuApi.scoreLink': reject,
     'osuApi.downloadReplay': reject,
     'layoutPresets.list': reject,
+    'layoutPresets.listNewer': reject,
     'layoutPresets.get': reject,
     'layoutPresets.save': reject,
     'layoutPresets.pendingUpgrades': reject,

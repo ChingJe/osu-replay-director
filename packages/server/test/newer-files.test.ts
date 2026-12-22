@@ -172,11 +172,51 @@ describe('a layout preset of the library that a newer version wrote', () => {
       () => {},
     );
     const message = byNewer('This layout preset');
+    expect(await presets.list()).toEqual([]);
+    const { name } = newer.manifest;
+    expect(await presets.listNewer()).toEqual([{ id: 'mine', name }]);
     await expect(presets.get('mine')).rejects.toMatchObject({ message });
     await expect(presets.modify('mine', (preset) => preset)).rejects.toMatchObject({ message });
     await expect(presets.save('mine', sampleLayoutPreset())).rejects.toMatchObject({ message });
+    await expect(presets.modify('mine', (preset) => preset, true)).rejects.toMatchObject({
+      message,
+    });
+    expect(await presets.writeUpgraded('mine', sampleLayoutPreset())).toBe(false);
+    expect(await presets.pendingUpgrades()).toEqual([]);
     await untouched();
   });
+
+  it.each([
+    ['in another place', { manifest: { title: 'x' } }],
+    ['not text', { manifest: { name: { en: 'x' } } }],
+    ['nowhere', {}],
+  ])('is listed without a name that is %s', async (_name, rest) => {
+    const format = sampleLayoutPreset().format;
+    await put('presets/mine.json', JSON.stringify({ format, version: 9, ...rest }));
+    const presets = new LayoutPresetStore(
+      () => path.join(root, 'presets'),
+      () => {},
+    );
+    expect(await presets.listNewer()).toEqual([{ id: 'mine', name: null }]);
+  });
+
+  it.each([undefined, 1.5, '3', 0, -1])(
+    'is not what a file of version %j is taken for',
+    async (version) => {
+      const { untouched } = await put(
+        'presets/mine.json',
+        JSON.stringify({ ...sampleLayoutPreset(), version }),
+      );
+      const presets = new LayoutPresetStore(
+        () => path.join(root, 'presets'),
+        () => {},
+      );
+      expect(await presets.list()).toEqual([]);
+      expect(await presets.listNewer()).toEqual([]);
+      await expect(presets.get('mine')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+      await untouched();
+    },
+  );
 });
 
 describe('the list of installed styles a newer version wrote', () => {

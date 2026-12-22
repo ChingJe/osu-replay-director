@@ -15,6 +15,18 @@
   color: var(--color-text-3);
 }
 
+/* A layout preset of a newer version: only told of, nothing to press. */
+.studio-newer-preset {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-1-5);
+  margin-bottom: 2px;
+}
+.studio-newer-preset .icon {
+  color: var(--color-warning);
+}
+
 .studio-modified {
   display: grid;
   gap: var(--space-1-5);

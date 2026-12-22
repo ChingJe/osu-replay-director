@@ -174,6 +174,7 @@ describe('layout preset requests', () => {
   const sha256 = 'b'.repeat(64);
   const valid: [string, unknown][] = [
     ['layoutPresets.list', {}],
+    ['layoutPresets.listNewer', {}],
     ['layoutPresets.get', { id: 'abc-1' }],
     ['layoutPresets.save', { id: null, layoutPreset: sampleLayoutPreset() }],
     ['layoutPresets.save', { id: 'abc', layoutPreset: sampleLayoutPreset() }],
@@ -193,6 +194,7 @@ describe('layout preset requests', () => {
   ];
   const invalid: [string, unknown][] = [
     ['layoutPresets.list', { x: 1 }],
+    ['layoutPresets.listNewer', { x: 1 }],
     ['layoutPresets.get', { id: '../x' }],
     ['layoutPresets.get', { id: 'ABC' }],
     ['layoutPresets.save', { id: null, layoutPreset: { ...sampleLayoutPreset(), extra: 1 } }],

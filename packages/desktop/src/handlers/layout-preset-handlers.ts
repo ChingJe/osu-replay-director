@@ -61,6 +61,7 @@ export function createLayoutPresetHandlers(
   const { layoutPresets } = context;
   return {
     'layoutPresets.list': () => layoutPresets.list(),
+    'layoutPresets.listNewer': () => layoutPresets.listNewer(),
     'layoutPresets.get': ({ id }) => layoutPresets.get(id),
     'layoutPresets.save': ({ id, layoutPreset }) => layoutPresets.save(id, layoutPreset),
     'layoutPresets.pendingUpgrades': () => layoutPresets.pendingUpgrades(),

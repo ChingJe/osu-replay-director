@@ -778,6 +778,7 @@ describe('library files', () => {
       'pp.difficulty': { beatmap, mods: [] },
       'pp.play': { beatmap, mods: [], snapshots: [] },
       'layoutPresets.list': {},
+      'layoutPresets.listNewer': {},
       'layoutPresets.get': { id: 'a1' },
       'layoutPresets.save': { id: null, layoutPreset: sampleLayoutPreset() },
       'layoutPresets.pendingUpgrades': {},

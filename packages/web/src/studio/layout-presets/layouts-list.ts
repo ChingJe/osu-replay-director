@@ -1,5 +1,5 @@
 import { BUILTIN_LAYOUT_PRESETS, shapeOfLayoutPreset } from '@ord/core';
-import type { FrameShape, LayoutPreset, StoredLayoutPreset } from '@ord/core';
+import type { FrameShape, LayoutPreset, NewerLayoutPreset, StoredLayoutPreset } from '@ord/core';
 import { el } from '../../dom.ts';
 import { layoutPresetKey } from '../../layout-presets/layout-preset-library.ts';
 import { formatReplayDate } from '../../library/replay-model.ts';
@@ -8,11 +8,14 @@ import { icon } from '../../ui/icons.ts';
 import type { IconName } from '../../ui/icons.ts';
 import { bin } from '../library/bin.ts';
 import type { BinState } from '../library/bin.ts';
+import { newerPresetRows } from './newer-presets.ts';
 import { startMark } from './start-mark.ts';
 import { layoutThumb } from './thumbs.ts';
 
 export interface LayoutListSource {
   readonly presets: readonly StoredLayoutPreset[];
+  /** Those that cannot be read here. Their shape is not known. */
+  readonly newer: readonly NewerLayoutPreset[];
   /** Why they could not be read; null when they were. */
   readonly problem: string | null;
   readonly bins: BinState;
@@ -133,7 +136,7 @@ export function layoutList(source: LayoutListSource): HTMLElement[] {
   const { bins, shape } = source;
   if (shape === 'horizontal') {
     const builtins = builtinRows(source, shape);
-    const mine = ownRows(source, shape);
+    const mine = [...ownRows(source, shape), ...newerPresetRows(source.newer)];
     return [
       ...bin(bins, { id: 'layouts-builtin', title: 'Built-in', count: builtins.length }, builtins),
       ...bin(bins, { id: 'layouts-mine', title: 'Mine', count: mine.length }, [
@@ -142,7 +145,11 @@ export function layoutList(source: LayoutListSource): HTMLElement[] {
       ]),
     ];
   }
-  const vertical = [...builtinRows(source, 'vertical'), ...ownRows(source, 'vertical')];
+  const vertical = [
+    ...builtinRows(source, 'vertical'),
+    ...ownRows(source, 'vertical'),
+    ...newerPresetRows(source.newer),
+  ];
   const horizontal = [...builtinRows(source, 'horizontal'), ...ownRows(source, 'horizontal')];
   return [
     ...bin(bins, { id: 'layouts-vertical', title: 'Vertical', count: vertical.length }, [

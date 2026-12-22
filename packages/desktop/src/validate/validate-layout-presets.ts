@@ -66,6 +66,7 @@ export const LAYOUT_PRESET_VALIDATORS: {
   readonly [C in keyof LayoutPresetChannels]: (request: unknown) => boolean;
 } = {
   'layoutPresets.list': isEmptyRequest,
+  'layoutPresets.listNewer': isEmptyRequest,
   'layoutPresets.get': idRequest(isLayoutPresetId),
   'layoutPresets.save': (value) =>
     hasExactKeys(value, ['id', 'layoutPreset']) &&

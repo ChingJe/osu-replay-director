@@ -213,6 +213,7 @@ export const REFUSED_WHILE_MOVING = [
   'pp.play',
   // Layout presets and their files are kept in the library folder.
   'layoutPresets.list',
+  'layoutPresets.listNewer',
   'layoutPresets.get',
   'layoutPresets.save',
   'layoutPresets.pendingUpgrades',

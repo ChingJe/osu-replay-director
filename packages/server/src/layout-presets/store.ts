@@ -1,7 +1,8 @@
 /**
  * The user's layout presets, one `<id>.json` each in the library's `layoutPresets` folder, in the
  * format of `layout-preset.json` in an `.ordlayout` file (so that reading has one path: migrated, then
- * checked strictly). A file that is not a readable layout preset is left where it is and not listed.
+ * checked strictly). A file that is not a readable layout preset is left where it is and not listed; one of a newer
+ * version is told by `listNewer`.
  * Writes replace a file at once (never half written).
  */
 
@@ -19,11 +20,17 @@ import {
   madeByNewer,
   readLayoutPresetJson,
 } from '@ord/core';
-import type { LayoutPreset, PendingLayoutPresetUpgrade, StoredLayoutPreset } from '@ord/core';
+import type {
+  LayoutPreset,
+  NewerLayoutPreset,
+  PendingLayoutPresetUpgrade,
+  StoredLayoutPreset,
+} from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { layoutPresetText } from './preset-json.ts';
 import { scanHashesIfThere } from '../fs/hash-scan.ts';
+import { isRecord } from '../fs/json-guards.ts';
 import type { TrashItem } from '../fs/trash.ts';
 
 const FILE = /^([a-z0-9][a-z0-9-]{0,63})\.json$/;
@@ -41,6 +48,9 @@ function byName(a: StoredLayoutPreset, b: StoredLayoutPreset): number {
     (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
   );
 }
+
+const isNewer = (value: unknown): boolean =>
+  isNewerFile(value, LAYOUT_PRESET_FORMAT, LAYOUT_PRESET_FORMAT_VERSION);
 
 export class LayoutPresetStore {
   readonly #folder: () => string;
@@ -225,6 +235,18 @@ export class LayoutPresetStore {
     return read.filter((entry) => entry !== null).sort(byName);
   }
 
+  /** The files a newer version wrote, by id. */
+  async listNewer(): Promise<NewerLayoutPreset[]> {
+    const newer: NewerLayoutPreset[] = [];
+    for (const id of (await this.#ids()).sort()) {
+      const value = (await this.#readRaw(id))?.value;
+      if (!isNewer(value) || !isRecord(value)) continue;
+      const name = isRecord(value.manifest) ? value.manifest.name : null;
+      newer.push({ id, name: typeof name === 'string' && name.trim() !== '' ? name : null });
+    }
+    return newer;
+  }
+
   /** The SHA-256 hashes the file of the layout preset `id` holds; none when the file is gone. */
   async hashesOf(id: string): Promise<Set<string>> {
     const hashes = new Set<string>();
@@ -259,8 +281,8 @@ export class LayoutPresetStore {
 
   async #refuseNewer(id: string): Promise<void> {
     const raw = await this.#readRaw(id);
-    if (isNewerFile(raw?.value, LAYOUT_PRESET_FORMAT, LAYOUT_PRESET_FORMAT_VERSION)) {
-      throw new OrdError('BAD_REQUEST', madeByNewer('This layout preset'));
+    if (isNewer(raw?.value)) {
+      throw new OrdError('NEWER_VERSION', madeByNewer('This layout preset'));
     }
   }
 

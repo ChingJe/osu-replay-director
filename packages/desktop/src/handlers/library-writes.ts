@@ -80,6 +80,7 @@ export const LIBRARY_WRITES = {
   'exportWorker.finish': NOTHING,
   'exportWorker.fail': NOTHING,
   'layoutPresets.list': IN_PASSING,
+  'layoutPresets.listNewer': NOTHING,
   'layoutPresets.get': IN_PASSING,
   'layoutPresets.save': ['layoutPresets'],
   'layoutPresets.pendingUpgrades': NOTHING,
