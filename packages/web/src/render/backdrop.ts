@@ -30,6 +30,15 @@ const OVER_TRACK = 0.5;
 
 type PixelBox = NonNullable<ReturnType<typeof croppedBox>>;
 
+const sameBox = (a: PixelBox | null, b: PixelBox | null): boolean =>
+  a === b ||
+  (a !== null &&
+    b !== null &&
+    a.x === b.x &&
+    a.y === b.y &&
+    a.width === b.width &&
+    a.height === b.height);
+
 class BackgroundSlot {
   track: number | null = null;
   readonly display: Container;
@@ -37,6 +46,8 @@ class BackgroundSlot {
   private readonly solid = new Graphics();
   private readonly mask = new Graphics();
   private readonly map = new Matrix();
+  private colour: string | null = null;
+  private box: PixelBox | null = null;
 
   constructor(texture: Texture | null) {
     this.view = texture === null ? null : new BackgroundView(texture);
@@ -48,7 +59,8 @@ class BackgroundSlot {
     const perReference = frame.height / REFERENCE_FRAME.height;
     const { placement, dim, blur, colour } = shown;
     this.view?.update(frame, { dim, blur: blur * perReference }, canvasScale);
-    if (this.view === null) {
+    if (this.view === null && colour !== this.colour) {
+      this.colour = colour;
       this.solid.clear();
       if (colour !== null) this.solid.rect(0, 0, frame.width, frame.height).fill(colour);
     }
@@ -59,6 +71,8 @@ class BackgroundSlot {
   }
 
   private crop(box: PixelBox | null): void {
+    if (sameBox(box, this.box)) return;
+    this.box = box;
     if (box === null) {
       if (this.mask.parent !== null) {
         this.display.mask = null;
