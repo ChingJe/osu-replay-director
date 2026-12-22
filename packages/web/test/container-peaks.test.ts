@@ -7,6 +7,7 @@ import type { OpenTrack } from '../src/studio/timeline/wave/container-peaks.ts';
 import { WaveLayer } from '../src/studio/timeline/wave/wave-layer.ts';
 import { waveSourceOf } from '../src/studio/timeline/wave/wave-sources.ts';
 import type { WaveAnswer, WavePeaks, WaveSource } from '../src/studio/timeline/wave/wave-store.ts';
+import { assetContentChanged } from '../src/render/media/asset-content.ts';
 import { WINDOW_FRAMES } from '../src/render/media/sparse-pcm.ts';
 import { nextTurn, until } from '../../../test-support/timing.ts';
 
@@ -178,16 +179,32 @@ describe('the waveforms of a container’s sound', () => {
     expect(open).toHaveBeenCalledTimes(1);
   });
 
-  it('stop being made when the content of the file changed or the store goes', async () => {
+  it.each([
+    ['the content of the file changed', () => assetContentChanged('b'.repeat(64))],
+    ['the store goes', (store: WaveformStore) => store.dispose()],
+  ])('stop being made when %s', async (_when, end) => {
     const store = new WaveformStore(() => null);
     const { seen, open } = fakeTrack();
     const ready = vi.fn();
     store.get(sourceOf(clipOf({ duration: 3_000_000 }), open), ready);
     await until(() => seen.decoded.length > 0);
     const begun = seen.decoded.length;
-    store.dispose();
+    end(store);
     await until(() => seen.closed === 1);
     expect(seen.decoded).toHaveLength(begun);
     expect(ready).not.toHaveBeenCalled();
+  });
+
+  it('are made anew of a file whose content changed', async () => {
+    const store = new WaveformStore(() => null);
+    const { seen, open } = fakeTrack();
+    const ready = vi.fn();
+    const source = sourceOf(clipOf({ duration: 1000 }), open);
+    store.get(source, ready);
+    await until(() => ready.mock.calls.length === 1);
+    assetContentChanged('b'.repeat(64));
+    expect(store.get(source, ready)).toBeNull();
+    await until(() => ready.mock.calls.length === 2);
+    expect(seen).toMatchObject({ opened: 2, decoded: [0, 0] });
   });
 });
