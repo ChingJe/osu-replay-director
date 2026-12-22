@@ -41,6 +41,11 @@ export interface Drag {
   finish(event: PointerEvent): boolean;
   cancel(): void;
   /**
+   * Lets go when another project was put in (see `HeldDrag`): what the drag would take back is not
+   * in it. Absent when `cancel` changes nothing of a project without an edit in progress.
+   */
+  drop?(): void;
+  /**
    * Whether the drag leaves the linked partners where they are (Alt); absent for the other
    * drags.
    */
@@ -296,7 +301,7 @@ export function trimDrag(
 export function flagDrag(host: PointerHost, event: PointerEvent, which: 'in' | 'out'): Drag {
   const { state } = host;
   const before = state.project.inOut;
-  return afterThreshold(
+  const drag = afterThreshold(
     event,
     () => {
       // The flag does not snap to where it is itself.
@@ -320,4 +325,5 @@ export function flagDrag(host: PointerHost, event: PointerEvent, which: 'in' | '
       state.setInOut(before);
     },
   );
+  return { ...drag, drop: () => host.guide(null) };
 }

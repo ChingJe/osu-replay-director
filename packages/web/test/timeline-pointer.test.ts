@@ -2,10 +2,11 @@
  * The timeline's drags and snapping: a drag that ends where it began commits nothing, the razor's
  * cut snaps to clip edges unless Shift is held, and the targets are kept between moves.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 import { SnapCache, flagDrag, moveDrag, snapAt, trimDrag } from '../src/studio/timeline/pointer.ts';
-import type { PointerHost } from '../src/studio/timeline/pointer.ts';
+import type { Drag, PointerHost } from '../src/studio/timeline/pointer.ts';
+import { HeldDrag } from '../src/studio/timeline/held-drag.ts';
 import { rulerSteps } from '../src/studio/timeline/axis.ts';
 import type { StudioProject } from '../src/project/project.ts';
 
@@ -100,6 +101,58 @@ describe('dragging the In or Out flag', () => {
     expect(drag.finish(at(IN * PX_PER_MS + 2))).toBe(false);
     expect(state.project.inOut.in).toBe(IN);
     expect(told).toEqual([]);
+  });
+});
+
+describe('a drag under way when another version is opened', () => {
+  const FLAGS = { in: 17_300, out: null };
+  type Begin = (host: PointerHost) => { drag: Drag; x: number };
+  const move: Begin = (host) => ({
+    drag: moveDrag(host, at(500), 'results', ['results'], false, false),
+    x: 500,
+  });
+  const cases: [string, Begin, number[]][] = [
+    [
+      'of a flag',
+      (host) => ({ drag: flagDrag(host, at(FLAGS.in * PX_PER_MS), 'in'), x: 1730 }),
+      [30],
+    ],
+    ['of a clip pressed and not moved yet', move, []],
+    ['of a clip that is back where it began', move, [100, 0]],
+    ['of a clip', move, [100]],
+  ];
+  it.each(cases)('changes nothing of it: %s', (_name, begin, moves) => {
+    for (const end of ['release', 'Esc'] as const) {
+      const { host, state } = setUp();
+      state.setInOut(FLAGS);
+      const dropped = vi.fn();
+      const held = new HeldDrag(state, dropped);
+      const { drag, x } = begin(host);
+      held.set(drag);
+      for (const dx of moves) held.current?.move(at(x + dx));
+      const other = { timeline: newTimeline(), inOut: { in: 5000, out: 9000 } } as StudioProject;
+      state.reset(other);
+      expect(dropped).toHaveBeenCalledTimes(1);
+      const told: string[] = [];
+      state.subscribe((change) => told.push(change));
+      held.current?.move(at(x + 200));
+      if (end === 'release') held.take()?.finish(at(x + 200));
+      else held.take()?.cancel();
+      expect(state.project).toBe(other);
+      expect(state.undoLabel).toBeNull();
+      expect(told).toEqual([]);
+    }
+  });
+
+  it('goes on when the same version is only read again', () => {
+    const { host, state } = setUp();
+    const held = new HeldDrag(state, vi.fn());
+    held.set(move(host).drag);
+    state.reset(state.committed, true);
+    expect(held.current).not.toBeNull();
+    held.stop();
+    state.reset({ ...state.committed });
+    expect(held.current).not.toBeNull();
   });
 });
 

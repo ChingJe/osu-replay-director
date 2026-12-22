@@ -31,7 +31,8 @@ import { menuFor } from './menus.ts';
 import { followingClips, movingClips, timelineRows } from './model.ts';
 import type { MenuHost } from './menus.ts';
 import { SnapCache, snapAt } from './pointer.ts';
-import type { Drag, PointerHost } from './pointer.ts';
+import { HeldDrag } from './held-drag.ts';
+import type { PointerHost } from './pointer.ts';
 import { blackRegions, multiPlayRegions, videoSpansOf, videoTimesOf } from './regions.ts';
 import type { Span } from './regions.ts';
 import type { PointerRouter } from './routing.ts';
@@ -126,7 +127,7 @@ export class StudioTimeline {
   private readonly menus: MenuHost;
   private readonly solo = new Set<string>();
   private pxPerMs = 0;
-  private drag: Drag | null = null;
+  private readonly held: HeldDrag;
   private razor = false;
   private snap = true;
   private readonly renaming: Renaming;
@@ -167,6 +168,11 @@ export class StudioTimeline {
       changed: () => this.render(),
       say: (message) => config.state.say(message),
     });
+    this.held = new HeldDrag(config.state, () => {
+      this.scrubDrag.end();
+      this.showGuide(null);
+      this.afterDrag();
+    });
     const parts = buildTimeline(config, {
       pxPerMs: () => this.pxPerMs,
       snapping: () => this.snap,
@@ -174,10 +180,8 @@ export class StudioTimeline {
       playhead: () => this.playhead,
       rendering: () => this.rendering,
       marks: () => this.marks,
-      drag: () => this.drag,
-      setDrag: (drag) => {
-        this.drag = drag;
-      },
+      drag: () => this.held.current,
+      setDrag: (drag) => this.held.set(drag),
       render: () => this.render(),
       setReorder: (marks) => {
         this.reorder = marks;
@@ -265,7 +269,7 @@ export class StudioTimeline {
    * given another attribute: drawing them again would take them out from under the pointer.
    */
   private setHotGroup(group: string | null): void {
-    if (group === this.hotGroup || this.drag !== null) return;
+    if (group === this.hotGroup || this.held.current !== null) return;
     this.hotGroup = group;
     const { state } = this.config;
     const entries = timelineRows(state.timeline, this.keys.open);
@@ -290,7 +294,7 @@ export class StudioTimeline {
   }
 
   get dragging(): boolean {
-    return this.drag !== null;
+    return this.held.current !== null;
   }
 
   setSnap(on: boolean): void {
@@ -386,7 +390,7 @@ export class StudioTimeline {
   }
 
   /** The scroller's width, px (`ScrollerWidth.read`: the observer's report is trusted only during a drag). */
-  private readonly width = (): number => this.scrollerWidth.read(this.drag !== null);
+  private readonly width = (): number => this.scrollerWidth.read(this.held.current !== null);
 
   /**
    * The width of the lanes the whole video is fitted in, px (`TimeAxis.fit` leaves the padding
@@ -498,7 +502,7 @@ export class StudioTimeline {
   /** Draws the razor's line for the last place the pointer was at; `all`: Shift is held. */
   private drawRazorLine(all: boolean): void {
     const hover = this.lastHover;
-    if (!this.razor || this.drag !== null || hover === null) return;
+    if (!this.razor || this.held.current !== null || hover === null) return;
     const lanes = hover.target.closest('.tl-lane[data-lane-kind]') !== null;
     if (all ? !lanes : hover.target.closest('.tl-clip, .tl-gspan') === null) {
       this.showGuide(null);
@@ -552,7 +556,7 @@ export class StudioTimeline {
         lengths: mediaLengths(),
       },
       selection: state.selected,
-      follow: followingClips(state.timeline, state.selected.clips, this.drag),
+      follow: followingClips(state.timeline, state.selected.clips, this.held.current),
       moving: movingClips(state),
       hotGroup: this.hotGroup,
       renaming: this.renaming.id,
@@ -611,12 +615,12 @@ export class StudioTimeline {
       this.config.state.timeline,
       this.pxPerMs,
       this.rulerSpan,
-      this.drag !== null,
+      this.held.current !== null,
     );
   }
 
   private render(): void {
-    if (this.press.heldOn('.tl-head button') && this.drag === null) {
+    if (this.press.heldOn('.tl-head button') && this.held.current === null) {
       this.heldBack = true;
       return;
     }
@@ -701,9 +705,8 @@ export class StudioTimeline {
   // ---- Pointer --------------------------------------------------------------------------
 
   private release(event: PointerEvent): void {
-    const drag = this.drag;
+    const drag = this.held.take();
     if (drag === null) return;
-    this.drag = null;
     drag.finish(event);
     this.afterDrag();
     this.scrubDrag.end();
@@ -718,10 +721,9 @@ export class StudioTimeline {
 
   /** Takes back the drag in progress (Esc); returns whether there was one. */
   cancel(): boolean {
-    const drag = this.drag;
+    const drag = this.held.take();
     this.scrubDrag.end();
     if (drag === null) return false;
-    this.drag = null;
     drag.cancel();
     this.afterDrag();
     this.render();
@@ -786,6 +788,7 @@ export class StudioTimeline {
 
   destroy(): void {
     this.waveStore.dispose();
+    this.held.stop();
     this.cleanup.abort();
     this.element.remove();
   }
