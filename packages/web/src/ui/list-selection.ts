@@ -1,9 +1,4 @@
 /**
- * Which rows of a list are selected, as in a file manager: a click selects one, Ctrl adds or takes
- * away one, Shift extends from the last row clicked, and the boxes are the same selection.
- */
-
-/**
  * What stays selected when the rows shown are `shown`: only the keys in them, so that an action
  * never reaches a row the user cannot see (a file manager does the same when the view changes).
  */
@@ -82,7 +77,6 @@ export class ListSelection {
     this.#selected = new Set(keys);
   }
 
-  /** The keyboard is on `key`; what is selected stays. */
   moveCursor(key: string): void {
     this.#cursor = key;
   }
@@ -134,7 +128,6 @@ export class ListSelection {
     this.#selected = afterHeaderBox(this.#selected, keys);
   }
 
-  /** Forgets the rows that are not in `shown` (the keys of the rows shown). */
   keepShown(shown: readonly string[]): void {
     this.#selected = selectionOfShown(
       this.#selected,
@@ -144,7 +137,6 @@ export class ListSelection {
     if (this.#anchor !== null && !shown.includes(this.#anchor)) this.#anchor = null;
   }
 
-  /** How the box that stands for the rows `keys` is drawn. */
   boxOf(keys: readonly string[]): { checked: boolean; indeterminate: boolean } {
     const ticked = keys.filter((key) => this.#selected.has(key)).length;
     return {

@@ -37,7 +37,6 @@ export interface ConfirmDeleteOptions {
   readonly title: string;
   /** What will be deleted, and what happens to what refers to it. */
   readonly text: readonly string[];
-  /** The names of what is deleted, when there are several. */
   readonly list?: HTMLElement;
   /** Replaces what is said of the trash, for several items. */
   readonly trashText?: string;

@@ -1,5 +1,3 @@
-/** Deleting one or several projects into the trash: the question before, and what is said after. */
-
 import type { ProjectSummary } from '@ord/core';
 import { el } from '../../dom.ts';
 import { IpcCallError, call } from '../../ipc.ts';
@@ -12,11 +10,8 @@ import { namesInShort, problemList, projectNames } from './project-names.ts';
 import type { ProjectProblem } from './project-names.ts';
 
 export interface DeleteAsking {
-  /** Whether to ask before deleting (`LibraryPrefs.confirmDelete`). */
   confirmDelete(): boolean;
-  /** "Don't ask again" was ticked. */
   stopConfirming(): void;
-  /** Whether the export queue has videos to make. */
   exporting(): boolean;
 }
 
@@ -64,7 +59,6 @@ export interface Deletion {
   readonly stayed: readonly ProjectProblem[];
 }
 
-/** Deletes them one after the other, whatever happens to the others. */
 export async function deleteEach(projects: readonly ProjectSummary[]): Promise<Deletion> {
   const moved: ProjectSummary[] = [];
   const alreadyGone: ProjectSummary[] = [];

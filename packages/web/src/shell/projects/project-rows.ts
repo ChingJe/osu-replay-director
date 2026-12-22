@@ -1,5 +1,3 @@
-/** The rows of the Projects tab: a version, and a file that cannot be read. */
-
 import type { ProjectSummary } from '@ord/core';
 import { el } from '../../dom.ts';
 import { formatReplayDate } from '../../library/replay-model.ts';

@@ -1,9 +1,3 @@
-/**
- * The projects tab: the library's projects grouped by the play they were made for, the play saved
- * last first, with the files that cannot be read last. Rows are selected as in the media library
- * window; the versions of a folded play stay selected, as its box in the header shows.
- */
-
 import { playKeyOf } from '@ord/core';
 import type { ProjectSummary } from '@ord/core';
 import { el } from '../../dom.ts';
@@ -88,7 +82,6 @@ export class ProjectsTab {
   private projects: readonly ProjectSummary[] | null = null;
   /** The projects listed, in the order of the rows; those of folded plays too. */
   private listed: readonly ProjectSummary[] = [];
-  /** What the count says while nothing is selected. */
   private listedText = '';
   private search = '';
 
@@ -165,7 +158,6 @@ export class ProjectsTab {
     return this.listed.filter((project) => this.selection.has(project.id));
   }
 
-  /** Asks to delete what is selected; nothing when nothing is. */
   deleteSelected(): void {
     const projects = this.selected();
     if (projects.length > 0) this.options.onDelete(projects);
@@ -300,7 +292,6 @@ export class ProjectsTab {
     return [...this.list.querySelectorAll<HTMLElement>('[data-project]')];
   }
 
-  /** The versions listed of the play `key`, in order. */
   private keysOfGroup(key: string): string[] {
     return this.listed
       .filter((project) => readable(project) && playKeyOf(project.meta!.plays[0]!) === key)
@@ -325,7 +316,6 @@ export class ProjectsTab {
     (stop ?? this.list).focus({ preventScroll: true });
   }
 
-  /** Unfolds the play whose version `row` is, so that the row can be seen and focused. */
   private showRow(row: HTMLElement): void {
     const section = row.closest<HTMLElement>('[data-folded="true"]');
     if (section === null) return;
@@ -361,7 +351,6 @@ export class ProjectsTab {
     event.stopPropagation();
   }
 
-  /** Makes `row` select its project by the mouse and the keys, and open it when it can be. */
   private wire(row: HTMLElement, project: ProjectSummary, open: () => void): void {
     const { selection } = this;
     const { id } = project;

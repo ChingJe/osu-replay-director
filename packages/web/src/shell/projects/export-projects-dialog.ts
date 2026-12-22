@@ -1,8 +1,4 @@
-/**
- * Exporting several projects, each as a `.ordproject` file, into one folder: what the files take
- * along is chosen once for all of them. Cancel while the files are written stops after the one
- * being written; those written stay.
- */
+/** What the files take along is chosen once for all of them; Cancel while writing keeps those written. */
 
 import { planPacking } from '@ord/core';
 import type { ProjectExportPlan, ProjectPack, ProjectSummary } from '@ord/core';

@@ -1,9 +1,3 @@
-/**
- * The projects of the library screen: the list the main process keeps (read when the tab is
- * shown and whenever it announces `projects.changed`), the tab that shows it, and what its
- * rows do: open a project in the studio, delete or export the selected ones.
- */
-
 import { namesOf, versionsOf } from '@ord/core';
 import type { ProjectSummary } from '@ord/core';
 import { call, onEvent } from '../../ipc.ts';

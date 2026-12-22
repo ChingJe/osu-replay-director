@@ -41,7 +41,6 @@ export interface ProjectProblem {
   readonly why: string;
 }
 
-/** The projects something went wrong with, each with why. */
 export function problemList(problems: readonly ProjectProblem[]): HTMLElement {
   return el(
     'ul',
