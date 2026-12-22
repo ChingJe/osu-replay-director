@@ -15,11 +15,12 @@
 // place, a group scaled up, a translucent fill and a polygon with a gradient also at 1.5 and 2.5.
 // A slanted plate (a label) is read back along the column where its two ends met, which had a
 // seam when it was a rectangle and two triangles. Pictures of the old and the new
-// edges, each enlarged, are kept in test-results/e2e/shape-edges (and in ORD_LOOK_SHOTS_DIR).
+// edges, each enlarged, are kept in `shape-edges` of ORD_LOOK_SHOTS_DIR when it is set.
 import type { StylePackManifest } from '@ord/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { EdgePictures } from '../packages/web/test/shape-edges-harness/main.ts';
 import {
+  KEEPS_PICTURES,
   CROP,
   decode,
   drawCase,
@@ -377,6 +378,7 @@ describe('the stroke of a slanted plate is drawn inside it, as a rectangle’s i
       manifest: thumbnail(root, 3),
       density,
       crop: CROP,
+      comparison: KEEPS_PICTURES,
     });
     await keepPicture(pictures.comparison, 'shape-edges', `${name}-${density}x`);
     const pixels = decode(pictures.smooth);

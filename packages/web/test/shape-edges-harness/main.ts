@@ -53,6 +53,8 @@ export interface EdgeShot {
    * with the border of every picture a `Graphics` as before (`borders`).
    */
   old?: 'shapes' | 'masks' | 'borders';
+  /** Whether to make `EdgePictures.comparison`. */
+  comparison?: boolean;
 }
 
 /** RGBA pixels, straight (not premultiplied) as a canvas reads them, as base64. */
@@ -73,8 +75,8 @@ export interface EdgePictures {
   still: Picture;
   /** The shapes (or the masks) as Pixi's `Graphics` draw them: hard edges. */
   old: Picture;
-  /** `old` and `smooth` side by side, each enlarged 6 times with hard texels, as a PNG data URL. */
-  comparison: string;
+  /** `old` and `smooth` side by side, each enlarged 6 times with hard texels, as a PNG data URL; null when not asked for. */
+  comparison: string | null;
 }
 
 /** What the filters of one drawing read, and the sizes of the pictures they drew into first. */
@@ -600,7 +602,8 @@ window.__shapeEdges = {
     canvas.height = box.height * shot.density;
     await new StillPack().paint(request, canvas.getContext('2d', { willReadFrequently: true })!);
     const still = encode(canvas, shot.crop, shot.density);
-    return { smooth, again, seek, still, old, comparison: sideBySide(old, smooth, 6) };
+    const comparison = shot.comparison === true ? sideBySide(old, smooth, 6) : null;
+    return { smooth, again, seek, still, old, comparison };
   },
 
   async paint(shot) {

@@ -28,7 +28,7 @@
 //
 // The hard-edged frame is the same tree with each rounded cut swapped for a stencil drawn from its
 // node's box. Pictures of the old and the new edges, each enlarged, are kept in
-// test-results/e2e/mask-edges (and in ORD_LOOK_SHOTS_DIR).
+// `mask-edges` of ORD_LOOK_SHOTS_DIR when it is set.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { EdgePictures } from '../packages/web/test/shape-edges-harness/main.ts';
 import {
