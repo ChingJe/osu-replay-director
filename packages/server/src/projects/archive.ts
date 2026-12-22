@@ -14,7 +14,6 @@
  * target's place at once; nothing is left behind on a failure.
  */
 
-import { randomBytes } from 'node:crypto';
 import { rename } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -38,6 +37,7 @@ import { readPackedAsset } from '../assets/packed-assets.ts';
 import { inProcessChecks } from '../assets/media-check.ts';
 import type { MediaChecks } from '../assets/media-check.ts';
 import { filesystemFailure } from '../fs/failures.ts';
+import { temporaryBeside } from '../fs/fitting-name.ts';
 import { refuseNewer, refuseNewerArchive } from '../fs/newer-archive.ts';
 import {
   ZipStream,
@@ -181,22 +181,6 @@ export interface ProjectArchiveSources {
   beatmapSet: string | null;
   /** Told of a half-written file that could not be removed after a failed write. */
   warn?(message: string, error?: unknown): void;
-}
-
-/** The most bytes a file name has on Linux (NAME_MAX); Windows and its 255 UTF-16 units allow more. */
-const MAX_NAME_BYTES = 255;
-
-/** A new name in the folder of `target` that starts with its name, cut when it would be too long. */
-function temporaryBeside(target: string): string {
-  const suffix = `.ord-tmp-${randomBytes(6).toString('hex')}`;
-  let name = '';
-  let bytes = suffix.length;
-  for (const character of path.basename(target)) {
-    bytes += Buffer.byteLength(character);
-    if (bytes > MAX_NAME_BYTES) break;
-    name += character;
-  }
-  return path.join(path.dirname(target), name + suffix);
 }
 
 /**

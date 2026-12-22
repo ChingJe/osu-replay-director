@@ -708,9 +708,13 @@ describe('several projects written into one folder', () => {
     // 240 bytes on Linux, where a file name has at most 255.
     const name = '譜'.repeat(80);
     const names: string[] = [];
-    for (const id of ids)
-      names.push((await a.projects.exportInto(id, PACK, folder, name)).fileName);
-    expect(names).toEqual([`${name}.ordproject`, `${name} (2).ordproject`]);
+    for (let copy = 1; copy <= 11; copy++)
+      names.push((await a.projects.exportInto(ids[0], PACK, folder, name)).fileName);
+    expect(names.slice(0, 2)).toEqual([`${name}.ordproject`, `${name} (2).ordproject`]);
+    // With a number of two digits the name is cut, and the number stays.
+    expect(names.slice(-2)).toEqual(
+      ['(10)', '(11)'].map((number) => `${'譜'.repeat(79)} ${number}.ordproject`),
+    );
     expect((await readdir(folder)).sort()).toEqual([...names].sort());
   });
 

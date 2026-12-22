@@ -38,6 +38,7 @@ import {
 } from '@ord/core/style-folders';
 import type { FolderStyle, LayoutFile } from '@ord/core/style-folders';
 import { OrdError } from '../errors.ts';
+import { temporaryBeside } from '../fs/fitting-name.ts';
 import { removeFailedWrite } from '../fs/zip.ts';
 import { writeLayoutPresetArchive } from '../layout-presets/archive.ts';
 import type { DraftStore } from '../style-packs/drafts.ts';
@@ -486,7 +487,7 @@ export class StyleLinkService {
    */
   async saveVersion(id: string, file: string): Promise<void> {
     const link = this.#link(id);
-    const temporary = `${file}.ord-tmp-${randomBytes(6).toString('hex')}`;
+    const temporary = temporaryBeside(file);
     try {
       if (link.runner.model.kind === 'look') {
         const preset = await this.lookPreset(id, 'drafts');

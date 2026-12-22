@@ -1,5 +1,6 @@
 import { open } from 'node:fs/promises';
 import path from 'node:path';
+import { fittingName } from './fitting-name.ts';
 
 /** Most numbered names tried before giving up (a folder full of `title (n).mp4`). */
 export const MAX_NAME_ATTEMPTS = 10_000;
@@ -16,7 +17,7 @@ export async function reserveNumberedFile(
   extension: string,
 ): Promise<string> {
   for (let attempt = 1; attempt <= MAX_NAME_ATTEMPTS; attempt++) {
-    const file = path.join(folder, numberedName(name, attempt) + extension);
+    const file = path.join(folder, fittingName(name, numberedName('', attempt) + extension));
     try {
       await (await open(file, 'wx')).close();
       return file;
