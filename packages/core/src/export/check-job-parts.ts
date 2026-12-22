@@ -30,7 +30,9 @@ import {
   QUALITY_PRESETS,
   WEBCODECS_CODECS,
   WEBCODECS_HARDWARE,
+  outputSize,
 } from './job.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
 
 /** Longest file name template, characters. */
 export const MAX_TEMPLATE_LENGTH = 200;
@@ -137,7 +139,8 @@ export function checkSource(value: unknown, path: string): void {
   }
 }
 
-export function checkVideo(value: unknown, path: string): void {
+/** `shape`: that of the video; the settings keep the size of a horizontal one. */
+export function checkVideo(value: unknown, path: string, shape: FrameShape = 'horizontal'): void {
   const fields = object(value, path, [
     'width',
     'height',
@@ -146,14 +149,11 @@ export function checkVideo(value: unknown, path: string): void {
     'motionBlur',
     'encoder',
   ]);
-  if (
-    !OUTPUT_RESOLUTIONS.some(
-      ({ width, height }) => width === fields.width && height === fields.height,
-    )
-  ) {
+  const sizes = OUTPUT_RESOLUTIONS.map((size) => outputSize(size, shape));
+  if (!sizes.some(({ width, height }) => width === fields.width && height === fields.height)) {
     fail(
       `${path}.width`,
-      `with height one of ${OUTPUT_RESOLUTIONS.map(({ width, height }) => `${width}x${height}`).join(', ')}`,
+      `with height one of ${sizes.map(({ width, height }) => `${width}x${height}`).join(', ')}`,
     );
   }
   oneOf(fields.fps, `${path}.fps`, FRAME_RATES);

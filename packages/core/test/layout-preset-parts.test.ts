@@ -73,6 +73,17 @@ describe('the themes of a layout preset in a job', () => {
     });
   });
 
+  it('gives a vertical job the size of the layout preset, upright', () => {
+    const job = sampleExportJob();
+    job.timeline.shape = 'vertical';
+    Object.assign(job.video, { width: 1080, height: 1920 });
+    const { parts, ...rest } = sampleLayoutPreset();
+    Object.assign(parts.export!.video, { width: 2560, height: 1440, fps: job.video.fps });
+    const made = applyLayoutPresetToJob(job, { ...rest, parts: { export: parts.export! } }, '');
+    expect(made.video).toMatchObject({ width: 1440, height: 2560 });
+    expect(checkExportJob(made)).toBeNull();
+  });
+
   it('pastes the theme part of a file made by an older version into every clip that has a theme', () => {
     const layoutPreset = {
       ...sampleLayoutPreset(),

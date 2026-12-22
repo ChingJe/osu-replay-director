@@ -144,13 +144,14 @@ export function transformOf(view: ZoomView, sizes: ZoomSizes): string {
 
 /**
  * Whether a picture at `zoom` is drawn larger on the screen than the picture the preview draws
- * while it plays (at most `quickHeight` lines tall): each of its pixels then covers more than a
+ * while it plays (its shorter side at most `quickSide` pixels): each of its pixels then covers more than a
  * screen pixel, and a paused frame, drawn at the video's own size, is sharper than a playing one.
  */
 export function exceedsQuickPicture(
   zoom: number,
-  video: { readonly height: number },
-  quickHeight: number,
+  video: { readonly width: number; readonly height: number },
+  quickSide: number,
 ): boolean {
-  return video.height * zoom > Math.min(video.height, quickHeight) * (1 + 1e-9);
+  const side = Math.min(video.width, video.height);
+  return side * zoom > Math.min(side, quickSide) * (1 + 1e-9);
 }

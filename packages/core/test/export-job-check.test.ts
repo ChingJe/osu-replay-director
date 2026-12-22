@@ -5,6 +5,7 @@ import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-j
 import {
   CLASSIC_THEME,
   EXPORT_JOB_VERSION,
+  OUTPUT_RESOLUTIONS,
   builtinSceneChoices,
   checkExportJob,
   parseExportJob,
@@ -542,6 +543,27 @@ describe('checkExportJob', () => {
       ['video.fps must be one of', edited((job) => Object.assign(job.video, { fps: 50 }))],
     ];
     for (const [message, job] of cases) expect(checkExportJob(job)).toContain(message);
+  });
+
+  it('takes the sizes of the shape of its time line, and no others', () => {
+    const sized = (shape: unknown, width: number, height: number) =>
+      checkExportJob(
+        edited((job) => {
+          if (shape !== undefined) Object.assign(job.timeline, { shape });
+          Object.assign(job.video, { width, height });
+        }),
+      );
+    for (const { width, height } of OUTPUT_RESOLUTIONS) {
+      expect(sized(undefined, width, height)).toBeNull();
+      expect(sized('vertical', height, width)).toBeNull();
+      expect(sized(undefined, height, width)).toBe(
+        'video.width must be with height one of 1280x720, 1920x1080, 2560x1440, 3840x2160',
+      );
+      expect(sized('vertical', width, height)).toBe(
+        'video.width must be with height one of 720x1280, 1080x1920, 1440x2560, 2160x3840',
+      );
+    }
+    expect(sized('round', 1920, 1080)).toMatch(/^timeline\.shape /);
   });
 
   it('checks the range of a part of the video', () => {

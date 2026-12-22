@@ -22,6 +22,7 @@ import type { AppliedMod } from '../mods.ts';
 import type { TextToken } from '../text-template.ts';
 import type { AssetRef } from '../asset-refs.ts';
 import type { InstalledStylePack } from '../api-style-packs.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
 import type { ExportOnline } from './online.ts';
 import type { ExportLocal } from '../widgets/local-rows.ts';
 
@@ -145,13 +146,23 @@ export interface ExportLook {
 // Video
 // ---------------------------------------------------------------------------
 
-/** The output sizes offered (16:9; vertical video is for later). */
+/** The output sizes offered, as a horizontal video has them (see {@link outputSize}). */
 export const OUTPUT_RESOLUTIONS = [
   { width: 1280, height: 720 },
   { width: 1920, height: 1080 },
   { width: 2560, height: 1440 },
   { width: 3840, height: 2160 },
 ] as const;
+
+/** `size` as a video of `shape` has it: its longer side is the height of a vertical one. */
+export function outputSize(
+  { width, height }: Readonly<{ width: number; height: number }>,
+  shape: FrameShape,
+): { width: number; height: number } {
+  const long = Math.max(width, height);
+  const short = Math.min(width, height);
+  return shape === 'vertical' ? { width: short, height: long } : { width: long, height: short };
+}
 
 export const FRAME_RATES = [30, 60, 120, 240] as const;
 export type FrameRate = (typeof FRAME_RATES)[number];
@@ -285,13 +296,18 @@ export function builtInEncoder(
 }
 
 export interface VideoSettings {
-  /** One of {@link OUTPUT_RESOLUTIONS}. */
+  /** One of {@link OUTPUT_RESOLUTIONS}; in a job, by the shape of its time line. */
   width: number;
   height: number;
   fps: FrameRate;
   quality: QualityPreset;
   motionBlur: MotionBlurSettings;
   encoder: EncoderSettings;
+}
+
+/** `video` with its size as a video of `shape` has it. */
+export function shapedVideo(video: Readonly<VideoSettings>, shape: FrameShape): VideoSettings {
+  return { ...video, ...outputSize(video, shape) };
 }
 
 export const DEFAULT_VIDEO_SETTINGS: Readonly<VideoSettings> = Object.freeze({

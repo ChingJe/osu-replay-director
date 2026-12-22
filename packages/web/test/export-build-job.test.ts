@@ -72,6 +72,19 @@ describe('buildExportJob', () => {
     }
   });
 
+  it('turns the size of the settings for a vertical project', () => {
+    const made = project();
+    const vertical = { ...made, timeline: { ...made.timeline, shape: 'vertical' as const } };
+    const job = buildExportJob({ source: auto, prefs: DEFAULT_PREFS, project: vertical });
+    expect(checkExportJob(job)).toBeNull();
+    expect(job.timeline.shape).toBe('vertical');
+    const { width, height, ...rest } = DEFAULT_PREFS.export.video;
+    expect(job.video).toEqual({ ...rest, width: height, height: width });
+    // A horizontal one has the settings as they are, key by key.
+    const wide = buildExportJob({ source: auto, prefs: DEFAULT_PREFS, project: made });
+    expect(JSON.stringify(wide.video)).toBe(JSON.stringify(DEFAULT_PREFS.export.video));
+  });
+
   it('carries the loudness the preview measured of the whole video’s mix, and nothing when there is none', () => {
     const loudness = { key: 'cd'.repeat(32), lufs: -16.5, peak: 0.7 };
     const measured = buildExportJob({

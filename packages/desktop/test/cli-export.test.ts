@@ -2,6 +2,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { checkExportJob } from '@ord/core';
 import type {
   BeatmapSetInfo,
   ExportBeatmap,
@@ -605,6 +606,15 @@ describe('applyOverrides', () => {
       ...sampleExportJob(),
       output: { ...sampleExportJob().output, folder: '/videos' },
     });
+  });
+
+  it('turns the size for a vertical job', () => {
+    const vertical = sampleExportJob();
+    vertical.timeline.shape = 'vertical';
+    Object.assign(vertical.video, { width: 1080, height: 1920 });
+    const job = applyOverrides(vertical, { resolution: { width: 3840, height: 2160 } }, false);
+    expect(job.video).toMatchObject({ width: 2160, height: 3840 });
+    expect(checkExportJob(job)).toBeNull();
   });
 
   it('applies every option to a replay’s job', () => {

@@ -5,6 +5,7 @@
  */
 
 import type { SkinInfo } from '../api-library.ts';
+import { shapedVideo } from '../export/job.ts';
 import type { ExportJob } from '../export/job.ts';
 import { jobStyles } from '../export/job-packs.ts';
 import { copyData } from '../field-checks.ts';
@@ -16,6 +17,7 @@ import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { cardClipsOf, orderedCardsOf, styledClipsOf } from '../edit/card-look.ts';
 import { themedClipsOf } from '../edit/clip-theme.ts';
+import { shapeOf } from '../edit/frame-shape.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import { timelineAssets } from '../edit/media-assets.ts';
 import { withPlayfieldSeed } from '../edit/playfield-look.ts';
@@ -175,8 +177,9 @@ function carryWhatCardsNeed(job: ExportJob, styles: StyleRegistry): void {
  * `job` in the look of `layoutPreset`: each part the layout preset has takes the place of the job's
  * (the legacy theme, where it goes (see `legacyThemePaste`); each card clip's look and theme,
  * resolved against the application's styles and the packs the job carries; the skin and the
- * gameplay look, copied into every playfield clip and game sound clip and the source's intro skip; Auto's cursor when Auto plays; the video settings and the file name
- * template); the parts it lacks are left as they are. The layout preset's tracks are not applied
+ * gameplay look, copied into every playfield clip and game sound clip and the source's intro
+ * skip; Auto's cursor when Auto plays; the video settings (their size in the shape of the job's
+ * time line) and the file name template); the parts it lacks are left as they are. The layout preset's tracks are not applied
  * here: the clips of the job's time line are cut to its play, so the job is made from the layout
  * preset's tracks to begin with (the page that makes the job applies them). `skinId` is the
  * library's skin of the layout preset's skin name (ignored when the layout preset has no skin
@@ -245,7 +248,7 @@ export function applyLayoutPresetToJob(
         `The layout preset's frame rate (${fps} fps) is not the job's (${job.video.fps} fps), and the job's time line is cut at its own frames: make the job again with the layout preset.`,
       );
     }
-    result.video = copyData(parts.export.video);
+    result.video = shapedVideo(copyData(parts.export.video), shapeOf(job.timeline));
     result.output.fileNameTemplate = parts.export.fileNameTemplate;
   }
   return result;
