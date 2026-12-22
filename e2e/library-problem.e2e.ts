@@ -249,6 +249,7 @@ it('asks to choose each osu! again after the file with them was damaged', async 
   const mark = '[data-field="choose-again"]';
   await openSettings(page, 'folders');
   await page.waitForSelector(`${row('lazer')} ${mark}`);
+  expect(await page.isVisible(`${row('stable')} [data-folder="songs"]`)).toBe(true);
   await page.click(`${row('stable')} [data-action="auto"]`);
   await page.waitForSelector(`${row('stable')} ${mark}`, { state: 'detached' });
   expect(await page.isVisible(`${row('lazer')} ${mark}`)).toBe(true);
