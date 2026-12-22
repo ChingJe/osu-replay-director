@@ -245,9 +245,13 @@ describe('project files', () => {
     await handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true });
     const file = path.join(root, 'projects', `${ID}.json`);
     const text = await readFile(file, 'utf-8');
-    await writeFile(file, text.replace('"version":2', '"version":3'));
-    expect(await handlers['projects.get']({ id: ID })).toEqual({ status: 'damaged' });
-    await handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true });
+    const newer = text.replace('"version":2', '"version":3');
+    await writeFile(file, newer);
+    expect(await handlers['projects.get']({ id: ID })).toEqual({ status: 'newer' });
+    await expect(
+      handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true }),
+    ).rejects.toThrow('made by a newer version');
+    expect(await readFile(file, 'utf-8')).toBe(newer);
     await writeFile(file, text.replace(`"id":"${ID}"`, `"id":"${idOf(4)}"`));
     expect(await handlers['projects.get']({ id: ID })).toEqual({ status: 'damaged' });
   });

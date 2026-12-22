@@ -236,7 +236,7 @@ describe('checking a look folder', () => {
     const folder = path.join(root, 'look');
     const bad = {
       ...layout,
-      formatVersion: 2,
+      formatVersion: 0,
       name: '',
       elements: {
         bogus: {},
@@ -256,6 +256,12 @@ describe('checking a look folder', () => {
     expect(text).toContain('layout.json: elements.combo.box.width: must be');
     expect(text).toContain('layout.json: cards.nonsense: is not a card');
     expect(lines.length).toBeGreaterThanOrEqual(7);
+
+    await put(folder, { 'layout.json': JSON.stringify({ ...bad, formatVersion: 2 }) });
+    const newer = (await checkStyleTarget(folder)).problems.map(folderProblemText);
+    expect(newer.filter((line) => line.startsWith('layout.json'))).toEqual([
+      'layout.json: formatVersion: This layout needs a newer version of osu-replay-director',
+    ]);
   });
 });
 
