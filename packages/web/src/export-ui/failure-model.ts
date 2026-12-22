@@ -26,12 +26,13 @@ function noticeOf(ended: readonly RunItem[], { run, unseen }: FailureWatch): Fai
   const all = done + failed.length;
   const [first] = failed;
   if (first === undefined || ended.length === 0) return null;
-  if (runIsOver(run) && all > 1 && failed.some((item) => unseen.has(item.id))) {
+  const next = failed.find((item) => unseen.has(item.id));
+  if (runIsOver(run) && all > 1 && next !== undefined) {
     const rest =
       failed.length === 1
         ? `“${first.title}” was not: ${failureReason(first)}`
         : `${failed.length} were not.`;
-    return { text: `${done} of ${all} videos exported. ${rest}`, id: first.id };
+    return { text: `${done} of ${all} videos exported. ${rest}`, id: next.id };
   }
   const last = ended.findLast((item) => item.state === 'failed');
   if (last === undefined) return null;

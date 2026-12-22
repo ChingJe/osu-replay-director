@@ -157,6 +157,7 @@ describe('Show of a failed export while a dialog is open', () => {
     expect(openNames()).toEqual(['busy']);
     expect([opened, uncovered]).toEqual([[], 0]);
     expect(placeOf('Song')).toBe('busy');
+    expect(allOf(FakeElement.body, '.toast.is-leaving')).toHaveLength(0);
     unblock();
     await settled();
     expect(placeOf('Song')).toBe('page');

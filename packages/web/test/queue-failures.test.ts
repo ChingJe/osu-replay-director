@@ -81,6 +81,26 @@ describe('the sentence about failed exports', () => {
     ).toBeNull();
   });
 
+  it('leads to the first failed one that was not looked at and is still in the list', () => {
+    let watch = NOTHING_FAILED;
+    const leadsTo = (state: string): string | undefined => {
+      const next = watchFailures(watch, list(state));
+      watch = next.watch;
+      return next.notice?.id;
+    };
+    leadsTo('a:running b:queued c:queued d:queued');
+    expect(leadsTo('a:failed b:running c:queued d:queued')).toBe('a');
+    watch = { ...watch, unseen: new Set() };
+    expect(leadsTo('a:failed b:failed c:running d:queued')).toBe('b');
+    expect(leadsTo('b:failed c:failed d:running')).toBe('c');
+    expect(leadsTo('b:failed c:failed d:done')).toBe('b');
+    watch = NOTHING_FAILED;
+    leadsTo('a:running b:queued c:queued');
+    leadsTo('a:failed b:running c:queued');
+    leadsTo('a:failed b:failed c:running');
+    expect(leadsTo('b:failed c:done')).toBe('b');
+  });
+
   it('says nothing of what had failed before the page was there', () => {
     expect(said('a:failed b:queued', 'a:failed b:running', 'a:failed b:done')).toEqual([
       null,
@@ -180,6 +200,26 @@ describe('the notice', () => {
     expect(shown()).toEqual(['0 of 2 videos exported. 2 were not.']);
     vi.advanceTimersByTime(200);
     expect(shown()).toEqual([]);
+  });
+
+  it('is given for an export that was running when the page asked for the queue', () => {
+    const all = new QueueFailures();
+    all.begin({ items: list('a:failed b:running'), paused: false });
+    expect(shown()).toEqual([]);
+    expect(all.unseen).toBe(0);
+    all.changed({ items: list('a:failed b:failed'), paused: false });
+    expect(shown()).toEqual([`“Song b” was not exported: ${WHY}`]);
+    expect(all.unseen).toBe(1);
+  });
+
+  it('is not given again when the answer comes after a change that is newer', () => {
+    const all = new QueueFailures();
+    all.changed({ items: list('a:running'), paused: false });
+    all.changed({ items: list('a:failed'), paused: false });
+    all.lookedAt();
+    all.begin({ items: list('a:running'), paused: false });
+    all.changed({ items: list('a:failed'), paused: false });
+    expect(all.unseen).toBe(0);
   });
 
   it('leaves the time of the other toasts as it was', () => {
