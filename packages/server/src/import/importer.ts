@@ -296,7 +296,7 @@ export class Importer {
     workDir: string,
     { videos = false, ownName = false }: ImportOptions,
   ): Promise<ImportOutcome> {
-    const { limits, songs, skins } = this.options;
+    const { limits, skins } = this.options;
     if (ownName && target.kind === 'beatmapset') {
       return this.installBeside(archivePath, workDir, videos);
     }
