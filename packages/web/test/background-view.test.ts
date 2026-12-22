@@ -5,7 +5,7 @@
  * background without a picture is only black under its dimming.
  */
 import { Texture, TextureSource } from 'pixi.js';
-import type { Container, Graphics, Sprite } from 'pixi.js';
+import type { BlurFilter, Container, Graphics, Sprite } from 'pixi.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BackgroundView } from '../src/render/background-view.ts';
 
@@ -21,6 +21,8 @@ function partsOf(view: BackgroundView): { sprite: Sprite | null; dimming: Graphi
     ? { sprite: null, dimming: first as Graphics }
     : { sprite: first as Sprite, dimming: second as Graphics };
 }
+
+const blurOf = ({ filters }: Sprite): number => (filters as BlurFilter[])[0]!.strength;
 
 const FRAME = { width: 1600, height: 900 };
 
@@ -42,6 +44,18 @@ describe('BackgroundView', () => {
     expect(sprite!.position.x).toBeCloseTo(0);
     expect(sprite!.position.y).toBeCloseTo((900 - 1600) / 2);
     expect(sprite!.filters).toBeFalsy();
+    view.destroy();
+  });
+
+  it('blurs by the share of the frame it is told, however small the canvas the frame is on', () => {
+    const view = new BackgroundView(picture(1600, 900));
+    view.update(FRAME, { blur: 12, dim: 0 }, 0.5);
+    const drawn = partsOf(view).sprite!;
+    expect(blurOf(drawn)).toBe(6);
+    const { width } = drawn;
+    view.update(FRAME, { blur: 12, dim: 0 });
+    expect(blurOf(drawn)).toBe(12);
+    expect(drawn.width).toBe(width);
     view.destroy();
   });
 

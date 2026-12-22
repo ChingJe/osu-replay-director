@@ -5,14 +5,14 @@
 
 import type { SceneLooks } from '@ord/core';
 import { lookKey, skinEnvironmentsOf } from '@ord/core/edit';
-import type { BackgroundClip, EditTimeline, PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
+import type { EditTimeline, PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import type {
   StackedLook,
   ElementsShown,
   Moment,
   PlayfieldAt,
-  SkinAt,
+  SceneAt,
   SkinSource,
   VideoLook,
 } from '../render/types.ts';
@@ -35,33 +35,28 @@ export function sameVideo(before: ProjectVideo, after: ProjectVideo): boolean {
   return before.timeline === after.timeline;
 }
 
-export interface VideoTiming {
+export interface PlayerTiming {
   /** `failing`: how far the failure effect is (0–1); null or absent while it does not show. */
   readonly clock: (time: number, failing?: number | null) => Moment | null;
   readonly shown: ElementsShown;
   readonly playfield: PlayfieldAt;
-  readonly skinAt: SkinAt;
+  readonly scene: SceneAt;
+  /** False also in the half of a dip to black that shows the play before the failure effect. */
+  readonly failing: (moment: Moment) => boolean;
+  readonly skinAt: (moment: Moment | null) => string | null;
   /** Null before the play is loaded. */
-  readonly play: (moment: Moment | null) => DrawnPlay | null;
-}
-
-export interface DrawnPlay {
-  readonly look: Readonly<PlayfieldLook>;
-  readonly background: Readonly<Pick<BackgroundClip, 'dim' | 'blur'>>;
+  readonly look: (moment: Moment | null) => Readonly<PlayfieldLook> | null;
 }
 
 /**
  * The distinct looks of the element clips of `timeline` on each track, bottom track first: what
- * the player's HUD makes a part of. A look is `below` when its track is under the playfield's.
+ * the player's HUD makes a part of.
  */
 export function clipLooks(
   timeline: Readonly<Pick<EditTimeline, 'video' | 'audio'>>,
 ): StackedLook[] {
   // The environment each skin element draws with: the one `skinEnvironmentsOf` counts for it.
   const { of: environmentOf } = skinEnvironmentsOf(timeline, currentStyles());
-  const playfieldAt = timeline.video.findIndex((track) =>
-    track.clips.some((clip) => clip.kind === 'playfield'),
-  );
   const looks = new Map<string, StackedLook>();
   timeline.video.forEach((track, index) => {
     for (const clip of track.clips) {
@@ -82,7 +77,6 @@ export function clipLooks(
         ...(clip.rows === undefined ? {} : { rows: clip.rows }),
         ...(clip.skinId === undefined ? {} : { skinId: clip.skinId }),
         ...(environment === null ? {} : { environment }),
-        below: playfieldAt >= 0 && index < playfieldAt,
       });
     }
   });
@@ -91,14 +85,14 @@ export function clipLooks(
 
 /**
  * The look the preview draws for `project`, as the time line has it when `timing` is given: the
- * looks of its element clips, the playfield where its play puts it (`VideoLook.playfield`) and
- * (`VideoLook.shown`) each clip as it places itself at the time shown, with their pictures and
+ * looks of its element clips, the playfield where its play puts it (`VideoLook.playfield`), what
+ * is around it (`VideoLook.scene`) and (`VideoLook.shown`) each clip as it places itself at the time shown, with their pictures and
  * videos on `timing.clock` (see `VideoLook.clock`). Without a time line (the play is not loaded
  * yet) only the playfield is drawn.
  */
 export function projectVideoLook(
   project: ProjectVideo,
-  timing?: VideoTiming,
+  timing?: PlayerTiming,
   skinOf?: (environment: SkinEnvironment) => SkinSource | null,
 ): VideoLook {
   return {
@@ -111,6 +105,7 @@ export function projectVideoLook(
           shown: timing.shown,
           playfield: timing.playfield,
           skinAt: timing.skinAt,
+          scene: timing.scene,
         }),
   };
 }

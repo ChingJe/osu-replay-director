@@ -1,7 +1,7 @@
 /**
  * The skins the player draws the project with. The player draws the project, so each moment of
  * the video is drawn as its play or failure clip draws it: in that clip's skin, with its
- * cursor and 300s, over the background clip there, and each HUD element that draws the
+ * cursor and 300s, and each HUD element that draws the
  * skin's pictures is made with its own clip's skin (`skinOf`). The renderer the playback was
  * loaded with draws the first clip's skin; the skins of the other clips are loaded beside it, one
  * renderer for each skin environment, by the same `PlayGames` the studio's preview uses (its limit
@@ -13,7 +13,7 @@ import { skinEnvironmentsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 import { PlayGames } from '../export/play-games.ts';
 import type { PlayParts } from '../playback/playback-setup.ts';
-import type { VideoTiming } from '../playback/video-look.ts';
+import type { PlayerTiming } from '../playback/video-look.ts';
 import type { GameRenderer } from '../render/renderer.ts';
 import type { PlayRoute } from '../render/play-route.ts';
 import { mediaMemory } from '../render/media/media-memory.ts';
@@ -31,7 +31,7 @@ export interface PlayerPlaysInput {
   readonly hostEnvironment: Readonly<SkinEnvironment>;
   /** The project's time line now; null before there is one. */
   timeline(): Readonly<EditTimeline> | null;
-  readonly playAt: VideoTiming['play'];
+  readonly lookAt: PlayerTiming['look'];
   /** Told when a skin of the video could not be loaded (its plays are drawn in the first skin). */
   onProblem(message: string): void;
   /**
@@ -76,26 +76,22 @@ export class PlayerPlays {
   }
 
   /**
-   * How `moment` of the video is drawn. While the answer stays the same (the renderer, the
-   * cursor and 300s, the background) the route made last is given again.
+   * How the play of `moment` of the video is drawn. While the answer stays the same (the renderer,
+   * the cursor and 300s) the route made last is given again.
    */
   private routeAt(moment: Moment | null): PlayRoute | null {
-    const play = this.input.playAt(moment);
+    const look = this.input.lookAt(moment);
     // Before there is a project nothing is routed: the renderer's own look stands.
-    if (play === null) return null;
-    const { look } = play;
+    if (look === null) return null;
     const found = this.games.of(look);
     const game = found === this.host ? null : found;
-    const { dim, blur } = play.background;
     const last = this.route;
     if (
       last !== null &&
       last.game === game &&
       last.look.cursorSize === look.cursorSize &&
       last.look.automaticCursorSize === look.automaticCursorSize &&
-      last.look.hideHit300 === look.hideHit300 &&
-      last.background.dim === dim &&
-      last.background.blur === blur
+      last.look.hideHit300 === look.hideHit300
     ) {
       return last;
     }
@@ -106,7 +102,6 @@ export class PlayerPlays {
         automaticCursorSize: look.automaticCursorSize,
         hideHit300: look.hideHit300,
       },
-      background: { dim, blur },
     };
     return this.route;
   }

@@ -17,6 +17,4 @@ export interface PlayRoute {
   readonly game: GameRenderer | null;
   /** How the play is drawn: its cursor and its 300s. */
   readonly look: PlayDrawLook;
-  /** The background's dimming (0–1) and blur (frame pixels). */
-  readonly background: { readonly dim: number; readonly blur: number };
 }

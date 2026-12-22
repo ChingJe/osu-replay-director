@@ -112,7 +112,7 @@ function plays(
     play: {} as never,
     hostEnvironment: ENVIRONMENT,
     timeline,
-    playAt: (at) => (timeline() === null ? null : timing.play(at)),
+    lookAt: (at) => (timeline() === null ? null : timing.look(at)),
     skins: async () => skins,
     onProblem,
     onSkins,
@@ -187,9 +187,11 @@ describe('the player drawing the project', () => {
         ),
       })),
     };
-    const { route } = plays(() => dimmed);
-    expect(route(split + 500).background).toEqual({ dim: 0.37, blur: 5 });
-    expect(route(split - 500).background).toEqual({ dim: 0.37, blur: 5 });
+    const { timing } = timingOf(() => dimmed);
+    for (const time of [split + 500, split - 500]) {
+      const { backgrounds } = timing.scene(timing.clock(time))!;
+      expect(backgrounds).toEqual([expect.objectContaining({ dim: 0.37, blur: 5 })]);
+    }
   });
 
   it('loads the skins the project’s clips draw with, and only those, each time it is told to follow', async () => {

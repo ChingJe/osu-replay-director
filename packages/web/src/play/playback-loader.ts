@@ -418,7 +418,7 @@ export function showLoadedPlayback(
     ctx.signal,
   );
   if (resume?.studio) {
-    result.studio.toggle();
+    result.studio.toggle({ goingOn: resume.video !== undefined });
     if (resume.video !== undefined) {
       result.studio.resumeAt(result.videoMap(resume.video.time), resume.video.playing, resume.view);
     }
@@ -441,5 +441,6 @@ function playerFailure(ctx: PlayContext, time: number, clockRate: number): Playe
     },
     sources: () => ctx.controller.current?.session.widgetSources ?? null,
     boxes: () => studioBoxes(ctx),
+    failing: (moment) => ctx.timing.failing(moment),
   });
 }

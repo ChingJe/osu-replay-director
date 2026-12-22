@@ -52,9 +52,11 @@ Auto plays have no markers.
 ## Skin and cursor
 
 The playback screen draws the project: each moment of the replay looks as the playfield clip that
-plays it looks, with that clip's skin, cursor size and 300s, over the dimming of the Background
-clip, so the picture is the same after **Playback view** and in the studio, and matches the exported
-video: the skin HUD elements, the failure effect and the hit sounds each use the skin of their own
+plays it looks, with that clip's skin, cursor size and 300s, over the Background clip with its
+dimming, blur, place and opacity, so the picture is the same after **Playback view** and in the
+studio, and matches the exported video. With the Playfield track hidden you see the background and
+the HUD alone, and an element on a track above the failure effect stays over it. The skin HUD
+elements, the failure effect and the hit sounds each use the skin of their own
 clip. The hit sounds follow the project's game sound as the export does: where a game sound clip is
 cut out, disabled or on a muted track, the playback screen plays no hit sounds there (nor the slider
 and spinner loops, the combo break or the failsound). The settings in

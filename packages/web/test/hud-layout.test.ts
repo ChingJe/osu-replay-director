@@ -58,7 +58,7 @@ function hudOf(look: VideoLook): Hud {
 
 /** The holder of the only look a HUD made by {@link soloLookOf} draws. */
 function soloHolder(hud: Hud): Container {
-  const holders = [...hud.below.children, ...hud.container.children];
+  const holders = [...hud.stack.under.children, ...hud.stack.over.children];
   if (holders.length !== 1) throw new Error(`${holders.length} holders`);
   return holders[0]!;
 }
@@ -261,12 +261,15 @@ describe('the HUD from element clips', () => {
 
   it('stacks the looks in the order of the tracks, those under the playfield’s behind it', () => {
     const timeline = newTimeline();
+    const playfield = timeline.video.findIndex((entry) =>
+      entry.clips.some((clip) => clip.kind === 'playfield'),
+    );
     const plain = hudOf(hudLookOf(timeline));
+    plain.stack.splitAt(playfield);
     const looks = hudLookOf(timeline).looks!;
-    const behind = looks.filter((look) => 'below' in look && look.below).length;
-    expect(plain.below.children).toHaveLength(behind);
+    expect(plain.stack.under.children).toHaveLength(0);
     // Every look has a holder in front, and the ones with an underlay another.
-    expect(plain.container.children.length).toBeGreaterThanOrEqual(looks.length - behind);
+    expect(plain.stack.over.children.length).toBeGreaterThanOrEqual(looks.length);
     // The key overlay's track moved under the playfield's: its look goes behind it.
     const keysTrack = elementClipsOf(timeline).find((clip) => clip.type === 'keys')!;
     const track = timeline.video.find((entry) => entry.clips.some((c) => c.id === keysTrack.id))!;
@@ -277,8 +280,9 @@ describe('the HUD from element clips', () => {
     );
     if (!moved.ok) throw new Error(moved.reason);
     const lowered = hudOf(hudLookOf(moved.timeline));
-    expect(lowered.below.children).toHaveLength(1 + behind);
-    expect(lowered.container.children).toHaveLength(plain.container.children.length - 1);
+    lowered.stack.splitAt(playfield + 1);
+    expect(lowered.stack.under.children).toHaveLength(1);
+    expect(lowered.stack.over.children).toHaveLength(plain.stack.over.children.length - 1);
   });
 
   it("draws a style it does not know in its type's default", () => {
@@ -303,7 +307,7 @@ describe('the HUD from element clips', () => {
     const timeline = newTimeline();
     const hud = hudOf(hudLookOf(timeline));
     const key = partOf(timeline, 'pp');
-    const holder = hud.container.children.find((child) => child.x === 1710)!;
+    const holder = hud.stack.over.children.find((child) => child.x === 1710)!;
     const moved = withChanges(timeline, {
       pp: { rect: { x: 100, y: 100, width: 380, height: 80 } },
     });

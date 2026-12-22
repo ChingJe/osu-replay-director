@@ -16,7 +16,7 @@ import type { StartSeedSource } from '../layout-presets/start-seed-source.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import type { PlaybackSetup, RendererSettings } from '../playback/playback-setup.ts';
 import type { SkinSource } from '../render/types.ts';
-import type { VideoTiming } from '../playback/video-look.ts';
+import type { PlayerTiming } from '../playback/video-look.ts';
 import type { AutoGenerator } from '../playback/auto-generator.ts';
 import type { SceneDefaults } from '../project/project.ts';
 import type { ProjectHost } from '../studio/versions/project-host.ts';
@@ -156,7 +156,7 @@ export interface PlayContext {
   /** Ends when the playback is taken down. */
   readonly signal: AbortSignal;
   /** What the renderer reads of the time line: the studio's, once the play is loaded. */
-  readonly timing: VideoTiming;
+  readonly timing: PlayerTiming;
   /** The loaded skin of an environment a HUD part draws with; null where the first skin's serves. */
   skinOf(environment: SkinEnvironment): SkinSource | null;
   readonly rendererSettings: RendererSettings;

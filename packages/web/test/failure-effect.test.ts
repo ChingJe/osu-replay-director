@@ -140,6 +140,14 @@ describe('failure effects', () => {
     expect(stampAt({ width: 1080, height: 1920 })).toEqual([540, 860, 1]);
   });
 
+  it('takes the colour out at the resolution of the picture, as on a screen of 150 %', () => {
+    const effect = createFailureEffect('freeze', OPTIONS);
+    const stage = new Container();
+    effect.update({ stage, play: new Container() }, 0.5, FRAME);
+    expect(stage.filters.map(({ resolution }) => resolution)).toEqual(['inherit']);
+    effect.destroy();
+  });
+
   it('has no filter for what is below it until it is asked to take the colour out there', () => {
     // Drawing the freeze needs a canvas for the stamp: see the end-to-end screenshots.
     const player = createFailureEffect('freeze', OPTIONS);

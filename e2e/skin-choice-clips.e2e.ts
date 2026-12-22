@@ -4,9 +4,10 @@
 // gameplay clips saved are the ones the Inspector's Skin row makes with both clips selected); changing the
 // skin of one clip leaves the other's stored value alone; and the player, which has no clip of its
 // own, draws each moment of the replay in the skin of the clip that plays it (its picture is the
-// studio monitor's picture of that moment, in the clip's skin and not in the other's).
+// studio monitor's picture of that moment, in the clip's skin and not in the other's), also with
+// the play faded or its track hidden over a background clip with a place of its own.
 import { playfieldClipsOf } from '@ord/core/edit';
-import type { EditTimeline, PlayfieldClip } from '@ord/core/edit';
+import type { EditTimeline, PlayfieldClip, TimelineEdit } from '@ord/core/edit';
 import { spawnSync } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -242,6 +243,39 @@ describeWithFfmpeg('the picture of the player', () => {
     return shot(name);
   }
 
+  async function make(edits: readonly TimelineEdit[]): Promise<void> {
+    const refused = await page.evaluate(
+      (all) => all.map((edit) => window.__ordTestEdit!(edit)),
+      edits,
+    );
+    expect(refused).toEqual(edits.map(() => null));
+    await settled();
+  }
+
+  /** Compares the two in the first clip: nearer to each other than half of what the edits changed of `plain`. */
+  async function playerIsMonitor(slug: string, plain: Buffer): Promise<void> {
+    const edited = await monitor(`${slug}-monitor`, IN_FIRST);
+    const changed = distance(edited, plain);
+    expect(changed).toBeGreaterThan(0.5);
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback:not([data-studio])');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await waitForPlayback(page, (now) => !now.playing);
+    const own = distance(await player(`${slug}-player`, IN_FIRST), edited);
+    expect(own, `${own} of ${changed}`).toBeLessThan(0.5 * changed);
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+  }
+
+  async function takeBack(steps: number, video: EditTimeline['video']): Promise<void> {
+    for (let step = 0; step < steps; step++) await undo();
+    await savedProjectWhen(
+      page,
+      (now) => JSON.stringify(now.project.timeline.video) === JSON.stringify(video),
+    );
+    await settled();
+  }
+
   it('is the picture of the studio monitor, each moment in the skin of the clip that plays it', async () => {
     // The monitor with both clips Clean, then both Flat, then as they were: A Clean, B Flat.
     await chooseInMenu('builtin:clean');
@@ -300,6 +334,76 @@ describeWithFfmpeg('the picture of the player', () => {
     expect(ownB < 0.5 * distance(playerPictures[1]!, clean[1]!), report).toBe(true);
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
+  });
+
+  it.each([
+    {
+      name: 'the play faded and the background moved, scaled, cropped and half there',
+      slug: 'faded',
+      hidden: false,
+    },
+    { name: 'the track of the play hidden over that background', slug: 'hidden', hidden: true },
+  ])('is the picture of the studio monitor with $name', async ({ slug, hidden }) => {
+    const plain = await monitor(`${slug}-before`, IN_FIRST);
+    const { video } = (await savedProject(page)).project.timeline;
+    const edits: TimelineEdit[] = video
+      .flatMap((track) => track.clips)
+      .filter((clip) => clip.kind === 'background')
+      .flatMap(({ id: clip }) => [
+        { op: 'setClip', clip, patch: { dim: 0 }, alone: true },
+        { op: 'setProperty', clip, property: 'opacity', at: null, value: 0.5 },
+        { op: 'setProperty', clip, property: 'scale', at: null, value: 0.8 },
+        { op: 'setProperty', clip, property: 'position', at: null, value: [120, -60] },
+        { op: 'setProperty', clip, property: 'crop', at: null, value: [0.2, 0, 0, 0.1] },
+      ]);
+    if (hidden) {
+      const { id } = video.find((track) => track.clips.some((clip) => clip.kind === 'playfield'))!;
+      edits.push({ op: 'setTrack', track: id, patch: { disabled: true } });
+    } else {
+      for (const { id } of clips) {
+        edits.push({ op: 'setProperty', clip: id, property: 'opacity', at: null, value: 0.4 });
+      }
+    }
+    await make(edits);
+    await playerIsMonitor(slug, plain);
+    await takeBack(edits.length, video);
+  });
+
+  it('is the picture of the studio monitor in a dissolve to a smaller, darker background', async () => {
+    const plain = await monitor('dissolve-before', IN_FIRST);
+    const { video } = (await savedProject(page)).project.timeline;
+    const at = from + IN_FIRST;
+    const track = video.find(({ clips }) =>
+      clips.some(
+        (clip) => clip.kind === 'background' && clip.start < at && clip.start + clip.duration > at,
+      ),
+    )!;
+    const left = track.clips.findLast(({ start }) => start < at)!;
+    await make([
+      { op: 'setClip', clip: left.id, patch: { dim: 0.3 }, alone: true },
+      { op: 'split', clips: [left.id], at, alone: true },
+    ]);
+    const isRight = ({ start }: { start: number }): boolean => Math.abs(start - at) < 1;
+    const cut = await savedProjectWhen(page, (now) =>
+      now.project.timeline.video.some(({ id, clips }) => id === track.id && clips.some(isRight)),
+    );
+    const right = cut.project.timeline.video
+      .find(({ id }) => id === track.id)!
+      .clips.find(isRight)!;
+    const edits: TimelineEdit[] = [
+      { op: 'setClip', clip: right.id, patch: { dim: 0.7 }, alone: true },
+      { op: 'setProperty', clip: right.id, property: 'scale', at: null, value: 0.5 },
+      {
+        op: 'addTransition',
+        track: track.id,
+        kind: 'crossDissolve',
+        durationMs: 400,
+        at: { edge: 'join', left: left.id, right: right.id, align: 'center' },
+      },
+    ];
+    await make(edits);
+    await playerIsMonitor('dissolve', plain);
+    await takeBack(edits.length + 2, video);
   });
 
   it('does not load the playback again when the view changes', async () => {

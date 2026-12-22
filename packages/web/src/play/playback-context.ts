@@ -75,8 +75,10 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
         ctx.loaded?.studio.timing.clock(time, ctx.loaded.failure?.progress ?? null) ?? null,
       shown: (at) => ctx.loaded?.studio.timing.shown(at) ?? null,
       playfield: (moment) => ctx.loaded?.studio.timing.playfield(moment) ?? null,
-      skinAt: (at) => ctx.loaded?.studio.timing.skinAt(at) ?? null,
-      play: (moment) => ctx.loaded?.studio.timing.play(moment) ?? null,
+      skinAt: (moment) => ctx.loaded?.studio.timing.skinAt(moment) ?? null,
+      look: (moment) => ctx.loaded?.studio.timing.look(moment) ?? null,
+      failing: (moment) => ctx.loaded?.studio.timing.failing(moment) ?? true,
+      scene: (moment) => ctx.loaded?.studio.timing.scene(moment) ?? null,
     },
     // The renderer's first 300s setting is the project's, read when a renderer is made.
     get rendererSettings(): PlayContext['rendererSettings'] {
