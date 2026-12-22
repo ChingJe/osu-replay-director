@@ -74,7 +74,7 @@ function quitQuestion({ video, waiting, kept, imports }: Running): QuitQuestion 
     paragraphs.push(
       kept
         ? 'Exports that are waiting stay in the queue, which is paused when you open the app again.'
-        : 'Exports you added since the app was opened are lost too, as the file of the queue could not be used.',
+        : 'Any exports you added since the app was opened are lost too, as the file of the queue could not be used.',
     );
   }
   if (imports > 0) {
