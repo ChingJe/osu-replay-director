@@ -24,6 +24,7 @@ export interface LibraryUser {
  * Why a file no saved project or layout preset names is listed as it is: the removal of the
  * unused files would take it (`unused`), or it stays (`recent`: added or used a moment ago, until
  * `untilMs`; `open`: only what is open in the studio names it; `queued`: the export queue;
+ * `kept`: exports a newer version left;
  * `used`: something else names it; `unsure`: that cannot be told, as `note` says).
  */
 export type LibraryKeep =
@@ -31,6 +32,7 @@ export type LibraryKeep =
   | { readonly kind: 'recent'; readonly sinceMs: number; readonly untilMs: number }
   | { readonly kind: 'open' }
   | { readonly kind: 'queued' }
+  | { readonly kind: 'kept' }
   | { readonly kind: 'used' }
   | { readonly kind: 'unsure'; readonly note: string };
 
@@ -60,6 +62,8 @@ export interface LibraryFile {
   readonly layoutPresets: readonly LibraryUser[];
   /** How many unfinished export jobs name it. */
   readonly queuedJobs: number;
+  /** How many exports that a newer version left name it. */
+  readonly keptJobs: number;
   /**
    * What nothing saved naming it means for it; null when it has users, or when the judgement is
    * not known (reading it failed, or the file is newer than it).
@@ -92,7 +96,7 @@ export function libraryFiles(
     const entry = users.get(asset.sha256);
     const projects = (entry?.projects ?? []).map(({ id, name }) => ({ id, name }));
     const layoutPresets = (entry?.layoutPresets ?? []).map(({ id, name }) => ({ id, name }));
-    const queuedJobs = entry?.queuedJobs ?? 0;
+    const jobs = { queuedJobs: entry?.queuedJobs ?? 0, keptJobs: entry?.keptJobs ?? 0 };
     return {
       key: asset.sha256,
       name: asset.name,
@@ -108,11 +112,9 @@ export function libraryFiles(
       lastUsedMs: asset.lastUsedMs,
       projects,
       layoutPresets,
-      queuedJobs,
+      ...jobs,
       keep:
-        projects.length + layoutPresets.length > 0
-          ? null
-          : keepOf(asset.sha256, queuedJobs, judgement),
+        projects.length + layoutPresets.length > 0 ? null : keepOf(asset.sha256, jobs, judgement),
     };
   });
 }
@@ -120,7 +122,7 @@ export function libraryFiles(
 /** Why a file nothing saved names is unused or kept, by the `judgement`; null when it says nothing. */
 function keepOf(
   key: string,
-  queuedJobs: number,
+  jobs: Pick<LibraryFile, 'queuedJobs' | 'keptJobs'>,
   judgement: KeepJudgement | null,
 ): LibraryKeep | null {
   if (judgement === null) return null;
@@ -131,7 +133,8 @@ function keepOf(
     return { kind: 'recent', sinceMs: kept.sinceMs, untilMs: kept.untilMs };
   }
   if (judgement.held.has(key)) return { kind: 'open' };
-  if (queuedJobs > 0) return { kind: 'queued' };
+  if (jobs.queuedJobs > 0) return { kind: 'queued' };
+  if (jobs.keptJobs > 0) return { kind: 'kept' };
   return kept.note === undefined ? { kind: 'used' } : { kind: 'unsure', note: kept.note };
 }
 

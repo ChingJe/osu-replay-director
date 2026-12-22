@@ -52,6 +52,8 @@ export interface RemovalFacts {
   readonly unsure: string | null;
   /** The export queue, as a sentence; null when no job uses the files. */
   readonly queued: string | null;
+  /** The exports a newer version left, as a sentence; null when none uses the files. */
+  readonly kept: string | null;
   /** The files only what the page holds names (an open studio's history), as a sentence; null for none. */
   readonly held: string | null;
   /** What happens to the files themselves, one sentence each. */
@@ -160,6 +162,7 @@ export function describeRemoval(input: RemovalInput): RemovalFacts {
   const users = usersOf(input);
   const projects = users.filter((user) => user.kind === 'project').length;
   const queuedJobs = input.usage.reduce((sum, entry) => sum + entry.queuedJobs, 0);
+  const keptJobs = input.usage.reduce((sum, entry) => sum + (entry.keptJobs ?? 0), 0);
   const unreadable = input.usage.reduce((most, entry) => Math.max(most, entry.unreadable), 0);
   const [only] = files;
   const held = files.filter(
@@ -226,6 +229,10 @@ export function describeRemoval(input: RemovalInput): RemovalFacts {
       queuedJobs === 0
         ? null
         : `${plural(queuedJobs, 'job')} in the export queue ${wordFor(queuedJobs, 'uses', 'use')} ${them}; ${wordFor(queuedJobs, 'it ends', 'they end')} with a warning.`,
+    kept:
+      keptJobs === 0
+        ? null
+        : `${plural(keptJobs, 'export')} left by a newer version of osu-replay-director ${wordFor(keptJobs, 'uses', 'use')} ${them}; ${wordFor(keptJobs, 'it ends', 'they end')} with a warning once that version makes ${wordFor(keptJobs, 'it', 'them')}.`,
     held:
       held.length === 0
         ? null

@@ -352,6 +352,25 @@ describe('Used by and the removal of the unused files judge as one', () => {
     expect(usedByCell(other[0]!, 0).text).toBe('In use');
   });
 
+  it('tell a file only the exports a newer version left name', () => {
+    const [row] = libraryFiles(
+      [{ ...COPIED, sha256: HASH(8) }],
+      [{ ...usage(HASH(8), [], []), keptJobs: 1 }],
+      status,
+      {
+        ...KEEP,
+        files: [],
+        kept: new Map([
+          [HASH(8), { sha256: HASH(8), reason: 'used', sinceMs: null, untilMs: null }],
+        ]),
+      },
+    );
+    expect(usedByCell(row!, 0)).toMatchObject({
+      text: 'Kept exports',
+      tip: '1 export left by a newer version of osu-replay-director uses it. Remove unused files leaves it.',
+    });
+  });
+
   it('say why it cannot be told whether a file is used', () => {
     const note = 'The list of media files (media.json) is damaged, so any file may be in use.';
     const kept = { sha256: HASH(8), reason: 'used', sinceMs: null, untilMs: null, note } as const;

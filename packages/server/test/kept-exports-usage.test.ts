@@ -54,8 +54,11 @@ function entryOf(id: string, version: number, sha256: string | null) {
 const queueOf = (entries: unknown[], version = 1): string =>
   JSON.stringify({ version, paused: true, entries });
 
+/** How many kept exports use each file; none of them is told as a job of the queue on the screen. */
 async function jobsUsing(...keys: string[]): Promise<number[]> {
-  return (await services!.assetUsage(keys, true)).map((usage) => usage.queuedJobs);
+  const uses = await services!.assetUsage(keys, true);
+  expect(uses.map((usage) => usage.queuedJobs)).toEqual(keys.map(() => 0));
+  return uses.map((usage) => usage.keptJobs ?? 0);
 }
 
 it('counts each job of a newer version, before and after a restart', async () => {

@@ -87,6 +87,12 @@ export function usedByCell(file: LibraryFile, now: number): UsedByCell {
         muted: true,
         tip: `${plural(file.queuedJobs, 'job')} in the export queue ${file.queuedJobs === 1 ? 'uses' : 'use'} it. Remove unused files leaves it.`,
       };
+    case 'kept':
+      return {
+        text: 'Kept exports',
+        muted: true,
+        tip: `${plural(file.keptJobs, 'export')} left by a newer version of osu-replay-director ${file.keptJobs === 1 ? 'uses' : 'use'} it. Remove unused files leaves it.`,
+      };
     case 'unsure':
       return {
         text: 'May be in use',

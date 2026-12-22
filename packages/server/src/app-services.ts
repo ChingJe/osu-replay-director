@@ -607,15 +607,14 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
             (await assets.listDoubts()).named,
           ],
           unsure: async () => (await assets.listDoubts()).why,
-          queuedJobs: async () => {
-            const { items } = exports.state();
-            const ids = new Set(items.map((item) => item.id));
-            return [
-              ...items
-                .filter(isUnfinishedItem)
-                .map((item) => item.job.look.assets.map((asset) => asset.sha256)),
-              ...(await keysOfKeptJobs(settingsFile('exportQueue'), ids)),
-            ];
+          queuedJobs: () =>
+            exports
+              .state()
+              .items.filter(isUnfinishedItem)
+              .map((item) => item.job.look.assets.map((asset) => asset.sha256)),
+          keptJobs: () => {
+            const ids = new Set(exports.state().items.map((item) => item.id));
+            return keysOfKeptJobs(settingsFile('exportQueue'), ids);
           },
           places: (kind, id, hashes) =>
             kind === 'project' ? projects.placesOf(id, hashes) : layoutPresets.placesOf(id, hashes),

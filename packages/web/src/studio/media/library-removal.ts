@@ -205,6 +205,7 @@ async function confirmFacts(
   if (facts.unsure !== null) body.push(line(facts.unsure, 'data-unsure', true));
   if (facts.held !== null) body.push(line(facts.held, 'data-held', true));
   if (facts.queued !== null) body.push(line(facts.queued, 'data-queued', false));
+  if (facts.kept !== null) body.push(line(facts.kept, 'data-kept', false));
   for (const sentence of facts.fate)
     body.push(el('p', { text: sentence, attrs: { 'data-fate': '' } }));
   if (files.some((file) => knownAssets().get(file.sha256)?.beatmapVideo !== undefined)) {
