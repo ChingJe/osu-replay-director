@@ -310,6 +310,51 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await originalsIntact();
   });
 
+  it('is worked with the keyboard as the other lists are', async () => {
+    await ensureOpen();
+    const rows = await page.$$eval(`${LIBRARY} [data-library-file]`, (all) =>
+      all.map((row) => row.getAttribute('data-library-file')!),
+    );
+    const state = (): Promise<{ at: string | null; selected: string[]; stops: number }> =>
+      page.evaluate((list) => {
+        const all = [...document.querySelectorAll<HTMLElement>(`${list} [data-library-file]`)];
+        return {
+          at: document.activeElement?.getAttribute('data-library-file') ?? null,
+          selected: all
+            .filter((row) => row.classList.contains('is-selected'))
+            .map((row) => row.dataset.libraryFile!),
+          stops: all.filter((row) => row.tabIndex === 0).length,
+        };
+      }, LIBRARY);
+    const press = async (key: string): ReturnType<typeof state> => {
+      await page.keyboard.press(key);
+      return state();
+    };
+    await page.click(libraryFile(rows[0]!));
+    expect(await press('ArrowUp')).toEqual({ at: rows[0], selected: [rows[0]], stops: 1 });
+    expect(await press('ArrowDown')).toEqual({ at: rows[1], selected: [rows[1]], stops: 1 });
+    await shot('keyboard');
+    expect(await press('Shift+ArrowDown')).toMatchObject({
+      at: rows[2],
+      selected: rows.slice(1, 3),
+    });
+    // Ctrl goes on without selecting; Space ticks the row it is on, and clears it.
+    expect(await press('Control+ArrowDown')).toMatchObject({
+      at: rows[3],
+      selected: rows.slice(1, 3),
+    });
+    expect((await press('Space')).selected).toEqual(rows.slice(1, 4));
+    expect((await press('Space')).selected).toEqual(rows.slice(1, 3));
+    // Another order draws the rows again: the focus stays on its file.
+    await page.click(`${LIBRARY} [data-library-sort="name"]`);
+    await page.focus(libraryFile(rows[3]!));
+    await page.locator(`${LIBRARY} [data-library-sort="last"]`).dispatchEvent('mousedown');
+    expect(await state()).toMatchObject({ at: rows[3], stops: 1 });
+    await page.click(libraryFile(rows[0]!));
+    await page.keyboard.press('Space');
+    expect((await state()).selected).toEqual([]);
+  });
+
   it('acts on a mixed selection only on the files it fits and says how many it skipped', async () => {
     await ensureOpen();
     await selectFiles(page, [key('recording.mp4'), key('old.png'), key('spare.png')]);

@@ -33,6 +33,8 @@
   min-height: 0;
   overflow: auto;
   outline: none;
+  /* The height of the head, which stays above the rows. */
+  scroll-padding-top: 28px;
   scrollbar-width: thin;
 }
 .library__row {
@@ -82,6 +84,9 @@
   color: var(--color-text-2);
   cursor: default;
   user-select: none;
+}
+.library__file:focus-visible {
+  outline-offset: -2px;
 }
 .library__file:hover {
   background: var(--color-hover-layer);
