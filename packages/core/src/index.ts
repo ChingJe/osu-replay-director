@@ -499,6 +499,7 @@ export {
   applyBuiltinLayoutPreset,
   builtinAsLayoutPreset,
 } from './layout-presets/builtin-layout-preset.ts';
+export type { BuiltinLayoutPreset } from './layout-presets/builtin-layout-preset.ts';
 export {
   BUILTIN_LAYOUT_PRESETS,
   builtinLayoutPresetById,

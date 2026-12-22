@@ -54,8 +54,11 @@ export {
   styledClipsOf,
   styledLookKey,
 } from './card-look.ts';
+export { backgroundsOfCards } from './card-backgrounds.ts';
+export { behindField } from '../scenes/card-behind.ts';
 export { clipsShowingPlayer } from './player-clips.ts';
 export {
+  newClipTheme,
   /** @internal Not used by another package yet. */
   themeItemsUsedBy,
   themeItemsUsedByAny,

@@ -211,6 +211,8 @@ export class ProjectHost {
     saveAs: (name) => this.ops.saveAs(name),
     rename: (name) => this.ops.rename(name),
     switchTo: (id) => this.ops.switchTo(id),
+    shape: () => this.shape,
+    createVertical: (start) => this.ops.createVertical(start),
     stay: () => this.ops.stay(),
     play: () => {
       const { title, subtitle } = this.describe();
@@ -256,6 +258,7 @@ export class ProjectHost {
       rules,
       state: () => this.current,
       facts: () => this.facts,
+      shape: () => this.shape,
       metaOf: (project) => this.metaOf(project),
       writeUnwritten: (state) => this.writeUnwritten(state),
       created: (project) => {
