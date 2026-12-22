@@ -4,7 +4,8 @@
  */
 
 import { BUILTIN_STYLES, SCENE_KINDS } from '@ord/core';
-import type { LayoutPreset, LayoutPresetPart } from '@ord/core';
+import type { LayoutPreset, LayoutPresetPart, SceneKind } from '@ord/core';
+import { CARD_RULE_LIMITS } from '@ord/core/edit';
 import type { CardRule, TimelineRules } from '@ord/core/edit';
 
 export const PART_TITLES: Readonly<Record<LayoutPresetPart, string>> = {
@@ -26,6 +27,13 @@ const SCENE_NAMES: Readonly<Record<string, string>> = {
 
 function slot(name: string, value: Readonly<CardRule>): string {
   return `${name} ${value.enabled ? `${value.duration / 1000} s` : 'off'}`;
+}
+
+/** What is told of the cards a layout preset keeps shorter than the project has them; null for none. */
+export function shortenedCardsText(cards: readonly SceneKind[]): string | null {
+  if (cards.length === 0) return null;
+  const names = cards.map((scene) => SCENE_NAMES[scene]).join(', ');
+  return `Kept at ${CARD_RULE_LIMITS.max / 1000} s, the longest a layout preset can have a card: ${names}.`;
 }
 
 /** The mix a new project starts with, in a few words: the loudness it is set to, or the master volume without one. */

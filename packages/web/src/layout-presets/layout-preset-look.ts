@@ -34,6 +34,7 @@ import type {
   LayoutPresetAsset,
   LayoutPresetParts,
   LayoutPresetStylePack,
+  SceneKind,
   SceneLooks,
   SkinInfo,
   ThumbnailDesign,
@@ -51,6 +52,7 @@ import {
   newPlayfieldSeed,
   primaryPlayfieldLook,
   timelineRulesOf,
+  withCardsWithinRules,
   withClipTheme,
   withFailureStyleAndMix,
   withPlaySideOnTracks,
@@ -113,20 +115,36 @@ export interface LookSources {
   readonly skinNameOf?: (skinId: string) => string | null;
 }
 
+/** The time line rules of the look, as a layout preset can keep them, and the cards shortened for it. */
+function rulesToKeep({
+  project,
+  rules,
+}: Pick<LookSources, 'rules'> & {
+  readonly project: Pick<StudioProject, 'timeline'>;
+}): ReturnType<typeof withCardsWithinRules> {
+  return withCardsWithinRules(timelineRulesOf(project.timeline, rules.base, rules.failed));
+}
+
+/** The kinds of card that {@link currentParts} gives a shorter length than they have in the project. */
+export function shortenedCards(sources: Parameters<typeof rulesToKeep>[0]): SceneKind[] {
+  return rulesToKeep(sources).shortened;
+}
+
 /**
  * Every part of the look as it is now (the skin only when its name is known). The tracks and the
  * cards' looks are what the clips name, a style of a removed pack included (as the project keeps
  * them until it is opened again): the preset keeps what the project says. Each kind of card has
  * the look of its first card; the project's own `scenes` is the look of a kind with no card. The
- * time line rules are what the time line says, and `rules.base`'s for what it cannot say.
+ * time line rules are what the time line says, and `rules.base`'s for what it cannot say; a card
+ * is no longer in them than a layout preset can keep (see `shortenedCards`).
  */
 export function currentParts(sources: LookSources): LayoutPresetParts {
-  const { project, prefs, skinName, rules } = sources;
+  const { project, prefs, skinName } = sources;
   // The skins of the mod icons are kept by name; without the names none is known and none is kept.
   const nameOf = sources.skinNameOf ?? ((): null => null);
   const parts: LayoutPresetParts = structuredClone({
     scenes: withSceneSkinNames(cardLooksOf(project.timeline, project.scenes), nameOf),
-    timeline: timelineRulesOf(project.timeline, rules.base, rules.failed),
+    timeline: rulesToKeep(sources).rules,
     tracks: layoutPresetTracksOf(project.timeline, sources.frameMs, sources.skinNameOf),
     // The project's own cursor when it plays Auto; a replay's project has none, so the settings'.
     cursor: { auto: project.auto?.cursor ?? prefs.auto.cursor },

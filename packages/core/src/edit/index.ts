@@ -40,7 +40,7 @@ export {
 } from './clip-skins.ts';
 export type { SkinClip } from './clip-skins.ts';
 export { withSceneSkinIds, withSceneSkinNames } from './preset-scenes-skins.ts';
-export { timelineRulesOf, withFailureStyleAndMix } from './apply-rules.ts';
+export { timelineRulesOf, withCardsWithinRules, withFailureStyleAndMix } from './apply-rules.ts';
 export { withPlaySideOnTracks } from './play-side.ts';
 export { applyLayoutPresetScenes } from './preset-scenes-apply.ts';
 export {
@@ -83,6 +83,7 @@ export { TOO_MANY_SKINS, timelineRefusal } from './timeline-refusal.ts';
 export { DEFAULT_TIMELINE_RULES } from './rules.ts';
 export { BACKGROUND_LIMITS } from '../styles/background-limits.ts';
 export {
+  CARD_RULE_LIMITS,
   CLIP_SPEED_LIMITS,
   EDIT_LIMITS,
   MAX_VIDEO_MS,

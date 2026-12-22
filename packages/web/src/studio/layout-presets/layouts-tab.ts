@@ -53,6 +53,7 @@ import {
   projectFromParts,
   LayoutPresetApplyError,
 } from '../../layout-presets/layout-preset-look.ts';
+import { shortenedCardsText } from '../../layout-presets-ui/part-summaries.ts';
 import { chooseLookToSave } from '../../layout-presets-ui/save-look.ts';
 import { attachDropdown } from '../../ui/dropdown.ts';
 import { icon } from '../../ui/icons.ts';
@@ -516,6 +517,7 @@ export class LayoutsTab {
       await this.skinsRead;
       const chosen = await chooseLookToSave({
         now: this.look.nowParts(),
+        shortened: this.look.shortenedCards(),
         appVersion: this.appVersion,
         replaces: (name) => layoutPresets.findByName(name) !== null,
       });
@@ -582,6 +584,10 @@ export class LayoutsTab {
     try {
       await this.skinsRead;
       const now = this.look.nowParts();
+      const shortened =
+        stored.layoutPreset.parts.timeline === undefined
+          ? null
+          : shortenedCardsText(this.look.shortenedCards());
       const layoutPreset = layoutPresetSavedTo(
         stored.layoutPreset,
         now,
@@ -590,7 +596,8 @@ export class LayoutsTab {
       await call('layoutPresets.save', { id: stored.id, layoutPreset });
       await this.config.layoutPresets.refresh();
       this.followSaved(layoutPreset.parts, `Save to ${stored.layoutPreset.manifest.name}`, null);
-      this.config.toast(`Saved to ${stored.layoutPreset.manifest.name}`, 'success');
+      const told = shortened === null ? '' : `. ${shortened}`;
+      this.config.toast(`Saved to ${stored.layoutPreset.manifest.name}${told}`, 'success');
     } catch (error) {
       this.fail(error);
     }

@@ -6,7 +6,7 @@
  * it the failure effect's style and the mix without moving a clip.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { builtinSceneLooks } from '@ord/core';
+import { builtinSceneLooks, checkLayoutPreset } from '@ord/core';
 import type { LayoutPreset, LayoutPresetChange, LayoutPresetParts } from '@ord/core';
 import type { StoredLayoutPreset } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, layoutPresetTracksOf } from '@ord/core/edit';
@@ -28,6 +28,7 @@ import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 import { projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
+import type { StudioState } from '../src/project/studio-state.ts';
 import { LayoutsTab } from '../src/studio/layout-presets/layouts-tab.ts';
 import { projectMediaParams } from '../src/studio/media/project-media-params.ts';
 import {
@@ -41,7 +42,7 @@ import {
 
 const asks = vi.hoisted(() => ({
   apply: vi.fn<(stored: StoredLayoutPreset, run: (parts: string[]) => void) => void>(),
-  save: vi.fn<(input: { now: LayoutPresetParts }) => Promise<unknown>>(),
+  save: vi.fn<(input: { now: LayoutPresetParts; shortened: string[] }) => Promise<unknown>>(),
 }));
 
 vi.mock('../src/layout-presets-ui/layout-preset-dialogs.ts', async (original) => ({
@@ -135,16 +136,17 @@ function setup(
   layoutPresets.loaded = true;
   layoutPresets.refresh = async () => {};
   const state = newState(project, facts);
+  const toast = vi.fn();
   const tab = new LayoutsTab({
     state,
     bins: { isOpen: () => true, setOpen: () => {} },
     layoutPresets,
     prefs: () => prefs,
     applyPrefs: () => {},
-    toast: vi.fn(),
+    toast,
     changed: () => {},
   }) as unknown as Tab;
-  return { tab, saved, state, layoutPresets };
+  return { tab, saved, state, layoutPresets, toast };
 }
 
 beforeEach(() => {
@@ -218,6 +220,63 @@ describe('a new project of a layout preset', () => {
     expect(saved[0]!.layoutPreset.parts.timeline).toEqual(rule);
     // What was moved is what was saved.
     expect(saved[0]!.layoutPreset.parts.tracks).not.toEqual(mine.layoutPreset.parts.tracks);
+  });
+});
+
+describe('a card longer than a layout preset can keep', () => {
+  const lengthen = (state: StudioState, clip: string, by: number) => {
+    const { start } = state.project.timeline.video
+      .flatMap((track) => track.clips)
+      .find((entry) => entry.id === clip)!;
+    const to = start + by;
+    expect(state.edit({ op: 'trim', clips: [clip], edge: 'end', to, alone: false }).ok).toBe(true);
+  };
+
+  it('is saved at 60 s and told of, and the project keeps its length', async () => {
+    const mine = stored(rules());
+    const { tab, saved, state, layoutPresets, toast } = setup(await startedFrom(mine, FACTS), [
+      mine,
+    ]);
+    lengthen(state, 'results', 61_000);
+    const before = state.project.timeline;
+    await tab.saveTo(mine);
+    expect(checkLayoutPreset(saved[0]!.layoutPreset)).toBeNull();
+    expect(saved[0]!.layoutPreset.parts.timeline!.outro.results).toEqual({
+      enabled: true,
+      duration: 60_000,
+    });
+    expect(toast.mock.calls).toEqual([
+      [
+        'Saved to Mine. Kept at 60 s, the longest a layout preset can have a card: Results.',
+        'success',
+      ],
+    ]);
+    expect(state.project.timeline).toBe(before);
+    // What was just saved is not marked as modified.
+    layoutPresets.layoutPresets = [{ ...mine, layoutPreset: saved[0]!.layoutPreset }];
+    expect(tab.status()).toEqual({ name: 'Mine', modified: false });
+  });
+
+  it('is named to the dialog that asks for the name', async () => {
+    const { tab, state } = setup(await startedFrom(stored(rules()), FACTS), []);
+    lengthen(state, 'results', 61_000);
+    asks.save.mockResolvedValue(null);
+    await tab.saveAsNew();
+    expect(asks.save.mock.calls[0]![0].shortened).toEqual(['results']);
+  });
+
+  it('is not told of at exactly 60 s, nor when the layout preset has no such part', async () => {
+    const mine = stored(rules());
+    const { tab, saved, state, toast } = setup(await startedFrom(mine, FACTS), [mine]);
+    lengthen(state, 'results', 60_000);
+    await tab.saveTo(mine);
+    expect(saved[0]!.layoutPreset.parts.timeline!.outro.results.duration).toBe(60_000);
+    lengthen(state, 'results', 61_000);
+    await tab.saveTo(stored(null));
+    expect(toast.mock.calls).toEqual([
+      ['Saved to Mine', 'success'],
+      ['Saved to Mine', 'success'],
+    ]);
   });
 });
 

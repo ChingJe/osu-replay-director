@@ -4,7 +4,8 @@
 // project of it, for a play that passed and for one that failed, is not marked as modified; only
 // one HUD element moved and saved back leaves the rules of the layout preset as they were; and
 // applying the layout preset to a project (a click on its row, then Revert) moves no clip, though
-// the layout preset has another length for the results card, which the Modified box lists.
+// the layout preset has another length for the results card, which the Modified box lists. A card
+// longer than a layout preset can keep is saved at 60 s, which the saving dialog says.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseOsr } from '@ord/core';
@@ -237,6 +238,39 @@ describeWithLocalData(
         expect(placesOf(reverted.project.timeline)).toEqual(before);
         // The results are still 9 s there, and the box still says so.
         expect(await page.textContent(MODIFIED)).toContain('Results: 12 s → 9 s');
+      });
+
+      it('keeps a results card of 61 s at 60 s, says so before saving, and leaves the project', async () => {
+        const resultsOf = (timeline: EditTimeline) =>
+          cardClipsOf(timeline).find((card) => card.scene === 'results')!;
+        const { start } = resultsOf((await savedProject(page)).project.timeline);
+        const trimmed = await page.evaluate(
+          (to) =>
+            window.__ordTestEdit!({
+              op: 'trim',
+              clips: ['results'],
+              edge: 'end',
+              to,
+              alone: false,
+            }),
+          start + 61_000,
+        );
+        expect(trimmed).toBeNull();
+        await page.click('[data-studio="save-as-new"]');
+        await page.waitForSelector(`${SAVE}[open]`);
+        expect(await page.textContent(`${SAVE} [data-save-note="shortened"]`)).toBe(
+          'Kept at 60 s, the longest a layout preset can have a card: Results.',
+        );
+        await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'Long card');
+        await page.click(`${SAVE} [data-action="confirm"]`);
+        await page.waitForSelector(SAVE, { state: 'detached' });
+        const { layoutPreset } = await layoutPresetNamed(page, 'Long card');
+        expect(layoutPreset.parts.timeline!.outro.results.duration).toBe(60_000);
+        const saved = await untilValue(
+          () => savedProject(page),
+          ({ project }) => resultsOf(project.timeline).duration > 60_000,
+        );
+        expect(resultsOf(saved.project.timeline).duration).toBeCloseTo(61_000, 3);
       });
     });
   },
