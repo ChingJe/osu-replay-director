@@ -44,3 +44,17 @@ export function formatClock(ms: number): string {
   const ss = String(seconds).padStart(2, '0');
   return `${sign}${hours > 0 ? `${hours}:` : ''}${mm}:${ss}.${rest}`;
 }
+
+/**
+ * The time typed as `m:ss.s` (or `h:mm:ss.s`) or as seconds, in ms; null for a text that is
+ * neither.
+ */
+export function readTime(typed: string): number | null {
+  const parts = /^(-?)(?:(?:(\d+):)?(\d+):)?(\d+(?:[.,]\d*)?|[.,]\d+)\s*s?$/i.exec(typed.trim());
+  if (parts === null) return null;
+  const [, sign, hours = '0', minutes = '0', seconds] = parts;
+  const ms =
+    Math.round(Number(seconds!.replace(',', '.')) * 1000) +
+    (Number(hours) * 60 + Number(minutes)) * 60_000;
+  return sign === '-' ? -ms : ms;
+}

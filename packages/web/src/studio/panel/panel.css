@@ -53,6 +53,17 @@
   flex: none;
 }
 
+.studio-replay-start {
+  display: grid;
+  grid-template-columns: minmax(64px, 1fr) auto;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.studio-replay-start .btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
 /* A clip whose file is gone: a red row at the top of its panel. */
 .studio-problem {
   display: flex;
