@@ -588,6 +588,8 @@ export class LayoutsTab {
       preview,
       (choice) => this.runImport(token, preview.sha256, choice),
       misfitOf(preview.layoutPreset, this.config.state.project.timeline),
+      (name) =>
+        this.config.layoutPresets.nameRefusal(name, shapeOfLayoutPreset(preview.layoutPreset)),
     );
   }
 

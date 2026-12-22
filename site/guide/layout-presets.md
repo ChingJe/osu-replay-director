@@ -221,7 +221,8 @@ The **…** button of one of your layout presets opens a menu:
 
 **Export…** writes an `.ordlayout` file. To use one you received, choose **Import layout preset…**
 in the tab, or drop the file on the tab. A preview of what it holds comes first, and
-nothing changes until you choose **Import**. The imported layout preset is listed under **Mine**.
+nothing changes until you choose **Import**. If one of your layout presets for the other shape of
+video has its name, type another. The imported layout preset is listed under **Mine**.
 
 ## Edit one as files
 
