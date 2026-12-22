@@ -31,9 +31,11 @@ import { hudLookOf } from './hud-look.ts';
 import { newTimeline } from './project-fixtures.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { useRecordingCanvases } from './recording-canvas.ts';
+import { failOnUndrawnPacks } from './undrawn-packs.ts';
 
 // The shapes of the packs are drawn smooth on canvases that only write down what they are asked.
 useRecordingCanvases();
+failOnUndrawnPacks();
 
 fakeTextMeasuring();
 
@@ -70,6 +72,24 @@ const FRAME: WidgetFrame = {
   grade: 'S',
   strainPosition: 0.4,
   board: () => null,
+};
+
+const SOURCES: WidgetSources = {
+  client: 'lazer',
+  mods: [{ acronym: 'HD' }],
+  clockRate: 1,
+  firstObjectTime: 1000,
+  lastObjectEnd: 3000,
+  introStart: 0,
+  bpm: [],
+  difficulty: null,
+  performance: null,
+  boards: () => null,
+  player: null,
+  playerName: 'Player',
+  avatars: [],
+  markedFailTime: null,
+  sliderBreakTimes: [],
 };
 
 /** A look of a saved clip: with the id of the clip, and its box (null: the style's own). */
@@ -247,7 +267,7 @@ describe('the overlay styles', () => {
     const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, look);
     expect(hud.warnings).toEqual([]);
     hud.layout(FULL_HD);
-    hud.update({ ...BASE, widgets: FRAME, widgetSources: {} as WidgetSources }, 2000);
+    hud.update({ ...BASE, widgets: FRAME, widgetSources: SOURCES }, 2000);
     hud.destroy();
   });
 });

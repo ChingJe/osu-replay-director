@@ -16,8 +16,12 @@ import type { PackSource } from '../src/render/pack/pack-resources.ts';
 import { ScenePackView, withoutMissingPictures } from '../src/scenes/scene-pack-view.ts';
 import type { ScenePackSource, ScenePictures } from '../src/scenes/scene-pack-view.ts';
 import { cardLook, easeOut } from '../src/scenes/scene-timing.ts';
+import { useRecordingCanvases } from './recording-canvas.ts';
+import { failOnUndrawnPacks } from './undrawn-packs.ts';
 
 fakeTextMeasuring();
+useRecordingCanvases();
+failOnUndrawnPacks();
 
 /** A scene pack that writes its clock, the time since each of its events and a few values. */
 function manifest(scene: Record<string, unknown>): StylePackManifest {
