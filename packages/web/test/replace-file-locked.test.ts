@@ -1,18 +1,14 @@
 /** Replace file… changes nothing on a locked track, as no other control of the panel does. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneChoices } from '@ord/core';
-import {
-  DEFAULT_BACKGROUNDS,
-  DEFAULT_TIMELINE_RULES,
-  applyEdit,
-  clipPlaces,
-} from '@ord/core/edit';
+import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES, applyEdit, clipPlaces } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { rememberAsset } from '../src/assets/asset-catalogue.ts';
 import { clipPanel } from '../src/studio/panel/clip-panel.ts';
 import type { PanelContext } from '../src/studio/panel/context.ts';
 import { until } from '../../../test-support/timing.ts';
-import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
+import { allOf, installFakeDom } from './fake-dom.ts';
+import type { FakeElement } from './fake-dom.ts';
 import { editContext, newState, withElement } from './project-fixtures.ts';
 import { wholeProject } from './skin-project.ts';
 
@@ -21,7 +17,8 @@ vi.mock('../src/ui/toast.ts', () => ({ showToast: (...said: unknown[]) => toasts
 
 const OLD = 'a'.repeat(64);
 const NEW = 'b'.repeat(64);
-const PICTURE = { type: 'png' as const, size: 1, width: 10, height: 10 };
+const STORED = { bytes: 1, width: 10, height: 10, lastUsedMs: 0 };
+const PICTURE = { type: 'png' as const, durationMs: null, ...STORED };
 
 beforeEach(() => {
   installFakeDom();
@@ -85,7 +82,7 @@ describe('Replace file… on a locked track', () => {
   });
 
   it('leaves the clip as it is when only the sound linked to it is on a locked track', async () => {
-    const video = { type: 'mp4' as const, size: 1, width: 10, height: 10, durationMs: 5000 };
+    const video = { type: 'mp4' as const, durationMs: 5000, ...STORED };
     for (const sha256 of [OLD, NEW]) rememberAsset({ sha256, name: 'x.mp4', ...video });
     const base = wholeProject();
     const placed = applyEdit(
@@ -127,7 +124,9 @@ describe('Replace file… on a locked track', () => {
     const { timeline, id } = withElement(base.timeline, 'image', OLD);
     const state = newState({ ...base, timeline });
     await replace(state, id);
-    const clip = clipPlaces(state.timeline).get(id)!.clip as { options: { file: string } };
+    const clip = clipPlaces(state.timeline).get(id)!.clip as unknown as {
+      options: { file: string };
+    };
     expect(clip.options.file).toBe(NEW);
   });
 });

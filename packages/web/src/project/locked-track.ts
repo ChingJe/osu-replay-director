@@ -23,7 +23,9 @@ export function refuseLockedClips(
   after: Pick<EditTimeline, 'video' | 'audio'>,
   text: string,
 ): string | null {
-  const kept = new Set<unknown>([...after.video, ...after.audio].flatMap((track) => track.clips));
+  const kept = new Set<unknown>(
+    [...after.video, ...after.audio].flatMap((track): readonly unknown[] => track.clips),
+  );
   const reached = [...before.video, ...before.audio].some(
     (track) => track.locked && track.clips.some((clip) => !kept.has(clip)),
   );

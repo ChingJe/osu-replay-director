@@ -233,9 +233,7 @@ describe('a zoom of a picture by the wheel that is not yet kept', () => {
     const picture = { asset: AVATAR, frame: { x: 0, y: 0, scale: 1 } };
     const fields = ['avatar', 'cover'] as const;
     monitor.input.setFrames(
-      fields.map(
-        (field) => ({ clipId: OF[field], field, ...picture }) as unknown as FramingHandle,
-      ),
+      fields.map((field) => ({ clipId: OF[field], field, ...picture }) as unknown as FramingHandle),
       fields.map((field) => ({ clipId: OF[field], field, picture })),
     );
     const wheel = (field: 'avatar' | 'cover' = 'avatar'): void => {
