@@ -279,7 +279,6 @@ export function flushProjects(): Promise<void> {
   return writing;
 }
 
-/** The file operations under way. */
 const operations = new Set<Promise<void>>();
 
 /**

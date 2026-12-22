@@ -103,6 +103,21 @@ async function leave(): Promise<void> {
   await flushProjects();
 }
 
+/** A Save as whose write of the new version (or of what waited before it) is held until `open`. */
+async function heldSaveAs(heldWrite: number) {
+  let open!: () => void;
+  const gate = new Promise<void>((resolve) => (open = resolve));
+  let saves = 0;
+  before = async (channel) => {
+    if (channel === 'projects.save' && ++saves === heldWrite) await gate;
+    return null;
+  };
+  edit('edited');
+  const saved = host.file.saveAs('Mine');
+  await vi.waitFor(() => expect(saves).toBe(heldWrite));
+  return { saved, open };
+}
+
 describe('opening another version when the file of this one is gone', () => {
   it('keeps the edits in a new file and leaves the other version’s file as it was', async () => {
     const b = await ofB();
@@ -188,6 +203,38 @@ describe('opening another version while this one is edited', () => {
     before = async () => null;
     await leave();
     expect(await editsKept()).toEqual(['edited']);
+  });
+
+  it('tries a write that failed before once more', async () => {
+    edit('edited');
+    before = async (channel) => (channel === 'projects.save' ? 'WRITE_FAILED' : null);
+    await flushProjects();
+    expect(writeStatusOf(ID_A).failed).toBe(true);
+    before = async () => null;
+    expect(await host.file.switchTo(ID_B)).toBe(true);
+    expect(await editsKept()).toEqual(['edited']);
+  });
+
+  it('gives up when every write of this one finds another edit', async () => {
+    let edits = 0;
+    edit('edited');
+    before = async (channel) => {
+      if (channel === 'projects.save' && edits < 50) edit(`edited ${++edits}`);
+      return null;
+    };
+    await expect(host.file.switchTo(ID_B)).rejects.toThrow('The project kept changing');
+    expect(host.id).toBe(ID_A);
+    before = async () => null;
+    await leave();
+    expect(await editsKept()).toEqual([`edited ${edits}`]);
+  });
+
+  it('is refused while this one is saved as another', async () => {
+    const { saved, open } = await heldSaveAs(2);
+    await expect(host.file.switchTo(ID_B)).rejects.toThrow('The project is still being saved');
+    open();
+    await saved;
+    expect(host.name).toBe('Mine');
   });
 
   it('writes what is edited while the other one is read as ever', async () => {
@@ -278,6 +325,8 @@ describe('opening another version while this one is edited', () => {
     expect(host.id).toBe(ID_A);
     const second = await heldSwitch();
     edit('meanwhile');
+    // As the dialog of Save as… does when it opens.
+    host.file.stay();
     await host.file.saveAs('Mine');
     second.open();
     expect(await second.switched).toBe(false);
@@ -484,21 +533,6 @@ describe('closing the app when the file of the version is gone', () => {
     expect(await editsKept()).toEqual(['edited']);
     expect(writeStatusOf(host.id).unwritten).toBe(false);
   });
-
-  /** A Save as whose write of the new version (or of what waited before it) is held until `open`. */
-  async function heldSaveAs(heldWrite: number) {
-    let open!: () => void;
-    const gate = new Promise<void>((resolve) => (open = resolve));
-    let saves = 0;
-    before = async (channel) => {
-      if (channel === 'projects.save' && ++saves === heldWrite) await gate;
-      return null;
-    };
-    edit('edited');
-    const saved = host.file.saveAs('Mine');
-    await vi.waitFor(() => expect(saves).toBe(heldWrite));
-    return { saved, open };
-  }
 
   it('waits for a Save as that is under way, and what was edited during it', async () => {
     const { saved, open } = await heldSaveAs(2);

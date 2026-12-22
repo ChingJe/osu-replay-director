@@ -47,7 +47,6 @@ export function onSlider(input: HTMLInputElement, on: SliderPress): void {
     }
     const value = Number(input.value);
     on.commit?.(value);
-    // Chromium sends a `change` in the middle of a drag when a key moves it or the window loses the focus.
     if (press !== null) Object.assign(press, { start: input.value, was: value });
   };
   input.addEventListener('pointerdown', (event) => {

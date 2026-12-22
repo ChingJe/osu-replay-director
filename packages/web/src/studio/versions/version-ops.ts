@@ -98,7 +98,6 @@ export class VersionOps {
     return this.saving;
   }
 
-  /** Stays in this version, though another one is being read to be opened. */
   stay(): void {
     this.switching = null;
   }
@@ -131,7 +130,6 @@ export class VersionOps {
     const state = this.h.state();
     if (state === null) throw new Error('The project has not loaded yet');
     const { ident } = this.h;
-    this.stay();
     this.saving = true;
     const ended = beginFileOperation();
     try {
@@ -160,7 +158,6 @@ export class VersionOps {
    * no file to rename: it is made, with that name.
    */
   async rename(name: string): Promise<void> {
-    this.stay();
     const wanted = name.trim();
     const { ident } = this.h;
     // A write that makes the file is on its way: it carries the name it was asked with, which a
