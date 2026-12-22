@@ -13,10 +13,12 @@ export interface PlayRequest {
   readonly title: string;
   /** The difficulty's MD5 (lower-case hex). */
   readonly beatmapMd5: string;
-  /** The id of the project to open; undefined opens the play's latest version. */
+  /** The id of the project to open; undefined opens the version the play opens with. */
   readonly projectId: string | undefined;
   /** Whether the playback opens with the studio open. */
   readonly openStudio: boolean;
+  /** Whether the studio opens with the question what a new vertical version starts from. */
+  readonly newVertical: boolean;
   /** The replay to play; null plays Auto. */
   readonly replay: IndexedReplay['info'] | null;
 }

@@ -39,10 +39,12 @@ export interface PlaybackOptions {
   readonly title: string;
   /** The MD5 of the beatmap's difficulty (lower-case hex). */
   readonly beatmapMd5: string;
-  /** The id of the project to open; by default the play's version saved last. */
+  /** The id of the project to open; by default the version the play opens with. */
   readonly projectId?: string | undefined;
   /** Whether the studio is open when the playback has loaded. */
   readonly openStudio?: boolean | undefined;
+  /** With `openStudio`: asks at once what a new vertical version starts from. */
+  readonly newVertical?: boolean | undefined;
   /** How Auto plays, when it does. */
   readonly auto: AutoSettings;
   readonly showHit300: boolean;
@@ -89,6 +91,8 @@ export interface Resume {
   readonly hudHidden: boolean;
   /** Whether the studio was open. */
   readonly studio: boolean;
+  /** Whether the studio goes to the play's vertical version, or asks how to make one. */
+  readonly vertical?: boolean;
   /** Where the studio's playhead was (video ms) and whether its preview played; with the studio open. */
   readonly video?: { readonly time: number; readonly playing: boolean };
   /** What the studio showed that is not in the project (zoom, scroll, tabs); with `video`. */

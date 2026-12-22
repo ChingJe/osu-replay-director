@@ -1,4 +1,4 @@
-import { namesOf, versionsOf } from '@ord/core';
+import { latestOfShape, namesOf, versionsOf } from '@ord/core';
 import type { ProjectSummary } from '@ord/core';
 import { call, onEvent } from '../../ipc.ts';
 import type {
@@ -6,6 +6,7 @@ import type {
   IndexedReplay,
   LibraryIndex,
 } from '../../library/library-index.ts';
+import { projectPlay } from '../../project/project.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import { showToast } from '../../ui/toast.ts';
 import { askCopyVersion, askRenameVersion } from '../../ui/version-dialog.ts';
@@ -58,8 +59,16 @@ export class LibraryProjects {
       onDelete: (projects) => this.delete(projects),
     });
     this.stopListening = onEvent(window.ord, 'projects.changed', () => {
-      if (this.shown && !this.deleting) this.load();
+      if (!this.deleting) this.load();
     });
+    // Also while the tab is not shown: the menus of the replays say what versions there are.
+    this.load();
+  }
+
+  /** The id of the vertical version of `replay` saved last; null when it has none, or before the list is read. */
+  verticalVersion(replay: IndexedReplay): string | null {
+    if (this.projects === null) return null;
+    return latestOfShape(this.projects, projectPlay.replay(replay.id), 'vertical')?.id ?? null;
   }
 
   /** The tab is shown (or hidden); the list is read anew each time it is shown. */
@@ -95,7 +104,7 @@ export class LibraryProjects {
 
   /** A project was imported: the list shows it. */
   private afterImport(): void {
-    if (this.shown) this.load();
+    this.load();
   }
 
   private load(): void {
@@ -103,10 +112,13 @@ export class LibraryProjects {
       (projects) => {
         if (this.disposed) return;
         this.projects = projects;
+        if (!this.shown) return;
         this.tab.show(projects, this.search);
         this.options.onSelect();
       },
-      (error: unknown) => this.options.onError(error),
+      (error: unknown) => {
+        if (this.shown) this.options.onError(error);
+      },
     );
   }
 
