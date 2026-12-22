@@ -150,7 +150,7 @@ export class VersionOps {
     const state = this.h.state();
     if (state === null) throw new Error('The project has not loaded yet');
     const { ident } = this.h;
-    this.operating = beginFileOperation();
+    this.operating = beginFileOperation(() => this.missedEdit);
     try {
       await flushProjects();
       const id = newProjectId();
@@ -222,7 +222,7 @@ export class VersionOps {
     if (state.dragging) throw new Error(DRAGGING);
     const { ident } = this.h;
     if (id === ident.id) return;
-    this.operating = beginFileOperation();
+    this.operating = beginFileOperation(() => this.missedEdit);
     try {
       await flushProjects();
       await this.writeAll(state);

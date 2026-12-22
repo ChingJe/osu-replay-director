@@ -7,7 +7,12 @@ import { builtinSceneLooks } from '@ord/core';
 import type { ApiErrorCode } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { projectFolder } from '../../../test-support/project-folder.ts';
-import { createProjectNow, flushProjects, writeStatusOf } from '../src/project/project-files.ts';
+import {
+  createProjectNow,
+  flushProjects,
+  saveProject,
+  writeStatusOf,
+} from '../src/project/project-files.ts';
 import { settleSaves } from '../src/project/save-guard.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
 import { FACTS, LOAD_LOOK } from './project-fixtures.ts';
@@ -322,21 +327,55 @@ describe('closing the app when the file of the version is gone', () => {
     expect(writeStatusOf(host.id).unwritten).toBe(false);
   });
 
-  it('waits for a switch that is under way, and what was edited during it', async () => {
-    let settled: Promise<boolean> | null = null;
+  /** A switch whose read of the other version is held until `open`, with an edit made during it. */
+  async function heldSwitch() {
     edit('edited');
+    let open!: () => void;
+    const gate = new Promise<void>((resolve) => (open = resolve));
+    let reading = false;
     before = async (channel) => {
       if (channel !== 'projects.get') return null;
       before = async () => null;
       edit('edited again');
-      await rm(fileOf(ID_A));
-      settled = settleSaves();
+      reading = true;
+      await gate;
       return null;
     };
     const switched = host.file.switchTo(ID_B);
-    await vi.waitFor(() => expect(settled).not.toBeNull());
+    await vi.waitFor(() => expect(reading).toBe(true));
+    return { switched, open };
+  }
+
+  it('waits for a switch that is under way, and what was edited during it', async () => {
+    const { switched, open } = await heldSwitch();
+    await rm(fileOf(ID_A));
+    const ended = vi.fn();
+    const settled = settleSaves().finally(ended);
+    // Twice what `settleSaves` writes before it waits.
+    await flushProjects();
+    await flushProjects();
+    expect(ended).not.toHaveBeenCalled();
+    open();
     expect(await settled).toBe(true);
     expect(await editsKept()).toEqual(['edited again']);
     await switched;
+  });
+
+  it('writes what else waits at once, and gives up a switch that does not end', async () => {
+    const { switched, open } = await heldSwitch();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      saveProject('cccccccccccc', META, { layoutPresetId: 'c' }, true);
+      const settled = settleSaves();
+      await flushProjects();
+      expect(writeStatusOf('cccccccccccc').unwritten).toBe(false);
+      await vi.advanceTimersByTimeAsync(5000);
+      // The edit made during the switch is in no file yet.
+      expect(await settled).toBe(false);
+    } finally {
+      vi.useRealTimers();
+      open();
+      await switched;
+    }
   });
 });

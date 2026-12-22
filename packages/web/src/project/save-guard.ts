@@ -10,8 +10,8 @@ import { settleProjects } from './project-files.ts';
 
 /** Writes the projects and the settings waiting; whether everything is saved now. */
 export async function settleSaves(): Promise<boolean> {
-  await Promise.all([settleProjects(), flushPrefs()]);
-  return saveProblem() === null;
+  const [settled] = await Promise.all([settleProjects(), flushPrefs()]);
+  return settled && saveProblem() === null;
 }
 
 /**
