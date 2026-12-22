@@ -64,6 +64,8 @@ export type LibraryProblem =
   /** `file` is the copy of the settings that is kept. */
   | { kind: 'damaged'; file: string }
   | { kind: 'unreadable'; file: string }
+  /** A newer version of the application wrote `file`, which is left as it is. */
+  | { kind: 'newer'; file: string }
   | { kind: 'osuData'; folder: string }
   /** `folder` is a link to a place that did not answer in time. */
   | { kind: 'noAnswer'; folder: string }

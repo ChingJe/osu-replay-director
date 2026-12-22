@@ -52,7 +52,7 @@ describe('the file that names the library folder', () => {
       warn,
     });
 
-  it.each(['\0\0\0\0', '', '{ "version": 9 }'])(
+  it.each(['\0\0\0\0', '', '{ "version": 0 }'])(
     'is logged and kept when damaged (%j)',
     async (text) => {
       await writeFile(file(), text);

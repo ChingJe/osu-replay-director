@@ -39,6 +39,15 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
         retry: true,
         settingsAdvice: STAY,
       };
+    case 'newer':
+      return {
+        lead: 'The file that names your library folder was made by a newer version of osu-replay-director:',
+        path: problem.file,
+        advice:
+          'The default library is open for now, and imports go there. Update the app to open yours.',
+        retry: false,
+        settingsAdvice: 'Update the app to open your library.',
+      };
     case 'osuData':
       return {
         lead: 'Your library was not opened, because it would write among osu!’s own files:',
@@ -87,6 +96,7 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
 }
 
 export function canReset({ fixed, isDefault, problem }: LibraryLocation): boolean {
-  const chosenOpen = problem?.kind === 'insideOsu' || problem?.kind === 'writesOsu';
-  return !fixed && (!isDefault || (problem !== null && !chosenOpen));
+  const kept =
+    problem?.kind === 'insideOsu' || problem?.kind === 'writesOsu' || problem?.kind === 'newer';
+  return !fixed && (!isDefault || (problem !== null && !kept));
 }

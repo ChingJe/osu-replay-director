@@ -18,7 +18,7 @@ import { dataPaths } from '../data-dir.ts';
 import { retryWhileLocked } from '../fs/file-locks.ts';
 import { caseInsensitiveAt } from '../installs/folder-overlap.ts';
 import { isRecord } from '../fs/json-guards.ts';
-import { keepDamaged, readOwnJson } from '../fs/own-json.ts';
+import { keepDamaged, readOwnJson, refuseLater } from '../fs/own-json.ts';
 
 /** The application settings file in the settings folder. */
 export const APP_SETTINGS_FILE = 'app-settings.json';
@@ -67,6 +67,7 @@ function absoluteOrNull(value: unknown): string | null {
 }
 
 function parseSetting(parsed: unknown): LibrarySetting | null {
+  refuseLater(parsed, SETTINGS_VERSION, 'The file that names your library folder');
   if (!isRecord(parsed) || parsed.version !== SETTINGS_VERSION) return null;
   const movedFrom = absoluteOrNull(parsed.movedFrom);
   const listed = Array.isArray(parsed.linkedFolders) ? parsed.linkedFolders : [];
@@ -78,9 +79,13 @@ function parseSetting(parsed: unknown): LibrarySetting | null {
   };
 }
 
-/** Nothing chosen when it is missing or damaged. Throws when it is there and cannot be read. */
+/**
+ * Nothing chosen when it is missing or damaged. Throws when it is there and cannot be read, or is
+ * of a newer version.
+ */
 export async function readLibrarySettings(file: string): Promise<LibrarySetting> {
   const read = await readOwnJson(file, parseSetting);
+  if (read.state === 'newer') throw read.error;
   return read.state === 'ok' ? read.value : { dir: null, movedFrom: null };
 }
 
@@ -141,6 +146,7 @@ export async function readChoice(
 ): Promise<{ dir: string | null } | { problem: LibraryProblem; error?: unknown }> {
   try {
     const read = await readOwnJson(file, parseSetting);
+    if (read.state === 'newer') return { problem: { kind: 'newer', file } };
     if (read.state === 'damaged') {
       return { problem: { kind: 'damaged', file: await keepCopy(file).catch(() => file) } };
     }
