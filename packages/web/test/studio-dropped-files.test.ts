@@ -5,11 +5,13 @@
  * and what is told of files that are not media.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { quietFor } from '../../../test-support/timing.ts';
 import type { AssetInfo, MediaImportItem, MediaInspection } from '@ord/core';
 
 const dropMediaFiles = vi.hoisted(() => vi.fn());
 const placeFiles = vi.hoisted(() => vi.fn());
 const putInProject = vi.hoisted(() => vi.fn());
+const showNotPlacedNotice = vi.hoisted(() => vi.fn());
 const showPlacedNotice = vi.hoisted(() => vi.fn());
 const showLibraryCard = vi.hoisted(() => vi.fn());
 const openImportPanel = vi.hoisted(() => vi.fn());
@@ -18,8 +20,8 @@ const copyIntoLibrary = vi.hoisted(() => vi.fn());
 
 vi.mock('../src/ipc.ts', () => ({ dropMediaFiles, call: vi.fn() }));
 vi.mock('../src/studio/library/place-file.ts', () => ({ placeFiles }));
-vi.mock('../src/studio/library/place-notice.ts', () => ({ showPlacedNotice }));
-vi.mock('../src/project/media-list.ts', () => ({ putInProject }));
+vi.mock('../src/studio/library/place-notice.ts', () => ({ showPlacedNotice, showNotPlacedNotice }));
+vi.mock('../src/project/media-list.ts', () => ({ putInProject, putInProjectLater: vi.fn() }));
 vi.mock('../src/studio/media/media-links.ts', () => ({ copyIntoLibrary }));
 vi.mock('../src/studio/drop/library-card.ts', () => ({ showLibraryCard }));
 vi.mock('../src/studio/media/import/import-panel.ts', () => ({ openImportPanel }));
@@ -77,15 +79,24 @@ const item = (file: MediaInspection): MediaImportItem => ({
 const asset = (name: string): AssetInfo =>
   ({ sha256: name.padEnd(64, 'b').slice(0, 64), type: 'mp4', name }) as AssetInfo;
 
-/** A host whose studio can be left and whose playhead can move. */
 const STEP = { step: 'placing' };
 
+/** A host whose screen can be left and whose playhead can move. */
 function setup(prefs: Record<string, unknown> = {}) {
   const project = {};
-  const state = { committed: project, undoStep: STEP as object | null, undo: vi.fn() };
+  const state = {
+    committed: project,
+    undoStep: STEP as object | null,
+    undo: vi.fn(),
+    lineage: {},
+    step: {},
+    selected: {},
+    dragging: false,
+    closed: false,
+  };
   const toasts: [string, string | undefined][] = [];
-  const pending = new PendingPlacements();
-  const now = { playhead: 3000, alive: true };
+  const pending = PendingPlacements.of(state as never);
+  const now = { playhead: 3000 };
   const host = {
     state,
     pending,
@@ -94,7 +105,6 @@ function setup(prefs: Record<string, unknown> = {}) {
     playhead: () => now.playhead,
     toast: (message: string, kind?: string) => toasts.push([message, kind]),
     openSettings: vi.fn(),
-    alive: () => now.alive,
     fit: vi.fn(),
     openLibrary: vi.fn(),
   };
@@ -132,55 +142,63 @@ describe('placing the files of a drop once every import has ended', () => {
     expect(placeFiles).not.toHaveBeenCalled();
     placing.ended(a!.token, end('job-a', asset('a.mp4')));
     expect(pending.all).toEqual([]);
-    expect(placeFiles).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(placeFiles).toHaveBeenCalledTimes(1));
     const [, shas, options] = placeFiles.mock.calls[0]!;
     expect(shas).toEqual([asset('a.mp4').sha256, asset('b.mp4').sha256]);
     expect(options).toMatchObject({ drop: { track: 'v1', at: 12_000 } });
   });
 
-  it('leaves out a file whose import failed or was cancelled, and places nothing when none arrived', () => {
+  it('leaves out a file whose import failed or was cancelled, and places nothing when none arrived', async () => {
     const { host } = setup();
     const [a, b] = [inspection('a.mp4'), inspection('b.mp4')];
     const placing = placingOf(host, where, [a!, b!], [item(a!), item(b!)]);
     placing.ended(a!.token, end('1', null));
     placing.ended(b!.token, end('2', asset('b.mp4')));
+    await vi.waitFor(() => expect(placeFiles).toHaveBeenCalledTimes(1));
     expect(placeFiles.mock.calls[0]![1]).toEqual([asset('b.mp4').sha256]);
     placeFiles.mockClear();
     const again = placingOf(host, where, [a!], [item(a!)]);
     again.ended(a!.token, end('3', null));
+    await quietFor(50);
     expect(placeFiles).not.toHaveBeenCalled();
   });
 
-  it('places nothing, and says nothing, once the studio was left', () => {
-    const { host, now, toasts } = setup();
+  it('places nothing, and says nothing, once the studio was left', async () => {
+    const { host, state, toasts } = setup();
     const a = inspection('a.mp4');
     const placing = placingOf(host, where, [a], [item(a)]);
-    now.alive = false;
+    state.closed = true;
     placing.ended(a.token, end('1', asset('a.mp4')));
+    await quietFor(50);
     expect(placeFiles).not.toHaveBeenCalled();
     expect(putInProject).not.toHaveBeenCalled();
     expect(toasts).toEqual([]);
   });
 
   it('does not tell or notice a placing that finishes after the studio was left', async () => {
-    const { host, now, toasts } = setup();
+    const { host, state, toasts } = setup();
+    // The studio is left while the files are being read.
+    placeFiles.mockImplementation(async () => {
+      state.closed = true;
+      return { ok: false, problem: 'Not placed.' };
+    });
     const a = inspection('a.mp4');
     const placing = placingOf(host, where, [a], [item(a)]);
     placing.ended(a.token, end('1', asset('a.mp4')));
-    now.alive = false;
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.waitFor(() => expect(placeFiles).toHaveBeenCalledTimes(1));
+    await quietFor(50);
     expect(showPlacedNotice).not.toHaveBeenCalled();
     expect(toasts).toEqual([]);
   });
 
-  it('puts a monitor drop at the playhead of the moment of the drop', () => {
+  it('puts a monitor drop at the playhead of the moment of the drop', async () => {
     const { host, now } = setup();
     const a = inspection('a.mp4');
     const placing = placingOf(host, { kind: 'monitor', point: { x: 960, y: 540 } }, [a], [item(a)]);
     // The playhead moved while the file imported.
     now.playhead = 20_000;
     placing.ended(a.token, end('1', asset('a.mp4')));
+    await vi.waitFor(() => expect(placeFiles).toHaveBeenCalledTimes(1));
     expect(placeFiles.mock.calls[0]![2]).toMatchObject({
       playhead: 3000,
       drop: null,
@@ -188,7 +206,7 @@ describe('placing the files of a drop once every import has ended', () => {
     });
   });
 
-  it('steps the boxes of a monitor drop by the file’s place in the drop, also when an earlier one failed', () => {
+  it('steps the boxes of a monitor drop by the file’s place in the drop, also when an earlier one failed', async () => {
     const { host } = setup();
     const [a, b] = [inspection('a.mp4'), inspection('b.mp4')];
     const placing = placingOf(
@@ -199,6 +217,7 @@ describe('placing the files of a drop once every import has ended', () => {
     );
     placing.ended(a!.token, end('1', null));
     placing.ended(b!.token, end('2', asset('b.mp4')));
+    await vi.waitFor(() => expect(placeFiles).toHaveBeenCalledTimes(1));
     const boxOf = placeFiles.mock.calls[0]![2].boxOf as (
       shape: { width: number; height: number } | null,
       index: number,
@@ -207,7 +226,7 @@ describe('placing the files of a drop once every import has ended', () => {
     expect(boxOf({ width: 16, height: 9 }, 0)).toMatchObject({ x: 640 + 48, y: 360 + 48 });
   });
 
-  it('only imports a sound dropped on the monitor, and says it arrived', () => {
+  it('only imports a sound dropped on the monitor, and says it arrived', async () => {
     const { host, toasts } = setup();
     const sound = inspection('voice.wav', { kind: 'audio' });
     const picture = inspection('p.png', { kind: 'image' });
@@ -219,6 +238,7 @@ describe('placing the files of a drop once every import has ended', () => {
     );
     placing.ended(sound.token, end('1', asset('voice.wav')));
     placing.ended(picture.token, end('2', asset('p.png')));
+    await vi.waitFor(() => expect(placeFiles).toHaveBeenCalledTimes(1));
     expect(placeFiles.mock.calls[0]![1]).toEqual([asset('p.png').sha256]);
     expect(putInProject).toHaveBeenCalledWith(
       expect.anything(),

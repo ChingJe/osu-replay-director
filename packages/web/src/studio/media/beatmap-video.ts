@@ -14,65 +14,48 @@ import type { Added, Placed } from '../../assets/beatmap-video-result.ts';
 import { beatmapVideoLength } from '../../assets/beatmap-video-length.ts';
 import type { MediaPrefs } from '../../prefs/media-prefs.ts';
 import { timelineWithVideo } from '../../project/new-project-media.ts';
+import { LaterEdit } from '../../project/later-edit.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { importBeatmapVideo } from '../../assets/beatmap-video-import.ts';
 import type { BeatmapVideoFile } from '../../assets/beatmap-video-import.ts';
 
-/** How often a placing that waits for the user's edit to end looks again, ms. */
-const IDLE_POLL_MS = 100;
-/** How long such a placing waits at most (default), ms. */
+/** How long a placing waits at most for the user's edit to end (default), ms. */
 const IDLE_MAX_MS = 60_000;
 
 /** What the placing needs besides the project and the file. */
 export interface PlaceOptions {
   /** The settings' project media params now (the dim of the background under the gameplay). */
   params(): ProjectMediaParams;
-  /** Whether the screen the project is open in is gone for good: nothing is put in the project then. */
-  gone(): boolean;
-  /** Selects the clip once placed (the Project row's Add does; a new project's own placing must not move the selection). */
+  /**
+   * Selects the clip once placed, unless the user has done something else meanwhile (the Project
+   * row's Add does; a new project's own placing must not move the selection).
+   */
   readonly select: boolean;
   /** For tests: how long to wait for an edit in progress to end, ms. */
   readonly maxWaitMs?: number;
 }
 
 /**
- * Waits until the user is not in the middle of an edit (a drag, a field being typed in): making a
- * step of the history ends it and would lose what was being done. Resolves true when it ended,
- * false when it did not within `maxMs` or the screen went.
- */
-async function waitForIdle(
-  state: StudioState,
-  gone: () => boolean,
-  maxMs: number,
-): Promise<boolean> {
-  for (let waited = 0; state.dragging; waited += IDLE_POLL_MS) {
-    if (waited >= maxMs || gone()) return false;
-    await new Promise((resolve) => setTimeout(resolve, IDLE_POLL_MS));
-  }
-  return !gone();
-}
-
-/**
- * Puts the imported video `asset` on the time line of `state` as one step of the history: its
+ * Puts the imported video `asset` on the time line of the project as one step of the history: its
  * clip (the whole frame, covering it, dimmed as the background under the gameplay is) on the
- * beatmap video track, which starts where the first play clip puts the
- * video's first frame (a time line with its play cut into several pieces gets it by the first).
- * Nothing is made when the screen is gone, when a clip of the file is on the track already, or when
- * the video lies outside the play. Everything that waits is done first: the project is read, and
- * changed, in one go after the last wait.
+ * beatmap video track, which starts where the first play clip puts the video's first frame (a time
+ * line with its play cut into several pieces gets it by the first). Nothing is made when the
+ * project `work` began for is not open any more, when a clip of the file is on the track already,
+ * or when the video lies outside the play.
  */
 export async function placeBeatmapVideo(
-  state: StudioState,
+  work: LaterEdit,
   asset: Readonly<AssetInfo>,
   offsetMs: number,
   options: PlaceOptions,
 ): Promise<Placed> {
+  const { state } = work;
   const length = await beatmapVideoLength(asset);
-  if (options.gone()) return { status: 'gone' };
+  const ready = await work.ready(options.maxWaitMs ?? IDLE_MAX_MS);
+  if (ready === 'closed') return { status: 'gone' };
+  if (ready === 'other') return { status: 'other' };
   if (length === null) return { status: 'failed', problem: 'the length of the video is not known' };
-  const idle = await waitForIdle(state, options.gone, options.maxWaitMs ?? IDLE_MAX_MS);
-  if (options.gone()) return { status: 'gone' };
-  if (!idle) {
+  if (ready === 'busy') {
     return {
       status: 'failed',
       problem: 'the timeline was being edited; add it from Media › Project',
@@ -89,9 +72,10 @@ export async function placeBeatmapVideo(
     context: state.editContext(),
   });
   if (placed.status !== 'placed') return placed;
+  const select = options.select && work.undisturbed;
   const made = state.commit({ timeline: placed.timeline, media: placed.media }, placed.label);
   if (!made.ok) return { status: 'failed', problem: made.reason };
-  if (options.select) state.select({ clips: [...placed.select] });
+  if (select) state.select({ clips: [...placed.select] });
   return { status: 'placed' };
 }
 
@@ -101,18 +85,21 @@ export interface AddOptions extends PlaceOptions {
   prefs(): MediaPrefs;
 }
 
-/** The adds under way, by project and file: a second add of the same file shares the first's answer. */
-const adding = new WeakMap<StudioState, Map<string, Promise<Added>>>();
+/**
+ * The adds under way, by project (`StudioState.lineage`) and file: a second add of the same file
+ * shares the first's answer.
+ */
+const adding = new WeakMap<object, Map<string, Promise<Added>>>();
 
 async function addFile(
-  state: StudioState,
+  work: LaterEdit,
   file: Extract<BeatmapVideoFile, { kind: 'found' }>,
   options: AddOptions,
 ): Promise<Added> {
   const imported = await importBeatmapVideo(file, options.prefs());
-  if (options.gone()) return { status: 'gone' };
+  if (work.status === 'closed') return { status: 'gone' };
   if (!imported.ok) return { status: 'unusable', problem: imported.problem };
-  return placeBeatmapVideo(state, imported.asset, file.offsetMs, options);
+  return placeBeatmapVideo(work, imported.asset, file.offsetMs, options);
 }
 
 /**
@@ -130,11 +117,11 @@ export function addBeatmapVideo(
   if (file.kind === 'missing') {
     return Promise.resolve({ status: 'missing', filename: file.filename });
   }
-  const byFile = adding.get(state) ?? new Map<string, Promise<Added>>();
-  adding.set(state, byFile);
+  const byFile = adding.get(state.lineage) ?? new Map<string, Promise<Added>>();
+  adding.set(state.lineage, byFile);
   const running = byFile.get(file.url);
   if (running !== undefined) return running;
-  const started = addFile(state, file, options)
+  const started = addFile(new LaterEdit(state), file, options)
     .catch((error: unknown): Added => ({
       status: 'failed',
       problem: error instanceof Error ? error.message : String(error),

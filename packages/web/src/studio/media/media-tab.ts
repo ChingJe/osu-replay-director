@@ -29,7 +29,8 @@ import { addFiles } from './import/add-files.ts';
 import { cancelImport, onImportsChanged, runningImports } from '../../assets/import-jobs.ts';
 import type { ImportJob } from '../../assets/import-jobs.ts';
 import { copyIntoLibrary, relink, removeLink, showFile, useChangedFile } from './media-links.ts';
-import { putInProject } from '../../project/media-list.ts';
+import { LaterEdit } from '../../project/later-edit.ts';
+import { putInProjectLater } from '../../project/media-list.ts';
 import { isBeingAdded } from '../library/library-add.ts';
 import type { LibraryItem } from '../library/library-add.ts';
 import { deleteFromLibrary } from './media-delete.ts';
@@ -168,15 +169,14 @@ export class MediaTab {
     button.append(icon('plus', 'sm'), 'Add file…');
     button.addEventListener('click', () => {
       button.disabled = true;
+      const work = new LaterEdit(this.config.state);
       // `addFiles` tells the user of its own failures and never rejects.
       void addFiles({
         prefs: () => this.config.prefs(),
         toast: (message, kind) => this.config.toast(message, kind),
         openSettings: () => this.config.openSettings('video'),
         addToProject: (asset) =>
-          putInProject(this.config.state, asset, (message, kind) =>
-            this.config.toast(message, kind),
-          ),
+          putInProjectLater(work, asset, (message, kind) => this.config.toast(message, kind)),
       }).finally(() => {
         button.disabled = false;
       });

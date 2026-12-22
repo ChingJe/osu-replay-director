@@ -7,6 +7,7 @@
 
 import type { LayoutRect } from '@ord/core';
 import type { ImportJob } from '../../assets/import-jobs.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 import type { PendingBlockView } from '../timeline/pending-view.ts';
 
 /** One clip's place on the timeline. */
@@ -44,27 +45,43 @@ export function progressText(job: Pick<ImportJob, 'stage' | 'ratio'> | undefined
   }
 }
 
+const byState = new WeakMap<StudioState, PendingPlacements>();
+
 export class PendingPlacements {
-  private entries: Pending[] = [];
+  private entries: { readonly held: Pending; readonly whose: object }[] = [];
   private readonly listeners = new Set<() => void>();
 
-  /** Holds a place for a job. */
+  private readonly state: StudioState;
+
+  private constructor(state: StudioState) {
+    this.state = state;
+  }
+
+  /** The places held in the project of `state`, the same for a studio made again on it. */
+  static of(state: StudioState): PendingPlacements {
+    const known = byState.get(state) ?? new PendingPlacements(state);
+    byState.set(state, known);
+    return known;
+  }
+
+  /** Holds a place for a job, in the version of the project that is open now. */
   add(pending: Pending): void {
-    this.entries = [...this.entries, pending];
+    this.entries = [...this.entries, { held: pending, whose: this.state.lineage }];
     this.changed();
   }
 
   /** Gives the place of the job `jobId` back. */
   remove(jobId: string): void {
-    const kept = this.entries.filter((entry) => entry.jobId !== jobId);
+    const kept = this.entries.filter(({ held }) => held.jobId !== jobId);
     if (kept.length === this.entries.length) return;
     this.entries = kept;
     this.changed();
   }
 
-  /** The places held, in the order they were added. */
+  /** The places held in the version that is open now, in the order they were added. */
   get all(): readonly Pending[] {
-    return this.entries;
+    const { lineage } = this.state;
+    return this.entries.filter(({ whose }) => whose === lineage).map(({ held }) => held);
   }
 
   /** Calls `listener` whenever a place is held or given back; returns the function that stops it. */

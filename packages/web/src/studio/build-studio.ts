@@ -309,11 +309,11 @@ function wireFileDrops(
   lifetime.signal.addEventListener('abort', () => fileDrops.dispose());
   // The places held for files being imported follow their jobs on the tracks and the monitor.
   let held = false;
-  const drawPending = (): void => {
+  const drawPending = (withTimeline = true): void => {
     // Imports that place nothing (the Media tab's) leave the timeline alone.
     if (pending.all.length === 0 && !held) return;
     held = pending.all.length > 0;
-    timeline.update();
+    if (withTimeline) timeline.update();
     monitor.showPending(
       pending.all.flatMap((entry) =>
         entry.box === null
@@ -329,8 +329,23 @@ function wireFileDrops(
       ),
     );
   };
-  lifetime.signal.addEventListener('abort', pending.subscribe(drawPending));
-  lifetime.signal.addEventListener('abort', onImportsChanged(drawPending));
+  lifetime.signal.addEventListener(
+    'abort',
+    pending.subscribe(() => drawPending()),
+  );
+  lifetime.signal.addEventListener(
+    'abort',
+    onImportsChanged(() => drawPending()),
+  );
+  // Another version opened has other places held; the timeline draws itself for it. The files of a
+  // studio that was made again on the same project may still be on their way.
+  lifetime.signal.addEventListener(
+    'abort',
+    config.state.subscribe((change) => {
+      if (change === 'project') drawPending(false);
+    }),
+  );
+  drawPending(false);
 }
 
 /**
@@ -372,6 +387,8 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     targetsAt: (at) => plans.targetsAt(at),
     time: () => playhead.time,
   });
+  // What the forms of the project choose files with.
+  const files = libraryFileChooser((message, kind) => config.toast(message, kind), state);
   const button = studioButton(() => hooks.toggle());
   const status = el('span', { class: 'studio-status', attrs: { 'data-studio': 'status' } });
   const io = new IoControls({ run: (action) => hooks.runTimeline(action, false) });
@@ -465,7 +482,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     boardsVersion: () => config.controller.current?.session.widgetFeed?.boardsVersion ?? 0,
     facts: () => config.facts,
     frameMs: () => config.frameMs(),
-    files: libraryFileChooser((message, kind) => config.toast(message, kind)),
+    files,
     styleFolds: {
       isOpen: (key, fallback) => layout.styleFoldOpen(key, fallback),
       setOpen: (key, open) => layout.setStyleFoldOpen(key, open),
@@ -492,7 +509,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     state,
     playhead: () => playhead.time,
     fitTimeline: () => timeline.zoom('fit'),
-    files: libraryFileChooser((message, kind) => config.toast(message, kind)),
+    files,
     projectId: () => config.file.id(),
     media: {
       prefs: () => config.prefs().media,
@@ -525,7 +542,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       analyze: () => preview.analyzeLoudness(),
     },
   });
-  const pending = new PendingPlacements();
+  const pending = PendingPlacements.of(state);
   const timeline = new StudioTimeline({
     state,
     pending: () => pendingBlockViews(pending.all, runningImports()),
@@ -599,7 +616,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
         isOpen: (key, fallback) => layout.styleFoldOpen(key, fallback),
         setOpen: (key, open) => layout.setStyleFoldOpen(key, open),
       },
-      libraryFileChooser((message, kind) => config.toast(message, kind)),
+      files,
     ),
     replayMods: () => config.parts().rules.mods.map((mod) => mod.acronym),
     pause: () => config.controller.pause(),

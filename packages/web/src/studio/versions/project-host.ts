@@ -276,6 +276,7 @@ export class ProjectHost {
   /** Stops following the files (the screen is taken down). */
   dispose(): void {
     this.isDisposed = true;
+    this.current?.close();
     this.follow.dispose();
     this.links.dispose();
     this.listeners.clear();

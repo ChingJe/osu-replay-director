@@ -308,7 +308,6 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
       data,
       prefs: loadPrefs,
       layoutPresets: options.layoutPresets,
-      gone: () => project.disposed,
       toast: (message, kind) => showToast(message, kind),
     });
   }

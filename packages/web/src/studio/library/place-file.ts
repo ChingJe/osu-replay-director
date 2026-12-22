@@ -21,6 +21,7 @@ import { audioProblem } from '../../assets/audio-files.ts';
 import { mediaShape } from '../../assets/media-shape.ts';
 import type { MediaShape } from '../../assets/media-shape.ts';
 import { addedBox } from '../../project/element-clips.ts';
+import { LaterEdit } from '../../project/later-edit.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { MEDIA_FULL, withMedia } from '../../project/media-list.ts';
 
@@ -34,7 +35,12 @@ export interface PlaceOptions {
   readonly params: ProjectMediaParams;
   /** How long a picture lasts, ms (the setting). */
   readonly pictureMs: number;
+  /** The work the placing is part of, when that began before it (an import). */
+  readonly work?: LaterEdit;
 }
+
+/** What is said of a file that was to go in a project that is not the open one any more. */
+export const OTHER_VERSION = 'It was not placed: another version was opened.';
 
 /** What putting a file on the time line came to. */
 export type PlaceResult =
@@ -289,25 +295,28 @@ export function planFiles(
 
 /**
  * Puts the files `sha256s` of the library on the time line as one step of the history (see
- * {@link planFiles}). What takes a wait (reading the files) is done first; the project is read
- * after it, so that nothing changed meanwhile is overwritten.
+ * {@link planFiles}) and selects them, unless the user has done something else meanwhile. Nothing
+ * is placed when the project is not open any more by the time the files are read.
  */
 export async function placeFiles(
   state: StudioState,
   sha256s: readonly string[],
   options: PlaceFilesOptions,
 ): Promise<PlaceResult> {
+  const work = options.work ?? new LaterEdit(state);
   const looked = await lookAtFiles(state, sha256s, options.pictureMs);
+  if ((await work.ready()) !== 'here') return refuse(OTHER_VERSION);
   if (typeof looked === 'string') return refuse(looked);
-  return commitFilesPlan(state, planFiles(state, looked, options));
+  return commitFilesPlan(work, planFiles(state, looked, options));
 }
 
 /** Makes the plan one step of the history; the answer {@link placeFiles} gives. */
-function commitFilesPlan(state: StudioState, plan: FilesPlan | string): PlaceResult {
+function commitFilesPlan(work: LaterEdit, plan: FilesPlan | string): PlaceResult {
   if (typeof plan === 'string') return refuse(plan);
+  const { state, undisturbed } = work;
   const made = state.commit({ timeline: plan.timeline, media: plan.media }, plan.label);
   if (!made.ok) return refuse(made.reason);
-  state.select({ clips: [...plan.selected] });
+  if (undisturbed) state.select({ clips: [...plan.selected] });
   return {
     ok: true,
     name: plan.name,

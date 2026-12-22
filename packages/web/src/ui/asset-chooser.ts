@@ -13,6 +13,8 @@ import { el } from '../dom.ts';
 import { IpcCallError, call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import type { ToastKind } from '../messages.ts';
+import { LaterEdit } from '../project/later-edit.ts';
+import type { StudioState } from '../project/studio-state.ts';
 import type { FileChooser } from './options-form.ts';
 
 const isVideoType = (type: AssetType | null): boolean =>
@@ -21,13 +23,18 @@ const isVideoType = (type: AssetType | null): boolean =>
 /**
  * How the editors' forms choose files: the main process's open dialog adds the file to the
  * library (`dialog.pickAsset`), which checks its structure; a video is then checked here too,
- * for a codec this computer decodes, and a sound file for a sound it decodes within the limits. A file refused is told with `toast`.
+ * for a codec this computer decodes, and a sound file for a sound it decodes within the limits.
+ * A file refused is told with `toast`. With `state`, the file is for the project open there: it is
+ * given once the user's edit in progress has ended, and not at all when another version was opened
+ * meanwhile (told too).
  */
 export function libraryFileChooser(
   toast: (message: string, kind?: ToastKind) => void,
+  state?: StudioState,
 ): FileChooser {
   return {
     async pick(types) {
+      const work = state === undefined ? null : new LaterEdit(state);
       try {
         const picked = await call('dialog.pickAsset', { types: [...types] });
         if (picked === null) return null;
@@ -46,7 +53,14 @@ export function libraryFileChooser(
             return null;
           }
         }
-        return picked.sha256;
+        const ready = (await work?.ready()) ?? 'here';
+        if (ready === 'other') {
+          toast(
+            `${picked.name} was added to the library. It was not used: another version was opened.`,
+            'warning',
+          );
+        }
+        return ready === 'here' ? picked.sha256 : null;
       } catch (error) {
         // A picture refused or not readable: the main process says why (never with a path).
         const told =

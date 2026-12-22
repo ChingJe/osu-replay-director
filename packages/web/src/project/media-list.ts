@@ -7,6 +7,7 @@
 
 import { MAX_ASSETS } from '@ord/core';
 import type { AssetInfo, AssetRef } from '@ord/core';
+import type { LaterEdit, LaterStatus } from './later-edit.ts';
 import type { StudioState } from './studio-state.ts';
 import type { ToastKind } from '../messages.ts';
 
@@ -35,6 +36,20 @@ export function withoutMedia(media: readonly AssetRef[], sha256: string): AssetR
 
 /** What is said when a file does not fit in the list. */
 export const MEDIA_FULL = `A project lists at most ${MAX_ASSETS} files.`;
+
+/**
+ * Puts a file the library just got in the media list of the project `work` began for, once the
+ * user's edit in progress has ended; tells where that project is: only `here` was it changed.
+ */
+export async function putInProjectLater(
+  work: LaterEdit,
+  asset: Readonly<AssetInfo>,
+  toast: (message: string, kind?: ToastKind) => void,
+): Promise<LaterStatus> {
+  const ready = await work.ready();
+  if (ready === 'here') putInProject(work.state, asset, toast);
+  return ready;
+}
 
 /** Puts a file the library just got in the project's media list, as one step; `toast` tells when the list is full. */
 export function putInProject(

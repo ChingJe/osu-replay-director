@@ -113,6 +113,8 @@ export class StudioState {
    * so that what was made for the one before can tell it is not for this one.
    */
   private whose: object = {};
+  /** The screen the project was open in was left for good. */
+  private left = false;
 
   constructor(initial: StudioProject, context: EditContextSource) {
     this.history = new EditHistory(initial);
@@ -156,6 +158,15 @@ export class StudioState {
   /** Names the project the state holds now; another object once another project is put in. */
   get lineage(): object {
     return this.whose;
+  }
+
+  /** The screen is left for good: work still under way changes nothing (see `LaterEdit`). */
+  close(): void {
+    this.left = true;
+  }
+
+  get closed(): boolean {
+    return this.left;
   }
 
   /** The step the history is at now, by identity: it is the same object whatever is undone or redone after. */

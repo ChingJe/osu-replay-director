@@ -24,9 +24,10 @@ import type { Placing } from '../media/import/add-files.ts';
 import type { ImportEnd } from '../../assets/import-jobs.ts';
 import { importItems, initialChoice } from '../../assets/import-model.ts';
 import { copyIntoLibrary } from '../media/media-links.ts';
-import { putInProject } from '../../project/media-list.ts';
+import { LaterEdit } from '../../project/later-edit.ts';
+import { putInProject, putInProjectLater } from '../../project/media-list.ts';
 import { placeFiles } from '../library/place-file.ts';
-import { showPlacedNotice } from '../library/place-notice.ts';
+import { showNotPlacedNotice, showPlacedNotice } from '../library/place-notice.ts';
 import { droppedBox, LANDSCAPE } from './drop-box.ts';
 import { showLibraryCard } from './library-card.ts';
 import { placeholderBlocks } from './drop-placeholders.ts';
@@ -51,9 +52,7 @@ export interface DroppedFilesHost {
   toast(message: string, kind?: ToastKind): void;
   /** The settings' ffmpeg row. */
   openSettings(): void;
-  /** Whether the studio is still open on this project (false once it was left). */
-  alive(): boolean;
-  /** Zooms the timeline to show the whole video. */
+  /** Zooms the timeline to show the whole video (that of the studio open now). */
   fit(): void;
   /** Leaves the studio for the library, which imports the files `tokens` name. */
   openLibrary(tokens: readonly string[]): void;
@@ -131,15 +130,18 @@ function plansOf(
 /**
  * Holds a place for each file while it imports, and places the files that arrived once every
  * import has ended. Files that failed or were cancelled leave nothing behind. Where the files go
- * (the playhead and the scene of the monitor too) is what it was when they were dropped; once the
- * studio is gone nothing is placed.
+ * (the playhead and the scene of the monitor too) is what it was when they were dropped. Nothing is
+ * placed once the screen was left, or another version than the one of `work` was opened (the user
+ * is told).
  */
 export function placingOf(
   host: DroppedFilesHost,
   where: Extract<DropWhere, { kind: 'timeline' | 'monitor' }>,
   inspections: readonly MediaInspection[],
   items: readonly MediaImportItem[],
+  work: LaterEdit = new LaterEdit(host.state),
 ): Placing {
+  const { state } = work;
   const byToken = new Map(inspections.map((inspection) => [inspection.token, inspection]));
   const files = items.flatMap((item) => {
     const inspection = byToken.get(item.token);
@@ -172,28 +174,30 @@ export function placingOf(
     ]),
   );
   const ended = new Map<string, AssetInfo | null>();
-  const settle = (): void => {
-    // The studio was left meanwhile: its project is not ours to change, and nobody sees a notice.
-    if (!host.alive()) return;
-    const { state } = host;
+  const settle = async (): Promise<void> => {
     const toast = (message: string, kind?: ToastKind): void => host.toast(message, kind);
     const arrived = files.flatMap(({ inspection, item }) => {
       const asset = ended.get(item.token);
       return asset === null || asset === undefined ? [] : [{ inspection, item, asset }];
     });
+    if (arrived.length === 0) return;
+    const ready = await work.ready();
+    if (ready === 'other') showNotPlacedNotice(arrived.map(({ inspection }) => inspection.name));
+    if (ready !== 'here') return;
     // The files that are only imported (sounds dropped on the monitor) go in the project's list.
     for (const { asset, inspection } of arrived.filter(
       (entry) => !goesOnScreen(entry.inspection),
     )) {
-      putInProject(state, asset, toast);
+      work.own(() => putInProject(state, asset, toast));
       toast(`${inspection.name} was added to the library.`, 'success');
     }
     const placed = arrived.filter(({ inspection }) => goesOnScreen(inspection));
     if (placed.length === 0) return;
-    void placeFiles(
+    const result = await placeFiles(
       state,
       placed.map(({ asset }) => asset.sha256),
       {
+        work,
         playhead,
         drop: where.kind === 'timeline' ? { track: where.track, at: where.at } : null,
         params: host.params(),
@@ -210,57 +214,59 @@ export function placingOf(
             }
           : {}),
       },
-    )
-      .then((result) => {
-        if (!host.alive()) return;
-        if (!result.ok) {
-          // The files arrived: they are in the library and in the project's list, if not on the timeline.
-          for (const { asset } of placed) putInProject(state, asset, toast);
-          toast(result.problem, 'error');
-          return;
-        }
-        const words = placed.map(({ inspection, item }) => howWord(inspection, item));
-        const how = [...new Set(words)].join(' and ');
-        // Linked files can be copied into the library afterwards; copied ones only have Undo.
-        const linked = placed.filter((_, index) => words[index] === 'linked');
-        let copying = false;
-        const copy =
-          linked.length === 0
-            ? undefined
-            : () => {
-                // Pressed again, it would start every copy a second time.
-                if (copying) return;
-                copying = true;
-                for (const { asset } of linked) {
-                  void copyIntoLibrary(
-                    { toast: (message, kind) => host.toast(message, kind) },
-                    asset.sha256,
-                    asset.name,
-                  );
-                }
-              };
-        // The step the placing made: Undo takes it back only while it is the last one.
-        const made = result.step;
-        showPlacedNotice(
-          result.name,
-          result.notes,
-          EDIT_LIMITS.audioTracks,
-          result.longerTo,
-          () => host.fit(),
-          {
-            how: how === '' ? [] : [how],
-            ...(copy === undefined ? {} : { copy }),
-            undo: () => {
-              if (state.undoStep === made) state.undo();
-              else toast('That step is not the last one any more, so Undo leaves it.', 'info');
-            },
-          },
-        );
-      })
-      .catch((error: unknown) => toast(describeError(error), 'error'));
+    );
+    if (state.closed) return;
+    if (!result.ok) {
+      if (work.status === 'other') {
+        showNotPlacedNotice(placed.map(({ inspection }) => inspection.name));
+        return;
+      }
+      // The files arrived: they are in the library and in the project's list, if not on the timeline.
+      for (const { asset } of placed) putInProject(state, asset, toast);
+      toast(result.problem, 'error');
+      return;
+    }
+    const words = placed.map(({ inspection, item }) => howWord(inspection, item));
+    const how = [...new Set(words)].join(' and ');
+    // Linked files can be copied into the library afterwards; copied ones only have Undo.
+    const linked = placed.filter((_, index) => words[index] === 'linked');
+    let copying = false;
+    const copy =
+      linked.length === 0
+        ? undefined
+        : () => {
+            // Pressed again, it would start every copy a second time.
+            if (copying) return;
+            copying = true;
+            for (const { asset } of linked) {
+              void copyIntoLibrary(
+                { toast: (message, kind) => host.toast(message, kind) },
+                asset.sha256,
+                asset.name,
+              );
+            }
+          };
+    // The step the placing made: Undo takes it back only while it is the last one.
+    const made = result.step;
+    showPlacedNotice(
+      result.name,
+      result.notes,
+      EDIT_LIMITS.audioTracks,
+      result.longerTo,
+      () => host.fit(),
+      {
+        how: how === '' ? [] : [how],
+        ...(copy === undefined ? {} : { copy }),
+        undo: () => {
+          if (state.undoStep === made) state.undo();
+          else toast('That step is not the last one any more, so Undo leaves it.', 'info');
+        },
+      },
+    );
   };
   return {
     started: (inspection, jobId) => {
+      if (work.status !== 'here') return;
       const held = byToken.get(inspection.token);
       if (held === undefined || !shown.some((entry) => entry.inspection === held)) return;
       const token = inspection.token;
@@ -275,7 +281,10 @@ export function placingOf(
       host.pending.remove(end.job.jobId);
       ended.set(token, end.asset);
       if (end.asset !== null) rememberAsset(end.asset);
-      if (ended.size === files.length) settle();
+      if (ended.size !== files.length) return;
+      settle().catch((error: unknown) => {
+        if (!state.closed) host.toast(describeError(error), 'error');
+      });
     },
   };
 }
@@ -294,6 +303,7 @@ export async function handleDroppedFiles(
   files: readonly File[],
   where: DropWhere,
 ): Promise<void> {
+  const work = new LaterEdit(host.state);
   try {
     // The main process looks at 64 files at most in one drop: the rest are left, and the user is told.
     const taken = files.slice(0, MAX_DROPPED_FILES);
@@ -345,24 +355,22 @@ export async function handleDroppedFiles(
       );
     }
     if (items === null || items.length === 0) return;
-    // What an import that ends after the studio was left tells or changes is not for a studio that is gone.
+    // What an import tells that ends after the screen was left is not for the screen that follows.
     const addHost = {
       prefs: () => host.prefs(),
       toast: (message: string, kind?: ToastKind) => {
-        if (host.alive()) host.toast(message, kind);
+        if (!host.state.closed) host.toast(message, kind);
       },
       openSettings: () => host.openSettings(),
-      addToProject: (asset: AssetInfo) => {
-        if (host.alive())
-          putInProject(host.state, asset, (message, kind) => host.toast(message, kind));
-      },
+      addToProject: (asset: AssetInfo) =>
+        putInProjectLater(work, asset, (message, kind) => host.toast(message, kind)),
     };
     await startImports(
       addHost,
       inspections,
       items,
       where.kind === 'timeline' || where.kind === 'monitor'
-        ? placingOf(host, where, inspections, items)
+        ? placingOf(host, where, inspections, items, work)
         : null,
     );
     reportNotMedia(host, rest);
@@ -377,7 +385,7 @@ export async function handleDroppedFiles(
  * cannot be read) say why, and the others are skipped with a note.
  */
 function reportNotMedia(host: DroppedFilesHost, rest: readonly MediaInspection[]): void {
-  if (!host.alive()) return;
+  if (host.state.closed) return;
   const library = rest.filter((inspection) => inspection.kind === 'library');
   if (library.length > 0) showLibraryCard(library, (tokens) => host.openLibrary(tokens));
   // A file the main process did not look at has no token, and its refusal is the real reason.

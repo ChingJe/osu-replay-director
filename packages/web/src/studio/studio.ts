@@ -61,6 +61,9 @@ import { sceneName } from './timeline/labels.ts';
 /** How often the inspector follows the playhead while it plays, ms. */
 const PANEL_INTERVAL_MS = 120;
 
+/** The studio a project is shown in: another one once the playback is loaded again. */
+const shownIn = new WeakMap<StudioState, Studio>();
+
 export class Studio {
   /** The top bar's button that opens and closes it. */
   readonly button: HTMLButtonElement;
@@ -184,6 +187,7 @@ export class Studio {
     this.listenControl = parts.listen.element;
     this.saveStatus = parts.saved.element;
     this.watchTouches();
+    shownIn.set(config.state, this);
     this.changed('project');
   }
 
@@ -547,8 +551,13 @@ export class Studio {
       playhead: this.playhead.time,
       params: this.projectParams(),
       pictureMs: this.config.prefs().media.pictureSeconds * 1000,
-      fit: () => this.timeline.zoom('fit'),
+      fit: () => this.fitLater(),
     };
+  }
+
+  /** Zooms the timeline of the studio this project is shown in by then to the whole video. */
+  private fitLater(): void {
+    shownIn.get(this.config.state)?.timeline.zoom('fit');
   }
 
   /** An item of the panels let go on the timeline (at its time and track) or the monitor (at the pointer, from the playhead). */
@@ -587,8 +596,7 @@ export class Studio {
         playhead: () => this.playhead.time,
         toast: (message, kind) => config.toast(message, kind),
         openSettings: () => config.openSettings('video'),
-        alive: () => !this.lifetime.signal.aborted,
-        fit: () => this.timeline.zoom('fit'),
+        fit: () => this.fitLater(),
         openLibrary: (tokens) => config.showInLibrary(tokens),
       },
       files,

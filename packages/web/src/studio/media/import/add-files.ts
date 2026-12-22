@@ -15,6 +15,7 @@ import { judgePrefsOf } from '../../../prefs/media-prefs.ts';
 import type { MediaPrefs } from '../../../prefs/media-prefs.ts';
 import { openImportPanel } from './import-panel.ts';
 import { trackImport } from '../../../assets/import-jobs.ts';
+import type { LaterStatus } from '../../../project/later-edit.ts';
 import type { ImportEnd } from '../../../assets/import-jobs.ts';
 
 /** What adding files needs of the studio. */
@@ -24,8 +25,11 @@ export interface AddFilesHost {
   toast(message: string, kind?: ToastKind): void;
   /** The settings' ffmpeg row (the panel's Open Settings). */
   openSettings(): void;
-  /** Puts the file the library now holds in the project's media list (one step). */
-  addToProject(asset: AssetInfo): void;
+  /**
+   * Puts the file the library now holds in the project's media list (one step, when the user's
+   * edit in progress has ended); tells whether that project is still the one open.
+   */
+  addToProject(asset: AssetInfo): Promise<LaterStatus>;
 }
 
 async function ffmpegNow(): Promise<FfmpegInfo | null> {
@@ -49,22 +53,26 @@ export interface Placing {
 }
 
 /** What the panel and the end of a job tell the user. */
-function ended(
+async function ended(
   host: AddFilesHost,
   end: ImportEnd,
   retryAsLink: (() => void) | null,
   placing: boolean,
-): void {
+): Promise<void> {
   const name = end.job.name;
   if (end.asset !== null) {
     rememberAsset(end.asset);
     // A file that is placed is put in the project, and told of, by the placing.
     if (placing) return;
-    host.addToProject(end.asset);
-    const text =
+    const project = await host.addToProject(end.asset);
+    const added =
       end.job.kind === 'convert'
         ? `${name} is ready: converted and added to the library.`
         : `${name} was added to the library.`;
+    const text =
+      project === 'other'
+        ? `${added} It was not put in the project: another version was opened.`
+        : added;
     if (end.job.kind === 'link') {
       // A linked file can be copied into the library afterwards; the clips stay.
       const { sha256 } = end.asset;
@@ -115,7 +123,7 @@ export async function startImports(
         label: inspection?.outcome === 'convert' ? (inspection.conversion?.label ?? null) : null,
       },
       (end) => {
-        ended(
+        void ended(
           host,
           end,
           placing === null &&

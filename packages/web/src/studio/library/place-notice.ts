@@ -9,6 +9,7 @@ import { MAX_VIDEO_MS } from '@ord/core/edit';
 import type { PlaceNotes } from '@ord/core/edit';
 import type { ToastKind } from '../../messages.ts';
 import { showToast } from '../../ui/toast.ts';
+import { OTHER_VERSION } from './place-file.ts';
 import { formatSeconds } from '../../ui/time-format.ts';
 
 /** What to say of a placing; null when there is nothing to say. */
@@ -36,6 +37,15 @@ export function placedMessage(
     parts.push(`the track it was dropped on was not free, so it went on ${notes.where[0]}`);
   }
   return parts.length === 0 ? null : { text: `Placed ‘${name}’ · ${parts.join(' · ')}`, kind };
+}
+
+/** Tells that the files `names` arrived for a version that is not the open one any more. */
+export function showNotPlacedNotice(names: readonly string[]): void {
+  const text =
+    names.length === 1
+      ? `${names[0]!} was added to the library. ${OTHER_VERSION}`
+      : `${names.length} files were added to the library. They were not placed: another version was opened.`;
+  showToast(text, 'warning', { durationMs: 8000, inPage: true });
 }
 
 /** Shows what `placedMessage` says of a placing, with Fit when the video got longer; nothing when it says nothing. */
