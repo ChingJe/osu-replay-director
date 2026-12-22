@@ -38,3 +38,25 @@ it('draws a colour and a crop again only when they change', () => {
   expect(drawnFor('#405060', 0.2)).toBe(1);
   backdrop.destroy();
 });
+
+it('turns a background about the middle of the frame, and crops it by the frame, in every shape', () => {
+  const backgroundIn = (frame: typeof FRAME) => {
+    const stack = new TrackStack(frame);
+    const backdrop = new Backdrop(stack, null);
+    const look = shown('#102030', 0.25);
+    const rect = vi.spyOn(Graphics.prototype, 'rect');
+    backdrop.show([{ ...look, placement: { ...look.placement, rotation: 180 } }], [], frame, 1);
+    const [, crop] = rect.mock.calls;
+    const [display] = stack.over.children;
+    display!.updateLocalTransform();
+    const { x, y } = display!.localTransform.apply({ x: 0, y: 0 });
+    backdrop.destroy();
+    rect.mockRestore();
+    return { corner: [Math.round(x), Math.round(y)], crop };
+  };
+  expect(backgroundIn(FRAME)).toEqual({ corner: [1920, 1080], crop: [480, 0, 1440, 1080] });
+  expect(backgroundIn({ width: 1080, height: 1920 })).toEqual({
+    corner: [1080, 1920],
+    crop: [270, 0, 810, 1920],
+  });
+});

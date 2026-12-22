@@ -1,8 +1,9 @@
 import { Container, Graphics, Matrix } from 'pixi.js';
 import type { Texture } from 'pixi.js';
+import { referenceFrameOf, referenceScale } from '@ord/core';
 import type { Placement } from '@ord/core/edit';
 import { croppedBox, placementMap } from '../geometry/affine.ts';
-import { REFERENCE_FRAME, centreOf } from '../geometry/layer-place.ts';
+import { centreOf } from '../geometry/layer-place.ts';
 import { BackgroundView } from './background-view.ts';
 import type { BackgroundFrame } from './background-view.ts';
 import type { DissolveSide, TrackStack } from './track-stack.ts';
@@ -13,7 +14,7 @@ export interface BackgroundShown {
   readonly opacity: number;
   readonly side?: DissolveSide;
   readonly dim: number;
-  /** Pixels of the 1080 high reference frame. */
+  /** Pixels of the reference frame. */
   readonly blur: number;
   /** What is drawn when the beatmap has no picture; null: nothing. */
   readonly colour: string | null;
@@ -56,7 +57,8 @@ class BackgroundSlot {
   }
 
   show(shown: BackgroundShown, frame: BackgroundFrame, canvasScale: number): void {
-    const perReference = frame.height / REFERENCE_FRAME.height;
+    const reference = referenceFrameOf(frame);
+    const perReference = referenceScale(frame);
     const { placement, dim, blur, colour } = shown;
     this.view?.update(frame, { dim, blur: blur * perReference }, canvasScale);
     if (this.view === null && colour !== this.colour) {
@@ -64,10 +66,10 @@ class BackgroundSlot {
       this.solid.clear();
       if (colour !== null) this.solid.rect(0, 0, frame.width, frame.height).fill(colour);
     }
-    const { a, b, c, d, tx, ty } = placementMap(placement, centreOf(REFERENCE_FRAME), perReference);
+    const { a, b, c, d, tx, ty } = placementMap(placement, centreOf(reference), perReference);
     this.display.setFromMatrix(this.map.set(a, b, c, d, tx, ty));
     this.display.alpha = shown.opacity;
-    this.crop(croppedBox(REFERENCE_FRAME, placement.crop, perReference));
+    this.crop(croppedBox(reference, placement.crop, perReference));
   }
 
   private crop(box: PixelBox | null): void {

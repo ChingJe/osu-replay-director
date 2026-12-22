@@ -18,9 +18,8 @@
 import { Container } from 'pixi.js';
 import { lookKey } from '@ord/core/edit';
 import type { Texture } from 'pixi.js';
-import { ELEMENT_TYPE_INFO, referenceScale } from '@ord/core';
+import { ELEMENT_TYPE_INFO, REFERENCE_FRAMES, referenceScale } from '@ord/core';
 import type { Anchor, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
-import { OUTPUT_FRAME } from '../layout.ts';
 import type { Layout } from '../layout.ts';
 import type { SkinTextures } from '../skin-textures.ts';
 import { TrackStack } from '../track-stack.ts';
@@ -200,7 +199,7 @@ export class Hud {
     hitWindows: Readonly<HitWindows>,
     look: Readonly<VideoLook> = defaultVideoLook(),
     background: () => Texture | null = () => null,
-    stack = new TrackStack(OUTPUT_FRAME),
+    stack = new TrackStack(REFERENCE_FRAMES.horizontal),
   ) {
     this.stack = stack;
     this.structure = structureOf(look);
