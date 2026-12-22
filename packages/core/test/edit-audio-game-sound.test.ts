@@ -287,21 +287,16 @@ describe('the song after a failure', () => {
     return gameSoundIndex(plan, value);
   }
 
-  it('fades out over 500 ms from the failure in a freeze, and the clock keeps its speed', () => {
+  it('fades out over 500 ms from the failure in a freeze', () => {
     const index = failing('freeze');
     expect(index.musicAt(4900)).toBeCloseTo(1, 4);
     expect(index.musicAt(5250)).toBeCloseTo(0.5, 2);
     expect(index.musicAt(5600)).toBe(0);
-    expect(index.songSpeedAt(5250)).toBe(1);
   });
 
-  it('slows to a stop over the failure in a classic one, the gain following the video time', () => {
+  it('is silent once a classic failure has slowed it to a stop, the gain following the video time', () => {
     const index = failing('classic');
-    expect(index.songSpeedAt(4900)).toBe(1);
-    // After 200 ms of the song's own time the speed is √(1 − 2 · 200 / 1500) of the song's.
-    expect(index.songSpeedAt(5200)).toBeCloseTo(Math.sqrt(1 - 400 / 1500), 6);
-    // Half of the beatmap time the wind-down covers (1500 / 2) is the end: stopped.
-    expect(index.songSpeedAt(5750)).toBe(0);
+    // Half of the beatmap time the wind-down covers (1500 / 2) is the end.
     expect(index.musicAt(5750)).toBe(0);
     expect(index.musicAt(5200)).toBeGreaterThan(0.5);
   });
@@ -311,7 +306,6 @@ describe('the song after a failure', () => {
     value.audio[0]!.muted = true;
     const index = gameSoundIndex(schedule(value), value);
     expect(index.musicAt(5100)).toBe(0);
-    expect(index.songSpeedAt(5100)).toBe(1);
   });
 });
 

@@ -4,9 +4,11 @@
 // marker moves the playback a second before it, paused; with the miss
 // markers hidden, the next-marker key only goes to the 100. A replay that
 // never clicks on a map with HP 10 fails: a flag marks where, and the rest of
-// the timeline is greyed out. Auto's timeline has no markers and says why.
+// the timeline is greyed out; the play ends there with the project's failure
+// effect. Auto's timeline has no markers and says why.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import type { EditTimeline, TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
@@ -14,7 +16,7 @@ import { osrFile } from '../test-support/osr.ts';
 import { osuFile } from '../test-support/osu-file.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { clickTimeline, waitForPlayback } from './player.ts';
+import { clickTimeline, playbackSnapshot, waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticBeatmapMd5, syntheticReplayFile } from './synthetic-replay.ts';
 import { saveShot } from './shots.ts';
@@ -199,6 +201,8 @@ describe('timeline markers', () => {
     expect(slowing.time).toBeGreaterThan(failTime);
     // Then it stops, and stays; the playhead is at the fail.
     const stopped = await waitForPlayback(page, (now) => !now.playing && now.time > failTime);
+    // The Classic effect of a new project slows the play over 1.5 s, which plays half of that.
+    expect(stopped.hudTime).toBeCloseTo(failTime + 750, 0);
     await saveShot(page, 'player-fail-stopped', { stable: ['.playback-stage canvas'] });
     // A click far past the fail goes to the fail, paused.
     const box = await page.locator('[data-player="timeline"]').boundingBox();
@@ -210,6 +214,38 @@ describe('timeline markers', () => {
     expect(again.time).toBeLessThan(stopped.time);
     await page.keyboard.press('Space');
     await waitForPlayback(page, (now) => !now.playing);
+  });
+
+  it('ends with the failure effect of the project: held at the fail in Freeze, none without a clip', async () => {
+    const edit = async (change: (clip: string) => TimelineEdit): Promise<void> => {
+      const id = await page.evaluate(() => {
+        const project = window.__ordTestProject!()!.project as { timeline: EditTimeline };
+        const clips = project.timeline.video.flatMap((track) => track.clips);
+        return clips.find((clip) => clip.kind === 'fail')!.id;
+      });
+      const refused = await page.evaluate((next) => window.__ordTestEdit!(next), change(id));
+      expect(refused).toBeNull();
+    };
+    const failTime = Number(
+      await page.locator('[data-player="fail-flag"]').getAttribute('data-time'),
+    );
+    const playToEnd = async () => {
+      await clickTimeline(page, failTime - 1000, (await playbackSnapshot(page))!.range);
+      await page.keyboard.press('Space');
+      await waitForPlayback(page, (now) => now.playing);
+      return waitForPlayback(page, (now) => !now.playing && now.time > failTime - 1);
+    };
+    await edit((clip) => ({ op: 'setClip', clip, patch: { style: 'freeze' }, alone: false }));
+    const frozen = await playToEnd();
+    expect(frozen.hudTime).toBeCloseTo(failTime, 0);
+    expect(frozen.time).toBeGreaterThan(failTime + 1499);
+    await saveShot(page, 'player-fail-freeze', { stable: ['.playback-stage canvas'] });
+
+    await edit((clip) => ({ op: 'delete', clips: [clip], alone: false }));
+    const cut = await playToEnd();
+    expect(cut.hudTime).toBeCloseTo(failTime, 0);
+    expect(cut.time).toBeLessThan(failTime + 500);
+    await saveShot(page, 'player-fail-no-effect', { stable: ['.playback-stage canvas'] });
   });
 
   it("says that Auto's timeline has no markers", async () => {

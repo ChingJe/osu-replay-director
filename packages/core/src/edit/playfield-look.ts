@@ -200,18 +200,25 @@ export function playfieldLookAt(
 }
 
 /**
- * The look the play of the failure effect is drawn with: that of the failure effect clip that
- * starts first among those drawn, which is its own and not the playfield clips'. Null for a time
- * line with no failure effect (the play is drawn as it is where it fails), and for an effect an
- * earlier version stored with no look.
+ * The failure effect a video shows: of the failure effect clips drawn (enabled, on an enabled
+ * track), the one that starts first. Null for a time line with none.
  */
-export function failureLook(timeline: Pick<EditTimeline, 'video'>): Readonly<PlayfieldLook> | null {
+export function failureClip(timeline: Pick<EditTimeline, 'video'>): Readonly<FailClip> | null {
   const effects = timeline.video.flatMap((track) =>
     track.disabled
       ? []
       : track.clips.filter((clip): clip is FailClip => clip.kind === 'fail' && !clip.disabled),
   );
-  return earliest(effects)?.look ?? null;
+  return earliest(effects);
+}
+
+/**
+ * The look the play of the failure effect is drawn with, which is `failureClip`'s own and not the
+ * playfield clips'. Null for a time line with no failure effect (the play is drawn as it is where
+ * it fails), and for an effect an earlier version stored with no look.
+ */
+export function failureLook(timeline: Pick<EditTimeline, 'video'>): Readonly<PlayfieldLook> | null {
+  return failureClip(timeline)?.look ?? null;
 }
 
 /** How dark and how blurred the video's background is at a moment of the play. */

@@ -19,6 +19,7 @@ import {
   playfieldClipAt,
   playfieldClipsOf,
   playfieldLookAt,
+  failureClip,
   failureLook,
   drawnPlayfieldLook,
   primaryPlayfieldLook,
@@ -425,10 +426,12 @@ describe('the look the play of the failure effect is drawn with', () => {
       ],
     });
     expect(failureLook(value)?.skinId).toBe('builtin:flat');
+    expect(failureClip(value)).toBe(value.video[1]!.clips[1]);
     value.video[1]!.clips[1]!.disabled = true;
     expect(failureLook(value)?.skinId).toBe('builtin:neon');
     value.video[1]!.disabled = true;
     expect(failureLook(value)).toBeNull();
+    expect(failureClip(value)).toBeNull();
   });
 
   it('is the failure effect’s own, whatever the play before it draws with', () => {

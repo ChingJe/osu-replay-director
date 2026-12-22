@@ -26,6 +26,7 @@ import type { WindowFullScreen } from '../window-full-screen.ts';
 import type { AutoOptions } from './auto-options.ts';
 import type { PlaybackChrome } from './playback-chrome.ts';
 import type { PlaybackController } from './playback-controller.ts';
+import type { PlayerFailure } from './player-failure.ts';
 import type { PlayerPanel } from './player-panel.ts';
 import type { PlayerSounds } from './player-sounds.ts';
 
@@ -118,6 +119,8 @@ export interface Loaded extends Omit<
 > {
   /** Each game sound clip's own hit sounds (`PlayerSounds`). */
   readonly sounds: PlayerSounds;
+  /** How the replay ends when it failed; null for one that did not. */
+  readonly failure: PlayerFailure | null;
   readonly panel: PlayerPanel;
   /** The studio around the picture. */
   readonly studio: Studio;

@@ -26,6 +26,21 @@ export function slowedTime(
   return at + effectMs * clockRate * (p - (p * p) / 2);
 }
 
+/**
+ * How far (0 to 1) a failure effect is when `gone` beatmap ms of the song have played since the
+ * fail: in the classic effect the song slows with the play (the inverse of `slowedTime`), in the
+ * freeze it plays on at its own speed.
+ */
+export function failureProgress(
+  style: FailureStyle,
+  gone: number,
+  effectMs: number,
+  clockRate: number,
+): number {
+  const share = clampUnit(gone / (effectMs * clockRate));
+  return style === 'classic' ? 1 - Math.sqrt(Math.max(0, 1 - 2 * share)) : share;
+}
+
 /** A failure effect drawn on the time line, as the storyboard's clock sees it. */
 export interface FailSpan {
   /** Where its clock runs, video ms: the clip, less any part an earlier effect already covers. */

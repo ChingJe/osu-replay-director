@@ -52,25 +52,22 @@ export type ControlledRenderer = SessionRenderer & { setHudShown(shown: boolean)
   >;
 
 /**
- * The failure of the replay played: at `time` (beatmap ms) the player slows the play to a stop
- * over `effectMs` (real ms) with the failure effect `createEffect` makes, and stays there. The
- * part after the fail cannot be played.
+ * The failure of the replay played: at `time` (beatmap ms) the play ends, with the failure effect
+ * `begin` makes (null: it stops there at once). The part after the fail cannot be played.
  */
 export interface FailPlan {
   readonly time: number;
-  readonly effectMs: number;
-  createEffect(): FailureEffect;
+  begin(): FailingPlay | null;
 }
 
-/** The failure effect being shown: when it began (real ms) and whether the play has stopped. */
-interface FailRun {
+/** The failure effect while it shows. */
+export interface FailingPlay {
   readonly effect: FailureEffect;
-  readonly startedAt: number;
-  stopped: boolean;
+  /** How far the effect is (0 to 1) when the song is at beatmap time `time`. */
+  progressAt(time: number): number;
+  /** The beatmap time the play is drawn at, `progress` into the effect. */
+  pictureAt(progress: number): number;
 }
-
-/** The speed the play slows to at the end of the failure effect (a clock cannot run at 0). */
-const FAIL_MIN_SPEED = 0.02;
 
 /**
  * A loaded playback, as the controller drives it. The controller owns it: its session is
@@ -178,7 +175,7 @@ export class PlaybackController<
   private readonly lifetime = new AbortController();
   private delegate: TransportDelegate | null = null;
   /** The failure effect while it is shown (and after it, until the user moves or plays). */
-  private failRun: FailRun | null = null;
+  private failRun: FailingPlay | null = null;
   /** Real time the next picture is due, for `previewRate`. */
   private nextDraw = 0;
   private drawn = 0;
@@ -589,10 +586,10 @@ export class PlaybackController<
       this.pendingScrub = null;
     }
     this.drawn++;
-    this.driveFail(playback);
-    session.update();
-    // The end of the timeline: everything is judged and has faded out.
-    if (session.playing && session.time >= range.end) session.pause();
+    session.update(this.driveFail(playback));
+    // The end of the timeline: everything is judged and has faded out. A failure effect may go on
+    // past it, and pauses the play itself.
+    if (this.failRun === null && session.playing && session.time >= range.end) session.pause();
     panel.update(clampToTimeline(this.limit(session.time), range), session.playing);
   }
 
@@ -623,41 +620,40 @@ export class PlaybackController<
   }
 
   /**
-   * Shows the failure effect when the play reaches the fail: from then the play slows to a stop
-   * over the effect's length (the same law as the video's, speed falling linearly to 0), the
-   * effect sinks and fades the play, and the play is paused at the end of it. The effect stays
-   * on the picture until the user moves or plays.
+   * Shows the failure effect when the play reaches the fail and pauses the play at the end of it;
+   * without one, pauses the play at the fail. The effect stays on the picture until the user moves
+   * or plays. Returns the last beatmap time the play may be drawn at.
    */
-  private driveFail(playback: OwnedPlayback<S, R>): void {
+  private driveFail(playback: OwnedPlayback<S, R>): number {
     const { session, renderer, fail } = playback;
-    if (fail === undefined) return;
+    if (fail === undefined) return Number.POSITIVE_INFINITY;
     const { stageLook, frameSize, setOverlay } = renderer;
-    if (stageLook === undefined || frameSize === undefined || setOverlay === undefined) return;
-    const now = this.scheduler.now();
+    if (stageLook === undefined || frameSize === undefined || setOverlay === undefined) {
+      return Number.POSITIVE_INFINITY;
+    }
     if (this.failRun === null) {
-      if (!session.playing || session.time < fail.time) return;
-      const effect = fail.createEffect();
-      renderer.setOverlay?.(effect.display);
-      this.failRun = { effect, startedAt: now, stopped: false };
+      if (!session.playing || session.time < fail.time) return fail.time;
+      this.failRun = fail.begin();
+      if (this.failRun === null) {
+        session.pause({ keepSounds: true });
+        return fail.time;
+      }
+      renderer.setOverlay?.(this.failRun.effect.display);
       // The video has no HUD while its failure effect shows: the player has none either.
       renderer.setHudShown(false);
       this.wake();
     }
     const run = this.failRun;
-    const progress = Math.min(1, Math.max(0, (now - run.startedAt) / fail.effectMs));
-    if (!run.stopped) {
-      session.setPlaybackSpeed(this.speedValue * Math.max(FAIL_MIN_SPEED, 1 - progress));
-      if (progress >= 1) {
-        run.stopped = true;
-        // The play stops, the fail sound plays to its own end: the user's pause or move stops it.
-        session.pause({ keepSounds: true });
-        session.setPlaybackSpeed(this.speedValue);
-      }
-    }
+    // Paused, the effect is over: a pause of the user takes it off.
+    const progress = session.playing ? run.progressAt(session.time) : 1;
+    // The play stops, the fail sound plays to its own end: the user's pause or move stops it.
+    if (session.playing && progress >= 1) session.pause({ keepSounds: true });
+    const picture = run.pictureAt(progress);
     run.effect.update(renderer.stageLook!, progress, renderer.frameSize!);
+    return picture;
   }
 
-  /** Takes the failure effect off the picture and gives the play its speed back. */
+  /** Takes the failure effect off the picture. */
   private endFail(): void {
     const run = this.failRun;
     if (run === null) return;
@@ -666,7 +662,6 @@ export class PlaybackController<
     playback?.renderer.setOverlay?.(null);
     playback?.renderer.setHudShown(!this.hudHiddenValue);
     run.effect.destroy();
-    playback?.session.setPlaybackSpeed(this.speedValue);
     this.wake();
   }
 }

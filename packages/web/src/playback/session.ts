@@ -548,11 +548,14 @@ export class PlaybackSession {
     this.renderer = renderer;
   }
 
-  /** One animation frame: process what happened since the last one and draw. */
-  update(): void {
+  /**
+   * One animation frame: process what happened since the last one and draw the play, at `latest`
+   * (beatmap time) where the clock is past it.
+   */
+  update(latest = Number.POSITIVE_INFINITY): void {
     const { music } = this.options;
     const now = music.currentTime();
-    const shown = this.shownTime(now);
+    const shown = Math.min(this.shownTime(now), latest);
     if (this.current === 'running' || this.current === 'completed') this.process(shown);
     if (music.isPlaying) this.scheduleSounds(now);
     music.setMix?.(this.options.musicLevelAt?.(now) ?? 1);

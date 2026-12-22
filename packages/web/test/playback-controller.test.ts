@@ -53,7 +53,9 @@ class FakeSession implements ControlledSession {
     this.time = time;
     if (this.status === 'running') this.status = 'paused';
   }
-  update(): void {
+  latest = Number.POSITIVE_INFINITY;
+  update(latest = Number.POSITIVE_INFINITY): void {
+    this.latest = latest;
     this.calls.push('update');
   }
   stop(): void {
@@ -556,8 +558,8 @@ describe('a replay that failed', () => {
   const FAIL_AT = 4000;
   const EFFECT_MS = 1000;
 
-  /** A failure effect and renderer that note what they are asked to do. */
-  function withFail() {
+  /** A failure effect of `EFFECT_MS` of the song and a renderer that note what they are asked to do. */
+  function withFail(hasEffect = true) {
     const rig = setUp();
     const log: string[] = [];
     const look = { stage: {}, play: {} } as never;
@@ -574,13 +576,18 @@ describe('a replay that failed', () => {
     Object.assign(rig.playback, {
       fail: {
         time: FAIL_AT,
-        effectMs: EFFECT_MS,
-        createEffect: () => ({
-          display: { name: 'effect' },
-          gameplayTime: (at: number) => at,
-          update: (_look: unknown, p: number) => void progress.push(p),
-          destroy: () => void log.push('effect destroyed'),
-        }),
+        begin: () =>
+          hasEffect
+            ? {
+                effect: {
+                  display: { name: 'effect' },
+                  update: (_look: unknown, p: number) => void progress.push(p),
+                  destroy: () => void log.push('effect destroyed'),
+                },
+                progressAt: (time: number) => Math.min(1, (time - FAIL_AT) / EFFECT_MS),
+                pictureAt: (p: number) => FAIL_AT + p,
+              }
+            : null,
       },
     });
     rig.controller.attach(rig.playback);
@@ -588,27 +595,48 @@ describe('a replay that failed', () => {
     return { ...rig, log, progress, overlay: () => overlay };
   }
 
-  it('slows the play to a stop at the fail, shows the effect, and pauses there', () => {
+  it('shows the effect from the fail on by the song’s time, and pauses at its end', () => {
     const { controller, playback, scheduler, log, progress, overlay } = withFail();
     const session = playback.session as FakeSession;
     controller.playPause();
-    session.time = FAIL_AT + 50;
+    session.time = FAIL_AT - 50;
+    scheduler.tick();
+    expect(session.latest).toBe(FAIL_AT);
+    session.time = FAIL_AT;
     scheduler.tick();
     expect(overlay()).toEqual({ name: 'effect' });
     expect(progress.at(-1)).toBe(0);
-    // Half-way the play runs at half its speed.
-    scheduler.tick(EFFECT_MS / 2);
-    expect(session.speed).toBeCloseTo(0.5);
+    session.time = FAIL_AT + EFFECT_MS / 2;
+    scheduler.tick();
+    expect(progress.at(-1)).toBe(0.5);
+    expect(session.latest).toBe(FAIL_AT + 0.5);
     expect(session.playing).toBe(true);
-    scheduler.tick(EFFECT_MS / 2);
-    expect(progress.at(-1)).toBe(1);
-    expect(session.playing).toBe(false);
-    // The speed is given back, and the effect stays on the picture.
+    // The preview speed is the user's throughout: the song slows by itself.
     expect(session.speed).toBe(1);
-    expect(log).toEqual(['overlay on']);
-    // Drawn on for as long as the picture is redrawn.
+    session.time = FAIL_AT + EFFECT_MS;
     scheduler.tick();
     expect(progress.at(-1)).toBe(1);
+    expect(session.playing).toBe(false);
+    // The effect stays on the picture, drawn for as long as the picture is redrawn.
+    expect(log).toEqual(['overlay on']);
+    scheduler.tick();
+    expect(progress.at(-1)).toBe(1);
+  });
+
+  it('stops at the fail, the HUD shown and the sounds playing on, when there is no effect', () => {
+    const { controller, playback, scheduler, renderer, log } = withFail(false);
+    const session = playback.session as FakeSession;
+    controller.playPause();
+    session.time = FAIL_AT + 10;
+    scheduler.tick();
+    expect(session.playing).toBe(false);
+    expect(session.calls).toContain('pause keep');
+    expect(session.latest).toBe(FAIL_AT);
+    expect(renderer.hudShown).toBe(true);
+    expect(log).toEqual([]);
+    // Play starts over, as after an effect.
+    controller.playPause();
+    expect(session.calls.at(-1)).toBe('start -1000');
   });
 
   it('has no HUD while the effect shows, as the video has none, and gives it back', () => {
@@ -619,7 +647,8 @@ describe('a replay that failed', () => {
     session.time = FAIL_AT + 50;
     scheduler.tick();
     expect(renderer.hudShown).toBe(false);
-    scheduler.tick(EFFECT_MS);
+    session.time = FAIL_AT + EFFECT_MS;
+    scheduler.tick();
     expect(renderer.hudShown).toBe(false);
     controller.seekTo(1000);
     expect(renderer.hudShown).toBe(true);
@@ -639,7 +668,8 @@ describe('a replay that failed', () => {
     controller.playPause();
     session.time = FAIL_AT + 50;
     scheduler.tick();
-    scheduler.tick(EFFECT_MS);
+    session.time = FAIL_AT + EFFECT_MS;
+    scheduler.tick();
     expect(session.calls).toContain('pause keep');
     // The user's own pause is a plain one.
     session.calls.length = 0;
@@ -653,7 +683,8 @@ describe('a replay that failed', () => {
     controller.playPause();
     session.time = FAIL_AT + 50;
     scheduler.tick();
-    scheduler.tick(EFFECT_MS);
+    session.time = FAIL_AT + EFFECT_MS;
+    scheduler.tick();
     session.time = FAIL_AT + 700;
     scheduler.tick();
     expect(panel.updates.at(-1)![0]).toBe(FAIL_AT);
@@ -679,7 +710,8 @@ describe('a replay that failed', () => {
     controller.playPause();
     session.time = FAIL_AT + 50;
     scheduler.tick();
-    scheduler.tick(EFFECT_MS);
+    session.time = FAIL_AT + EFFECT_MS;
+    scheduler.tick();
     expect(session.playing).toBe(false);
     controller.seekTo(1000);
     expect(log).toEqual(['overlay on', 'overlay off', 'effect destroyed']);
