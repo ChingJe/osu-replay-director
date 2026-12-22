@@ -65,7 +65,7 @@ const CHASE_PARAMS: readonly StyleParam[] = [
     max: 10,
     step: 0.5,
     unit: '%',
-    help: 'A gap below this share of the play’s own value is near: its chip turns bright.',
+    help: 'A gap below this share of the play’s own value is near: its chip stands out.',
     enabledIf: `${FOLLOWING} and var(--chips)`,
   },
 ];

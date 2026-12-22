@@ -329,7 +329,7 @@ clip saved without the option keeps the 4 px it always had.
 
 Some elements have a second way to be drawn, listed right after the look's own style in **Style**.
 **Rank chase** (the leaderboard, in every look) adds how far the player is behind the row above and
-ahead of the row below; a gap under **Near level** turns bright. **Chips** turns the two marks off,
+ahead of the row below; a gap under **Near level** stands out. **Chips** turns the two marks off,
 and they are not drawn when a board of many rows leaves no room for them. The Arc look has three
 more: **Difficulty badge** (the stars) puts the rating on the colour of its difficulty, **Combo
 track** (the combo) shows the combo against the full combo of the beatmap, with a mark at the best
