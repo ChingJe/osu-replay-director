@@ -44,6 +44,15 @@ async function detect(source: LocalSource): Promise<void> {
   await vi.waitFor(() => expect(refreshed).toContain(source));
 }
 
+it('says to update the app when a newer version wrote the file', () => {
+  const { chooseAgain: _, ...status } = lost('stable');
+  ctx.data.statuses = [{ ...status, newerFile: true }];
+  const [told, ...more] = allOf(row('stable'), '[data-field="newer-file"]');
+  expect(told!.textContent).toContain('made by a newer version of osu-replay-director. Update the');
+  expect(more).toEqual([]);
+  expect(allOf(row('stable'), '[data-field="choose-again"]')).toEqual([]);
+});
+
 it('offers the Songs folder until both osu! are chosen again', async () => {
   expect(showsSongs()).toBe(true);
   await detect('stable');

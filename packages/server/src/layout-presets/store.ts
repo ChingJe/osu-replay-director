@@ -1,8 +1,6 @@
 /**
- * The user's layout presets, one `<id>.json` each in the library's `layoutPresets` folder, in the
- * format of `layout-preset.json` in an `.ordlayout` file (so that reading has one path: migrated, then
- * checked strictly). A file that is not a readable layout preset is left where it is and not listed.
- * Writes replace a file at once (never half written).
+ * The user's layout presets, one `<id>.json` each, in the format of `layout-preset.json` in an `.ordlayout`
+ * file. A file that cannot be read as one stays as it is: it is not listed (see `listNewer`) or written over.
  */
 
 import { randomBytes } from 'node:crypto';
@@ -19,11 +17,17 @@ import {
   madeByNewer,
   readLayoutPresetJson,
 } from '@ord/core';
-import type { LayoutPreset, PendingLayoutPresetUpgrade, StoredLayoutPreset } from '@ord/core';
+import type {
+  LayoutPreset,
+  NewerLayoutPreset,
+  PendingLayoutPresetUpgrade,
+  StoredLayoutPreset,
+} from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
-import { layoutPresetText } from './preset-json.ts';
+import { layoutPresetText, tooLargeTo } from './preset-json.ts';
 import { scanHashesIfThere } from '../fs/hash-scan.ts';
+import { isRecord } from '../fs/json-guards.ts';
 import type { TrashItem } from '../fs/trash.ts';
 
 const FILE = /^([a-z0-9][a-z0-9-]{0,63})\.json$/;
@@ -41,6 +45,9 @@ function byName(a: StoredLayoutPreset, b: StoredLayoutPreset): number {
     (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
   );
 }
+
+const isNewer = (value: unknown): boolean =>
+  isNewerFile(value, LAYOUT_PRESET_FORMAT, LAYOUT_PRESET_FORMAT_VERSION);
 
 export class LayoutPresetStore {
   readonly #folder: () => string;
@@ -225,6 +232,24 @@ export class LayoutPresetStore {
     return read.filter((entry) => entry !== null).sort(byName);
   }
 
+  /** The files a newer version wrote, and those too large to read, by id. */
+  async listNewer(): Promise<NewerLayoutPreset[]> {
+    const newer: NewerLayoutPreset[] = [];
+    for (const id of (await this.#ids()).sort()) {
+      const problem = await this.#tooLarge(id);
+      if (problem !== null) {
+        newer.push({ id, name: null, problem });
+        continue;
+      }
+      const value = (await this.#readRaw(id))?.value;
+      if (!isNewer(value) || !isRecord(value)) continue;
+      const name = isRecord(value.manifest) ? value.manifest.name : null;
+      const shown = typeof name === 'string' ? name.trim().slice(0, LAYOUT_PRESET_LIMITS.name) : '';
+      newer.push({ id, name: shown === '' ? null : shown });
+    }
+    return newer;
+  }
+
   /** The SHA-256 hashes the file of the layout preset `id` holds; none when the file is gone. */
   async hashesOf(id: string): Promise<Set<string>> {
     const hashes = new Set<string>();
@@ -257,10 +282,28 @@ export class LayoutPresetStore {
     return sets;
   }
 
+  /** Why the file of `id` is too large to read; null when it is not. */
+  async #tooLarge(id: string): Promise<string | null> {
+    const info = await stat(this.#file(id)).catch(() => null);
+    return info?.isFile() === true && info.size > LAYOUT_PRESET_LIMITS.jsonBytes
+      ? tooLargeTo('read', info.size)
+      : null;
+  }
+
+  /** Refuses to replace a file that this version cannot read: what it holds is kept nowhere else. */
+  async #refuseUnreadable(id: string): Promise<void> {
+    await this.#refuseNewer(id);
+    const raw = await this.#readRaw(id);
+    if (raw !== null && !('error' in readLayoutPresetJson(raw.text))) return;
+    const tooLarge = await this.#tooLarge(id);
+    const unread = 'The file of this layout preset cannot be read; it is not written over.';
+    throw new OrdError('BAD_REQUEST', tooLarge ?? unread);
+  }
+
   async #refuseNewer(id: string): Promise<void> {
     const raw = await this.#readRaw(id);
-    if (isNewerFile(raw?.value, LAYOUT_PRESET_FORMAT, LAYOUT_PRESET_FORMAT_VERSION)) {
-      throw new OrdError('BAD_REQUEST', madeByNewer('This layout preset'));
+    if (isNewer(raw?.value)) {
+      throw new OrdError('NEWER_VERSION', madeByNewer('This layout preset'));
     }
   }
 
@@ -309,7 +352,7 @@ export class LayoutPresetStore {
         `The library already has ${MAX_LAYOUT_PRESETS} layout presets; delete one first.`,
       );
     }
-    if (id !== null) await this.#refuseNewer(id);
+    if (id !== null && ids.includes(id)) await this.#refuseUnreadable(id);
     let target = id;
     while (target === null || (id === null && ids.includes(target))) {
       target = randomBytes(6).toString('hex');

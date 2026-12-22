@@ -17,6 +17,8 @@ import type { Prefs } from '../prefs/prefs.ts';
 import { beatmapVideoLength } from '../assets/beatmap-video-length.ts';
 import { projectMediaParamsOf, timelineWithVideo } from '../project/new-project-media.ts';
 import type { StudioProject } from '../project/project.ts';
+import { describeFailure } from '../messages.ts';
+import { logToApp } from '../page-log.ts';
 import type { TimelineRules } from '@ord/core/edit';
 import { describeAdded } from '../assets/beatmap-video-result.ts';
 import type { Added } from '../assets/beatmap-video-result.ts';
@@ -146,9 +148,7 @@ export async function timelineWithBeatmapVideo(start: JobVideoStart): Promise<Jo
       placed.status === 'already' ? placed : { status: 'failed', problem: placed.problem },
     );
   } catch (error) {
-    return left({
-      status: 'failed',
-      problem: error instanceof Error ? error.message : String(error),
-    });
+    logToApp('error', 'The beatmap’s video was not added to a video.', error);
+    return left({ status: 'failed', problem: describeFailure(error) });
   }
 }

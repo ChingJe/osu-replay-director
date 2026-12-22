@@ -10,15 +10,17 @@ import { OrdError } from '../errors.ts';
 
 const MB = 1024 * 1024;
 
+/** The sentence for a layout preset of `bytes` bytes that is larger than one may be. */
+export function tooLargeTo(verb: string, bytes: number): string {
+  return `This layout preset is too large to ${verb} (${(bytes / MB).toFixed(1)} MB; at most ${LAYOUT_PRESET_LIMITS.jsonBytes / MB} MB).`;
+}
+
 /** `layoutPreset` as the text of its file; BAD_REQUEST when that is over the limit. */
 export function layoutPresetText(layoutPreset: Readonly<LayoutPreset>, verb: string): string {
   const text = `${JSON.stringify(layoutPreset, null, 2)}\n`;
   const bytes = Buffer.byteLength(text, 'utf-8');
   if (bytes > LAYOUT_PRESET_LIMITS.jsonBytes) {
-    throw new OrdError(
-      'BAD_REQUEST',
-      `This layout preset is too large to ${verb} (${(bytes / MB).toFixed(1)} MB; at most ${LAYOUT_PRESET_LIMITS.jsonBytes / MB} MB).`,
-    );
+    throw new OrdError('BAD_REQUEST', tooLargeTo(verb, bytes));
   }
   return text;
 }

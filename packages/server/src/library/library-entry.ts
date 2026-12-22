@@ -127,6 +127,8 @@ async function chosenDir({ settingsFile, warn }: EntryOptions): Promise<string |
     warn(
       `${name} is damaged, so where the library is kept is not known; the default folder is used.`,
     );
+  } else if (choice.problem.kind === 'newer') {
+    warn(`${name} was made by a newer version, so the default library folder is used.`);
   } else {
     warn(`${name} cannot be read, so the default library folder is used.`, choice.error);
   }
@@ -152,8 +154,8 @@ async function isThere(folder: string, warn: EntryOptions['warn']): Promise<bool
  * The folder the settings name is passed over for the default one, with the setting kept, when it
  * is not there (a drive that is not connected, say; it is not created) and when it is closed (see
  * {@link enterLibrary}). Nothing stands in for the default folder and the fixed one: this throws
- * when they are closed, CANCELLED after a no. A settings file that is damaged or cannot be read is
- * logged, and the default folder is used.
+ * when they are closed, CANCELLED after a no. A settings file that is damaged, of
+ * a newer version or cannot be read is logged, and the default folder is used.
  */
 export async function resolveLibraryDir(options: EntryOptions, open?: string): Promise<string> {
   const { defaultDir, fixed, memory, warn } = options;

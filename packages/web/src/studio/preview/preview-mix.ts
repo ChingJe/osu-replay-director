@@ -26,6 +26,8 @@ import type { MediaDecodeCache, MixedMedia, WindowNeed } from '../../export/audi
 import { mixKey, mixSources } from '../../export/audio/mix-key.ts';
 import type { MixPlan, MixSound } from '../../export/audio/mix-types.ts';
 import { loadSoundSkin } from '../../playback/load.ts';
+import { skinNotLoaded } from '../../library/skin-name.ts';
+import { logToApp } from '../../page-log.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { mediaMemory } from '../../render/media/media-memory.ts';
 import { SparsePcm } from '../../render/media/sparse-pcm.ts';
@@ -428,10 +430,8 @@ export class PreviewMix {
       gameSoundSkinIds(timeline, currentStyles()),
       loadSoundSkin,
       (skinId, error) => {
-        console.warn('A skin of the game sound could not be loaded:', error);
-        this.tell(
-          `The skin “${skinId}” could not be loaded; its game sound plays in another skin.`,
-        );
+        logToApp('warn', `The skin ${skinId} of the game sound could not be loaded.`, error);
+        this.tell(skinNotLoaded(skinId, 'its game sound plays in another skin'));
       },
     );
     return this.sounds;

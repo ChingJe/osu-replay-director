@@ -5,8 +5,10 @@
  */
 
 import { shapeOfLayoutPreset } from '@ord/core';
-import type { FrameShape, LayoutPreset, StoredLayoutPreset } from '@ord/core';
+import type { FrameShape, LayoutPreset, NewerLayoutPreset, StoredLayoutPreset } from '@ord/core';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
+import { describeError } from '../messages.ts';
+import { logToApp } from '../page-log.ts';
 
 /** The prefix of a project's `layoutPresetId` that names a layout preset of the library. */
 const LAYOUT_PRESET_PREFIX = 'layoutPreset:';
@@ -39,6 +41,8 @@ type Listener = () => void;
 export class LayoutPresetLibrary {
   /** By name, as the library lists them. */
   layoutPresets: readonly StoredLayoutPreset[] = [];
+  /** Those of the library's folder that a newer version wrote: shown, and of no use here. */
+  newer: readonly NewerLayoutPreset[] = [];
   /** Why the list could not be read; null when it was (or is being) read. */
   problem: string | null = null;
   /** Whether the list was read at least once, so that a layout preset it lacks is one that is gone. */
@@ -112,12 +116,17 @@ export class LayoutPresetLibrary {
   private async read(): Promise<void> {
     try {
       bridge();
+      const newer = call('layoutPresets.listNewer', {}).catch((error: unknown) => {
+        logToApp('warn', 'The layout presets of a newer version could not be listed.', error);
+        return [];
+      });
       this.layoutPresets = await call('layoutPresets.list', {});
+      this.newer = await newer;
       this.problem = null;
       this.loaded = true;
     } catch (error) {
-      this.problem =
-        error instanceof Error ? error.message : 'The layout presets could not be read.';
+      logToApp('error', 'The layout presets could not be read.', error);
+      this.problem = describeError(error);
     }
     for (const listener of [...this.listeners]) {
       // One listener failing is its own problem: the others, and the read, go on.

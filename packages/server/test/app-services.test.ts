@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, rename, symlink, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rename, rm, symlink, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportJob, IpcEventName } from '@ord/core';
@@ -14,6 +14,7 @@ import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { until } from '../../../test-support/timing.ts';
 import { osrFile } from '../../../test-support/osr.ts';
 import {
+  discard,
   importBytes,
   makeTempRoot,
   makeZip,
@@ -320,10 +321,55 @@ describe('createAppServices', () => {
     }
     const kept = path.join(root, 'settings', 'export-queue.json.newer');
     await writeFile(kept, JSON.stringify({ look: { assets: [{ sha256: names[0] }] } }));
-    expect(await services.assets.removeUnused([])).toBe(1);
+    expect((await services.assets.removeUnused([], discard)).removed).toBe(1);
     const left = (await readdir(assets)).filter((name) => name.endsWith('.png'));
     expect(left).toEqual([`${names[0]}.png`]);
   });
+
+  it.each(['a project', 'the settings', 'an export'])(
+    'keeps a file %s comes to name while unused files go',
+    async (user) => {
+      const job = await importPlay();
+      const { assets } = dataPaths(path.join(root, 'library'));
+      const names = ['1', '2', '3'].map((text) => createHash('sha256').update(text).digest('hex'));
+      await mkdir(assets, { recursive: true });
+      for (const name of names) {
+        await writeFile(path.join(assets, `${name}.png`), 'x');
+        await utimes(path.join(assets, `${name}.png`), 0, 0);
+      }
+      const use = async (sha256: string): Promise<void> => {
+        if (user === 'a project') {
+          const meta = {
+            name: 'T',
+            plays: [{ kind: 'replay' as const, hash: 'a'.repeat(32) }],
+            title: 'T',
+            subtitle: 'S',
+            beatmapMd5: null,
+            durationMs: 1000,
+            mediaCount: 0,
+            createdAt: 1,
+          };
+          await services.projects.save('a'.repeat(12), meta, { picture: sha256 }, true);
+        } else if (user === 'the settings') {
+          await services.settings.write('portable', { picture: sha256 });
+        } else {
+          job.look.assets = [{ sha256, type: 'png', name: 'a.png' }];
+          await services.exports.enqueue(job);
+        }
+      };
+      let named: string | null = null;
+      const { removed } = await services.assets.removeUnused([], async (file) => {
+        await rm(file);
+        if (named !== null) return;
+        const left = (await readdir(assets)).filter((name) => name.endsWith('.png'));
+        named = left.at(-1)!.slice(0, 64);
+        await use(named);
+      });
+      expect(removed).toBe(2);
+      const left = (await readdir(assets)).filter((name) => name.endsWith('.png'));
+      expect(left).toEqual([`${named}.png`]);
+    },
+  );
 
   it('measures what the library stores', async () => {
     await importPlay();

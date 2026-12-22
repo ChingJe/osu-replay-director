@@ -5,6 +5,7 @@
  * and its disk usage; what the app does with the user's data.
  */
 
+import { madeByNewer } from '@ord/core';
 import type {
   IpcRequest,
   LibraryProblem,
@@ -131,6 +132,14 @@ function chooseAgainNote(source: LocalSource): HTMLElement {
   return element;
 }
 
+function newerFileNote(): HTMLElement {
+  const element = note('warning', [
+    `${madeByNewer('The file with your osu! folders')} Until then both osu! are looked for automatically, this cannot be changed, the library cannot be moved, or another one chosen, and new video folders are refused.`,
+  ]);
+  element.setAttribute('data-field', 'newer-file');
+  return element;
+}
+
 /** One osu! installation: state, folder, Browse…, Rescan, detect or don't read; stable's Songs. */
 export function sourceControl(ctx: SettingsContext, source: LocalSource): HTMLElement {
   const status = ctx.data.statuses?.find((entry) => entry.source === source);
@@ -187,6 +196,7 @@ export function sourceControl(ctx: SettingsContext, source: LocalSource): HTMLEl
     ]),
     el('div', { class: 'setting-actions' }, actions),
     ...(status.chooseAgain ? [chooseAgainNote(source)] : []),
+    ...(status.newerFile ? [newerFileNote()] : []),
   ]);
   const toChoose = ctx.data.statuses?.some(({ chooseAgain }) => chooseAgain);
   const songsShown = status.problem === 'songsMissing' || status.songsPath || toChoose;

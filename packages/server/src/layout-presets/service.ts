@@ -28,6 +28,7 @@ import type {
   LayoutPresetImportPreview,
   LayoutPresetImportStylePack,
   LayoutPresetStylePack,
+  NewerLayoutPreset,
   PendingLayoutPresetUpgrade,
   StylePackChoice,
   LayoutPresetImportResult,
@@ -139,6 +140,10 @@ export class LayoutPresetService {
 
   list(): Promise<StoredLayoutPreset[]> {
     return this.#store.list();
+  }
+
+  listNewer(): Promise<NewerLayoutPreset[]> {
+    return this.#store.listNewer();
   }
 
   get(id: string): Promise<StoredLayoutPreset> {

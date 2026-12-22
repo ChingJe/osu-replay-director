@@ -21,6 +21,15 @@ export const LAYOUT_PRESET_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 /** Most layout presets the library keeps. */
 export const MAX_LAYOUT_PRESETS = 200;
 
+/** A layout preset of the library that a newer version of the application wrote, or that is too large to read. */
+export interface NewerLayoutPreset {
+  id: string;
+  /** Null when this version does not find one in the file. */
+  name: string | null;
+  /** Why it is not listed (a sentence for the user); absent for one of a newer version. */
+  problem?: string;
+}
+
 /**
  * A layout preset of the library that an earlier version saved and that uses style packs, as the
  * file holds it (format version 1, not upgraded): the page upgrades it by the packs installed.
@@ -95,6 +104,8 @@ export interface LayoutPresetImportResult {
 export interface LayoutPresetChannels {
   /** The library's layout presets, by name. Files that are not readable layout presets are left out. */
   'layoutPresets.list': { request: EmptyRequest; response: StoredLayoutPreset[] };
+  /** Those `list` leaves out because a newer version wrote them or they are too large: they are only shown. */
+  'layoutPresets.listNewer': { request: EmptyRequest; response: NewerLayoutPreset[] };
   /** One layout preset; NOT_FOUND when there is none of that id. */
   'layoutPresets.get': { request: { id: string }; response: StoredLayoutPreset };
   /**
@@ -184,6 +195,7 @@ export interface LayoutPresetChannels {
 /** The names of {@link LayoutPresetChannels}; `IPC_CHANNELS` includes them. */
 export const LAYOUT_PRESET_IPC_CHANNELS = [
   'layoutPresets.list',
+  'layoutPresets.listNewer',
   'layoutPresets.get',
   'layoutPresets.save',
   'layoutPresets.pendingUpgrades',

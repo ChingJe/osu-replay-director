@@ -60,7 +60,7 @@ describe('the files the page keeps while it holds unwritten changes', () => {
   it('are not removed from under it: no removal of unused files while something cannot be written', async () => {
     const calls: string[] = [];
     failingPage(calls);
-    await expect(removeUnusedAssets()).rejects.toThrow(/fix saving first/);
+    await expect(removeUnusedAssets([])).rejects.toThrow(/fix saving first/);
     await expect(unusedAssets()).rejects.toThrow(/Not saved/);
     // Nothing was asked of the main process that could remove a file.
     expect(calls.filter((call) => call.startsWith('assets.'))).toEqual([]);

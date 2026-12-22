@@ -46,6 +46,52 @@ afterEach(async () => {
   await removeTempRoot(root);
 });
 
+describe('AssetLibrary.removeUnused', () => {
+  const add = async (assets: AssetLibrary, shade: number): Promise<string> => {
+    const file = path.join(root, `${shade}.png`);
+    await writeFile(file, solidPng(2, 2, [shade, 0, 0, 255]));
+    return (await assets.addFile(file, ['png'])).sha256;
+  };
+
+  it('moves the files to the trash, from where one comes back with its name', async () => {
+    const assets = library();
+    const sha256 = await addPicture(assets);
+    expect(await assets.removeUnused([], trash)).toEqual({ removed: 1 });
+    expect(await readdir(trashed)).toEqual([`${sha256}.png`]);
+    await rename(path.join(trashed, `${sha256}.png`), path.join(folder, `${sha256}.png`));
+    expect(await library().list()).toMatchObject([{ sha256, name: 'logo.png' }]);
+  });
+
+  it('moves the others when some cannot be moved, and tells those apart', async () => {
+    const assets = library();
+    const [read, held, refused, free] = [
+      await add(assets, 1),
+      await add(assets, 2),
+      await add(assets, 3),
+      await add(assets, 4),
+    ];
+    reading = [read];
+    const failing = async (item: string): Promise<void> => {
+      if (item.includes(held)) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+      if (item.includes(refused)) throw new Error('no trash on this drive');
+      await trash(item);
+    };
+    const { removed, failed } = await assets.removeUnused([], failing);
+    expect(removed).toBe(1);
+    const inUse = new Map(failed!.map((file) => [file.sha256, file.inUse]));
+    expect(inUse).toEqual(
+      new Map([
+        [read, true],
+        [held, true],
+        [refused, false],
+      ]),
+    );
+    expect(await readdir(trashed)).toEqual([`${free}.png`]);
+    const left = (await assets.list()).map((asset) => asset.name).sort();
+    expect(left).toEqual(['1.png', '2.png', '3.png']);
+  });
+});
+
 describe('AssetLibrary.trash', () => {
   it('moves the file to the trash, and the library no longer lists it', async () => {
     const assets = library();

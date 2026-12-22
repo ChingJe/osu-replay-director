@@ -23,6 +23,8 @@ export type Added =
   /** The file could not be brought into the library. */
   | { readonly status: 'unusable'; readonly problem: string };
 
+const withStop = (sentence: string): string => (sentence.endsWith('.') ? sentence : `${sentence}.`);
+
 /**
  * What to tell the user about how adding came out, as a sentence; null when there is nothing to
  * say (it was added, there is no video, or the screen went). The new project's placing and the
@@ -33,9 +35,9 @@ export function describeAdded(added: Added): string | null {
     case 'missing':
       return `The beatmap’s video (${added.filename}) is missing, so it has no video clip.`;
     case 'unusable':
-      return `The beatmap’s video could not be used: ${added.problem}.`;
+      return withStop(`The beatmap’s video could not be used: ${added.problem}`);
     case 'failed':
-      return `The beatmap’s video was not put on the timeline: ${added.problem}.`;
+      return withStop(`The beatmap’s video was not put on the timeline: ${added.problem}`);
     case 'already':
       return 'The beatmap’s video is already on the timeline.';
     case 'other':

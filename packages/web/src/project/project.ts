@@ -73,6 +73,7 @@ import { playfieldSeed } from '../prefs/gameplay-look.ts';
 import { DEFAULT_PREFS, parseAutoSettings } from '../prefs/prefs.ts';
 import type { AutoSettings } from '../prefs/prefs.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
+import { joinNotices } from '../text-format.ts';
 import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
 
 /** The video times of the project's In and Out marks (null: not set). */
@@ -377,7 +378,7 @@ export function withStart(opened: OpenedProject, start: Start): OpenedProject {
     ...(start.skin === undefined ? {} : { skin: start.skin }),
     ...(start.cursor === undefined ? {} : { cursor: start.cursor }),
     // What the stored project's reading told stays told.
-    notice: [opened.notice, start.notice].filter((text) => text !== null).join('; ') || null,
+    notice: joinNotices([opened.notice, start.notice]),
   };
 }
 
@@ -570,8 +571,9 @@ export function projectOf(
         timeline = build(defaultTracksOf(look));
         notes = [
           ...notes,
-          `The layout preset's tracks could not be laid on this play: ${error.message}`,
+          'The layout preset’s tracks do not fit this play, so the tracks of Default are used',
         ];
+        logToApp('warn', 'The tracks of a layout preset could not be laid on a play.', error);
       }
       notes = [...notes, ...layingNotes(laid)];
       return {
@@ -585,7 +587,9 @@ export function projectOf(
       };
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      throw new PlayLoadError(`The timeline of this play cannot be made: ${error.message}`);
+      const message =
+        'The timeline of this play could not be made. The logs folder (Settings → General) says more.';
+      throw new PlayLoadError(message, { cause: error });
     }
   };
   if (kept === null) {

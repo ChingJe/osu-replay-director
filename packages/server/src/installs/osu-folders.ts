@@ -19,6 +19,7 @@ import type { Ask } from './questions.ts';
 import {
   LOCAL_SOURCES_FILE,
   defaultLocalSourceSettings,
+  newerSources,
   readLocalSourceSettings,
 } from './settings.ts';
 import type { LocalSourceSettings } from './settings.ts';
@@ -66,8 +67,10 @@ export class OsuFolders {
     return null;
   }
 
+  /** Rejects with `NEWER_VERSION` when a newer version wrote what was chosen. */
   async mustChooseAgain(): Promise<boolean> {
-    const { stable, lazer } = (await this.#known()).settings;
+    const { stable, lazer, newerFile } = (await this.#known()).settings;
+    if (newerFile) throw newerSources();
     return stable.chooseAgain === true || lazer.chooseAgain === true;
   }
 

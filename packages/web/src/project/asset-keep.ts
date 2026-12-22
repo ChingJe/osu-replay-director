@@ -12,11 +12,13 @@
 import { assetKeysIn } from '@ord/core';
 import type { AssetChannels, AssetUsage, KeptAsset } from '@ord/core';
 import { call } from '../ipc.ts';
+import { plural } from '../text-format.ts';
 import { portableSettings } from '../prefs/prefs-store.ts';
 import { settleSaves } from './save-guard.ts';
 import { whyNotSaved } from '../save-problems.ts';
 import { pendingProjects } from './project-files.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
+import { notMoved, notMovedText } from '../assets/trash-asset.ts';
 
 /** What is open and refers to files, read again at every removal. */
 const open = new Set<() => unknown>();
@@ -47,7 +49,7 @@ export function pageAssetKeep(): Set<string> {
   return keep;
 }
 
-/** A file removing the unused ones would remove: what it frees (0 for a linked file). */
+/** A file removing the unused ones would remove, with what the library holds of it (0 for a linked file). */
 export type UnusedAsset = AssetChannels['assets.unused']['response']['files'][number];
 
 /** What the main process judges of the files nothing saved uses, and what the page itself holds. */
@@ -117,16 +119,49 @@ async function savePending(): Promise<void> {
   );
 }
 
-/**
- * Removes the files nothing uses (see the module's notes); how many were removed. With `only`,
- * just those of the files `unusedAssets` listed that it names (what the user confirmed).
- */
-export async function removeUnusedAssets(only: readonly string[] | null = null): Promise<number> {
+/** What became of the unused files the user confirmed. */
+export interface UnusedRemoval {
+  /** How many went to the system's trash. */
+  readonly moved: number;
+  /** How many links were removed. */
+  readonly links: number;
+  /** How many stayed as something uses them now. */
+  readonly used: number;
+  /** All that are still there, by hash. */
+  readonly stayed: ReadonlySet<string>;
+  /** What to tell of those that should have gone; null when all of them went. */
+  readonly problem: string | null;
+}
+
+/** Removes those of `files` (as {@link unusedAssets} listed them) that nothing has come to use since. */
+export async function removeUnusedAssets(files: readonly UnusedAsset[]): Promise<UnusedRemoval> {
   await savePending();
-  const { removed } = await call('assets.removeUnused', {
+  const {
+    removed,
+    links = 0,
+    failed = [],
+    linksLeft = [],
+    kept = [],
+  } = await call('assets.removeUnused', {
     keep: [...pageAssetKeep()],
-    only: only === null ? null : [...only],
+    only: files.map((file) => file.sha256),
   });
   await refreshAssets();
-  return removed;
+  const names = new Map(files.map((file) => [file.sha256, file.name]));
+  return {
+    moved: removed - links,
+    links,
+    used: kept.filter((file) => file.note === undefined).length,
+    stayed: new Set([...failed, ...kept].map((file) => file.sha256).concat(linksLeft)),
+    problem:
+      [
+        notMovedText(
+          failed.map((file) => notMoved(names.get(file.sha256) ?? file.sha256, file.inUse)),
+        ),
+        linksLeft.length === 0 ? null : `${plural(linksLeft.length, 'link')} could not be removed.`,
+        kept.find((file) => file.note !== undefined)?.note ?? null,
+      ]
+        .filter((text) => text !== null)
+        .join(' ') || null,
+  };
 }

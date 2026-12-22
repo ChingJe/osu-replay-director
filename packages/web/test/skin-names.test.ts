@@ -21,7 +21,7 @@ vi.mock('../src/ipc.ts', () => ({
   },
 }));
 
-import { skinNames } from '../src/library/skin-name.ts';
+import { skinNames, skinNotLoaded } from '../src/library/skin-name.ts';
 import { takeAbsentSkins } from '../src/skin/absent-skins.ts';
 
 beforeEach(() => {
@@ -31,6 +31,17 @@ beforeEach(() => {
 });
 
 describe('the names of the skins', () => {
+  it('are what a skin that could not be loaded is told by, never its id', async () => {
+    hoisted.skins = [{ id: 'imported:blue', name: 'Blue circles' }];
+    await skinNames();
+    expect(skinNotLoaded('imported:blue', 'its plays are drawn in another skin')).toBe(
+      'The skin “Blue circles” could not be loaded; its plays are drawn in another skin.',
+    );
+    expect(skinNotLoaded('imported:gone', 'its plays are drawn in another skin')).toBe(
+      'A skin of this video could not be loaded; its plays are drawn in another skin.',
+    );
+  });
+
   it('list the library’s skins by id, and take a skin imported later when the library says so', async () => {
     hoisted.skins = [{ id: 'a', name: 'Name A' }];
     const names = await skinNames();

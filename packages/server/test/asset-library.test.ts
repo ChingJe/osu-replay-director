@@ -16,7 +16,7 @@ import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { checkImage } from '../src/assets/image-check.ts';
 import { LayoutPresetStore } from '../src/layout-presets/store.ts';
 import { resolveOrdUrl } from '../src/ord-url.ts';
-import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { discard, makeTempRoot, removeTempRoot } from './helpers.ts';
 import { nextTurn } from '../../../test-support/timing.ts';
 import { gate } from '../../../test-support/gate.ts';
 
@@ -403,11 +403,11 @@ describe('the asset library', () => {
     expect(listed.map((entry) => entry.sha256).sort()).toEqual([shown, later].sort());
     // A file that came into use since the list was made stays, though the user named it.
     inUse = [used, shown];
-    expect(await assets.removeUnused([], [shown, later, used])).toBe(1);
+    expect((await assets.removeUnused([], discard, [shown, later, used])).removed).toBe(1);
     expect((await assets.list()).map((asset) => asset.sha256).sort()).toEqual([shown, used].sort());
     // A file not in the list is not removed, however unused it is.
     inUse = [];
-    expect(await assets.removeUnused([], [shown])).toBe(1);
+    expect((await assets.removeUnused([], discard, [shown])).removed).toBe(1);
     expect((await assets.list()).map((asset) => asset.sha256)).toEqual([used]);
   });
 
@@ -447,14 +447,15 @@ describe('the asset library', () => {
       { sha256: unused, name: '3.png', bytes: size, linked: false },
     ]);
     expect((await assets.unusedFiles([kept, unused])).files).toEqual([]);
-    expect(await assets.removeUnused([kept])).toBe(1);
+    expect((await assets.removeUnused([kept], discard)).removed).toBe(1);
     expect((await assets.unusedFiles([kept])).files).toEqual([]);
     expect((await assets.list()).map((asset) => asset.sha256).sort()).toEqual(
       [kept, inPreset].sort(),
     );
     expect(await readdir(folder)).not.toContain(`${unused}.png`);
     const names = JSON.parse(await readFile(path.join(folder, 'names.json'), 'utf8'));
-    expect(Object.keys(names).sort()).toEqual([kept, inPreset].sort());
+    // The name of the one that went stays for a while: it can come back from the trash.
+    expect(Object.keys(names).sort()).toEqual([kept, inPreset, unused].sort());
   });
 
   it('lists nothing for a folder that is not there, and leaves other files alone', async () => {
@@ -463,7 +464,7 @@ describe('the asset library', () => {
     await writeFile(path.join(folder, 'notes.txt'), 'x');
     await writeFile(path.join(folder, `${'a'.repeat(64)}.exe`), 'x');
     expect(await library().list()).toEqual([]);
-    expect(await library().removeUnused([])).toBe(0);
+    expect((await library().removeUnused([], discard)).removed).toBe(0);
     expect((await readdir(folder)).length).toBe(2);
   });
 
@@ -473,20 +474,20 @@ describe('the asset library', () => {
     const { sha256 } = await assets.addFile(png, PICTURES);
     later = 9 * MINUTE;
     expect((await assets.unusedFiles([])).files).toEqual([]);
-    expect(await assets.removeUnused([])).toBe(0);
+    expect((await assets.removeUnused([], discard)).removed).toBe(0);
     // Added again long after: it counts as just added.
     await age(path.join(folder, `${sha256}.png`), 60 * MINUTE);
     later = 0;
     await assets.addFile(png, PICTURES);
-    expect(await assets.removeUnused([])).toBe(0);
+    expect((await assets.removeUnused([], discard)).removed).toBe(0);
     // Claimed (a layout preset saved with it): the same.
     await age(path.join(folder, `${sha256}.png`), 60 * MINUTE);
     expect(
       await assets.files.claim({ sha256, type: 'png' }, solidPng(1, 1, [9, 9, 9, 255]).length),
     ).toBe(true);
-    expect(await assets.removeUnused([])).toBe(0);
+    expect((await assets.removeUnused([], discard)).removed).toBe(0);
     later = 11 * MINUTE;
-    expect(await assets.removeUnused([])).toBe(1);
+    expect((await assets.removeUnused([], discard)).removed).toBe(1);
   });
 
   it('says why a file nothing uses is kept, and when it may go', async () => {
@@ -532,7 +533,7 @@ describe('the asset library', () => {
       inUse = [sha256];
       order.push('import');
     });
-    const removing = assets.removeUnused([]).then((removed) => {
+    const removing = assets.removeUnused([], discard).then((removed) => {
       order.push('removal');
       return removed;
     });
@@ -540,14 +541,14 @@ describe('the asset library', () => {
     await nextTurn();
     imported.release();
     await importing;
-    expect(await removing).toBe(0);
+    expect(await removing).toEqual({ removed: 0 });
     expect(order).toEqual(['import', 'removal']);
     // An addition asked for during a removal waits for it, and is not removed.
     inUse = [];
     const again = solidPng(3, 1, [1, 1, 1, 255]);
-    const removal = assets.removeUnused([]);
+    const removal = assets.removeUnused([], discard);
     const added = assets.addFile(await file('b.png', again), PICTURES);
-    expect(await removal).toBe(1);
+    expect(await removal).toEqual({ removed: 1 });
     const { sha256: kept } = await added;
     expect((await assets.list()).map((asset) => asset.sha256)).toEqual([kept]);
   });
@@ -561,7 +562,7 @@ describe('the asset library', () => {
       now: () => Date.now() + later,
     });
     await failing.addFile(await file('a.png', solidPng(1, 1, [1, 2, 3, 255])), PICTURES);
-    await expect(failing.removeUnused([])).rejects.toThrow(/cannot be read/);
+    await expect(failing.removeUnused([], discard)).rejects.toThrow(/cannot be read/);
     expect((await failing.list()).length).toBe(1);
   });
 
@@ -584,7 +585,7 @@ describe('the asset library', () => {
     await library().removeStaleTemporaries();
     expect((await readdir(folder)).sort()).toEqual([names.importNew, names.otherOld].sort());
     await age(path.join(folder, names.importNew), 25 * 60 * MINUTE);
-    expect(await library().removeUnused([])).toBe(0);
+    expect((await library().removeUnused([], discard)).removed).toBe(0);
     expect(await readdir(folder)).toEqual([names.otherOld]);
   });
 

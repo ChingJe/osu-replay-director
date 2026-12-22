@@ -21,6 +21,16 @@ describe('libraryProblemWords', () => {
     expect(words.retry).toBe(problem.kind !== 'damaged');
   });
 
+  it('asks for an update of the app for a file of a newer version, and offers no reset', () => {
+    const file = 'C:\\app\\app-settings.json';
+    const words = libraryProblemWords({ kind: 'newer', file });
+    expect(words).toMatchObject({ path: file, retry: false });
+    expect(words.lead).toContain('newer version of osu-replay-director');
+    for (const text of [words.advice, words.settingsAdvice])
+      expect(text).toContain('Update the app');
+    expect(words.advice).toContain('imports go there');
+  });
+
   it('asks to move a library out of an osu! folder, which is the one open', () => {
     const words = libraryProblemWords(INSIDE);
     expect(words).toMatchObject({ path: INSIDE.folder, retry: false });
@@ -62,6 +72,7 @@ describe('canReset', () => {
     for (const problem of PROBLEMS) expect(canReset({ ...location, problem })).toBe(true);
     expect(canReset({ ...location, isDefault: false, fixed: true })).toBe(false);
     expect(canReset({ ...location, problem: INSIDE })).toBe(false);
+    expect(canReset({ ...location, problem: { kind: 'newer', file: '/a.json' } })).toBe(false);
     expect(canReset({ ...location, problem: { ...INSIDE, kind: 'writesOsu' } })).toBe(false);
   });
 });

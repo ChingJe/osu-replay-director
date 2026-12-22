@@ -61,6 +61,8 @@ export interface LocalSourceStatus {
   problem?: LocalSourceProblem;
   /** The file that held the setting was damaged, and it was not set since. */
   chooseAgain?: true;
+  /** A newer version of the application wrote the settings of both: they cannot be changed here. */
+  newerFile?: true;
   /** When the installation was last read successfully (ms since 1970-01-01 UTC); null if never. */
   scannedAt: number | null;
   counts: { beatmapSets: number; skins: number; replays: number };

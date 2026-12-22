@@ -6,6 +6,7 @@ import { sameFolder } from '../src/installs/folder-overlap.ts';
 import { LibraryLocationService } from '../src/library/library-location.ts';
 import type { LibraryLocationOptions } from '../src/library/library-location.ts';
 import { resolveLibraryDir } from '../src/library/library-entry.ts';
+import { confirmPlaces } from '../src/library/library-setting.ts';
 import {
   importBytes,
   makeTempRoot,
@@ -185,4 +186,54 @@ it('names nothing for the default folder or a fixed one', async () => {
   expect(await location.problem()).toBeNull();
   await mkdir(chosen, { recursive: true });
   expect(await location.openChosen()).toMatchObject({ path: defaultDir, problem: null });
+});
+
+const byNewer = {
+  code: 'NEWER_VERSION',
+  message:
+    'The file that names your library folder was made by a newer version of osu-replay-director. Update the app to open it.',
+};
+
+it('stays as it is when a newer version wrote the file that names it, whatever is tried', async () => {
+  const newer = JSON.stringify({ version: 2, library: { folder: chosen }, linkedFolders: {} });
+  await writeFile(settingsFile, newer);
+  await connectDrive();
+  const other = path.join(root, 'other');
+  await openTestLibrary(other);
+  const location = await start({ askLinks: async () => true });
+  expect(location.path).toBe(defaultDir);
+  const problem = { kind: 'newer', file: settingsFile };
+  expect(await location.problem()).toEqual(problem);
+  await importBytes(library, root, 'new.osz', makeZip([{ name: 'a.osu', data: sampleOsuFile() }]));
+  await expect(location.openChosen()).rejects.toMatchObject(byNewer);
+  await expect(location.resetLocation()).rejects.toMatchObject(byNewer);
+  await expect(location.use(other)).rejects.toMatchObject(byNewer);
+  await expect(location.move(path.join(root, 'moved'))).rejects.toMatchObject(byNewer);
+  await expect(confirmPlaces(settingsFile, [other])).rejects.toMatchObject(byNewer);
+  expect((await start()).path).toBe(defaultDir);
+  expect(await location.problem()).toEqual(problem);
+  expect(await sets()).toEqual(['imported:new']);
+  expect(switched).toEqual([]);
+  expect(await readFile(settingsFile, 'utf8')).toBe(newer);
+  expect((await readdir(root)).filter((name) => name.startsWith('app-settings'))).toEqual([
+    'app-settings.json',
+  ]);
+  expect(await readdir(root)).not.toContain('moved');
+});
+
+it.each([
+  ['no version', {}],
+  ['a version that is not whole', { version: 1.5 }],
+  ['a version in words', { version: '2' }],
+  ['version 0', { version: 0 }],
+  ['a version below 0', { version: -1 }],
+])('is damaged, not newer, with %s', async (_name, version) => {
+  const text = JSON.stringify({ ...version, libraryDir: chosen });
+  await writeFile(settingsFile, text);
+  const location = await start();
+  const kept = `${settingsFile}.damaged`;
+  expect(await location.problem()).toEqual({ kind: 'damaged', file: kept });
+  expect(await readFile(kept, 'utf8')).toBe(text);
+  expect(await location.resetLocation()).toMatchObject({ problem: null });
+  expect(JSON.parse(await readFile(settingsFile, 'utf8'))).toEqual({ version: 1 });
 });

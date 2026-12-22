@@ -359,7 +359,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await page.waitForSelector(libraryFile(key('logo.png')), { state: 'detached' });
     expect(await inTrash()).toHaveLength(1);
     // The row leaves the list a moment before the status line says what was done.
-    await untilValue(status, (text) => text.includes('Deleted 1 file'));
+    await untilValue(status, (text) => /Moved 1 file \(.*\) to the trash/.test(text));
     await originalsIntact();
   });
 
@@ -452,7 +452,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await page.waitForSelector(libraryFile(key('old.png')), { state: 'detached' });
     const left = (await invoke(page, 'assets.list', {})).map((a) => a.name).sort();
     expect(left).toEqual(['recording.mp4', 'spare.png', 'used.png']);
-    await untilValue(status, (text) => text.includes('Removed 1 unused file'));
+    await untilValue(status, (text) => text.includes('Moved 1 unused file to the trash'));
     await originalsIntact();
     await closeLibrary(page);
   });

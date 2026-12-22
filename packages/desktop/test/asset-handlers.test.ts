@@ -26,11 +26,13 @@ function setup(picked: string[]) {
     now: () => Date.now() + 60 * 60 * 1000,
   });
   const showOpenDialog = vi.fn(async () => picked);
+  const trashItem = vi.fn(async () => {});
   return {
+    trashItem,
     handlers: createAssetHandlers({
       assets,
       assetUsage: async () => [],
-      trashItem: async () => {},
+      trashItem,
       showOpenDialog,
     }),
     showOpenDialog,
@@ -41,7 +43,7 @@ describe('asset handlers', () => {
   it('add the picture chosen in the open dialog, which lists only the kinds asked for', async () => {
     const file = path.join(root, 'logo.png');
     await writeFile(file, solidPng(2, 2, [9, 9, 9, 255]));
-    const { handlers, showOpenDialog } = setup([file]);
+    const { handlers, showOpenDialog, trashItem } = setup([file]);
     const added = await handlers['dialog.pickAsset']({ types: ['png', 'gif'] });
     expect(added).toMatchObject({ type: 'png', name: 'logo.png' });
     expect(showOpenDialog).toHaveBeenCalledWith(
@@ -58,6 +60,21 @@ describe('asset handlers', () => {
       kept: [],
     });
     expect(await handlers['assets.removeUnused']({ keep: [], only: null })).toEqual({ removed: 1 });
+    expect(trashItem).toHaveBeenCalledExactlyOnceWith(
+      path.join(root, 'assets', `${added!.sha256}.png`),
+    );
+  });
+
+  it('remove only the unused files the user was shown', async () => {
+    const { handlers, trashItem } = setup([]);
+    const [shown, other] = [
+      await handlers['assets.addPicture']({ png: solidPng(2, 2, [1, 1, 1, 255]), name: 'a.png' }),
+      await handlers['assets.addPicture']({ png: solidPng(2, 2, [2, 2, 2, 255]), name: 'b.png' }),
+    ];
+    const only = [shown.sha256];
+    expect(await handlers['assets.removeUnused']({ keep: [], only })).toEqual({ removed: 1 });
+    expect(trashItem.mock.calls).toEqual([[path.join(root, 'assets', `${shown.sha256}.png`)]]);
+    expect(other.sha256).not.toBe(shown.sha256);
   });
 
   it('answer null when the dialog is cancelled', async () => {

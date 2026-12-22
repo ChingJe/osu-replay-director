@@ -41,6 +41,8 @@ export interface SettingsStoreOptions {
   /** The file of this computer's settings. */
   machineFile: string;
   refuseWrites?(): Promise<void>;
+  /** Called after the settings were written. */
+  onWritten?(): void;
   warn(message: string, error?: unknown): void;
 }
 
@@ -189,6 +191,7 @@ export class SettingsStore {
         await refuseNewer(file, kind);
         if (this.#left.delete(kind)) await keepCopy(file).catch(() => {});
         await writeFileAtomic(file, text);
+        this.#options.onWritten?.();
       } catch (error) {
         if (error instanceof OrdError) throw error;
         throw filesystemFailure(error, 'the settings were not saved', 'write') ?? error;

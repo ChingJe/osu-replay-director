@@ -11,9 +11,9 @@ import { confirmDialog } from '../../ui/confirm-dialog.ts';
 import { icon } from '../../ui/icons.ts';
 import { unusedSummary } from './model.ts';
 
-/** Asks whether to remove the unused `files`, each listed with what it frees. */
+/** Asks whether to remove the unused `files`, each listed with its size. */
 export function confirmUnused(files: readonly UnusedAsset[]): Promise<boolean> {
-  const { count, freed, links } = unusedSummary(files);
+  const { copies, links, fate } = unusedSummary(files);
   const list = el(
     'ul',
     { class: 'library-users', attrs: { 'data-unused-list': '' } },
@@ -25,7 +25,7 @@ export function confirmUnused(files: readonly UnusedAsset[]): Promise<boolean> {
     ),
   );
   return confirmDialog({
-    title: `Remove ${plural(count, 'unused file')}?`,
+    title: `Remove ${plural(copies + links, 'unused file')}?`,
     name: 'library-unused',
     size: 'md',
     body: [
@@ -33,11 +33,9 @@ export function confirmUnused(files: readonly UnusedAsset[]): Promise<boolean> {
         text: 'No project, layout preset, thumbnail or queued export uses these. Only these files are removed.',
       }),
       list,
-      el('p', {
-        text: `${formatBytes(freed)} will be freed${links === 0 ? '' : `; ${links === 1 ? 'one link is' : `${links} links are`} forgotten, the originals stay`}. They cannot be restored.`,
-      }),
+      ...fate.map((text) => el('p', { text, attrs: { 'data-fate': '' } })),
       el('p', { class: 'faint', text: 'Files added in the last minutes are kept.' }),
     ],
-    confirmLabel: [icon('trash-2'), 'Remove'],
+    confirmLabel: [icon('trash-2'), copies > 0 ? 'Move to trash' : 'Remove'],
   });
 }

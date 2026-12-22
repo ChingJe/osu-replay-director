@@ -31,7 +31,7 @@ afterEach(async () => {
 });
 
 it.each([
-  ['clear the unused files', () => removeUnusedAssets()],
+  ['clear the unused files', () => removeUnusedAssets([])],
   ['open another library', () => switchLibrary(async () => {})],
   ['export a project', () => exportProject({ id: ID_A, meta: META })],
 ])('says after 5 seconds to try again in a moment when asked to %s', async (_, ask) => {

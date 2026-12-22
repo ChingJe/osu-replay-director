@@ -8,7 +8,7 @@
  */
 
 import { knownAssets } from '../../assets/asset-catalogue.ts';
-import { trashAsset } from '../../assets/trash-asset.ts';
+import { notMovedText, trashAsset } from '../../assets/trash-asset.ts';
 import { formatBytes, plural } from '../../text-format.ts';
 import type { ToastKind } from '../../messages.ts';
 import { MEDIA_FULL, withMedia } from '../../project/media-list.ts';
@@ -104,7 +104,7 @@ async function deleteFiles(
   const answer = await askRemoval('delete', files.map(removalFile), host.project);
   if (answer.status === 'failed') host.say(answer.message, 'error');
   if (answer.status !== 'confirmed') return;
-  let freed = 0;
+  let bytes = 0;
   const failures: string[] = [];
   const { removed: trashed, problem } = await answer.carryOut(async () => {
     const gone: string[] = [];
@@ -112,7 +112,7 @@ async function deleteFiles(
       const failed = await trashAsset(file.key, file.name);
       if (failed === null) {
         gone.push(file.key);
-        freed += file.onDisk;
+        bytes += file.onDisk;
       } else failures.push(failed);
     }
     return gone;
@@ -121,8 +121,8 @@ async function deleteFiles(
     host,
     trashed.length === 0
       ? null
-      : `Deleted ${plural(trashed.length, 'file')} · ${formatBytes(freed)} freed${failures.length > 0 ? ` (${failures.length} could not be deleted)` : ''}${skippedNote(skipped)}`,
-    [...failures.slice(0, 1), ...(problem === null ? [] : [problem])],
+      : `Moved ${plural(trashed.length, 'file')} (${formatBytes(bytes)}) to the trash${skippedNote(skipped)}`,
+    [notMovedText(failures), problem].filter((text) => text !== null),
   );
 }
 

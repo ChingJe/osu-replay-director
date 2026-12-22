@@ -3,7 +3,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TINY_PNG, TINY_PNG_SHA256 } from '../../../test-support/layout-presets.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
-import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { discard, makeTempRoot, removeTempRoot } from './helpers.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -52,15 +52,17 @@ afterEach(async () => {
 });
 
 describe('forgetting the records of files that are gone', () => {
-  it('"Remove unused files" forgets the name and record of a file no longer in the folder', async () => {
+  it('"Remove unused files" forgets a file gone from the folder for 30 days, no earlier', async () => {
     const assets = library();
     const sha256 = await addRecorded(assets);
     await empty(sha256);
+    await assets.removeUnused([], discard);
     // The record is still there while the file is gone: a restore would find its name.
     expect(await names()).toHaveProperty(sha256);
     expect(await assets.links.fileRecord(sha256)).not.toBeNull();
+    now += 30 * DAY;
     // Nothing is removed from the folder, so nothing is counted.
-    expect(await assets.removeUnused([])).toBe(0);
+    expect((await assets.removeUnused([], discard)).removed).toBe(0);
     expect(await names()).toEqual({});
     expect(await assets.links.fileRecord(sha256)).toBeNull();
   });
@@ -69,7 +71,7 @@ describe('forgetting the records of files that are gone', () => {
     const assets = library();
     const sha256 = await addRecorded(assets);
     now += 2 * 60 * 60 * 1000;
-    await assets.removeUnused([sha256]);
+    await assets.removeUnused([sha256], discard);
     expect(await names()).toHaveProperty(sha256);
     expect(await assets.links.fileRecord(sha256)).not.toBeNull();
   });

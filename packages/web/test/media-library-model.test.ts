@@ -238,15 +238,24 @@ describe('a mixed selection', () => {
 });
 
 describe('the unused files', () => {
-  it('add up what removing them frees and how many only forget a link', () => {
-    expect(
-      unusedSummary([
-        { bytes: 1000, linked: false },
-        { bytes: 0, linked: true },
-        { bytes: 24, linked: false },
-      ]),
-    ).toEqual({ count: 3, freed: 1024, links: 1 });
-    expect(unusedSummary([])).toEqual({ count: 0, freed: 0, links: 0 });
+  const copy = (bytes: number) => ({ bytes, linked: false });
+  const link = { bytes: 0, linked: true };
+
+  it('go to the trash, and of a link only the link goes', () => {
+    expect(unusedSummary([copy(1000), link, copy(24)])).toEqual({
+      copies: 2,
+      links: 1,
+      fate: [
+        'The 2 files (1.0 KB) go to the system’s trash, not deleted for good.',
+        'One link is removed; the original file stays where it is.',
+      ],
+    });
+    expect(unusedSummary([copy(1024)]).fate).toEqual([
+      'The file (1.0 KB) goes to the system’s trash, not deleted for good.',
+    ]);
+    expect(unusedSummary([link, link]).fate).toEqual([
+      '2 links are removed; the original files stay where they are.',
+    ]);
   });
 });
 
@@ -350,6 +359,40 @@ describe('Used by and the removal of the unused files judge as one', () => {
       kept: new Map([[HASH(7), { sha256: HASH(7), reason: 'used', sinceMs: null, untilMs: null }]]),
     });
     expect(usedByCell(other[0]!, 0).text).toBe('In use');
+  });
+
+  it('tell a file only the exports a newer version left name', () => {
+    const [row] = libraryFiles(
+      [{ ...COPIED, sha256: HASH(8) }],
+      [{ ...usage(HASH(8), [], []), keptJobs: 1 }],
+      status,
+      {
+        ...KEEP,
+        files: [],
+        kept: new Map([
+          [HASH(8), { sha256: HASH(8), reason: 'used', sinceMs: null, untilMs: null }],
+        ]),
+      },
+    );
+    expect(usedByCell(row!, 0)).toMatchObject({
+      text: 'Kept exports',
+      tip: '1 export left by a newer version of osu-replay-director uses it. Remove unused files leaves it.',
+    });
+  });
+
+  it('say why it cannot be told whether a file is used', () => {
+    const note = 'The list of media files (media.json) is damaged, so any file may be in use.';
+    const kept = { sha256: HASH(8), reason: 'used', sinceMs: null, untilMs: null, note } as const;
+    const [row] = libraryFiles([{ ...COPIED, sha256: HASH(8) }], [], status, {
+      ...KEEP,
+      files: [],
+      kept: new Map([[HASH(8), kept]]),
+    });
+    expect(usedByCell(row!, 0)).toEqual({
+      text: 'May be in use',
+      muted: true,
+      tip: `${note} Remove unused files leaves it.`,
+    });
   });
 
   it('say who uses a file when saved projects name it, whatever the judgement says', () => {

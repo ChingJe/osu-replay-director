@@ -48,8 +48,12 @@ export interface RemovalFacts {
   readonly offline: string | null;
   /** Files that cannot be read as a project or layout preset that name them, as a sentence; null for none. */
   readonly unlisted: string | null;
+  /** Why uses may be missing above, as a sentence; null when none can be. */
+  readonly unsure: string | null;
   /** The export queue, as a sentence; null when no job uses the files. */
   readonly queued: string | null;
+  /** The exports a newer version left, as a sentence; null when none uses the files. */
+  readonly kept: string | null;
   /** The files only what the page holds names (an open studio's history), as a sentence; null for none. */
   readonly held: string | null;
   /** What happens to the files themselves, one sentence each. */
@@ -151,6 +155,14 @@ function usersOf(input: RemovalInput): RemovalUser[] {
   });
 }
 
+/** What happens to `count` copies of the library, `bytes` in all. */
+export function trashFate(count: number, bytes: number): string {
+  const size = formatBytes(bytes);
+  return count === 1
+    ? `The file (${size}) goes to the system’s trash, not deleted for good.`
+    : `The ${count} files (${size}) go to the system’s trash, not deleted for good.`;
+}
+
 /** The sentences of the confirmation of `input`. */
 export function describeRemoval(input: RemovalInput): RemovalFacts {
   const { act, files, currentProjectId } = input;
@@ -158,6 +170,7 @@ export function describeRemoval(input: RemovalInput): RemovalFacts {
   const users = usersOf(input);
   const projects = users.filter((user) => user.kind === 'project').length;
   const queuedJobs = input.usage.reduce((sum, entry) => sum + entry.queuedJobs, 0);
+  const keptJobs = input.usage.reduce((sum, entry) => sum + (entry.keptJobs ?? 0), 0);
   const unreadable = input.usage.reduce((most, entry) => Math.max(most, entry.unreadable), 0);
   const [only] = files;
   const held = files.filter(
@@ -170,11 +183,11 @@ export function describeRemoval(input: RemovalInput): RemovalFacts {
   );
   const fate: string[] = [];
   if (act === 'delete') {
-    const bytes = formatBytes(files.reduce((sum, file) => sum + file.onDisk, 0));
     fate.push(
-      many
-        ? `The ${files.length} files (${bytes}) go to the system’s trash, not deleted for good.`
-        : `The file (${bytes}) goes to the system’s trash, not deleted for good.`,
+      trashFate(
+        files.length,
+        files.reduce((sum, file) => sum + file.onDisk, 0),
+      ),
     );
   } else {
     fate.push(
@@ -218,11 +231,16 @@ export function describeRemoval(input: RemovalInput): RemovalFacts {
     unlisted:
       unreadable === 0
         ? null
-        : `${plural(unreadable, 'file')} that could not be read as a project or layout preset, or the settings, also ${unreadable === 1 ? 'names' : 'name'} ${them}; not listed above.`,
+        : `${plural(unreadable, 'file')} that could not be read, or the settings, also ${unreadable === 1 ? 'names' : 'name'} ${them}; not listed above.`,
+    unsure: input.usage.find((entry) => entry.note !== undefined)?.note ?? null,
     queued:
       queuedJobs === 0
         ? null
         : `${plural(queuedJobs, 'job')} in the export queue ${wordFor(queuedJobs, 'uses', 'use')} ${them}; ${wordFor(queuedJobs, 'it ends', 'they end')} with a warning.`,
+    kept:
+      keptJobs === 0
+        ? null
+        : `${plural(keptJobs, 'export')} left by a newer version of osu-replay-director ${wordFor(keptJobs, 'uses', 'use')} ${them}; ${wordFor(keptJobs, 'it ends', 'they end')} with a warning once that version makes ${wordFor(keptJobs, 'it', 'them')}.`,
     held:
       held.length === 0
         ? null

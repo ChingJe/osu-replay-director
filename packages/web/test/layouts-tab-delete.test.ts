@@ -37,6 +37,8 @@ interface Script {
   /** The answers of `assets.unused`, one for each call; an Error is thrown. */
   unusedAnswers: (ReturnType<typeof unused> | Error)[];
   deleteFails?: boolean;
+  stays?: { sha256: string; inUse: boolean }[];
+  used?: string[];
   removed: string[][];
   calls: string[];
 }
@@ -55,7 +57,10 @@ function page(script: Script): void {
       }
       if (channel === 'assets.removeUnused') {
         script.removed.push(request.only ?? []);
-        return { ok: true, value: { removed: request.only?.length ?? 0 } };
+        const failed = script.stays ?? [];
+        const kept = (script.used ?? []).map((sha256) => ({ sha256, reason: 'used' }));
+        const removed = request.only!.length - failed.length - kept.length;
+        return { ok: true, value: { removed, failed, kept } };
       }
       if (channel === 'layoutPresets.delete') {
         return script.deleteFails
@@ -130,6 +135,30 @@ describe('deleting a layout preset', () => {
     expect(asks.unused).toHaveBeenCalledTimes(1);
     expect(asks.unused.mock.calls[0]![0]!.map((file) => file.sha256)).toEqual(['b']);
     expect(script.removed).toEqual([['b']]);
+  });
+
+  it('says how many could not go to the trash, with why the first did not', async () => {
+    const { tab, toast } = setup({
+      unusedAnswers: [unused(), unused('b', 'c', 'd')],
+      stays: [
+        { sha256: 'c', inUse: false },
+        { sha256: 'd', inUse: true },
+      ],
+    });
+    await tab.remove(stored);
+    expect(messages(toast)).toEqual([
+      'Deleted Mine',
+      'Moved 1 unused file to the trash. 2 files could not be moved. The first: Could not move “c” to the trash. It is kept.',
+    ]);
+    expect(toast.mock.calls[1]![1]).toBe('error');
+  });
+
+  it('says that a file something came to use stays', async () => {
+    const { tab, toast } = setup({ unusedAnswers: [unused(), unused('b', 'c')], used: ['c'] });
+    await tab.remove(stored);
+    expect(toast.mock.calls.slice(1)).toEqual([
+      ['Moved 1 unused file to the trash · 1 file is in use now and stays'],
+    ]);
   });
 
   it('opens no dialog when the delete freed no file', async () => {

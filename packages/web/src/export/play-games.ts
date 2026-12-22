@@ -20,6 +20,8 @@ import { createSkinSource } from '../render/skin-source.ts';
 import { loadHudSkinTextures } from '../render/skin-textures.ts';
 import type { GameRenderer } from '../render/renderer.ts';
 import type { SkinSource } from '../render/types.ts';
+import { skinNotLoaded } from '../library/skin-name.ts';
+import { logToApp } from '../page-log.ts';
 import { loadPlaySkin } from '../playback/load.ts';
 import type { PlayParts } from '../playback/playback-setup.ts';
 import { createEnvironmentGame } from './plan-renderer.ts';
@@ -269,10 +271,10 @@ export class PlayGames {
       this.version++;
     } catch (error) {
       if (this.disposed || !this.wantedImages.has(key)) return;
-      console.warn('A skin of the video could not be loaded:', error);
+      logToApp('warn', `The skin ${environment.skinId} of the video could not be loaded.`, error);
       this.failedImages.add(key);
       this.input.onProblem?.(
-        `The skin “${environment.skinId}” could not be loaded; its elements are drawn in another skin.`,
+        skinNotLoaded(environment.skinId, 'its elements are drawn in another skin'),
         environment.skinId,
         error,
       );
@@ -306,10 +308,10 @@ export class PlayGames {
       }
       this.version++;
     } catch (error) {
-      console.warn('A skin of the video could not be loaded:', error);
+      logToApp('warn', `The skin ${environment.skinId} of the video could not be loaded.`, error);
       this.failed.add(key);
       this.input.onProblem?.(
-        `The skin “${environment.skinId}” could not be loaded; its plays are drawn in another skin.`,
+        skinNotLoaded(environment.skinId, 'its plays are drawn in another skin'),
         environment.skinId,
         error,
       );

@@ -17,7 +17,7 @@ import { ImportJobs } from '../src/media/import-jobs.ts';
 import { MediaService } from '../src/media/media-service.ts';
 import { candidatePaths } from '../src/media/relink-candidates.ts';
 import type { CandidateHost } from '../src/media/relink-candidates.ts';
-import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { discard, makeTempRoot, removeTempRoot } from './helpers.ts';
 
 /** A computer with the files in `files` and the folders of `tree` (folder to the folders in it). */
 function computer(
@@ -462,7 +462,7 @@ describe('a copy of a linked file', () => {
     expect((await readdir(folder)).filter((name) => name.endsWith('.mp4'))).toHaveLength(1);
     // Not removed as unused while the link stands.
     now += 60 * 60 * 1000;
-    expect(await assets.removeUnused([key])).toBe(0);
+    expect((await assets.removeUnused([key], discard)).removed).toBe(0);
     const trashed: string[] = [];
     await service.removeLink(key, async (item) => {
       trashed.push(item);

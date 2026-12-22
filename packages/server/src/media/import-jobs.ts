@@ -252,6 +252,8 @@ export class ImportJobs {
       }
   > {
     const { signal } = job.controller;
+    // Refused before the file is copied or converted: what is recorded of it is written last.
+    await this.#options.assets.links.refuseNewer();
     // The path the user picked decides (see `isNetworkPath`); nothing is read of a file that is refused.
     if (request.store === 'link' && isNetworkPath(request.file)) {
       throw new OrdError(

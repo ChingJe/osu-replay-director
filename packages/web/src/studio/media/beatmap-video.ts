@@ -13,6 +13,8 @@ import type { ProjectMediaParams } from '@ord/core/edit';
 import type { Added, Placed } from '../../assets/beatmap-video-result.ts';
 import { beatmapVideoLength } from '../../assets/beatmap-video-length.ts';
 import type { MediaPrefs } from '../../prefs/media-prefs.ts';
+import { describeFailure } from '../../messages.ts';
+import { logToApp } from '../../page-log.ts';
 import { timelineWithVideo } from '../../project/new-project-media.ts';
 import { LaterEdit } from '../../project/later-edit.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -107,10 +109,10 @@ export function addBeatmapVideo(
   const running = byFile.get(file.url);
   if (running !== undefined) return running;
   const started = addFile(new LaterEdit(state), file, options)
-    .catch((error: unknown): Added => ({
-      status: 'failed',
-      problem: error instanceof Error ? error.message : String(error),
-    }))
+    .catch((error: unknown): Added => {
+      logToApp('error', 'The beatmap’s video was not added to the project.', error);
+      return { status: 'failed', problem: describeFailure(error) };
+    })
     .finally(() => byFile.delete(file.url));
   byFile.set(file.url, started);
   return started;

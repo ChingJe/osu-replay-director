@@ -223,6 +223,7 @@ export class LayoutsTab {
       ...(modifiedFrom === null ? [] : [modifiedBox(modifiedFrom.look, modifiedFrom.actions)]),
       ...layoutList({
         presets: layoutPresets.layoutPresets,
+        newer: layoutPresets.newer,
         problem: layoutPresets.problem,
         bins: this.config.bins,
         shape: shapeOf(state.project.timeline),

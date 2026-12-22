@@ -27,7 +27,7 @@ import {
 } from '../src/layout-presets/archive.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { LayoutPresetService } from '../src/layout-presets/service.ts';
-import { makeTempRoot, makeZip, removeTempRoot, testStylePacks } from './helpers.ts';
+import { discard, makeTempRoot, makeZip, removeTempRoot, testStylePacks } from './helpers.ts';
 
 let root: string;
 let library: string;
@@ -371,18 +371,18 @@ describe('.ordlayout files', () => {
     const sha256 = await fileHash(file);
     // Removals asked for at every moment of an import that writes a layout preset.
     const importing = layoutPresets.import(file, sha256, ['tracks'], 'Kept');
-    const removals = [assets.removeUnused([]), assets.removeUnused([])];
+    const removals = [assets.removeUnused([], discard), assets.removeUnused([], discard)];
     const { stored } = await importing;
-    expect(await Promise.all(removals)).toEqual([0, 0]);
+    expect(await Promise.all(removals)).toEqual([{ removed: 0 }, { removed: 0 }]);
     expect(await libraryFiles()).toContain(entry);
     // Applied only: the page refers to the file a moment later; it is kept meanwhile.
     await layoutPresets.delete(stored!.id, async (trashed) => rm(trashed));
     later = 0;
     await layoutPresets.import(file, sha256, ['tracks'], null);
-    expect(await assets.removeUnused([])).toBe(0);
+    expect((await assets.removeUnused([], discard)).removed).toBe(0);
     expect(await libraryFiles()).toContain(entry);
     later = 60 * 60 * 1000;
-    expect(await assets.removeUnused([])).toBe(1);
+    expect((await assets.removeUnused([], discard)).removed).toBe(1);
   });
 
   it('refuse a file that changed after its preview, writing nothing', async () => {
