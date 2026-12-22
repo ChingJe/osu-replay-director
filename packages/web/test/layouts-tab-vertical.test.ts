@@ -217,6 +217,42 @@ describe('a horizontal layout preset in a vertical project', () => {
     expect(later.tab.status().modified).toBe(false);
   });
 
+  it('says which skin could not be read, and asks for it again the next time', async () => {
+    const preset = stored('1', 'Skinned', { tracks: DEFAULT_PRESET_TRACKS });
+    const { state, tab, loads } = open('vertical', [preset]);
+    const told = () => toasts.show.mock.calls.at(-1)!.slice(0, 2);
+    loads.mockRejectedValue(new Error('gone'));
+    await tab.applyLayoutPreset(preset);
+    expect(elementOf(state.committed.timeline, 'score').transform.rect).toBeNull();
+    expect(told()).toEqual([expect.stringMatching(/ skin .* could not be read/), 'warning']);
+    const asked = loads.mock.calls.length;
+    expect([tab.status().modified, tab.status().modified]).toEqual([false, false]);
+    expect(loads).toHaveBeenCalledTimes(asked);
+    loads.mockResolvedValue({ textures: TEXTURES, ini: defaultSkinIni() });
+    await tab.applyLayoutPreset(preset);
+    expect(elementOf(state.committed.timeline, 'score').transform.rect).not.toBeNull();
+    expect(told()[1]).toBe('success');
+  });
+
+  it('is compared with the project also after the skin of another one could not be drawn', async () => {
+    const [first, second] = ['1', '2'].map((id) =>
+      stored(id, `Skinned ${id}`, { tracks: structuredClone(DEFAULT_PRESET_TRACKS) }),
+    );
+    const made = open('vertical', [first!, second!]);
+    await made.tab.applyLayoutPreset(second!);
+    const opened = open('vertical', [first!, second!]);
+    const { state, tab, loads, statusChanged } = opened;
+    loads.mockResolvedValueOnce({ textures: null as never, ini: defaultSkinIni() });
+    state.reset({ ...made.state.committed, layoutPresetId: layoutPresetKey('1') });
+    expect(tab.status().modified).toBe(false);
+    await vi.waitFor(() => expect(statusChanged).toHaveBeenCalled());
+    const clip = elementOf(made.state.committed.timeline, 'score').id;
+    await made.state.edit({ op: 'setProperty', clip, property: 'opacity', at: null, value: 0.5 });
+    state.reset(made.state.committed);
+    tab.status();
+    await vi.waitFor(() => expect(tab.status()).toEqual({ name: 'Skinned 2', modified: true }));
+  });
+
   it('applied again changes nothing more', async () => {
     const preset = boxed('1');
     const { state, tab } = open('vertical', [preset]);

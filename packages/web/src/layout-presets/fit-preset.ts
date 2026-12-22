@@ -4,7 +4,7 @@
  * core's `shrunkTracks`); its file does not change. A vertical one fits no horizontal project.
  */
 
-import { sameData, shapeOfLayoutPreset, skinByName } from '@ord/core';
+import { DEFAULT_SKIN_ID, sameData, shapeOfLayoutPreset, skinByName } from '@ord/core';
 import type {
   LayoutPreset,
   LayoutPresetParts,
@@ -36,6 +36,20 @@ import type { SkinBoxes, SkinnedLook } from './skin-boxes.ts';
 
 /** What of a layout preset is applied: its shape and the parts chosen of it. */
 export type ShapedParts = Pick<LayoutPreset, 'shape' | 'parts'>;
+
+/** The parts of a layout preset as a project takes them. */
+export interface FittedParts {
+  readonly parts: LayoutPresetParts;
+  /** The names of the skins that place elements of it and could not be read: those elements have no box. */
+  readonly unreadSkins: readonly string[];
+}
+
+/** What the user is told of skins that could not be read when a layout preset was applied. */
+export function unreadSkinNotes({ unreadSkins }: FittedParts): string[] {
+  return unreadSkins.map(
+    (name) => `the skin “${name}” could not be read, so its elements were not scaled down`,
+  );
+}
 
 /** Whether `preset` is made smaller for a project of `timeline`. */
 export function isShrunkFor(
@@ -77,28 +91,35 @@ export class PresetFitter {
   }
 
   /**
-   * The parts of `preset` as the project of `timeline` takes them; the preset's own parts when it
-   * needs no change, null when the skins it reads were not prepared.
+   * `preset` as the project of `timeline` takes it, with its own parts when they need no change;
+   * null when the skins it reads were not prepared.
    */
   partsFor(
     preset: ShapedParts,
     timeline: Readonly<EditTimeline>,
     skins: readonly SkinInfo[],
-  ): LayoutPresetParts | null {
+  ): FittedParts | null {
     const { parts } = preset;
-    if (!isShrunkFor(preset, timeline)) return parts;
+    if (!isShrunkFor(preset, timeline)) return { parts, unreadSkins: [] };
     const looks = this.skinPlaced(parts, timeline, skins);
     const placed = new Map<string, Readonly<LayoutRect> | null>();
+    const unread = new Set<string>();
     for (const [id, look] of looks) {
       const box = this.boxes.boxOf(look);
       if (box === undefined) return null;
       placed.set(id, box);
+      if (this.boxes.isUnread(look)) unread.add(look.skinId ?? DEFAULT_SKIN_ID);
     }
     const context = this.context((clip) => placed.get(clip.id) ?? null);
     return {
-      ...parts,
-      ...(parts.tracks === undefined ? {} : { tracks: shrunkTracks(parts.tracks, context) }),
-      ...(parts.scenes === undefined ? {} : { scenes: shrunkScenes(parts.scenes, context.styles) }),
+      parts: {
+        ...parts,
+        ...(parts.tracks === undefined ? {} : { tracks: shrunkTracks(parts.tracks, context) }),
+        ...(parts.scenes === undefined
+          ? {}
+          : { scenes: shrunkScenes(parts.scenes, context.styles) }),
+      },
+      unreadSkins: [...unread].map((id) => skins.find((skin) => skin.id === id)?.name ?? id),
     };
   }
 

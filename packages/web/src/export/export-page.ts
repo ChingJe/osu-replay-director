@@ -56,7 +56,7 @@ import {
   withSkinGiven,
 } from '../layout-presets/layout-preset-look.ts';
 import type { SkinGiven } from '../layout-presets/layout-preset-look.ts';
-import { PresetFitter, misfitOf } from '../layout-presets/fit-preset.ts';
+import { PresetFitter, misfitOf, unreadSkinNotes } from '../layout-presets/fit-preset.ts';
 import { SkinBoxes, skinPicturesOf } from '../layout-presets/skin-boxes.ts';
 import { loadLookOf, projectOf } from '../project/project.ts';
 import type { Acceleration } from './encode/codecs.ts';
@@ -445,8 +445,10 @@ export async function startExportPage(): Promise<void> {
           currentStyles,
         );
         await fitter.prepare(layoutPreset, project.timeline, skins ?? []);
-        const parts = fitter.partsFor(layoutPreset, project.timeline, skins ?? []);
-        if (parts === null) throw new Error('The skins of the layout preset were not read.');
+        const fitted = fitter.partsFor(layoutPreset, project.timeline, skins ?? []);
+        if (fitted === null) throw new Error('The skins of the layout preset were not read.');
+        const { parts } = fitted;
+        notes.push(...unreadSkinNotes(fitted).map((note) => `Layout preset: ${note}.`));
         project = {
           ...project,
           ...projectFromParts(parts, project, basePrefs, context, undefined, undefined, skins),

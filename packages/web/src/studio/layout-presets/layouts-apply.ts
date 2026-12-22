@@ -5,7 +5,7 @@
 
 import { shapeOfLayoutPreset } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
-import { isShrunkFor, misfitOf } from '../../layout-presets/fit-preset.ts';
+import { isShrunkFor, misfitOf, unreadSkinNotes } from '../../layout-presets/fit-preset.ts';
 import type { PresetFitter, ShapedParts } from '../../layout-presets/fit-preset.ts';
 import {
   LayoutPresetApplyError,
@@ -86,10 +86,11 @@ export class LayoutsApply {
       toast(misfit, 'error');
       return null;
     }
-    const parts = fitter.partsFor(preset, timeline, skins);
-    if (parts === null) throw new Error('The skins of the layout preset were not read.');
+    const fitted = fitter.partsFor(preset, timeline, skins);
+    if (fitted === null) throw new Error('The skins of the layout preset were not read.');
+    const { parts } = fitted;
     const prefs = this.source.prefs();
-    const notes: string[] = [];
+    const notes = unreadSkinNotes(fitted);
     const said: string[] = [];
     // The skin goes in first: the tracks are checked with the skins the project has in the end.
     const skin = skinFromParts(parts, skins);

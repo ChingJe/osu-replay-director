@@ -55,7 +55,9 @@ export class LayoutsLook {
     changes: LayoutPresetChange[];
   } | null = null;
 
-  private preparing = false;
+  private readonly preparing = new Set<LayoutPresetParts>();
+  /** The skins of the library when those of a layout preset were last read, by its parts. */
+  private readonly prepared = new WeakMap<LayoutPresetParts, readonly SkinInfo[]>();
 
   constructor(source: LayoutsLookSource) {
     this.source = source;
@@ -120,11 +122,13 @@ export class LayoutsLook {
       return last.changes;
     }
     const { fitter } = this.source;
-    const saved = fitter.partsFor(preset, project.timeline, this.source.skins());
-    if (saved === null) {
-      this.prepare(preset);
+    const skins = this.source.skins();
+    const fitted = fitter.partsFor(preset, project.timeline, skins);
+    if (fitted === null || fitted.unreadSkins.length > 0) {
+      if (fitted === null || this.prepared.get(parts) !== skins) void this.prepare(preset);
       return [];
     }
+    const saved = fitted.parts;
     const changes = layoutPresetChanges(
       partsAsApplied(saved, this.source.prefs()),
       this.nowParts(saved),
@@ -132,22 +136,30 @@ export class LayoutsLook {
         structure: timelineStructure(project.timeline),
         frameMs: this.source.state.editContext().frameMs,
         timeline: project.timeline,
-        skinFallback: savedSkinFallback(saved, project.timeline, this.source.skins()),
+        skinFallback: savedSkinFallback(saved, project.timeline, skins),
         styles: this.source.state.editContext().styles,
       },
     );
-    this.lastChanges = { project, parts, skins: this.source.skins(), prefs, changes };
+    this.lastChanges = { project, parts, skins, prefs, changes };
     return changes;
   }
 
-  private prepare(preset: ShapedParts): void {
-    if (this.preparing) return;
-    this.preparing = true;
+  private async prepare(preset: ShapedParts): Promise<void> {
+    const { parts } = preset;
+    if (this.preparing.has(parts)) return;
+    this.preparing.add(parts);
     const { fitter, state } = this.source;
-    void fitter.prepare(preset, state.project.timeline, this.source.skins()).then(() => {
-      this.preparing = false;
-      this.source.changed();
-    });
+    const skins = this.source.skins();
+    this.prepared.set(parts, skins);
+    try {
+      await fitter.prepare(preset, state.project.timeline, skins);
+    } catch (error) {
+      console.error(error);
+      return;
+    } finally {
+      this.preparing.delete(parts);
+    }
+    this.source.changed();
   }
 
   /** The layout preset the project was made with, and what changed since; null when none. */

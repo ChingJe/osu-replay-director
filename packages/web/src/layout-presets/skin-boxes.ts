@@ -42,24 +42,30 @@ const NO_WINDOWS = { hit300: 0, hit100: 0, hit50: 0, missAfter: 0 };
 
 export class SkinBoxes {
   private readonly load: LoadSkinPictures;
-  /** The boxes by the key of the look; null: the skin could not be loaded. */
+  /** The boxes by the key of the look; null: the skin draws nothing of it, or could not be read. */
   private readonly boxes = new Map<string, LayoutRect | null>();
+  private readonly unread = new Set<string>();
 
   constructor(load: LoadSkinPictures) {
     this.load = load;
   }
 
-  /** The box of `look`; null when its skin could not be loaded, undefined before it was measured. */
+  /** The box of `look`; null when it has none that is known, undefined before it was measured. */
   boxOf(look: SkinnedLook): Readonly<LayoutRect> | null | undefined {
     return this.boxes.get(lookKey(look));
   }
 
-  /** Works out the boxes of those of `looks` that are not known. */
+  /** Whether the skin of `look` could not be read when it was last measured. */
+  isUnread(look: SkinnedLook): boolean {
+    return this.unread.has(lookKey(look));
+  }
+
+  /** Works out the boxes of those of `looks` that are not known, or whose skin could not be read. */
   async measure(looks: readonly SkinnedLook[]): Promise<void> {
     const bySkin = new Map<string, Map<string, SkinnedLook>>();
     for (const look of looks) {
       const key = lookKey(look);
-      if (this.boxes.has(key)) continue;
+      if (this.boxes.has(key) && !this.unread.has(key)) continue;
       const skin = JSON.stringify([
         look.skinId ?? DEFAULT_SKIN_ID,
         look.ignoreBeatmapSkin ?? false,
@@ -72,25 +78,38 @@ export class SkinBoxes {
   }
 
   private async measureSkin(looks: ReadonlyMap<string, SkinnedLook>): Promise<void> {
-    const [first] = looks.values();
-    let pictures: Awaited<ReturnType<LoadSkinPictures>>;
     try {
-      pictures = await this.load(
-        first!.skinId ?? DEFAULT_SKIN_ID,
-        first!.ignoreBeatmapSkin ?? false,
-      );
+      const boxes = await this.boxesOf(looks);
+      for (const key of looks.keys()) {
+        this.boxes.set(key, boxes.get(key) ?? null);
+        this.unread.delete(key);
+      }
     } catch (error) {
-      console.warn('A skin of a layout preset could not be loaded:', error);
-      for (const key of looks.keys()) this.boxes.set(key, null);
-      return;
+      console.warn('A skin of a layout preset could not be read:', error);
+      for (const key of looks.keys()) {
+        this.boxes.set(key, null);
+        this.unread.add(key);
+      }
     }
-    const layers = new ElementLayers(pictures.textures, pictures.ini, NO_WINDOWS, {
+  }
+
+  private async boxesOf(looks: ReadonlyMap<string, SkinnedLook>): Promise<Map<string, LayoutRect>> {
+    const [first] = looks.values();
+    const { textures, ini } = await this.load(
+      first!.skinId ?? DEFAULT_SKIN_ID,
+      first!.ignoreBeatmapSkin ?? false,
+    );
+    const layers = new ElementLayers(textures, ini, NO_WINDOWS, {
       looks: [...looks].map(([key, look]) => ({ ...look, key })),
     });
     layers.layout({ frame: computeLayout(width, height), resolution: 1 });
-    for (const key of looks.keys())
-      this.boxes.set(key, layers.has(key) ? layers.box(key, null) : null);
+    const boxes = new Map<string, LayoutRect>();
+    for (const key of looks.keys()) {
+      const box = layers.has(key) ? layers.box(key, null) : null;
+      if (box !== null) boxes.set(key, box);
+    }
     layers.destroy();
-    pictures.textures.destroy();
+    textures.destroy();
+    return boxes;
   }
 }
