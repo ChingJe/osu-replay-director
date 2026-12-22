@@ -489,6 +489,14 @@ describe('a time of the play that the video does not have', () => {
       ];
       return line;
     },
+    'over a background that starts after the play, with an earlier one switched off': () => {
+      const line = cut();
+      line.video[0]!.clips = [
+        background('off', 700, 100, { disabled: true }),
+        Object.assign(inTheVideo(), { start: 900, duration: 2000 }),
+      ];
+      return line;
+    },
     'over a lower background that is switched off': () => {
       const line = cut();
       line.video.unshift(
