@@ -21,6 +21,7 @@ import type {
   ReplayInfo,
   SkinInfo,
   SkinManifest,
+  SkinPresence,
 } from './api-library.ts';
 import type {
   LocalSource,
@@ -217,6 +218,8 @@ export interface IpcContract
   'library.listBeatmapSets': { request: EmptyRequest; response: BeatmapSetInfo[] };
   /** Includes the built-in skins (`builtin: true`). */
   'library.listSkins': { request: EmptyRequest; response: SkinInfo[] };
+  /** Whether each of the skins `ids` can be read, is away or is gone, in the order of `ids`. */
+  'library.skinPresence': { request: { ids: string[] }; response: SkinPresence[] };
   /** `id` is a library id; one without a known source prefix is a bad request. */
   'library.beatmapSetManifest': { request: { id: string }; response: BeatmapSetManifest };
   /** Works for built-in skins as well. `id` is a library id, as for beatmap sets. */
@@ -289,6 +292,13 @@ export interface IpcContract
    */
   'sources.check': { request: EmptyRequest; response: LocalSourceStatus[] };
   /**
+   * Looks whether an osu! folder that one of the skins `ids`, which are away, was listed in can be
+   * found again (any osu! folder, for a skin never listed), or the skin's own folder in it, and
+   * reads that installation only then. The player calls it now and then while a skin of the
+   * project is away. An id of another source is passed over.
+   */
+  'sources.findSkins': { request: { ids: string[] }; response: null };
+  /**
    * Shows a folder picker; resolves to the chosen folder (a token for the channels that use
    * it, and its path to show), or null when cancelled.
    */
@@ -340,7 +350,7 @@ export interface IpcContract
    * `LIBRARY_MOVING` when a move is already running, with `IMPORT_RUNNING` while media files are
    * being imported into the library, and with `EXPORT_RUNNING` while a job of the export queue
    * runs or waits (also while the queue is paused). While it runs, these channels fail with
-   * `LIBRARY_MOVING`: `library.listBeatmapSets`, `library.listSkins`,
+   * `LIBRARY_MOVING`: `library.listBeatmapSets`, `library.listSkins`, `library.skinPresence`,
    * `library.beatmapSetManifest`, `library.skinManifest`, `library.listReplays`,
    * `library.import`, `library.listImportVideos`, `library.delete`, `shell.showItem`,
    * `shell.openLibraryFolder`,
@@ -403,6 +413,7 @@ export const IPC_CHANNELS = [
   'app.saveCapture',
   'library.listBeatmapSets',
   'library.listSkins',
+  'library.skinPresence',
   'library.beatmapSetManifest',
   'library.skinManifest',
   'library.listReplays',
@@ -414,6 +425,7 @@ export const IPC_CHANNELS = [
   'sources.configure',
   'sources.rescan',
   'sources.check',
+  'sources.findSkins',
   'dialog.pickFolder',
   'library.delete',
   'shell.showItem',

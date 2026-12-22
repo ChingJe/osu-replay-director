@@ -177,7 +177,7 @@ describe('the play context', () => {
       changeAutoMods: () => {},
       modsUndo: () => null,
       syncLook: () => {},
-      repairSkin: () => Promise.resolve(),
+      skins: {} as never,
       skinOf: () => null,
       dispose: () => {},
     });
@@ -268,6 +268,7 @@ describe('loading an Auto project', () => {
       changeAuto,
       applyPrefs: () => {},
       syncLook: () => {},
+      skins: { look: () => Promise.resolve() },
       exit: () => {},
       wake: () => {},
     } as unknown as PlayContext;

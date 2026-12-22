@@ -315,6 +315,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   const library = withPerformance(
     await openLibrary({
       paths,
+      cacheDir,
       builtinSkins: options.builtinSkins,
       onChange: () => listings.clear(),
       local,

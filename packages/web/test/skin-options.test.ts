@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SkinInfo } from '@ord/core';
+import { takeAbsentSkins } from '../src/skin/absent-skins.ts';
 import { skinOptionLabel, skinOptions } from '../src/skin/skin-options.ts';
 
 const skin = (id: string, name: string, extra: Partial<SkinInfo> = {}): SkinInfo => ({
@@ -38,5 +39,12 @@ describe("the player's skin menu", () => {
       value: 'imported:Gone',
       label: 'Gone',
     });
+  });
+
+  it('names a chosen skin that cannot be read now as it was last listed', () => {
+    const id = 'lazer:2a000000-0000-4000-8000-000000000002';
+    takeAbsentSkins(new Map([[id, { state: 'away', name: 'Far', reason: 'off' }]]));
+    expect(skinOptions(SKINS, id)[0]).toEqual({ value: id, label: 'Far (cannot be read now)' });
+    takeAbsentSkins(new Map([[id, { state: 'here', name: 'Far' }]]));
   });
 });

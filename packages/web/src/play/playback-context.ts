@@ -16,6 +16,7 @@ import { windowFullScreen } from '../window-full-screen.ts';
 import { showLoadFailure } from './playback-chrome.ts';
 import { cardPlacesOfPlay } from '../export/play-card-places.ts';
 import type { PlaybackChrome } from './playback-chrome.ts';
+import type { ProjectSkins } from './project-skins.ts';
 import { carryOver } from './resume-carry.ts';
 import type { PlayContext, PlayController, PlaybackOptions, Resume } from './playback-types.ts';
 
@@ -44,8 +45,8 @@ export interface PlayContextParts {
   readonly modsUndo: () => (() => void) | null;
   /** The studio opened (`true`) or closed: sets the look again, and loads the playback again if it changed. */
   readonly syncLook: (open: boolean) => void;
-  /** Gives the project the default skin when the library lacks its skin. */
-  readonly repairSkin: () => Promise<void>;
+  /** The skins of the project that cannot be read. */
+  readonly skins: ProjectSkins;
   /** The loaded skin of an environment a HUD part draws with (see `PlayerPlays.skinOf`); null before there is one. */
   readonly skinOf: (environment: SkinEnvironment) => SkinSource | null;
   /** Takes the playback down. */
@@ -139,7 +140,7 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
     changeAuto: (auto) => parts.changeAuto(auto),
     changeAutoMods: (auto) => parts.changeAutoMods(auto),
     syncLook: parts.syncLook,
-    repairSkin: parts.repairSkin,
+    skins: parts.skins,
     fail: (error) => showLoadFailure(chrome, options.replay !== null, error, parts.modsUndo()),
   };
   return ctx;

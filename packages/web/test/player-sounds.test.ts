@@ -60,12 +60,7 @@ function twoSounds(first: [string, boolean], second: [string, boolean]): EditTim
   return line;
 }
 
-function make(
-  line: EditTimeline | null,
-  problems: string[] = [],
-  library: ReadonlySet<string> | null = null,
-  facts: PlayFacts = FACTS,
-) {
+function make(line: EditTimeline | null, problems: string[] = [], facts: PlayFacts = FACTS) {
   const own = { name: 'own' } as unknown as HitSoundPlayer;
   const sounds = new PlayerSounds({
     bank: {} as never,
@@ -79,7 +74,6 @@ function make(
     facts,
     frameMs: () => 1000 / 60,
     timeline: () => line,
-    skins: async () => library,
     onProblem: (message) => problems.push(message),
   });
   return { sounds, own };
@@ -189,15 +183,6 @@ describe('the hit sounds of the playback screen', () => {
       'The skin “builtin:flat” could not be loaded; its game sound plays in another skin.',
     ]);
   });
-
-  it('neither loads nor warns of a skin the library does not have (the studio repairs it)', async () => {
-    const problems: string[] = [];
-    const line = twoSounds(['builtin:clean', false], ['imported:deleted', false]);
-    const { sounds } = make(line, problems, new Set(['builtin:clean', 'builtin:flat']));
-    await sounds.follow();
-    expect(loaded).toEqual([]);
-    expect(problems).toEqual([]);
-  });
 });
 
 /** The first play sound of `line` and its track. */
@@ -285,7 +270,7 @@ describe('where the project has no game sound', () => {
       )!;
     expect(failing).toBeDefined();
     failing.skinId = 'builtin:flat';
-    const { sounds, own } = make(line, [], null, failed);
+    const { sounds, own } = make(line, [], failed);
     await sounds.follow();
     const heard = sounds.at(4000, 'fail');
     expect(heard).not.toBe('none');
@@ -293,7 +278,7 @@ describe('where the project has no game sound', () => {
     expect((heard as { player: unknown }).player).not.toBe(own);
     // With the failure sound disabled there is none.
     failing.disabled = true;
-    const without = make(line, [], null, failed);
+    const without = make(line, [], failed);
     await without.sounds.follow();
     expect(without.sounds.at(4000, 'fail')).toBe('none');
   });

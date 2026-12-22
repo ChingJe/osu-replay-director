@@ -12,6 +12,7 @@ import type {
   ReplayInfo,
   SkinInfo,
   SkinManifest,
+  SkinPresence,
 } from '@ord/core';
 import { dataPaths } from '../data-dir.ts';
 import type { DataPaths } from '../data-dir.ts';
@@ -24,6 +25,7 @@ import { deleteImportedItems } from './delete-items.ts';
 import type { TrashItem } from '../fs/trash.ts';
 import type { ImportOptions } from '../import/importer.ts';
 import { importedItemPath, openImportedItems, rereadImportedItems } from './imported.ts';
+import { SkinRecord, skinRecordPath } from '../model/skin-record.ts';
 import { BuiltinSkinLibrary } from '../model/skins.ts';
 
 /**
@@ -43,6 +45,8 @@ export interface LibraryService {
    * stable's and lazer's (`readOnly: true`); each group sorted by name.
    */
   listSkins(): Promise<SkinInfo[]>;
+  /** Whether each of the skins `ids` can be read, is away or is gone, in the order of `ids`. */
+  skinPresence(ids: readonly string[]): Promise<SkinPresence[]>;
   /**
    * Rejects with `NOT_FOUND` for an unknown id, and with `SOURCE_UNAVAILABLE`
    * for an item of a local installation that cannot be read right now.
@@ -69,6 +73,8 @@ export interface LibraryService {
   rereadImported(): Promise<LibraryKind[]>;
   /** See the `sources.check` channel. */
   checkSources(): Promise<LocalSourceStatus[]>;
+  /** See the `sources.findSkins` channel. */
+  findSkins(ids: readonly string[]): Promise<void>;
   /**
    * Imports `.osz` / `.osk` archives and `.osr` replays; one result per path, in order, with the
    * library id of each imported item. Never rejects for a single bad file.
@@ -108,11 +114,11 @@ export interface LibraryService {
    */
   exclusively<T>(task: () => Promise<T>): Promise<T>;
   /**
-   * Opens the library folder `dataDir` (a complete copy of the current one) and uses it from
-   * then on; only within {@link exclusively}. When it cannot be opened the library stays as it
-   * was and the error is thrown.
+   * Opens the library folder `dataDir` and uses it from then on; only within {@link exclusively}.
+   * With `move` it is a complete copy of the current one, which goes away; with `use` it is
+   * another library. When it cannot be opened the library stays as it was and the error is thrown.
    */
-  relocate(dataDir: string): Promise<DataPaths>;
+  relocate(dataDir: string, kind: 'move' | 'use'): Promise<DataPaths>;
   /**
    * Refuses every change of the library (imports, deletes, moves) with RESTART_REQUIRED from
    * now on: a move left the library's folder unusable for this run.
@@ -131,6 +137,8 @@ interface LibraryLogger {
 
 export interface LibraryOptions {
   paths: DataPaths;
+  /** The application's cache folder, for the record of the imported skins (kept nowhere without it). */
+  cacheDir?: string;
   /**
    * Folder holding the built-in skins, one sub-folder per skin. It is only
    * read, and may be missing (then there are no built-in skins).
@@ -172,9 +180,14 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
   const limits: ImportLimits = { ...DEFAULT_IMPORT_LIMITS, ...options.limits };
   const warn = (message: string, error?: unknown) => logger.warn(message, error);
 
+  const { cacheDir } = options;
+  const skinRecord = new SkinRecord({
+    file: cacheDir === undefined ? null : skinRecordPath(cacheDir, 'imported'),
+    warn,
+  });
   const builtinSkins = new BuiltinSkinLibrary(options.builtinSkins);
   const [opened, builtinProblems] = await Promise.all([
-    openImportedItems(options.paths, limits, warn),
+    openImportedItems(options.paths, limits, skinRecord, warn),
     builtinSkins.load(),
   ]);
   for (const problem of builtinProblems) {
@@ -242,6 +255,16 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       ...imported.skins.list().map((skin) => ({ ...skin, id: importedId(skin.id) })),
       ...(await localList((sources, source) => sources.listSkins(source))).flat(),
     ],
+    skinPresence: (ids) =>
+      Promise.all(
+        ids.map((id) => {
+          const ref = parseLibraryId(id);
+          if (ref?.source === 'builtin') return builtinSkins.presence(ref.id);
+          if (ref?.source === 'imported') return imported.skins.presence(ref.id);
+          const unknown: SkinPresence = { state: 'away', name: null, reason: 'unreadable' };
+          return ref && local ? local.skinPresence(ref.source, ref.id) : unknown;
+        }),
+      ),
     beatmapSetManifest: async (id) => {
       const ref = parseLibraryId(id);
       if (ref && isLocalSource(ref.source)) {
@@ -290,6 +313,15 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       return kinds;
     },
     checkSources: async () => (local === null ? [] : local.check()),
+    findSkins: async (ids) => {
+      const refs = ids.flatMap((id) => parseLibraryId(id) ?? []);
+      await Promise.all(
+        LOCAL_SOURCES.map((source) => {
+          const own = refs.filter((ref) => ref.source === source).map((ref) => ref.id);
+          return own.length === 0 ? undefined : local?.findSkins(source, own);
+        }),
+      );
+    },
     listImportVideos: async (filePaths) => {
       const offers: ({ name: string; bytes: number } | null)[] = [];
       for (const filePath of filePaths) {
@@ -373,9 +405,11 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
     halt: () => {
       halted = true;
     },
-    relocate: async (dataDir) => {
+    relocate: async (dataDir, kind) => {
       if (!exclusive) throw new Error('The library can only be relocated while it is exclusive.');
-      imported = await openImportedItems(dataPaths(dataDir), limits, warn);
+      const from = imported.paths.root;
+      imported = await openImportedItems(dataPaths(dataDir), limits, skinRecord, warn);
+      if (kind === 'move') skinRecord.moved(from, imported.paths.root);
       options.onChange?.();
       return imported.paths;
     },

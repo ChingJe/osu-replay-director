@@ -23,7 +23,7 @@ function contextWith(canLeave: () => Promise<boolean>) {
     changeAutoMods: () => {},
     modsUndo: () => null,
     syncLook: () => {},
-    repairSkin: () => Promise.resolve(),
+    skins: {} as never,
     skinOf: () => null,
     dispose,
   });

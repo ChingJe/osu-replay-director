@@ -4,6 +4,7 @@
 
 import { parseLibraryId } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
+import { absentSkin } from './absent-skins.ts';
 
 /** A skin as the skin menus name it: built-in and osu!'s own skins say so. */
 export function skinOptionLabel(skin: SkinInfo): string {
@@ -22,7 +23,10 @@ export function skinOptions(
 ): { value: string; label: string }[] {
   const options = skins.map((skin) => ({ value: skin.id, label: skinOptionLabel(skin) }));
   if (!skins.some((skin) => skin.id === selected)) {
-    options.unshift({ value: selected, label: parseLibraryId(selected)?.id ?? selected });
+    const absent = absentSkin(selected);
+    const name = absent?.name ?? parseLibraryId(selected)?.id ?? selected;
+    const label = absent?.state === 'away' ? `${name} (cannot be read now)` : name;
+    options.unshift({ value: selected, label });
   }
   return options;
 }

@@ -30,6 +30,7 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
       return;
     }
     exporting = true;
+    const release = ctx.skins.hold();
     controller.pause();
     // The playback the export was asked of: one left or replaced while waiting makes no job.
     const asked = { loaded: ctx.loaded, session: controller.current?.session };
@@ -72,8 +73,8 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         );
         return;
       }
-      // The studio's project as it stands (open or not), with a skin the library has.
-      await ctx.repairSkin();
+      const without = await ctx.skins.beforeExport();
+      if (without === null) return;
       await openProjectExport({
         source: await exportSourceOf(
           options,
@@ -87,6 +88,7 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         prefs: { ...loadPrefs(), volume: ctx.volume },
         onPrefsChange: options.onPrefsChange,
         state: project.state!,
+        without,
         openMixer: () => ctx.loaded?.studio.showMixer(),
         stillOpen: () => open() && asked.loaded !== null,
       });
@@ -94,6 +96,7 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
       console.error(error);
       showToast(describeError(error), 'error');
     } finally {
+      release();
       exporting = false;
     }
   };

@@ -393,3 +393,27 @@ describe('ModIconStore with more skins than its bound', () => {
     expect(discarded).toBe(1);
   });
 });
+
+describe('a skin whose files were away', () => {
+  it('is read again when it is back, for the elements that draw from it, and only when nothing came', async () => {
+    const manifests: Record<string, SkinManifest> = {};
+    const { io, fetched } = fakeIo(manifests, {
+      'selection-mod-hidden.png': picture(4, 4, { x: 0, y: 0, width: 4, height: 4 }),
+    });
+    const store = new ModIconStore(io);
+    store.hold('stable:Mine');
+    await store.ready(['stable:Mine']);
+    expect(store.hasIcons('stable:Mine')).toBeNull();
+    manifests['stable:Mine'] = manifestOf('stable:Mine', ['selection-mod-hidden.png']);
+    const heard: boolean[] = [];
+    store.subscribe(() => heard.push(true));
+    store.readAgain('stable:Mine');
+    await store.ready(['stable:Mine']);
+    expect(store.hasIcons('stable:Mine')).toBe(true);
+    expect(heard).toEqual([true]);
+    const read = fetched.length;
+    store.readAgain('stable:Mine');
+    await store.ready(['stable:Mine']);
+    expect(fetched).toHaveLength(read);
+  });
+});

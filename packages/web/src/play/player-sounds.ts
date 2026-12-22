@@ -36,12 +36,6 @@ export interface PlayerSoundsInput {
   frameMs(): number;
   /** The project's time line now; null before there is one. */
   timeline(): Readonly<EditTimeline> | null;
-  /**
-   * The ids of the skins the library has; null when it cannot be read (then every skin is tried).
-   * A skin it lacks is not loaded and not warned of, as for the skins that are drawn: the studio's
-   * opening says so and repairs it, and its clips are heard with the playback's own meanwhile.
-   */
-  skins(): Promise<ReadonlySet<string> | null>;
   /** Told once for each skin that could not be loaded (its clips are heard with the playback's own). */
   onProblem(message: string): void;
 }
@@ -68,7 +62,6 @@ export class PlayerSounds {
   private readonly failed = new Set<string>();
   /** The skins that were told of, once each whatever the switch of the clips. */
   private readonly told = new Set<string>();
-  private library: Promise<ReadonlySet<string> | null> | null = null;
   /** The keys of the players of each skin (`keyFor`), made once. */
   private readonly keys = new Map<string, { readonly kept: string; readonly ignored: string }>();
   private heardOf: {
@@ -161,13 +154,9 @@ export class PlayerSounds {
         ignore: sound.ignoreBeatmapHitsounds,
       });
     }
-    this.library ??= this.input.skins();
-    const known = await this.library;
-    if (this.disposed) return;
     const waiting: Promise<void>[] = [];
     for (const [key, { skinId, ignore }] of wanted) {
       if (this.made.has(key) || this.failed.has(key)) continue;
-      if (known !== null && skinId !== this.input.skinId && !known.has(skinId)) continue;
       let load = this.making.get(key);
       if (load === undefined) {
         load = this.make(key, skinId, ignore).finally(() => this.making.delete(key));

@@ -80,6 +80,7 @@ function setup(results: ImportResult[] = []) {
     rescan: vi.fn(async () => []),
     rereadImported: vi.fn(async () => ['songs']),
     checkSources: vi.fn(async () => []),
+    findSkins: vi.fn(async () => {}),
     deleteItems: vi.fn(async (items: LibraryItemKey[]): Promise<DeleteResult[]> =>
       items.map(({ kind, id }) =>
         id.endsWith('locked')
@@ -388,6 +389,7 @@ describe('local source channels', () => {
     await handlers['sources.rescan']({});
     await handlers['sources.rescan']({ sources: ['stable'] });
     await handlers['sources.check']({});
+    expect(await handlers['sources.findSkins']({ ids: ['stable:a'] })).toBeNull();
     expect(library.sources).toHaveBeenCalledTimes(1);
     expect(library.configureSource).toHaveBeenNthCalledWith(1, {
       source: 'lazer',
@@ -400,6 +402,7 @@ describe('local source channels', () => {
     // Rescanning everything reads the library's own folder again too, and tells what changed.
     expect(library.rereadImported).toHaveBeenCalledTimes(1);
     expect(library.checkSources).toHaveBeenCalledTimes(1);
+    expect(library.findSkins).toHaveBeenCalledWith(['stable:a']);
     expect(context.pickFolder).toHaveBeenCalledWith('Pick');
     // The reread is not waited for; it tells what changed when it is done.
     await vi.waitFor(() => expect(events).toEqual([['library.changed', { kinds: ['songs'] }]]));
@@ -758,6 +761,7 @@ describe('library files', () => {
     const requests: Record<(typeof REFUSED_WHILE_MOVING)[number], unknown> = {
       'library.listBeatmapSets': {},
       'library.listSkins': {},
+      'library.skinPresence': { ids: ['imported:a'] },
       'library.beatmapSetManifest': { id: 'imported:a' },
       'library.skinManifest': { id: 'imported:a' },
       'library.listReplays': {},

@@ -51,6 +51,7 @@ import {
   layoutPresetSavedTo,
   followingSaved,
   projectFromParts,
+  orderedParts,
   LayoutPresetApplyError,
 } from '../../layout-presets/layout-preset-look.ts';
 import { shortenedCardsText } from '../../layout-presets-ui/part-summaries.ts';
@@ -70,10 +71,29 @@ import type { StudioProject } from '../../project/project.ts';
 import { LaterEdit, mayApply } from '../../project/later-edit.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { startMark } from './start-mark.ts';
+import { absentSkin, withAwaySkins } from '../../skin/absent-skins.ts';
 import { modifiedBox, unavailableBox } from './layouts-modified.ts';
 import { LayoutsLook } from './layouts-look.ts';
 import { LookFolders } from './look-folders.ts';
 import { layoutThumb } from './thumbs.ts';
+
+/**
+ * The parts `chosen` of `offered`, as they are over the layout preset that is replaced (`over`). A
+ * part that could not be offered, as its skin has no name that is known, stays the replaced one's.
+ */
+function partsSavedOver(
+  chosen: LayoutPresetParts,
+  offered: LayoutPresetParts,
+  over: LayoutPresetParts,
+): LayoutPresetParts {
+  return orderedParts(
+    Object.fromEntries(
+      Object.entries(over).filter(
+        ([part]) => Object.hasOwn(chosen, part) || !Object.hasOwn(offered, part),
+      ),
+    ),
+  );
+}
 
 export interface LayoutsTabConfig {
   readonly state: StudioState;
@@ -133,7 +153,7 @@ export class LayoutsTab {
 
   private async readSkins(): Promise<void> {
     try {
-      this.skins = await call('library.listSkins', {});
+      this.skins = withAwaySkins(await call('library.listSkins', {}));
       this.config.changed();
     } catch {
       // Without the list, a new layout preset is saved without a skin until it can be read.
@@ -515,7 +535,13 @@ export class LayoutsTab {
   ): Promise<void> {
     if ((await work.ready()) !== 'here') return;
     const { state } = work;
-    const change = followingSaved(state.project, parts, layoutPresetId, this.skins);
+    const change = followingSaved(
+      state.project,
+      parts,
+      layoutPresetId,
+      this.skins,
+      (id) => absentSkin(id)?.state === 'away',
+    );
     if (change !== null) state.commit(change, label);
   }
 
@@ -526,8 +552,9 @@ export class LayoutsTab {
       // The names of the skins come from the list: saved before it is read, the clips would lose them.
       await this.skinsRead;
       if (!this.maySave(work)) return;
+      const now = this.look.nowParts();
       const chosen = await chooseLookToSave({
-        now: this.look.nowParts(),
+        now,
         shortened: this.look.shortenedCards(),
         appVersion: this.appVersion,
         replaces: (name) => layoutPresets.findByName(name) !== null,
@@ -536,9 +563,13 @@ export class LayoutsTab {
       const name = chosen.name;
       // A name the user's layout preset has: that one is replaced (it keeps its id, author and description).
       const replaced = layoutPresets.findByName(name);
+      const parts =
+        replaced === null
+          ? chosen.parts
+          : partsSavedOver(chosen.parts, now, this.look.nowParts(replaced.layoutPreset.parts));
       const made = newLayoutPreset(
         name,
-        chosen.parts,
+        parts,
         this.appVersion,
         this.baseLayoutPreset(),
         chosen.files,
@@ -597,7 +628,7 @@ export class LayoutsTab {
       const work = new LaterEdit(this.config.state);
       await this.skinsRead;
       if (!this.maySave(work)) return;
-      const now = this.look.nowParts();
+      const now = this.look.nowParts(stored.layoutPreset.parts);
       const shortened =
         stored.layoutPreset.parts.timeline === undefined
           ? null

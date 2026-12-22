@@ -370,6 +370,7 @@ export async function scanStable(options: StableScanOptions): Promise<StableScan
     skinsPath,
     sets: songs.sets,
     skins: skins.skins,
+    heldSkins: skins.held,
     replays: replays.replays,
     backgrounds,
   });
@@ -453,6 +454,8 @@ export interface StableIndexContents {
   sets: readonly FoundSet[];
   skins: readonly StableSkin[];
   replays: readonly FoundReplay[];
+  /** See `SourceItems.heldSkins`; absent when the Skins folder was not read now. */
+  heldSkins?: ReadonlySet<string> | null;
   /** Background names by `.osu` MD5, for the difficulties whose own is not known. */
   backgrounds?: ReadonlyMap<string, string | null>;
 }
@@ -472,6 +475,7 @@ export class StableIndex {
   readonly root: string;
   readonly songsPath: string;
   readonly skinsPath: string;
+  readonly heldSkins: ReadonlySet<string> | null;
   private readonly sets = new IdMap<BeatmapSetMeta>();
   /** The sets described by `osu!.db` (see `FoundSet.fromOsuDb`), by folder. */
   private readonly osuDbSets = new IdMap<true>();
@@ -484,6 +488,7 @@ export class StableIndex {
     this.root = contents.root;
     this.songsPath = contents.songsPath;
     this.skinsPath = contents.skinsPath;
+    this.heldSkins = contents.heldSkins ?? null;
     this.backgrounds = new Map(contents.backgrounds ?? []);
     for (const set of contents.sets) {
       this.sets.set(set.folder, set.meta);

@@ -20,6 +20,8 @@ import type { MixLoop } from '../preview/preview-mix.ts';
 import type { StudioConfig } from './config.ts';
 import type { StudioPlayhead } from './playhead.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import { soundSkinsOf } from '../../project/skin-replacement.ts';
+import { absentSkin } from '../../skin/absent-skins.ts';
 import { videoTimeOfBeatmap } from '../timeline/playhead.ts';
 
 /**
@@ -76,7 +78,10 @@ export class StudioPreview {
   constructor(studio: PreviewOwner) {
     this.studio = studio;
     this.beatmapTime = studio.config.range.start;
-    this.memory = loudnessMemory(studio.state);
+    const { state } = studio;
+    this.memory = loudnessMemory(state, () =>
+      soundSkinsOf(state.timeline).every((id) => absentSkin(id) === null),
+    );
     this.host = this.make();
     this.delegate = this.makeDelegate();
   }

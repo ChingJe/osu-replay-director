@@ -206,7 +206,6 @@ function rig({
     facts,
     frameMs: () => frameMs,
     timeline: () => project,
-    skins: async () => null,
     onProblem: () => {},
   });
   const failure = new PlayerFailure({

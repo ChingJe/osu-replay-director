@@ -429,7 +429,7 @@ export class LibraryLocationService {
       const dir = isDefault ? null : check.target;
       await this.#write({ ...previous, dir });
       try {
-        this.#options.onSwitch(await this.#options.library.relocate(check.target), 'use');
+        this.#options.onSwitch(await this.#options.library.relocate(check.target, 'use'), 'use');
       } catch (error) {
         await this.#write(previous).catch((restoreError: unknown) =>
           this.#options.warn('The library setting could not be restored.', restoreError),
@@ -466,7 +466,7 @@ export class LibraryLocationService {
       await readLibrarySettings(this.#options.settingsFile);
       const dir = await resolveLibraryDir(this.#options, this.path);
       if (!(await sameFolder(dir, this.path))) {
-        this.#options.onSwitch(await this.#options.library.relocate(dir), 'use');
+        this.#options.onSwitch(await this.#options.library.relocate(dir, 'use'), 'use');
         return;
       }
       const problem = await this.#problems.lookAgain();
@@ -603,7 +603,7 @@ export class LibraryLocationService {
       await beforeStep?.('switch');
       renamed = await this.#setAside(from, aside);
       await beforeStep?.('reopen');
-      this.#options.onSwitch(await this.#options.library.relocate(to), 'move');
+      this.#options.onSwitch(await this.#options.library.relocate(to, 'move'), 'move');
     } catch (error) {
       if (await this.#rollBack(from, renamed ? aside : null, previousSetting)) {
         await this.#removeCopy(to, created);
@@ -669,7 +669,7 @@ export class LibraryLocationService {
     try {
       await beforeStep?.('forward');
       await this.#write(next);
-      onSwitch(await library.relocate(to), 'move');
+      onSwitch(await library.relocate(to, 'move'), 'move');
     } catch (error) {
       warn(`The library move could not be completed either; its copy stays in ${to}.`, error);
       // The library's folder is gone (set aside): nothing may change it, or create it anew,
