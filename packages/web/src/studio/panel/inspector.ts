@@ -137,6 +137,9 @@ export class Inspector {
     ]);
     watchNarrow(this.element);
     this.press = holdWhilePressed(this.body, () => this.update());
+    // What arrived while a field was typed in is drawn when it is left. In a task of its own: at
+    // `focusout` the focus has not reached the field or button it goes to.
+    this.body.addEventListener('focusout', () => setTimeout(() => this.update()));
     // A row picked on the monitor or in the list: the panel shows its fields.
     config.rowSelection.subscribe(() => this.update());
   }
@@ -246,9 +249,9 @@ export class Inspector {
       this.drawRowsAgain(typing);
       return;
     }
-    // The playhead moving does not take a field away from the user typing in it.
+    // Anything else waits until the field is left: `shown` stays what the panel was drawn from.
     if (typing !== null && this.shown !== null && same(this.shown.slice(0, 5), shown.slice(0, 5))) {
-      this.shown = shown;
+      this.drawRowsAgain(typing);
       return;
     }
     this.shown = shown;
