@@ -9,6 +9,7 @@ import {
   builtinLookNames,
 } from '../src/layout-presets/builtin-layout-presets.ts';
 import { builtinAsLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
+import { layoutPresetOfShape } from '../src/layout-presets/layout-preset.ts';
 import type { LayoutPreset } from '../src/layout-presets/layout-preset.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
@@ -88,6 +89,20 @@ describe('the shape in layout.json', () => {
       expect(layout, name).not.toHaveProperty('horizontalPicture');
     }
   });
+
+  it.each(['horizontal', 'vertical'] as const)(
+    'is not all there is to a %s layout preset without elements, which is said',
+    (shape) => {
+      const preset = layoutPresetOfShape(
+        structuredClone(builtinAsLayoutPreset(BUILTIN_LAYOUT_PRESETS[0]!)),
+        shape,
+      );
+      delete preset.parts.tracks;
+      expect(backFrom(preset).unheld).toEqual([
+        expect.stringMatching(/^that the elements stay as they are/),
+      ]);
+    },
+  );
 
   it.each(['square', 'horizontal', null, 1])('is refused by name when it is %j', (shape) => {
     expect(readLayoutFile({ ...layoutOf(), shape }).problems).toEqual([

@@ -503,7 +503,9 @@ function tracksLost(
   before: LayoutPresetTracks | undefined,
   after: LayoutPresetTracks | undefined,
 ): string[] {
-  if (before === undefined) return [];
+  if (before === undefined) {
+    return ['that the elements stay as they are (a folder without elements takes them away)'];
+  }
   const lost: string[] = [];
   // Every track is compared with what the form makes of it: the tracks of elements, the
   // background, the playfield (its place and keyframes), the cards and the audio tracks.
