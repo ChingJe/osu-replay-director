@@ -15,8 +15,8 @@ class FakeContainer implements ToastContainer<Toast> {
   get childElementCount(): number {
     return this.toasts.length;
   }
-  get firstElementChild(): Toast | null {
-    return this.toasts[0] ?? null;
+  get children(): Iterable<Toast> {
+    return this.toasts;
   }
   get lastElementChild(): { remove(): void } | null {
     const last = this.toasts.at(-1);
@@ -92,6 +92,16 @@ describe('the toast placement', () => {
     expect(regions[0]!.names).toEqual([]);
   });
 
+  it('leaves a toast that asked for the page at the bottom when a screen gives a slot', () => {
+    const { placement, regions, add } = setup();
+    for (const name of ['a', 'b']) add(name);
+    add('long', true);
+    const slot = new FakeContainer();
+    placement.setSlot(slot);
+    expect(slot.names).toEqual(['b']);
+    expect(regions[0]!.names).toEqual(['long']);
+  });
+
   it('shows one toast at a time in the slot, the newest', () => {
     const { placement, regions, add } = setup();
     const slot = new FakeContainer();
@@ -124,6 +134,57 @@ describe('the toast placement', () => {
     expect(regions[0]!.names).toEqual(['c', 'b']);
     // What was in the slot stays there; it goes with the screen that owns it.
     expect(slot.names).toEqual(['a']);
+  });
+
+  it('has every toast at the bottom while a dialog covers the page, then as before', () => {
+    const { placement, regions, add } = setup();
+    const slot = new FakeContainer();
+    placement.setSlot(slot);
+    add('long', true);
+    add('a');
+    placement.setCovered(true);
+    expect(slot.names).toEqual([]);
+    expect(regions[0]!.names).toEqual(['a', 'long']);
+    add('b');
+    expect(regions[0]!.names).toEqual(['b', 'a', 'long']);
+    placement.setCovered(false);
+    expect(slot.names).toEqual(['b']);
+    expect(regions[0]!.names).toEqual(['long']);
+  });
+
+  it('gives the slot of a screen that came under the dialog its toast when the dialog closes', () => {
+    const { placement, regions, add } = setup();
+    placement.setCovered(true);
+    add('a');
+    const slot = new FakeContainer();
+    placement.setSlot(slot);
+    expect(regions[0]!.names).toEqual(['a']);
+    placement.setCovered(false);
+    expect(slot.names).toEqual(['a']);
+  });
+
+  it('gives the slot no toast that is fading, but the one before it', () => {
+    const { placement, regions, add } = setup();
+    const slot = new FakeContainer();
+    placement.setSlot(slot);
+    placement.setCovered(true);
+    add('undo');
+    placement.leaves(add('fading'));
+    placement.setCovered(false);
+    expect(slot.names).toEqual(['undo']);
+    expect(regions[0]!.names).toEqual([]);
+  });
+
+  it('leaves the toasts at the bottom when the slot is gone with its screen', () => {
+    const { placement, regions, add } = setup();
+    const slot = new FakeContainer();
+    placement.setSlot(slot);
+    placement.setCovered(true);
+    add('a');
+    slot.isConnected = false;
+    placement.setCovered(false);
+    expect(slot.names).toEqual([]);
+    expect(regions[0]!.names).toEqual(['a']);
   });
 
   it('moves nothing into a slot when there is no bottom stack yet', () => {

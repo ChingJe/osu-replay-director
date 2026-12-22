@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
-import { MODS_TEXT_FLOOR, NAME_TEXT, nameFit, rankRoom } from '../leaderboard-shared.ts';
+import { MODS_TEXT_FLOOR, NAME_TEXT, rankRoom } from '../leaderboard-shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   GLIDING_PP,
@@ -8,8 +8,10 @@ import {
   boardRows,
   boardVars,
   dimmedPart,
-  setBoardRoot,
+  endingPair,
+  nameBeforePp,
   ppRoom,
+  setBoardRoot,
   rowContent,
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
@@ -68,19 +70,30 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
         maxWidth: rankRoom(shape.rank.maxWidth, shape.rank.tightWidth),
         ...displayFace(tokens),
       }),
-      setText(tokens, {
-        id: 'name',
-        text: NAME_TEXT,
-        x: shape.nameX,
-        y: upper,
-        size: shape.nameSize,
-        weight: shape.nameWeight,
-        colour: ink,
-        // The name ends before the pp, which is at most four digits wide.
-        ...nameFit(
-          `var(--contentWidth) - ${shape.fromRight.pp} - ${ppRoom(shape.ppSize, false)} - ${shape.nameX} - 8`,
-        ),
-      }),
+      endingPair('name-line', [
+        setText(tokens, {
+          id: 'name',
+          text: NAME_TEXT,
+          x: shape.nameX,
+          y: upper,
+          size: shape.nameSize,
+          weight: shape.nameWeight,
+          colour: ink,
+          ...nameBeforePp(shape.nameX, shape.fromRight.pp + ppRoom(shape.ppSize, false)),
+        }),
+        setText(tokens, {
+          id: 'pp',
+          // The play's row writes the gliding pp of the pp element.
+          text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}`,
+          x: right(shape.fromRight.pp),
+          y: upper,
+          align: 'right',
+          size: shape.ppSize,
+          weight: tokens.numberWeight,
+          colour: ink,
+          tabular: true,
+        }),
+      ]),
       {
         type: 'group',
         id: 'details',
@@ -110,18 +123,6 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
           }),
         ],
       },
-      setText(tokens, {
-        id: 'pp',
-        // The play's row writes the gliding pp of the pp element.
-        text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}`,
-        x: right(shape.fromRight.pp),
-        y: upper,
-        align: 'right',
-        size: shape.ppSize,
-        weight: tokens.numberWeight,
-        colour: ink,
-        tabular: true,
-      }),
       small({
         id: 'accuracy',
         text: '{item.accuracy.text}%',

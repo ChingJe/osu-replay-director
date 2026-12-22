@@ -28,7 +28,7 @@ const MAP = osuFile({
     '256,192,60000,1,0,0:0:0:0:',
   ],
 });
-const PARSED = parseBeatmap(MAP);
+const PARSED = parseBeatmap(MAP, 'stable');
 
 function dataFor(mods: readonly AppliedMod[]): PlayData {
   return { parsed: PARSED, beatmap: processBeatmap(PARSED, { mods }) } as unknown as PlayData;

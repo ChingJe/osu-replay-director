@@ -67,6 +67,6 @@ export class DifficultyLoader {
     if (url === null) return null;
     const response = await fetch(url, { signal });
     if (!response.ok) return null;
-    return parseBeatmap(await response.text());
+    return parseBeatmap(await response.text(), 'stable');
   }
 }

@@ -330,14 +330,14 @@ const STABLE_CURVES: Curve[] = [
 
 function pathOf(curve: string, formatVersion: number): SliderPath {
   const text = osuFile({ formatVersion, hitObjects: [`0,0,1000,2,0,${curve},1`] });
-  const slider = processBeatmap(parseBeatmap(text), { mods: [] }).hitObjects[0];
+  const slider = processBeatmap(parseBeatmap(text, 'stable'), { mods: [] }).hitObjects[0];
   if (slider?.kind !== 'slider') throw new Error('expected a slider');
   return slider.path;
 }
 
 function curveOf(curve: string, formatVersion: number): SliderData['curve'] | undefined {
   const text = osuFile({ formatVersion, hitObjects: [`0,0,1000,2,0,${curve},1`] });
-  return (parseBeatmap(text).hitObjects[0] as SliderData | undefined)?.curve;
+  return (parseBeatmap(text, 'stable').hitObjects[0] as SliderData | undefined)?.curve;
 }
 
 function expectCurve({ curve, length, at }: Curve, formatVersion: number): void {

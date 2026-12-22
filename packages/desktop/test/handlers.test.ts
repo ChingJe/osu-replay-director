@@ -153,6 +153,7 @@ function setup(results: ImportResult[] = []) {
       write: (level, message, detail) => logged.push([level, message, detail]),
     },
     showInFolder: vi.fn(),
+    playVideo: vi.fn(),
     appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data', cacheDir: '/cache' },
     showOpenDialog: vi.fn(async () => ['/picked.osz']),
     pickFolder: vi.fn(async () => '/picked'),

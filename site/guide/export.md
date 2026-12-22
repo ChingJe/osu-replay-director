@@ -98,13 +98,33 @@ half the memory and a little longer, 2 threads about 40% of the memory and twice
 
 **Export** puts the job in the queue. The queue button in the
 top bar opens the **Exports** panel with each job's progress. A job can be cancelled, removed, moved
-up or down, and the whole queue paused and resumed. A finished job has **Show in folder**. A hidden
-window draws the frames, so the app stays usable while a video is made.
+up or down, and the whole queue paused and resumed. A finished job has **Play**, which opens the
+video in your system's player, and **Show in folder**. A hidden window draws the frames, so the app
+stays usable while a video is made.
+
+When an export fails, a message at the bottom of the window says which video and why; **Show** opens
+the queue at that job. Its 8 seconds start when you are back in the app. The queue button has a red
+**!** until you open the queue. With several jobs there is one message, and when the queue is done it
+says how many videos were exported. Nothing is said when every video was exported.
 
 Jobs queued, and job files saved, by version 0.2.2 or earlier cannot be read by this version. The
 queue drops them when the app starts (it tells you how many unfinished jobs it dropped; the videos
 already made stay where they are) and a job file of that version is refused with a message to make it
 again: open the project and export it again.
+
+#### While you do something else
+
+Three switches in **Settings → Video export**, under **Queue**, are for long exports. All are on to
+start with, and a change also applies to an export that is running.
+
+- **Taskbar progress**: the app's button on the taskbar fills as the whole queue goes on. It is yellow
+  while the queue is paused, and red after an export failed, until you come back to the app. Many Linux
+  desktops cannot show it.
+- **Flash when finished**: the taskbar button flashes when the queue is finished or an export failed,
+  only while another window is in front, and without a sound.
+- **Keep the computer awake**: the computer does not go to sleep while a video is being exported. The
+  screen can still turn off. Pausing the queue lets the video being made finish; after that the
+  computer can sleep.
 
 To write the job's settings as a file for the command line, open the **⋯** menu at the top of the dialog and choose **Save job file…**.
 

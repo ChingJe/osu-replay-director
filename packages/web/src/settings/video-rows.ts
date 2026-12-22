@@ -23,6 +23,7 @@ import {
 import type {
   AacBitrate,
   EncoderSettings,
+  ExportNotices,
   FfmpegInfo,
   FfmpegVideoEncoder,
   FrameRate,
@@ -585,4 +586,18 @@ export function fileNameControl(ctx: SettingsContext): HTMLElement {
     el('p', { class: 'setting-detail' }, ['Example: ', example]),
     warnings,
   ]);
+}
+
+export function exportNoticeControl(
+  ctx: SettingsContext,
+  key: keyof ExportNotices,
+  label: string,
+): HTMLElement {
+  return createSwitch({
+    label,
+    stateText: { on: 'On', off: 'Off' },
+    checked: ctx.prefs().exportNotices[key],
+    name: key,
+    onChange: (on) => ctx.update({ exportNotices: { ...ctx.prefs().exportNotices, [key]: on } }),
+  });
 }

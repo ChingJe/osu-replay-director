@@ -136,7 +136,7 @@ function feed(
   events: Parameters<typeof feedWidgets>[1] = [],
 ): WidgetFeed {
   vi.stubGlobal('window', { ord });
-  const parsed = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0'] }));
+  const parsed = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0'] }), 'stable');
   const rules = createRules({ client: 'stable', mods: [] });
   const fed = new WidgetFeed(notice);
   feedWidgets(fed, events, {
@@ -791,7 +791,7 @@ describe('the players a library replay’s row can show the picture of', () => {
     boards: Parameters<typeof feedWidgets>[2]['boards'],
   ): WidgetFeed {
     vi.stubGlobal('window', { ord });
-    const parsed = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0'] }));
+    const parsed = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0'] }), 'stable');
     const fed = new WidgetFeed();
     feedWidgets(fed, [], {
       data: { parsed, beatmap: processBeatmap(parsed, { mods: [] }) } as PlayData,

@@ -44,6 +44,7 @@ import {
   exposeProjectHook,
   exposeScheduleHook,
 } from './test-hook.ts';
+import { showSongNotice } from './song-notice.ts';
 import { breakSpans, objectDensity } from './timeline-data.ts';
 
 /** Bins of the timeline's density graph. */
@@ -124,8 +125,11 @@ function autoOptions(
   return { options: auto, generator };
 }
 
-/** Sets the playback up and makes the studio of its project. */
-export async function loadPlayback(ctx: PlayContext): Promise<{
+/** Sets the playback up and makes the studio of its project, which is opened with it when `opensStudio`. */
+export async function loadPlayback(
+  ctx: PlayContext,
+  opensStudio: boolean,
+): Promise<{
   loaded: Loaded;
   setup: PlaybackSetup;
   look: LoadLook;
@@ -158,6 +162,8 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
         master: options.master,
         music: ctx.music,
         notice: (message) => showToast(message, 'warning'),
+        songNotice: showSongNotice,
+        opensStudio,
       }),
     () => ctx.disposed,
   );

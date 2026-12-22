@@ -148,6 +148,8 @@ export const API_ERROR_CODES = [
   'API_ERROR',
   /** The score has no replay on the osu! website. */
   'REPLAY_UNAVAILABLE',
+  /** The system has no program that opens the video. */
+  'NO_PLAYER',
   /** The system offers no keychain to keep the osu! API secret in. */
   'KEYCHAIN_UNAVAILABLE',
   /** No working ffmpeg was found (or the chosen file is not one). */

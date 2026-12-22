@@ -9,10 +9,16 @@ import {
   headerLength,
   parseHeader,
 } from '../src/media/index-file/file.ts';
-import { PAGE_FRAMES, RECORD_BYTES } from '../src/media/index-file/format.ts';
-import type { MediaIndexHeader, PageEntry } from '../src/media/index-file/format.ts';
+import { MEDIA_INDEX_VERSION, PAGE_FRAMES, RECORD_BYTES } from '../src/media/index-file/format.ts';
+import type {
+  MediaIndexHeader,
+  PageEntry,
+  SoundIndexTrack,
+} from '../src/media/index-file/format.ts';
+import { emptyPeaksFile } from '../src/media/index-file/peaks-file.ts';
 import { pageRecords, parseRecords, videoPageOf } from '../src/media/index-file/pages.ts';
 import type { RecordTable, VideoPage } from '../src/media/index-file/pages.ts';
+import { soundFirstFrame } from '../src/media/index-file/window-size.ts';
 import { readVideo } from '../src/media/probe.ts';
 import { videoFrameAt } from '../src/media/video-info.ts';
 import { random } from '../../../test-support/random.ts';
@@ -174,6 +180,9 @@ function pagesOfIndex(
   );
 }
 
+/** A block of one AAC packet at `time` ms. */
+const aacAt = (time: number) => ({ time, sizes: [10] });
+
 describe('the index of a file', () => {
   const samples: Mp4Sample[] = Array.from({ length: 9 }, (_, index) => ({
     size: 20 + index,
@@ -288,6 +297,93 @@ describe('the index of a file', () => {
     const late = sound(3500);
     expect(Math.abs(late.startUs - 500_000)).toBeLessThanOrEqual(11_000);
     expect(late.outputFrames).toBe(200 * 1152);
+  });
+
+  it('takes the delay a Matroska track names off the time of its first block, for every codec once', () => {
+    // 1,024 samples at 48 kHz, as a writer rounds them to nanoseconds.
+    const codecDelay = 21_333_333;
+    const opusHead = Uint8Array.of(
+      ...Buffer.from('OpusHead'),
+      1,
+      2,
+      0,
+      4,
+      0x80,
+      0xbb,
+      0,
+      0,
+      0,
+      0,
+      0,
+    );
+    const sound = (codecId: string, first: number, codecPrivate?: Uint8Array) =>
+      indexOf(
+        makeWebm({
+          frames: [{ time: 0, key: true, size: 10 }],
+          videoless: true,
+          sounds: [
+            {
+              codecId,
+              codecDelay,
+              ...(codecPrivate === undefined ? {} : { codecPrivate }),
+              bitDepth: 16,
+              blocks: Array.from({ length: 9 }, (_, i) => ({
+                time: first + i * 24,
+                sizes: [4608],
+              })),
+            },
+          ],
+        }),
+      ).header.sounds[0]!;
+    // The clock's sample at which the first sample the decoder gives plays.
+    const zero = (track: SoundIndexTrack) => soundFirstFrame(track) - track.primingFrames;
+    for (const codecId of ['A_AAC', 'A_MPEG/L3', 'A_VORBIS', 'A_FLAC', 'A_PCM/INT/LIT', 'A_OPUS']) {
+      expect(zero(sound(codecId, 0)), codecId).toBe(-1024);
+      expect(zero(sound(codecId, 500)), codecId).toBe(24_000 - 1024);
+    }
+    expect(zero(sound('A_OPUS', 0, opusHead))).toBe(-1024);
+  });
+
+  it('places its sounds as its version says, which goes up when they move', () => {
+    const blocks = Array.from({ length: 4 }, (_, i) => ({ time: 40 + i * 24, sizes: [4608] }));
+    const matroska = ['A_AAC', 'A_MPEG/L3', 'A_OPUS', 'A_VORBIS', 'A_FLAC', 'A_PCM/INT/LIT'].map(
+      (codecId) => ({ codecId, codecDelay: 10_000_000, bitDepth: 16, blocks }),
+    );
+    const holes = { codecId: 'A_AAC', blocks: [0, 21, 43, 500, 521, 543].map(aacAt) };
+    const placesOf = (file: Uint8Array): string[] => {
+      const index = indexOf(file);
+      return index.header.sounds.map((track) => {
+        const starts = pagesOfIndex(index, track).flatMap((page) => [...page.times]);
+        const zero = soundFirstFrame(track) - track.primingFrames;
+        return `${track.codec} ${zero}: ${starts.join(' ')}`;
+      });
+    };
+    const frame = [{ time: 0, key: true, size: 10 }];
+    const places = [
+      ...placesOf(makeWebm({ frames: frame, videoless: true, sounds: [...matroska, holes] })),
+      ...placesOf(
+        makeMp4({ samples: [], videoless: true, sounds: [{ entry: 'mp4a', packets: 4 }] }),
+      ),
+    ];
+    const peaks = emptyPeaksFile(1, 48_000)[4];
+    // Another place needs another version, or the indexes, the peaks and the loudness (`MIX_VERSION`)
+    // kept from before are taken for those of the sound where it lies now.
+    const VERSIONS: Record<number, { peaks: number; places: string[] }> = {
+      3: {
+        peaks: 3,
+        places: [
+          'aac 1440: 0 1024 2048 3072',
+          'mp3 1440: 0 1152 2304 3456',
+          'opus 1440: 0 3840 7680 11520',
+          'vorbis 1440: 0 1152 2304 3456',
+          'flac 1440: 0 1152 2304 3456',
+          'pcm 1440: 0 1152 2304 3456',
+          'aac 0: 0 1024 2048 24000 25024 26048',
+          'aac 0: 0 1024 2048 3072',
+        ],
+      },
+    };
+    expect({ peaks, places }).toEqual(VERSIONS[MEDIA_INDEX_VERSION]);
   });
 
   it('keeps all of a PCM track whose sample table states another size than a frame has', () => {

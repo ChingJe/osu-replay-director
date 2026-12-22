@@ -374,7 +374,7 @@ function mountOnce(
       toast: (message) => showToast(message, 'info'),
     });
   }
-  loadPlayback(ctx).then(
+  loadPlayback(ctx, resume?.studio === true).then(
     ({ loaded, setup, look, environment: drawn }) => {
       if (ctx.disposed) {
         releasePlayback(loaded, setup);

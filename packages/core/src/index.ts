@@ -68,10 +68,26 @@ export {
   DEFAULT_API_REFRESH_MS,
   parseApiRefreshMs,
 } from './api-refresh.ts';
+export {
+  DEFAULT_EXPORT_NOTICES,
+  EXPORT_NOTICES_SETTING,
+  parseExportNotices,
+} from './api-export-notices.ts';
+export type { ExportNotices } from './api-export-notices.ts';
 export { MAX_LAYOUT_PRESETS, LAYOUT_PRESET_ID } from './api-layout-presets.ts';
 export { EXPORT_PAGE_ANSWER_MS, EXPORT_VIDEO_STALL_MS, MAX_EXPORT_WARNINGS } from './api-export.ts';
 export { usableEncoders } from './usable-encoders.ts';
 export { hasUnnamedVideo, isFinishedItem, isUnfinishedItem } from './export/queue-item.ts';
+export {
+  EMPTY_RUN,
+  endedSince,
+  followRun,
+  progressShare,
+  runIsOver,
+  runShare,
+  withRunProgress,
+} from './export/queue-run.ts';
+export type { QueueRun, RunItem } from './export/queue-run.ts';
 export { rawFrameBytes } from './export/raw-frame.ts';
 export {
   BT709_LUMA,
@@ -595,7 +611,7 @@ export type {
 } from './media/inspection.ts';
 export { AUDIO_LIMITS, AUDIO_TYPES, AudioProblem, SOUND_TYPES } from './sound/audio-info.ts';
 export type { AudioInfo } from './sound/audio-info.ts';
-export { readAudio } from './sound/probe.ts';
+export { longSoundOf, readAudio } from './sound/probe.ts';
 export { declareReorderFor } from './media/h264-reorder.ts';
 export type { DeclaredReorder } from './media/h264-reorder.ts';
 export type { PngPixels } from './images/png.ts';

@@ -22,6 +22,8 @@ export interface ExportHandlerContext {
   storage: StorageService;
   /** Shows a file in the system's file manager. */
   showInFolder(file: string): void;
+  /** Opens a video in the system's player; rejects when it cannot. */
+  playVideo(file: string): Promise<void>;
   /** Shows a folder picker; resolves to the chosen folder, null when cancelled. */
   pickFolder(title: string): Promise<string | null>;
   /** The folders the user chose for videos (`dialog.pickOutputFolder`). */
@@ -51,6 +53,11 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
   /** Whether a job may write to `folder`: on this computer, or chosen by the user. */
   const usableFolder = async (folder: string) =>
     isLocalPath(folder) || (await outputFolders.has(folder));
+  const videoOf = async (id: string): Promise<string> => {
+    const file = await exports.outputPath(id);
+    if (file === null) throw new OrdError('NOT_FOUND', 'The video is no longer there.');
+    return file;
+  };
   return {
     // The dispatcher has checked the job; it is read again here to get it as a typed job.
     'export.enqueue': async ({ job }) => {
@@ -78,9 +85,11 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
     'export.move': ({ id, index }) => exports.move(id, index),
     'export.setPaused': ({ paused }) => exports.setPaused(paused),
     'export.showFile': async ({ id }) => {
-      const file = await exports.outputPath(id);
-      if (file === null) throw new OrdError('NOT_FOUND', 'The video is no longer there.');
-      context.showInFolder(file);
+      context.showInFolder(await videoOf(id));
+      return null;
+    },
+    'export.playFile': async ({ id }) => {
+      await context.playVideo(await videoOf(id));
       return null;
     },
     'storage.usage': () => storage.usage(),

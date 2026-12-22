@@ -452,6 +452,7 @@ describe('the values a style pack reads of a frame', () => {
             events: ['2,6000,8000'],
             hitObjects: ['256,192,1500,1,0', '256,192,20000,1,0'],
           }),
+          'stable',
         ),
       ),
     );

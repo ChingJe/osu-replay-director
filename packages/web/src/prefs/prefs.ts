@@ -17,10 +17,19 @@ import {
   parseLibraryId,
   API_REFRESH_SETTING,
   DEFAULT_API_REFRESH_MS,
+  DEFAULT_EXPORT_NOTICES,
+  EXPORT_NOTICES_SETTING,
   UPDATE_CHECK_SETTING,
   parseApiRefreshMs,
+  parseExportNotices,
 } from '@ord/core';
-import type { AutoCursorStyle, AutoPlay, NaturalPresetId, NormalizedAutoCursor } from '@ord/core';
+import type {
+  AutoCursorStyle,
+  AutoPlay,
+  ExportNotices,
+  NaturalPresetId,
+  NormalizedAutoCursor,
+} from '@ord/core';
 import { DEFAULT_VOLUME, VOLUME_CHANNELS, normalizePercent } from '../audio/volume.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
 import {
@@ -95,6 +104,8 @@ export interface Prefs {
    * settings of this computer, `API_REFRESH_SETTING`).
    */
   apiRefreshMs: number;
+  /** The main process follows them from the settings of this computer (`EXPORT_NOTICES_SETTING`). */
+  exportNotices: ExportNotices;
 }
 
 /**
@@ -129,6 +140,7 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   performance: DEFAULT_PERFORMANCE_PREFS,
   updateCheck: true,
   apiRefreshMs: DEFAULT_API_REFRESH_MS,
+  exportNotices: DEFAULT_EXPORT_NOTICES,
 });
 
 /** The stored skin id; anything that is not a library id falls back to the default skin. */
@@ -198,5 +210,6 @@ export function parsePrefs(raw: unknown): Prefs {
         ? source[UPDATE_CHECK_SETTING]
         : DEFAULT_PREFS.updateCheck,
     apiRefreshMs: parseApiRefreshMs(source[API_REFRESH_SETTING]),
+    exportNotices: parseExportNotices(source[EXPORT_NOTICES_SETTING]),
   };
 }

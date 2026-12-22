@@ -129,6 +129,7 @@ function rejectingServiceHandlers() {
     'export.move': reject,
     'export.setPaused': reject,
     'export.showFile': reject,
+    'export.playFile': reject,
     'ffmpeg.status': reject,
     'ffmpeg.refresh': reject,
     'ffmpeg.configure': reject,

@@ -5,6 +5,7 @@
  * file at the first frame's bit rate.
  */
 
+import { MEDIA_LIMITS } from '../media/limits.ts';
 import { AudioProblem, asciiAt, readExactly, readUpTo, viewOf } from './audio-info.ts';
 import type { AudioBytes, AudioInfo } from './audio-info.ts';
 
@@ -67,7 +68,8 @@ function tagLength(file: AudioBytes): number {
   return 10 + size + ((head[5]! & 0x10) !== 0 ? 10 : 0);
 }
 
-export function readMp3(file: AudioBytes): AudioInfo {
+/** The first frame, and where it is. */
+function firstFrame(file: AudioBytes): { at: number; frame: Frame } {
   const start = tagLength(file);
   const window = readUpTo(file, start, SEARCH_BYTES + 4);
   for (let i = 0; i + 4 <= window.length; i++) {
@@ -78,9 +80,45 @@ export function readMp3(file: AudioBytes): AudioInfo {
     if (at + frame.length > file.length) continue;
     const next = readUpTo(file, at + frame.length, 4);
     if (next.length > 0 && frameAt(next) === null) continue;
-    return describe(file, at, frame);
+    return { at, frame };
   }
   throw new AudioProblem('The file holds no MP3 sound.');
+}
+
+export function readMp3(file: AudioBytes): AudioInfo {
+  const { at, frame } = firstFrame(file);
+  return describe(file, at, frame);
+}
+
+/** How many frames are looked at before the thread is given back: a millisecond or two of work. */
+const FRAMES_AT_ONCE = 8192;
+/** The most bytes that are no frame a file may have between and after its frames. */
+const MOST_LOST_BYTES = 64 * 1024;
+
+/**
+ * How long the frames of the file play, each one looked at; `pause` is awaited now and then. Null
+ * when too much of the file is no frame, or when it plays longer than the longest file taken.
+ */
+export async function countedMp3Ms(
+  file: AudioBytes,
+  pause: () => Promise<void>,
+): Promise<number | null> {
+  let ms = 0;
+  let lost = 0;
+  let { at } = firstFrame(file);
+  for (let looked = 1; at + 4 <= file.length; looked++) {
+    if (looked % FRAMES_AT_ONCE === 0) await pause();
+    const frame = frameAt(file.read(at, 4));
+    if (frame === null) {
+      if (++lost > MOST_LOST_BYTES) return null;
+      at++;
+      continue;
+    }
+    ms += (frame.samples * 1000) / frame.sampleRate;
+    if (ms > MEDIA_LIMITS.durationMs) return null;
+    at += frame.length;
+  }
+  return ms;
 }
 
 function describe(file: AudioBytes, at: number, frame: Frame): AudioInfo {

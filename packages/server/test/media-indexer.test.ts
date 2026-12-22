@@ -3,7 +3,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { quietFor } from '../../../test-support/timing.ts';
 import { mediaWorkers } from '../../../test-support/media-workers.ts';
-import { makeMp4 } from '../../../test-support/videos.ts';
+import { makeMp4, makeWebm } from '../../../test-support/videos.ts';
 import { temporaryName } from '../src/media/index-temporary.ts';
 import { createMediaIndexer, indexTimeoutMs } from '../src/media/media-indexer.ts';
 import type { MediaIndexer } from '../src/media/media-indexer.ts';
@@ -87,7 +87,8 @@ describe('media indexer', () => {
     const length = new DataView(good.buffer, good.byteOffset).getUint32(0, true);
     const header = Buffer.from(good.subarray(4, 4 + length))
       .toString()
-      .replace('"version":1', '"version":0');
+      .replace(/"version":(\d+)/, (_, version) => `"version":${Number(version) - 1}`);
+    expect(header).not.toBe(Buffer.from(good.subarray(4, 4 + length)).toString());
     const old = Buffer.from(header);
     const bytes = new Uint8Array(4 + old.length + (good.length - 4 - length));
     new DataView(bytes.buffer).setUint32(0, old.length, true);
@@ -105,6 +106,42 @@ describe('media indexer', () => {
       Buffer.from(changed.subarray(4, 4 + changedLength)).toString(),
     );
     expect(changedHeader.video.frames).toBe(13);
+  });
+
+  it('makes the index of version 2 again, which had the AAC of a Matroska file late by its delay', async () => {
+    const file = path.join(root, 'recording.mkv');
+    const media = makeWebm({
+      docType: 'matroska',
+      frames: [{ time: 0, key: true, size: 10 }],
+      codecId: 'V_VP8',
+      sounds: [
+        {
+          codecId: 'A_AAC',
+          codecDelay: 21_333_333,
+          blocks: Array.from({ length: 9 }, (_, i) => ({ time: i * 21, sizes: [10] })),
+        },
+      ],
+    });
+    await mkdir(root, { recursive: true });
+    await writeFile(file, media);
+    files.set(KEY, file);
+    await indexer.ensure(KEY);
+    const out = indexer.fileOf(KEY);
+    const headerOf = async () => {
+      const bytes = await readFile(out);
+      const length = bytes.readUInt32LE(0);
+      return { bytes, length, header: JSON.parse(bytes.toString('utf8', 4, 4 + length)) };
+    };
+    const made = await headerOf();
+    expect(made.header.sounds[0].startUs).toBe(-21_333);
+    const [sound] = made.header.sounds;
+    const old = { ...made.header, version: 2, sounds: [{ ...sound, startUs: 0 }] };
+    const json = Buffer.from(JSON.stringify(old));
+    const length = Buffer.alloc(4);
+    length.writeUInt32LE(json.length);
+    await writeFile(out, Buffer.concat([length, json, made.bytes.subarray(4 + made.length)]));
+    await indexer.ensure(KEY);
+    expect((await headerOf()).bytes.equals(made.bytes)).toBe(true);
   });
 
   it('removes the half-written files a crash left, and makes the index of a file given by its path', async () => {

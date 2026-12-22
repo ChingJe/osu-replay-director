@@ -87,7 +87,7 @@ export async function mixSources(
  * Counted up whenever the same plan and files begin to sound otherwise (how a file is decoded or
  * its packets are placed): projects keep the key with the loudness measured.
  */
-const MIX_VERSION = 2;
+const MIX_VERSION = 3;
 
 /** The name of the song among the files a mix plays from. */
 const SONG = 'song';

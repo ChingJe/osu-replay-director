@@ -73,7 +73,7 @@ export function play(
     mods: replay.mods,
     replayVersion: replay.version,
   });
-  const beatmap = processBeatmap(parseBeatmap(osuFile(map)), { mods: rules.mods });
+  const beatmap = processBeatmap(parseBeatmap(osuFile(map), rules.client), { mods: rules.mods });
   const gameFrames = assistedFrames(
     replayFrames(replay, beatmap.timeOffset),
     beatmap,
@@ -96,9 +96,8 @@ export function play(
 
 /** The beatmap's slider `index` for computing where its ball is. */
 export function sliderOf(map: OsuFileOptions, index = 0, mods: string[] = []): Slider {
-  const object = processBeatmap(parseBeatmap(osuFile(map)), { mods: applied(...mods) }).hitObjects[
-    index
-  ]!;
+  const object = processBeatmap(parseBeatmap(osuFile(map), 'stable'), { mods: applied(...mods) })
+    .hitObjects[index]!;
   if (object.kind !== 'slider') throw new Error('not a slider');
   return object;
 }

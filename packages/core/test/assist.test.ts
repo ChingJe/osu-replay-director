@@ -20,7 +20,7 @@ const ON: Vec2 = { x: 100, y: 100 };
 
 function setup(map: OsuFileOptions, ...mods: string[]) {
   const rules = createRules({ client: 'stable', mods: applied(...mods) });
-  const beatmap = processBeatmap(parseBeatmap(osuFile(map)), { mods: rules.mods });
+  const beatmap = processBeatmap(parseBeatmap(osuFile(map), rules.client), { mods: rules.mods });
   return { rules, beatmap };
 }
 

@@ -96,16 +96,14 @@ export interface MoveDialogOptions {
 export function openMoveDialog(options: MoveDialogOptions): void {
   let moving = false;
   const stopProgress: (() => void)[] = [];
-  const { dialog, body, footer, close } = openDialog({
+  const { body, footer, close } = openDialog({
     title: 'Library location',
     name: 'library-location',
+    // The move cannot be interrupted.
+    canClose: () => !moving,
     onClose: () => {
       for (const stop of stopProgress) stop();
     },
-  });
-  // The move cannot be interrupted: Esc does nothing meanwhile.
-  dialog.addEventListener('cancel', (event) => {
-    if (moving) event.preventDefault();
   });
   const where = el('div', { class: 'move-where' }, [el('span', { class: 'spinner' })]);
   const check = el('div', { class: 'move-check', attrs: { 'data-field': 'check' } });

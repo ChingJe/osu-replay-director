@@ -377,6 +377,30 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     ['file name', 'filename', 'template', 'token', 'player', 'title', 'mods'],
   ),
   topic(
+    'settings-taskbar-progress',
+    'Taskbar progress',
+    [
+      'The app’s button on the taskbar fills as the export queue goes on: yellow while the queue is paused, red when an export failed.',
+    ],
+    ['taskbar', 'progress', 'export', 'queue', 'paused', 'failed'],
+  ),
+  topic(
+    'settings-flash-when-finished',
+    'Flash when finished',
+    [
+      'The taskbar button flashes when the queue is finished or an export failed. Only while another window is in front, and without a sound.',
+    ],
+    ['flash', 'taskbar', 'finished', 'failed', 'export', 'queue'],
+  ),
+  topic(
+    'settings-keep-awake',
+    'Keep the computer awake',
+    [
+      'The computer does not go to sleep while a video is being exported. The screen can still turn off. When the queue is paused, the video that is being exported is finished first.',
+    ],
+    ['sleep', 'awake', 'screen', 'export', 'queue'],
+  ),
+  topic(
     'settings-studio-memory',
     'Media memory limit',
     [

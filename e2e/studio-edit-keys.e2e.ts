@@ -99,6 +99,11 @@ describe('the arrows in the studio', () => {
     await page.mouse.up();
     await expect.poll(size).toBeGreaterThan(1.4);
     const dragged = await size();
+    // The slider keeps the focus until the panel is drawn again, a moment after the release.
+    await untilValue(
+      () => cursorSize().evaluate((input) => document.activeElement === input),
+      (focused) => !focused,
+    );
     await page.keyboard.press('ArrowRight');
     await timeIs(from + FRAME);
     expect(await size()).toBe(dragged);

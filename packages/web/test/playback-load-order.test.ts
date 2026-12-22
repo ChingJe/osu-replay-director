@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlayFacts } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { loadPlayback } from '../src/play/playback-loader.ts';
+import type { PlaybackSetupOptions } from '../src/playback/playback-setup.ts';
 import type { PlayContext, PlaybackOptions } from '../src/play/playback-types.ts';
 import { nextTurn } from '../../../test-support/timing.ts';
 import { FACTS } from './project-fixtures.ts';
@@ -16,7 +17,8 @@ import { FACTS } from './project-fixtures.ts';
 const steps = vi.hoisted(() => [] as string[]);
 
 // What the loader makes besides the project, which needs a browser: stood in for.
-vi.mock('../src/ui/toast.ts', () => ({ showToast: () => ({ dismiss: () => {} }) }));
+const showToast = vi.hoisted(() => vi.fn());
+vi.mock('../src/ui/toast.ts', () => ({ showToast }));
 const setUp = vi.hoisted(() => vi.fn());
 vi.mock('../src/playback/playback-setup.ts', () => ({ setUpPlayback: setUp }));
 vi.mock('../src/playback/auto-generator.ts', () => ({
@@ -146,7 +148,7 @@ async function settle(): Promise<void> {
 describe('loading the playback of a project that has not started', () => {
   it('asks for no look and mounts nothing until the project is ready, then loads the started look', async () => {
     const { ctx, start } = contextOfProjectNotStarted();
-    const loading = loadPlayback(ctx);
+    const loading = loadPlayback(ctx, false);
     await settle();
     // Before the start: nothing of the look is read, nothing is set up and nothing is mounted.
     expect(steps).toEqual([]);
@@ -165,5 +167,22 @@ describe('loading the playback of a project that has not started', () => {
     // The look from before the start never reached the player.
     expect(steps).not.toContain('set up with listed-skin');
     expect(look.skinId).toBe('started');
+  });
+});
+
+describe('what the set-up tells of a very long song', () => {
+  it('is shown at the bottom of the page for as long as a long text, and names the studio when that opens', async () => {
+    for (const opensStudio of [false, true]) {
+      const { ctx, start } = contextOfProjectNotStarted();
+      start();
+      await loadPlayback(ctx, opensStudio);
+      const options = setUp.mock.lastCall![0] as PlaybackSetupOptions;
+      expect(options.opensStudio).toBe(opensStudio);
+      showToast.mockClear();
+      options.songNotice!('It is long.');
+      expect(showToast.mock.calls).toEqual([
+        ['It is long.', 'warning', { inPage: true, durationMs: 8000 }],
+      ]);
+    }
   });
 });

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MEDIA_INDEX_VERSION } from '../../core/src/media/index-file/format.ts';
 import { mixKey, mixSources, sourceDigests } from '../src/export/audio/mix-key.ts';
 import type { MixPlan } from '../src/export/audio/mix-types.ts';
 
@@ -33,12 +34,24 @@ describe('the key of a mix', () => {
   });
 });
 
-describe('the key of a mix measured by an earlier version', () => {
-  it('is another one, as the same plan and files were mixed differently', async () => {
-    // Version 0.3.0 made the key of these alone, and played a sound with holes without them.
-    const text = new TextEncoder().encode(JSON.stringify([plan(), []]));
-    const digest = Buffer.from(await crypto.subtle.digest('SHA-256', text)).toString('hex');
-    expect(await mixKey(plan())).not.toBe(digest);
+describe('the version in the key of a mix', () => {
+  /** The key the plan had when the mixing was of `version`; null for version 0.3.0, which said none. */
+  const keyOf = async (version: number | null): Promise<string> => {
+    const parts = version === null ? [plan(), []] : [plan(), [], version];
+    const text = new TextEncoder().encode(JSON.stringify(parts));
+    return Buffer.from(await crypto.subtle.digest('SHA-256', text)).toString('hex');
+  };
+
+  it('makes the key another one than before, as the same plan and files were mixed differently', async () => {
+    // Version 0.3.0 played a sound with holes without them.
+    expect(await mixKey(plan())).not.toBe(await keyOf(null));
+    // Version 2 played the AAC and MP3 of Matroska files late by the encoder's delay.
+    expect(await mixKey(plan())).not.toBe(await keyOf(2));
+  });
+
+  it('goes up with the version of the index, which says where the sounds of media files lie', async () => {
+    const mixing: Record<number, number> = { 3: 3 };
+    expect(await mixKey(plan())).toBe(await keyOf(mixing[MEDIA_INDEX_VERSION]!));
   });
 });
 

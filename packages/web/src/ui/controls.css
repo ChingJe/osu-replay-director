@@ -614,6 +614,16 @@
   gap: var(--space-2);
   pointer-events: none;
 }
+/* Over a dialog: away from the buttons of its footer, and narrow enough to leave those at the
+   right of its head free, also when a dialog 520 px wide is as tall as the window. */
+dialog > .toast-region {
+  top: var(--space-2);
+  bottom: auto;
+  flex-direction: column;
+}
+dialog > .toast-region .toast {
+  max-width: 360px;
+}
 .toast {
   pointer-events: auto;
   display: flex;
@@ -648,6 +658,9 @@
 }
 .toast .act {
   color: var(--color-accent-hover);
+}
+.toast.is-moved {
+  animation: none;
 }
 .toast.is-leaving {
   animation: toast-out var(--duration-base) var(--ease-in) forwards;
