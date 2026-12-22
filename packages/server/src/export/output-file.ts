@@ -12,6 +12,7 @@ import { lstat, mkdir, open, rename, rm, stat } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import { OrdError } from '../errors.ts';
+import { filesystemFailure } from '../fs/failures.ts';
 import { isLockError, retryWhileLocked } from '../fs/file-locks.ts';
 
 const VIDEO_EXTENSION = '.mp4';
@@ -108,9 +109,14 @@ export class OutputFile {
    * valid file name, see `formatFileName`) and creates its `.part` file.
    */
   static async create(folder: string, name: string): Promise<OutputFile> {
-    await mkdir(folder, { recursive: true });
-    const { base, attempt } = await reserve(folder, name, 1);
-    return new OutputFile(folder, name, base, attempt);
+    try {
+      await mkdir(folder, { recursive: true });
+      const { base, attempt } = await reserve(folder, name, 1);
+      return new OutputFile(folder, name, base, attempt);
+    } catch (error) {
+      const place = 'The folder for videos';
+      throw filesystemFailure(error, 'the video was not made', 'write', { place }) ?? error;
+    }
   }
 
   /** The final file name (no folder), e.g. `title (2).mp4`. */

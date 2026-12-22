@@ -211,10 +211,10 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
   const dispatch = createDispatcher(
     handlers,
     (error) => env.log.error('IPC handler failed:', error),
-    (channel, error) => {
+    (channel, error, cause) => {
       // A cancelled job is the user's own doing.
       if (error.code !== 'CANCELLED') {
-        env.log.write('warn', `Request ${channel} failed (${error.code}): ${error.message}`);
+        env.log.write('warn', `Request ${channel} failed (${error.code}): ${error.message}`, cause);
       }
     },
   );

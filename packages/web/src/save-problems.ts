@@ -27,6 +27,8 @@ function reasonOf(error: unknown): string {
   if (error instanceof IpcCallError) {
     if (error.code === 'WRITE_FAILED') return 'a file cannot be written';
     if (error.code === 'NO_SPACE') return 'the drive is full';
+    if (error.code === 'FOLDER_UNREACHABLE') return 'its folder cannot be reached';
+    if (error.code === 'IN_USE') return 'a file is open in another program';
     if (error.code === 'LIBRARY_MOVING') return 'the library is being moved';
   }
   return 'it could not be written';

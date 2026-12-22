@@ -32,8 +32,9 @@ import { setAside } from '../fs/aside.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { removeAtomicTemporaries } from '../fs/temporaries.ts';
 import { OrdError } from '../errors.ts';
-import { filesystemFailure } from '../fs/failures.ts';
+import { filesystemFailure, unreachable } from '../fs/failures.ts';
 import { scanHashesIfThere } from '../fs/hash-scan.ts';
+import { isFolder } from '../fs/is-folder.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import type { TrashItem } from '../fs/trash.ts';
 import { WriteTracker } from '../fs/write-tracker.ts';
@@ -123,9 +124,12 @@ async function readHeader(file: string): Promise<Header | null> {
   }
 }
 
+const LIBRARY_FOLDER = 'The library folder';
+const NOT_SAVED = 'the project was not saved';
+
 /** The error a failed write gives: what the page tells the user. */
 function writeError(error: unknown): unknown {
-  return filesystemFailure(error, 'the project was not saved', 'write') ?? error;
+  return filesystemFailure(error, NOT_SAVED, 'write', { place: LIBRARY_FOLDER }) ?? error;
 }
 
 export class ProjectStore {
@@ -309,6 +313,10 @@ export class ProjectStore {
       throw new OrdError('BAD_REQUEST', 'That project is larger than a project may be.');
     }
     await this.#serial(async () => {
+      // Without the library every project would look deleted, or be written to a folder made anew.
+      if (!(await isFolder(path.dirname(this.#folder())))) {
+        throw unreachable(LIBRARY_FOLDER, NOT_SAVED);
+      }
       const exists = await this.#exists(id);
       let written = meta;
       if (create) {

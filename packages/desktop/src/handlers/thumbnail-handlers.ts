@@ -12,7 +12,7 @@ import {
   readPng,
 } from '@ord/core';
 import type { ThumbnailChannels } from '@ord/core';
-import { OrdError, writeFileAtomic } from '@ord/server';
+import { OrdError, filesystemFailure, writeFileAtomic } from '@ord/server';
 import type { IpcHandlers } from '../ipc/dispatcher.ts';
 import { offeredFileName, withExtension } from '../files/save-files.ts';
 import type { SaveDialogOptions } from '../files/save-files.ts';
@@ -72,7 +72,11 @@ export function createThumbnailHandlers(
       );
       if (chosen === null) return null;
       const file = await withExtension(chosen, EXTENSION);
-      await writeFileAtomic(file, bytes);
+      try {
+        await writeFileAtomic(file, bytes);
+      } catch (error) {
+        throw filesystemFailure(error, 'the thumbnail was not saved', 'write') ?? error;
+      }
       return { fileName: path.basename(file), bytes: bytes.length };
     },
   };

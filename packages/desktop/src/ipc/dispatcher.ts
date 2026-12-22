@@ -58,7 +58,7 @@ export type Dispatch = (channel: unknown, request: unknown) => Promise<IpcResult
 export function createDispatcher(
   handlers: IpcHandlers,
   onUnexpectedError: (error: unknown) => void = () => {},
-  onFailed: (channel: IpcChannel, error: IpcError) => void = () => {},
+  onFailed: (channel: IpcChannel, error: IpcError, cause: unknown) => void = () => {},
 ): Dispatch {
   return async (channel, request) => {
     if (!isIpcChannel(channel)) {
@@ -76,7 +76,7 @@ export function createDispatcher(
     } catch (error) {
       const ipcError = toIpcError(error);
       if (ipcError.code === 'INTERNAL') onUnexpectedError(error);
-      onFailed(channel, ipcError);
+      onFailed(channel, ipcError, error instanceof Error ? error.cause : undefined);
       return { ok: false, error: ipcError };
     }
   };

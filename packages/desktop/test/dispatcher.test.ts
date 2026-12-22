@@ -305,6 +305,25 @@ describe('dispatcher', () => {
 });
 
 describe('failed requests', () => {
+  it('are told to the log with what the system said, which the page never gets', async () => {
+    const cause = new Error('EBUSY: resource busy or locked');
+    const causes: unknown[] = [];
+    const dispatch = createDispatcher(
+      handlers({
+        'library.skinManifest': async () => {
+          throw new OrdError('IN_USE', 'A file is open in another program.', cause);
+        },
+      }),
+      () => {},
+      (_channel, _error, why) => causes.push(why),
+    );
+    expect(await dispatch('library.skinManifest', { id: 'imported:x' })).toEqual({
+      ok: false,
+      error: { code: 'IN_USE', message: 'A file is open in another program.' },
+    });
+    expect(causes).toEqual([cause]);
+  });
+
   it('are told to the log with the channel and the error, never the request', async () => {
     const failed: Array<[string, string, string]> = [];
     const dispatch = createDispatcher(

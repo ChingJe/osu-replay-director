@@ -14,6 +14,7 @@ import type { SettingsObject, StoredSettings } from '@ord/core';
 import { keepCopy, setAside } from '../fs/aside.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
+import { filesystemFailure } from '../fs/failures.ts';
 import { scanHashes } from '../fs/hash-scan.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { WriteTracker } from '../fs/write-tracker.ts';
@@ -104,7 +105,7 @@ export class SettingsStore {
       text = await readFile(file, 'utf-8');
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
-      throw error;
+      throw filesystemFailure(error, 'the settings were not read', 'read') ?? error;
     }
     const read = parseSettingsFile(text, kind);
     if ('problem' in read) {
@@ -151,9 +152,13 @@ export class SettingsStore {
     const text = checkedText(kind, settings);
     const file = this.#file(kind);
     await this.#writes.track(async () => {
-      await mkdir(path.dirname(file), { recursive: true });
-      if (this.#left.delete(kind)) await keepCopy(file).catch(() => {});
-      await writeFileAtomic(file, text);
+      try {
+        await mkdir(path.dirname(file), { recursive: true });
+        if (this.#left.delete(kind)) await keepCopy(file).catch(() => {});
+        await writeFileAtomic(file, text);
+      } catch (error) {
+        throw filesystemFailure(error, 'the settings were not saved', 'write') ?? error;
+      }
     });
   }
 
@@ -178,7 +183,12 @@ export class SettingsStore {
 
   /** Writes `settings` as a settings file `file` the user can take to another computer. */
   async exportTo(file: string, settings: SettingsObject): Promise<void> {
-    await writeFileAtomic(file, checkedText('portable', settings));
+    const text = checkedText('portable', settings);
+    try {
+      await writeFileAtomic(file, text);
+    } catch (error) {
+      throw filesystemFailure(error, 'the settings were not exported', 'write') ?? error;
+    }
   }
 
   /**
@@ -199,7 +209,10 @@ export class SettingsStore {
       text = await readFile(file, 'utf-8');
     } catch (error) {
       if (error instanceof OrdError) throw error;
-      throw new OrdError('NOT_FOUND', 'That settings file was not found.', error);
+      throw (
+        filesystemFailure(error, 'the settings were not imported', 'read') ??
+        new OrdError('NOT_FOUND', 'That settings file was not found.', error)
+      );
     }
     const read = parseSettingsFile(text, 'portable');
     if ('problem' in read) {
