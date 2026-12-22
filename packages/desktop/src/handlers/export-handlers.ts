@@ -63,8 +63,8 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
     // The dispatcher has checked the job; it is read again here to get it as a typed job.
     'export.enqueue': async ({ job, youtube }) => {
       const queueable = queueableJob(job);
-      const files = youtube?.files && { ...youtube.files, png: bytesOf(youtube.files.png) };
-      if (files) checkThumbnailPng(files.png);
+      const png = youtube?.files.png ? bytesOf(youtube.files.png) : null;
+      if (png !== null) checkThumbnailPng(png);
       const { folder } = queueable.output;
       if (folder !== null && !(await usableFolder(folder))) {
         throw new OrdError(
@@ -72,7 +72,8 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
           'The folder for videos is on a network share and was not chosen in this version of the app; choose it again (Change… in the video settings, or Browse… here).',
         );
       }
-      return exports.enqueue(queueable, [], youtube ? { ...youtube, files: files ?? null } : null);
+      const beside = youtube ? { ...youtube, files: { ...youtube.files, png } } : null;
+      return exports.enqueue(queueable, [], beside);
     },
     'dialog.pickOutputFolder': async ({ title }) => {
       const folder = await context.pickFolder(title);

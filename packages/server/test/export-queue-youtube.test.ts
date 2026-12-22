@@ -77,12 +77,12 @@ describe('the thumbnail and the text beside a video', () => {
   it('are written under the video’s name once it is done, and not before', async () => {
     const queue = await openQueue();
     const item = await queue.enqueue(job(), [], YOUTUBE);
-    expect(item.youtubeFiles).toBe(true);
+    expect(item.youtubeFiles).toBe('both');
     const work = await queue.next();
     await queue.writeFile(work!.id, 0, new Uint8Array([1]));
     expect(await videos()).toEqual(['Song.mp4.part']);
     const done = await queue.finish(work!.id);
-    expect(done).toMatchObject({ state: 'done', fileName: 'Song.mp4', youtubeFiles: true });
+    expect(done).toMatchObject({ state: 'done', fileName: 'Song.mp4', youtubeFiles: 'both' });
     expect(done.warnings).toEqual([]);
     expect(await videos()).toEqual(['Song.mp4', 'Song.png', 'Song.txt']);
     expect([...(await readFile(inVideos('Song.png')))]).toEqual([...PNG]);
@@ -152,7 +152,7 @@ describe('the thumbnail and the text beside a video', () => {
     const second = await openQueue();
     expect((await kept()).length).toBe(2);
     await second.setPaused(false);
-    expect(await render(second)).toMatchObject({ fileName: 'waiting.mp4', youtubeFiles: true });
+    expect(await render(second)).toMatchObject({ fileName: 'waiting.mp4', youtubeFiles: 'both' });
     expect(await videos()).toEqual(['waiting.mp4', 'waiting.png', 'waiting.txt']);
   });
 
@@ -181,18 +181,35 @@ describe('the thumbnail and the text beside a video', () => {
     expect(warned.length).toBe(1);
   });
 
+  it('are the text alone when the thumbnail could not be drawn', async () => {
+    const queue = await openQueue();
+    const item = await queue.enqueue(job(), [], {
+      files: { ...YOUTUBE.files, png: null },
+      warning: 'It could not be drawn.',
+    });
+    expect(item.youtubeFiles).toBe('text');
+    expect((await kept()).length).toBe(1);
+    await mkdir(path.join(root, 'videos'));
+    await writeFile(inVideos('Song.png'), 'mine');
+    const again = await openQueue();
+    await again.setPaused(false);
+    expect(await render(again)).toMatchObject({
+      fileName: 'Song.mp4',
+      youtubeFiles: 'text',
+      warnings: ['It could not be drawn.'],
+    });
+    expect(await videos()).toEqual(['Song.mp4', 'Song.png', 'Song.txt']);
+    expect(await kept()).toEqual([]);
+  });
+
   it('carry what is to be told of them to the finished video, across a restart too', async () => {
     const queue = await openQueue();
     await queue.enqueue(job('one'), [], { ...YOUTUBE, warning: 'It lacks its values.' });
     expect(queue.state().items[0]!.warnings).toEqual([]);
-    await queue.enqueue(job('two'), [], { files: null, warning: 'It could not be drawn.' });
     const again = await openQueue();
     await again.setPaused(false);
     expect((await render(again)).warnings).toEqual(['It lacks its values.']);
-    const second = await render(again);
-    expect(second.warnings).toEqual(['It could not be drawn.']);
-    expect(second).not.toHaveProperty('youtubeFiles');
-    expect(await videos()).toEqual(['one.mp4', 'one.png', 'one.txt', 'two.mp4']);
+    expect(await videos()).toEqual(['one.mp4', 'one.png', 'one.txt']);
   });
 
   it('are not queued without their files', async () => {

@@ -69,7 +69,8 @@ export function itemDetail(item: ExportQueueItem): string {
       return [
         'Done',
         ...(item.bytes === null ? [] : [formatBytes(item.bytes)]),
-        ...(item.youtubeFiles ? ['with thumbnail and text'] : []),
+        ...(item.youtubeFiles === 'both' ? ['with thumbnail and text'] : []),
+        ...(item.youtubeFiles === 'text' ? ['with text'] : []),
       ].join(' · ');
     default:
       return STATE_LABELS[item.state];

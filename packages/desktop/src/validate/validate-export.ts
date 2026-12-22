@@ -72,10 +72,9 @@ function isQueuedYoutube(value: unknown): boolean {
   const { files, warning } = value;
   return (
     (warning === null || isText(warning, MAX_MESSAGE_LENGTH)) &&
-    (files === null ||
-      (hasExactKeys(files, ['png', 'text']) &&
-        isBytes(files.png, MAX_THUMBNAIL_BYTES) &&
-        isText(files.text, MAX_YOUTUBE_TEXT)))
+    hasExactKeys(files, ['png', 'text']) &&
+    (files.png === null || isBytes(files.png, MAX_THUMBNAIL_BYTES)) &&
+    isText(files.text, MAX_YOUTUBE_TEXT)
   );
 }
 

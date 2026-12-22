@@ -24,10 +24,10 @@ import { mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_EXPORT_WARNINGS,
-  YOUTUBE_FILE_EXTENSIONS,
   formatFileName,
   hasUnnamedVideo,
   isFinishedItem,
+  youtubeExtensions,
 } from '@ord/core';
 import type {
   ExportJob,
@@ -275,7 +275,9 @@ export class ExportQueue {
         bytes: null,
         warnings: [],
         peakLimited: null,
-        ...(youtube?.files ? { youtubeFiles: true as const } : {}),
+        ...(youtube === null
+          ? {}
+          : { youtubeFiles: youtube.files.png === null ? ('text' as const) : ('both' as const) }),
       };
       const entry: QueueEntry = {
         item,
@@ -286,7 +288,7 @@ export class ExportQueue {
       };
       this.entries.push(entry);
       try {
-        if (youtube?.files) await this.youtube.keep(item.id, youtube.files);
+        if (youtube !== null) await this.youtube.keep(item.id, youtube.files);
         await this.save();
       } catch (error) {
         await this.youtube.drop((id) => id === item.id);
@@ -662,7 +664,8 @@ export class ExportQueue {
       const { fileNameValues } = await this.options.describe(job);
       const name = formatFileName(job.output.fileNameTemplate, fileNameValues).name;
       const folder = job.output.folder ?? this.options.defaultFolder;
-      const beside = entry.item.youtubeFiles ? Object.values(YOUTUBE_FILE_EXTENSIONS) : [];
+      const { youtubeFiles } = entry.item;
+      const beside = youtubeFiles === undefined ? [] : youtubeExtensions(youtubeFiles);
       const output = await OutputFile.create(folder, name, beside);
       const active = new ActiveJob(
         entry.item.id,

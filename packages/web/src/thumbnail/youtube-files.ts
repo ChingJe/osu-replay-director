@@ -9,9 +9,10 @@ import { NO_FACTS } from './source-data.ts';
 import type { SourceData } from './source-data.ts';
 import { ThumbnailSources } from './thumbnail-sources.ts';
 
-const LACKING =
-  'The thumbnail’s data could not be read: the thumbnail and the text lack its values.';
-const UNDRAWN = 'The thumbnail could not be drawn: the thumbnail and the text were not saved.';
+const UNREAD = 'The thumbnail’s data could not be read:';
+const LACKING = `${UNREAD} the thumbnail and the text lack its values.`;
+const TEXT_LACKING = `${UNREAD} the text lacks its values.`;
+const UNDRAWN = 'The thumbnail could not be drawn: only the text was saved beside the video.';
 
 export interface YoutubeFilesSource {
   design(): Readonly<ThumbnailDesign>;
@@ -56,20 +57,25 @@ export function youtubeFilesOf(source: YoutubeFilesSource): YoutubeFilesMaker {
       const design = source.design();
       const templates = source.templates();
       const read = reading(design);
+      await Promise.race([read.ready(), disposed]);
+      if (ended.signal.aborted) return null;
+      const facts = read.data?.facts ?? NO_FACTS;
+      const data = thumbnailData(facts, design.fields, design.player);
+      const text = youtubeFileText(youtubeText(templates, data.values));
+      const { complete } = read;
       try {
-        await Promise.race([Promise.all([loadThumbnailFonts(), read.ready()]), disposed]);
+        await Promise.race([loadThumbnailFonts(), disposed]);
         if (ended.signal.aborted) return null;
-        const facts = read.data?.facts ?? NO_FACTS;
-        const data = thumbnailData(facts, design.fields, design.player);
         const scene = { design, data, pictures: read.pictures() };
         const png = await thumbnailPng(scene, THUMBNAIL_SIZES[0]);
-        return {
-          files: { png, text: youtubeFileText(youtubeText(templates, data.values)) },
-          warning: read.complete ? null : LACKING,
-        };
+        return { files: { png, text }, warning: complete ? null : LACKING };
       } catch (error) {
-        console.error('The thumbnail beside the video could not be made:', error);
-        return { files: null, warning: UNDRAWN };
+        if (ended.signal.aborted) return null;
+        console.error('The thumbnail beside the video could not be drawn:', error);
+        return {
+          files: { png: null, text },
+          warning: complete ? UNDRAWN : `${UNDRAWN} ${TEXT_LACKING}`,
+        };
       }
     },
     dispose() {

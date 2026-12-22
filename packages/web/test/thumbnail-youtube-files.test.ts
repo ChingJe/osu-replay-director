@@ -102,12 +102,16 @@ describe('the files beside a video', () => {
     expect(thumbnailPng).not.toHaveBeenCalled();
   });
 
-  it('are left out when the thumbnail cannot be drawn', async () => {
+  it('are the text alone when the thumbnail cannot be drawn', async () => {
     thumbnailPng.mockRejectedValue(new Error('no style'));
     const { files } = filesOf(async () => DATA);
     expect(await files.make()).toEqual({
-      files: null,
-      warning: 'The thumbnail could not be drawn: the thumbnail and the text were not saved.',
+      files: { png: null, text: 'Ann | Song\n\n500pp by Ann\n' },
+      warning: 'The thumbnail could not be drawn: only the text was saved beside the video.',
     });
+    const lacking = filesOf(async () => ({ ...DATA, partial: true }));
+    expect((await lacking.files.make())!.warning).toBe(
+      'The thumbnail could not be drawn: only the text was saved beside the video. The thumbnail’s data could not be read: the text lacks its values.',
+    );
   });
 });

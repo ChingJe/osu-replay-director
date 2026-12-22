@@ -125,7 +125,9 @@ export function createQueueRow(): QueueRow {
       write(fileEnd, end);
       file.setAttribute(
         'data-tip',
-        item.youtubeFiles ? withYoutubeFiles(item.fileName) : item.fileName,
+        item.youtubeFiles === undefined
+          ? item.fileName
+          : withYoutubeFiles(item.fileName, item.youtubeFiles),
       );
       write(detail, itemDetail(item));
       write(state, STATE_LABELS[item.state]);

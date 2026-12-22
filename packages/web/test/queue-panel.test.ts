@@ -108,7 +108,7 @@ describe('the export queue panel', () => {
   });
 
   it('names every file of an export in the tooltip, and tells of missing values once it is done', () => {
-    const youtube = { youtubeFiles: true, fileName: 'Ann - Song (2).mp4' };
+    const youtube = { youtubeFiles: 'both', fileName: 'Ann - Song (2).mp4' };
     openPanel([
       item('a', 'done', { ...youtube, warnings: ['It lacks its values.'] }),
       item('b', 'queued', youtube),

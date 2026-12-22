@@ -10,7 +10,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { EXPORT_JOB_VERSION, MAX_EXPORT_WARNINGS, isLaterVersion, parseExportJob } from '@ord/core';
-import { isFinishedItem } from '@ord/core';
+import { YOUTUBE_FILES_KEPT, isFinishedItem } from '@ord/core';
 import type {
   ExportFinishedItem,
   ExportItemFields,
@@ -153,6 +153,7 @@ function readItem(value: unknown): StoredItem | null {
   if (!nullableNumber(startedAt) || !nullableNumber(finishedAt) || !nullableNumber(bytes)) {
     return null;
   }
+  const kept = YOUTUBE_FILES_KEPT.find((files) => files === value.youtubeFiles);
   const fields = {
     id,
     title,
@@ -166,7 +167,7 @@ function readItem(value: unknown): StoredItem | null {
     // A damaged file may lack them or hold something else.
     warnings: readWarnings(value.warnings),
     peakLimited: readPeakLimited(value.peakLimited),
-    ...(value.youtubeFiles === true ? { youtubeFiles: true as const } : {}),
+    ...(kept === undefined ? {} : { youtubeFiles: kept }),
   };
   // A job in the file is read by the same check as ever, for a finished item too: one this
   // version cannot read drops the item, as before. A finished item is then kept without it

@@ -86,10 +86,11 @@ describe('the queue panel’s words', () => {
   });
 
   it('say that the thumbnail and the text are there', () => {
-    const done = { state: 'done' as const, bytes: 1024 * 1024, youtubeFiles: true as const };
+    const done = { state: 'done' as const, bytes: 1024 * 1024, youtubeFiles: 'both' as const };
     expect(itemDetail(item(done))).toBe('Done · 1.0 MB · with thumbnail and text');
     expect(itemDetail(item({ ...done, bytes: null }))).toBe('Done · with thumbnail and text');
-    expect(itemDetail(item({ state: 'queued', youtubeFiles: true }))).toBe('Waiting');
+    expect(itemDetail(item({ ...done, youtubeFiles: 'text' }))).toBe('Done · 1.0 MB · with text');
+    expect(itemDetail(item({ state: 'queued', youtubeFiles: 'both' }))).toBe('Waiting');
   });
 
   it.each([

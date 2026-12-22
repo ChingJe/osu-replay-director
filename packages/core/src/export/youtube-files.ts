@@ -2,23 +2,31 @@
 
 import type { YoutubeText } from '../thumbnail/youtube-text.ts';
 
-/** What follows the video's name in the names of the two files. */
 export const YOUTUBE_FILE_EXTENSIONS = Object.freeze({ png: '.png', text: '.txt' });
+
+/** Which of the two files an export has. */
+export const YOUTUBE_FILES_KEPT = Object.freeze(['both', 'text'] as const);
+export type YoutubeFilesKept = (typeof YOUTUBE_FILES_KEPT)[number];
+
+export function youtubeExtensions(kept: YoutubeFilesKept): string[] {
+  const { png, text } = YOUTUBE_FILE_EXTENSIONS;
+  return kept === 'both' ? [png, text] : [text];
+}
 
 /** The most characters of the text file: what the longest templates hold, filled in, many times over. */
 export const MAX_YOUTUBE_TEXT = 1_000_000;
 
 export interface YoutubeFiles {
-  readonly png: Uint8Array;
+  /** Null when the thumbnail could not be drawn. */
+  readonly png: Uint8Array | null;
   readonly text: string;
 }
 
-/** The title on the first line, an empty line, the description. */
 export function youtubeFileText({ title, description }: YoutubeText): string {
   return `${title.text}\n\n${description.text}\n`;
 }
 
-/** `Song.mp4 + .png + .txt`: the files of the video `fileName`, for the user. */
-export function withYoutubeFiles(fileName: string): string {
-  return [fileName, ...Object.values(YOUTUBE_FILE_EXTENSIONS)].join(' + ');
+/** `Song.mp4 + .png + .txt` */
+export function withYoutubeFiles(fileName: string, kept: YoutubeFilesKept = 'both'): string {
+  return [fileName, ...youtubeExtensions(kept)].join(' + ');
 }

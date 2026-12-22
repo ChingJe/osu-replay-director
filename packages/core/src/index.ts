@@ -154,11 +154,13 @@ export type { ExportBoard, ExportOnline } from './export/online.ts';
 export { parseExportJob } from './export/parse-job.ts';
 export {
   MAX_YOUTUBE_TEXT,
+  YOUTUBE_FILES_KEPT,
   YOUTUBE_FILE_EXTENSIONS,
   withYoutubeFiles,
+  youtubeExtensions,
   youtubeFileText,
 } from './export/youtube-files.ts';
-export type { YoutubeFiles } from './export/youtube-files.ts';
+export type { YoutubeFiles, YoutubeFilesKept } from './export/youtube-files.ts';
 export { findOfflineMedia, offlineWarning } from './export/offline-media.ts';
 export type { OfflineMedia } from './export/offline-media.ts';
 export { CHOOSE_OSU_AGAIN, NO_FFMPEG, isIpcChannel, isPlainObject } from './api.ts';

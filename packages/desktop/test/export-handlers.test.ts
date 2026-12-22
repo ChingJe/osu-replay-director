@@ -127,7 +127,7 @@ describe('the thumbnail and the text beside a video', () => {
     const { dispatch } = await setup();
     const files = { png: png.slice().buffer, text: 'A title\n\nA description' };
     const queued = await dispatch('export.enqueue', request({ files, warning: 'Told.' }));
-    expect(queued).toMatchObject({ ok: true, value: { youtubeFiles: true } });
+    expect(queued).toMatchObject({ ok: true, value: { youtubeFiles: 'both' } });
     const work = await dispatch('exportWorker.next', {});
     const { id } = (work as { value: { id: string } }).value;
     await dispatch('exportWorker.writeFile', { id, position: 0, data: new Uint8Array([1]).buffer });
@@ -139,15 +139,16 @@ describe('the thumbnail and the text beside a video', () => {
     expect(Buffer.from(png).equals(await readFile(path.join(root, 'videos', picture)))).toBe(true);
   });
 
-  it('may be only what to tell of them', async () => {
+  it('may be the text alone', async () => {
     const { dispatch } = await setup();
-    const queued = await dispatch('export.enqueue', request({ files: null, warning: 'Told.' }));
-    expect(queued.ok).toBe(true);
-    expect((queued as { value: object }).value).not.toHaveProperty('youtubeFiles');
+    const files = { png: null, text: 'A title' };
+    const queued = await dispatch('export.enqueue', request({ files, warning: 'Told.' }));
+    expect(queued).toMatchObject({ ok: true, value: { youtubeFiles: 'text' } });
   });
 
   it.each([
     ['no object', 'INVALID_CALL', null],
+    ['no files', 'INVALID_CALL', { files: null, warning: null }],
     ['no text', 'INVALID_CALL', { files: { png, text: '' }, warning: null }],
     ['no picture', 'INVALID_CALL', { files: { png: new Uint8Array(0), text: 'x' }, warning: null }],
     [
@@ -155,8 +156,8 @@ describe('the thumbnail and the text beside a video', () => {
       'BAD_REQUEST',
       { files: { png: new Uint8Array(9), text: 'x' }, warning: null },
     ],
-    ['another field', 'INVALID_CALL', { files: null, warning: null, path: '/tmp' }],
-    ['an empty warning', 'INVALID_CALL', { files: null, warning: '' }],
+    ['another field', 'INVALID_CALL', { files: { png, text: 'x' }, warning: null, path: '/tmp' }],
+    ['an empty warning', 'INVALID_CALL', { files: { png, text: 'x' }, warning: '' }],
   ])('are refused with %s (%s)', async (_what, code, youtube) => {
     const { dispatch } = await setup();
     expect(await dispatch('export.enqueue', request(youtube))).toMatchObject({

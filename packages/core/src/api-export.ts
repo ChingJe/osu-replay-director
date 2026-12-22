@@ -19,7 +19,7 @@ import type { EmptyRequest } from './api.ts';
 import type { FfmpegMediaSupport } from './media/capabilities.ts';
 import type { ExportBeatmap, ExportJob, FfmpegVideoEncoder } from './export/job.ts';
 import type { ProfileSide } from './export/profile.ts';
-import type { YoutubeFiles } from './export/youtube-files.ts';
+import type { YoutubeFiles, YoutubeFilesKept } from './export/youtube-files.ts';
 import type { LayoutPreset } from './layout-presets/layout-preset.ts';
 
 // ---------------------------------------------------------------------------
@@ -86,14 +86,13 @@ export interface ExportItemFields {
    * result, not a problem with it; null otherwise.
    */
   peakLimited: PeakLimitedLoudness | null;
-  /** Set when a thumbnail and a text go beside the video, or are there once it is `done`. */
-  youtubeFiles?: true;
+  /** What goes beside the video, or is there once it is `done`; absent: nothing. */
+  youtubeFiles?: YoutubeFilesKept;
 }
 
 /** What goes beside the video of a job, as it was when the job was queued. */
 export interface QueuedYoutube {
-  /** Null when they could not be made. */
-  readonly files: YoutubeFiles | null;
+  readonly files: YoutubeFiles;
   /** What the finished export tells of them; null when nothing is missing. */
   readonly warning: string | null;
 }

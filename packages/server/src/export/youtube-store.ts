@@ -2,9 +2,9 @@
 
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { YOUTUBE_FILE_EXTENSIONS } from '@ord/core';
+import { YOUTUBE_FILE_EXTENSIONS, youtubeExtensions } from '@ord/core';
 import type { YoutubeFiles } from '@ord/core';
-import type { BesideFile, OutputFile } from './output-file.ts';
+import type { OutputFile } from './output-file.ts';
 import type { QueueEntry } from './queue-store.ts';
 
 export class YoutubeStore {
@@ -16,39 +16,39 @@ export class YoutubeStore {
 
   async keep(id: string, { png, text }: YoutubeFiles): Promise<void> {
     await mkdir(this.#folder, { recursive: true });
-    const [picture, words] = this.of(id);
-    await writeFile(picture.file, png);
-    await writeFile(words.file, text);
+    if (png !== null) await writeFile(this.#file(id, YOUTUBE_FILE_EXTENSIONS.png), png);
+    await writeFile(this.#file(id, YOUTUBE_FILE_EXTENSIONS.text), text);
   }
 
-  of(id: string): [picture: BesideFile, words: BesideFile] {
-    const { png, text } = YOUTUBE_FILE_EXTENSIONS;
-    const kept = (extension: string) => ({
-      extension,
-      file: path.join(this.#folder, id + extension),
-    });
-    return [kept(png), kept(text)];
+  #file(id: string, extension: string): string {
+    return path.join(this.#folder, id + extension);
   }
 
-  /** Puts the files of `entry` beside its finished video; resolves to what the user is told of them. */
+  /** Resolves to what the user is told of the files. */
   async putBeside(
     { item, youtubeWarning }: QueueEntry,
     output: OutputFile,
     failed: (error: unknown) => void,
   ): Promise<string[]> {
-    if (item.youtubeFiles === true) {
+    const kept = item.youtubeFiles;
+    if (kept !== undefined) {
       try {
-        await output.putBeside(this.of(item.id));
+        await output.putBeside(
+          youtubeExtensions(kept).map((extension) => ({
+            extension,
+            file: this.#file(item.id, extension),
+          })),
+        );
       } catch (error) {
         delete item.youtubeFiles;
         failed(error);
-        return ['The thumbnail and the text could not be saved beside the video.'];
+        const what = kept === 'both' ? 'The thumbnail and the text' : 'The text';
+        return [`${what} could not be saved beside the video.`];
       }
     }
     return youtubeWarning === undefined ? [] : [youtubeWarning];
   }
 
-  /** Deletes the files of the exports `unneeded` names; never rejects. */
   async drop(unneeded: (id: string) => boolean): Promise<void> {
     const names = await readdir(this.#folder).catch(() => []);
     for (const name of names) {
