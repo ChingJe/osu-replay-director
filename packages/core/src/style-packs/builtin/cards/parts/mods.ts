@@ -57,17 +57,23 @@ const CHIP_SHARE = 2.7;
 /** The least size the text of a chip gets (18.27.1's smallest text), and so how many chips are drawn. */
 const LEAST_SIZE = 17;
 
-/**
- * How wide the row of `modChips` is estimated to be, as an expression: each chip takes
- * `CHIP_SHARE` times the size, at most the row's width (the chips get smaller to stay within it).
- * A play with no mods shows one chip (`NM`).
- */
-export function modChipsWidth(spec: { readonly size: number; readonly width: number }): string {
+/** The width of a row of `play.modBadges`, as an expression: each chip `CHIP_SHARE` times the size, at most the row's width. */
+function badgesWidth(spec: { readonly size: number; readonly width: number }): string {
   return `min(${num(spec.width)}, max(1, length(play.modBadges)) * ${num(CHIP_SHARE * spec.size)})`;
 }
 
 /**
- * How much wider than `modChipsWidth` a row of chips drawn with `fitsWidth` may come out: the
+ * How wide the row of `modChips` is estimated to be, as an expression: each chip takes
+ * `CHIP_SHARE` times the size, at most the row's width (the chips get smaller to stay within it).
+ * A play with no mods shows one chip (`NM`); a row that is not drawn (`Show mods` off, or every
+ * mod of the play hidden) takes no room.
+ */
+export function modChipsWidth(spec: { readonly size: number; readonly width: number }): string {
+  return `(var(--showMods) and length(play.modBadges) > 0 ? ${badgesWidth(spec)} : 0)`;
+}
+
+/**
+ * How much wider than the estimate of `modChipsWidth` a row of chips drawn with `fitsWidth` may come out: the
  * estimate takes a chip as wide as two capitals, and the real acronyms (three letters for `SV2`)
  * in the look's own fonts are within 4 % of it, as the widest two-letter ones are in Newsreader.
  */
@@ -95,7 +101,7 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode[] 
   const style = context.tokens.mod;
   const rowHeight = Math.round(spec.size * 1.4);
   const size = context.tests.use(
-    `max(${LEAST_SIZE}, min(${num(spec.size)}, ${num(spec.width)} / (${CHIP_SHARE} * length(play.modBadges))))`,
+    `max(${LEAST_SIZE}, min(${num(spec.size)}, ${num(spec.width)} / (${CHIP_SHARE} * max(1, length(play.modBadges)))))`,
   );
   // At the least size this many chips fit; a play with more shows the first ones.
   const fitting = Math.floor(spec.width / (CHIP_SHARE * LEAST_SIZE));
@@ -239,7 +245,7 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode[] 
           id: `${spec.id}-fit`,
           visible: 'play.hasModIcons != true',
           hug: true,
-          fitWidth: `${modChipsWidth(spec)} * ${CHIPS_SLACK}`,
+          fitWidth: `${badgesWidth(spec)} * ${CHIPS_SLACK}`,
           origin: [ROW_ORIGIN[spec.align], '50%'],
           children: [row(spec.id, undefined, chipOf(spec.id))],
         }

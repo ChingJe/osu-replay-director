@@ -4,21 +4,14 @@
  * window's, which is never shown), and reads the pixels back for the encoder.
  */
 
-import { boardQueryOf, sceneDataForCard } from '@ord/core';
-import type { CardChanges, SceneChoice, SceneKind, YuvLayout } from '@ord/core';
-import {
-  cardClipsOf,
-  cardLookKey,
-  primaryPlayfieldLook,
-  skinEnvironmentOf,
-  skinEnvironmentsOf,
-} from '@ord/core/edit';
+import type { YuvLayout } from '@ord/core';
+import { primaryPlayfieldLook, skinEnvironmentOf, skinEnvironmentsOf } from '@ord/core/edit';
 import { resultHud } from '../playback/result-hud.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
-import { createSceneView } from '../scenes/create-scene-view.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
 import type { LoadedExport } from './export-load.ts';
 import { ExportFailure } from './export-failure.ts';
+import { createCardViews } from './card-views.ts';
 import { PlayGames } from './play-games.ts';
 import { PlanRenderer, createPlanGame } from './plan-renderer.ts';
 import type { FrameSource } from './frame-source.ts';
@@ -137,49 +130,6 @@ class ExportFrameRenderer implements FrameRenderer {
   }
 }
 
-/**
- * The cards the time line shows, one view for each look (`lookKey`) its card clips have, drawn in
- * the clip's style and options: cards of one look share a view.
- */
-async function createScenes(loaded: LoadedExport): Promise<Map<string, SceneView>> {
-  const views = new Map<string, SceneView>();
-  const { scenes } = loaded;
-  if (scenes === null) return views;
-  const { job } = loaded;
-  const looks = new Map<string, { kind: SceneKind; choice: SceneChoice; own: CardChanges }>();
-  for (const card of cardClipsOf(job.timeline)) {
-    looks.set(cardLookKey(card), {
-      kind: card.scene,
-      choice: {
-        styleId: card.styleId,
-        options: card.options,
-        theme: card.theme,
-        ...(card.skinId === undefined ? {} : { skinId: card.skinId }),
-      },
-      own: { player: card.player, topPlays: card.topPlays },
-    });
-  }
-  try {
-    for (const [key, { kind, choice, own }] of looks) {
-      // The card shows its place on the board its own Data names, the player as its own values
-      // say and the best scores it lists.
-      const data = sceneDataForCard(
-        scenes.dataFor(boardQueryOf(currentStyles(), { type: kind, ...choice })),
-        own,
-      );
-      const view = await createSceneView(choice, data, {
-        avatar: loaded.avatarUrl,
-      });
-      view.layout({ width: job.video.width, height: job.video.height });
-      views.set(key, view);
-    }
-  } catch (error) {
-    for (const view of views.values()) view.destroy();
-    throw error;
-  }
-  return views;
-}
-
 export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRenderer> {
   const { job } = loaded;
   // The canvas needs a place in the page; the window is small and never shown.
@@ -204,7 +154,7 @@ export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRe
     const { drawn, elementsOnly } = skinEnvironmentsOf(job.timeline, currentStyles());
     await games.ensure(drawn, elementsOnly);
     if (problems.length > 0) throw new ExportFailure(problems[0]!);
-    const scenes = await createScenes(loaded);
+    const scenes = await createCardViews(loaded);
     return new ExportFrameRenderer(loaded, host, games, scenes);
   } catch (error) {
     games?.dispose();

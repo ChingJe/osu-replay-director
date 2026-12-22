@@ -90,7 +90,7 @@ export const SCENE_VALUE_INFO: Readonly<Record<string, SceneNameInfo>> = dict<Sc
   ),
   'play.modBadges': sceneField(
     'list',
-    'The mods of the play as a card writes them, one item each: Classic left out, and `NM` for a play with none. Unlike `play.modList`, never empty.',
+    'The mods of the play as a card writes them, one item each: Classic left out, and `NM` for a play without mods (unless the clip hides `NM`). Unlike `play.modList`, empty only when the clip hides every mod of the play.',
   ),
   'player.monthlyPlays': sceneField(
     'list',

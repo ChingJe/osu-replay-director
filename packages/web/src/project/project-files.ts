@@ -13,7 +13,12 @@
  * the file being gone when a later write finds it deleted.
  */
 
-import { freeVersionName, upgradeStoredProject, versionNames } from '@ord/core';
+import {
+  freeVersionName,
+  projectWithAddedOptions,
+  upgradeStoredProject,
+  versionNames,
+} from '@ord/core';
 import type { ProjectMeta, StoredProject } from '@ord/core';
 import { trace } from '../audio/capture/audio-capture.ts';
 import { IpcCallError, call } from '../ipc.ts';
@@ -384,7 +389,14 @@ export async function loadStoredProject(
   // A write under way may be this project's.
   await writing;
   const stored = await call('projects.get', options.peek === true ? { id, peek: true } : { id });
-  if (stored.status !== 'ok' || stored.version !== 1) return stored;
+  if (stored.status !== 'ok') return stored;
+  // A project of the current format keeps every look whole, so a look that lacks an option its
+  // style gained since was stored before it: it is read as it was drawn then. The file is not
+  // written because of it.
+  if (stored.version !== 1) {
+    const project = projectWithAddedOptions(stored.project, currentStyles());
+    return project === stored.project ? stored : { ...stored, project };
+  }
   // A project an earlier version wrote is upgraded as it is read; the upgraded one is written
   // back at once (the main process keeps the file it replaces beside it), so that it is upgraded
   // only once, by the settings of that moment. The window that changes nothing only reads.

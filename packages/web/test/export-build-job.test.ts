@@ -213,6 +213,7 @@ describe('buildExportJob', () => {
     expect(results.styleId).toBe('builtin:results.arc');
     expect(results.options).toEqual({
       accent: 'accent',
+      showMods: true,
       topPlays: true,
       ppSource: true,
       credit: true,

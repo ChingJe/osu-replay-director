@@ -18,10 +18,10 @@ import { isPlainObject } from '../field-checks.ts';
 import { resolveAnchors } from '../edit/preset-tracks.ts';
 import type { ClipAnchor, TimelineStructure } from '../edit/preset-tracks.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
-import { addedOptionsStep } from '../project-format/added-options.ts';
+import { addedOptionsStep } from '../stored-looks/added-options.ts';
 import { boardDataStep, firstBoardQuery } from '../project-format/board-data-upgrade.ts';
 import type { StoredBoardClip } from '../project-format/board-data-upgrade.ts';
-import { stepScenes, stepThumbnail, stepTracks } from '../project-format/stored-owners.ts';
+import { stepScenes, stepThumbnail, stepTracks } from '../stored-looks/stored-owners.ts';
 import { partsWithThemes, partsWithThumbnailValues } from '../project-format/theme-step.ts';
 import { upgradedStoredYoutube } from '../project-format/youtube-step.ts';
 

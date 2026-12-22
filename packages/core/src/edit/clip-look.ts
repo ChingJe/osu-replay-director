@@ -6,6 +6,7 @@
 import type { StyledType } from '../styles/element-types.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
+import { hiddenModsOf } from '../scenes/hidden-mods.ts';
 import type { BoardRows } from '../widgets/board-rows.ts';
 import type { TopPlays } from '../scenes/top-plays.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
@@ -28,6 +29,8 @@ export interface StyledLook {
   topPlays?: TopPlays | undefined;
   /** The skin whose mod icons it draws, or the skin it is drawn with; part of what is drawn. */
   skinId?: string | undefined;
+  /** The mods a card leaves out of what it reads of the play; part of what is drawn. */
+  hiddenMods?: readonly string[] | undefined;
   /** Whether the beatmap's skin elements are left out; set on a clip drawn in a style of the skin's images. */
   ignoreBeatmapSkin?: boolean | undefined;
 }
@@ -75,7 +78,7 @@ export function styleKey(
 
 /**
  * The look of a clip as a string: its type, its style, its options, its theme, the player values it
- * shows, the rows and the best scores it changed, and its skin (the skin of its mod icons, or the skin and switch it is drawn with). Clips with the same key are drawn by one part. A card's type is
+ * shows, the rows and the best scores it changed, the mods it hides and its skin (the skin of its mod icons, or the skin and switch it is drawn with). Clips with the same key are drawn by one part. A card's type is
  * its scene's name (`playerCard`...), which no element type shares, so the key of a card never
  * equals an element's. A clip with neither player values nor rows has no part for them in its key.
  */
@@ -92,6 +95,8 @@ export function lookKey(clip: Readonly<StyledLook>): string {
       JSON.stringify({ skin: clip.skinId ?? null, ignoreBeatmapSkin: clip.ignoreBeatmapSkin }),
     );
   } else if (clip.skinId !== undefined) own.push(JSON.stringify({ modIcons: clip.skinId }));
+  const hidden = hiddenModsOf(clip.hiddenMods);
+  if (hidden.length > 0) own.push(JSON.stringify({ hiddenMods: hidden }));
   return own.length === 0 ? key : `${key.slice(0, -1)},${own.join(',')}]`;
 }
 
