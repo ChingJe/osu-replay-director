@@ -11,6 +11,7 @@ import { drawnAvatars, previewOnline } from '../../export/job-online.ts';
 import { NO_ONLINE, askThrough } from '../../playback/online-play.ts';
 import { projectBoardQueries } from '../../playback/project-boards.ts';
 import { INCOMPLETE_LEADERBOARD_MESSAGE } from '../../playback/widget-sources.ts';
+import { resolveHudStyle } from '../../render/hud/hud-styles.ts';
 import { readsFeed } from '../../render/pack/feed-reads.ts';
 import { currentStyles, installedPacks, packSourceOf } from '../../render/pack/installed-packs.ts';
 import { preparePacks } from '../../render/pack/pack-resources.ts';
@@ -60,11 +61,11 @@ function shownIn({ project, facts, video }: FrameParts, index: number): EditTime
 function showsFeed(shown: EditTimeline): boolean {
   if (needsSceneData(shown)) return true;
   return styledClipsOf(shown).some((clip) => {
-    const pack = packSourceOf(clip.styleId);
-    return (
-      pack !== undefined &&
-      readsFeed(pack, clip.options, clip.kind === 'element' && clip.replay !== null)
-    );
+    if (clip.kind === 'scene') return true;
+    const drawn = resolveHudStyle(clip);
+    if (!('id' in drawn)) return false;
+    const pack = packSourceOf(drawn.id);
+    return pack !== undefined && readsFeed(pack, drawn.options, clip.replay !== null);
   });
 }
 

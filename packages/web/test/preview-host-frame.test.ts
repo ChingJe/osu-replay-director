@@ -304,6 +304,19 @@ describe('a saved frame', () => {
     expect(toasts).toEqual([]);
   });
 
+  it('waits for the data of the style drawn in place of one that is not installed', async () => {
+    const { feed, load } = laterFeed();
+    const timeline = onlyClips(newTimeline(), (id) => id.startsWith('leaderboard'));
+    for (const clip of timeline.video.flatMap((track) => track.clips)) {
+      if (clip.kind === 'element') clip.styleId = 'gone:leaderboard.mine';
+    }
+    const saved = hostOf({ timeline, feed }).host.framePicture(DURING);
+    await until(() => feed.current.mock.calls.length > 0);
+    load();
+    expect((await saved)!.png).toBe(PNG);
+    expect(drawn.boards).toEqual([true]);
+  });
+
   it('is not saved without a leaderboard that could not be loaded, or is late', async () => {
     const { feed } = laterFeed();
     feed.current.mockRejectedValueOnce(new Error('HTTP 500'));

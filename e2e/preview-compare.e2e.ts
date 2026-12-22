@@ -227,23 +227,27 @@ describe('a frame saved as a picture', () => {
     const at = from + 1000;
     const tight = tightRange(from, { span: 2000, scenarios: [{ name: 'the text', at: 1000 }] });
     const release = await holdDifficulty(launched);
-    await openStudioWith(
-      page,
-      false,
-      () => undefined,
-      (project) => {
-        project.inOut = { in: tight.start, out: tight.start + tight.comparison.span };
-        project.timeline = withTitleOver(project.timeline, card.start);
-      },
-    );
-    await waitForPreview(page, (now) => now.ready, 120_000);
-    const index = Math.round(at / FRAME_MS);
-    await page.evaluate((frame) => window.__ordTestPreview!.seekFrame(frame), index);
-    await waitForPreview(page, (now) => now.frame === index);
-    const before = (await savedProject(page)).project.media as AssetRef[];
-    await page.keyboard.press('Control+Shift+KeyE');
-    await page.locator('.toast', { hasText: 'Preparing online data…' }).waitFor();
-    await release();
+    let before: AssetRef[];
+    try {
+      await openStudioWith(
+        page,
+        false,
+        () => undefined,
+        (project) => {
+          project.inOut = { in: tight.start, out: tight.start + tight.comparison.span };
+          project.timeline = withTitleOver(project.timeline, card.start);
+        },
+      );
+      await waitForPreview(page, (now) => now.ready, 120_000);
+      const index = Math.round(at / FRAME_MS);
+      await page.evaluate((frame) => window.__ordTestPreview!.seekFrame(frame), index);
+      await waitForPreview(page, (now) => now.frame === index);
+      before = (await savedProject(page)).project.media as AssetRef[];
+      await page.keyboard.press('Control+Shift+KeyE');
+      await page.locator('.toast', { hasText: 'Preparing online data…' }).waitFor();
+    } finally {
+      await release();
+    }
     await page.locator('.toast', { hasText: 'Frame saved to Media' }).waitFor({ timeout: 120_000 });
     const mediaOf = (saved: SavedProject) => saved.project.media as AssetRef[];
     const kept = await savedProjectWhen(page, (now) => mediaOf(now).length > before.length);
