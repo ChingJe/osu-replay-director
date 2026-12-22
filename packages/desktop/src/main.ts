@@ -150,7 +150,7 @@ const settingsDir = overrides.userDataDir
   ? path.resolve(overrides.userDataDir)
   : app.getPath('userData');
 if (scratch !== null) app.setPath('userData', scratch);
-// Lets tests keep Chromium's layout preset (caches, local storage) out of the user's folders.
+// Lets tests keep Chromium's profile (caches, local storage) out of the user's folders.
 else if (overrides.userDataDir) app.setPath('userData', settingsDir);
 
 if (styleCommand !== null && process.platform === 'linux') {
@@ -179,7 +179,7 @@ const startupTimeline = createStartupTimeline(appLog);
 watchChildProcesses(app, startupTimeline);
 startupTimeline.mark('main script running');
 
-// One instance per layout preset (the lock is tied to the userData folder): two
+// One instance per profile (the lock is tied to the userData folder): two
 // instances would share and overwrite each other's library state. A second
 // launch hands over to the running instance, which brings its window forward.
 // The command line needs the library to itself as well.

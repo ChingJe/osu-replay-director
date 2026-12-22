@@ -212,10 +212,9 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
   };
 
   const local = options.local ?? null;
-  /** One list per local installation, stable first (none without them). */
   /**
-   * The local items, once the local installations have read their settings
-   * and cached indexes (a request that comes before must not see defaults).
+   * The local items, one list per installation (none without them), once they have read
+   * their settings and cached indexes (a request that comes before must not see defaults).
    */
   const localList = async <T>(
     list: (sources: LocalSources, source: LocalSource) => T[],
