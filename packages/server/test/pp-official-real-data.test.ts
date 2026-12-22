@@ -21,6 +21,8 @@ interface OfficialManifest {
     maxCombo: number;
     ssPp: number;
   }[];
+  /** Beatmaps with timing lines or objects osu!lazer leaves out, which change the maximum combo. */
+  lazerMaxCombos: { osuPath: string; md5: string; maxCombo: number }[];
 }
 
 describeWithLocalData(
@@ -68,6 +70,19 @@ describeWithLocalData(
           expect(result.timedStars.map((point) => point.time)).toEqual(
             processed.hitObjects.map((object) => object.time),
           );
+        }
+      });
+
+      it('match the maximum combo of beatmaps lazer reads only in part', async () => {
+        expect(manifest.lazerMaxCombos.length).toBeGreaterThan(0);
+        const songs = path.join(localPath(LOCAL_FILES.stableInstall), 'Songs');
+        for (const entry of manifest.lazerMaxCombos) {
+          const bytes = await readFile(path.join(songs, ...entry.osuPath.split('/')));
+          expect(createHash('md5').update(bytes).digest('hex'), entry.osuPath).toBe(entry.md5);
+          const maxComboFor = (client: 'stable' | 'lazer') =>
+            processBeatmap(parseBeatmap(bytes.toString('utf8'), client)).maxCombo;
+          expect(maxComboFor('lazer'), entry.osuPath).toBe(entry.maxCombo);
+          expect(maxComboFor('stable'), entry.osuPath).not.toBe(entry.maxCombo);
         }
       });
     });
