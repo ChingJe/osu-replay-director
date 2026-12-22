@@ -9,7 +9,9 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
-import { savedWhen } from './timeline-parts.ts';
+import { waitForInspector } from './inspector.ts';
+import { placeElement } from './studio-elements.ts';
+import { savedTimeline, savedWhen } from './timeline-parts.ts';
 import { saveShot, appendShotNote } from './shots.ts';
 import { quietFor, untilValue } from './timing.ts';
 
@@ -234,13 +236,20 @@ describe('the loudness of a long project', () => {
 
   it('does not measure again for an edit of the picture', async () => {
     const count = (await said()).length;
-    // The player's H is no part of the project (and does nothing in the studio): the same sound.
-    // (The key goes to the studio, not to the field the target was typed in.)
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    await page.keyboard.press('KeyH');
-    await quietFor(2500);
-    await page.keyboard.press('KeyH');
-    await quietFor(2500);
+    await page.click('[data-tl-tab="timeline"]');
+    const timeline = await savedTimeline(page);
+    for (const group of timeline.groups.filter((entry) => entry.collapsed)) {
+      await page.click(`[data-group-head="${group.id}"] [data-act="collapse"]`);
+    }
+    const element = timeline.video
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'element')!;
+    await page.click(`[data-clip="${element.id}"]`);
+    await waitForInspector(page, element.id);
+    await placeElement(page, element.id, 40, 30);
+    await showMixer();
+    await quietFor(1500);
+    expect(await page.textContent(RESULT)).toMatch(MEASURED);
     expect((await said()).slice(count).some((entry) => entry.text.startsWith('Measuring'))).toBe(
       false,
     );
