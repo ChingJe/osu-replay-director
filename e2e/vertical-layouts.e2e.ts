@@ -25,7 +25,7 @@ import { onFrameGrid, playStart, previewPixels, waitForPreview } from './preview
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { layoutPresetNamed, savedProject, savedProjectWhen } from './saved.ts';
 import { answerSaveDialog } from './save-dialog.ts';
-import { saveShot, saveShotBytes } from './shots.ts';
+import { saveShot, saveShotOf } from './shots.ts';
 import { selectClip } from './studio-elements.ts';
 import { chooseStyleMenuItem } from './style-menu.ts';
 
@@ -343,7 +343,7 @@ describe('Arc Vertical', () => {
       const offset = (y * width + x) * 4;
       return [frame[offset]!, frame[offset + 1]!, frame[offset + 2]!, frame[offset + 3]!];
     };
-    await saveShotBytes(makePng(width, height, pixel), 'vertical-layouts-arc-vertical');
+    await saveShotOf(() => makePng(width, height, pixel), 'vertical-layouts-arc-vertical');
     for (const [name, box] of Object.entries(ARC_VERTICAL_PARTS)) {
       const { least, most } = whitenessOf(frame, 1080, box);
       expect(most - least, name).toBeGreaterThan(100);
