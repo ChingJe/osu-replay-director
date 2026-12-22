@@ -11,7 +11,6 @@
 
 import type { SceneKind } from '../scene-kinds.ts';
 import { clipEnd } from './clips.ts';
-import { MIN_CLIP_MS } from './limits.ts';
 import { structureTracks } from './structure-tracks.ts';
 import type {
   AudioTrack,
@@ -186,7 +185,7 @@ function spans(structure: Readonly<TimelineStructure>) {
 }
 
 /**
- * The anchors of a clip from `start` to `end` (video ms) on a time line of `structure`. Its start
+ * The anchors of a clip at `start` of `duration` (video ms) on a time line of `structure`. Its start
  * is anchored to the start of the structure it is in (the gameplay, from its start to the end of
  * the play or its failure effect; or a card); in no structure, to the end of the last one before it
  * (the start of the video when none is). Its end is anchored to the first of these that is within
@@ -196,11 +195,10 @@ function spans(structure: Readonly<TimelineStructure>) {
  */
 export function anchorsOf(
   structure: Readonly<TimelineStructure>,
-  clip: { start: number; end: number },
+  clip: { start: number; duration: number },
   frameMs: number,
 ): LayoutPresetClipTiming {
-  // The end is itself a sum: the length of the shortest clip can come back as 99.99999999999.
-  const duration = { duration: Math.max(MIN_CLIP_MS, clip.end - clip.start) };
+  const endsAt = clip.start + clip.duration;
   const candidates = spans(structure);
   const insideAt = candidates.findIndex(
     (span) => clip.start >= span.start && clip.start < span.end,
@@ -237,11 +235,13 @@ export function anchorsOf(
   }
   ends.push({ time: structure.videoEnd, anchor: (offset) => ({ to: 'videoEnd', offset }) });
   for (const end of ends) {
-    if (Math.abs(clip.end - end.time) <= frameMs) {
-      return { start, end: end.anchor(clip.end - end.time) };
+    if (Math.abs(endsAt - end.time) <= frameMs) {
+      return { start, end: end.anchor(endsAt - end.time) };
     }
   }
-  return { start, end: duration };
+  // The clip's own length, not `endsAt - clip.start`: that can be short of it by the last bit, and then
+  // a clip of the least length, or one its fades fill, is not one a layout preset can have.
+  return { start, end: { duration: clip.duration } };
 }
 
 /** The video time of `anchor` on a time line of `structure`; null when its structure is missing. */

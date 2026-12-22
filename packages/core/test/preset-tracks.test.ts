@@ -64,12 +64,12 @@ describe('anchors', () => {
   const structure = timelineStructure(built());
 
   it('anchor a clip over the whole play to both its ends', () => {
-    expect(anchorsOf(structure, { start: 10_000, end: 70_000 }, FRAME)).toEqual({
+    expect(anchorsOf(structure, { start: 10_000, duration: 60_000 }, FRAME)).toEqual({
       start: { to: 'gameplayStart', offset: 0 },
       end: { to: 'playEnd', offset: 0 },
     });
     // Within a frame of the end is the end.
-    expect(anchorsOf(structure, { start: 10_000, end: 69_990 }, FRAME).end).toEqual({
+    expect(anchorsOf(structure, { start: 10_000, duration: 59_990 }, FRAME).end).toEqual({
       to: 'playEnd',
       offset: -10,
     });
@@ -77,63 +77,63 @@ describe('anchors', () => {
 
   it('anchor the end of a clip on a failed play to where the play stops, or the failure effect’s end', () => {
     const failed = timelineStructure(built({ end: 31_000, failTime: 31_000 }));
-    expect(anchorsOf(failed, { start: 10_000, end: 40_000 }, FRAME).end).toEqual({
+    expect(anchorsOf(failed, { start: 10_000, duration: 30_000 }, FRAME).end).toEqual({
       to: 'playEnd',
       offset: 0,
     });
-    expect(anchorsOf(failed, { start: 10_000, end: 41_500 }, FRAME).end).toEqual({
+    expect(anchorsOf(failed, { start: 10_000, duration: 31_500 }, FRAME).end).toEqual({
       to: 'gameplayEnd',
       offset: 0,
     });
     // The clip is laid again on a play that fails sooner: it ends where that play stops.
     const sooner = timelineStructure(built({ end: 21_000, failTime: 21_000 }));
     expect(
-      resolveAnchors(sooner, anchorsOf(failed, { start: 10_000, end: 40_000 }, FRAME)),
+      resolveAnchors(sooner, anchorsOf(failed, { start: 10_000, duration: 30_000 }, FRAME)),
     ).toEqual({ start: 10_000, end: 30_000 });
   });
 
   it('anchor an end that falls on the end of a later card to that card, and on the video’s end to it', () => {
-    expect(anchorsOf(structure, { start: 10_000, end: 79_000 }, FRAME).end).toEqual({
+    expect(anchorsOf(structure, { start: 10_000, duration: 69_000 }, FRAME).end).toEqual({
       to: 'sceneEnd',
       scene: 'results',
       offset: 0,
     });
     const bare: TimelineStructure = { gameplay: null, scenes: {}, videoEnd: 900 };
-    expect(anchorsOf(bare, { start: 300, end: 900 }, FRAME).end).toEqual({
+    expect(anchorsOf(bare, { start: 300, duration: 600 }, FRAME).end).toEqual({
       to: 'videoEnd',
       offset: 0,
     });
     // Nothing is within a frame of it: a length.
-    expect(anchorsOf(structure, { start: 12_000, end: 50_000 }, FRAME).end).toEqual({
+    expect(anchorsOf(structure, { start: 12_000, duration: 38_000 }, FRAME).end).toEqual({
       duration: 38_000,
     });
   });
 
   it('anchor a clip inside the play to its start, with a length', () => {
-    expect(anchorsOf(structure, { start: 15_000, end: 18_000 }, FRAME)).toEqual({
+    expect(anchorsOf(structure, { start: 15_000, duration: 3_000 }, FRAME)).toEqual({
       start: { to: 'gameplayStart', offset: 5000 },
       end: { duration: 3000 },
     });
   });
 
   it('anchor a clip on a card to the card', () => {
-    expect(anchorsOf(structure, { start: 70_500, end: 79_000 }, FRAME)).toEqual({
+    expect(anchorsOf(structure, { start: 70_500, duration: 8_500 }, FRAME)).toEqual({
       start: { to: 'sceneStart', scene: 'results', offset: 500 },
       end: { to: 'sceneEnd', scene: 'results', offset: 0 },
     });
-    expect(anchorsOf(structure, { start: 5000, end: 7000 }, FRAME)).toEqual({
+    expect(anchorsOf(structure, { start: 5000, duration: 2_000 }, FRAME)).toEqual({
       start: { to: 'sceneStart', scene: 'beatmapCard', offset: 0 },
       end: { duration: 2000 },
     });
   });
 
   it('anchor a clip after every structure to the end of the last one, and before all to the video', () => {
-    expect(anchorsOf(structure, { start: 80_000, end: 82_000 }, FRAME)).toEqual({
+    expect(anchorsOf(structure, { start: 80_000, duration: 2_000 }, FRAME)).toEqual({
       start: { to: 'sceneEnd', scene: 'results', offset: 1000 },
       end: { duration: 2000 },
     });
     const bare = timelineStructure({ ...built(), video: [], audio: [] });
-    expect(anchorsOf(bare, { start: 300, end: 900 }, FRAME)).toEqual({
+    expect(anchorsOf(bare, { start: 300, duration: 600 }, FRAME)).toEqual({
       start: { to: 'videoStart', offset: 300 },
       end: { duration: 600 },
     });
@@ -149,7 +149,10 @@ describe('anchors', () => {
       { start: 0, end: 79_000 },
     ];
     for (const clip of clips) {
-      const back = resolveAnchors(structure, anchorsOf(structure, clip, FRAME))!;
+      const back = resolveAnchors(
+        structure,
+        anchorsOf(structure, { start: clip.start, duration: clip.end - clip.start }, FRAME),
+      )!;
       expect(back.start).toBeCloseTo(clip.start, 9);
       expect(back.end).toBeCloseTo(clip.end, 9);
     }
@@ -158,9 +161,9 @@ describe('anchors', () => {
   it('put a clip on another play by its structure', () => {
     const longer = timelineStructure(built({ end: 121_000 }));
     const timings = [
-      anchorsOf(structure, { start: 10_000, end: 70_000 }, FRAME),
-      anchorsOf(structure, { start: 15_000, end: 18_000 }, FRAME),
-      anchorsOf(structure, { start: 70_500, end: 79_000 }, FRAME),
+      anchorsOf(structure, { start: 10_000, duration: 60_000 }, FRAME),
+      anchorsOf(structure, { start: 15_000, duration: 3_000 }, FRAME),
+      anchorsOf(structure, { start: 70_500, duration: 8_500 }, FRAME),
     ];
     expect(timings.map((timing) => resolveAnchors(longer, timing))).toEqual([
       { start: 10_000, end: 130_000 },

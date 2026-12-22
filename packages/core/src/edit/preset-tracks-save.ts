@@ -13,7 +13,6 @@
 import { copyData } from '../field-checks.ts';
 import { withoutKept } from '../styles/kept-options.ts';
 import { SEEN_AT_TIMES } from './appearance.ts';
-import { clipEnd } from './clips.ts';
 import { elementCategory } from './element-look.ts';
 import { restingTransform } from './element-tracks.ts';
 import type {
@@ -23,7 +22,6 @@ import type {
   ElementClip,
   Group,
   MediaAudioClip,
-  VideoClip,
   VideoTrack,
 } from './edit-timeline.ts';
 import { playSideSlots } from './play-side.ts';
@@ -94,10 +92,9 @@ export function layoutPresetTracksOf(
     if (replaceableTrack(track, structure)) saved.add(track.id);
   }
 
-  const rate = timeline.clockRate;
   const where = timelineStructure(timeline);
-  const timingOf = (clip: VideoClip | AudioClip) =>
-    anchorsOf(where, { start: clip.start, end: clipEnd(clip, rate) }, frameMs);
+  const timingOf = (clip: Readonly<ElementClip | MediaAudioClip>) =>
+    anchorsOf(where, clip, frameMs);
   const savedIds = new Set<string>();
   const followers = playSideSlots(timeline);
 

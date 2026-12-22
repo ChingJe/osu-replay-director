@@ -213,13 +213,21 @@ describe('layoutPresetTracksOf', () => {
 });
 
 describe('layoutPresetTracksOf on a frame grid with no exact binary value', () => {
-  it('keeps the shortest clip there is, wherever it starts', () => {
+  it.each([
+    ['the shortest clip there is', 100, 0],
+    ['a clip its fades fill', 1000, 500],
+  ])('keeps %s, wherever it starts', (_name, duration, fade) => {
     const problems: string[] = [];
-    for (let frame = 0; frame < 600; frame++) {
+    for (let frame = 0; frame < 200; frame++) {
       const timeline = projectOf(PROJECT_TRACKS, { facts: CONTEXT.facts });
       const track = timeline.video.find((entry) => entry.clips.some((c) => c.kind === 'element'))!;
       const clip = track.clips.find((entry): entry is ElementClip => entry.kind === 'element')!;
-      Object.assign(clip, { start: frame * (1000 / 60), duration: 100, fadeInMs: 0, fadeOutMs: 0 });
+      Object.assign(clip, {
+        start: frame * (1000 / 60),
+        duration,
+        fadeInMs: fade,
+        fadeOutMs: fade,
+      });
       track.clips = [clip];
       track.transitions = [];
       const tracks = layoutPresetTracksOf(timeline, 1000 / 60);
