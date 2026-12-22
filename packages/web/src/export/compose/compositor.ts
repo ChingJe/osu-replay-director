@@ -519,7 +519,7 @@ export class Compositor {
         layer.time,
         paths,
         passingAt(this.input.facts.storyboardFailing, layer.time),
-        this.storyboard.schedule(this.input.facts),
+        this.storyboard.schedule(this.input.storyboard, this.input.facts),
       );
       for (const path of paths) into.add(found.pictures.name(path));
     }
@@ -544,7 +544,7 @@ export class Compositor {
       wide ? 'wide' : 'narrow',
       layer.dim,
       passing,
-      this.storyboard.schedule(this.input.facts),
+      this.storyboard.schedule(this.input.storyboard, this.input.facts),
     );
     const { placement } = layer;
     const map = placementMap(placement, centreOf(REFERENCE_FRAME), this.perReference);

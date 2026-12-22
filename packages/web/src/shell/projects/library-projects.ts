@@ -62,6 +62,7 @@ export class LibraryProjects {
   /** The tab is shown (or hidden); the list is read anew each time it is shown. */
   setShown(shown: boolean, search: string): void {
     const appeared = shown && !this.shown;
+    if (!shown && this.shown) this.tab.hide();
     this.shown = shown;
     this.search = search;
     if (appeared) this.load();
@@ -82,6 +83,7 @@ export class LibraryProjects {
   dispose(): void {
     this.disposed = true;
     this.stopListening();
+    this.tab.stopLoading();
   }
 
   /** Offers to import the `.ordproject` file a drop gave a token for. */

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchCheckedImage, fetchImageBitmap } from '../src/fetch-image.ts';
-import { solidPng } from '../../../test-support/images.ts';
+import { solidPng, statingSize } from '../../../test-support/images.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -16,15 +16,6 @@ function serve(bytes: Uint8Array): ReturnType<typeof vi.fn> {
   return decode;
 }
 
-/** `png` whose header states a size of `width` by `height`. */
-function stating(png: Uint8Array, width: number, height: number): Uint8Array {
-  const copy = png.slice();
-  const view = new DataView(copy.buffer);
-  view.setUint32(16, width);
-  view.setUint32(20, height);
-  return copy;
-}
-
 describe('fetchImageBitmap', () => {
   it('decodes a picture within the limits', async () => {
     const decode = serve(solidPng(2, 2, [1, 2, 3, 255]));
@@ -33,7 +24,7 @@ describe('fetchImageBitmap', () => {
   });
 
   it('refuses a picture beyond the limits before anything decodes it', async () => {
-    const decode = serve(stating(solidPng(2, 2, [1, 2, 3, 255]), 30000, 30000));
+    const decode = serve(statingSize(solidPng(2, 2, [1, 2, 3, 255]), 30000, 30000));
     await expect(fetchImageBitmap('ord://x/a.png')).rejects.toThrow(/8192 pixels a side/);
     expect(decode).not.toHaveBeenCalled();
   });
@@ -47,7 +38,7 @@ describe('fetchImageBitmap', () => {
     serve(solidPng(2, 2, [1, 2, 3, 255]));
     const blob = await fetchCheckedImage('ord://x/a.png', new AbortController().signal);
     expect(blob.size).toBeGreaterThan(0);
-    serve(stating(solidPng(2, 2, [1, 2, 3, 255]), 9000, 10));
+    serve(statingSize(solidPng(2, 2, [1, 2, 3, 255]), 9000, 10));
     await expect(fetchCheckedImage('ord://x/a.png')).rejects.toThrow(/8192 pixels a side/);
   });
 

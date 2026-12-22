@@ -10,6 +10,7 @@ import {
   makeWebpContainer,
   pngChunk,
   solidPng,
+  statingSize,
 } from '../../../test-support/images.ts';
 
 const RED = [255, 0, 0, 255] as const;
@@ -319,15 +320,6 @@ describe('animationFrameAt', () => {
 });
 
 describe('imageSizeProblem', () => {
-  /** `png` with the size its IHDR states changed (the chunk's checksum is then wrong). */
-  function stating(png: Uint8Array, width: number, height: number): Uint8Array {
-    const copy = png.slice();
-    const view = new DataView(copy.buffer);
-    view.setUint32(16, width);
-    view.setUint32(20, height);
-    return copy;
-  }
-
   /** A BMP file header and a DIB header (`BITMAPINFOHEADER`, or the 12-byte core header) of the size, with no pixels. */
   function bmp(width: number, height: number, core = false): Uint8Array {
     const bytes = new Uint8Array(core ? 26 : 54);
@@ -346,18 +338,18 @@ describe('imageSizeProblem', () => {
 
   it('takes a picture within the limits', () => {
     expect(imageSizeProblem(solidPng(4, 4, RED))).toBeNull();
-    expect(imageSizeProblem(stating(solidPng(4, 4, RED), 8192, 4000))).toBeNull();
+    expect(imageSizeProblem(statingSize(solidPng(4, 4, RED), 8192, 4000))).toBeNull();
   });
 
   it('refuses a PNG whose header states a size beyond the limits, without reading its pixels', () => {
     const png = solidPng(4, 4, RED);
-    expect(imageSizeProblem(stating(png, 8193, 1))).toMatch(/8192 pixels a side/);
-    expect(imageSizeProblem(stating(png, 8000, 8000))).toMatch(/million pixels/);
-    expect(imageSizeProblem(stating(png, 0, 5))).toMatch(/no pixels/);
+    expect(imageSizeProblem(statingSize(png, 8193, 1))).toMatch(/8192 pixels a side/);
+    expect(imageSizeProblem(statingSize(png, 8000, 8000))).toMatch(/million pixels/);
+    expect(imageSizeProblem(statingSize(png, 0, 5))).toMatch(/no pixels/);
   });
 
   it('does not refuse a PNG that only has a wrong checksum, which browsers show', () => {
-    expect(imageSizeProblem(stating(solidPng(4, 4, RED), 100, 100))).toBeNull();
+    expect(imageSizeProblem(statingSize(solidPng(4, 4, RED), 100, 100))).toBeNull();
   });
 
   it('reads a JPEG by its frame header alone: one cut short is taken, a huge one is not', () => {

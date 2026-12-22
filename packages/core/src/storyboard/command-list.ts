@@ -1,9 +1,9 @@
 /**
  * Collects the commands of a group while a storyboard is read, keeping each property's list in the
- * order osu!lazer keeps it (osu!framework's `SortedList`: a binary search for the place, and an
- * insert before an equal element), then packs the lists for good.
+ * order osu!lazer keeps it (see `insertion-order.ts`), then packs the lists for good.
  */
 
+import { insertionOrder } from './insertion-order.ts';
 import { COMMAND_HEADER, PROPERTIES, PROPERTY_INDEX, PROPERTY_WIDTH } from './types.ts';
 import type { CommandGroup, CommandList, LoopGroup, StoryProperty, TriggerGroup } from './types.ts';
 
@@ -53,8 +53,10 @@ export class NumberTally {
 class ListBuilder {
   readonly width: number;
   readonly stride: number;
-  /** The commands packed as in {@link CommandList}. */
+  /** The commands packed as in {@link CommandList}, in the order they were added in. */
   private readonly data: number[] = [];
+  /** Whether each command goes after the one added before it. */
+  private inOrder = true;
   count = 0;
 
   constructor(width: number) {
@@ -62,49 +64,33 @@ class ListBuilder {
     this.stride = COMMAND_HEADER + 2 * width;
   }
 
-  /** The framework's `CompareTo` of a command: its start time, then its end time. */
-  private compare(index: number, start: number, end: number): number {
-    const at = index * this.stride;
-    const first = this.data[at]!;
-    if (first !== start) return first < start ? -1 : 1;
-    const last = this.data[at + 1]!;
-    if (last !== end) return last < end ? -1 : 1;
-    return 0;
-  }
-
-  /** Where `List.BinarySearch` puts a command: the index of an equal one, or where it would go. */
-  private place(start: number, end: number): number {
-    let low = 0;
-    let high = this.count - 1;
-    while (low <= high) {
-      const middle = low + ((high - low) >> 1);
-      const order = this.compare(middle, start, end);
-      if (order === 0) return middle;
-      if (order < 0) low = middle + 1;
-      else high = middle - 1;
-    }
-    return low;
-  }
+  /** The framework's `CompareTo` of two commands: by their start times, then their end times. */
+  private readonly compare = (a: number, b: number): number => {
+    const { data, stride } = this;
+    return data[a * stride]! - data[b * stride]! || data[a * stride + 1]! - data[b * stride + 1]!;
+  };
 
   /** Adds a command whose start values and then end values are the first numbers of `values`. */
   add(start: number, end: number, easing: number, values: ArrayLike<number>): void {
-    const count = this.count;
-    const valueCount = this.stride - COMMAND_HEADER;
-    const data = this.data;
-    // Commands mostly come in order: after the last one needs no search.
-    if (count === 0 || this.compare(count - 1, start, end) < 0) {
-      data.push(start, end, easing);
-      for (let i = 0; i < valueCount; i++) data.push(values[i]!);
-    } else {
-      const record = [start, end, easing];
-      for (let i = 0; i < valueCount; i++) record.push(values[i]!);
-      data.splice(this.place(start, end) * this.stride, 0, ...record);
-    }
+    const { data, count } = this;
+    data.push(start, end, easing);
+    for (let i = 0; i < this.stride - COMMAND_HEADER; i++) data.push(values[i]!);
     this.count = count + 1;
+    if (count > 0 && this.compare(count - 1, count) >= 0) this.inOrder = false;
   }
 
   pack(store: ListStore): CommandList {
-    return { width: this.width, count: this.count, data: store.copy(this.data) };
+    const { width, count, data } = this;
+    return { width, count, data: store.copy(this.inOrder ? data : this.ordered()) };
+  }
+
+  private ordered(): number[] {
+    const { data, stride } = this;
+    const ordered: number[] = [];
+    for (const command of insertionOrder(this.count, this.compare)) {
+      for (let i = command * stride; i < (command + 1) * stride; i++) ordered.push(data[i]!);
+    }
+    return ordered;
   }
 }
 

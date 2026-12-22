@@ -8,6 +8,20 @@ export function splitLines(text: string): string[] {
   return body.split(/\r\n|\n|\r/);
 }
 
+/** `text` without the characters at its end that `one`, an expression for one character, matches. */
+export function trimEndOf(text: string, one: RegExp): string {
+  let end = text.length;
+  while (end > 0 && one.test(text[end - 1]!)) end--;
+  return text.slice(0, end);
+}
+
+/** {@link trimEndOf}, at the start too. */
+export function trimBothOf(text: string, one: RegExp): string {
+  let start = 0;
+  while (start < text.length && one.test(text[start]!)) start++;
+  return trimEndOf(text.slice(start), one);
+}
+
 /** Returns the section name for a `[Section]` header line, otherwise null. */
 export function parseSectionHeader(line: string): string | null {
   const match = /^\[([^\]]+)\]$/.exec(line);
