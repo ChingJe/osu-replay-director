@@ -1,11 +1,4 @@
-// End-to-end check of how many scores a leaderboard lists (its Leaderboard size, 50 or 100) and of
-// where the play stands among them, with the osu! API answered by made-up data (see
-// fake-online.ts). The play's place is its position among the first N scores the API gave; only a
-// play below every one of them, on a board that came back full, has no rank. The first part reads
-// the values the playback draws (the rows and the play's rank) while the inspector changes the
-// size; the second draws Arc at three states (below every row, at a place, and a
-// board with fewer scores than its size) in both sizes. The pictures go to `test-results/e2e`
-// (and `ORD_E2E_SHOTS_DIR`).
+// How many scores a leaderboard lists (50 or 100), and where the play stands among them.
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';

@@ -1,7 +1,4 @@
-// End-to-end check of the audio strips of the studio's timeline on a synthetic map played by Auto:
-// the waveform of the song under the game sound (made in a worker, kept for the next drawing), the
-// fade handles, the points of the volume line (add, drag, delete), and a long sound file whose
-// waveform is made while the timeline stays usable. Screenshots go to test-results/e2e.
+// The audio strips of the studio's timeline: waveforms, fade handles and the volume line.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { AssetInfo } from '@ord/core';

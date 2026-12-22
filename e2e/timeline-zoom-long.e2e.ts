@@ -1,8 +1,4 @@
-// End-to-end check of the timeline's zoom on a project longer than 20 minutes (a sound clip of a
-// generated 22-minute WAV on the time line of the synthetic map): Fit shows the whole video from
-// its start, Zoom in and out around the playhead keep it on screen, the buttons are disabled at
-// the lowest and highest zoom, and playing brings the playhead back into view after the lanes
-// were scrolled by hand. Screenshots go to test-results/e2e.
+// The timeline's zoom on a project longer than 20 minutes.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { timelineEnd } from '@ord/core/edit';

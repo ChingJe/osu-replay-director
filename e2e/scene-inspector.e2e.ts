@@ -1,15 +1,4 @@
-// End-to-end check of the inspector of a card clip on a synthetic map played by Auto: it shows the
-// card's style as tiles (the built-in ones, with no Installed packs group while there is no
-// pack), its length against the style's natural length and the mark of where its entrance is
-// done on the timeline; a made-up pack of a card is imported with the "+" (a pack of another
-// card is installed but not taken), drawn as a tile by the same renderer a video uses, and chosen,
-// and the monitor draws the card in it; an option of the pack changes the monitor and is one step
-// of the history, Reset options is another; a clip shorter than the style's natural length says
-// how much faster the animations run and has its mark earlier; removing the pack in use asks
-// first, then leaves the card in the default style with a note and the project still naming the
-// pack. A card pack with a picture option is given a file of the library: the monitor draws
-// it, and a layout preset saved from the studio packs it. Screenshots of the inspector of each
-// card go to test-results/e2e.
+// The inspector of a card clip, and made-up card packs imported and chosen in it.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';

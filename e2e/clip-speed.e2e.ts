@@ -1,16 +1,4 @@
-// End-to-end check of the clip speed (Speed/Duration), on a synthetic map played by Auto and a
-// video of colours (half a second of red, green, blue and white each, with a 440 Hz tone) that
-// ffmpeg makes at test time:
-// - the right-click menu and Ctrl+R open the Speed/Duration dialog; on the gameplay clip the item
-//   is disabled and says why;
-// - 150 % in the dialog shortens the clip and its linked sound, and the clip shows a speed badge;
-// - the Inspector's Speed field changes the speed by dragging and typing, and the sound's pitch
-//   switch is there;
-// - the export plays the video by its source time (the colours of the file's own times at 150 %
-//   and at 75 %) and its sound keeps its pitch, or is heard at the speed's multiple of it when
-//   the pitch is not kept;
-// - a clip that would run into the next clip stops there and the toast says so.
-// Screenshots go to test-results/e2e.
+// The speed of a clip (Speed/Duration), on a video of colours with a tone that ffmpeg makes.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob, ExportQueueItem } from '@ord/core';

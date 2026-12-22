@@ -1,11 +1,5 @@
-// End-to-end check of the studio's Media tab: files of the library put in the project without
-// copying them (Library…), a file taken out of the project with the elements and
-// clips that use it (one step, Ctrl+Z brings everything back), and a file deleted from the library
-// (the other project that uses it is told, the file goes to the trash at once with nothing to
-// undo, and Ctrl+Z only brings back the clips that were removed with it).
-// Deleted files go to a folder of the test (ORD_TEST_TRASH_DIR); on Windows (or with
-// ORD_REAL_TRASH=1) one more test deletes a file of its own library into the system's trash.
-// Screenshots go to test-results/e2e.
+// The studio's Media tab. Deleted files go to a folder of the test (ORD_TEST_TRASH_DIR); on Windows,
+// or with ORD_REAL_TRASH=1, one more test deletes a file into the system's trash.
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { newProjectId } from '@ord/core';

@@ -1,12 +1,5 @@
-// End-to-end check of the video element, on a synthetic map played by Auto: ffmpeg makes two
-// short videos at test time (H.264 with B-frames and AAC sound in MP4, VP9 with Opus sound in
-// WebM), each half a second of red, green, blue and white, with a tone. In the studio a video
-// element is added and the MP4 chosen through the open dialog (which the test answers); its
-// thumbnail is its first frame, and a file of a codec not taken is refused. The export job lists
-// the video; the render window draws it twice with the same pixels in every frame, the colours
-// of the times they belong to, looping; the WebM draws the same colours. The look travels with a
-// layout preset into a fresh library and draws the same there. Screenshots go to
-// test-results/e2e.
+// The video element, with two short videos ffmpeg makes: in the studio, in an export, and in a
+// layout preset taken to another library.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob, ExportQueueItem } from '@ord/core';

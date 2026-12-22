@@ -1,11 +1,4 @@
-// End-to-end check of the versions of a play's project in the studio: a play with no file is an
-// unsaved draft until its first change makes a version named for the play; Save as… (Ctrl+Shift+S)
-// copies it under a name checked against the play's other versions and goes on in the copy; the
-// header's menu switches between the versions (the open one's changes written first, the history
-// started again); F2 renames without making the version the one opened by default; opening the
-// play again opens the version edited last; a version deleted while open becomes a draft that
-// keeps its changes; and what makes a project a file at all (a play that is watched leaves none,
-// the first change writes it, and so does exporting it as a file). Screenshots go to test-results/e2e.
+// The versions of a play's project in the studio.
 import type { ExportJob } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';

@@ -1,9 +1,4 @@
-// End-to-end check of "Add file…" and the import panel, with the real ffmpeg and the samples
-// `scripts/make-media-samples.mjs` makes: a file read as it is (copied or linked, the original
-// never touched), a phone's HDR movie that has to be converted (the panel says why and what
-// it does, and the conversion runs), a file that cannot be imported for lack of ffmpeg (what
-// stops it and how to install it, then "check again"), and several files at once, with a file of
-// the library that is not media. Screenshots go to test-results/e2e.
+// "Add file…" and the import panel, with ffmpeg and the samples of `scripts/make-media-samples.mjs`.
 import { stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { AssetInfo } from '@ord/core';

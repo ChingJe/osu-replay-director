@@ -1,12 +1,4 @@
-// End-to-end check of the studio's property panel and library on a synthetic map played by Auto:
-// the panel for the project, a clip, a group row and several clips; the number fields of a clip
-// (a drag per kind of field, Shift and Alt, no jump at the start, one step of the
-// history, a keyframe at the playhead for a property that has keys; the
-// limits of opacity, Esc, shortcuts and typing in a field, and a field edited just after the
-// selection changed); the Media tab, adding a
-// sound file as a clip and a picture as an element; a file taken out of the library (the clip
-// shows red, the monitor draws the Media offline card) and replaced (times, transform,
-// keyframes, group and link stay). Screenshots go to test-results/e2e.
+// The studio's property panel and library: number fields, keyframes, files taken out and replaced.
 import { copyFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Animated, AudioClip, EditTimeline, ElementClip } from '@ord/core/edit';

@@ -1,11 +1,4 @@
-// End-to-end check that a set of styles with an ink follows the theme's text colour onto a light
-// background: the set's layout preset is applied to the studio's project of a synthetic map played
-// by Auto (which has no picture), the theme's text colour is set dark and the background track
-// fills the frame with a light colour, and the preview is read at four moments of the play. No
-// pixel of the frame may be lighter than that background (the light ink would be), the playfield
-// (the game's elements hidden) must show the background alone, and the regions round it must hold
-// dark pixels: the elements are there, in the dark ink. Each picture is kept in
-// `test-results/e2e/sets` (and in `ORD_E2E_SHOTS_DIR` when that is set) for the eye.
+// A set of styles with an ink follows the theme's text colour onto a light background.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';

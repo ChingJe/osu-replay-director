@@ -1,11 +1,5 @@
-// End-to-end check of the players' profile pictures: with the osu! API answered by made-up data
-// in the main process (see fake-online.ts) whose players all have a picture, and the website's
-// image host stood in for by made-up pictures (one colour each), the Showcase preset's leaderboard
-// draws every player's picture, downloaded once; an export queued from the player carries the
-// pictures the preview drew, draws them (the same pixels on a second export of the job, other
-// pixels without them), and downloads nothing more. The exports write only the parts of the video
-// where a picture is drawn: the gameplay and each card that shows the player's. Screenshots of the leaderboard are kept in
-// `test-results/e2e`. Every name and picture is made up.
+// The players' profile pictures in the preview and in an export, with the osu! API and the image
+// host answered by made-up data.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_LAYOUT_PRESETS, savedElementClips } from '@ord/core';

@@ -1,8 +1,4 @@
-// End-to-end checks of the library screen with a fake library of many sets (and the fake osu!
-// stable folder, whose items are read-only): each list style scrolls virtually, selects and
-// plays; the filter panel, the condition chips and the search syntax edit the same filter;
-// deleting asks first (and can be told not to); no window from 1280×720 up scrolls sideways.
-// One screenshot per theme and list style.
+// The library screen with a fake library of many sets and a fake osu! stable folder.
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';

@@ -1,7 +1,4 @@
-// End-to-end check that a picture put on the timeline (the Media tab's Add, or dropped from the
-// desktop) is drawn on the studio's monitor, at a time when a card is on screen and at a time when
-// the play is: the pixels of the preview's canvas, in the box of the picture's element, have the
-// colour of the picture. Screenshots go to test-results/e2e.
+// A picture put on the timeline is drawn on the monitor, over a card and over the play.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';

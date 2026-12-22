@@ -1,5 +1,5 @@
-// The one place where the end-to-end tests save screenshots, for people to look at. They are saved
-// only when asked for: to `test-results/e2e` with `ORD_E2E_SHOTS=1`, and to `ORD_E2E_SHOTS_DIR`.
+// What the end-to-end tests write to `test-results/e2e`. Screenshots for people to look at are saved
+// only when asked for: there with `ORD_E2E_SHOTS=1`, and to `ORD_E2E_SHOTS_DIR`.
 import { appendFile, copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from 'playwright';

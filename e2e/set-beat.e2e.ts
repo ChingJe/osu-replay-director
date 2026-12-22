@@ -1,11 +1,4 @@
-// End-to-end check that a set whose picture follows the beat does so in the real preview: the
-// set's layout preset is applied to the studio's project of a synthetic map played by Auto, a
-// kiai section is switched on half way through (the timing point's effect flag), and the preview
-// is read at ten moments across one beat before and during kiai. The ring that surrounds the
-// picture in kiai must be drawn at some moment of the beat and at none outside kiai, and no pixel
-// may come into the playfield (x 384–1536, y 126–990) at any of them. The picture's own ring must
-// be 76 px across around the 64 px picture at every one of them. Each picture is kept in
-// `test-results/e2e/sets` (and in `ORD_E2E_SHOTS_DIR` when that is set) for the eye.
+// The Beat sets' ring round the picture follows the beat in kiai, and stays out of the playfield.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';

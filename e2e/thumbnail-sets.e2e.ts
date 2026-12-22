@@ -1,9 +1,4 @@
-// End-to-end check of the thumbnail styles of the looks, on a
-// synthetic map played by Auto: each is chosen in the thumbnail workspace and draws a picture of
-// its own; a caption typed in the Data tab reaches the canvas (and takes the generated one away
-// when it is empty); a result typed in (misses, slider breaks) changes the picture; and each
-// style exports as a PNG of the size chosen, the same bytes every time. Screenshots go to
-// test-results/e2e.
+// The thumbnail styles of the looks: chosen, filled in, and exported.
 import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';

@@ -1,8 +1,4 @@
-// End-to-end check of the Project section of the studio's Media tab: the project's own media
-// (the song, the play, its sound, the background, the failure effect of a failed play, the cards)
-// listed with a used or not used mark, put back on the time line with Add or by dragging a row onto
-// a track, on a free track of the same kind or a new one, never over a clip; one step of the undo
-// history each. Screenshots go to test-results/e2e.
+// The Project section of the studio's Media tab: the project's own media, put back on the time line.
 import { clipEnd } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';

@@ -1,12 +1,5 @@
-// End-to-end check of the elements the user adds, on a synthetic map played by Auto: in the
-// studio a text with tokens, a picture (a PNG made by the test, chosen through the open dialog,
-// which the test answers), an animated GIF and a second text are added, and an SVG is
-// refused. The export job the player queues lists the pictures; the render window draws it
-// twice with the same pixels in every frame, and the pictures show where they were put; the
-// exports write only the first seconds the elements are on show. The look is saved as a layout
-// preset, exported with its pictures and imported into a fresh library, where the same job draws
-// the same pixels.
-// Screenshots go to test-results/e2e.
+// The texts and pictures the user adds: in the studio, in an export, and in a layout preset taken
+// to another library.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob } from '@ord/core';

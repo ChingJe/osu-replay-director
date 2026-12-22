@@ -1,9 +1,4 @@
-// End-to-end check of the Transform section and the monitor's Size handle, on a synthetic map
-// played by Auto: two Score clips selected together are given one style in one step of the
-// history; the Reset of the Transform section puts a moved, scaled and keyframed clip back in its
-// default place; and a picture sized with the handle on the monitor is exported at that size. Shots
-// of the section (one clip, several of one type, several of different types) and of the handle go
-// to `test-results/e2e`.
+// The Transform section and the monitor's Size handle.
 import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';

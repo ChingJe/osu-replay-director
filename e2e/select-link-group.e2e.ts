@@ -1,12 +1,4 @@
-// End-to-end check that the timeline keeps selection, link and group apart, on a synthetic map
-// played by Auto. A click on a linked clip selects the whole link (Alt: only the clip; Ctrl or Shift
-// adds or takes out a whole link), and the inspector shows the clip clicked. A link shows as a chain
-// on each clip (a partner left out of the selection is outlined in the link colour) and carries
-// the partners in a drag, which Alt leaves out. A group is a folder: a click on its row selects
-// every clip of its tracks and then it is an ordinary selection; the row shows as selected while
-// all of them are, its block follows them while they are dragged, its tracks are marked while it
-// is hovered or selected, and its lock button sets the flag of every member track.
-// Screenshots go to test-results/e2e.
+// The timeline keeps selection, link and group apart.
 import { clipEnd } from '@ord/core/edit';
 import type { AudioClip, EditTimeline, VideoClip } from '@ord/core/edit';
 import type { Page } from 'playwright';

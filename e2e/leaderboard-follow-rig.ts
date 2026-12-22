@@ -1,20 +1,5 @@
-// The checks the end-to-end tests of the leaderboards that follow the play share (see
-// `leaderboard-follow-sets.e2e.ts` and `leaderboard-follow-rows.e2e.ts`), with the osu! API
-// answered by made-up data (see fake-online.ts): a hundred players whom the play of Auto passes,
-// ranked by pp, so that its place is unknown at first, becomes known as it climbs past the last of
-// them, and ends near the top. The first style of a file gets every check: the preview draws the
-// list at its place in the middle of a swap too and the same at a time however it was reached, and
-// the options (the list, the player's position, the scroll time) change what is drawn. Every style
-// has its pictures looked at (the rows' pictures after a seek) and an export that draws what the
-// preview does, frame by frame, over a swap that starts the export in its middle or near the top.
-// The rules of the window (rows, scrolling, dimming) are proven for every style by unit tests
-// (`builtin-leaderboard-follow.test.ts`, `set-leaderboard-follow.test.ts`); what only the app
-// proves, drawing in the real renderer, is looked at here for each style. The pictures of the
-// window go to `test-results/e2e` (and `ORD_E2E_SHOTS_DIR`).
-//
-// The studio is opened once per test file. Each case changes the style, the options and the marks
-// of the open studio, with the edits the user's own controls make (and the playhead's keys), as
-// opening it again for every case would take most of the file's time.
+// What the tests of the leaderboards that follow the play share. The rules of the window (rows,
+// scrolling, dimming) are the unit tests' (`builtin-` and `set-leaderboard-follow.test.ts`).
 import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
 import { createHash } from 'node:crypto';
 import { BUILTIN_STYLES, defaultOptions, type OptionValue } from '@ord/core';
@@ -407,7 +392,8 @@ export function followingSuites(styles: readonly StyleName[], reopened: boolean)
         [avatarAddress(PLAYER_ID), solidPng(64, 64, PLAYER_COLOUR)],
       ]),
     );
-    // The play is opened once, to make its project.
+    // Opened once: each case edits the open studio, as opening it again for every case would take
+    // most of the file's time.
     await openStudioWith(
       page,
       true,

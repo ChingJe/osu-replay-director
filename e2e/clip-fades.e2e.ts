@@ -1,9 +1,4 @@
-// End-to-end check of the fades of a clip on the timeline: the small handles at the top corners of
-// a playfield clip fade its picture, and its game sound fades with it (linked fades) unless Alt is
-// held or the link's fades are unlinked in the inspector; the inspector shows the Picture and
-// Sound sections of a play; and the preview draws the picture
-// in the middle of a fade as an export does, neither black nor in full. Screenshots go to
-// test-results/e2e.
+// The fades of a clip on the timeline, in the inspector, and in the preview against an export.
 import type { AudioClip, EditTimeline, PlayfieldClip, VideoClip } from '@ord/core/edit';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { Page } from 'playwright';

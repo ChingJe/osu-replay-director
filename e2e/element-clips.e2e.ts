@@ -1,10 +1,4 @@
-// End-to-end check that an element clip owns its look, on a synthetic map played by Auto: a Score
-// clip is split and one half given another style, and the export draws each half in its own style
-// at its own times; an element added from the Elements tab is a new track with a clip in the
-// type's default place; a picture put on the timeline from Media and then given another file
-// changes that clip only; and the look saved as a layout preset comes back in a new project of
-// another difficulty. The tests follow each other on one project. Screenshots go to
-// test-results/e2e.
+// An element clip owns its look. The tests follow each other on one project.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_STYLES, ELEMENT_TYPE_INFO } from '@ord/core';

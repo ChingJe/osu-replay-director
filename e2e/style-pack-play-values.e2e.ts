@@ -1,10 +1,5 @@
-// End-to-end check of the play values a style pack reads from the beatmap's own timing: a pack
-// draws a bar for each of `beat.phase`, `beat.inMeasure`, `beat.index`, `kiai`, `inBreak` and
-// `beat.bpm` on a synthetic map whose timing changes tempo and meter, turns kiai on and off, and
-// has a break. The frames of the preview are read at known moments of the map and each bar's
-// length is compared with what the map's own timing lines give (worked out here from the lines,
-// not by the application's code); an export of the same project draws what the preview does, and calculates
-// the pp because the pack reads them. The pictures of the run are kept in the shots folder.
+// The play values a pack reads, against lengths worked out here from the map's own timing lines
+// and not by the application's code.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';

@@ -1,13 +1,5 @@
-// End-to-end check that the built-in sets of styles keep clear of the playfield: each set's layout
-// preset is applied to the studio's project of a real replay (local data), with the beatmap's
-// background and the playfield, the skip button and the countdown hidden, and the preview is read
-// at four moments of the play (and, for a set with plates and one without, at three of a failed one). One launch per replay serves every
-// set: each set is put on the project as the play made it. No pixel inside the playfield
-// (x 384–1536, y 126–990) may be anything but the black the hidden background leaves, and each
-// region round it (the top strip, the two side columns, the bottom strip) must hold lit pixels:
-// the elements are there (the bottom strip's three modules are each checked on their own). Each
-// picture is kept in `test-results/e2e/sets` (and in `ORD_E2E_SHOTS_DIR` when that is set) for
-// the eye; nothing is asserted about how it looks.
+// The built-in sets of styles keep clear of the playfield and fill the regions round it, on real
+// replays (local data). One launch for each replay serves every set.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';

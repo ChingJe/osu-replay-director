@@ -1,12 +1,4 @@
-// End-to-end check that style packs are drawn: the three example packs (a health bar, a combo
-// counter and a hit error bar) are installed and placed on a play by Auto. The preview shows what
-// each draws; a frame is the same however the playhead reached it (seek elsewhere and back); an
-// export of the same project draws exactly what the preview does; a parameter changed in the
-// inspector changes the frame; and a pack whose font cannot be loaded is drawn in the theme's body
-// font, with a warning. A pack of the later additions to the format (a trimmed line with round
-// caps and joins, italic Newsreader, a separator in thousands() and bins() of a list) is drawn
-// and read back pixel by pixel; so is a pack that hugs and centres groups and draws plates and
-// strokes of every alignment. The pictures of the run are kept in the shots folder.
+// Style packs drawn on a play: the preview, seeks, options, fonts that do not load, and an export.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { elementClipsOf } from '@ord/core/edit';

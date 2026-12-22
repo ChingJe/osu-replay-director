@@ -1,12 +1,5 @@
-// End-to-end check, on real plays (local data), that a new project starts from the layout preset
-// new projects start from and never from the look of another project, and that a project that exists does
-// not depend on its layout preset. A layout preset "Base" is saved from the studio of a first play (a video
-// with its sound, a text); that play's layout and time line are then edited. A second play never
-// opened is laid out as the layout preset was saved, not as the first one was edited. In the first
-// play the layout preset is deleted: the project, with its media file, is as it was after reopening,
-// the Layouts tab says the layout preset is gone and "Save to layout preset" opens the save dialog; a third
-// play never opened starts from the default look and says why. Screenshots (1920×1080 and
-// 1280×720) go to test-results/e2e.
+// A new project starts from the layout preset for new projects, never from another project's look,
+// and does not depend on it afterwards. On real plays (local data).
 import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';

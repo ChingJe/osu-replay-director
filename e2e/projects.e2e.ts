@@ -1,9 +1,4 @@
-// End-to-end check of projects as files: a project is saved as a file of the library (the page's
-// storage holds nothing), listed in the Projects tab, opened from it, exported to a .ordproject
-// file, deleted into the trash, imported back (also over the one the library has, kept as a
-// copy), and a failed save is told. Then a computer with nothing of its own points the app at
-// the library folder and finds the projects and the portable settings there (and not the
-// settings of the other computer). Screenshots go to test-results/e2e.
+// Projects as files of the library, and what a computer with nothing of its own finds there.
 import { chmod, mkdir, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';

@@ -17,7 +17,14 @@ import type {
 } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { clipsOf, contextFor, pairOf, run } from '../packages/web/test/clip-independence-pairs.ts';
+import {
+  FRAME_MS,
+  clipsOf,
+  contextFor,
+  durationOf,
+  pairOf,
+  run,
+} from '../packages/web/test/clip-independence-pairs.ts';
 import { makePng } from '../test-support/images.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
 import { waitForInspector } from './inspector.ts';
