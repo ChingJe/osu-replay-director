@@ -476,4 +476,49 @@ describe('edits made before a play their time line cannot be fitted to', () => {
     expect(metas.get(projects.id!)!.name).toBe('Renamed');
     expect(aside).toEqual([]);
   });
+
+  it('are told of, and kept, when their version was deleted elsewhere', async () => {
+    const { files, metas, aside } = page();
+    const projects = host();
+    await projects.ready();
+    const { state } = projects.attach(FACTS, context, LOAD_LOOK);
+    state.commit({ layoutPresetId: 'first' }, 'Edit');
+    await flushProjects();
+    const deleted = projects.id!;
+    files.delete(deleted);
+    metas.delete(deleted);
+    const { timeline } = withElement(state.committed.timeline, 'text', null, MAX_VIDEO_MS - 6000);
+    state.commit({ timeline }, 'Add a text');
+    await vi.advanceTimersByTimeAsync(1100);
+    expect(projects.id).toBeNull();
+    const slower = { ...FACTS, play: { ...FACTS.play, clockRate: 0.5 } };
+    expect(projects.attach(slower, context, LOAD_LOOK).instead).toBe('timeline');
+    // They are the file of the new version, which stays until an edit, as the notice says.
+    await flushProjects();
+    expect(files.get(projects.id!)).toMatchObject({ timeline });
+    state.commit({ layoutPresetId: 'later' }, 'Edit');
+    await flushProjects();
+    expect(aside).toEqual([expect.objectContaining({ timeline })]);
+    expect(files.get(projects.id!)).toMatchObject({ layoutPresetId: 'later' });
+  });
+
+  it('are told of without a file when no file is to hold them', async () => {
+    const { files, metas, emit } = page();
+    const projects = host();
+    await projects.ready();
+    const { state } = projects.attach(FACTS, context, LOAD_LOOK);
+    const { timeline } = withElement(state.committed.timeline, 'text', null, MAX_VIDEO_MS - 6000);
+    state.commit({ timeline }, 'Add a text');
+    await flushProjects();
+    // The version is deleted with all that was in it.
+    files.clear();
+    metas.clear();
+    emit('projects.changed');
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(projects.id).toBeNull();
+    const slower = { ...FACTS, play: { ...FACTS.play, clockRate: 0.5 } };
+    expect(projects.attach(slower, context, LOAD_LOOK).instead).toBe('draft');
+    await flushProjects();
+    expect(files.size).toBe(0);
+  });
 });

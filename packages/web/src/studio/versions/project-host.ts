@@ -552,14 +552,16 @@ export class ProjectHost {
       // line with it, so that one undo gives back both. Any other change of the play starts the
       // history anew.
       const byLook = this.attachedLook === null || !sameLook(loadedWith, this.attachedLook);
-      // What the file has, or a write on its way gives it, is kept beside the time line made in
-      // its place.
       if (origin === 'rebuilt') {
-        // A play with no project of its own yet has nothing in a file, and nothing to be told.
-        if (this.ident.id !== null) {
-          this.ident.unusable = {};
-          instead = byLook ? 'step' : 'timeline';
-        }
+        // What no file holds any more is written as the version it was to become, before the
+        // history that has it is emptied.
+        if (!byLook && !this.ops.busy) this.follow.keepOrphan();
+        const has = this.ident.id !== null;
+        // What the file has, or gets by the writes that wait, is kept beside the time line made in
+        // its place.
+        if (has) this.ident.unusable = {};
+        if (byLook) instead = 'step';
+        else instead = has ? 'timeline' : 'draft';
       }
       // The refit is part of the step, so the file takes it too (no `asFitting`).
       if (byLook) state.refit(project);
