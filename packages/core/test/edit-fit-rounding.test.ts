@@ -1,7 +1,3 @@
-/**
- * A time line fitted to a play at another speed, or cut to another extent, stays one a project can
- * be opened with, whatever the sums of its times come to in the last bit.
- */
 import { expect, it } from 'vitest';
 import { checkEditTimeline } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';

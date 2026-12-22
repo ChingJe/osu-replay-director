@@ -10,9 +10,11 @@ import type {
   VideoTrack,
   VideoTransition,
 } from '../edit-timeline.ts';
+import { TRANSITION_LIMITS } from '../limits.ts';
 import { settleTrackTransitions, slotsOf, touchesNext } from '../settle-transitions.ts';
 import { allIds, findTrack, newId, refuse, trackLabel } from './draft.ts';
 import type { Draft } from './draft.ts';
+import { seconds } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
 
 const NAMES: Readonly<Record<TransitionKind, string>> = {
@@ -32,6 +34,13 @@ function findTransition(
   return refuse(`There is no transition ${id}`);
 }
 
+function checkLength(durationMs: number): void {
+  const { min, max } = TRANSITION_LIMITS;
+  if (!(durationMs >= min && durationMs <= max)) {
+    refuse(`A transition is from ${seconds(min)} to ${seconds(max)} long`);
+  }
+}
+
 function unlocked(draft: Draft, track: VideoTrack): void {
   if (track.locked) refuse(`${trackLabel(draft.tl, track)} is locked`);
 }
@@ -48,6 +57,7 @@ export function addTransition(
   const track = findTrack(draft, edit.track);
   if (track.kind !== 'video') refuse('Transitions go on video tracks');
   unlocked(draft, track);
+  checkLength(edit.durationMs);
   const { at } = edit;
   const slots = slotsOf(at);
   const clips = track.clips;
@@ -96,7 +106,10 @@ export function setTransition(
   unlocked(draft, track);
   const { kind, durationMs, align } = edit.patch;
   if (kind !== undefined) transition.kind = kind;
-  if (durationMs !== undefined) transition.durationMs = durationMs;
+  if (durationMs !== undefined) {
+    checkLength(durationMs);
+    transition.durationMs = durationMs;
+  }
   if (align !== undefined) {
     if (transition.at.edge !== 'join') refuse('Only a transition on a cut has an alignment');
     transition.at.align = align;

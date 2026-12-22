@@ -4,15 +4,15 @@
  * `exportWorker.*` channels (see `ExportChannels` in `@ord/core` for what each does).
  *
  * - **Kept across restarts**: the items are saved (atomically) to `file` after every change but
- *   progress. On open, an item that was `running` or `cancelling` becomes `failed`
- *   ("Interrupted when the application closed.") and its partial files are deleted; if any item
- *   is still `queued`, the queue opens paused, so nothing starts by itself after a crash.
+ *   progress; a failed save is logged. On open, an item that was `running` or `cancelling` becomes
+ *   `failed` ("Interrupted when the application closed.") and its partial files are deleted; if
+ *   any item is still `queued`, the queue opens paused: nothing starts by itself after a crash.
  * - **Order**: finished items first (by finish time), the running one, then the queued ones in
  *   the user's order. `next` hands out the first queued item when nothing runs and the queue is
  *   not paused.
  * - **Files**: the name is settled when the job starts (`formatFileName` with the job's values,
  *   then `OutputFile.create` in the job's folder or `defaultFolder`); the ffmpeg path's audio goes
- *   to `tempFolder`. A failed or cancelled job's files are deleted.
+ *   to `tempFolder`. An ended job's files are deleted, but no complete video (`hasUnnamedVideo`).
  * - **Cancelling** a running job marks it `cancelling`; the render window learns it from its next
  *   `progress` call and ends with `fail`; ffmpeg is killed at once.
  * - **Errors** from the worker's writes (disk full, ffmpeg crashed) fail the job with a message
@@ -22,7 +22,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { formatFileName, isFinishedItem } from '@ord/core';
+import { formatFileName, hasUnnamedVideo, isFinishedItem } from '@ord/core';
 import type {
   ExportJob,
   ExportProgress,
@@ -36,9 +36,10 @@ import type {
   RawFrameFormat,
 } from '@ord/core';
 import { OrdError } from '../errors.ts';
+import { filesystemFailure } from '../fs/failures.ts';
 import { ActiveJob, audioFileOf, writeFailure } from './active-job.ts';
 import { jobLine, jobSummary, onlineSummary } from './job-log.ts';
-import { OutputFile } from './output-file.ts';
+import { OutputFile, UnnamedVideoError } from './output-file.ts';
 import { writeProfileFiles } from './profile.ts';
 import { readQueue, settle, toQueueItem, writeQueue } from './queue-store.ts';
 import type { QueueEntry, StoredItem } from './queue-store.ts';
@@ -170,7 +171,7 @@ export class ExportQueue {
     queue.droppedOldJobs = stored.droppedOldJobs ?? 0;
     // The dropped jobs are gone from the file at once, whether or not anything else changed.
     if (interrupted || queue.paused !== stored.paused || (stored.droppedOldJobs ?? 0) > 0) {
-      await queue.save();
+      await queue.keep();
     }
     return queue;
   }
@@ -245,11 +246,22 @@ export class ExportQueue {
         warnings: [],
         peakLimited: null,
       };
-      this.entries.push({ item, folder: null, partFile: null, audioFile: null });
+      const entry: QueueEntry = { item, folder: null, partFile: null, audioFile: null };
+      this.entries.push(entry);
+      try {
+        await this.save();
+      } catch (error) {
+        // The caller is told that the job is not queued: it must not be there all the same.
+        this.entries = this.entries.filter((other) => other !== entry);
+        throw (
+          filesystemFailure(error, 'the video was not queued', 'write') ??
+          new OrdError('INTERNAL', 'The video could not be queued.', error)
+        );
+      }
       this.log(item.id, `queued: ${jobSummary(job)}`);
       this.log(item.id, `online data: ${onlineSummary(job.online)}`);
       for (const note of notes) this.log(item.id, `note: ${note}`);
-      await this.changed();
+      this.options.onChange(this.state());
       if (!this.paused) this.options.wake();
       return toQueueItem(item);
     });
@@ -492,11 +504,11 @@ export class ExportQueue {
       let changed = false;
       for (const entry of this.entries) {
         if (isRunning(entry) || (entry.partFile === null && entry.audioFile === null)) continue;
-        entry.partFile = null;
+        if (!hasUnnamedVideo(entry.item)) entry.partFile = null;
         entry.audioFile = null;
         changed = true;
       }
-      if (changed) await this.save();
+      if (changed) await this.keep();
     });
   }
 
@@ -509,7 +521,7 @@ export class ExportQueue {
         running.item.state = 'cancelling';
         await this.end(running, null);
       } else {
-        await this.save();
+        await this.keep();
       }
     });
   }
@@ -569,7 +581,11 @@ export class ExportQueue {
         return new OrdError('CANCELLED', 'The export was cancelled.', error);
       }
       const failure = writeFailure(error);
-      await this.end(entry, failure.message);
+      await this.end(
+        entry,
+        failure.message,
+        error instanceof UnnamedVideoError ? error.bytes : null,
+      );
       return failure;
     });
   }
@@ -607,6 +623,10 @@ export class ExportQueue {
         this.options.profile !== undefined,
       );
       this.active = active;
+      // The name was free: what an earlier job left under it is gone, and this file is not its.
+      for (const other of this.entries) {
+        if (other.partFile === output.partPath) other.partFile = null;
+      }
       entry.folder = folder;
       entry.partFile = output.partPath;
       entry.audioFile = job.video.encoder.kind === 'ffmpeg' ? active.audioFile : null;
@@ -645,18 +665,26 @@ export class ExportQueue {
   }
 
   /**
-   * Ends running `entry`: deletes its partial files; `cancelled` when it was being cancelled,
-   * else `failed` with `message`.
+   * Ends running `entry`: deletes its partial files (not a complete video that only lacks its
+   * name, `unnamedBytes` long); `cancelled` when it was being cancelled, else `failed` with
+   * `message`.
    */
-  private async end(entry: QueueEntry, message: string | null): Promise<void> {
+  private async end(
+    entry: QueueEntry,
+    message: string | null,
+    unnamedBytes: number | null = null,
+  ): Promise<void> {
     const active = this.active?.id === entry.item.id ? this.active : null;
     this.active = null;
-    const left = active ? await active.abort() : { partLeft: false, audioLeft: false };
+    const left = active
+      ? await active.abort(unnamedBytes !== null)
+      : { partLeft: false, audioLeft: false };
     if (!left.partLeft) entry.partFile = null;
     if (!left.audioLeft) entry.audioFile = null;
     const cancelled = entry.item.state === 'cancelling';
     settle(entry.item, cancelled ? 'cancelled' : 'failed');
     entry.item.error = cancelled ? null : (message ?? 'The export failed.');
+    entry.item.bytes = unnamedBytes;
     entry.item.finishedAt = this.now();
     this.log(entry.item.id, cancelled ? 'cancelled' : `failed: ${entry.item.error}`);
     await this.changed();
@@ -679,7 +707,7 @@ export class ExportQueue {
     return info.path;
   }
 
-  /** Leftover files: the temporary folder's and the `.part` files of jobs no longer running. */
+  /** Leftover files: the temporary folder's and the `.part` files of jobs no longer running, but no complete video. */
   private async leftovers(): Promise<string[]> {
     const files = new Set<string>();
     let names: string[] = [];
@@ -691,7 +719,7 @@ export class ExportQueue {
     for (const name of names) files.add(path.join(this.options.tempFolder, name));
     for (const entry of this.entries) {
       if (isRunning(entry)) continue;
-      if (entry.partFile !== null) files.add(entry.partFile);
+      if (entry.partFile !== null && !hasUnnamedVideo(entry.item)) files.add(entry.partFile);
       if (entry.audioFile !== null) files.add(entry.audioFile);
     }
     for (const file of this.activeFiles()) files.delete(file);
@@ -718,9 +746,22 @@ export class ExportQueue {
     return writeQueue(this.options.file, { entries: this.entries, paused: this.paused });
   }
 
+  /**
+   * Saves what has changed already: a file that cannot be written now must not stop a step half
+   * way (a job marked as running that nobody was given would never end). The next change saves
+   * the whole queue again.
+   */
+  private async keep(): Promise<void> {
+    try {
+      await this.save();
+    } catch (error) {
+      this.options.warn?.('The export queue could not be saved.', error);
+    }
+  }
+
   /** Saves and tells the page. */
   private async changed(): Promise<void> {
-    await this.save();
+    await this.keep();
     this.options.onChange(this.state());
   }
 }

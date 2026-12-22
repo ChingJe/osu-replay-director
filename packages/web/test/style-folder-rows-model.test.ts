@@ -1,7 +1,7 @@
 // What the Style section's rows decide without a screen: which styles the picker offers while a
-// folder is watched, and what Install… does to the project and to the link.
+// folder is watched, and what Install… and Open style folder… do to the project and to the link.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { until } from '../../../test-support/timing.ts';
+import { quietFor, until } from '../../../test-support/timing.ts';
 import type { StyleFolderState } from '@ord/core';
 import { StyleLinks } from '../src/project/style-links.ts';
 import type { StyleLinksPort } from '../src/project/style-links.ts';
@@ -10,6 +10,8 @@ import {
   currentStyles,
   isDraftStyle,
 } from '../src/render/pack/installed-packs.ts';
+import { clipFolderTarget } from '../src/studio/style/clip-folder-target.ts';
+import { openFolderItem } from '../src/studio/style/style-folder-commands.ts';
 import { installedFolder } from '../src/studio/style/installed-folder.ts';
 import { offeredStyles, shownDraftIds } from '../src/studio/panel/offered-styles.ts';
 import { draftPack, settle, stateWithClip, styleOf } from './style-folder-fixtures.ts';
@@ -140,7 +142,6 @@ describe('Install… on a folder', () => {
     expect(styleOf(state, id)).toBe(V1);
     const pack = draftPack(INSTALLED, '9');
     setInstalledPacks([pack]);
-    // A project that refuses the change goes on watching the folder.
     const commit = vi.spyOn(state, 'commit').mockReturnValueOnce({ ok: false, reason: 'No room' });
     await expect(installedFolder(links, state, links.states()[0]!, pack)).rejects.toThrow(
       'No room',
@@ -154,4 +155,44 @@ describe('Install… on a folder', () => {
     expect(links.states()).toEqual([]);
     links.dispose();
   });
+});
+
+describe('Open style folder…', () => {
+  it.each(['Esc', 'another version'])(
+    'waits for the drag in progress when its style is loaded (ended by %s)',
+    async (end) => {
+      const { state, id } = stateWithClip();
+      const answered = port(folder(1));
+      const links = new StyleLinks(() => 'p1', { ...answered.value, follow: async () => [] });
+      links.attach(state);
+      links.sync(false);
+      await settle();
+      const opened = { ok: true, value: { status: 'linked', state: folder(1) } };
+      vi.stubGlobal('window', { ord: { invoke: async () => opened } });
+      const before = styleOf(state, id);
+      openFolderItem({
+        type: 'combo',
+        describeType: (type) => type,
+        links,
+        target: clipFolderTarget(state, [id], 'combo'),
+        styleId: before,
+      }).run({} as MouseEvent);
+      state.preview({ layoutPresetId: 'dragged' });
+      await until(() => isDraftStyle(V1));
+      await quietFor(250);
+      expect(state.dragging).toBe(true);
+      expect(styleOf(state, id)).toBe(before);
+      if (end === 'Esc') {
+        state.cancel();
+        await until(() => styleOf(state, id) === V1);
+        expect(answered.stopped).toEqual([]);
+      } else {
+        state.reset(state.committed);
+        await until(() => answered.stopped.length === 1);
+        expect(styleOf(state, id)).toBe(before);
+      }
+      vi.unstubAllGlobals();
+      links.dispose();
+    },
+  );
 });

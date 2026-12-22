@@ -8,7 +8,7 @@
  * the tracks and, for each, the directory of its pages), then the pages. A page holds the
  * records of up to {@link PAGE_FRAMES} consecutive frames (or packets) in decode order, 24 bytes
  * each: the offset in the media file (f64), the size (u32), the presentation time in
- * microseconds (f64), flags (u8) and three bytes of padding.
+ * microseconds (f64), flags (u8) and, for a sound packet, how many samples it decodes to (24 bits).
  *
  * A video's pages are cut only where every frame before the cut is shown before every frame
  * after it, so the pages are in presentation order too: the frame shown at a time is found in
@@ -20,7 +20,7 @@ import type { PcmLayout } from '../sound-codecs.ts';
 
 /** The format name a header carries. */
 export const MEDIA_INDEX_FORMAT = 'osu-replay-director/media-index';
-export const MEDIA_INDEX_VERSION = 1;
+export const MEDIA_INDEX_VERSION = 2;
 
 /** The most frames or packets in a page. */
 export const PAGE_FRAMES = 4096;
@@ -94,7 +94,7 @@ export interface SoundIndexTrack {
    * a positive one when the sound starts late (silence before it).
    */
   startUs: number;
-  /** How many samples the decoder gives for all the packets together. */
+  /** Where the sound of the last packet ends, in the numbers of the packets' time field. */
   outputFrames: number;
   /** Opus: the time before a window the decoder is started at, µs, as the file asks (0: the codec's default). */
   prerollUs: number;
@@ -103,8 +103,9 @@ export interface SoundIndexTrack {
   /** Which sound track of the file it is, from 0. */
   index: number;
   /**
-   * The packets (for PCM, the chunks) of the track. Their time field is the number of the
-   * decoded sample each starts at, counted from the first packet.
+   * The packets (for PCM, the chunks) of the track. Their time field is the number of the sample
+   * each starts at, counted from the first packet: where the one before it ends, but for a hole
+   * (nothing is heard in it) or an overlap (the later packet is heard).
    */
   packets: number;
   pages: PageEntry[];

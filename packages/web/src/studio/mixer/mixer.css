@@ -187,6 +187,12 @@
   border-color: var(--color-accent);
   outline: none;
 }
+.mx-db:not(:focus, :disabled) {
+  cursor: ew-resize;
+}
+.mx-db.is-scrubbing {
+  color: var(--color-accent);
+}
 .mx-db:disabled {
   opacity: 0.5;
 }

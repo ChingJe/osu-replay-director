@@ -1,4 +1,3 @@
-/** What the panel of a clip says after its file was replaced, and after the project refused that. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fileRows } from '../src/studio/panel/clip-media.ts';
 import type { EditOutcome } from '../src/project/studio-state.ts';
@@ -17,10 +16,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The panel's file rows; `outcome` is what comes of the replacement (null: there was nothing to do). */
 function panel(outcome: EditOutcome | null) {
   const state = { timeline: {} };
-  /** What the panel said each time it was drawn. */
   const drawn: string[] = [];
   let applied = 0;
   const draw = (): FakeElement[] => {
@@ -52,7 +49,6 @@ function panel(outcome: EditOutcome | null) {
     await until(() => applied === 1);
     draw();
   };
-  /** The project is changed by something else, and the panel drawn for it. */
   const change = (): void => {
     state.timeline = {};
     draw();

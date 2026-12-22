@@ -21,7 +21,6 @@ export interface SavePreview {
   tracks: number;
   clips: number;
   files: { name: string; bytes: number; packed: boolean }[];
-  /** What is told of the cards the layout preset keeps shorter (`shortenedCardsText`); null for none. */
   shortened: string | null;
 }
 

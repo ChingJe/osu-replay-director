@@ -184,15 +184,6 @@ function spans(structure: Readonly<TimelineStructure>) {
   return list.sort((a, b) => a.start - b.start);
 }
 
-/**
- * The anchors of a clip at `start` of `duration` (video ms) on a time line of `structure`. Its start
- * is anchored to the start of the structure it is in (the gameplay, from its start to the end of
- * the play or its failure effect; or a card); in no structure, to the end of the last one before it
- * (the start of the video when none is). Its end is anchored to the first of these that is within
- * a frame (`frameMs`) of it: where the play stops (`playEnd`), the end of the gameplay, the end of
- * the structure its start is in and of each card after it, in time order, and the end of the
- * video; when none is, the end is kept as a length.
- */
 export function anchorsOf(
   structure: Readonly<TimelineStructure>,
   clip: { start: number; duration: number },

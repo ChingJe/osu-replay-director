@@ -38,6 +38,14 @@ export function placedMessage(
   return parts.length === 0 ? null : { text: `Placed ‘${name}’ · ${parts.join(' · ')}`, kind };
 }
 
+export function showNotPlacedNotice(names: readonly string[]): void {
+  const text =
+    names.length === 1
+      ? `${names[0]!} was added to the library. It was not placed: another version was opened.`
+      : `${names.length} files were added to the library. They were not placed: another version was opened.`;
+  showToast(text, 'warning', { durationMs: 8000, inPage: true });
+}
+
 /** Shows what `placedMessage` says of a placing, with Fit when the video got longer; nothing when it says nothing. */
 export function showPlacedNotice(
   name: string,

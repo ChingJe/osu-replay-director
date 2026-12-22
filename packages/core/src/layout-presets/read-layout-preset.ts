@@ -6,6 +6,7 @@
  */
 
 import { isPlainObject } from '../field-checks.ts';
+import { utf8Length } from '../text.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { checkLayoutPreset } from './check-layout-preset.ts';
@@ -37,16 +38,6 @@ function versionProblem(value: unknown): string | null {
     return `This layout preset was made by another version (format ${version}); this version reads format ${LAYOUT_PRESET_FORMAT_VERSION}.`;
   }
   return null;
-}
-
-/** The length of `text` in UTF-8, bytes (a lone surrogate counts as the 3 bytes of U+FFFD). */
-function utf8Length(text: string): number {
-  let bytes = 0;
-  for (const character of text) {
-    const code = character.codePointAt(0)!;
-    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
-  }
-  return bytes;
 }
 
 /**

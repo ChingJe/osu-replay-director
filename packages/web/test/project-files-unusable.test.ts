@@ -1,4 +1,3 @@
-/** A version whose file holds a time line that cannot be used: the file stays until an edit is written over it. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, MAX_VIDEO_MS } from '@ord/core/edit';
@@ -54,7 +53,6 @@ const host = (id?: string) => {
 const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
 
 describe('a version whose time line could not be used', () => {
-  /** The version ID_A of the play, with a time line the studio cannot use, and the usable ID_B. */
   const unusable = async () => {
     const fake = page();
     toasts.length = 0;
@@ -86,7 +84,6 @@ describe('a version whose time line could not be used', () => {
     const { kept, changes } = await unusable();
     const { projects, origin, instead } = await opened(ID_A);
     expect({ origin, instead }).toEqual({ origin: 'rebuilt', instead: 'timeline' });
-    // A measure of the sound is no edit.
     projects.state!.setLoudness({ key: 'mix', lufs: -14, peak: -1 });
     projects.dispose();
     await flushProjects();
@@ -115,7 +112,6 @@ describe('a version whose time line could not be used', () => {
     await projects.file.switchTo(ID_A);
     expect(projects.id).toBe(ID_A);
     expect(toasts).toEqual([expect.stringContaining('could not be used')]);
-    // Going back to the other version writes nothing over it either.
     await projects.file.switchTo(ID_B);
     await flushProjects();
     expect(changes()).toEqual([]);
@@ -136,7 +132,6 @@ describe('a version whose time line could not be used', () => {
     expect({ origin, instead }).toEqual({ origin: 'new', instead: 'project' });
     expect(projects.name).toBe('Mine');
     projects.dispose();
-    // Picked in the version menu: it is refused, and stays there.
     const other = await opened(ID_B);
     await expect(other.projects.file.switchTo(ID_A)).rejects.toThrow('left as it is');
     expect(other.projects.id).toBe(ID_B);
@@ -162,7 +157,6 @@ describe('a version whose time line could not be used', () => {
 
   it('is set aside for the first edit too when its upgrade was written after it was opened', async () => {
     const { files, changes } = await unusable();
-    // The upgrade of a project an earlier version wrote: queued by reading it.
     saveProject(ID_A, { ...META, name: 'Mine' }, files.get(ID_A), false, true);
     const { projects, origin } = await opened(ID_A);
     expect(origin).toBe('rebuilt');
@@ -191,7 +185,6 @@ describe('a version whose time line could not be used', () => {
       instead: 'step',
     });
     await flushProjects();
-    // The step (not written yet) is in the copy that is kept, with the time line it was made on.
     expect(calls.map((call) => call.channel)).toEqual([
       'projects.save',
       'projects.setAside',
@@ -199,7 +192,6 @@ describe('a version whose time line could not be used', () => {
     ]);
     expect(aside).toEqual([expect.objectContaining({ timeline, skipIntro })]);
     expect(files.has(projects.id!)).toBe(true);
-    // One undo gives back the time line and the setting.
     state.undo();
     expect(state.committed.timeline).toEqual(timeline);
   });
@@ -230,7 +222,6 @@ describe('a version whose time line could not be used', () => {
     await flushProjects();
     expect(aside).toEqual([expect.objectContaining({ timeline })]);
     expect(files.get(projects.id!)).toMatchObject({ skipIntro });
-    // The edits after it replace the file made for it.
     state.commit({ layoutPresetId: 'later' }, 'Edit');
     await flushProjects();
     expect(aside).toHaveLength(1);
@@ -251,7 +242,7 @@ describe('a version whose time line could not be used', () => {
     const second = host();
     await second.ready();
     expect(second.attach(FACTS, context, LOAD_LOOK).origin).toBe('rebuilt');
-    second.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
+    second.state!.commit({ layoutPresetId: 'edited again' }, 'Edit');
     await flushProjects();
     const order = calls.map((call) => call.channel);
     expect(order.indexOf('projects.setAside')).toBeLessThan(order.indexOf('projects.save'));
@@ -276,15 +267,13 @@ describe('a version whose time line could not be used', () => {
     await second.ready();
     calls.length = 0;
     second.attach(FACTS, context, LOAD_LOOK);
-    second.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
+    second.state!.commit({ layoutPresetId: 'edited again' }, 'Edit');
     const flushing = flushProjects();
     await vi.advanceTimersByTimeAsync(20);
-    // The file is being set aside: the new project is not sent yet.
     expect(calls.map((call) => call.channel)).toEqual(['projects.setAside']);
     gate.release();
     await flushing;
     expect(calls.map((call) => call.channel)).toEqual(['projects.setAside', 'projects.save']);
-    // A failing set aside: nothing is written over the file, and the page says so.
     files.set(id, { ...stored, timeline: { video: [{ id: 'x' }] } });
     state.asideGate = null;
     state.failAside = true;
@@ -292,11 +281,10 @@ describe('a version whose time line could not be used', () => {
     await third.ready();
     calls.length = 0;
     third.attach(FACTS, context, LOAD_LOOK);
-    third.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
+    third.state!.commit({ layoutPresetId: 'edited again' }, 'Edit');
     await flushProjects();
     expect(calls.map((call) => call.channel)).toEqual(['projects.setAside']);
     expect(saveProblem()).not.toBeNull();
-    // Tried again by the next write, which then goes through.
     state.failAside = false;
     await flushProjects();
     expect(calls.map((call) => call.channel)).toEqual([
@@ -346,7 +334,6 @@ describe('a write that is waiting while another is on its way', () => {
       expect(calls.map((call) => call.channel)).toEqual(done);
       expect(calls.at(-1)!.request).toMatchObject({ create: done === REMAKE });
       expect(files.get(ID_A)).toEqual({ v: 2 });
-      // What the write on its way had is kept beside the file when that is made again.
       if (done === REMAKE) expect(aside.at(-1)).toEqual({ v: 1 });
       expect(saveProblem()).toBeNull();
     },
@@ -361,7 +348,6 @@ describe('a write that is waiting while another is on its way', () => {
     state.fail = true;
     await vi.advanceTimersByTimeAsync(1100);
     saveProject(ID_A, META, { v: 2 }, ...remade(ONE));
-    // An edit of the time line made again is part of it, and not of what goes before.
     saveProject(ID_A, META, { v: 3 }, ...remade(ONE));
     release();
     await vi.advanceTimersByTimeAsync(10);
@@ -395,7 +381,6 @@ describe('a write that is waiting while another is on its way', () => {
 
 describe('edits made before a play their time line cannot be fitted to', () => {
   const FILE = ['a version with a file', 'a new version'] as const;
-  /** How far the write of the edits is when the play changes. */
   const WRITE = ['written', 'not sent', 'on its way', 'on its way and fails', 'failed'] as const;
   const PLAY_CHANGE = ['by a step', 'by no step'] as const;
   const THEN = ['nothing', 'edit', 'undo', 'undo and redo', 'save as', 'switch', 'rename'] as const;
@@ -444,7 +429,6 @@ describe('edits made before a play their time line cannot be fitted to', () => {
       if (then === 'switch') await projects.file.switchTo(ID_B);
       if (then === 'rename') await projects.file.rename('Renamed');
     };
-    // A file operation is refused when what waits cannot be written first.
     const acting = act().catch(() => {});
     await vi.advanceTimersByTimeAsync(5);
     release();
@@ -493,7 +477,6 @@ describe('edits made before a play their time line cannot be fitted to', () => {
     expect(projects.id).toBeNull();
     const slower = { ...FACTS, play: { ...FACTS.play, clockRate: 0.5 } };
     expect(projects.attach(slower, context, LOAD_LOOK).instead).toBe('timeline');
-    // They are the file of the new version, which stays until an edit, as the notice says.
     await flushProjects();
     expect(files.get(projects.id!)).toMatchObject({ timeline });
     state.commit({ layoutPresetId: 'later' }, 'Edit');
@@ -510,7 +493,6 @@ describe('edits made before a play their time line cannot be fitted to', () => {
     const { timeline } = withElement(state.committed.timeline, 'text', null, MAX_VIDEO_MS - 6000);
     state.commit({ timeline }, 'Add a text');
     await flushProjects();
-    // The version is deleted with all that was in it.
     files.clear();
     metas.clear();
     emit('projects.changed');

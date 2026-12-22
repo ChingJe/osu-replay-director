@@ -85,3 +85,27 @@ describe('a number field pressed without moving', () => {
     expect(input.selects).toBe(0);
   });
 });
+
+describe('a field whose text is no plain number', () => {
+  it('is dragged from the value it stands for', () => {
+    const input = new FakeInput();
+    input.value = '-inf';
+    input.valueAsNumber = Number.NaN;
+    const live = vi.fn();
+    const end = vi.fn();
+    attachScrub(
+      input as unknown as HTMLInputElement,
+      { perPixel: 0.1, min: -60, max: 12, decimals: 1, read: () => -60, live, end },
+      () => undefined,
+    );
+    const at = (type: string, clientX: number) =>
+      Object.assign(new Event(type, { cancelable: true }), { button: 0, clientX, movementX: 0 });
+    input.dispatchEvent(at('pointerdown', 10));
+    // The first move past the threshold starts the drag; what follows counts.
+    fakeDocument.dispatchEvent(at('pointermove', 20));
+    fakeDocument.dispatchEvent(at('pointermove', 60));
+    fakeDocument.dispatchEvent(at('pointerup', 60));
+    expect(live.mock.calls.map(([db]) => db)).toEqual([-60, -56]);
+    expect(end).toHaveBeenCalledExactlyOnceWith(-56);
+  });
+});

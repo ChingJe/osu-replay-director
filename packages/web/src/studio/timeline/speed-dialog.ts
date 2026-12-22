@@ -40,6 +40,55 @@ export function parsePrecise(text: string): number {
   return ((Number(hours ?? 0) * 60 + Number(minutes ?? 0)) * 60 + Number(seconds)) * 1000;
 }
 
+/** NaN: the text is no number. */
+export function parseSpeed(text: string): number {
+  const typed = text.replace('%', '').replace(',', '.').trim();
+  return typed === '' ? Number.NaN : Number(typed) / 100;
+}
+
+const percentText = (speed: number): string => String(+(speed * 100).toFixed(2));
+
+/** The Speed field shows two decimals; the exact speed is kept, so the clip gets the length typed. */
+export class AskedSpeed {
+  private exact: number;
+  private readonly range: number;
+  private readonly own: number;
+
+  /** `range`: how much of its file the clip shows, ms. */
+  constructor(range: number, speed: number) {
+    this.range = range;
+    this.own = speed;
+    this.exact = speed;
+  }
+
+  /** Null: no speed a clip can have. */
+  get ratio(): number | null {
+    const { min, max } = CLIP_SPEED_LIMITS;
+    // A length the dialog wrote for a speed at a limit gives a speed a hair past it.
+    const shown = Number(percentText(this.exact)) / 100;
+    return shown >= min && shown <= max ? Math.min(max, Math.max(min, this.exact)) : null;
+  }
+
+  /** Gives what Duration shows for it; null leaves that field. */
+  typeSpeed(text: string): string | null {
+    this.exact = parseSpeed(text);
+    return this.exact > 0 ? formatPrecise(this.range / this.exact) : null;
+  }
+
+  /** Gives what Speed shows for it; null leaves that field. */
+  typeLength(text: string): string | null {
+    const length = parsePrecise(text);
+    if (!(length > 0)) return null;
+    // A length on the frame grid is seldom a whole number of ms: typed back as the field shows it,
+    // it means the speed it was shown for, not one a hair beside it.
+    const shown = [this.own, 1].find(
+      (speed) => Math.abs(parsePrecise(formatPrecise(this.range / speed)) - length) < 1e-6,
+    );
+    this.exact = shown ?? this.range / length;
+    return percentText(this.exact);
+  }
+}
+
 /** Why the speed of the selected clips cannot be set; null when it can. */
 export function speedBlock(state: StudioState): string | null {
   const places = clipPlaces(state.timeline);
@@ -91,7 +140,7 @@ export function openSpeedDialog(state: StudioState, alone: boolean): void {
   );
   const startSpeed = speedOf(first);
   const startLength = clipEnd(first, state.timeline.clockRate) - first.start;
-  const range = startLength * startSpeed;
+  const asked = new AskedSpeed(startLength * startSpeed, startSpeed);
   let chained = true;
 
   const dialog = openDialog({ title: 'Speed/Duration', name: 'clip-speed', size: 'sm' });
@@ -100,7 +149,7 @@ export function openSpeedDialog(state: StudioState, alone: boolean): void {
       class: 'speed-dialog__field',
       attrs: { type: 'text', value, 'data-field': name, 'aria-label': name, spellcheck: 'false' },
     });
-  const speedField = field('Speed', String(+(startSpeed * 100).toFixed(2)));
+  const speedField = field('Speed', percentText(startSpeed));
   const lengthField = field('Duration', formatPrecise(startLength));
   const chain = el('button', {
     class: 'speed-dialog__chain',
@@ -131,9 +180,8 @@ export function openSpeedDialog(state: StudioState, alone: boolean): void {
 
   /** The edit the fields ask for; null (with the reason in `why`) when they are not valid. */
   const edit = (): { edit: TimelineEdit | null; why: string | null } => {
-    const percent = Number(speedField.value.replace(',', '.').replace('%', ''));
-    const speed = percent / 100;
-    if (!(speed >= CLIP_SPEED_LIMITS.min - 1e-9 && speed <= CLIP_SPEED_LIMITS.max + 1e-9)) {
+    const speed = asked.ratio;
+    if (speed === null) {
       return {
         edit: null,
         why: `Speed is from ${CLIP_SPEED_LIMITS.min * 100}% to ${CLIP_SPEED_LIMITS.max * 100}%.`,
@@ -155,10 +203,10 @@ export function openSpeedDialog(state: StudioState, alone: boolean): void {
   };
 
   const check = (): boolean => {
-    const asked = edit();
-    warning.textContent = asked.why ?? '';
-    if (asked.edit === null) return false;
-    const result = trial(state, asked.edit, first.id);
+    const wanted = edit();
+    warning.textContent = wanted.why ?? '';
+    if (wanted.edit === null) return false;
+    const result = trial(state, wanted.edit, first.id);
     if (result.problem !== null) {
       warning.textContent = result.problem;
       return false;
@@ -174,13 +222,13 @@ export function openSpeedDialog(state: StudioState, alone: boolean): void {
   };
 
   speedField.addEventListener('input', () => {
-    const speed = Number(speedField.value.replace(',', '.')) / 100;
-    if (chained && speed > 0) lengthField.value = formatPrecise(range / speed);
+    const length = asked.typeSpeed(speedField.value);
+    if (chained && length !== null) lengthField.value = length;
     refresh();
   });
   lengthField.addEventListener('input', () => {
-    const length = parsePrecise(lengthField.value);
-    if (chained && length > 0) speedField.value = String(+((range / length) * 100).toFixed(2));
+    const speed = chained ? asked.typeLength(lengthField.value) : null;
+    if (speed !== null) speedField.value = speed;
     refresh();
   });
   chain.addEventListener('click', () => {
@@ -190,10 +238,10 @@ export function openSpeedDialog(state: StudioState, alone: boolean): void {
   pitch.addEventListener('change', refresh);
   cancel.addEventListener('click', () => dialog.close());
   ok.addEventListener('click', () => {
-    const asked = edit();
-    if (asked.edit === null) return;
+    const wanted = edit();
+    if (wanted.edit === null) return;
     dialog.close();
-    toastIfCutShort(state.edit(asked.edit));
+    toastIfCutShort(state.edit(wanted.edit));
   });
   // Enter in a field applies, as OK does.
   for (const input of [speedField, lengthField]) {

@@ -111,6 +111,7 @@ export function openNewStyleFolderDialog(input: NewStyleFolderInput): Promise<vo
     create.addEventListener('click', () => {
       const mark = flow.here();
       create.disabled = true;
+      select.disable('');
       call('styleFolders.create', { from })
         .then(async (answer) => {
           if (answer.status === 'cancelled') return;
@@ -124,6 +125,7 @@ export function openNewStyleFolderDialog(input: NewStyleFolderInput): Promise<vo
         .catch((error: unknown) => showToast(describeError(error), 'error'))
         .finally(() => {
           create.disabled = false;
+          select.disable(null);
         });
     });
     dialog.body.append(

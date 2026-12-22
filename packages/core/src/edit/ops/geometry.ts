@@ -98,8 +98,10 @@ export function trimClip(
   const limits = lengthLimits(clip, rate);
   if (edge === 'start' && to < -TIME_EPSILON)
     fail('cannot start before the beginning of the video');
-  if (length < limits.min - TIME_EPSILON) fail(`would be shorter than ${seconds(limits.min)}`);
-  if (length > limits.max + TIME_EPSILON) fail(`would be longer than ${seconds(limits.max)}`);
+  if (length < limits.minVideoMs - TIME_EPSILON)
+    fail(`would be shorter than ${seconds(limits.minVideoMs)}`);
+  if (length > limits.maxVideoMs + TIME_EPSILON)
+    fail(`would be longer than ${seconds(limits.maxVideoMs)}`);
   const dv = edge === 'start' ? to - clip.start : 0;
   const extent = draft.tl.playExtent;
   switch (clip.kind) {

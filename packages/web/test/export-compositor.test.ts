@@ -1161,6 +1161,12 @@ describe('the cards', () => {
     });
   });
 
+  it('fails when the graphics context was lost, also in a frame without a play', () => {
+    const rigged = rig();
+    rigged.game.contextLost = true;
+    expect(() => frame(rigged, planOf())).toThrow(/WebGL context was lost/);
+  });
+
   it('takes the view of the card’s own look, not of its scene: two looks of one scene draw apart', () => {
     const a = { display: { name: 'a' }, update: vi.fn() };
     const b = { display: { name: 'b' }, update: vi.fn() };

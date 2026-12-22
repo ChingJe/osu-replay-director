@@ -33,6 +33,15 @@ describe('the key of a mix', () => {
   });
 });
 
+describe('the key of a mix measured by an earlier version', () => {
+  it('is another one, as the same plan and files were mixed differently', async () => {
+    // Version 0.3.0 made the key of these alone, and played a sound with holes without them.
+    const text = new TextEncoder().encode(JSON.stringify([plan(), []]));
+    const digest = Buffer.from(await crypto.subtle.digest('SHA-256', text)).toString('hex');
+    expect(await mixKey(plan())).not.toBe(digest);
+  });
+});
+
 /** A file store: reading a URL gives its bytes, or fails when it has none. */
 function files(entries: Record<string, string>) {
   const reads: string[] = [];

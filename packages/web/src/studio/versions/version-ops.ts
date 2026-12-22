@@ -22,6 +22,8 @@ import type { SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { tellMadeInstead } from './made-instead.ts';
 
+const DRAGGING = 'Finish what is being dragged first';
+
 /** Which file the open project is, and what is known of it. */
 export interface FileIdentity {
   /** The project's id: known when it has a file, made at its first write; null for a draft. */
@@ -33,10 +35,8 @@ export interface FileIdentity {
   /** Whether the version has a file: a write makes the file when it has not. */
   hasFile: boolean;
   /**
-   * The project of the file, or its time line (or that of a write on its way to it), could not be
-   * used, and the studio shows one made new. The file stays as it is until something is written: it
-   * is set aside then, and a new one made. Another object each time that happens (`setAside` of
-   * `saveProject`), until the new file is there; null when the file is the project the studio shows.
+   * Not null: the file could not be used, and stays as it is until a write sets it aside. Another
+   * object each time that happens (see `setAside` of `saveProject`).
    */
   unusable: object | null;
   /** When the file the play had at opening was written; null when it had none. */
@@ -56,6 +56,7 @@ export interface VersionOpsHost {
   metaOf(project: StudioProject): ProjectMeta;
   /** Writes the project as it is now (the host's write, whether or not an operation is under way). */
   queueWrite(state: StudioState, keepTime: boolean): void;
+  created(state: StudioState, project: StudioProject): void;
   /** Runs `run`, a change of the project that is no edit to keep (the state is fitted or replaced). */
   asFitting(run: () => void): void;
   /** A listing of the library was read: the names of the play's versions, and this one's own. */
@@ -138,6 +139,7 @@ export class VersionOps {
       ident.hasFile = true;
       ident.unusable = null;
       ident.storedAt = meta.createdAt;
+      this.h.created(state, project);
       this.h.changed();
     } finally {
       this.endOperation(state);
@@ -193,7 +195,7 @@ export class VersionOps {
     const state = this.h.state();
     const facts = this.h.facts();
     if (state === null || facts === null) throw new Error('The project has not loaded yet');
-    if (state.dragging) throw new Error('Finish what is being dragged first');
+    if (state.dragging) throw new Error(DRAGGING);
     const { ident } = this.h;
     if (id === ident.id) return;
     this.operating = true;
@@ -220,6 +222,8 @@ export class VersionOps {
         this.writeMissed(state);
         await flushProjects();
       }
+      // A drag begun while the other version was read would go on in that version.
+      if (state.dragging) throw new Error(DRAGGING);
       const { project, origin } = projectOf(opened, this.h.rules(), facts, playerBackgroundDim());
       this.h.asFitting(() => state.reset(project));
       ident.id = id;

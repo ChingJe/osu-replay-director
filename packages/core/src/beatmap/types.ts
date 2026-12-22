@@ -89,7 +89,8 @@ export interface TimingPoint {
   time: number;
   /**
    * Uninherited points: milliseconds per beat.
-   * Inherited points: negative inverse slider velocity percentage (-100 = 1x).
+   * Inherited points: negative inverse slider velocity percentage (-100 = 1x), or NaN, which
+   * leaves the velocity at 1x and takes the ticks away from sliders.
    */
   beatLength: number;
   meter: number;
@@ -141,6 +142,18 @@ export interface SliderEdgeSet {
 
 export type SliderCurveType = 'L' | 'P' | 'B' | 'C';
 
+/** A stretch of a slider's curve that is of one type. */
+export interface SliderCurveSegment {
+  type: SliderCurveType;
+  /** The degree of a B-spline (`B3`); absent for a plain bezier and for the other types. */
+  degree?: number;
+  /**
+   * Control points exactly as listed in the file. The first segment starts at the head, which is
+   * not among them; each later one starts at its own first point, where the one before ends.
+   */
+  points: Vec2[];
+}
+
 interface HitObjectBase {
   /** Position in osu! pixels (playfield is 512x384). For sliders this is the head. */
   x: number;
@@ -162,21 +175,20 @@ export interface HitCircleData extends HitObjectBase {
 
 export interface SliderData extends HitObjectBase {
   kind: 'slider';
-  curveType: SliderCurveType;
-  /** Control points after the head position, exactly as listed in the file. */
-  curvePoints: Vec2[];
+  /** Never empty. */
+  curve: SliderCurveSegment[];
   /** Number of traversals of the path: 1 = no repeat. Always >= 1. */
   slides: number;
   /** Visual length in osu! pixels. 0 means the file did not specify one. */
   length: number;
   /**
-   * Hit sound flags per edge, always `slides + 1` entries. Edges the file does
-   * not list fall back to the slider's own `hitSound`.
+   * Hit sound flags of the slider's `slides + 1` edges, from the head on, as far as the file
+   * lists them. The others have the slider's own `hitSound`.
    */
   edgeSounds: number[];
   /**
-   * Sample sets per edge, always `slides + 1` entries. Edges the file does not
-   * list fall back to the slider's own `hitSample` sets.
+   * Sample sets of the edges, from the head on, as far as the file lists them. The others have
+   * the sets of the slider's own `hitSample`.
    */
   edgeSets: SliderEdgeSet[];
 }

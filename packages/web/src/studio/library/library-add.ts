@@ -162,7 +162,7 @@ async function addLibraryItem(
   }
   if (item.kind === 'file') {
     const placed = await placeFile(state, item.sha256, fileOptionsOf(options));
-    if (!placed.ok) return placed.problem;
+    if (!placed.ok) return state.closed ? null : placed.problem;
     showPlacedNotice(
       placed.name,
       placed.notes,

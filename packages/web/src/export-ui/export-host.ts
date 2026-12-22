@@ -29,7 +29,7 @@ function exportDialogHost(
   remember: ExportDialogHost['remember'],
   openMixer: () => void,
 ): ExportDialogHost {
-  const files = libraryFileChooser((message, kind) => showToast(message, kind));
+  const files = libraryFileChooser((message, kind) => showToast(message, kind), state);
   return {
     marks: { ...state.committed.inOut, end: timelineEnd(state.committed.timeline) },
     remember,

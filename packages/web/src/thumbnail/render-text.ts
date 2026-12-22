@@ -33,22 +33,38 @@ export interface TextLayout {
   readonly height: number;
 }
 
+/** The size at which `line` is no wider than `width`, down to {@link MIN_FIT} of the style's. */
+function fittedSize(
+  line: string,
+  style: Pick<ThumbnailTextStyle, 'size' | 'tracking'>,
+  width: number,
+  measure: Measure,
+): number {
+  const natural = measure(line, style.size);
+  if (natural <= width) return style.size;
+  const least = style.size * MIN_FIT;
+  if (style.tracking <= 0) return Math.max(least, (style.size * width) / natural);
+  // The letters shrink with the size, the spacing between them does not: the width at two sizes
+  // tells how much of it is letters.
+  const narrowest = measure(line, least);
+  const lettersPerPixel = (natural - narrowest) / (style.size - least);
+  let size = Math.max(least, least + (width - narrowest) / lettersPerPixel);
+  // A font's widths are rounded, so the line may still be a hair too wide there.
+  while (size > least && measure(line, size) > width) size = Math.max(least, size * 0.995);
+  return size;
+}
+
 /** `text` (filled in) laid out in `width` for `style`. */
 export function layoutText(
   text: string,
-  style: Pick<ThumbnailTextStyle, 'size' | 'uppercase' | 'fit'>,
+  style: Pick<ThumbnailTextStyle, 'size' | 'uppercase' | 'fit' | 'tracking'>,
   width: number,
   measure: Measure,
 ): TextLayout {
   const cut = text.slice(0, MAX_LAID_CHARS);
   const shown = style.uppercase ? cut.toUpperCase() : cut;
-  let size = style.size;
-  if (style.fit && !shown.includes('\n')) {
-    const natural = measure(shown, size);
-    if (natural > width && natural > 0) {
-      size = Math.max(style.size * MIN_FIT, (style.size * width) / natural);
-    }
-  }
+  const size =
+    style.fit && !shown.includes('\n') ? fittedSize(shown, style, width, measure) : style.size;
   const lines: string[] = [];
   let words = 0;
   for (const paragraph of shown.split('\n')) {

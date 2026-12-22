@@ -14,7 +14,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { mkdir, stat } from 'node:fs/promises';
+import { mkdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { ASSET_TYPES, judgeMedia } from '@ord/core';
 import type {
@@ -288,25 +288,25 @@ export class ImportJobs {
     if (judgement.outcome === 'refused') {
       throw new OrdError('UNSUPPORTED_TYPE', judgement.refusal ?? 'The file cannot be used.');
     }
-    // The page chooses a track from what it was shown; the file is read again here.
-    if (inspected.facts.kind !== 'other') {
-      const count = inspected.facts.sounds.length;
-      const kept = request.sounds.tracks.filter((track) => track < count);
-      // A copy of a linked file asks for every track the file may have.
-      if (kept.length !== request.sounds.tracks.length && request.copyOf === undefined) {
-        throw new OrdError('BAD_REQUEST', 'The file has no such sound track.');
-      }
-      request.sounds = { tracks: kept, mix: request.sounds.mix && kept.length >= 2 };
-    }
     if (judgement.outcome === 'blocked') {
       throw new OrdError('FFMPEG_UNAVAILABLE', blockedMessage(judgement.blockedBy));
     }
+    // The page chooses a track from what it was shown; the file is read again here.
+    const count = inspected.facts.sounds.length;
+    const kept = request.sounds.tracks.filter((track) => track < count);
+    // A copy of a linked file asks for every track the file may have.
+    if (kept.length !== request.sounds.tracks.length && request.copyOf === undefined) {
+      throw new OrdError('BAD_REQUEST', 'The file has no such sound track.');
+    }
+    request.sounds = { tracks: kept, mix: request.sounds.mix && kept.length >= 2 };
     if (judgement.outcome === 'convert') {
       if (request.store === 'link') {
         throw new OrdError('BAD_REQUEST', 'This file has to be converted, so it cannot be linked.');
       }
       const estimate =
-        judgement.conversion?.estimates[request.quality][request.size === 'half' ? 'half' : 'full'];
+        judgement.conversion?.estimates?.[request.quality][
+          request.size === 'half' ? 'half' : 'full'
+        ];
       return {
         asset: null,
         convert: {
@@ -433,29 +433,35 @@ export class ImportJobs {
     };
     const args = convertArguments(converting);
     const executable = this.#options.runner?.executable ?? info.path;
-    await this.#processor.run(async () => {
-      const report = this.#stageReporter(job.id, 'converting');
-      await runConversion({
-        executable,
-        ...(this.#options.runner === undefined
-          ? {}
-          : { executableArgs: this.#options.runner.args }),
-        args,
-        output,
-        input: request.file,
-        durationMs: facts.durationMs,
-        signal,
-        progress: report,
-      });
-    }, signal);
-    const added = await this.#disk.run(
-      () =>
-        assets.addConverted(output, convertedName(request.file, kind), ASSET_TYPES, {
+    let added: AssetInfo;
+    try {
+      await this.#processor.run(async () => {
+        const report = this.#stageReporter(job.id, 'converting');
+        await runConversion({
+          executable,
+          ...(this.#options.runner === undefined
+            ? {}
+            : { executableArgs: this.#options.runner.args }),
+          args,
+          output,
+          input: request.file,
+          durationMs: facts.durationMs,
           signal,
-          progress: (stage, ratio) => this.#report(job.id, stage, ratio, null),
-        }),
-      signal,
-    );
+          progress: report,
+        });
+      }, signal);
+      added = await this.#disk.run(
+        () =>
+          assets.addConverted(output, convertedName(request.file, kind), ASSET_TYPES, {
+            signal,
+            progress: (stage, ratio) => this.#report(job.id, stage, ratio, null),
+          }),
+        signal,
+      );
+    } finally {
+      // Gone already when it was added; left when the job was cancelled while it waited to be.
+      await rm(output, { force: true }).catch(() => undefined);
+    }
     await assets.links.recordFile(added.sha256, {
       origin: path.basename(request.file),
       converted: work.label,

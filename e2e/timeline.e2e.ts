@@ -373,7 +373,6 @@ describe('the timeline', () => {
     await clickOnScreen(page, '#play-button');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     await page.waitForSelector('.toast:has-text("could not be used")');
-    // Opened and shown, and nothing edited: the file is as it was.
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio] [data-clip="playfield-1"]');
     expect(await saved()).not.toHaveProperty('audio');

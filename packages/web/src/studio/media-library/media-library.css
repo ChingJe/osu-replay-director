@@ -198,6 +198,7 @@
 }
 .library__status[data-kind='error'] {
   color: var(--color-danger);
+  white-space: normal;
 }
 .library__status[data-kind='success'] {
   color: var(--color-success);

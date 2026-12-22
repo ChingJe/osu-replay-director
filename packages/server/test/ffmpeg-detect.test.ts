@@ -1,8 +1,8 @@
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { NO_FFMPEG_MEDIA } from '@ord/core';
 import type { FfmpegInfo } from '@ord/core';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RunProgram } from '../src/ffmpeg/detect.ts';
 import {
   createFfmpegService,
@@ -52,7 +52,7 @@ interface FakeProgram {
   version?: string;
   encoders?: string;
   filters?: string;
-  /** Exit code of the version query (default 0). */
+  /** Exit code of the version query (default 0; null: it took too long). */
   versionCode?: number | null;
   /** Hardware encoders whose one-frame test works. */
   working?: readonly string[];
@@ -69,7 +69,8 @@ function fakeRun(programs: Record<string, FakeProgram>) {
     if (!program) throw new Error(`spawn ${file} ENOENT`);
     if (program.throws) throw new Error('timed out');
     if (args.includes('-version')) {
-      return { code: program.versionCode ?? 0, stdout: program.version ?? '', stderr: '' };
+      const { versionCode: code = 0, version: stdout = '' } = program;
+      return { code, stdout, stderr: '' };
     }
     if (args.includes('-encoders')) return { code: 0, stdout: program.encoders ?? '', stderr: '' };
     if (args.includes('-filters')) return { code: 0, stdout: program.filters ?? '', stderr: '' };
@@ -236,7 +237,7 @@ describe('locateFfmpeg', () => {
     });
     expect(calls.map((call) => [call.file, call.args.join(' '), call.timeoutMs])).toEqual([
       ['/opt/bin/ffmpeg', '-version', 5000],
-      ['/opt/bin/ffmpeg', '-hide_banner -encoders', 5000],
+      ['/opt/bin/ffmpeg', '-hide_banner -encoders', 15000],
       ['/opt/bin/ffmpeg', '-hide_banner -filters', 15000],
     ]);
   });
@@ -400,6 +401,23 @@ describe('testEncoders', () => {
     );
   });
 
+  it('leaves an encoder whose test took too long as not tried, and tries it the next time', async () => {
+    const { run } = fakeRun({ '/usr/bin/ffmpeg': { ...FFMPEG, working: ['h264_nvenc'] } });
+    const located = await locateFfmpeg({
+      chosen: null,
+      run,
+      platform: 'linux',
+      env: {},
+      isFile: files('/usr/bin/ffmpeg'),
+    });
+    const late: RunProgram = async () => ({ code: null, stdout: '', stderr: '' });
+    const state = (info: FfmpegInfo) =>
+      info.encoders.find((support) => support.encoder === 'h264_nvenc')?.state;
+    const tested = await testEncoders(located, late);
+    expect(state(tested)).toBe('untested');
+    expect(state(await testEncoders(tested, run))).toBe('available');
+  });
+
   it('leaves a missing ffmpeg as it is', async () => {
     const { run, calls } = fakeRun({});
     const info = await locateFfmpeg({ chosen: '/x', run, isFile: async () => false });
@@ -473,6 +491,60 @@ describe('createFfmpegService', () => {
     expect((await service.refresh()).found).toBe(false);
     expect((await service.status()).found).toBe(false);
     await expect(service.executable()).rejects.toMatchObject({ code: 'FFMPEG_UNAVAILABLE' });
+  });
+
+  it('asks again after an answer that came too late, instead of keeping it as a no', async () => {
+    const settingsFile = path.join(root, 'ffmpeg.json');
+    const chosen = path.join(root, 'slow-ffmpeg');
+    await writeFile(chosen, '');
+    await writeFile(settingsFile, JSON.stringify({ path: chosen }));
+    const { run, calls } = fakeRun({ [chosen]: { ...FFMPEG, working: ['h264_nvenc'] } });
+    // Held up by a virus scanner, say: killed after its time, which answers no code.
+    let slow = '-version';
+    const service = createFfmpegService({
+      settingsFile,
+      run: async (file, args, options) => {
+        const answer = await run(file, args, options);
+        return args.includes(slow) ? { code: null, stdout: '', stderr: '' } : answer;
+      },
+    });
+    expect((await service.status()).found).toBe(false);
+    slow = '-encoders';
+    expect(await service.status()).toMatchObject({ found: true, aac: false });
+    // Nor does a test of the encoders keep the list that did not come.
+    expect(await service.testEncoders()).toMatchObject({ aac: false });
+    slow = '-none';
+    const info = await service.status();
+    expect(info.aac).toBe(true);
+    expect(info.encoders.find((support) => support.encoder === 'libx264')?.state).toBe('available');
+    const runs = calls.length;
+    expect(await service.status()).toEqual(info);
+    expect(calls.length).toBe(runs);
+    // The lists have the same time to come in: a first run is slow for either.
+    const limit = (list: string) => calls.find((call) => call.args.includes(list))!.timeoutMs;
+    expect(limit('-encoders')).toBe(limit('-filters'));
+  });
+
+  it('keeps the program it found although another one on PATH never answers', async () => {
+    const name = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
+    const [stuck, works] = [path.join(root, 'a', name), path.join(root, 'b', name)];
+    for (const file of [stuck, works]) {
+      await mkdir(path.dirname(file));
+      await writeFile(file, '', { mode: 0o755 });
+    }
+    vi.stubEnv('PATH', [stuck, works].map((file) => path.dirname(file)).join(path.delimiter));
+    try {
+      const { run, calls } = fakeRun({ [stuck]: { versionCode: null }, [works]: FFMPEG });
+      const service = createFfmpegService({ settingsFile: path.join(root, 'ffmpeg.json'), run });
+      const info = await service.status();
+      expect(info).toMatchObject({ found: true, path: works, aac: true });
+      expect(calls[0]?.file).toBe(stuck);
+      const runs = calls.length;
+      expect(await service.status()).toEqual(info);
+      expect(calls.length).toBe(runs);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('rejects with FFMPEG_UNAVAILABLE when there is no working ffmpeg', async () => {

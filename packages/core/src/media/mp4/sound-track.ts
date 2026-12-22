@@ -15,11 +15,13 @@ import { toBase64 } from '../index-file/base64.ts';
 import { MEDIA_LIMITS } from '../limits.ts';
 import { damaged } from '../reader.ts';
 import type { VideoReader } from '../reader.ts';
+import { constantSamples, opusSamples, placePackets } from '../sound-packets.ts';
 import { VideoProblem } from '../video-info.ts';
 import { child, entries, head, required, u64 } from './boxes.ts';
 import type { Box } from './boxes.ts';
 import type { Mp4Movie, Mp4Track } from './movie.ts';
 import { mp4TrackSamples } from './read.ts';
+import type { Samples } from './read.ts';
 import { soundEntry } from './sound.ts';
 import type { Mp4Sound } from './sound.ts';
 
@@ -41,18 +43,22 @@ function codecString(sound: Mp4Sound): string {
 }
 
 /**
- * The chunks of a PCM track: where each starts, how many sample table entries it holds. Needs a
- * table of one size for every entry (the size of a sample frame), which PCM tracks have.
+ * The chunks of a PCM track whose sample frames have `frameBytes` bytes: where each starts, how
+ * many sample table entries it holds, and the bytes of an entry. Needs a table of one size for
+ * every entry, which PCM tracks have. An entry is a sample frame; the size stated is not that of
+ * one in every file (QuickTime files with uncompressed sound may state 1), so it counts only when
+ * whole frames have it.
  */
 function pcmChunks(
   reader: VideoReader,
   stbl: Box,
+  frameBytes: number,
 ): { offsets: number[]; counts: number[]; entryBytes: number } {
   const stsz = required(reader, stbl, 'stsz');
   const fields = head(reader, stsz, 12);
-  const entryBytes = fields.getUint32(4);
+  const stated = fields.getUint32(4);
   const total = fields.getUint32(8);
-  if (entryBytes === 0) throw new VideoProblem('This PCM sound has no fixed sample size.');
+  if (stated === 0) throw new VideoProblem('This PCM sound has no fixed sample size.');
   const stco = child(reader, stbl, 'stco');
   const co64 = stco === null ? child(reader, stbl, 'co64') : null;
   const box = stco ?? co64;
@@ -79,7 +85,7 @@ function pcmChunks(
       left -= count;
     }
   }
-  return { offsets, counts, entryBytes };
+  return { offsets, counts, entryBytes: stated % frameBytes === 0 ? stated : frameBytes };
 }
 
 /** The index's sound tracks of the opened MP4 `movie`, in the order of the file. */
@@ -124,8 +130,8 @@ function soundSource(
   };
   if (sound.info.codec === 'pcm') {
     if (sound.pcm === null) return null;
-    const { offsets, counts, entryBytes } = pcmChunks(reader, info.stbl);
     const frameBytes = PCM_BYTES[sound.pcm.format] * channels;
+    const { offsets, counts, entryBytes } = pcmChunks(reader, info.stbl, frameBytes);
     const sizes = Uint32Array.from(counts, (count) => count * entryBytes);
     const starts = new Float64Array(sizes.length);
     let frames = 0;
@@ -139,21 +145,59 @@ function soundSource(
       table: { offsets, sizes, times: starts, flags: new Uint8Array(sizes.length).fill(FLAG_KEY) },
     };
   }
-  const samples = mp4TrackSamples(reader, movie, track);
-  const starts = new Float64Array(samples.times.length);
-  let frames = 0;
-  for (let i = 0; i < starts.length; i++) {
-    starts[i] = frames;
-    frames += Math.round((samples.durations[i]! * sampleRate) / info.timescale);
-  }
+  const table = mp4TrackSamples(reader, movie, track);
+  const tick = sampleRate / info.timescale;
+  const durations = Float64Array.from(table.durations, (duration) => duration * tick);
+  const last = durations.length - 1;
+  const lengths = packetSamples(reader, sound, sampleRate, table, durations);
+  const { starts, samples, later } = placePackets({
+    times: Float64Array.from(table.times, (time) => time * tick),
+    samples: lengths,
+    lastSamples: Math.round(durations[last] ?? 0),
+    sampleRate,
+    tick,
+  });
   return {
     ...common,
-    outputFrames: frames,
+    startUs: common.startUs + Math.round((later * 1e6) / sampleRate),
+    outputFrames: last < 0 ? 0 : starts[last]! + samples[last]!,
     table: {
-      offsets: samples.offsets,
-      sizes: samples.sizes,
+      offsets: table.offsets,
+      sizes: table.sizes,
       times: starts,
+      samples,
       flags: new Uint8Array(starts.length).fill(FLAG_KEY),
     },
   };
+}
+
+/**
+ * How many samples each packet of a track decodes to; null when only the times tell. The last one
+ * is cut where the file says it ends.
+ */
+function packetSamples(
+  reader: VideoReader,
+  sound: Mp4Sound,
+  sampleRate: number,
+  table: Pick<Samples, 'offsets' | 'sizes'>,
+  durations: Float64Array,
+): Uint32Array | null {
+  const { codec } = sound.info;
+  const usual = constantSamples(codec, sound.description, sampleRate);
+  if (usual === null && codec !== 'opus') return null;
+  const samples = new Uint32Array(durations.length).fill(usual ?? 0);
+  if (usual === null) {
+    // The packets are all over the file: one that lasts as long as the one before it is taken to
+    // be of its size, so that the whole file is not read for them.
+    for (let i = 0; i < samples.length; i++) {
+      samples[i] =
+        i > 0 && durations[i] === durations[i - 1]
+          ? samples[i - 1]!
+          : opusSamples(reader, table.offsets[i]!, table.sizes[i]!, sampleRate);
+    }
+  }
+  const last = samples.length - 1;
+  const end = Math.round(durations[last] ?? 0);
+  if (end > 0) samples[last] = Math.min(samples[last]!, end);
+  return samples;
 }

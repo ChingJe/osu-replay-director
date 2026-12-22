@@ -166,6 +166,33 @@ export class FakeElement {
     for (const node of nodes) node.parent = this;
     this.children.unshift(...nodes);
   }
+  /** The children (the fake keeps the text of an element apart from them). */
+  get childNodes(): readonly FakeElement[] {
+    return this.children;
+  }
+  get firstChild(): FakeElement | null {
+    return this.children[0] ?? null;
+  }
+  get nextSibling(): FakeElement | null {
+    const siblings = this.parent?.children ?? [];
+    return siblings[siblings.indexOf(this) + 1] ?? null;
+  }
+  /** Takes the element out of its parent; the focus goes when it is in it. */
+  remove(): void {
+    if (FakeElement.focused !== null && this.contains(FakeElement.focused))
+      FakeElement.focused = null;
+    this.parent?.children.splice(this.parent.children.indexOf(this), 1);
+    this.parent = null;
+  }
+  insertBefore(node: FakeElement, before: FakeElement | null): void {
+    node.remove();
+    node.parent = this;
+    this.children.splice(
+      before === null ? this.children.length : this.children.indexOf(before),
+      0,
+      node,
+    );
+  }
   replaceChildren(...nodes: (FakeElement | string)[]): void {
     if (FakeElement.focused !== null && this.contains(FakeElement.focused))
       FakeElement.focused = null;

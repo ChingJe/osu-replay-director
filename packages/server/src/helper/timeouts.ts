@@ -24,9 +24,14 @@ export interface HelperTimeouts {
   /** See `ppTimeoutMs` (30 min). */
   ppUnknownSizeTimeoutMs?: number;
   /**
-   * Time each item of `pp.stars` and `pp.scores` adds to `timeoutMs` (2 s), so a batch may take
-   * longer the more items it has. Typical items take tens of milliseconds; the helper fails a
-   * single item that takes over a minute on its own.
+   * Time `pp.stars` and `pp.scores` may take before their items (90 s). It must exceed the
+   * helper's own limit for one item (`PpBatch.ItemTimeLimit`): that one fails a slow item alone,
+   * this one the whole batch.
+   */
+  ppBatchTimeoutMs?: number;
+  /**
+   * Time each item of a batch adds to `ppBatchTimeoutMs` (2 s). Typical items take tens of
+   * milliseconds.
    */
   ppItemTimeoutMs?: number;
   /**
@@ -44,6 +49,7 @@ const DEFAULT_PP_TIMEOUT_MS = 300_000;
 const DEFAULT_PP_OBJECT_SQUARED_TIMEOUT_MS = 0.0015;
 const DEFAULT_PP_UNKNOWN_SIZE_TIMEOUT_MS = 30 * 60_000;
 const DEFAULT_CANCEL_GRACE_MS = 5_000;
+const DEFAULT_PP_BATCH_TIMEOUT_MS = 90_000;
 const DEFAULT_PP_ITEM_TIMEOUT_MS = 2_000;
 const DEFAULT_SHUTDOWN_GRACE_MS = 2_000;
 /** How long to wait for a killed process to end. */
@@ -84,6 +90,6 @@ export function ppTimeoutMs(timeouts: HelperTimeouts, objectCount: number | unde
 
 /** The time a batch of `items` (stars or scores) may take. */
 export function batchTimeoutMs(timeouts: HelperTimeouts, items: number): number {
-  const base = timeouts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const base = timeouts.ppBatchTimeoutMs ?? DEFAULT_PP_BATCH_TIMEOUT_MS;
   return base + items * (timeouts.ppItemTimeoutMs ?? DEFAULT_PP_ITEM_TIMEOUT_MS);
 }

@@ -23,8 +23,6 @@ export interface NewProjectVideo {
   prefs(): Prefs;
   /** The library's layout presets: the one the project is made with says how long its cards are. */
   readonly layoutPresets: Pick<LayoutPresetLibrary, 'find'>;
-  /** Whether the screen the project was made for is gone for good (nothing is put in the project then). */
-  readonly gone: () => boolean;
   toast(message: string, kind?: ToastKind): void;
 }
 
@@ -35,7 +33,6 @@ export async function addBeatmapVideoToNewProject(config: NewProjectVideo): Prom
   const added = await addBeatmapVideo(state, beatmapVideoFile(data.parsed, data.manifest), {
     prefs: () => config.prefs().media,
     params: () => projectMediaParams(state, config.prefs(), config.layoutPresets),
-    gone: config.gone,
     // The user may be selecting something else by now.
     select: false,
   });

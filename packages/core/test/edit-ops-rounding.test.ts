@@ -1,7 +1,3 @@
-/**
- * Edits on the grid of a 60 fps project, whose frame length has no exact binary value: what the
- * arithmetic leaves over is not taken for a clip before the start of the video or one too short.
- */
 import { describe, expect, it } from 'vitest';
 import type { EditTimeline, PlayfieldClip } from '../src/edit/edit-timeline.ts';
 import { MIN_SEGMENT_MS } from '../src/edit/play-facts.ts';
@@ -12,7 +8,6 @@ import { CTX, clipOf, ok, refused } from './edit-ops-fixtures.ts';
 const FRAME = 1000 / 60;
 const CONTEXT = { ...CTX, frameMs: FRAME };
 
-/** Applies `edits` one after the other, each checked by `ok`. */
 const after = (from: EditTimeline, edits: readonly TimelineEdit[]): EditTimeline =>
   edits.reduce((now, edit) => ok(now, edit, CONTEXT).timeline, from);
 
@@ -64,7 +59,6 @@ describe('an edit that leaves a rounding error', () => {
           clockRate,
           video: [videoTrack('playfield', [gameplay('g', start, 1000, 21_000)])],
         });
-        // The frame length that puts this time on the grid.
         const at = start + (20_000 - MIN_SEGMENT_MS) / clockRate;
         const context = { ...CONTEXT, frameMs: at / Math.round(at / FRAME) };
         const made = ok(from, { op: 'split', clips: ['g'], at, alone: false }, context);

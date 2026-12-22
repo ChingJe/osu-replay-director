@@ -13,11 +13,7 @@ import type { StudioState } from '../project/studio-state.ts';
 import { installedPack } from '../render/pack/installed-packs.ts';
 import { lockedChange } from './look-put-in.ts';
 
-/**
- * `Apply folder changes`: every clip, card and thumbnail of the link takes the values the version
- * shown gives, the person's changes given up, and a track the folder has that the project lacks
- * is put back; one step. The reason when it is refused (a locked track, say), else null.
- */
+/** The reason when it is refused (a locked track, say), else null. */
 export function applyFolderChanges(
   links: StyleLinks,
   state: StudioState,
@@ -45,12 +41,7 @@ export function applyFolderChanges(
   return null;
 }
 
-/**
- * Puts the styles `installed` gives in place of the versions of the folder, then stops watching
- * it. The folder is taken as the link is when the clips are changed, not as the row the person
- * clicked was drawn: every clip of the family, in whatever version it is drawn, is given the
- * installed style. Throws, still watching it, when the project refuses the change.
- */
+/** Uses the link as it is now, not the row that was clicked: clips may be in another version since. */
 export async function installedLook(
   links: StyleLinks,
   state: StudioState,

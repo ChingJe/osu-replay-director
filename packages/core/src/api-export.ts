@@ -71,7 +71,7 @@ export interface ExportItemFields {
   queuedAt: number;
   startedAt: number | null;
   finishedAt: number | null;
-  /** Size of the finished file, bytes; null unless `done`. */
+  /** Size of the complete video, bytes; null unless `done`, or `failed` with an unnamed video (`hasUnnamedVideo`). */
   bytes: number | null;
   /**
    * What the finished video draws otherwise than the job says (an element in a style this
@@ -135,7 +135,8 @@ export interface FfmpegEncoderSupport {
   /**
    * `available`: a test encode worked. `missing`: this ffmpeg was built without it.
    * `failed`: it is built in but the test failed (no such GPU, an old driver). `untested`:
-   * listed by ffmpeg, not tried yet (`ffmpeg.testEncoders` tries them).
+   * listed by ffmpeg, not tried yet, or its test took too long to tell (`ffmpeg.testEncoders`
+   * tries them).
    */
   state: 'available' | 'missing' | 'failed' | 'untested';
 }

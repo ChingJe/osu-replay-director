@@ -337,8 +337,7 @@ describe('the stored projects', () => {
   });
 
   it('are kept whole when a transition is on a clip that is gone: that transition is dropped', () => {
-    // As it was saved by a version that left the transitions of `image-1` behind when its picture
-    // was removed from the project (only some of its tracks are in the fixture).
+    // Saved by a version that left the transitions of `image-1` behind when its picture was removed.
     const file = JSON.parse(
       readFileSync(
         fileURLToPath(new URL('./fixtures/project-loose-transitions.json', import.meta.url)),
@@ -357,7 +356,6 @@ describe('the stored projects', () => {
       FACTS,
       PLAYER_DIM,
     );
-    // Nothing is told on the page; the log says what is missing.
     expect(logged).toEqual([
       ['warn', expect.stringContaining('no place'), expect.stringContaining('image-1')],
     ]);

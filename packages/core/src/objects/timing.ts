@@ -6,8 +6,8 @@
  * they are split into four lists that are searched separately:
  *
  * - timing: beat length, set by uninherited (red) lines only;
- * - difficulty: slider velocity multiplier, set by every line (a red line
- *   resets it to 1);
+ * - difficulty: slider velocity multiplier and whether sliders have ticks, set
+ *   by every line (a red line resets them to 1 and to having ticks);
  * - sample: sample set, custom sample index and volume, set by every line;
  * - effect: kiai time, set by every line.
  */
@@ -29,6 +29,8 @@ export interface DifficultySection {
   readonly time: number;
   /** Slider velocity multiplier, clamped to 0.1..10. */
   readonly sliderVelocity: number;
+  /** False where the beat length is NaN. */
+  readonly sliderTicks: boolean;
 }
 
 export interface SampleSection {
@@ -59,6 +61,8 @@ export interface TimingLookup {
   timingPointAt(time: number): TimingSection;
   /** Slider velocity multiplier in effect at `time`; 1 before the first timing point. */
   sliderVelocityAt(time: number): number;
+  /** Whether sliders that start at `time` have ticks; true before the first timing point. */
+  sliderTicksAt(time: number): boolean;
   /**
    * Sample settings in effect at `time`. Before the first timing point the
    * first one applies.
@@ -138,7 +142,11 @@ export function createTimingLookup(points: readonly TimingPoint[], timeOffset = 
       });
     }
     const effective = (lastGreen ?? firstRed)!;
-    difficultyByTime.set(time, { time, sliderVelocity: sliderVelocityOf(effective) });
+    difficultyByTime.set(time, {
+      time,
+      sliderVelocity: sliderVelocityOf(effective),
+      sliderTicks: !Number.isNaN(effective.beatLength),
+    });
     sampleByTime.set(time, {
       time,
       sampleSet: effective.sampleSet,
@@ -168,6 +176,10 @@ export function createTimingLookup(points: readonly TimingPoint[], timeOffset = 
     sliderVelocityAt(time) {
       const index = lastIndexAtOrBefore(difficulty, time);
       return difficulty[index]?.sliderVelocity ?? 1;
+    },
+    sliderTicksAt(time) {
+      const index = lastIndexAtOrBefore(difficulty, time);
+      return difficulty[index]?.sliderTicks ?? true;
     },
     samplePointAt(time) {
       const index = lastIndexAtOrBefore(samples, time);
