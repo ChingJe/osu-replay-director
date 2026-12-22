@@ -10,6 +10,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { AssetInfo } from '@ord/core';
+import { playfieldClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, MediaAudioClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
@@ -559,6 +560,58 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
       await page.keyboard.press('Control+z');
       await savedWhen(page, (t) => newClips(before, t).length === 0);
       expect(await projectMedia()).not.toContain(SMALL_CONVERTED_NAME);
+    }, 180_000);
+
+    /** Runs `change`, which has the playback loaded again, and waits for the studio made anew. */
+    const loadedAgain = async (change: () => Promise<void>): Promise<void> => {
+      await page.waitForSelector('.playback[data-state="ready"]');
+      const old = await page.locator('[data-studio="timeline-scroll"]').elementHandle();
+      await change();
+      await page.waitForFunction((node) => !node!.isConnected, old);
+      await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    };
+    const changeSkin = (skinId: string): Promise<void> =>
+      loadedAgain(async () => {
+        const [first] = playfieldClipsOf(await savedTimeline(page));
+        const refused = await page.evaluate(
+          ([id, skin]) =>
+            window.__ordTestEdit!({
+              op: 'setPlayfieldLook',
+              clips: [id!],
+              patch: { skinId: skin! },
+            }),
+          [first!.id, skinId] as const,
+        );
+        expect(refused).toBeNull();
+      });
+
+    it('keeps the place held, and tells of the import, when the playback loads again meanwhile', async () => {
+      await drop([sample('long-90min.wav')], await onTimeline(12_000));
+      await page.waitForSelector(PANEL);
+      await confirmImportPanel(page);
+      await page.waitForSelector('.tl-pending', { state: 'attached' });
+      await changeSkin('builtin:flat');
+      await page.waitForSelector('.tl-pending', { state: 'attached' });
+      await page.locator('[data-media-cancel]').first().click();
+      await page.waitForSelector('.tl-pending', { state: 'detached', timeout: 60_000 });
+      await page.waitForSelector('.toast .msg:has-text("was cancelled")');
+    }, 180_000);
+
+    it('places a converted file also when the playback loads again meanwhile', async () => {
+      const before = await savedTimeline(page);
+      await drop([sample(SMALL_CONVERTED)], await onTimeline(12_000));
+      await page.waitForSelector(PANEL);
+      await confirmImportPanel(page);
+      await changeSkin('builtin:clean');
+      const after = await savedWhen(page, (t) => newClips(before, t).length >= 1);
+      expect(Math.abs(newClips(before, after)[0]!.clip.start - 12_000)).toBeLessThan(40);
+      await page.waitForSelector('.tl-pending', { state: 'detached' });
+      // The clip and the skin, whichever came last.
+      await loadedAgain(async () => {
+        await page.keyboard.press('Control+z');
+        await page.keyboard.press('Control+z');
+      });
+      await savedWhen(page, (t) => newClips(before, t).length === 0);
     }, 180_000);
 
     it('holds a box on the monitor for a picture that converts', async () => {
