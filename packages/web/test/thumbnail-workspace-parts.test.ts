@@ -137,7 +137,7 @@ describe('long texts', () => {
   it('are laid out within a bound of words', () => {
     const measure = vi.fn((text: string, size: number) => text.length * size * 0.5);
     const text = Array.from({ length: 1000 }, () => 'w').join(' ');
-    const layout = layoutText(text, { size: 40, uppercase: false, fit: false }, 100, measure);
+    const layout = layoutText(text, { size: 40, uppercase: false, fit: false, tracking: 0 }, 100, measure);
     expect(measure.mock.calls.length).toBeLessThan(700);
     expect(layout.lines.join(' ').split(' ').length).toBeLessThanOrEqual(300);
   });

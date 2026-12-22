@@ -25,7 +25,7 @@ import { tokenWarning } from '../src/thumbnail/tokens.ts';
 /** Every character is half the size wide. */
 const measure = (text: string, size: number): number => text.length * size * 0.5;
 
-const style = { size: 40, uppercase: false, fit: false };
+const style = { size: 40, uppercase: false, fit: false, tracking: 0 };
 
 describe('thumbnail text layout', () => {
   it('wraps words in the width, and keeps typed lines', () => {
@@ -46,6 +46,30 @@ describe('thumbnail text layout', () => {
     expect(layoutText('a'.repeat(100), fit, 100, measure).size).toBeCloseTo(40 * 0.35);
     // Typed lines wrap as they are.
     expect(layoutText('abcdefghij\nx', fit, 100, measure).size).toBe(40);
+  });
+
+  it('keeps a line shrunk to fit on one line when its letters are spaced', () => {
+    // As a canvas measures: the letters shrink with the size, the spacing between them does not.
+    const spaced = (tracking: number) => ({
+      style: { ...style, fit: true, tracking },
+      measure: (text: string, size: number): number => text.length * (size * 0.5 + tracking),
+    });
+    for (const tracking of [1, 5, 10]) {
+      for (let width = 330; width < 500; width += 7) {
+        const { style: fit, measure: wide } = spaced(tracking);
+        const layout = layoutText('one two three four', fit, width, wide);
+        expect(layout.lines, `spacing ${tracking}, width ${width}`).toEqual(['one two three four']);
+        expect(layout.widths[0]).toBeLessThanOrEqual(width);
+        // Shrunk no more than it has to be.
+        const natural = wide('one two three four', 40);
+        expect(layout.widths[0]).toBeGreaterThan(Math.min(natural, width) * 0.99);
+      }
+    }
+    // The spacing alone is wider than the box: the smallest size, and the words wrap.
+    const { style: fit, measure: wide } = spaced(30);
+    const floor = layoutText('one two three four', fit, 400, wide);
+    expect(floor.size).toBeCloseTo(40 * 0.35);
+    expect(floor.lines.length).toBeGreaterThan(1);
   });
 
   it('upper-cases when the style does', () => {
