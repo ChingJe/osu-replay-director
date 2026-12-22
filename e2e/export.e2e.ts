@@ -246,7 +246,12 @@ describe('Exporting a video', () => {
     ]);
     await page.waitForSelector('.toast-region .toast--error');
     await screenshot('export-failed-notice');
+    // A dialog over the settings: it takes the notice in, and Show leaves both.
+    await page.keyboard.press('F1');
+    await page.waitForSelector('dialog[data-dialog="shortcuts"] .toast-region .toast--error');
+    await screenshot('export-failed-notice-dialog');
     await page.click('.toast-region [data-toast-action="show"]');
+    await page.waitForSelector('dialog[data-dialog="shortcuts"]', { state: 'detached' });
     await page.waitForSelector('[data-settings="screen"]', { state: 'detached' });
     await page.waitForSelector('#export-queue:not([hidden]) .queue-item[data-state="failed"]');
     await screenshot('export-failed-queue');

@@ -649,6 +649,9 @@
 .toast .act {
   color: var(--color-accent-hover);
 }
+.toast.is-moved {
+  animation: none;
+}
 .toast.is-leaving {
   animation: toast-out var(--duration-base) var(--ease-in) forwards;
 }

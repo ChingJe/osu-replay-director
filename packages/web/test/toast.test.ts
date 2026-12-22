@@ -136,6 +136,45 @@ describe('the toast placement', () => {
     expect(slot.names).toEqual(['a']);
   });
 
+  it('has every toast at the bottom while a dialog covers the page, then as before', () => {
+    const { placement, regions, add } = setup();
+    const slot = new FakeContainer();
+    placement.setSlot(slot);
+    add('long', true);
+    add('a');
+    placement.setCovered(true);
+    expect(slot.names).toEqual([]);
+    expect(regions[0]!.names).toEqual(['a', 'long']);
+    add('b');
+    expect(regions[0]!.names).toEqual(['b', 'a', 'long']);
+    placement.setCovered(false);
+    expect(slot.names).toEqual(['b']);
+    expect(regions[0]!.names).toEqual(['long']);
+  });
+
+  it('gives the slot of a screen that came under the dialog its toast when the dialog closes', () => {
+    const { placement, regions, add } = setup();
+    placement.setCovered(true);
+    add('a');
+    const slot = new FakeContainer();
+    placement.setSlot(slot);
+    expect(regions[0]!.names).toEqual(['a']);
+    placement.setCovered(false);
+    expect(slot.names).toEqual(['a']);
+  });
+
+  it('leaves the toasts at the bottom when the slot is gone with its screen', () => {
+    const { placement, regions, add } = setup();
+    const slot = new FakeContainer();
+    placement.setSlot(slot);
+    placement.setCovered(true);
+    add('a');
+    slot.isConnected = false;
+    placement.setCovered(false);
+    expect(slot.names).toEqual([]);
+    expect(regions[0]!.names).toEqual(['a']);
+  });
+
   it('moves nothing into a slot when there is no bottom stack yet', () => {
     const { placement, regions } = setup();
     const slot = new FakeContainer();

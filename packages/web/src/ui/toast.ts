@@ -5,6 +5,7 @@
  * removed when there are too many. A screen that shows the output frame must
  * not have them cover it, so it gives them a slot in its top bar instead
  * (`setToastSlot`), where one shows at a time and a new one replaces it.
+ * While a modal dialog is open they are all at the bottom, inside the dialog.
  */
 
 import { el } from '../dom.ts';
@@ -12,12 +13,13 @@ import type { ToastKind } from '../messages.ts';
 import { logToApp } from '../page-log.ts';
 import { icon } from './icons.ts';
 import type { IconName } from './icons.ts';
+import { overlayHost } from './popup-place.ts';
 import { ToastPlacement, titleIfTruncated } from './toast-placement.ts';
 
-/** A button of a toast: it runs `run` and dismisses the toast. */
+/** A button of a toast: it runs `run` and dismisses the toast, unless that returns false. */
 interface ToastAction {
   readonly label: string;
-  run(): void;
+  run(): unknown;
 }
 
 /** What more a toast offers: a button (Undo) or several, and how long it stays. */
@@ -52,11 +54,28 @@ const ICONS: Readonly<Record<ToastKind, IconName>> = {
   error: 'circle-x',
 };
 
+let region: HTMLElement | null = null;
+/** The dialog on top, or the body, when it was last looked for. */
+let host: HTMLElement | null = null;
 const placement = new ToastPlacement<Element>(() => {
-  const region = el('div', { class: 'toast-region' });
-  document.body.append(region);
+  region = el('div', { class: 'toast-region' });
+  (host ?? document.body).append(region);
   return region;
 });
+
+/** Takes the toasts to where they can be pressed; to be called when a dialog opened or closed. */
+export function followDialogs(): void {
+  const next = overlayHost();
+  if (next === host) return;
+  host = next;
+  if (region?.isConnected === true) host.append(region);
+  placement.setCovered(host !== document.body);
+  for (const toast of document.querySelectorAll('.toast')) {
+    toast.classList.add('is-moved');
+    // The browser tells of no pointer leaving an element that was moved away from under it.
+    toast.dispatchEvent(new Event('pointerleave'));
+  }
+}
 
 /**
  * Shows toasts in `element` (a place in a top bar) from now on, one at a
@@ -88,8 +107,7 @@ export function showToast(
       attrs: { type: 'button', 'data-toast-action': action.label.toLowerCase() },
     });
     button.addEventListener('click', () => {
-      action.run();
-      dismiss();
+      if (action.run() !== false) dismiss();
     });
     return button;
   });
@@ -147,6 +165,7 @@ export function showToast(
     window.addEventListener('blur', stop, { signal: lifetime.signal });
   }
   close.addEventListener('click', dismiss);
+  followDialogs();
   placement.add(toast, options.inPage === true);
   run();
   return { dismiss, remove };

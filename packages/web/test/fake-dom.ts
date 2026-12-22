@@ -160,12 +160,16 @@ export class FakeElement {
         this.text += node;
         continue;
       }
+      if (node.parent !== null) node.remove();
       node.parent = this;
       this.children.push(node);
     }
   }
   prepend(...nodes: FakeElement[]): void {
-    for (const node of nodes) node.parent = this;
+    for (const node of nodes) {
+      if (node.parent !== null) node.remove();
+      node.parent = this;
+    }
     this.children.unshift(...nodes);
   }
   /** The children (the fake keeps the text of an element apart from them). */
@@ -244,8 +248,22 @@ export class FakeElement {
       for (const listener of node.listeners.get(type) ?? []) listener(event);
     }
   }
+  dispatchEvent(event: { type: string }): void {
+    this.dispatch(event.type);
+  }
   click(): void {
     this.dispatch('click');
+  }
+  /** Of a `<dialog>`: `close` is told of after the script that closed it, as in a browser. */
+  get open(): boolean {
+    return this.hasAttribute('open');
+  }
+  showModal(): void {
+    this.setAttribute('open', '');
+  }
+  close(): void {
+    this.removeAttribute('open');
+    queueMicrotask(() => this.dispatch('close'));
   }
   scrollIntoView(): void {
     this.revealed++;
@@ -321,6 +339,7 @@ export function installFakeDom(): void {
       documentListeners.push({ type, signal: options?.signal, listener });
     },
     body: FakeElement.body,
+    querySelectorAll: (selector: string) => FakeElement.body.querySelectorAll(selector),
     createElement: (tag: string) => new FakeElement(tag),
     createElementNS: (_: string, tag: string) => new FakeElement(tag),
     get activeElement() {

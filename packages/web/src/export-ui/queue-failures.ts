@@ -1,5 +1,6 @@
 /** Tells of failed exports: one notice, rewritten, and what the queue's button marks. */
 import type { ExportQueueState } from '@ord/core';
+import { leaveDialogs } from '../ui/dialog.ts';
 import { showToast } from '../ui/toast.ts';
 import type { ToastHandle } from '../ui/toast.ts';
 import { NOTHING_FAILED, watchFailures } from './failure-model.ts';
@@ -10,7 +11,7 @@ export class QueueFailures {
   #notice: ToastHandle | null = null;
   readonly #listeners = new Set<() => void>();
   #open: ((id: string) => void) | null = null;
-  /** Takes away what covers the screen the queue is on. */
+  /** Takes away what covers the screen the queue is on, dialogs apart. */
   uncover: () => void = () => {};
 
   get unseen(): number {
@@ -58,8 +59,10 @@ export class QueueFailures {
         action: {
           label: 'Show',
           run: () => {
+            if (!leaveDialogs()) return false;
             this.uncover();
             this.#open?.(notice.id);
+            return true;
           },
         },
       });
