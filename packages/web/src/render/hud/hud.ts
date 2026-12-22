@@ -441,6 +441,7 @@ export class Hud {
     for (const placed of this.parts) {
       const clip = byLook.get(placed.look.key);
       placed.fileClock = clip?.clock ?? null;
+      for (const holder of placed.holders) this.stack.dissolve(holder, clip?.side ?? null);
       const next = shownOf(placed, clip, frame.frame);
       if (sameShown(next, placed.shown)) continue;
       placed.shown = next;

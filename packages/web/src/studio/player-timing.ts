@@ -3,6 +3,7 @@ import type { ClipLayer, FailClip, FramePlan, PlayfieldClip } from '@ord/core/ed
 import type { PlayerTiming } from '../playback/video-look.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import type { BackgroundShown, CoverShown } from '../render/backdrop.ts';
+import type { DissolveSide } from '../render/track-stack.ts';
 import type { ElementShown, Moment } from '../render/types.ts';
 import type { PlanSource } from './preview/plan-source.ts';
 import { momentShown, momentWithoutPlay } from './timeline/playhead.ts';
@@ -15,53 +16,48 @@ export interface TimingSources {
 
 type LayerOf<Kind extends ClipLayer['kind']> = Extract<ClipLayer, { kind: Kind }>;
 
-/**
- * The opacities that show `from` and, over it, `to` as the video mixes them (`amount` of the way
- * to `to`): the picture under both shows through as much as under the mix.
- */
-function mixed(from: number, to: number, amount: number): [number, number] {
-  const over = to * amount;
-  return [over < 1 ? (from * (1 - amount)) / (1 - over) : 0, over];
+interface LayerShown {
+  readonly layer: ClipLayer;
+  readonly opacity: number;
+  readonly side?: DissolveSide;
+}
+
+/** The clips `plan` shows, back to front. */
+function layersShown(plan: FramePlan): LayerShown[] {
+  return plan.layers.flatMap((layer): LayerShown[] => {
+    if (layer.kind === 'cover') return [];
+    if (layer.kind !== 'dissolve') return [{ layer, opacity: layer.placement.opacity }];
+    const { track, from, to, amount } = layer;
+    const before = from.placement.opacity;
+    const after = to.placement.opacity;
+    // The HUD has one part for a look: it stands for both sides.
+    if (from.kind === 'element' && to.kind === 'element' && from.look === to.look) {
+      return [{ layer: to, opacity: before * (1 - amount) + after * amount }];
+    }
+    return [
+      { layer: from, opacity: before, side: { track, to: false, share: 1 - amount } },
+      { layer: to, opacity: after, side: { track, to: true, share: amount } },
+    ];
+  });
 }
 
 function backgroundsOf(plan: FramePlan): BackgroundShown[] {
-  const shown: BackgroundShown[] = [];
-  const take = (layer: ClipLayer, opacity: number): void => {
-    if (layer.kind !== 'background') return;
+  return layersShown(plan).flatMap(({ layer, ...shown }) => {
+    if (layer.kind !== 'background') return [];
     const { track, placement, dim, blur, colour } = layer;
-    shown.push({ track, placement, opacity, dim, blur, colour });
-  };
-  for (const layer of plan.layers) {
-    if (layer.kind === 'dissolve') {
-      const { from, to, amount } = layer;
-      const [under, over] = mixed(from.placement.opacity, to.placement.opacity, amount);
-      take(from, under);
-      take(to, over);
-    } else if (layer.kind !== 'cover') take(layer, layer.placement.opacity);
-  }
-  return shown;
+    return [{ track, placement, dim, blur, colour, ...shown }];
+  });
 }
 
 /** Each clip by its id, back to front. */
 function elementsOf(plan: FramePlan): Map<string, ElementShown> {
-  const shown = new Map<string, ElementShown>();
-  const take = (layer: ClipLayer, opacity: number): void => {
-    if (layer.kind !== 'element') return;
-    const { clipId, look, track, anchor, placement, clock } = layer;
-    shown.set(clipId, { look, track, anchor, placement, opacity, clock });
-  };
-  for (const layer of plan.layers) {
-    if (layer.kind === 'dissolve') {
-      const { from, to, amount } = layer;
-      const before = from.placement.opacity * (1 - amount);
-      const after = to.placement.opacity * amount;
-      // The HUD has one part for a look: it stands for both sides.
-      const same = from.kind === 'element' && to.kind === 'element' && from.look === to.look;
-      if (!same) take(from, before);
-      take(to, same ? before + after : after);
-    } else if (layer.kind !== 'cover') take(layer, layer.placement.opacity);
-  }
-  return shown;
+  return new Map(
+    layersShown(plan).flatMap(({ layer, ...shown }): [string, ElementShown][] => {
+      if (layer.kind !== 'element') return [];
+      const { clipId, look, track, anchor, placement, clock } = layer;
+      return [[clipId, { look, track, anchor, placement, clock, ...shown }]];
+    }),
+  );
 }
 
 export function playerTiming({ state, plans }: TimingSources): PlayerTiming {

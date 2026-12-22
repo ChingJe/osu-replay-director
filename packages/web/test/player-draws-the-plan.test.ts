@@ -287,6 +287,12 @@ describe('every moment of a play', () => {
   faded.position = { value: [120, -40], keys: [] };
   faded.crop = { value: [0.125, 0, 0, 0.25], keys: [] };
 
+  const backgrounds = (a: VideoClip, b: VideoClip): EditTimeline => {
+    const line = plain();
+    line.video[0] = videoTrack('bg', [a, b], { transitions: [joined('crossDissolve')] });
+    line.video.unshift(videoTrack('lowest', [mark('lost', 500, FAIL_AT)]));
+    return line;
+  };
   const dipping = (align: Align) => (): EditTimeline =>
     project(
       [background('bg', 0, 5000)],
@@ -383,6 +389,31 @@ describe('every moment of a play', () => {
         ),
         [mark('over', 500, FAIL_AT)],
       ),
+    'dissolving between two elements': () => {
+      const line = plain();
+      line.video[2] = videoTrack('marks', [mark('a', 500, 1500), mark('b', 2000, 1500)], {
+        transitions: [joined('crossDissolve', 'center')],
+      });
+      return line;
+    },
+    'dissolving between two clips of one dark background': () =>
+      backgrounds(
+        background('a', 0, 2000, { dim: 0.7 }),
+        background('b', 2000, 3000, { dim: 0.7 }),
+      ),
+    'dissolving between two translucent backgrounds': () => {
+      const [a, b] = [background('a', 0, 2000), background('b', 2000, 3000)];
+      a.transform.opacity.value = 0.8;
+      b.transform.opacity.value = 0.5;
+      return backgrounds(a, b);
+    },
+    'dissolving to a smaller background': () =>
+      backgrounds(
+        background('a', 0, 2000, { dim: 0.4, blur: 9 }),
+        background('b', 2000, 3000, { dim: 0.6, transform: faded }),
+      ),
+    'dissolving from a background to an element': () =>
+      backgrounds(background('a', 0, 2000, { dim: 0.4 }), mark('b', 2000, 1500)),
   };
 
   it.each(Object.keys(PROJECTS))('is the picture of the export: %s', (name) => {

@@ -131,26 +131,4 @@ describe('how the player draws the play at a moment of the video', () => {
     expect(setup([]).timing.look(null)).toEqual(DEFAULT_PLAYFIELD_LOOK);
     expect(setup([]).timing.scene(null)).toMatchObject({ backgrounds: [], covers: [] });
   });
-
-  it('mixes two backgrounds in a dissolve as the export does, whatever is under them', () => {
-    const { state, timing } = setup([clean(0, 1000, 3000)]);
-    const from = background('from', 0, 1000);
-    from.transform.opacity.value = 0.8;
-    const to = background('to', 1000, 1000);
-    to.transform.opacity.value = 0.5;
-    const join = { edge: 'join', left: 'from', right: 'to', align: 'center' } as const;
-    state.timeline.video.unshift(
-      videoTrack('bg', [from, to], { transitions: [transition('x', 'crossDissolve', 400, join)] }),
-    );
-    const shares: number[] = [];
-    for (let time = 1810; time < 2200; time += 20) {
-      const [under, over] = timing.scene(timing.clock(time))!.backgrounds;
-      const ofFrom = under!.opacity * (1 - over!.opacity);
-      const amount = over!.opacity / 0.5;
-      expect(ofFrom).toBeCloseTo(0.8 * (1 - amount), 9);
-      shares.push(amount);
-    }
-    expect(shares[0]).toBeLessThan(0.05);
-    expect(shares.at(-1)).toBeGreaterThan(0.95);
-  });
 });

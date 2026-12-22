@@ -5,12 +5,13 @@ import { croppedBox, placementMap } from '../geometry/affine.ts';
 import { REFERENCE_FRAME, centreOf } from '../geometry/layer-place.ts';
 import { BackgroundView } from './background-view.ts';
 import type { BackgroundFrame } from './background-view.ts';
-import type { TrackStack } from './track-stack.ts';
+import type { DissolveSide, TrackStack } from './track-stack.ts';
 
 export interface BackgroundShown {
   readonly track: number;
   readonly placement: Readonly<Placement>;
   readonly opacity: number;
+  readonly side?: DissolveSide;
   readonly dim: number;
   /** Pixels of the 1080 high reference frame. */
   readonly blur: number;
@@ -111,6 +112,7 @@ export class Backdrop {
     this.place(this.covers, covers, OVER_TRACK);
     this.backgrounds.forEach((slot, i) => {
       const shown = backgrounds[i];
+      this.stack.dissolve(slot.display, shown?.side ?? null);
       if (shown !== undefined) slot.show(shown, frame, canvasScale);
     });
     covers.forEach(({ black }, i) => {

@@ -677,6 +677,7 @@ export class GameRenderer {
     this.shots.destroy();
     this.backdrop?.destroy();
     this.root.destroy({ children: true });
+    this.tracks.destroy();
     this.playFade?.destroy();
     this.sliderBodies.destroy();
     this.textures.destroy();

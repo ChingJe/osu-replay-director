@@ -40,6 +40,7 @@ import type {
 import type { ComboView } from './anim/combo-view.ts';
 import type { Filter, WebGLRenderer } from 'pixi.js';
 import type { BackgroundShown, CoverShown } from './backdrop.ts';
+import type { DissolveSide } from './track-stack.ts';
 import type { SkinTextures } from './skin-textures.ts';
 import type { SkinResolver } from '../skin/types.ts';
 import type { MissMarkKind } from './anim/slider-miss-mark.ts';
@@ -541,6 +542,7 @@ export interface ElementShown {
   readonly anchor: Anchor;
   readonly placement: Placement;
   readonly opacity: number;
+  readonly side?: DissolveSide;
   /**
    * Where a picture's animation or a video is in its file, ms, as its clip says
    * (`media.inPoint + (t − clip start) × media.speed`); null for an element that has no file clock. A
