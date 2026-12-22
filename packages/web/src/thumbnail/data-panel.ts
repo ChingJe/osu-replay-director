@@ -196,7 +196,8 @@ function playerSection(config: DataPanelConfig): HTMLElement {
     toast: (message) => config.toast(message),
     choose: (asset) =>
       set(
-        { ...player, avatar: { asset, frame: { ...DEFAULT_PICTURE_FRAME } } },
+        // As it is by now: the choice took a while.
+        { ...config.player(), avatar: { asset, frame: { ...DEFAULT_PICTURE_FRAME } } },
         'Thumbnail avatar',
       ),
     none: () =>

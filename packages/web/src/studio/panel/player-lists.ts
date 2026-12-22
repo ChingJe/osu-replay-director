@@ -8,6 +8,7 @@
 
 import { PLAYER_LIST_LIMITS, badgeLabelOf, playerValues, shownMonthly } from '@ord/core';
 import type { PlayerBadges, PlayerMonthly, SceneData, ShownBadge } from '@ord/core';
+import { styledClipsOf } from '@ord/core/edit';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { pictureUrl } from '../../render/media/pictures.ts';
@@ -56,6 +57,36 @@ function badgeBox(ctx: PanelContext, badge: ShownBadge): HTMLElement {
     );
   }
   return box;
+}
+
+/**
+ * Adds `picture` to the badges each of `those` has by now (choosing it took a while), as one step;
+ * a clip that is gone, or has all the badges it may have, is left as it is.
+ */
+function addBadge(
+  state: PanelContext['state'],
+  those: readonly StyledClip[],
+  picture: PlayerBadges['added'][number]['picture'],
+): void {
+  const ids = new Set(those.map((clip) => clip.id));
+  // The clips by the badges they have: those with the same are one edit, which names them all.
+  const groups = new Map<string, { now: PlayerBadges; clips: string[] }>();
+  for (const clip of styledClipsOf(state.committed.timeline)) {
+    const now = clip.player?.badges ?? { removed: [], added: [] };
+    if (!ids.has(clip.id) || now.added.length >= PLAYER_LIST_LIMITS.addedBadges) continue;
+    const key = JSON.stringify(now);
+    const group = groups.get(key) ?? { now, clips: [] };
+    group.clips.push(clip.id);
+    groups.set(key, group);
+  }
+  const badge = { id: newBadgeName(), picture, label: badgeLabelOf(picture.name) };
+  const edits = [...groups.values()].map(({ now, clips }) => ({
+    op: 'setPlayer' as const,
+    clips,
+    field: 'badges' as const,
+    value: { ...now, added: [...now.added, badge] },
+  }));
+  if (edits.length > 0) void state.edit(edits);
 }
 
 /**
@@ -124,14 +155,7 @@ export function badgesControl(
     add.disabled = true;
     void pickPicture(ctx.files, (message) => ctx.state.say(message))
       .then((picture) => {
-        if (picture === null) return;
-        write({
-          ...current,
-          added: [
-            ...current.added,
-            { id: newBadgeName(), picture, label: badgeLabelOf(picture.name) },
-          ],
-        });
+        if (picture !== null) addBadge(ctx.state, those, picture);
       })
       .finally(() => {
         add.disabled = false;
