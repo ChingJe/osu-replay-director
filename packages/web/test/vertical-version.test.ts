@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import type { ApiErrorCode } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import type { TimelineEdit } from '@ord/core/edit';
 import { projectFolder } from '../../../test-support/project-folder.ts';
 import {
   createProjectNow,
@@ -203,6 +204,18 @@ describe('making a vertical version', () => {
     };
     await expect(host.file.createVertical(start)).rejects.toThrow('could not be made');
     expect(await verticals()).toEqual([]);
+  });
+
+  it('is made of a project that is fitted to its play when it opens', async () => {
+    await openSaved();
+    const frame = 1000 / 60;
+    const edits: TimelineEdit[] = [
+      { op: 'endVideoAt', at: 1255 * frame },
+      { op: 'addElement', type: 'text', at: 1167 * frame },
+    ];
+    for (const each of edits) expect(host.state!.edit(each).ok).toBe(true);
+    expect(await host.file.createVertical(shrink())).toMatchObject({ created: true, opened: true });
+    expect(host.shape).toBe('vertical');
   });
 
   it('reads again when the project changed while it read', async () => {

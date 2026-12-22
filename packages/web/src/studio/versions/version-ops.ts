@@ -290,7 +290,8 @@ export class VersionOps {
       // An edit made meanwhile may need more to be read, or has to be written first.
       const made = this.hasUnwritten() ? null : start.make(state.committed);
       if (made === null) continue;
-      if (this.fitted(openProject(this.h.scenes, made.project)).origin !== 'kept') {
+      const { origin } = this.fitted(openProject(this.h.scenes, made.project));
+      if (origin !== 'kept' && origin !== 'fitted') {
         throw new Error('The vertical version could not be made from this project.');
       }
       const id = newProjectId();
