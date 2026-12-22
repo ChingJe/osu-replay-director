@@ -484,9 +484,16 @@ Reels. Each is a version of its own: a change of one never changes the other.
 
 1. Choose **9:16** in the header, beside the save state. The first time, a small menu asks what the
    vertical version starts from.
-2. Choose **Shrink this layout**. The whole picture is put, smaller, in the middle of the frame, over
-   a blurred background, with the cards, elements, cuts and sound as they are now. A style that has a
-   vertical version is drawn in that instead.
+2. Choose one:
+   - **Arc Vertical** lays the video out for a phone. It opens on the play, with the beatmap card over
+     its first 2 seconds, and ends with the results card over the play for 5 seconds, from just after
+     the last object. After a failed play the results come once the failure effect is over. There is no
+     player card, and a storyboard is switched off: enable its clip to have it back. The opening stays
+     as it is when you put something of your own before the play or locked a track, and so does the end
+     when you moved the results card or something of yours would be cut off.
+   - **Shrink this layout** puts the whole picture, smaller, in the middle of the frame, over a
+     blurred background, with the cards, elements, cuts and sound as they are now. A style that has a
+     vertical version is drawn in that instead.
 3. The new version, named after the one it was made from with "(Vertical)" added, is open. Change it
    as you like.
 

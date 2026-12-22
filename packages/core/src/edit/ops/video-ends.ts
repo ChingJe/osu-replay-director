@@ -30,16 +30,16 @@ interface Carried {
 
 const near = (a: number, b: number): boolean => Math.abs(a - b) <= TIME_EPSILON;
 
-const tracksOf = (timeline: Readonly<EditTimeline>): readonly AnyTrack[] => [
+export const tracksOf = (timeline: Readonly<EditTimeline>): readonly AnyTrack[] => [
   ...timeline.video,
   ...timeline.audio,
 ];
 
-const shown = (track: Readonly<AnyTrack>, clip: Readonly<AnyClip>): boolean =>
+export const shown = (track: Readonly<AnyTrack>, clip: Readonly<AnyClip>): boolean =>
   !clip.disabled && !(track.kind === 'video' && track.disabled);
 
 /** What of the card's link goes with it: a play can be linked too, and stays. */
-function companions(timeline: Readonly<EditTimeline>, card: Carried['card']): Set<string> {
+export function companions(timeline: Readonly<EditTimeline>, card: Carried['card']): Set<string> {
   const members = linkOf(timeline, card.id)?.clips ?? [];
   const end = card.start + card.duration;
   return new Set(
@@ -58,7 +58,7 @@ function companions(timeline: Readonly<EditTimeline>, card: Carried['card']): Se
 }
 
 /** The one the video ends with first: the last to start, of those shown when there are any. */
-function resultsCards(timeline: Readonly<EditTimeline>): Carried[] {
+export function resultsCards(timeline: Readonly<EditTimeline>): Carried[] {
   const found = timeline.video.flatMap((track) =>
     track.clips.flatMap((card): Carried[] => {
       if (card.kind !== 'scene' || card.scene !== 'results') return [];
@@ -86,7 +86,7 @@ function unlockedEnd(timeline: Readonly<EditTimeline>, until = Infinity): number
 const onEdge = (at: number, edge: number, frameMs: number): number =>
   Math.abs(at - edge) < frameMs / 2 ? edge : at;
 
-function belongsToPlay(clip: Readonly<AnyClip>, plays: readonly Span[]): boolean {
+export function belongsToPlay(clip: Readonly<AnyClip>, plays: readonly Span[]): boolean {
   switch (clip.kind) {
     case 'playfield':
     case 'fail':
@@ -118,7 +118,7 @@ interface EndPlan {
  * The tracks end with the card when it lies over the play (`behind`), else where it starts, and one
  * with a clip that goes with the card where that starts. Only what goes with the play grows again.
  */
-function endPlan(
+export function endPlan(
   timeline: Readonly<EditTimeline>,
   rawAt: number,
   frameMs: number,

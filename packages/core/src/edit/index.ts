@@ -11,6 +11,7 @@ export type * from './ops/timeline-edit.ts';
 export { applyEdit } from './ops/apply-edit.ts';
 export { lockedPastEnd, videoEndsRefusal } from './ops/video-ends.ts';
 export type { VideoEnd } from './ops/video-ends.ts';
+export { openedOnPlay, resultsOverPlay } from './ops/vertical-ends.ts';
 export { buildEditTimeline, DEFAULT_BACKGROUNDS } from './build-timeline.ts';
 export type { BackgroundDefaults, BackgroundLook } from './build-timeline.ts';
 export { resolveClipLooks } from './resolve-clip-looks.ts';
