@@ -132,7 +132,9 @@ describe.each(Object.entries(INSTALLS))('%s that was installed', (_name, begin) 
     expect(seen.put).not.toHaveBeenCalled();
     expect(seen.toast.mock.calls).toEqual([
       [
-        expect.stringMatching(/^(Mine|My look) was not applied: another version was opened\.$/),
+        expect.stringMatching(
+          /^(Mine|My look) was installed but not applied: another version was opened\.$/,
+        ),
         'warning',
       ],
     ]);

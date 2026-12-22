@@ -155,7 +155,7 @@ export function folderRows(
       const token = await call('styleFolders.offer', { link: folder.link });
       await installFromToken(token, (pack) =>
         attempt(async () => {
-          if (!(await mayApply(work, pack.manifest.name, showToast))) return;
+          if (!(await mayApply(work, pack.manifest.name, showToast, 'installed'))) return;
           await installedFolder(links, state, folder, pack);
         }),
       );

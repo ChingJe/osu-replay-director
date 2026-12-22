@@ -89,7 +89,7 @@ export class LookFolders {
       });
       await refreshStylePacks().catch((error: unknown) => console.error(error));
       await layoutPresets.refresh();
-      if (!(await mayApply(work, layoutPreset.manifest.name, showToast))) return;
+      if (!(await mayApply(work, layoutPreset.manifest.name, showToast, 'installed'))) return;
       const made = await installedLook(links, state, folder, styleIdsByRole(layoutPreset));
       if (!made) showToast('No style of the folder was installed.', 'error');
     });

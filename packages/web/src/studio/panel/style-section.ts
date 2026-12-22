@@ -142,7 +142,8 @@ function importItem(input: StyleSectionInput): DropdownItem {
           );
           return;
         }
-        if (await mayApply(work, pack.manifest.name, showToast)) input.onInstalled(pack);
+        if (await mayApply(work, pack.manifest.name, showToast, 'installed'))
+          input.onInstalled(pack);
       });
     },
   };

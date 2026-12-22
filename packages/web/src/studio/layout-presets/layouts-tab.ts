@@ -479,15 +479,20 @@ export class LayoutsTab {
     });
   }
 
-  /** Applies `stored`; `chosen` is false for Revert, which picks no layout preset. */
+  /**
+   * Applies `stored`; `chosen` is false for Revert, which picks no layout preset. `imported` is the
+   * work of the import it came with.
+   */
   private async applyLayoutPreset(
     stored: StoredLayoutPreset,
     chosen = true,
-    work = new LaterEdit(this.config.state),
+    imported: LaterEdit | null = null,
   ): Promise<void> {
+    const work = imported ?? new LaterEdit(this.config.state);
     if (this.skins.length === 0) await this.readSkins();
     const name = stored.layoutPreset.manifest.name;
-    if (!(await mayApply(work, name, this.config.toast))) return;
+    const done = imported === null ? undefined : 'imported';
+    if (!(await mayApply(work, name, this.config.toast, done))) return;
     const applied = this.applyParts(
       stored.layoutPreset.parts,
       layoutPresetKey(stored.id),

@@ -97,14 +97,15 @@ afterEach(() => {
 describe('a layout preset applied by', () => {
   it.each(Object.entries(WAYS))(
     '%s changes nothing of another version opened meanwhile, and says so',
-    async (_name, way) => {
+    async (name, way) => {
       const other = project();
+      const what = name === 'an import' ? 'imported but not applied' : 'not applied';
       const { state, tab, toast, begin } = setUp((now) => now.reset(other));
       begin();
       await way(tab);
       await vi.waitFor(() =>
         expect(toast.mock.calls).toEqual([
-          ['Mine was not applied: another version was opened.', 'warning'],
+          [`Mine was ${what}: another version was opened.`, 'warning'],
         ]),
       );
       expect(state.committed).toBe(other);

@@ -84,14 +84,19 @@ export class LaterEdit {
 
 /**
  * Waits until the project `work` began for may be changed; false when it is not open any more, and
- * the user is told that `name` was not applied when another version is.
+ * the user is told that `name` was not applied when another version is. `done` is what was done
+ * with it all the same.
  */
 export async function mayApply(
   work: LaterEdit,
   name: string,
   toast: (message: string, kind: 'warning') => void,
+  done?: 'imported' | 'installed',
 ): Promise<boolean> {
   const ready = await work.ready();
-  if (ready === 'other') toast(`${name} was not applied: another version was opened.`, 'warning');
+  if (ready === 'other') {
+    const what = done === undefined ? 'not applied' : `${done} but not applied`;
+    toast(`${name} was ${what}: another version was opened.`, 'warning');
+  }
   return ready === 'here';
 }
