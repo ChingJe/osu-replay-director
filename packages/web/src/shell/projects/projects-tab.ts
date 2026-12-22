@@ -105,6 +105,16 @@ export class ProjectsTab {
     this.render();
   }
 
+  /** The list is not seen for now: its pictures are drawn again by the next {@link show}. */
+  hide(): void {
+    this.pictures.clear();
+  }
+
+  /** Stops reading the pictures and gives them back (before the library moves, or for good). */
+  stopLoading(): void {
+    this.pictures.stop();
+  }
+
   private render(): void {
     const all = this.projects;
     this.pictures.clear();
