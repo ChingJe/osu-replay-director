@@ -11,6 +11,7 @@
 
 import type { SceneKind } from '../scene-kinds.ts';
 import { clipEnd } from './clips.ts';
+import { MIN_CLIP_MS } from './limits.ts';
 import { structureTracks } from './structure-tracks.ts';
 import type {
   AudioTrack,
@@ -198,7 +199,8 @@ export function anchorsOf(
   clip: { start: number; end: number },
   frameMs: number,
 ): LayoutPresetClipTiming {
-  const duration = { duration: clip.end - clip.start };
+  // The end is itself a sum: the length of the shortest clip can come back as 99.99999999999.
+  const duration = { duration: Math.max(MIN_CLIP_MS, clip.end - clip.start) };
   const candidates = spans(structure);
   const insideAt = candidates.findIndex(
     (span) => clip.start >= span.start && clip.start < span.end,
