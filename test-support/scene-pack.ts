@@ -35,6 +35,8 @@ export interface ScenePackOptions {
    * (`item.title`, `item.version`): a card that draws the difficulty of a best score.
    */
   topPlays?: boolean;
+  /** Writes the score of the play (`play.score.text`) above the name. */
+  score?: boolean;
 }
 
 /** The `style.json` of the pack for the scene `kind`. */
@@ -124,6 +126,20 @@ export function scenePackManifest(kind: SceneKind, options: ScenePackOptions = {
         colour: '#ffffff',
         align: 'center',
       },
+      ...(options.score === true
+        ? [
+            {
+              type: 'text',
+              id: 'score',
+              text: '{play.score.text}',
+              x: 960,
+              y: 300,
+              size: 96,
+              colour: '#ffffff',
+              align: 'center',
+            },
+          ]
+        : []),
       ...(options.gain === true
         ? [
             {

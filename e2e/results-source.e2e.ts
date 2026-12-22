@@ -2,15 +2,20 @@
 // that it is in step with the play after Match and End here, that each card and element has its own
 // start, and that past the end of the play it is drawn as the card of the result, pixel for pixel.
 // The tests share one launch and go on from the state the one before left.
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { clipEnd } from '@ord/core/edit';
 import type { AnyClip, EditTimeline, ElementClip, SceneClip, TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { scenePackFile } from '../test-support/scene-pack.ts';
+import { answerImportDialog } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { FRAME_MS, onFrameGrid, playStart, previewHash, waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { saveShot } from './shots.ts';
 import { clickClip } from './studio-elements.ts';
+import { chooseStyleMenuItem } from './style-menu.ts';
 import { rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
@@ -157,6 +162,46 @@ describe('a results card that reads the replay', () => {
     expect(await pictureAt(inSecond)).toBe(shown);
     await edit({ op: 'setReplay', clips: [second!.id], patch: { startsAt: 4000 } });
     expect(await pictureAt(inSecond)).not.toBe(shown);
+  }, 180_000);
+});
+
+describe('a HUD element dragged out of step', () => {
+  it('shows what it showed before at the same frame after Match the play', async () => {
+    const { id } = scoreOf(await savedTimeline(page));
+    const at = onFrameGrid(playStart(await savedTimeline(page)) + 6000);
+    const start = scoreOf(await savedTimeline(page)).start;
+    await edit({ op: 'trim', clips: [id], edge: 'start', to: start + 3000, alone: true });
+    const inStep = await pictureAt(at);
+    await edit({ op: 'move', clips: [id], delta: -120 * FRAME_MS, alone: true });
+    expect(await pictureAt(at)).not.toBe(inStep);
+    await clickClip(page, id);
+    await page.click(MATCH);
+    await page.waitForSelector(`${MATCH}[aria-disabled="true"]`);
+    expect(await pictureAt(at)).toBe(inStep);
+  }, 180_000);
+});
+
+describe('a style made before the tag', () => {
+  it('counts on with the replay like the others, and has no switch for the tag', async () => {
+    const [first] = cardsOf(await savedTimeline(page));
+    const before = first!.styleId;
+    await clickClip(page, first!.id);
+    const file = path.join(launched.tempDir, 'old.ordstyle');
+    await writeFile(file, scenePackFile('results', { name: 'old', score: true }));
+    await answerImportDialog(launched.app, [file]);
+    await chooseStyleMenuItem(page, 'import-style-pack');
+    await page.waitForSelector('dialog[data-dialog="style-pack-install"][open]');
+    await page.click('dialog[data-dialog="style-pack-install"] [data-action="confirm"]');
+    await savedWhen(page, (t) => cardOf(t).styleId === 'example:results.old');
+    const at = onFrameGrid(first!.start + first!.duration / 2);
+    await edit({ op: 'setReplay', clips: [first!.id], patch: { startsAt: 'match' } });
+    const live = await pictureAt(at);
+    await edit({ op: 'setReplay', clips: [first!.id], patch: { source: 'result' } });
+    expect(await pictureAt(at)).not.toBe(live);
+    expect(await page.locator('[data-select="clip-source"]').count()).toBe(1);
+    expect(await page.locator('[data-switch="final-tag"]').count()).toBe(0);
+    await edit({ op: 'setLook', clips: [first!.id], styleId: before });
+    await page.waitForSelector('[data-studio="inspector"] [data-switch="final-tag"]');
   }, 180_000);
 });
 
