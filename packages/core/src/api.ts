@@ -76,6 +76,11 @@ export interface AppInfo {
   platform: string;
   /** The library folder (see docs/development.md for the per-platform default). */
   dataDir: string;
+  /**
+   * The library folder the user chose, when it was not there as the application started and the
+   * default one is open instead (see `library.openChosen`); null otherwise.
+   */
+  missingLibraryDir: string | null;
   /** The cache folder, absolute: what the app can make again (shown in the settings). */
   cacheDir: string;
 }
@@ -364,6 +369,13 @@ export interface IpcContract
    */
   'library.use': { request: { token: string }; response: LibraryLocation };
   /**
+   * Opens the library folder the user chose, which was not there when the application started
+   * (`AppInfo.missingLibraryDir`) and may be now. The choice and both folders stay as they are.
+   * NOT_FOUND while it is still not there; LIBRARY_MOVING, IMPORT_RUNNING and EXPORT_RUNNING as
+   * `library.move`. The renderer reloads its page afterwards, as for `library.use`.
+   */
+  'library.openChosen': { request: EmptyRequest; response: LibraryLocation };
+  /**
    * Star rating, SS pp, strain graph and the build-up of the star rating of a difficulty under
    * some mods. NOT_FOUND for a set or MD5 not in the library; HELPER_UNAVAILABLE.
    */
@@ -405,6 +417,7 @@ export const IPC_CHANNELS = [
   'library.resetLocation',
   'library.checkUse',
   'library.use',
+  'library.openChosen',
   'pp.difficulty',
   'pp.play',
   ...EXPORT_IPC_CHANNELS,

@@ -33,6 +33,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
       version: '1.0.0',
       platform: 'linux',
       dataDir: '/data',
+      missingLibraryDir: null,
       cacheDir: '/cache',
     }),
     'app.log': async () => null,
@@ -87,6 +88,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
       holds: { songs: 0, skins: 0, replays: 0, projects: 0, layoutPresets: 0 },
     }),
     'library.use': async ({ token }) => ({ ...location, path: token, isDefault: false }),
+    'library.openChosen': async () => location,
     'pp.difficulty': async () => difficulty,
     'pp.play': async ({ snapshots }) => ({
       points: snapshots.map(({ time }) => ({ time, starRating: 1, pp: 1, fcPp: 1 })),
@@ -237,7 +239,13 @@ describe('dispatcher', () => {
     const dispatch = createDispatcher(handlers());
     expect(await dispatch('app.info', {})).toEqual({
       ok: true,
-      value: { version: '1.0.0', platform: 'linux', dataDir: '/data', cacheDir: '/cache' },
+      value: {
+        version: '1.0.0',
+        platform: 'linux',
+        dataDir: '/data',
+        missingLibraryDir: null,
+        cacheDir: '/cache',
+      },
     });
     expect(await dispatch('library.beatmapSetManifest', { id: 'imported:abc' })).toEqual({
       ok: true,
@@ -581,6 +589,7 @@ describe('library operation and pp channels', () => {
     ['library.checkMove', { folder: TOKEN }],
     ['library.move', { token: TOKEN }],
     ['library.resetLocation', {}],
+    ['library.openChosen', {}],
     ['pp.difficulty', { beatmap, mods: [] }],
     [
       'pp.difficulty',

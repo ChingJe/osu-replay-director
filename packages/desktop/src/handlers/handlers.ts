@@ -101,7 +101,16 @@ export interface HandlerContext
   /** Where the library folder is, and moving it. */
   libraryLocation: Pick<
     LibraryLocationService,
-    'path' | 'moving' | 'location' | 'checkMove' | 'move' | 'resetLocation' | 'checkUse' | 'use'
+    | 'path'
+    | 'moving'
+    | 'location'
+    | 'checkMove'
+    | 'move'
+    | 'resetLocation'
+    | 'checkUse'
+    | 'use'
+    | 'missingDir'
+    | 'openChosen'
   >;
   /** Moves a file or folder to the system's trash (Electron's `shell.trashItem`). */
   trashItem: TrashItem;
@@ -118,7 +127,7 @@ export interface HandlerContext
   /** Whether this is a test build, which may write audio captures (`app.saveCapture`). */
   captureEnabled?: boolean;
   /** Answered by `app.info`. */
-  appInfo: AppInfo;
+  appInfo: Omit<AppInfo, 'missingLibraryDir'>;
   /** Logs a problem that fails no request (on this machine only). */
   warn(message: string, error: unknown): void;
   /**
@@ -196,6 +205,7 @@ export const REFUSED_WHILE_MOVING = [
   'library.resetLocation',
   'library.checkUse',
   'library.use',
+  'library.openChosen',
   'pp.difficulty',
   'pp.play',
   // Layout presets and their files are kept in the library folder.
@@ -351,7 +361,11 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     ),
   );
   const handlers: IpcHandlers = {
-    'app.info': async () => ({ ...context.appInfo, dataDir: libraryLocation.path }),
+    'app.info': async () => ({
+      ...context.appInfo,
+      dataDir: libraryLocation.path,
+      missingLibraryDir: await libraryLocation.missingDir(),
+    }),
     'app.log': async ({ level, message, detail }) => {
       // A page that fails in a loop must not keep the main process writing.
       if (!pageEntries.allow()) return null;
@@ -476,6 +490,7 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       return { ...check, token: useTargets.offer(check.target) };
     },
     'library.use': ({ token }) => libraryLocation.use(useTargets.path(token)),
+    'library.openChosen': () => libraryLocation.openChosen(),
     'pp.difficulty': (request) => context.performance.difficulty(request),
     'pp.play': (request) => context.performance.play(request),
     'window.isFullScreen': async () => context.isFullScreen(),

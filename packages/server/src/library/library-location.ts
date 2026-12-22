@@ -53,6 +53,7 @@ import {
   RENAME_RETRY_DELAYS_MS,
   readLibrarySetting,
   readLibrarySettings,
+  resolveLibraryDir,
   writeLibrarySetting,
 } from './library-setting.ts';
 import type { LibrarySetting } from './library-setting.ts';
@@ -345,68 +346,85 @@ export class LibraryLocationService {
     return this.#useFolder(normaliseTarget(target));
   }
 
-  async #useFolder(target: string): Promise<LibraryLocation> {
-    if (this.#moving) {
-      throw new OrdError('LIBRARY_MOVING', 'The library is being moved already.');
-    }
-    this.#refuseWhileInUse();
-    this.#moving = true;
-    try {
-      return await this.#options.library.exclusively(async () => {
-        await this.#cleaning;
-        await this.#refuseWithLeftover();
-        const resume = await this.#options.pauseBackground?.();
-        try {
-          const check = await this.#checkUse(target);
-          if (check.problem !== null) {
-            throw new OrdError('BAD_REQUEST', USE_PROBLEM_MESSAGES[check.problem]);
-          }
-          const { settingsFile } = this.#options;
-          const previous = await readLibrarySettings(settingsFile);
-          const isDefault = await this.#same(check.target, this.#options.defaultDir);
-          // The default folder under another spelling is used under its own, as a move does.
-          const dir = isDefault ? null : check.target;
-          await writeLibrarySetting(settingsFile, { dir, movedFrom: previous.movedFrom });
-          try {
-            this.#options.onSwitch(await this.#options.library.relocate(check.target), 'use');
-          } catch (error) {
-            // The library stays where it was, and so does the setting.
-            await writeLibrarySetting(settingsFile, previous).catch((restoreError: unknown) =>
-              this.#options.warn('The library setting could not be restored.', restoreError),
-            );
-            throw error;
-          }
-          return await this.location();
-        } finally {
-          resume?.();
-        }
-      });
-    } finally {
-      this.#moving = false;
-    }
+  #useFolder(target: string): Promise<LibraryLocation> {
+    return this.#change(async () => {
+      await this.#refuseWithLeftover();
+      const check = await this.#checkUse(target);
+      if (check.problem !== null) {
+        throw new OrdError('BAD_REQUEST', USE_PROBLEM_MESSAGES[check.problem]);
+      }
+      const { settingsFile } = this.#options;
+      const previous = await readLibrarySettings(settingsFile);
+      const isDefault = await this.#same(check.target, this.#options.defaultDir);
+      // The default folder under another spelling is used under its own, as a move does.
+      const dir = isDefault ? null : check.target;
+      await writeLibrarySetting(settingsFile, { dir, movedFrom: previous.movedFrom });
+      try {
+        this.#options.onSwitch(await this.#options.library.relocate(check.target), 'use');
+      } catch (error) {
+        // The library stays where it was, and so does the setting.
+        await writeLibrarySetting(settingsFile, previous).catch((restoreError: unknown) =>
+          this.#options.warn('The library setting could not be restored.', restoreError),
+        );
+        throw error;
+      }
+    });
+  }
+
+  /**
+   * The folder the settings name, when the library is not open there because it was not there at
+   * the start (see {@link resolveLibraryDir}); null otherwise.
+   */
+  async missingDir(): Promise<string | null> {
+    // While the library moves, the settings name the new folder before it is opened.
+    if (this.#options.fixed || this.#moving) return null;
+    const dir = await readLibrarySetting(this.#options.settingsFile).catch(() => null);
+    if (dir === null || (await this.#same(dir, this.path).catch(() => false))) return null;
+    return dir;
+  }
+
+  /** See `library.openChosen`: as the next start would, without waiting for it. */
+  openChosen(): Promise<LibraryLocation> {
+    return this.#change(async () => {
+      const dir = await resolveLibraryDir(this.#options);
+      if (await this.#same(dir, this.path)) {
+        throw new OrdError('NOT_FOUND', 'The library folder is still not there.');
+      }
+      this.#options.onSwitch(await this.#options.library.relocate(dir), 'use');
+    });
   }
 
   async #moveTo(target: string): Promise<LibraryLocation> {
+    if (this.#options.fixed) throw problemError('fixed');
+    return this.#change(async () => {
+      await this.#refuseWithLeftover();
+      const check = await this.#check(target, false);
+      if (check.problem !== null) throw problemError(check.problem);
+      // The default folder under another spelling (case, a link) is used under its own, which
+      // the next start looks for (and finds a renamed-aside copy of) by name.
+      const isDefault = await this.#same(check.target, this.#options.defaultDir);
+      await this.#transfer(this.path, isDefault ? this.#options.defaultDir : check.target);
+    });
+  }
+
+  /**
+   * Runs `task`, which opens the library in another folder: one at a time, with nothing else
+   * changing the library or reading its files. Resolves to where the library is then.
+   */
+  async #change(task: () => Promise<void>): Promise<LibraryLocation> {
     if (this.#moving) {
       throw new OrdError('LIBRARY_MOVING', 'The library is being moved already.');
     }
     this.#refuseWhileInUse();
-    if (this.#options.fixed) throw problemError('fixed');
     this.#moving = true;
     try {
       return await this.#options.library.exclusively(async () => {
         await this.#cleaning;
-        await this.#refuseWithLeftover();
         // The star ratings and pp computed in the background read the library's files, which
         // come and go during a move: that waits until the move has ended.
         const resume = await this.#options.pauseBackground?.();
         try {
-          const check = await this.#check(target, false);
-          if (check.problem !== null) throw problemError(check.problem);
-          // The default folder under another spelling (case, a link) is used under its own, which
-          // the next start looks for (and finds a renamed-aside copy of) by name.
-          const isDefault = await this.#same(check.target, this.#options.defaultDir);
-          await this.#transfer(this.path, isDefault ? this.#options.defaultDir : check.target);
+          await task();
           return await this.location();
         } finally {
           resume?.();

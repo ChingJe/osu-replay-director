@@ -154,10 +154,11 @@ export interface LibraryDirOptions {
  *
  * A folder the settings name (or the default one) that is missing while a move's renamed-aside
  * copy of it is beside it (the application ended while a failed move was being undone) is
- * renamed back first, also in place of the empty folders a library makes when it opens. A folder the settings name that is not there otherwise (a drive that is
- * not connected, say) is not created: the default folder is used for this run and the setting
- * is kept for the next. A settings file that is damaged or cannot be read is logged, and the
- * default folder is used.
+ * renamed back first, also in place of the empty folders a library makes when it opens. A folder
+ * the settings name that is not there otherwise (a drive that is not connected, say) is not
+ * created: the default folder is used, until it is asked for again or the next start, and the
+ * setting is kept. A settings file that is damaged or cannot be read is logged, and the default
+ * folder is used.
  */
 export async function resolveLibraryDir(options: LibraryDirOptions): Promise<string> {
   if (options.fixed) return options.defaultDir;

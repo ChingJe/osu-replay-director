@@ -108,6 +108,8 @@ function setup(results: ImportResult[] = []) {
     })),
     move: vi.fn(async (target: string) => ({ ...location, path: target, isDefault: false })),
     resetLocation: vi.fn(async () => location),
+    missingDir: vi.fn(async (): Promise<string | null> => null),
+    openChosen: vi.fn(async () => ({ ...location, path: '/drive', isDefault: false })),
     checkUse: vi.fn(async (target: string) => ({
       target,
       problem: null,
@@ -331,6 +333,7 @@ describe('other channels', () => {
       version: '1.2.3',
       platform: 'linux',
       dataDir: '/data',
+      missingLibraryDir: null,
       cacheDir: '/cache',
     });
     expect(await handlers['dialog.openImportFiles']({})).toHaveLength(1);
@@ -653,6 +656,14 @@ describe('library files', () => {
     expect((await handlers['app.info']({})).dataDir).toBe('/new');
   });
 
+  it('tells the page of a library folder that was not found, and opens it when asked', async () => {
+    const { handlers, libraryLocation } = setup();
+    libraryLocation.missingDir.mockResolvedValue('/drive');
+    expect((await handlers['app.info']({})).missingLibraryDir).toBe('/drive');
+    expect((await handlers['library.openChosen']({})).path).toBe('/drive');
+    expect(libraryLocation.openChosen).toHaveBeenCalledOnce();
+  });
+
   it('moves only to a target library.checkMove answered, never to a picked folder as is', async () => {
     const { handlers, libraryLocation, library } = setup();
     const dispatch = createDispatcher(handlers, () => {});
@@ -731,6 +742,7 @@ describe('library files', () => {
       'library.resetLocation': {},
       'library.checkUse': { folder: UNKNOWN_TOKEN },
       'library.use': { token: UNKNOWN_TOKEN },
+      'library.openChosen': {},
       'pp.difficulty': { beatmap, mods: [] },
       'pp.play': { beatmap, mods: [], snapshots: [] },
       'layoutPresets.list': {},

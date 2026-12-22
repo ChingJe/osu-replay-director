@@ -27,6 +27,21 @@ function holdsText(holds: OfferedUseCheck['holds']): string {
   ].join(', ');
 }
 
+/**
+ * Opens another library with `open` and reloads the page. What is waiting is first written to the
+ * library it was made in; rejects, nothing changed, when that cannot be done or `open` fails.
+ */
+export async function switchLibrary(open: () => Promise<unknown>): Promise<void> {
+  if (!(await settleSaves())) {
+    // The changes would be lost with this page: not while they cannot be written.
+    throw new Error(
+      `${saveProblem()?.short ?? 'Changes are not saved.'} Fix that before switching library.`,
+    );
+  }
+  await open();
+  window.location.reload();
+}
+
 function confirmUse(check: OfferedUseCheck, folderPath: string): void {
   const { body, footer, close } = openDialog({
     title: 'Use this library?',
@@ -50,17 +65,7 @@ function confirmUse(check: OfferedUseCheck, folderPath: string): void {
   );
   use.addEventListener('click', () => {
     use.disabled = true;
-    // What is waiting is written to the library it was made in, before the page leaves it.
-    void (async () => {
-      if (!(await settleSaves())) {
-        // The changes would be lost with this page: not while they cannot be written.
-        throw new Error(
-          `${saveProblem()?.short ?? 'Changes are not saved.'} Fix that before switching library.`,
-        );
-      }
-      await call('library.use', { token: check.token });
-      window.location.reload();
-    })().catch((error: unknown) => {
+    switchLibrary(() => call('library.use', { token: check.token })).catch((error: unknown) => {
       use.disabled = false;
       showToast(describeError(error), 'error');
     });

@@ -29,6 +29,7 @@ import { initialState, libraryPrefsOf, readingFirstTime, withScroll } from './li
 import type { ScreenState } from './library-state.ts';
 import { LibraryTabs } from './library-tabs.ts';
 import type { LibraryViewOptions } from './library-types.ts';
+import { missingLibraryNotice } from './missing-library.ts';
 import { PreviewPlayer } from '../detail/preview-audio.ts';
 
 /** How long the prefs wait for more changes before they are saved, ms. */
@@ -58,6 +59,8 @@ export class LibraryScreen {
     return readingFirstTime(this.statuses);
   }
 
+  /** Holds the notice of a library folder that was not found, while there is one. */
+  readonly #missing = el('div', { attrs: { 'data-notice': 'missing-library' } });
   #saveTimer = 0;
   #stopListening: () => void = () => {};
   #stopProgress: () => void = () => {};
@@ -136,6 +139,7 @@ export class LibraryScreen {
       el('header', { class: 'library-top' }, [
         this.tabs.topBar.element,
         this.tabs.chips.element,
+        this.#missing,
         this.tabs.sourcesBar.scanLine,
       ]),
       this.tabs.body,
@@ -256,6 +260,8 @@ export class LibraryScreen {
     this.data.moving = false;
     if (location !== null) {
       this.footer.querySelector('[data-field="dataDir"]')?.replaceChildren(location.path);
+      // Moved, the library is where the settings say.
+      this.#missing.replaceChildren();
     }
     this.data.refresh().catch((error) => this.reportError(error));
   }
@@ -293,6 +299,9 @@ export class LibraryScreen {
           el('span', { class: 'mono', text: info.dataDir, attrs: { 'data-field': 'dataDir' } }),
         );
         this.footer.dataset.state = 'ready';
+        if (info.missingLibraryDir !== null) {
+          this.#missing.replaceChildren(missingLibraryNotice(info.missingLibraryDir));
+        }
       },
       (error) => this.reportError(error),
     );
