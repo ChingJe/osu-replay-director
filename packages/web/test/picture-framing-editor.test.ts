@@ -164,3 +164,50 @@ describe('a number typed into X or Y', () => {
     expect(writes[0]![0]!.picture.frame.x).toBe(1);
   });
 });
+
+/** The preview of an editor over one wide picture: the wheel and a drag of the pointer on it. */
+function preview() {
+  const writes: PictureWrite[][] = [];
+  const { root } = build([picture('a')], (made) => writes.push(made));
+  const view = allOf(root, '[data-studio="player-frame-avatar"]')[0]!;
+  Object.assign(allOf(view, 'img')[0]!, { naturalWidth: 400, naturalHeight: 200 });
+  Object.assign(view, { setPointerCapture: () => {} });
+  const fire = (type: string, more: object): void => {
+    for (const listener of view.listeners.get(type) ?? []) {
+      listener({ preventDefault: () => {}, button: 0, pointerId: 1, ...more } as never);
+    }
+  };
+  const wheel = (): void => fire('wheel', { deltaY: -200 });
+  const press = (): void => fire('pointerdown', { clientX: 0, clientY: 0 });
+  const move = (): void => fire('pointermove', { clientX: 20, clientY: 0 });
+  const up = (): void => fire('pointerup', {});
+  const last = () => writes.at(-1)![0]!.picture.frame;
+  return { writes, wheel, press, move, up, last };
+}
+
+describe('a picture dragged in the preview right after it was zoomed', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('keeps the zoom the wheel had not yet written', () => {
+    const { wheel, press, move, up, last } = preview();
+    wheel();
+    press();
+    move();
+    up();
+    vi.runAllTimers();
+    expect(last().scale).toBeGreaterThan(1);
+    expect(last().x).not.toBe(0);
+  });
+
+  it('keeps the zoom written before the panel was drawn again', () => {
+    const { wheel, press, move, up, last } = preview();
+    wheel();
+    vi.runAllTimers();
+    press();
+    move();
+    up();
+    expect(last().scale).toBeGreaterThan(1);
+    expect(last().x).not.toBe(0);
+  });
+});

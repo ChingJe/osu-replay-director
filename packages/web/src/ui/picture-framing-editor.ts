@@ -160,7 +160,16 @@ export function framingEditor(config: FramingEditorConfig): HTMLElement | null {
   /** Writes the parts `part` to every target that has a chosen picture and has it otherwise. */
   const keep = (part: Partial<PictureFrame>): void => {
     const writes = reframed(pictures, part, true);
-    if (writes.length > 0) config.frames(writes);
+    if (writes.length === 0) return;
+    // The next write may come before the panel is drawn again, and must build on this one.
+    for (const write of writes) pictures[write.target] = write.picture;
+    config.frames(writes);
+  };
+
+  let wheel: ReturnType<typeof setTimeout> | null = null;
+  const stopWheel = (): void => {
+    if (wheel !== null) clearTimeout(wheel);
+    wheel = null;
   };
 
   // Drag: the picture follows the pointer; the sides it moved along are kept when it is let go.
@@ -168,6 +177,9 @@ export function framingEditor(config: FramingEditorConfig): HTMLElement | null {
     if (event.button !== 0 || image.naturalWidth === 0) return;
     event.preventDefault();
     view.setPointerCapture(event.pointerId);
+    // A zoom still waiting is written with the drag, as one change.
+    const zoomed = wheel !== null;
+    stopWheel();
     const from = { x: event.clientX, y: event.clientY, frame: { ...frame } };
     const pixels = view.getBoundingClientRect().width / reference.w;
     const move = (next: PointerEvent): void => {
@@ -189,7 +201,7 @@ export function framingEditor(config: FramingEditorConfig): HTMLElement | null {
       view.removeEventListener('pointermove', move);
       view.removeEventListener('pointerup', end);
       view.removeEventListener('pointercancel', end);
-      keep(changedFramePart(from.frame, frame));
+      keep({ ...(zoomed ? { scale: frame.scale } : {}), ...changedFramePart(from.frame, frame) });
     };
     view.addEventListener('pointermove', move);
     view.addEventListener('pointerup', end);
@@ -197,15 +209,17 @@ export function framingEditor(config: FramingEditorConfig): HTMLElement | null {
   });
 
   // The wheel zooms; the scale is kept once the wheel has been still.
-  let timer: ReturnType<typeof setTimeout> | null = null;
   view.addEventListener(
     'wheel',
     (event) => {
       event.preventDefault();
       frame.scale = zoomedPictureFrame(frame, event.deltaY).scale;
       place();
-      if (timer !== null) clearTimeout(timer);
-      timer = setTimeout(() => keep({ scale: frame.scale }), WHEEL_QUIET_MS);
+      stopWheel();
+      wheel = setTimeout(() => {
+        wheel = null;
+        keep({ scale: frame.scale });
+      }, WHEEL_QUIET_MS);
     },
     { passive: false },
   );
