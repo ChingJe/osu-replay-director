@@ -31,6 +31,7 @@ import {
 import type { Comparison } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
+import type { SavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { addMediaElement, savedElementClip } from './studio-elements.ts';
 
@@ -155,8 +156,8 @@ describe('a frame saved as a picture', () => {
     expect(await page.locator('dialog[open]').count()).toBe(0);
     await toast.getByText('Use in thumbnail').click();
     await page.waitForSelector('.thumb-insp [data-thumb-pick]');
-    const layersOf = (saved: { project: { thumbnail?: unknown } }) =>
-      (saved.project.thumbnail as ThumbnailDesign).layers;
+    const layersOf = (saved: SavedProject) =>
+      (saved.project as unknown as { thumbnail: ThumbnailDesign }).thumbnail.layers;
     const kept = await savedProjectWhen(page, (saved) => layersOf(saved).length > 0);
     const picture = (kept.project.media as AssetRef[]).at(-1)!;
     expect(picture.name).toMatch(/^\dm\d\d-\d{3} .+\.png$/);
