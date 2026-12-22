@@ -7,7 +7,7 @@
  */
 
 import { el } from '../../dom.ts';
-import { holdHalfDone } from '../../project/half-done.ts';
+import { holdPress } from '../../ui/held-press.ts';
 import {
   TRACK_SCALE,
   dbToPlace,
@@ -207,9 +207,9 @@ export class Fader {
     // A press on the cap keeps where on the cap it was; elsewhere the cap jumps to the pointer.
     const offset = Math.abs(at - capY) < 9 ? capY - at : 0;
     this.endDrag();
-    const release = holdHalfDone({
+    const release = holdPress({
       drop: () => this.endDrag(),
-      leave: () => {
+      takeBack: () => {
         this.endDrag();
         this.config.cancel();
       },

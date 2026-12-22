@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FramedPicture, PictureWrite } from '@ord/core';
-import { allOf, installFakeDom } from './fake-dom.ts';
+import { allOf, fireOnDocument, installFakeDom } from './fake-dom.ts';
 import type { FakeElement } from './fake-dom.ts';
 import { leaveHalfDone } from '../src/project/half-done.ts';
 import { newState, project } from './monitor-fixtures.ts';
@@ -199,7 +199,8 @@ function preview() {
   const move = (): void => fire('pointermove', { clientX: 20, clientY: 0 });
   const up = (): void => fire('pointerup', {});
   const last = () => writes.at(-1)![0]!.picture.frame;
-  return { writes, wheel, press, move, up, last };
+  const image = allOf(view, 'img')[0]!;
+  return { writes, wheel, press, move, up, last, image };
 }
 
 describe('a picture dragged in the preview right after it was zoomed', () => {
@@ -265,6 +266,40 @@ describe('a picture being framed in the preview when what it was drawn for goes'
     leaveHalfDone();
     dragged.up();
     expect(dragged.writes).toEqual([]);
+  });
+});
+
+describe('Esc during a drag of the picture in the preview', () => {
+  const pressEscape = (): boolean => fireOnDocument('keydown', { code: 'Escape' });
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('puts the picture back and writes nothing at the release', () => {
+    const { press, move, up, image, writes } = preview();
+    image.dispatch('load');
+    press();
+    const before = image.style.left;
+    move();
+    expect(image.style.left).not.toBe(before);
+    expect(pressEscape()).toBe(true);
+    expect(image.style.left).toBe(before);
+    move();
+    up();
+    expect(image.style.left).toBe(before);
+    expect(writes).toEqual([]);
+  });
+
+  it('keeps the zoom made just before the drag', () => {
+    const { wheel, press, move, up, writes, last } = preview();
+    wheel();
+    press();
+    move();
+    pressEscape();
+    up();
+    vi.runAllTimers();
+    expect(writes).toHaveLength(1);
+    expect(last().scale).toBeGreaterThan(1);
+    expect(last().x).toBe(0);
   });
 });
 

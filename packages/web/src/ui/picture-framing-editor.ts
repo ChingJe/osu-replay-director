@@ -28,6 +28,7 @@ import type {
 import { pictureSizeOf } from '../assets/picture-size.ts';
 import { holdHalfDone } from '../project/half-done.ts';
 import { el } from '../dom.ts';
+import { holdPress } from './held-press.ts';
 import { numberField, rangeControl, shownNumber } from './options-form.ts';
 
 /** The pictures a clip can have chosen for itself. */
@@ -209,7 +210,13 @@ export function framingEditor(config: FramingEditorConfig): HTMLElement | null {
       view.removeEventListener('pointerup', end);
       view.removeEventListener('pointercancel', end);
     };
-    const release = holdHalfDone({ drop: stop, leave: stop });
+    const takeBack = (): void => {
+      stop();
+      Object.assign(frame, from.frame);
+      place();
+      if (zoomed) keep({ scale: frame.scale });
+    };
+    const release = holdPress({ drop: stop, takeBack });
     const end = (): void => {
       stop();
       keep({ ...(zoomed ? { scale: frame.scale } : {}), ...changedFramePart(from.frame, frame) });
