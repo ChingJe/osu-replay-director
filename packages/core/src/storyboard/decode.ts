@@ -6,6 +6,7 @@
  */
 
 import { isVideoFile } from '../beatmap/parser.ts';
+import { trimBothOf } from '../text.ts';
 import { GroupBuilder, ListStore, NumberTally } from './command-list.ts';
 import { Fields } from './fields.ts';
 import { objectLifetime } from './lifetime.ts';
@@ -118,10 +119,7 @@ function roundHalfEven(value: number): number {
 /** The picture's path as osu!lazer cleans it: doubled backslashes, quotes, then `/` separators. */
 function cleanFilename(path: string | undefined): string {
   if (path === undefined) throw new FieldError('missing field');
-  return path
-    .replaceAll('\\\\', '\\')
-    .replace(/^"+|"+$/g, '')
-    .replaceAll('\\', '/');
+  return trimBothOf(path.replaceAll('\\\\', '\\'), /"/).replaceAll('\\', '/');
 }
 
 function field(split: readonly string[], index: number): string {

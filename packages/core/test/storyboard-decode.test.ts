@@ -231,6 +231,8 @@ describe('the lines that are read and the ones that are skipped', () => {
     expect(read('"SB\\shapes\\a.png"')).toBe('SB/shapes/a.png');
     expect(read('"SB\\\\shapes\\\\a.png"')).toBe('SB/shapes/a.png');
     expect(read('a.png')).toBe('a.png');
+    expect(read('""a"b.png""')).toBe('a"b.png');
+    expect(read('""')).toBe('');
   });
 
   it('reads a command with the end time left out as one that is instant', () => {

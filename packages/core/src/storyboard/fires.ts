@@ -9,13 +9,23 @@
  * alone.
  */
 
+import { partitionPoint } from '../math.ts';
 import { NEVER } from './fire-types.ts';
 import type { LoopKills, ObjectFires, PropertyFires } from './fire-types.ts';
 import type { FailingSpan } from './passing.ts';
 import { triggerEventOf, soundMatches } from './trigger-names.ts';
 import type { PlayedSample, TriggerEvent } from './trigger-names.ts';
 import { COMMAND_HEADER, PROPERTIES } from './types.ts';
-import type { CommandList, LoopGroup, StoryboardObject, TriggerGroup } from './types.ts';
+import type {
+  CommandGroup,
+  CommandList,
+  LoopGroup,
+  StoryboardObject,
+  TriggerGroup,
+} from './types.ts';
+
+/** The most the trigger groups of one storyboard may come to in a play (see `isWithin`). */
+const MAX_FIRED = 500_000;
 
 /** The sound a hit object played at a time. */
 export interface PlayedSound {
@@ -48,6 +58,10 @@ const RANK: Readonly<Record<TriggerEvent['kind'], number>> = {
   hit: 2,
 };
 
+function commandCount(group: CommandGroup): number {
+  return group.lists.reduce((sum, list) => sum + (list?.count ?? 0), 0);
+}
+
 /** The moments of a play the groups of a storyboard fire at, and what that does to each object. */
 export class TriggerSchedule {
   private readonly events: PlayTriggerEvents;
@@ -73,17 +87,43 @@ export class TriggerSchedule {
     return found;
   }
 
+  /** Whether what the trigger groups of `objects` come to in a play is at most `limit`. */
+  isWithin(objects: readonly StoryboardObject[], limit: number): boolean {
+    let fired = 0;
+    for (const object of objects) {
+      if (object.triggers.length === 0) continue;
+      const looping = object.loops.reduce((sum, loop) => sum + commandCount(loop), 0);
+      for (const group of object.triggers) {
+        const found = this.firingsOf(group);
+        if (found !== null) fired += (found.to - found.from) * (commandCount(group) + looping);
+        if (fired + this.moments.size * this.events.sounds.length > limit) return false;
+      }
+    }
+    return true;
+  }
+
+  /** The moments `group` fires at: those of its event from `from` up to `to`; null for none ever. */
+  private firingsOf(
+    group: TriggerGroup,
+  ): { event: TriggerEvent; moments: readonly number[]; from: number; to: number } | null {
+    if (!group.hasCommands) return null;
+    const event = triggerEventOf(group.triggerName);
+    if (event === null) return null;
+    const moments = this.momentsOf(group.triggerName, event);
+    const from = partitionPoint(moments.length, (i) => moments[i]! < group.triggerStart);
+    const to = partitionPoint(moments.length, (i) => moments[i]! <= group.triggerEnd);
+    return { event, moments, from, to: Math.max(from, to) };
+  }
+
   private compile(object: StoryboardObject): ObjectFires | null {
     const firings: Firing[] = [];
     const ranks: number[] = [];
     object.triggers.forEach((group, index) => {
-      if (!group.hasCommands) return;
-      const event = triggerEventOf(group.triggerName);
-      if (event === null) return;
-      for (const time of this.momentsOf(group.triggerName, event)) {
-        if (time < group.triggerStart || time > group.triggerEnd) continue;
-        firings.push({ time, group: index });
-        ranks.push(RANK[event.kind]);
+      const found = this.firingsOf(group);
+      if (found === null) return;
+      for (let i = found.from; i < found.to; i++) {
+        firings.push({ time: found.moments[i]!, group: index });
+        ranks.push(RANK[found.event.kind]);
       }
     });
     if (firings.length === 0) return null;
@@ -127,6 +167,19 @@ export class TriggerSchedule {
     this.moments.set(name, times);
     return times;
   }
+}
+
+/**
+ * When the trigger groups of `objects`, those of one storyboard, fire in a play; null when they
+ * come to more than {@link MAX_FIRED}: none of them is applied then.
+ */
+export function triggerScheduleOf(
+  objects: readonly StoryboardObject[],
+  events: PlayTriggerEvents,
+  failing: readonly FailingSpan[] = [],
+): TriggerSchedule | null {
+  const schedule = new TriggerSchedule(events, failing);
+  return schedule.isWithin(objects, MAX_FIRED) ? schedule : null;
 }
 
 /** The commands of `group` for `property`; null for none. */
