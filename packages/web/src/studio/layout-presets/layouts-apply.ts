@@ -1,7 +1,7 @@
 import { shapeOfLayoutPreset } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
 import { isShrunkFor, misfitOf, unreadSkinNotes } from '../../layout-presets/fit-preset.ts';
-import type { PresetFitter, ShapedParts } from '../../layout-presets/fit-preset.ts';
+import type { FittedParts, PresetFitter, ShapedParts } from '../../layout-presets/fit-preset.ts';
 import {
   LayoutPresetApplyError,
   prefsFromParts,
@@ -42,9 +42,15 @@ export class LayoutsApply {
     this.source = source;
   }
 
-  isReady(preset: ShapedParts): boolean {
+  /** Null when the skins it reads were not asked for yet. */
+  private fitted(preset: ShapedParts): FittedParts | null {
     const { fitter, state, skins } = this.source;
-    return fitter.partsFor(preset, state.project.timeline, skins()) !== null;
+    return fitter.partsFor(preset, state.project.timeline, skins());
+  }
+
+  /** False also when a skin could not be read: `whenReady` asks for it again. */
+  isReady(preset: ShapedParts): boolean {
+    return this.fitted(preset)?.unreadSkins.length === 0;
   }
 
   /** False when the project of `work` is not open any more; the user is told then. */
@@ -59,7 +65,7 @@ export class LayoutsApply {
       await fitter.prepare(preset, state.project.timeline, skins());
       if (!(await mayApply(work, name, toast, done))) return false;
       // An edit made meanwhile may have given the project another skin.
-    } while (!this.isReady(preset));
+    } while (this.fitted(preset) === null);
     return true;
   }
 

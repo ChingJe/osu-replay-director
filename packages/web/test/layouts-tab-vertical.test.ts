@@ -237,6 +237,23 @@ describe('a horizontal layout preset in a vertical project', () => {
     expect(told()[1]).toBe('success');
   });
 
+  it('asks for the skin again when it is a built-in one too', async () => {
+    const { id, name } = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.name === 'Stable+')!;
+    const { state, tab, loads } = open('vertical');
+    loads.mockRejectedValue(new Error('gone'));
+    tab.applyBuiltin(id, name);
+    await vi.waitFor(() => expect(toasts.show).toHaveBeenCalledOnce());
+    expect(toasts.show.mock.calls[0]![1]).toBe('warning');
+    const unplaced = () =>
+      elementClipsOf(state.committed.timeline).filter((clip) => clip.transform.rect === null);
+    const before = unplaced().length;
+    loads.mockResolvedValue({ textures: TEXTURES, ini: defaultSkinIni() });
+    tab.applyBuiltin(id, name);
+    await vi.waitFor(() => expect(toasts.show).toHaveBeenCalledTimes(2));
+    expect(toasts.show.mock.calls[1]![1]).toBe('success');
+    expect(unplaced().length).toBeLessThan(before);
+  });
+
   it('is compared with the project also after the skin of another one could not be drawn', async () => {
     const [first, second] = ['1', '2'].map((id) =>
       stored(id, `Skinned ${id}`, { tracks: structuredClone(DEFAULT_PRESET_TRACKS) }),
