@@ -1,8 +1,8 @@
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { NO_FFMPEG_MEDIA } from '@ord/core';
 import type { FfmpegInfo } from '@ord/core';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RunProgram } from '../src/ffmpeg/detect.ts';
 import {
   createFfmpegService,
@@ -505,6 +505,28 @@ describe('createFfmpegService', () => {
     // The lists have the same time to come in: a first run is slow for either.
     const limit = (list: string) => calls.find((call) => call.args.includes(list))!.timeoutMs;
     expect(limit('-encoders')).toBe(limit('-filters'));
+  });
+
+  it('keeps the program it found although another one on PATH never answers', async () => {
+    const name = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
+    const [stuck, works] = [path.join(root, 'a', name), path.join(root, 'b', name)];
+    for (const file of [stuck, works]) {
+      await mkdir(path.dirname(file));
+      await writeFile(file, '', { mode: 0o755 });
+    }
+    vi.stubEnv('PATH', [stuck, works].map((file) => path.dirname(file)).join(path.delimiter));
+    try {
+      const { run, calls } = fakeRun({ [stuck]: { versionCode: null }, [works]: FFMPEG });
+      const service = createFfmpegService({ settingsFile: path.join(root, 'ffmpeg.json'), run });
+      const info = await service.status();
+      expect(info).toMatchObject({ found: true, path: works, aac: true });
+      expect(calls[0]?.file).toBe(stuck);
+      const runs = calls.length;
+      expect(await service.status()).toEqual(info);
+      expect(calls.length).toBe(runs);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('rejects with FFMPEG_UNAVAILABLE when there is no working ffmpeg', async () => {

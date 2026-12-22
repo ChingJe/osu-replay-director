@@ -378,7 +378,7 @@ async function readChosen(settingsFile: string): Promise<string | null> {
   }
 }
 
-/** What a lookup found, and whether every program answered in time. */
+/** What a lookup found, and whether the programs it rests on answered in time. */
 interface Answer {
   info: FfmpegInfo;
   inTime: boolean;
@@ -407,13 +407,15 @@ export function createFfmpegService(options: {
   }
 
   async function find(): Promise<Answer> {
-    let inTime = true;
-    const watched: RunProgram = async (...call) => {
-      const result = await run(...call);
-      if (result.code === null) inTime = false;
+    const late = new Set<string>();
+    const watched: RunProgram = async (file, ...rest) => {
+      const result = await run(file, ...rest);
+      if (result.code === null) late.add(file);
       return result;
     };
     const info = await locateFfmpeg({ chosen: await readChosen(settingsFile), run: watched });
+    // A program passed over for the one found does not matter, however slow it is.
+    const inTime = info.found && info.path !== null ? !late.has(info.path) : late.size === 0;
     return { info, inTime };
   }
 
