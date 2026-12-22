@@ -119,7 +119,6 @@ export const API_ERROR_CODES = [
   'LIBRARY_MOVING',
   /** Files are being imported into the library; it cannot be moved until they are done or cancelled. */
   'IMPORT_RUNNING',
-  /** Videos are being exported or wait to be; the library cannot be moved until they are done or cancelled. */
   'EXPORT_RUNNING',
   /** A library move failed in a way that leaves the library unusable until the app restarts. */
   'RESTART_REQUIRED',
@@ -365,18 +364,14 @@ export interface IpcContract
    */
   'library.use': { request: { token: string }; response: LibraryLocation };
   /**
-   * `LibraryLocation.problem` alone, without counting the library's files. It may take some
-   * seconds while a drive does not answer. With `again` everything is asked anew, so that a folder
-   * that is no longer in the way of osu! is written again; the library that is open stays open.
+   * May take seconds while a drive does not answer. With `again` everything is asked anew, so that
+   * a folder that no longer leads into osu! is written again; the open library stays open.
    */
   'library.problem': { request: { again?: boolean }; response: LibraryProblem | null };
   /**
-   * Looks at the library's problem (`library.problem`) again and opens the folder the next start
-   * would: the one the user chose, which may be there now, or the default one when the one open
-   * must not be written to. The choice and both folders stay as they are. NOT_FOUND while the one
-   * chosen is still not there, WRITE_FAILED while it still leads into osu!; LIBRARY_MOVING and IMPORT_RUNNING as `library.move`;
-   * EXPORT_RUNNING while a job of the export queue runs (those that wait stay in the queue). The
-   * renderer reloads its page afterwards, as for `library.use`.
+   * Opens the folder the next start would; the choice stays as it is. NOT_FOUND while that is not
+   * there, WRITE_FAILED while it leads into osu!, else fails as `library.move` does. The renderer
+   * reloads its page afterwards.
    */
   'library.openChosen': { request: EmptyRequest; response: LibraryLocation };
   /**
@@ -474,7 +469,6 @@ export interface IpcEvents
   'library.scanProgress': { source: LocalSource; phase: ScanPhase; done: number; total: number };
   /** The state of a local installation changed (a scan started, ended or failed; new settings). */
   'sources.changed': { statuses: LocalSourceStatus[] };
-  /** The library's problem (`library.problem`) came or went by itself: osu! was found, say. */
   'library.problemChanged': { problem: LibraryProblem | null };
   /** Progress of `library.move` or `library.resetLocation`. */
   'library.moveProgress': MoveProgress;

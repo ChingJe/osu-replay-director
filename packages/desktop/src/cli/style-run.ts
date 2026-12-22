@@ -25,7 +25,6 @@ export interface StyleHost {
   devServer: URL | null;
   /** The application's version, written in the files `--style-pack` makes. */
   appVersion: string;
-  /** The application's settings folder, read only for where osu! is. */
   settingsDir: string;
   /** The scratch folder (removed before the process exits). */
   scratch: string;

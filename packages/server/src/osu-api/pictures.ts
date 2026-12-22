@@ -123,7 +123,7 @@ export interface PictureStoreOptions {
   fetch: FetchLike;
   /** Logs problems (never a picture's bytes). */
   log?: (message: string) => void;
-  /** The clock of the per-minute limit (ms from any start), which never goes back; `performance.now` by default. */
+  /** Ms from any start; must never go back, as the clock of the computer can. */
   now?: () => number;
   /** Waits for the per-minute limit (milliseconds); a timer by default. */
   sleep?: (ms: number) => Promise<void>;

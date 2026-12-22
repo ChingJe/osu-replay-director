@@ -31,10 +31,6 @@ export function offeredFileName(name: string, extension: string, fallback: strin
   return `${isReservedDeviceName(base) ? `${base}_` : base}${extension}`;
 }
 
-/**
- * The save dialog `save`, whose answer is refused (WRITE_FAILED) when it lies in an osu! folder.
- * Every file and folder the user names to be written goes through it.
- */
 export function outsideOsu<O>(
   save: (options: O) => Promise<string | null>,
   osuFolders: Pick<OsuFolders, 'refuse'>,

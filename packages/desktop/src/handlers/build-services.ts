@@ -152,7 +152,6 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
     createDialogFolders(
       path.join(env.settingsDir, DIALOG_FOLDERS_FILE),
       {
-        // Exported videos and thumbnails go to the same folder until the user picks another.
         'export-thumbnail': env.defaultVideoFolder,
       },
       async (folder) => !(await osuFolders.contain(folder)),

@@ -60,7 +60,6 @@ export class LibraryScreen {
     return readingFirstTime(this.statuses);
   }
 
-  /** Holds the notice that something is wrong with where the library is, while that is so. */
   readonly #notice = el('div', { attrs: { 'data-notice': 'library' } });
   #saveTimer = 0;
   #stopListening: () => void = () => {};

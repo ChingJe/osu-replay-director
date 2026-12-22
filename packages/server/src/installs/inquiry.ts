@@ -3,12 +3,11 @@
 import type { OsuDoubt } from '@ord/core';
 import type { DetectHost } from './detect.ts';
 
-/** The one that tells the user most first. */
 const DOUBTS: readonly OsuDoubt[] = ['damaged', 'unreadable', 'songs', 'noAnswer'];
 
 /**
- * The end of the last question. They are asked one at a time, over all inquiries: one that hangs
- * keeps a thread of Node's few, and with several of them the library's own files would wait too.
+ * One at a time, over all inquiries: a question that hangs keeps one of Node's four file threads,
+ * and with all of them taken the library's own files would wait too.
  */
 let last: Promise<unknown> = Promise.resolve();
 
@@ -16,12 +15,10 @@ export class Inquiry {
   readonly #deadline: number;
   #doubt: OsuDoubt | null = null;
 
-  /** Everything asked is to be answered within `limitMs` from now. */
   constructor(limitMs: number) {
     this.#deadline = performance.now() + limitMs;
   }
 
-  /** What was not answered; null when everything was. */
   get doubt(): OsuDoubt | null {
     return this.#doubt;
   }
@@ -32,7 +29,6 @@ export class Inquiry {
     }
   }
 
-  /** The answer to `question`; `otherwise`, noted as a doubt, when it fails or comes too late. */
   async ask<T>(question: () => Promise<T>, otherwise: T): Promise<T> {
     const turn = last.then(() => {
       if (performance.now() >= this.#deadline) throw new Error('Too late.');
@@ -54,7 +50,6 @@ export class Inquiry {
     }
   }
 
-  /** `host`, asked through this inquiry: its questions have an answer always. */
   through(host: DetectHost): DetectHost {
     return {
       ...host,

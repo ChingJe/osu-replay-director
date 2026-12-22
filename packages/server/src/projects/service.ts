@@ -25,7 +25,6 @@ import type { ProjectTransferOptions } from './transfer.ts';
 export interface ProjectServiceOptions extends Omit<ProjectTransferOptions, 'store'> {
   /** The library folder (it can move): projects go in `projects`. */
   libraryDir(): string;
-  /** `LibraryProblems.refuseWrites`. */
   refuseWrites?(places: readonly (keyof DataPaths)[]): Promise<void>;
 }
 

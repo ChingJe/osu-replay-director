@@ -970,7 +970,6 @@ describe('a set imported under a name of its own', () => {
     const second = await own(library, simpleSet('Two'));
     expect(second).toEqual({ id: expect.stringMatching(/ \([0-9a-f]{8}\)$/), change: 'added' });
     expect(await own(library, simpleSet('Two'))).toEqual({ ...second, change: 'unchanged' });
-    // The set under the longer name was changed since: that one stays too.
     await writeFile(path.join(dataDir, 'songs', second.id.slice(9), 'audio.mp3'), 'mine');
     const third = await own(library, simpleSet('Two'));
     expect(third).toEqual({ id: `${second.id} 2`, change: 'added' });

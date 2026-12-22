@@ -11,10 +11,6 @@ import path from 'node:path';
 const asideNameOf = (file: string, n: number): string =>
   n === 1 ? `${file}.damaged` : `${file}.damaged-${n}`;
 
-/**
- * Copies `file` to the first free `.damaged` name, unless one of them holds the same already;
- * resolves to the name of the copy.
- */
 export async function keepCopy(file: string): Promise<string> {
   const contents = await readFile(file);
   for (let n = 1; ; n++) {

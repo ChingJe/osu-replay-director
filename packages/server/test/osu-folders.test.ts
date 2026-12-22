@@ -1,4 +1,3 @@
-/** Nothing is written into a folder of osu!, whatever the settings say of reading it. */
 import { mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -40,7 +39,6 @@ afterEach(async () => {
   await removeTempRoot(root);
 });
 
-/** The least a lazer data folder has. */
 async function makeLazer(folder: string): Promise<string> {
   await mkdir(path.join(folder, 'files'), { recursive: true });
   await writeFile(path.join(folder, 'client.realm'), 'x');
@@ -51,7 +49,6 @@ async function makeStable(folder: string): Promise<string> {
   return (await makeFakeStableInstall(folder)).root;
 }
 
-/** Turns both sources to `mode`; `manual` reads installations somewhere else. */
 async function setSources(mode: LocalSourceMode): Promise<void> {
   if (mode !== 'manual') {
     for (const source of ['stable', 'lazer'] as const) await sources.configure({ source, mode });
@@ -108,7 +105,6 @@ describe('the folders of osu!', () => {
         });
         expect(await readdir(osu)).toEqual(before);
       }
-      // A file beside osu! is fine; a folder the application fills must not hold osu! either.
       await expect(sources.osuFolders.refuse(path.join(home, 'a.png'))).resolves.toBeUndefined();
       expect(await sources.osuFolders.overlap(home)).toBe(true);
       await queue.close();
@@ -142,7 +138,6 @@ describe('the folders of osu!', () => {
     await setSources('off');
     expect(await sources.osuFolders.contain(path.join(stable, 'Skins', 'new', 'a.png'))).toBe(true);
     expect(await sources.osuFolders.contain(lazer)).toBe(true);
-    // A `Songs` folder alone is not osu!: the library has one.
     const songs = path.join(root, 'music');
     await mkdir(path.join(songs, 'Songs'), { recursive: true });
     expect(await sources.osuFolders.contain(path.join(songs, 'a.png'))).toBe(false);
@@ -179,7 +174,6 @@ describe('the folders of osu!', () => {
       const skin = path.join(osu, 'Skins', 'a.png');
       expect(await sources.osuFolders.contain(skin), `without ${missing}`).toBe(true);
     }
-    // The application's own library, its `songs` matching `Songs` where case does not count.
     const { library } = await openTestLibrary(path.join(root, 'library'));
     expect(await sources.osuFolders.contain(library.dataDir())).toBe(false);
   });
@@ -200,7 +194,6 @@ describe('the folders of osu!', () => {
     await symlink(link, second, 'junction');
     expect(await sources.osuFolders.contain(link)).toBe(true);
     expect(await sources.osuFolders.contain(path.join(second, 'new', 'a.png'))).toBe(true);
-    // A broken link to another place is no reason to refuse.
     const harmless = path.join(root, 'harmless');
     await symlink(path.join(root, 'elsewhere', 'a'), harmless, 'junction');
     expect(await sources.osuFolders.contain(harmless)).toBe(false);
@@ -211,7 +204,6 @@ describe('the folders of osu!', () => {
     const real = path.join(root, 'real', 'deep');
     await mkdir(real, { recursive: true });
     await symlink(real, path.join(root, 'folder'));
-    // Relative to the folder that really holds the link.
     await symlink(path.relative(real, path.join(stable, 'a.png')), path.join(real, 'a.png'));
     expect(await sources.osuFolders.contain(path.join(root, 'folder', 'a.png'))).toBe(true);
   });
@@ -253,7 +245,6 @@ describe('the folders of osu!', () => {
 
 describe('allOsuFolders', () => {
   const HOME = 'C:\\Users\\me';
-  /** A Windows machine with exactly these files and folders. */
   function windows(
     files: readonly string[],
     folders: readonly string[],

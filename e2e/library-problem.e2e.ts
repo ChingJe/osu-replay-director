@@ -1,9 +1,3 @@
-// The library folder the user chose cannot be opened when the application starts (its drive is not
-// connected, or the file that names it is damaged): the default library opens with a notice that
-// stays and the choice is kept, until "Try again" opens the chosen folder without a restart, or a
-// reset gives it up. A library that lies in an osu! folder opens with such a notice until it is
-// moved out, and one that would write among osu!'s own files does not open, or is not written to
-// when osu! is found only later.
 import { mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -23,7 +17,6 @@ afterEach(async () => {
   launched = undefined;
 });
 
-/** Starts the app with `text` in the settings file that names the library. */
 async function launchWith(
   text: (tempDir: string) => string | Promise<string>,
   osu = '',
@@ -67,7 +60,6 @@ it('says that the folder is missing until it is there again and opened', async (
   expect(notice!.bottom).toBeLessThan(list!.top);
   expect(notice!.right).toBeLessThanOrEqual(1440);
 
-  // What is imported meanwhile is in the default library, and the notice stays.
   expect((await importFiles(page, [picked.sets[0]!.archive])).ok).toBe(true);
   await page.waitForSelector('#beatmap-sets[data-count="1"]', { timeout: 60_000 });
   await saveShot(page, 'library-problem-missing');
@@ -81,7 +73,6 @@ it('says that the folder is missing until it is there again and opened', async (
   expect(await page.isEnabled(`${NOTICE} [data-action="retry-library"]`)).toBe(true);
   expect(await readFile(settingsFile, 'utf8')).toBe(settingsText);
 
-  // The drive is connected.
   for (const folder of ['songs', 'skins', 'replays']) {
     await mkdir(path.join(chosen, folder), { recursive: true });
   }
@@ -105,7 +96,6 @@ it('says that the file that names the folder is damaged until a reset gives it u
   expect(await page.locator(`${NOTICE} [data-action="retry-library"]`).count()).toBe(0);
   await page.click(`${NOTICE} [data-action="library-location"]`);
   await page.waitForSelector(`${LOCATION} [data-library-problem="damaged"]`);
-  // What the notice asks for can be done at once.
   await page.waitForSelector('[data-action="use-library-folder"]:enabled');
   await saveShot(page, 'library-problem-settings');
   await page.click(`${LOCATION} [data-action="reset-library"]`);
@@ -118,7 +108,6 @@ it('says that the file that names the folder is damaged until a reset gives it u
   expect(await page.isDisabled(`${LOCATION} [data-action="reset-library"]`)).toBe(true);
 });
 
-/** What makes `folder` an installation of osu! stable. */
 async function makeOsu(folder: string): Promise<void> {
   await mkdir(path.join(folder, 'Songs'), { recursive: true });
   await writeFile(path.join(folder, 'osu!.db'), 'x');
@@ -180,7 +169,6 @@ it('saves nothing in a library that turns out to write into osu! while it is ope
   await page.waitForSelector(`[data-field="dataDir"]:has-text("${path.basename(mine)}")`);
   expect(await page.locator(`${NOTICE} > *`).count()).toBe(0);
 
-  // osu! is installed, with its Songs on the other disk.
   await mkdir(path.join(tempDir, 'osu!'));
   await writeFile(path.join(tempDir, 'osu!', 'osu!.db'), 'x');
   const songs = path.join(tempDir, 'disk', 'Songs');

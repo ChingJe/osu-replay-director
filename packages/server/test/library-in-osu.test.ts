@@ -1,7 +1,3 @@
-/**
- * A library folder of the settings that lies in an osu! folder: it opens as before and can be
- * moved out, unless it would write among osu!'s own files.
- */
 import { mkdir, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -60,12 +56,10 @@ async function makeLazer(folder: string): Promise<string> {
 
 const oneSet = makeZip([{ name: 'a.osu', data: sampleOsuFile() }]);
 
-/** A library that an earlier version made in `folder`, with one set. */
 async function makeLibrary(folder: string): Promise<void> {
   await importBytes((await openTestLibrary(folder)).library, root, 'mine.osz', oneSet);
 }
 
-/** Starts as the application does, with `chosen` in the settings when it is given. */
 async function start(chosen?: string): Promise<LibraryLocationService> {
   if (chosen !== undefined) {
     await writeFile(settingsFile, JSON.stringify({ version: 1, libraryDir: chosen }));
@@ -86,7 +80,6 @@ async function start(chosen?: string): Promise<LibraryLocationService> {
 
 const sets = async () => (await library.listBeatmapSets()).map((set) => set.id);
 
-/** What {@link snapshotTree} tells, without the times of folders (a new entry changes them). */
 async function contents(folder: string): Promise<Record<string, string>> {
   const tree = Object.entries(await snapshotTree(folder));
   return Object.fromEntries(tree.map(([name, is]) => [name, is.endsWith(' dir') ? 'dir' : is]));
@@ -112,7 +105,6 @@ describe('a library inside an osu! folder', () => {
     expect(await sets()).toEqual(['imported:mine']);
     expect((await location.checkUse(inside)).problem).toBe('same');
     expect((await location.checkMove(path.join(osu, 'Other'))).problem).toBe('overlapsOsu');
-    // Trying again, for a page that still shows another notice, changes nothing.
     expect(await location.openChosen()).toMatchObject({ path: inside, problem });
 
     const outside = path.join(root, 'moved');
@@ -138,7 +130,6 @@ describe('a library inside an osu! folder', () => {
     const osu = await makeStable(autoStableFolder(home));
     const inside = path.join(osu, 'Mine');
     await makeLibrary(inside);
-    // Beside osu!'s own folders, so that nothing of osu! is written through it.
     await mkdir(path.join(osu, 'My media'));
     await writeFile(path.join(osu, 'My media', 'a.png'), 'x');
     await symlink(path.join(osu, 'My media'), path.join(inside, 'assets'), 'junction');
@@ -168,7 +159,6 @@ it('opens a library with a link to a folder of its own inside osu!, naming the l
 });
 
 describe('a library that would write among the files of osu!', () => {
-  /** Links the folder `name` of the library `chosen` to `target`. */
   const link = async (chosen: string, name: string, target: string): Promise<string> => {
     await makeLibrary(chosen);
     const place = path.join(chosen, name);
@@ -176,7 +166,6 @@ describe('a library that would write among the files of osu!', () => {
     await symlink(target, place, 'junction');
     return place;
   };
-  /** Each makes a library and answers its folder and the one that leads into osu!. */
   const libraries: [string, (stable: string, lazer: string) => Promise<[string, string]>][] = [
     ['is the folder of stable', async (stable) => [stable, stable]],
     [

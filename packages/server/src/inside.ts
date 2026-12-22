@@ -1,10 +1,8 @@
-/** Whether a path lies inside a folder: the one rule for every check that must not be escaped. */
-
 import path from 'node:path';
 
 /**
- * Whether the absolute path `child` is the folder `parent` or lies inside it. A name that merely
- * starts with ".." (a folder called "..cache") is inside; a path on another drive is not.
+ * A name that merely starts with ".." (a folder called "..cache") is inside; a path on another
+ * drive is not.
  */
 export function folderContains(
   parent: string,

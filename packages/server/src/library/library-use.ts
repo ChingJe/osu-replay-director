@@ -42,10 +42,6 @@ async function countEntries(folder: string, accept: (entry: Dirent) => boolean):
   }
 }
 
-/**
- * Whether `isOsu` holds for the library folder `root` or for the real place of any folder it
- * keeps its data in, there already or made later: each may be a link to another place.
- */
 export async function anyLibraryFolder(
   root: string,
   isOsu: (folder: string) => Promise<boolean>,
@@ -63,9 +59,7 @@ export interface UseContext {
   /** The library folder in use. */
   libraryPath: string;
   cacheDir: string;
-  /** Whether a folder overlaps an osu! folder (`OsuFolders`). */
   overlapsOsu(folder: string): Promise<boolean>;
-  /** How a library folder lies to osu! (`OsuFolders.libraryIn`); clear of it when absent. */
   libraryInOsu?: ((folder: string) => Promise<LibraryInOsu | null>) | undefined;
 }
 

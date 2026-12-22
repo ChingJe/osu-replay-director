@@ -302,7 +302,6 @@ describe('nodeDetectHost', () => {
       await expect(host.readText(inside)).rejects.toThrow('ELOOP');
       expect(await forgiving(host).kind(inside)).toBeNull();
       expect(await forgiving(host).readText(inside)).toBeNull();
-      // A file where a folder of the path should be: there is nothing below it.
       await writeFile(path.join(root, 'file'), '');
       expect(await host.kind(path.join(root, 'file', 'osu!.exe'))).toBeNull();
     } finally {

@@ -1,8 +1,5 @@
-/**
- * The JSON files the application reads, changes and writes again. One that cannot be read is never
- * taken for one that is not there: the next write would put an empty file in its place, and what
- * it held would be lost.
- */
+// A file that cannot be read is never taken for one that is not there: the next write would put an
+// empty file in its place.
 
 import { readFile } from 'node:fs/promises';
 import { OrdError } from '../errors.ts';
@@ -10,18 +7,13 @@ import { keepCopy } from './aside.ts';
 import { filesystemFailure } from './failures.ts';
 import { isLockError, retryWhileLocked } from './file-locks.ts';
 
-/** The waits before reading again a file that another program holds (a scan of a file just written). */
 const RETRY_DELAYS_MS = [50, 100, 200, 400];
 
-export type OwnJson<T> =
-  | { state: 'ok'; value: T }
-  | { state: 'missing' }
-  /** Not JSON, or not what `parse` takes (another version). */
-  | { state: 'damaged' };
+export type OwnJson<T> = { state: 'ok'; value: T } | { state: 'missing' } | { state: 'damaged' };
 
 /**
- * What the file `file` holds, as `parse` takes it (null for what it does not take). Throws when
- * the file is there and cannot be read; `done` says what that leaves undone ("nothing was changed").
+ * `parse` answers null for what it does not take. `done` says what a failure leaves undone
+ * ("nothing was changed").
  */
 export async function readOwnJson<T>(
   file: string,
@@ -42,16 +34,10 @@ export async function readOwnJson<T>(
   let value: T | null = null;
   try {
     value = parse(JSON.parse(text));
-  } catch {
-    // Not JSON.
-  }
+  } catch {}
   return value === null ? { state: 'damaged' } : { state: 'ok', value };
 }
 
-/**
- * To be called before `file` is written: a damaged one is copied (`keepCopy`), and this throws,
- * as {@link readOwnJson} does, when the file is there and cannot be read.
- */
 export async function keepDamaged(
   file: string,
   parse: (value: unknown) => unknown,

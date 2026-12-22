@@ -1,4 +1,3 @@
-/** The names of the media files survive a `names.json` that cannot be read. */
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -73,7 +72,6 @@ it.each([
   await expect(add('second.png', 9)).rejects.toMatchObject({ code: refusal });
   held.error = null;
   expect(await names()).toContain('logo.png');
-  // Added again, the file is named.
   await add('second.png', 9);
   expect(await names()).toEqual(['logo.png', 'second.png']);
 });

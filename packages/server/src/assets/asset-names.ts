@@ -1,8 +1,3 @@
-/**
- * The names the files of the asset folder had when they were added (`names.json`), only for
- * showing: a file without a name there is shown by its hash.
- */
-
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { SHA256_HEX } from '@ord/core';
@@ -12,10 +7,8 @@ import { isRecord } from '../fs/json-guards.ts';
 import { readOwnJson } from '../fs/own-json.ts';
 import { keptName } from './asset-kinds.ts';
 
-/** The file of names in the asset folder. */
 export const NAMES_FILE = 'names.json';
 
-/** Names by the hash of the file. */
 export type Names = Record<string, string>;
 
 function parseNames(value: unknown): Names | null {
@@ -30,7 +23,6 @@ function parseNames(value: unknown): Names | null {
 export class AssetNames {
   readonly #folder: () => string;
   readonly #warn: (message: string, error?: unknown) => void;
-  /** Changes of the file, one after another. */
   #changes: Promise<unknown> = Promise.resolve();
 
   constructor(folder: () => string, warn: (message: string, error?: unknown) => void) {
@@ -38,7 +30,7 @@ export class AssetNames {
     this.#warn = warn;
   }
 
-  /** The names to show; none while the file cannot be read. */
+  /** None while the file cannot be read. */
   async read(): Promise<Names> {
     try {
       const names = await readOwnJson(this.#file(), parseNames);
@@ -48,7 +40,6 @@ export class AssetNames {
     }
   }
 
-  /** Names the files that have no name yet. */
   async add(entries: readonly { sha256: string; name: string }[]): Promise<void> {
     if (entries.length === 0) return;
     await this.change((names) => {
@@ -56,10 +47,7 @@ export class AssetNames {
     });
   }
 
-  /**
-   * Changes the names. A damaged file is set aside first; the change is refused while the file
-   * cannot be read, since writing it would lose the names of every other file.
-   */
+  /** Refused while the file cannot be read: writing it would lose the names of every other file. */
   change(change: (names: Names) => void): Promise<void> {
     const next = this.#changes.then(async () => {
       const file = this.#file();

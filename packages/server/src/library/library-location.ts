@@ -149,11 +149,8 @@ export interface LibraryLocationOptions {
   fixed: boolean;
   /** The application's cache folder, which the library must keep clear of. */
   cacheDir: string;
-  /** Whether a folder overlaps an osu! folder, which the library must keep clear of (`OsuFolders`). */
   overlapsOsu(folder: string): Promise<boolean>;
-  /** The osu! folder in a folder (`OsuFolders.foundIn`), beside those its files tell of. */
   osuFolderIn?(folder: string): Promise<string | null>;
-  /** See `LibraryProblemsOptions`. */
   libraryInOsu?: LibraryProblemsOptions['libraryInOsu'];
   onProblem?: LibraryProblemsOptions['onProblem'];
   /**
@@ -167,11 +164,8 @@ export interface LibraryLocationOptions {
   warn: (message: string, error?: unknown) => void;
   /** Whether files are being imported into the library: it neither moves nor switches meanwhile (IMPORT_RUNNING). */
   importRunning?: () => boolean;
-  /** Whether an export runs or waits to start: its files are the library's, so the same holds (EXPORT_RUNNING). */
   exportsUnfinished?: () => boolean;
-  /** Whether an export runs or is being queued: the chosen library is not opened meanwhile (EXPORT_RUNNING). */
   exportsBusy?: () => boolean;
-  /** A move or switch of the library has ended, done or not: what waited for it can go on. */
   onSettled?(): void;
   /** For tests: the free space of the drive of a folder (default: what the system says). */
   freeSpace?: (folder: string) => Promise<number | null>;
@@ -209,10 +203,6 @@ export class LibraryLocationService {
     return this.#moving;
   }
 
-  /**
-   * IMPORT_RUNNING while files are being imported (they are written into the folder that would
-   * change), EXPORT_RUNNING while `exporting` says so (an export reads that folder).
-   */
   #refuseWhileInUse(exporting: (() => boolean) | undefined): void {
     if (this.#options.importRunning?.() === true) {
       throw new OrdError(
@@ -277,7 +267,6 @@ export class LibraryLocationService {
     };
   }
 
-  /** The osu! folder that the library folder, whose files are `tree`, holds; null without one. */
   async #osuInLibrary(tree: Tree): Promise<string | null> {
     if (this.#options.fixed) return null;
     const seen = osuInTree(tree);
@@ -405,8 +394,8 @@ export class LibraryLocationService {
     });
 
   /**
-   * Whether `target` may be the library that the settings, damaged now, named: one that an earlier
-   * version let be chosen inside an osu! folder would open, so it is not refused for that.
+   * An earlier version let a library be chosen inside an osu! folder: when the settings that named
+   * it are damaged, it can be chosen again.
    */
   async #mayReturnTo(target: string): Promise<boolean> {
     const choice = await readChoice(this.#options.settingsFile);
@@ -432,13 +421,11 @@ export class LibraryLocationService {
       const { settingsFile } = this.#options;
       const previous = await readLibrarySettings(settingsFile);
       const isDefault = await sameFolder(check.target, this.#options.defaultDir);
-      // The default folder under another spelling is used under its own, as a move does.
       const dir = isDefault ? null : check.target;
       await writeLibrarySetting(settingsFile, { dir, movedFrom: previous.movedFrom });
       try {
         this.#options.onSwitch(await this.#options.library.relocate(check.target), 'use');
       } catch (error) {
-        // The library stays where it was, and so does the setting.
         await writeLibrarySetting(settingsFile, previous).catch((restoreError: unknown) =>
           this.#options.warn('The library setting could not be restored.', restoreError),
         );
@@ -447,39 +434,33 @@ export class LibraryLocationService {
     });
   }
 
-  /** See `library.problem`. */
   async problem(again = false): Promise<LibraryProblem | null> {
     if (again && !this.#moving) await this.osuFoldersChanged();
     // While the library moves, the settings name the new folder before it is opened.
     return this.#moving ? null : this.#problems.current();
   }
 
-  /** The folders of osu! are others than before: the open library is looked at again. */
   osuFoldersChanged(): Promise<void> {
     return this.#problems.osuChanged();
   }
 
-  /** See `LibraryProblems.refuseWrites`. */
   refuseWrites(places: readonly (keyof DataPaths)[]): Promise<void> {
     return this.#problems.refuseWrites(places);
   }
 
-  /** Whether {@link refuseWrites} lets `place` be written. */
   writable(place: keyof DataPaths): Promise<boolean> {
     return this.#problems.writable(place);
   }
 
   /**
-   * See `library.openChosen`: as the next start would, without waiting for it. As then, exports
-   * that wait stay in the queue: those made before the folder went missing are of this library.
+   * Exports that wait stay in the queue, as at a start: those made before the folder went missing
+   * are of this library.
    */
   openChosen(): Promise<LibraryLocation> {
     return this.#change(async () => {
-      // Throws while the settings cannot be read.
       await readLibrarySettings(this.#options.settingsFile);
       const problem = await this.#problems.lookAgain();
       if (problem === null || problem.kind === 'insideOsu') return;
-      // The library open is the one chosen, as another start would have it too.
       const stays = problem.kind === 'linkedOsu' || (problem.kind === 'unknownOsu' && problem.open);
       if (stays) throw stillError(problem);
       const dir = await resolveLibraryDir(this.#options);
@@ -501,11 +482,6 @@ export class LibraryLocationService {
     });
   }
 
-  /**
-   * Runs `task`, which opens the library in another folder: one at a time, with nothing else
-   * changing the library or reading its files. Refused while `exporting` says that an export is in
-   * the way. Resolves to where the library is then.
-   */
   async #change(
     task: () => Promise<void>,
     exporting = this.#options.exportsUnfinished,

@@ -91,9 +91,7 @@ export interface StyleLinkServiceOptions {
   /** Sends the state of a link to the page (`styleFolders.changed`). */
   emit(state: StyleFolderState): void;
   clock?: LinkClock;
-  /** Rejects when nothing may be written into `folder` (an osu! folder, `OsuFolders.refuse`). */
   refuseWrite?: (folder: string) => Promise<void>;
-  /** Whether nothing may be kept in the library now (it is being moved, say). */
   suspended?: () => boolean | Promise<boolean>;
   /** Where what the page applied last of a look is kept; without it that is only remembered while the program runs. */
   applied?: AppliedStore;

@@ -130,7 +130,6 @@ describe('the commands', () => {
   const out: string[] = [];
   const err: string[] = [];
   const io = { stdout: (line: string) => out.push(line), stderr: (line: string) => err.push(line) };
-  /** A machine without osu!. */
   const noOsu = { refuse: async () => {} };
   beforeEach(async () => {
     root = await mkdtemp(path.join(os.tmpdir(), 'ord-style-cli-'));

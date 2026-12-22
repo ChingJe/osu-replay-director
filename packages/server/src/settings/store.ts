@@ -34,7 +34,6 @@ export interface SettingsStoreOptions {
   portableFile(): string;
   /** The file of this computer's settings. */
   machineFile: string;
-  /** Rejects while nothing may be written where the portable settings are. */
   refuseWrites?(): Promise<void>;
   warn(message: string, error?: unknown): void;
 }
@@ -76,7 +75,7 @@ function checkedText(kind: SettingsKind, settings: SettingsObject): string {
 export class SettingsStore {
   readonly #options: SettingsStoreOptions;
   readonly #writes = new WriteTracker();
-  /** The files that could not be read nor set aside: a copy is kept before they are written over. */
+  /** Could not be read nor set aside: a copy is kept before they are written over. */
   readonly #left = new Set<SettingsKind>();
 
   constructor(options: SettingsStoreOptions) {

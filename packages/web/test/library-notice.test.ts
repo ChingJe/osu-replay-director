@@ -19,7 +19,6 @@ const META = {
 };
 const ID = '111111111111';
 
-/** What the page did, in order, but for the settings; a refused call ends with `!`. */
 let log: string[];
 let leadsIntoOsu: boolean;
 let linkReplaced: boolean;
@@ -27,7 +26,6 @@ let drive: 'there' | 'missing';
 let leave: () => Promise<void>;
 
 beforeEach(async () => {
-  // A page of its own: what it holds ends with it.
   vi.resetModules();
   ({ flushProjects, saveProject } = await import('../src/project/project-files.ts'));
   ({ openChosenLibrary } = await import('../src/shell/screen/library-notice.ts'));
@@ -44,7 +42,6 @@ beforeEach(async () => {
       (channel === 'library.openChosen' && drive === 'missing');
     if (!channel.startsWith('settings.')) log.push(refused ? `${channel}!` : channel);
     if (refused) return refuse(channel === 'library.openChosen' ? 'NOT_FOUND' : 'WRITE_FAILED');
-    // The library that is open is another one from here on, in which anything can be written.
     if (channel === 'library.openChosen') leadsIntoOsu = false;
     return { ok: true, value: null };
   };

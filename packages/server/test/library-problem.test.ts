@@ -1,4 +1,3 @@
-/** A chosen library folder that is not there at the start: the default one opens meanwhile. */
 import { mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -35,7 +34,6 @@ beforeEach(async () => {
 });
 afterEach(() => removeTempRoot(root));
 
-/** Starts as the application does: the folder resolved, and the library opened in it. */
 async function start(more: Partial<LibraryLocationOptions> = {}): Promise<LibraryLocationService> {
   const base = { settingsFile, defaultDir, fixed: false, warn: () => {} };
   ({ library } = await openTestLibrary(await resolveLibraryDir(base)));
@@ -50,7 +48,6 @@ async function start(more: Partial<LibraryLocationOptions> = {}): Promise<Librar
   });
 }
 
-/** The drive is connected: the chosen library, holding one set, is there. */
 async function connectDrive(): Promise<void> {
   const { library: there } = await openTestLibrary(chosen);
   await importBytes(there, root, 'mine.osz', makeZip([{ name: 'a.osu', data: sampleOsuFile() }]));
@@ -88,7 +85,6 @@ it.each(['', '{"version":1,"libr'])(
   async (text) => {
     await writeFile(settingsFile, text);
     const kept = `${settingsFile}.damaged`;
-    // For as long as no library was chosen again, at every start, with one copy kept.
     for (let i = 0; i < 2; i++) {
       const location = await start();
       expect(location.path).toBe(defaultDir);
@@ -150,7 +146,6 @@ it('is not opened when it came back with a folder that leads into osu!', async (
   await connectDrive();
   await rm(path.join(chosen, 'songs'), { recursive: true });
   await symlink(osu, path.join(chosen, 'songs'), 'junction');
-  // The page shows the sentence of this code.
   await expect(location.openChosen()).rejects.toMatchObject({
     code: 'WRITE_FAILED',
     message: expect.stringContaining(folder),

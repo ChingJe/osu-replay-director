@@ -78,7 +78,6 @@ describe('the folder the preview writes into', () => {
       OutputRefused,
     );
     expect(await readFile(victim, 'utf8')).toBe('victim');
-    // Nor is a list that is a link.
     await rm(path.join(out, 'whole.png'));
     const list = path.join(out, '.ord-style-preview.json');
     const elsewhere = path.join(root, 'list.json');

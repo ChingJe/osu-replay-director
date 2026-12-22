@@ -416,8 +416,7 @@ export class ProjectTransfer {
         const notices: string[] = [];
         const changed = new Set<LibraryKind>();
         const importFile = async (from: string, what: string, kind: LibraryKind): Promise<void> => {
-          // The archive holds every file of a set, its video too, which the project's clip uses.
-          // The user did not name the set: it must not replace one of theirs.
+          // The user did not name the set, so it must not replace one of theirs.
           const [result] = await library.importPaths([from], { videos: true, ownName: true });
           if (result?.ok === true) {
             if (result.change !== 'unchanged') changed.add(kind);

@@ -109,10 +109,6 @@ export interface ExportQueueOptions {
    * (checked when a job is queued and again when it starts). None does when absent.
    */
   overlapsOsu?(folder: string): Promise<boolean>;
-  /**
-   * Whether the library is being moved or changed: no job is taken (LIBRARY_MOVING) or started
-   * meanwhile. {@link ExportQueue.libraryReady} is to be called afterwards.
-   */
   libraryMoving?(): boolean;
   /** Logs a problem that does not fail the job. */
   warn?(message: string, error: unknown): void;
@@ -138,7 +134,6 @@ export class ExportQueue {
   private lock: Promise<unknown> = Promise.resolve();
   private closed = false;
 
-  /** Jobs being queued, not in `entries` yet. */
   private queueing = 0;
 
   /** Jobs of an earlier format that were dropped when the queue was opened; told once (`take`). */
@@ -180,17 +175,14 @@ export class ExportQueue {
     return queue;
   }
 
-  /** Whether a job runs, waits to start or is being queued: the library must stay where it is. */
   get unfinished(): boolean {
     return this.busy || this.entries.some((entry) => !isFinished(entry));
   }
 
-  /** Whether a job runs or is being queued: it is reading the library that is open. */
   get busy(): boolean {
     return this.queueing > 0 || this.entries.some(isRunning);
   }
 
-  /** The library can be read again (see {@link ExportQueueOptions.libraryMoving}): a job may start. */
   libraryReady(): void {
     this.wakeIfDue();
   }

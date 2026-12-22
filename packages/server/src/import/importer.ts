@@ -94,7 +94,6 @@ async function unwrapSingleFolder(dir: string): Promise<string> {
 
 type ScannedSet = NonNullable<Awaited<ReturnType<typeof scanBeatmapSet>>>;
 
-/** The set extracted to `rootDir`. Throws when it has nothing to play. */
 async function scanExtracted(rootDir: string): Promise<ScannedSet> {
   const scanned = await scanBeatmapSet(rootDir);
   if (scanned) return scanned;
@@ -104,10 +103,9 @@ async function scanExtracted(rootDir: string): Promise<ScannedSet> {
   );
 }
 
-/** Characters of the artist and title in {@link ownSetId}: with a suffix, any fit into an id. */
+/** With a suffix, any name of this length fits into an id. */
 const MAX_SET_NAME = 60;
 
-/** The id to try in turn `attempt` for the set `meta` whose archive has the hash `sha256`. */
 function ownSetId(meta: ScannedSet['meta'], sha256: string, attempt: number): string {
   const named = [meta.artist, meta.title].filter((part) => part.trim() !== '').join(' - ');
   const short = [...(sanitizeId(named) ?? 'beatmap set')].slice(0, MAX_SET_NAME).join('');
@@ -167,10 +165,6 @@ export interface ImportOptions {
    * the library already holds adds the videos it lacks and changes nothing else.
    */
   videos?: boolean;
-  /**
-   * Name a `.osz` after the artist and title in it, not after its file, and never replace a
-   * stored set: when another one has that name, it gets the start of the file's hash too.
-   */
   ownName?: boolean;
 }
 
@@ -180,7 +174,6 @@ export interface ImportOutcome {
   change: ImportChange;
 }
 
-/** `error`, or what it means for the user when the drive is full or refuses the files. */
 function importFailure(error: unknown): unknown {
   return filesystemFailure(error, NOT_IMPORTED, 'both') ?? error;
 }
@@ -341,7 +334,6 @@ export class Importer {
     return { type: target.kind, id: target.id, change };
   }
 
-  /** Imports the set `archivePath` under a name of its own (see `ImportOptions.ownName`). */
   private async installBeside(
     archivePath: string,
     workDir: string,
@@ -365,7 +357,6 @@ export class Importer {
     }
   }
 
-  /** Puts the extracted set in `rootDir` into the library as `id`, added now. */
   private async storeSet(
     id: string,
     rootDir: string,

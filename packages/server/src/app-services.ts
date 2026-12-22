@@ -80,7 +80,6 @@ export interface AppServicesOptions {
   dataDirFixed?: boolean;
   /** The cache folder (`resolveCacheDir`): local installations' indexes, the API cache, export temp files. */
   cacheDir: string;
-  /** `cacheDir` is named by `ORD_CACHE_DIR` (`isCacheDirFixed`). */
   cacheDirFixed?: boolean;
   /** The application's settings folder (Electron's `userData`): local sources, ffmpeg, credentials, the queue. */
   settingsDir: string;
@@ -250,7 +249,6 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   });
   const appSettings = path.join(settingsDir, APP_SETTINGS_FILE);
   const fixed = options.dataDirFixed ?? false;
-  // No dialog checked the folders the environment names.
   const inOsu = (folder: string) => local.osuFolders.contain(folder);
   for (const [named, inside, variable] of [
     [fixed, () => anyLibraryFolder(options.dataDir, inOsu), 'ORD_DATA_DIR'],
@@ -264,7 +262,6 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     }
   }
   const libraryInOsu = (folder: string) => local.osuFolders.libraryIn(folder);
-  // Nothing stands in for a library the environment names.
   const unsure =
     fixed && (await hasLinks(options.dataDir)) && (await libraryInOsu(options.dataDir));
   if (unsure && unsure.kind === 'unknown') {
@@ -553,7 +550,6 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     appVersion: options.appVersion,
     emit: (state) => emit('styleFolders.changed', state),
     refuseWrite: (folder) => local.osuFolders.refuse(folder),
-    // Nothing is kept in the library while it is being moved, or where osu!'s own files may be.
     suspended: async () => libraryLocation.moving || !(await mayWrite('styleDrafts')),
     warn: (message, error) => log.warn(message, error),
   });

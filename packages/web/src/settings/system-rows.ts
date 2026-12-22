@@ -231,7 +231,6 @@ function moveProblemNote(problem: NonNullable<SettingsData['moveProblem']>): HTM
   return element;
 }
 
-/** What is wrong with where the library is, as the library screen says, and what to do here. */
 function problemNote(problem: LibraryProblem): HTMLElement {
   const { lead, path, settingsAdvice } = libraryProblemWords(problem);
   const element = note('warning', [

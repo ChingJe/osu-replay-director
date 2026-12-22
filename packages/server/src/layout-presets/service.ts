@@ -57,7 +57,6 @@ export interface LayoutPresetServiceOptions {
   drafts?: Pick<DraftStore, 'archiveFile'>;
   /** The library folder (it can move): layout presets go in `layoutPresets`, their files in `assets`. */
   libraryDir(): string;
-  /** `LibraryProblems.refuseWrites`. */
   refuseWrites?(places: readonly (keyof DataPaths)[]): Promise<void>;
   /** The library's skins (a layout preset names its skin). */
   skins(): Promise<SkinInfo[]>;

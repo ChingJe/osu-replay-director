@@ -1,7 +1,3 @@
-/**
- * The small settings files that name the library folder and the osu! installations: one that is
- * damaged or cannot be read is never replaced as if it had been empty.
- */
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -65,7 +61,6 @@ describe('the file that names the library folder', () => {
       await writeLibrarySetting(file(), { dir: chosen, movedFrom: null });
       expect(await readFile(`${file()}.damaged`, 'utf8')).toBe(text);
       expect((await readLibrarySettings(file())).dir).toBe(chosen);
-      // A good file is replaced without a copy.
       await writeLibrarySetting(file(), { dir: null, movedFrom: null });
       expect((await readdir(settings)).sort()).toEqual([
         'app-settings.json',

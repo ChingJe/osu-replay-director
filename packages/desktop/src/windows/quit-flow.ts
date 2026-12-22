@@ -16,7 +16,6 @@ export interface PageEvents {
   ): unknown;
 }
 
-/** Tells the guard when its page is loading again, does not respond, or cannot answer any more. */
 export function watchPage(page: PageEvents, guard: CloseGuard): void {
   page.on('did-start-loading', () => guard.loading());
   page.on('unresponsive', () => guard.stalled(true));

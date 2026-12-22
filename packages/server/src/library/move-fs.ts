@@ -14,7 +14,7 @@ export interface Tree {
   /** Every folder below the root (not the root), parents before their children. */
   dirs: string[];
   files: { path: string; size: number }[];
-  /** The links to folders and to what is not there: none of what they lead to is in `files`. */
+  /** What they lead to is not in `files`. */
   links: string[];
   bytes: number;
 }
@@ -55,10 +55,6 @@ export async function readTree(root: string): Promise<Tree> {
   return tree;
 }
 
-/**
- * A folder of `tree` that holds an installation of osu! (two of what stable has, or what lazer
- * has); null when there is none.
- */
 export function osuInTree(tree: Tree): string | null {
   const names = new Map<string, Set<string>>();
   const add = (entry: string): void => {

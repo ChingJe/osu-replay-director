@@ -146,7 +146,6 @@ export async function runStylePreview(
 ): Promise<number> {
   const out = path.resolve(command.out ?? defaultOut(command.target));
   let check: StyleCheck;
-  /** The path being looked at, for the message. */
   let place = command.target;
   try {
     check = await checkStyleTarget(command.target, true);

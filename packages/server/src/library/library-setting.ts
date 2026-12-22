@@ -26,7 +26,6 @@ import { keepDamaged, readOwnJson } from '../fs/own-json.ts';
 /** The application settings file in the settings folder. */
 export const APP_SETTINGS_FILE = 'app-settings.json';
 
-/** The settings file's format; a file of another version is taken for a damaged one. */
 const SETTINGS_VERSION = 1;
 
 /**
@@ -78,21 +77,16 @@ function parseSetting(parsed: unknown): LibrarySetting | null {
   };
 }
 
-/**
- * The settings file `file`; nothing chosen when it is missing or damaged. Throws when it is there
- * and cannot be read (another program holds it).
- */
+/** Nothing chosen when it is missing or damaged. Throws when it is there and cannot be read. */
 export async function readLibrarySettings(file: string): Promise<LibrarySetting> {
   const read = await readOwnJson(file, parseSetting);
   return read.state === 'ok' ? read.value : { dir: null, movedFrom: null };
 }
 
-/** The folder named in the settings file `file`; null when none is (see {@link readLibrarySettings}). */
 export async function readLibrarySetting(file: string): Promise<string | null> {
   return (await readLibrarySettings(file)).dir;
 }
 
-/** Saves `setting` in the settings file `file`; a damaged file is kept beside it (`.damaged`). */
 export async function writeLibrarySetting(file: string, setting: LibrarySetting): Promise<void> {
   const json: Record<string, unknown> = { version: SETTINGS_VERSION };
   if (setting.dir !== null) json.libraryDir = setting.dir;
@@ -129,9 +123,8 @@ async function removeEmptySkeleton(dir: string): Promise<boolean> {
 }
 
 /**
- * The folder the settings file `file` names (null for the default one), or why that cannot be told.
- * A damaged file stays in its place, so that every start finds it damaged until a library is
- * chosen again, and a copy is kept beside it for then.
+ * `dir` is null for the default one. A damaged file stays in its place, so that every start finds
+ * it damaged until a library is chosen again.
  */
 export async function readChoice(
   file: string,
@@ -147,7 +140,6 @@ export async function readChoice(
   }
 }
 
-/** The folder the settings name, for the start, which goes on without it when they say nothing. */
 async function chosenDir({ settingsFile, warn }: LibraryDirOptions): Promise<string | null> {
   const choice = await readChoice(settingsFile);
   if ('dir' in choice) return choice.dir;
@@ -169,7 +161,6 @@ export interface LibraryDirOptions {
   defaultDir: string;
   /** The folder is fixed by `ORD_DATA_DIR` (see `isDataDirFixed`). */
   fixed: boolean;
-  /** How a library folder lies to osu! (`OsuFolders.libraryIn`); clear of it when absent. */
   libraryInOsu?: ((folder: string) => Promise<LibraryInOsu | null>) | undefined;
   warn: (message: string, error?: unknown) => void;
 }
@@ -208,7 +199,6 @@ export async function resolveLibraryDir(options: LibraryDirOptions): Promise<str
   throw new OrdError('WRITE_FAILED', why);
 }
 
-/** What keeps it from being told where osu! is, and what to do while the application does not start. */
 const DOUBT_TEXTS: Readonly<Record<OsuDoubt, (osuSettings: string) => string>> = {
   damaged: (osuSettings) =>
     `the settings of the osu! folders, ${osuSettings}, are damaged. Copy your files from the link into a new folder and put it in place of the link, or delete that file if you never chose an osu! folder yourself, then start again.`,
@@ -220,7 +210,6 @@ const DOUBT_TEXTS: Readonly<Record<OsuDoubt, (osuSettings: string) => string>> =
     'a place where osu! may be, or the one the link leads to, does not answer. Connect its drive, or replace the link with a folder, then start again.',
 };
 
-/** Why the library folder `folder` cannot be opened, for the user; null when it can. */
 async function whyClosed(
   folder: string,
   { libraryInOsu, settingsFile }: LibraryDirOptions,
@@ -240,7 +229,6 @@ async function whyClosed(
   return null;
 }
 
-/** Whether the library folder `folder` is there, renamed back first when a move left it aside. */
 async function openable(folder: string, warn: LibraryDirOptions['warn']): Promise<boolean> {
   if (!(await isFolder(folder))) return restoreAside(folder, warn, false);
   // Only the empty folders a library makes when it opens, while the library itself is aside

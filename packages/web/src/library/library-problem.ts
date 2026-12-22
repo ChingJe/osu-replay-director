@@ -1,23 +1,16 @@
-/** What the user is told while something is wrong with where the library is. Pure. */
-
 import type { LibraryLocation, LibraryProblem, OsuDoubt } from '@ord/core';
 
 export interface ProblemWords {
-  /** What is wrong, before the path of the folder or file. */
   lead: string;
   path: string;
-  /** What that means and what to do. */
   advice: string;
-  /** Trying again without a choice of the user may open the chosen library. */
   retry: boolean;
-  /** What the row of the settings says instead of `advice`. */
   settingsAdvice: string;
 }
 
 const STAY = 'To stay with the default library, choose Reset to default.';
 const RETRY_THERE = 'Try again is on the library screen.';
 
-/** What keeps it from being told where osu! is, and what the user can do about it. */
 const DOUBTS: Readonly<Record<OsuDoubt, { reason: string; remedy: string }>> = {
   damaged: {
     reason: 'The settings of the osu! folders are damaged.',
@@ -118,9 +111,7 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
   }
 }
 
-/** Whether "Reset to default" does something: moves the library, or gives up the one chosen. */
 export function canReset({ fixed, isDefault, problem }: LibraryLocation): boolean {
-  // With these the library open is the one chosen.
   const chosenOpen =
     problem?.kind === 'unknownOsu'
       ? problem.open

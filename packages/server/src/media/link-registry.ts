@@ -111,7 +111,6 @@ export interface LinkLook {
 export interface LinkRegistryOptions {
   /** The asset folder (the library's, which can move). */
   folder(): string;
-  /** Rejects while nothing may be written into the folder. */
   refuseWrites?(): Promise<void>;
   /** The time now, ms since 1970 (tests pass their own). */
   now?: () => number;

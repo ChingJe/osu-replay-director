@@ -37,11 +37,11 @@ export interface DetectHost {
   env: Readonly<Record<string, string | undefined>>;
   homedir: string;
   /**
-   * Whether `target` is a file, a folder or neither (also when it is missing). This and the other
-   * questions throw when the answer cannot be told (see {@link forgiving}).
+   * Null when it is neither or missing. This and the other questions throw when the answer cannot
+   * be told.
    */
   kind(target: string): Promise<'file' | 'directory' | null>;
-  /** The text of a small file; null when it is missing. */
+  /** Null when it is missing. */
   readText(target: string): Promise<string | null>;
   /**
    * The output of `reg.exe query <key> /ve`; null when the key does not exist. Only called on
@@ -99,14 +99,12 @@ export function nodeDetectHost(options: { pathOverrides?: boolean } = {}): Detec
   };
 }
 
-/** Null when `error` says that there is no such file; throws it otherwise. */
 function nullIfMissing(error: unknown): null {
   const { code } = error as NodeJS.ErrnoException;
   if (code === 'ENOENT' || code === 'ENOTDIR') return null;
   throw error;
 }
 
-/** `host`, for finding what can be read: what cannot be told counts as not there. */
 export function forgiving(host: DetectHost): DetectHost {
   return {
     ...host,
@@ -220,15 +218,12 @@ async function stableCandidates(host: DetectHost): Promise<string[]> {
   return candidates;
 }
 
-/** The folders of stable that may be links to another place. */
 const STABLE_PARTS = ['Songs', 'Skins', 'Replays', 'Data'] as const;
 
-/** An installation at `root`, stable or lazer, and the folders in it that hold osu!'s data. */
 export function osuDataFolders(root: string): string[] {
   return [root, ...[...STABLE_PARTS, 'files'].map((part) => path.join(root, part))];
 }
 
-/** Every stable folder on the machine, whatever `setting` says of reading it, with its parts. */
 async function stableFolders(
   setting: StableSetting,
   host: DetectHost,
@@ -243,7 +238,6 @@ async function stableFolders(
     const root = await usable(host, candidate, isStableFolder);
     if (root !== null) roots.add(root);
   }
-  // The first is the one read, whose Songs folder the user can name.
   const [main] = roots;
   if (main !== undefined && !setting.songsPath && songsMissing !== undefined) {
     if ((await host.kind(p.join(main, 'Songs'))) !== 'directory') songsMissing();
@@ -319,8 +313,8 @@ export async function detectLazer(setting: LazerSetting, host: DetectHost): Prom
 }
 
 /**
- * Every lazer data folder on the machine, whatever `setting` says of reading it: also the folder
- * whose `storage.ini` says that the data is elsewhere, because lazer keeps its settings there.
+ * Also the folder whose `storage.ini` says that the data is elsewhere: lazer keeps its settings
+ * there.
  */
 async function lazerFolders(setting: LazerSetting, host: DetectHost): Promise<string[]> {
   const p = pathOf(host);
@@ -336,11 +330,6 @@ async function lazerFolders(setting: LazerSetting, host: DetectHost): Promise<st
   return [...folders];
 }
 
-/**
- * The folders of every installation of osu! found on the machine: those of the settings and those
- * detection finds, also when `settings` turns the source off or names another folder.
- * `songsMissing` is called when stable keeps its Songs in a folder that is not named.
- */
 export async function allOsuFolders(
   settings: LocalSourceSettings,
   host: DetectHost,
@@ -354,9 +343,8 @@ export async function allOsuFolders(
 }
 
 /**
- * Whether `folder` holds an installation of osu!, known or not: two of stable's database, its
- * program and its `Songs` (a backup or a new installation lacks one of them), or a lazer data
- * folder. One alone says nothing: the application's own library has a `songs` folder.
+ * Two of stable's files are asked for: a backup or a new installation lacks one of them, and one
+ * alone says nothing (the application's own library has a `songs` folder).
  */
 export async function looksLikeOsu(host: DetectHost, folder: string): Promise<boolean> {
   const p = pathOf(host);

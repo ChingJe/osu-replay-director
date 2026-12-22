@@ -73,7 +73,6 @@ export interface AssetLibraryOptions {
    * not moved to the trash. None when it is not given.
    */
   reading?(): Iterable<string>;
-  /** Rejects while nothing may be written into the folder (`LibraryProblems.refuseWrites`). */
   refuseWrites?(): Promise<void>;
   /** The time now, ms since 1970 (the system's by default; tests pass their own). */
   now?: () => number;
@@ -81,7 +80,6 @@ export interface AssetLibraryOptions {
   media?: MediaChecks;
   /** Removes what was made for the linked file `key` (its media index and peaks) when its registration is removed or the file behind it is another. */
   forgetCaches?: (key: string) => Promise<void>;
-  /** Logs that a damaged file of names was set aside. */
   warn?: (message: string, error?: unknown) => void;
   /** The path of a file as the system spells it, for the linked files (tests pass their own). */
   realpath?: (file: string) => Promise<string>;

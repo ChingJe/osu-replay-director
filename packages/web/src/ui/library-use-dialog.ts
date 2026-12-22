@@ -33,10 +33,7 @@ function refuseUnsaved(): Promise<boolean> {
   );
 }
 
-/**
- * Opens another library with `open` and reloads the page, once what is waiting is written to the
- * library it was made in. What cannot be written is lost if `loseUnsaved` agrees; false when not.
- */
+/** False when `loseUnsaved` does not agree to lose what cannot be written. */
 export async function switchLibrary(
   open: () => Promise<unknown>,
   loseUnsaved: () => Promise<boolean> = refuseUnsaved,

@@ -32,8 +32,8 @@ const WORK_DIR_PATTERN =
 const PARKED_DIR = 'previous';
 
 /**
- * The file that marks a work folder as done with, when it could not be removed: what is parked in
- * it was replaced for good, and must not come back once the user deletes what replaced it.
+ * What is parked in a marked folder was replaced for good: it must not come back once the user
+ * deletes what replaced it.
  */
 const DONE_MARK = 'done';
 
@@ -90,10 +90,6 @@ async function restoreParkedData(paths: DataPaths, workDir: string): Promise<voi
   if (failures.length > 0) throw new AggregateError(failures, 'Parked data could not be moved.');
 }
 
-/**
- * Removes a work folder that is done with. One that cannot be removed is marked ({@link DONE_MARK})
- * and logged, and tried again by a later start.
- */
 export async function removeWorkDir(
   workDir: string,
   warn: (message: string, error: unknown) => void,

@@ -145,12 +145,10 @@ if (command.kind === 'help') {
  */
 const styleCommand: StyleCommand | null = styleCommandOf(command);
 const scratch = styleCommand === null ? null : scratchPath();
-/** The application's settings folder, also when this run keeps Chromium's files elsewhere. */
 const settingsDir = overrides.userDataDir
   ? path.resolve(overrides.userDataDir)
   : app.getPath('userData');
 if (scratch !== null) app.setPath('userData', scratch);
-// Lets tests keep Chromium's profile (caches, local storage) out of the user's folders.
 else if (overrides.userDataDir) app.setPath('userData', settingsDir);
 
 if (styleCommand !== null && process.platform === 'linux') {

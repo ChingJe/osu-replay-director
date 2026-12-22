@@ -30,7 +30,6 @@ export interface EntryContext extends SourcesContext {
   closed(): boolean;
   /** An index changed: drop the listings for serving files and recompute the lists. */
   indexChanged(): LibraryKind[];
-  /** Another folder was found, or none any more. */
   folderChanged(): void;
   emitStatus(): void;
   emitChange(kinds: LibraryKind[]): void;

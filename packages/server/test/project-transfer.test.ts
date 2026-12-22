@@ -306,7 +306,6 @@ describe('a project taken to another computer', () => {
     expect(await b.library.listBeatmapSets()).toHaveLength(1);
   });
 
-  /** An Auto project of a set of its own, the only difficulty of which is called `version`. */
   async function projectWithSet(title: string, version: string) {
     const name = `${title} ${version}`;
     const from = await start(name);
@@ -323,7 +322,6 @@ describe('a project taken to another computer', () => {
     return computer.projects.import(file, (await computer.projects.previewImport(file)).sha256);
   }
 
-  /** The library's sets, by the names of their folders, with the MD5 of their difficulty. */
   async function setsOf(computer: AppServices): Promise<Record<string, string>> {
     const sets = await computer.library.listBeatmapSets();
     return Object.fromEntries(sets.map(({ id, difficulties }) => [id, difficulties[0]!.md5]));
@@ -333,7 +331,6 @@ describe('a project taken to another computer', () => {
     const one = await projectWithSet('First', 'Easy');
     const two = await projectWithSet('Second', 'Easy');
     const b = await start('b');
-    // What an earlier version made of the set of a project stays as it is.
     const old = makeZip([{ name: 'a.osu', data: sampleOsuFile({ title: 'Old' }) }]);
     await importBytes(b.library, root, 'beatmapset.osz', old);
     const before = await setsOf(b);

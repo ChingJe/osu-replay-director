@@ -101,7 +101,6 @@ export function safeEntrySegments(entryName: string): string[] {
   return segments;
 }
 
-/** What a failed import leaves undone, for {@link filesystemFailure}. */
 export const NOT_IMPORTED = 'nothing was imported';
 
 /**

@@ -18,7 +18,7 @@ export interface RateLimiterOptions {
   perMinute: number;
   /** Longest wait before failing, ms (60,000). */
   maxWaitMs: number;
-  /** The time now, ms from any start; never goes back (`performance.now` by default). */
+  /** Ms from any start; must never go back, as the clock of the computer can. */
   now?: () => number;
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
@@ -100,7 +100,6 @@ export class RateLimiter {
     return this.sent.filter((time) => time > now - WINDOW_MS && time <= now).length;
   }
 
-  /** Holds every request for `ms` from now, after a 429. */
   pauseFor(ms: number): void {
     const time = this.now() + ms;
     if (time <= this.pausedUntil) return;

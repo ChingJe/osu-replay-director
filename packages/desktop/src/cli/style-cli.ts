@@ -26,7 +26,6 @@ export interface StyleIo {
   stderr(line: string): void;
 }
 
-/** The rule about osu! folders that the commands that write ask. */
 export type OsuRule = Pick<OsuFolders, 'refuse'>;
 
 type Of<K extends StyleCommand['kind']> = Extract<StyleCommand, { kind: K }>;
@@ -81,10 +80,8 @@ function reportCheck(target: string, check: StyleCheck, json: boolean, io: Style
   return sound;
 }
 
-/** The errors that say what is wrong with a path the person gave. */
 const PATH_PROBLEMS: readonly string[] = ['NOT_FOUND', 'BAD_REQUEST', 'WRITE_FAILED'];
 
-/** The text of an error that says why a path cannot be used, or null for any other error. */
 export function targetProblem(error: unknown): string | null {
   return error instanceof OrdError && PATH_PROBLEMS.includes(error.code) ? error.message : null;
 }

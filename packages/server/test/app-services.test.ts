@@ -219,7 +219,6 @@ describe('createAppServices', () => {
       expect(services.libraryLocation.move(elsewhere)).rejects.toMatchObject({
         code: 'EXPORT_RUNNING',
       });
-    // Being queued, waiting (also in a paused queue), and running.
     await services.exports.setPaused(true);
     const queueing = services.exports.enqueue(job);
     await refused();
@@ -252,7 +251,6 @@ describe('createAppServices', () => {
     await rename(drive, `${drive} away`);
     services = await start();
     expect(services.libraryLocation.path).toBe(path.join(root, 'library'));
-    // Jobs of the default library may be waiting too, and one of them running or being queued.
     await services.exports.setPaused(false);
     const other = await importPlay();
     const queueing = services.exports.enqueue(other);
@@ -273,7 +271,6 @@ describe('createAppServices', () => {
     await rename(`${drive} away`, drive);
     events.length = 0;
     const opening = services.libraryLocation.openChosen();
-    // Resumed meanwhile, the queue waits for the library, and is told to go on afterwards.
     await services.exports.setPaused(false);
     expect(await services.exports.next()).toBeNull();
     events.length = 0;

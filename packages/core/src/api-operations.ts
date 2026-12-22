@@ -46,48 +46,29 @@ export interface LibraryLocation {
   /** Their total size, bytes. */
   bytes: number;
   /**
-   * What is wrong with where the library is: why the default one is open instead of the one the
-   * user chose, or how the one open lies to osu!; null when nothing is. It lasts until
-   * `library.openChosen` finds it gone, or another choice replaces it (`library.move`,
-   * `library.use`, `library.resetLocation`).
+   * Null when nothing is wrong. Lasts until `library.openChosen` finds it gone, or another library
+   * is chosen (`library.move`, `library.use`, `library.resetLocation`).
    */
   problem: LibraryProblem | null;
 }
 
-/**
- * Why it cannot be told where osu! keeps its files: the settings of the osu! folders are `damaged`,
- * or cannot be read (`unreadable`); osu! stable has its `songs` in another folder that is not named;
- * or a place where osu! may be, or the one a link leads to, gave `noAnswer`.
- */
+/** `songs`: osu! stable keeps its Songs in another folder, which is not named. */
 export type OsuDoubt = 'damaged' | 'unreadable' | 'songs' | 'noAnswer';
 
-/** See {@link LibraryLocation.problem}. */
 export type LibraryProblem =
-  /**
-   * `folder`, the one chosen or a folder of it that is a link, was not there when the application
-   * started (its drive, say).
-   */
   | { kind: 'missing'; folder: string }
-  /** The settings file that names it is damaged; `file` is the copy of it that is kept. */
+  /** `file` is the copy of the settings that is kept. */
   | { kind: 'damaged'; file: string }
-  /** The settings file that names it, `file`, cannot be read. */
   | { kind: 'unreadable'; file: string }
-  /** The one chosen would write among osu!'s own files: `folder` is, or leads to, one of osu!'s. */
   | { kind: 'osuData'; folder: string }
   /**
-   * The one chosen has a folder, `folder`, that is a link out of it, and whether that leads into
-   * osu! cannot be told. `open`: this was found while it is open, and what would write there fails
-   * with WRITE_FAILED.
+   * `open`: found while the library is open; what would write into `folder` fails with
+   * WRITE_FAILED.
    */
   | { kind: 'unknownOsu'; folder: string; why: OsuDoubt; open: boolean }
-  /** The library that is open, `folder`, lies within an osu! folder. */
   | { kind: 'insideOsu'; folder: string }
-  /** The library is open, and `folder`, one of its folders, is a link into an osu! folder. */
   | { kind: 'linkedOsu'; folder: string }
-  /**
-   * The library is open, and osu! was found where `folder`, the library's or one in it, is or
-   * leads: what would write there fails with WRITE_FAILED.
-   */
+  /** What would write into `folder` fails with WRITE_FAILED. */
   | { kind: 'writesOsu'; folder: string };
 
 /**
@@ -99,12 +80,7 @@ export type LibraryProblem =
 export type MoveProblem =
   /** The location is fixed (`LibraryLocation.fixed`). */
   | 'fixed'
-  /**
-   * The library holds a link to a folder (`MoveCheck.place`): what it leads to would not be moved,
-   * wherever the library goes.
-   */
   | 'linkedFolder'
-  /** The library folder holds an installation of osu! (`MoveCheck.place`), which is never moved. */
   | 'holdsOsu'
   /** The target is the current library folder. */
   | 'same'
@@ -137,7 +113,7 @@ export interface MoveCheck {
   target: string;
   /** Null when the move can start. */
   problem: MoveProblem | null;
-  /** The link or folder a `linkedFolder` or `holdsOsu` problem is about, absolute; else null. */
+  /** Absolute; null for every problem but `linkedFolder` and `holdsOsu`. */
   place: string | null;
   /** Files and bytes the move would copy (the library's current contents). */
   files: number;
@@ -169,7 +145,6 @@ export type UseProblem =
   | 'notLibrary'
   /** The folder overlaps (is inside, or contains) a local osu! installation's folder. */
   | 'overlapsOsu'
-  /** A folder of the library is a link, and whether that leads into osu! cannot be told now. */
   | 'unknownOsu'
   /** The folder overlaps the application's cache folder. */
   | 'overlapsCache'

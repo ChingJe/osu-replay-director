@@ -29,9 +29,8 @@ export interface CloseGuard {
   onClose(event: { preventDefault(): void }, close: () => void): void;
   /** The page's answer. */
   answer(answer: CloseAnswer): void;
-  /** The page is gone (its renderer ended): go on. */
   abandon(): void;
-  /** The page stopped responding (go on meanwhile), or responds again (it can be asked again). */
+  /** False when it responds again. */
   stalled(stalled: boolean): void;
   /** The page is loading again: it cannot be asked until it says it is ready. */
   loading(): void;

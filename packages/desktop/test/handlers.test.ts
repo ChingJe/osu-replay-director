@@ -688,7 +688,6 @@ describe('library files', () => {
       await expect(handler({}), channel).rejects.toMatchObject({ code: 'WRITE_FAILED' });
       expect(libraryLocation.refuseWrites, channel).toHaveBeenLastCalledWith(places);
     }
-    // What only reads goes on.
     expect((await handlers['library.location']({})).path).toBe('/data');
   });
 

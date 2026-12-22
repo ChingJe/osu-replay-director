@@ -145,7 +145,6 @@ export interface LibraryOptions {
    * drop cached directory listings of the folders being served.
    */
   onChange?: () => void;
-  /** Throws when the folders of the items must not be written (`LibraryProblems.refuseWrites`). */
   refuseWrites?: () => Promise<void>;
   /** The local osu! installations to list along with the imported items (started by the caller). */
   local?: LocalSources | null;

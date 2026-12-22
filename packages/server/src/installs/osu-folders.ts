@@ -1,9 +1,3 @@
-/**
- * The rule that nothing is ever written into a folder of osu!, stable or lazer, whether its
- * source is on, off or not chosen. Everything that writes to a place the user can name asks
- * {@link OsuFolders} first.
- */
-
 import path from 'node:path';
 import type { OsuDoubt } from '@ord/core';
 import type { DataPaths } from '../data-dir.ts';
@@ -35,40 +29,35 @@ import {
 } from './settings.ts';
 import type { LocalSourceSettings } from './settings.ts';
 
-/** How a library folder lies to osu! (see {@link OsuFolders.libraryIn}). */
 export type LibraryInOsu = {
-  /** The library folder, or the folder in it, that this is so for. */
   folder: string;
   /** With `own` and `unknown`, every folder that is so. */
   places: readonly (keyof DataPaths)[];
 } & (
   | {
       /**
-       * `own`: folders the library keeps its data in are osu!'s own (its `Songs`, say), or links
-       * into one, so that the library would write among osu!'s files. `inside`: it is a folder of
-       * its own within osu!'s.
+       * `own`: the library would write among osu!'s files; `inside`: it is a folder of its own
+       * within osu!'s.
        */
       kind: 'own' | 'inside';
     }
-  /** It has folders that lead out of it, and whether they lead into osu! cannot be told. */
   | { kind: 'unknown'; why: OsuDoubt }
 );
 
-/** What is known of the installations before the machine is asked. */
 export interface KnownOsu {
   settings: LocalSourceSettings;
-  /** The settings were damaged, so that `settings` are the defaults and say nothing. */
+  /** `settings` are the defaults then and say nothing. */
   damaged: boolean;
-  /** The folders that are read now. */
   read?: readonly string[];
 }
 
-/** How long all the places where osu! may be are given to answer when a library is looked at, ms. */
 const LIMIT_MS = 1500;
-/** As {@link LIMIT_MS} for a library with links, closed without an answer: a sleeping disk may wake. */
+/**
+ * A sleeping disk may take seconds to wake, and a library with links stays closed without an
+ * answer.
+ */
 const LINKED_LIMIT_MS = 8000;
 
-/** A folder by its real path, for comparing. */
 interface RealFolder {
   real: string;
   caseInsensitive: boolean;
@@ -78,7 +67,6 @@ export class OsuFolders {
   readonly #host: DetectHost;
   readonly #known: () => Promise<KnownOsu>;
 
-  /** `known` is asked each time. When it throws, nothing is written into a folder the user names. */
   constructor(host: DetectHost, known: () => Promise<KnownOsu>) {
     this.#host = host;
     this.#known = known;
@@ -89,23 +77,19 @@ export class OsuFolders {
     return [...read, ...(await allOsuFolders(settings, forgiving(this.#host)))];
   }
 
-  /** Whether the file or folder `target` (it need not exist) is an osu! folder or lies inside one. */
   async contain(target: string): Promise<boolean> {
     return (await insideAny(await this.#found(), target)) || (await this.#insideUnknown(target));
   }
 
-  /** Whether `folder`, to be filled by the application, is or lies inside an osu! folder, or holds one. */
   async overlap(folder: string): Promise<boolean> {
     return (await overlapsAny(await this.#found(), folder)) || (await this.#insideUnknown(folder));
   }
 
-  /** A folder of osu! that is, or lies in, `folder`; null when none of those found does. */
   async foundIn(folder: string): Promise<string | null> {
     for (const osu of await this.#found()) if (await insideAny([folder], osu)) return osu;
     return null;
   }
 
-  /** WRITE_FAILED when `target` is an osu! folder or lies inside one. */
   async refuse(target: string): Promise<void> {
     if (!(await this.contain(target))) return;
     throw new OrdError(
@@ -115,9 +99,8 @@ export class OsuFolders {
   }
 
   /**
-   * How the library folder `root` (it need not exist) lies to osu!; null when clear of it. One
-   * with a folder that leads out of it is clear only when every question about osu! was answered.
-   * What is not known does not matter to one without: null, or what was found.
+   * Null when clear of osu!. A library with a folder that leads out of it is clear only when every
+   * question was answered; for one without, what is not known does not matter.
    */
   async libraryIn(root: string): Promise<LibraryInOsu | null> {
     const inquiry = new Inquiry((await hasLinks(root)) ? LINKED_LIMIT_MS : LIMIT_MS);
@@ -125,7 +108,6 @@ export class OsuFolders {
     const places = await libraryPlaces(root, inquiry);
     const outward = places.filter((place) => place.linked);
     const compared = new Map<LibraryPlace, RealFolder>();
-    /** The folders of installations that only their files tell of, around each place. */
     const around = new Map<LibraryPlace, RealFolder[]>();
     // The library's own surroundings first: they answer when a far place does not.
     for (const place of places) {
@@ -163,7 +145,6 @@ export class OsuFolders {
     return inside === null ? null : { kind: 'inside', folder: inside, places: [] };
   }
 
-  /** The folders of osu!, asked through `inquiry`, whose `host` that is; never throws. */
   async #search(host: DetectHost, inquiry: Inquiry): Promise<string[]> {
     let known: KnownOsu;
     try {
@@ -182,13 +163,11 @@ export class OsuFolders {
     }
   }
 
-  /** Whether `target` is in an installation that only its files tell of (a second one, say). */
   async #insideUnknown(target: string): Promise<boolean> {
     return (await unknownAround(forgiving(this.#host), await realPathOrGiven(target))) !== null;
   }
 }
 
-/** `folder` for comparing; by the path given when it cannot be looked into. */
 function located(inquiry: Inquiry, folder: string): Promise<RealFolder> {
   const given = path.resolve(folder);
   return inquiry.ask(
@@ -204,12 +183,10 @@ function locatedAll(inquiry: Inquiry, folders: readonly string[]): Promise<RealF
   return Promise.all([...new Set(folders)].map((folder) => located(inquiry, folder)));
 }
 
-/** Whether `inner` is `outer` or lies inside it. */
 function holds(outer: RealFolder, inner: RealFolder): boolean {
   return folderContains(outer.real, inner.real, outer.caseInsensitive || inner.caseInsensitive);
 }
 
-/** The nearest installation around the real path `folder` that its files tell of. */
 async function unknownAround(host: DetectHost, folder: string): Promise<string | null> {
   for (;;) {
     if (await looksLikeOsu(host, folder)) return folder;
@@ -219,17 +196,12 @@ async function unknownAround(host: DetectHost, folder: string): Promise<string |
   }
 }
 
-/**
- * The rule for a run without the library (the style commands). `settingsDir`, the application's
- * settings folder, is only read. `pathOverrides`: see {@link nodeDetectHost}.
- */
 export function osuFoldersOf(settingsDir: string, pathOverrides: boolean): OsuFolders {
   const host = nodeDetectHost({ pathOverrides });
   const file = path.join(settingsDir, LOCAL_SOURCES_FILE);
   return new OsuFolders(host, () => readKnownOsu(file));
 }
 
-/** What the settings file `file` says; throws when it is there and cannot be read. */
 export async function readKnownOsu(file: string): Promise<KnownOsu> {
   let damaged = false;
   const settings = await readLocalSourceSettings(file, () => (damaged = true));

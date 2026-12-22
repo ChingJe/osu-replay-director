@@ -457,7 +457,6 @@ describe('library.move', () => {
     const before = await snapshotTree(disk);
     const target = path.join(root, 'target');
     for (const there of [true, false]) {
-      // Also while the other disk is not connected.
       if (!there) await rename(disk, `${disk} away`);
       expect(await service().checkMove(target)).toMatchObject({
         problem: 'linkedFolder',

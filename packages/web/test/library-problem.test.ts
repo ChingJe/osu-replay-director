@@ -17,7 +17,6 @@ describe('libraryProblemWords', () => {
     const words = libraryProblemWords(problem);
     expect(words.path).toBe('folder' in problem ? problem.folder : problem.file);
     expect(words.advice).toContain('imports go there');
-    // Only a choice of the user helps against a damaged file.
     expect(words.retry).toBe(problem.kind !== 'damaged');
   });
 
@@ -51,7 +50,6 @@ it('says what keeps it from telling where osu! is, and what helps', () => {
   for (const each of words) {
     expect(each).toMatchObject({ path: folder, retry: true });
     expect(each.lead).toContain('Nothing is saved now');
-    // The chosen library is the one open.
     expect(each.advice).not.toContain('default library');
   }
 });
@@ -80,7 +78,6 @@ describe('canReset', () => {
     expect(canReset({ ...location, isDefault: false })).toBe(true);
     for (const problem of PROBLEMS) expect(canReset({ ...location, problem })).toBe(true);
     expect(canReset({ ...location, isDefault: false, fixed: true })).toBe(false);
-    // The default library is the one open: a reset would change nothing.
     expect(canReset({ ...location, problem: INSIDE })).toBe(false);
     expect(canReset({ ...location, problem: { ...INSIDE, kind: 'writesOsu' } })).toBe(false);
     const unknown = { kind: 'unknownOsu', folder: '/library/songs', why: 'noAnswer' } as const;

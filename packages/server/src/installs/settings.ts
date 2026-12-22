@@ -10,10 +10,8 @@ import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { keepDamaged, readOwnJson } from '../fs/own-json.ts';
 
-/** The name of the settings file, in the application's settings folder. */
 export const LOCAL_SOURCES_FILE = 'local-sources.json';
 
-/** The settings file's format; a file of another version is taken for a damaged one. */
 const SETTINGS_VERSION = 1;
 
 export type SourceMode = 'auto' | 'manual' | 'off';
@@ -21,17 +19,14 @@ export type SourceMode = 'auto' | 'manual' | 'off';
 export interface StableSetting {
   mode: SourceMode;
   /**
-   * The stable folder; always set when `mode` is `manual`. Read from only then, but kept in every
-   * mode: nothing is ever written into it (see `osu-folders.ts`).
+   * Set in every mode once named: only `manual` reads from it, but nothing is ever written into it.
    */
   path?: string;
-  /** The Songs folder, when it is not `<stable folder>/Songs`; read from and kept as `path`. */
   songsPath?: string | null;
 }
 
 export interface LazerSetting {
   mode: SourceMode;
-  /** The lazer data folder; always set when `mode` is `manual`, read from and kept as stable's. */
   path?: string;
 }
 
@@ -40,7 +35,6 @@ export interface LocalSourceSettings {
   lazer: LazerSetting;
 }
 
-/** Detect both installations: what a missing or damaged settings file means. */
 export function defaultLocalSourceSettings(): LocalSourceSettings {
   return { stable: { mode: 'auto' }, lazer: { mode: 'auto' } };
 }

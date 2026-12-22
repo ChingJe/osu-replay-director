@@ -1,8 +1,3 @@
-/**
- * The library and osu! while the application runs: osu! that is named or found then, settings that
- * cannot be read, drives and links that lead nowhere. Everything the application does with them is
- * wired as in the application (`createAppServices`).
- */
 import {
   copyFile,
   mkdir,
@@ -36,7 +31,6 @@ import {
   sampleOsuFile,
 } from './helpers.ts';
 
-/** A drive or share under `dead` whose every question fails, or is never answered. */
 const drive = vi.hoisted(() => ({
   dead: null as string | null,
   code: 'UNKNOWN' as string | null,
@@ -44,7 +38,6 @@ const drive = vi.hoisted(() => ({
   /** Fails what was never answered: the next question waits for it. */
   release: [] as ((error: Error) => void)[],
 }));
-/** The limits on waiting for an answer are cut short while a drive never answers. */
 vi.mock('../src/installs/inquiry.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/installs/inquiry.ts')>();
   class Inquiry extends actual.Inquiry {
@@ -77,7 +70,6 @@ vi.mock('node:fs/promises', async (importOriginal) => {
 
 let root: string;
 let home: string;
-/** The library chosen in the settings; the default one is `root/library`. */
 let chosen: string;
 let services: AppServices | undefined;
 let events: [IpcEventName, unknown][];
@@ -133,7 +125,6 @@ const makeLibrary = async (folder: string) =>
   importBytes((await openTestLibrary(folder)).library, root, 'mine.osz', oneSet);
 const namesIn = async (folder: string) => (await readdir(folder, { recursive: true })).sort();
 
-/** The chosen library, whose folder `name` is a link to `target`; the path of that folder. */
 async function linkedLibrary(name: string, target: string): Promise<string> {
   await makeLibrary(chosen);
   await choose();
@@ -143,7 +134,6 @@ async function linkedLibrary(name: string, target: string): Promise<string> {
   return place;
 }
 
-/** An osu! stable at `folder` that keeps its Songs on another disk; the path of those. */
 async function osuWithSongsElsewhere(folder: string): Promise<string> {
   const { root: stable } = await makeFakeStableInstall(folder);
   const songs = path.join(root, 'disk', 'Songs');
@@ -165,7 +155,6 @@ describe('osu! that is named or found while the library is open', () => {
     });
     expect((await local.currentStatuses())[0]).toMatchObject({ mode: 'auto', path: null });
     await expect(readFile(settingsFile('local-sources.json'))).rejects.toThrow('ENOENT');
-    // A library with folders of its own is no reason to refuse.
     await rm(link);
     await mkdir(link);
     expect(await local.configure(named)).toMatchObject({ mode: 'manual', path: osu });
@@ -204,11 +193,9 @@ describe('osu! that is named or found while the library is open', () => {
     ).rejects.toMatchObject(refused);
     expect(trash).not.toHaveBeenCalled();
     expect(await namesIn(songs)).toEqual(before);
-    // The folders of the library that are its own go on being used.
     await expect(libraryLocation.refuseWrites(['projects', 'root'])).resolves.toBeUndefined();
     await expect(libraryLocation.refuseWrites(['songs'])).rejects.toThrow(link);
 
-    // Trying again does what the next start would do.
     expect(await libraryLocation.openChosen()).toMatchObject({
       isDefault: true,
       problem: { kind: 'osuData', folder: link },
@@ -236,7 +223,6 @@ describe('osu! that is named or found while the library is open', () => {
     await rm(link);
     await mkdir(link);
     expect((await libraryLocation.problem())?.kind).toBe('writesOsu');
-    // What waits to be saved can be, before the library is opened anew.
     expect(await libraryLocation.problem(true)).toBeNull();
     await expect(libraryLocation.refuseWrites(['songs'])).resolves.toBeUndefined();
     expect(await libraryLocation.openChosen()).toMatchObject({ path: chosen, problem: null });
@@ -271,7 +257,6 @@ describe('the settings of the osu! folders that cannot be read at the start', ()
       code: 'WRITE_FAILED',
       message: expect.stringContaining('osu!’s own files'),
     });
-    // The page is told what is wrong now.
     const known = { problem: { kind: 'osuData', folder: link } };
     await until(() =>
       events.some((event) => isDeepStrictEqual(event, ['library.problemChanged', known])),
@@ -289,16 +274,11 @@ describe('the settings of the osu! folders that cannot be read at the start', ()
   });
 });
 
-/**
- * What is known of osu! when a library is looked at: that its files are elsewhere (`no`), that they
- * are where a link of the library leads (`yes`), or nothing. Only a `no` opens a library with a link.
- */
 describe('a library and what is known of osu!', () => {
   type Answer = 'no' | 'yes' | 'tooLate' | 'threw' | 'unreadable' | 'damaged';
   const disk = () => path.join(root, 'disk', 'Songs');
   const nas = () => path.join(root, 'nas');
 
-  /** The library's Songs, a folder of its own or a link to `disk/Songs`. */
   async function makeSongs(link: boolean): Promise<string> {
     await mkdir(disk(), { recursive: true });
     if (link) return linkedLibrary('songs', disk());
@@ -307,7 +287,6 @@ describe('a library and what is known of osu!', () => {
     return path.join(chosen, 'songs');
   }
 
-  /** osu! at `nas/osu!`, named by hand, with its Songs at `disk/Songs` unless they are elsewhere. */
   async function makeOsu(answer: Answer): Promise<void> {
     const osu = path.join(nas(), 'osu!');
     await makeFakeStableInstall(osu);
@@ -322,13 +301,11 @@ describe('a library and what is known of osu!', () => {
     else await writeFile(file, answer === 'damaged' ? text.slice(0, -9) : text);
   }
 
-  /** From now on the drive osu! is on is as `answer` says. */
   function goOn(answer: Answer): void {
     if (answer !== 'tooLate' && answer !== 'threw') return;
     Object.assign(drive, { dead: nas(), code: answer === 'threw' ? 'EIO' : null });
   }
 
-  /** Whether an import is written, and that nothing else changed at `songs`. */
   async function imports({ library }: AppServices, songs: string): Promise<boolean> {
     const before = await namesIn(songs);
     const data = sampleOsuFile().replace(/^Title:.*$/m, 'Title:Another');
@@ -388,14 +365,12 @@ describe('a library and what is known of osu!', () => {
     }
     goOn(answer);
     const looked = app.libraryLocation.osuFoldersChanged();
-    // Not even in the time before the answer is there.
     expect(await imports(app, songs)).toBe(problem === null);
     await looked;
     const found = await app.libraryLocation.problem();
     if (problem === null) expect(found).toBeNull();
     else expect(found).toMatchObject({ ...problem, folder: songs });
     if (found?.kind !== 'unknownOsu') return;
-    // It stays open, closed for writing, until osu! says something again.
     const refused = { code: 'WRITE_FAILED', message: expect.stringContaining(songs) };
     await expect(app.libraryLocation.openChosen()).rejects.toMatchObject(refused);
     Object.assign(drive, { dead: null });
@@ -509,7 +484,6 @@ describe('a drive that does not answer', () => {
       const { libraryLocation } = await start();
       drive.asked = 0;
       expect(await libraryLocation.problem()).toEqual({ kind: 'missing', folder: chosen });
-      // Whether the folder is there, and nothing about osu!.
       expect(drive.asked).toBeLessThanOrEqual(2);
     },
   );
@@ -534,7 +508,6 @@ describe('a drive that does not answer', () => {
       const { libraryLocation } = await start();
       expect(libraryLocation.path).toBe(chosen);
       expect(await libraryLocation.problem()).toBeNull();
-      // A few questions, not one after another for each folder of the library.
       expect(drive.asked).toBeLessThanOrEqual(12);
     },
   );
@@ -580,11 +553,9 @@ it('a library inside osu! can be chosen again when the file that named it is dam
   const { libraryLocation } = await start();
   expect((await libraryLocation.problem())?.kind).toBe('damaged');
   expect((await libraryLocation.checkUse(chosen)).problem).toBeNull();
-  // Not one that writes among osu!'s own files.
   expect((await libraryLocation.checkUse(path.join(osu, 'Songs'))).problem).not.toBeNull();
   const problem = { kind: 'insideOsu', folder: chosen };
   expect(await libraryLocation.use(chosen)).toMatchObject({ path: chosen, problem });
-  // With the file whole again, such a folder is refused as ever.
   const other = path.join(osu, 'Other');
   await makeLibrary(other);
   expect((await libraryLocation.checkUse(other)).problem).toBe('overlapsOsu');

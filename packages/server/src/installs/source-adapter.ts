@@ -130,10 +130,6 @@ export interface SourceAdapter {
   readonly source: LocalSource;
   /** The index taken up last; null when there is none. */
   readonly items: SourceItems | null;
-  /**
-   * The settings with this installation's changed. The folders named by hand stay in them when it
-   * is read no longer, or from the folder found.
-   */
   configured(settings: LocalSourceSettings, change: SettingChange): LocalSourceSettings;
   /** What this installation adds to its status. */
   statusDetails(): StatusDetails;

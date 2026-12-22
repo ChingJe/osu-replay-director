@@ -82,7 +82,6 @@ export class FolderLink implements LinkEnvironment<FolderPayload, Seen> {
   /** The versions made to be written and not listed yet: they are not let go of until the write ends. */
   readonly #unlisted = new Set<string>();
 
-  /** `refuseWrite` rejects when nothing may be written into the folder; it is asked before each write. */
   constructor(
     root: string,
     drafts: DraftStore,

@@ -60,13 +60,9 @@ export async function caseInsensitiveAt(folder: string): Promise<boolean> {
   }
 }
 
-/** How many links to places that are not there one path may go through (Linux allows as many). */
+/** Linux allows as many. */
 const MAX_BROKEN_LINKS = 40;
 
-/**
- * Where the link `target` leads, one step, absolute; null when it is not a link. The folder that
- * holds it exists.
- */
 async function linkTarget(target: string): Promise<string | null> {
   let link: string;
   try {
@@ -78,9 +74,8 @@ async function linkTarget(target: string): Promise<string | null> {
 }
 
 /**
- * The real path of `target`, which need not exist: where a file or folder made under that name
- * would be. Links are followed, also one to a place that is not there yet. Throws ELOOP for links
- * that lead to each other.
+ * `target` need not exist, nor the place a link in it leads to. Throws ELOOP for links that lead to
+ * each other.
  */
 export async function realPathOf(target: string): Promise<string> {
   const missing: string[] = [];
@@ -121,7 +116,6 @@ export function foldersOverlap(
   );
 }
 
-/** {@link realPathOf}, or the path as it is given when it cannot be looked into. */
 export async function realPathOrGiven(target: string): Promise<string> {
   try {
     return await realPathOf(target);
@@ -130,7 +124,6 @@ export async function realPathOrGiven(target: string): Promise<string> {
   }
 }
 
-/** Whether `related` holds for any of `folders` and `other`, given by their real paths. */
 async function anyRelated(
   folders: readonly string[],
   other: string,
@@ -145,17 +138,14 @@ async function anyRelated(
   return false;
 }
 
-/** Whether any of `folders` overlaps `other` (see {@link foldersOverlap}). */
 export function overlapsAny(folders: readonly string[], other: string): Promise<boolean> {
   return anyRelated(folders, other, foldersOverlap);
 }
 
-/** Whether `target` is one of `folders` or lies inside one (see {@link folderContains}). */
 export function insideAny(folders: readonly string[], target: string): Promise<boolean> {
   return anyRelated(folders, target, folderContains);
 }
 
-/** Whether `a` and `b` are the same folder. Throws when one cannot be looked into. */
 export async function sameFolder(a: string, b: string): Promise<boolean> {
   if (a === b) return true;
   const [realA, realB] = await Promise.all([realPathOf(a), realPathOf(b)]);

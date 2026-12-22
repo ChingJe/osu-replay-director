@@ -25,7 +25,6 @@ const hooks = vi.hoisted(() => ({
   rename: null as RenameHook | null,
   /** Decides whether reading a file fails (the file a playing beatmap holds open, say). */
   readFile: null as ((file: string) => Error | undefined) | null,
-  /** Decides whether removing a folder fails (a virus scanner holds a file in it). */
   rm: null as ((target: string) => Error | undefined) | null,
 }));
 
@@ -183,7 +182,6 @@ describe('an import the drive refuses', () => {
 describe('the work folders of interrupted imports', () => {
   const scratch = (): string => path.join(dataDir, '.ord-import-tmp');
 
-  /** A work folder a crash left, with the set `name` parked in it. */
   async function crashed(name: string): Promise<string> {
     const workDir = path.join(scratch(), workDirName(await deadProcessId()));
     const parked = path.join(workDir, 'previous', 'songs', name);
@@ -201,7 +199,6 @@ describe('the work folders of interrupted imports', () => {
     expect(await readdir(scratch())).toEqual([path.basename(stuck)]);
     expect(other).not.toBe(stuck);
     expect(logs.map((entry) => entry.message).join()).toContain('could not be removed');
-    // A later start removes it.
     hooks.rm = null;
     await openTestLibrary(dataDir);
     expect(await readdir(scratch())).toEqual([]);
@@ -222,16 +219,13 @@ describe('the work folders of interrupted imports', () => {
   });
 
   it('do not bring a replaced set back after it was deleted', async () => {
-    // The import that replaced "Old" cannot remove its work folder.
     hooks.rm = (target) => (target.startsWith(scratch()) ? fsError('EBUSY') : undefined);
     expect(await importSet('New')).toMatchObject({ ok: true });
-    // It is still stuck at the next start, by when its process has ended.
     const [left] = await readdir(scratch());
     const ended = workDirName(await deadProcessId());
     await rename(path.join(scratch(), left!), path.join(scratch(), ended));
     expect(await listTree(path.join(scratch(), ended))).toContain('previous/songs/set/map.osu');
     await openTestLibrary(dataDir);
-    // Nor does one a start had put back.
     await crashed('First');
     expect((await storedVersions((await openTestLibrary(dataDir)).library)).sort()).toEqual([
       'First',

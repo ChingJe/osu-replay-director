@@ -55,7 +55,6 @@ export interface LocalSourcesOptions {
   helper: HelperClient | null;
   /** The machine, for finding the installations (default: this one). */
   host?: DetectHost;
-  /** The same machine for {@link LocalSources.osuFolders}, which says when it cannot tell. */
   exactHost?: DetectHost;
   /** Hears problems; the messages may name files of this machine and are never sent to the page. */
   warn?: (message: string, error?: unknown) => void;
@@ -63,9 +62,7 @@ export interface LocalSourcesOptions {
   onStatus?: (statuses: LocalSourceStatus[]) => void;
   /** Hears the progress of scans (already throttled per phase). */
   onProgress?: (source: LocalSource, progress: ScanProgress) => void;
-  /** The library folder that is open: osu! is not taken when that would write among its files. */
   openLibrary?: () => string;
-  /** Hears that the folders of osu! are others than before. */
   onFoldersChange?: () => Promise<void>;
   /** Hears which lists changed when a scan ends. */
   onChange?: (kinds: LibraryKind[]) => void;
@@ -88,7 +85,6 @@ export interface SourceConfiguration {
 }
 
 export class LocalSources implements LocalFileResolver {
-  /** What the application must never write into (see `osu-folders.ts`). */
   readonly osuFolders: OsuFolders;
   private readonly options: LocalSourcesOptions;
   private readonly exactHost: DetectHost;
@@ -105,9 +101,8 @@ export class LocalSources implements LocalFileResolver {
   private closed = false;
   /** Reading the settings file, once. */
   private settingsRead: Promise<void> | null = null;
-  /** The settings file is there but could not be read; it is read again before it is written. */
   private settingsUnread = false;
-  /** The settings file is damaged: it says nothing until an installation is configured again. */
+  /** It says nothing until an installation is configured again. */
   private settingsDamaged = false;
   /** Saving the settings, one change after the other. */
   private settingsSaved: Promise<void> = Promise.resolve();
@@ -299,7 +294,6 @@ export class LocalSources implements LocalFileResolver {
     return saved;
   }
 
-  /** Refuses `next` when the open library writes into the folders it names (see `configure`). */
   private async refuseOwnFolders(next: LocalSourceSettings): Promise<void> {
     const library = this.options.openLibrary?.();
     if (library === undefined) return;
@@ -315,7 +309,6 @@ export class LocalSources implements LocalFileResolver {
     );
   }
 
-  /** Tells the listener that the folders of osu! changed, known to `close` and `idle`. */
   private tellFolders(): void {
     this.track(async () => this.options.onFoldersChange?.()).catch((error: unknown) =>
       this.warn('The library could not be compared with the osu! folders.', error),
