@@ -20,13 +20,23 @@ vi.mock('../src/assets/picture-size.ts', () => ({
 
 /** The number fields made, newest last: their input, and what typing a number into one does. */
 const fields = vi.hoisted(
-  () => [] as { name: string; input: Record<string, unknown>; commit(value: number): void }[],
+  () =>
+    [] as {
+      name: string;
+      input: Record<string, unknown>;
+      commit(value: number): void;
+      scrub: { live(value: number): void; cancel(): void };
+    }[],
 );
 vi.mock('../src/ui/options-form.ts', async (original) => {
   const actual = await original<typeof import('../src/ui/options-form.ts')>();
   return {
     ...actual,
-    numberField: (config: { name: string; onCommit(value: number): void }) => {
+    numberField: (config: {
+      name: string;
+      onCommit(value: number): void;
+      scrub: { live(value: number): void; cancel(): void };
+    }) => {
       const label = document.createElement('label');
       const input = document.createElement('input');
       label.append(input);
@@ -34,6 +44,7 @@ vi.mock('../src/ui/options-form.ts', async (original) => {
         name: config.name,
         input: input as unknown as Record<string, unknown>,
         commit: config.onCommit,
+        scrub: config.scrub,
       });
       return label;
     },
@@ -257,5 +268,20 @@ describe('a picture being framed in the preview when what it was drawn for goes'
     leaveHalfDone();
     dragged.up();
     expect(dragged.writes).toEqual([]);
+  });
+});
+
+describe('Esc during a drag of the X number', () => {
+  it('puts the preview back where it was', () => {
+    const { root } = build([picture('a')], () => {});
+    const image = allOf(root, 'img')[0]!;
+    Object.assign(image, { naturalWidth: 400, naturalHeight: 200 });
+    const x = fields.find((field) => field.name === 'player-x-avatar')!;
+    x.scrub.live(0);
+    const before = image.style.left;
+    x.scrub.live(80);
+    expect(image.style.left).not.toBe(before);
+    x.scrub.cancel();
+    expect(image.style.left).toBe(before);
   });
 });

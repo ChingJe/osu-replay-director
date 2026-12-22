@@ -299,6 +299,8 @@ function axisField(
   const { min, max } = PICTURE_FRAME_LIMITS.offset;
   const value = shown[part];
   const percent = (fraction: number): number => fraction * 100;
+  /** The preview's place when the drag of the number began; null while none shows anything. */
+  let before: number | null = null;
   const input = numberField({
     value: value === null ? null : percent(value),
     name: `player-${part}-${field}`,
@@ -310,10 +312,20 @@ function axisField(
       max: percent(max),
       decimals: 0,
       live: (next) => {
+        before ??= frame[part];
         frame[part] = clampedFramePart({ [part]: next / 100 })[part]!;
         place();
       },
-      end: (next) => keep({ [part]: next / 100 }),
+      end: (next) => {
+        before = null;
+        keep({ [part]: next / 100 });
+      },
+      cancel: () => {
+        if (before === null) return;
+        frame[part] = before;
+        before = null;
+        place();
+      },
     },
     onCommit: (next) => {
       const clamped = clampedFramePart({ [part]: next / 100 })[part]!;
