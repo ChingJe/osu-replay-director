@@ -174,7 +174,6 @@ export function rememberAsset(asset: AssetInfo): void {
   rememberNames([asset]);
 }
 
-/** Forgets the file `sha256`, which was moved to the trash. */
 export function forgetAsset(sha256: string): void {
   sinceListing.set(sha256, null);
   if (!known.has(sha256)) return;

@@ -119,7 +119,6 @@ export interface Loaded extends Omit<
 > {
   /** Each game sound clip's own hit sounds (`PlayerSounds`). */
   readonly sounds: PlayerSounds;
-  /** How the replay ends when it failed; null for one that did not. */
   readonly failure: PlayerFailure | null;
   readonly panel: PlayerPanel;
   /** The studio around the picture. */

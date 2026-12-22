@@ -96,7 +96,6 @@ export class PlayerFailure implements FailPlan {
     effect.display.scale.set(placement.scale);
   }
 
-  /** How fast the song runs at beatmap time `time` relative to its own speed: below 1 only while the classic effect slows it to a stop. */
   songSpeedAt(time: number): number {
     if (time <= this.time) return 1;
     const shown = this.shown();

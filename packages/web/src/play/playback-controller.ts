@@ -60,7 +60,6 @@ export interface FailPlan {
   begin(): FailingPlay | null;
 }
 
-/** The failure effect while it shows. */
 export interface FailingPlay {
   readonly effect: Pick<FailureEffect, 'display' | 'update' | 'destroy'>;
   /** How far the effect is (0 to 1) when the song is at beatmap time `time`. */
@@ -619,11 +618,7 @@ export class PlaybackController<
     return fail === undefined ? time : Math.min(time, fail.time);
   }
 
-  /**
-   * Shows the failure effect when the play reaches the fail and pauses the play at the end of it;
-   * without one, pauses the play at the fail. The effect stays on the picture until the user moves
-   * or plays. Returns the last beatmap time the play may be drawn at.
-   */
+  /** Returns the last beatmap time the play may be drawn at. */
   private driveFail(playback: OwnedPlayback<S, R>): number {
     const { session, renderer, fail } = playback;
     if (fail === undefined) return Number.POSITIVE_INFINITY;

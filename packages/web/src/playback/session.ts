@@ -551,10 +551,7 @@ export class PlaybackSession {
     this.renderer = renderer;
   }
 
-  /**
-   * One animation frame: process what happened since the last one and draw the play, at `latest`
-   * (beatmap time) where the clock is past it.
-   */
+  /** One animation frame. The play is drawn at `latest` (beatmap ms) where the clock is past it. */
   update(latest = Number.POSITIVE_INFINITY): void {
     const { music } = this.options;
     const now = music.currentTime();
