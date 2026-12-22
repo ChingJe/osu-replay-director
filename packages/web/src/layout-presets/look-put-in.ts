@@ -177,33 +177,34 @@ export async function putLookIn(input: {
   shrunk?: (notes: readonly string[]) => void;
 }): Promise<LookIn> {
   const { links, state, label, mark } = input;
-  const ids = Object.values(shownStyles(input.folder));
-  const ready = await links.prepare(ids);
-  if (!(await links.readyFor(mark)) || input.cancelled?.() === true) {
+  const newest = (): StyleFolderState =>
+    links.states().find((known) => known.link === input.folder.link) ?? input.folder;
+  const into = () => ({ timeline: state.committed.timeline, fit: links.fit });
+  /** Whether the step may still be made, after a wait. */
+  const stays = async (): Promise<boolean> => {
+    if ((await links.readyFor(mark)) && input.cancelled?.() !== true) return true;
     await links.discard(input.folder.link);
-    return 'left';
-  }
-  if (!ready) throw new Error('The folder could not be read. Try again.');
+    return false;
+  };
   let latest: StyleFolderState;
   let plan: LookPlan | 'unfitted' | null;
-  const into = () => ({ timeline: state.committed.timeline, fit: links.fit });
+  // Again for a version saved, or another skin given to the project, during a wait.
   do {
-    const newest = () =>
-      links.states().find((known) => known.link === input.folder.link) ?? input.folder;
-    const misfit = lookMisfit(newest(), state.committed.timeline);
+    latest = newest();
+    plan = null;
+    const misfit = lookMisfit(latest, state.committed.timeline);
     if (misfit !== null) throw new Error(misfit);
-    const skins = prepareLook(newest(), installedPack, into());
+    const ready = await links.prepare(Object.values(shownStyles(latest)));
+    if (!(await stays())) return 'left';
+    if (newest() !== latest) continue;
+    if (!ready) break;
+    const skins = prepareLook(latest, installedPack, into());
     if (skins !== null) {
       await skins;
-      if (!(await links.readyFor(mark)) || input.cancelled?.() === true) {
-        await links.discard(input.folder.link);
-        return 'left';
-      }
+      if (!(await stays())) return 'left';
     }
-    latest = newest();
     plan = lookPlanOf(latest, installedPack, into());
-    // An edit made meanwhile may have given the project another skin.
-  } while (plan === 'unfitted' && links.fit !== null);
+  } while (newest() !== latest || (plan === 'unfitted' && links.fit !== null));
   if (plan === null || plan === 'unfitted') {
     throw new Error('The folder could not be read. Try again.');
   }

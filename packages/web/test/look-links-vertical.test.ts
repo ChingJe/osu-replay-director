@@ -17,6 +17,7 @@ import type { StudioProject } from '../src/project/project.ts';
 import { StyleLinks } from '../src/project/style-links.ts';
 import { currentStyles, setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { saveLayout } from '../src/studio/layout-presets/look-folder-row.ts';
+import { LookFolders } from '../src/studio/layout-presets/look-folders.ts';
 import { projectSource, startOptions } from '../src/studio/layout-presets/new-look-dialog.ts';
 import {
   LOOK_LINK,
@@ -29,6 +30,12 @@ import {
   studioState,
 } from './look-links-fixtures.ts';
 import { settle } from './style-folder-fixtures.ts';
+
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('../src/ui/toast.ts', async (original) => ({
+  ...(await original<object>()),
+  showToast: toast,
+}));
 
 const BOX = { x: 1100, y: 40, width: 800, height: 300 };
 const spec = (layout: Partial<LayoutSpec> = {}): VersionSpec => ({
@@ -251,10 +258,105 @@ describe('a horizontal look folder in a vertical project', () => {
   });
 });
 
+describe('waiting for the skin', () => {
+  it('reads the skin of the version applied before too', async () => {
+    const skins = skinnedFit();
+    const { state, links, put, save } = await open('vertical', {}, skins);
+    await put();
+    const prepare = vi.mocked(skins.fit.prepare);
+    await settle();
+    prepare.mockClear();
+    await save({ accent: '#445566' });
+    const accents = prepare.mock.calls.map(([look]) => {
+      const tracks = look.parts.tracks!.video.flatMap((track) =>
+        'clips' in track ? track.clips : [],
+      );
+      return tracks[0]!.theme.accent;
+    });
+    expect(accents).toEqual(expect.arrayContaining(['#112233', '#445566']));
+    links.dispose();
+  });
+
+  it('makes no step in a project that was left meanwhile', async () => {
+    const skins = skinnedFit(false);
+    const { folder, state, links, put } = await open('vertical', {}, skins);
+    const answer = put();
+    await until(() => vi.mocked(skins.fit.prepare).mock.calls.length > 0, { what: 'a skin asked' });
+    const other = ofShape(studioProjectIn(new LookFolder().save(spec())), 'vertical');
+    state.reset(other);
+    const before = state.committed;
+    skins.read();
+    expect(await answer).toBe('left');
+    expect(state.committed).toBe(before);
+    expect(folder.stopped).toEqual([LOOK_LINK]);
+    links.dispose();
+  });
+
+  it('draws the row again once the skin is read, with what is modified', async () => {
+    const skins = skinnedFit();
+    const { link, state, links, put } = await open('vertical', {}, skins);
+    await put();
+    links.dispose();
+    editClip(state, comboOf(state.committed).id, (clip) => ({
+      ...clip,
+      options: { ...clip.options, size: 44 },
+    }));
+    link.control.known = true;
+    const late = skinnedFit(false);
+    const later = new StyleLinks(() => 'p1', link.port);
+    later.fitWith(late.fit);
+    later.attach(state);
+    later.sync(false);
+    await until(() => later.states().length === 1, { what: 'the link known' });
+    expect(later.modified(LOOK_LINK).lines).toEqual([]);
+    const redraw = vi.fn();
+    later.onChange(redraw);
+    late.read();
+    await until(() => redraw.mock.calls.length > 0, { what: 'a redraw' });
+    expect(later.modified(LOOK_LINK).lines).toEqual(['Combo: size']);
+    later.dispose();
+  });
+
+  it('puts in the version saved meanwhile, whose styles it gets first', async () => {
+    const skins = skinnedFit(false);
+    const { folder, link, state, links, put } = await open('vertical', {}, skins);
+    const answer = put();
+    await until(() => vi.mocked(skins.fit.prepare).mock.calls.length > 0, { what: 'a skin asked' });
+    let release!: () => void;
+    link.control.holdDrafts = new Promise<void>((resolve) => (release = resolve));
+    folder.save(spec(boxesAt(500)));
+    link.emit(folder.state);
+    skins.read();
+    await settle();
+    release();
+    expect(await answer).toBe('done');
+    expect(comboOf(state.committed).styleId).toBe(folder.draft('styles/combo', 2));
+    expect(rects(state.committed)).toEqual(both(500));
+    expect(folder.stopped).toEqual([]);
+    links.dispose();
+  });
+});
+
 describe('a vertical look folder', () => {
   const vertical = { shape: 'vertical' as const };
   const MISFIT =
     'This layout preset is for vertical (9:16) videos, and this project is horizontal.';
+
+  it('is refused by Open style folder… in a horizontal project before it is followed', async () => {
+    const { folder, state, links } = await open(undefined, vertical);
+    const adopt = vi.spyOn(links, 'adopt');
+    const invoke = async () => ({ ok: true, value: { status: 'linked', state: folder.state } });
+    (globalThis as unknown as { window: unknown }).window = { ord: { invoke } };
+    const folders = new LookFolders({ state } as unknown as ConstructorParameters<
+      typeof LookFolders
+    >[0]) as unknown as { open(links: StyleLinks): Promise<void> };
+    await folders.open(links);
+    delete (globalThis as unknown as { window?: unknown }).window;
+    expect(toast.mock.calls).toEqual([[MISFIT, 'error']]);
+    expect(adopt).not.toHaveBeenCalled();
+    expect(folder.stopped).toEqual([LOOK_LINK]);
+    links.dispose();
+  });
 
   it('is put in a vertical project as it is', async () => {
     const { state, links, shrunk, put, save } = await open('vertical', vertical);
