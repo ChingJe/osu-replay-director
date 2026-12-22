@@ -3,10 +3,12 @@
  * a drawing of the idea, not a render.
  */
 
-import { REFERENCE_FRAME } from '@ord/core';
+import { REFERENCE_FRAMES } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import type { LayoutPresetTracks } from '@ord/core/edit';
 import { el } from '../../dom.ts';
+
+const FRAME = REFERENCE_FRAMES.horizontal;
 
 /**
  * Where the skin's elements, which place themselves, roughly are in the reference frame (by the
@@ -27,10 +29,10 @@ const PLAYFIELD: LayoutRect = { x: 384, y: 126, width: 1152, height: 864 };
 /** One box of the miniature at `rect`, turned by `rotation` degrees. */
 function miniBox(rect: Readonly<LayoutRect>, rotation: number, playfield: boolean): HTMLElement {
   const box = el('i', { class: playfield ? 'studio-mini__playfield' : 'studio-mini__element' });
-  box.style.left = `${(rect.x / REFERENCE_FRAME.width) * 100}%`;
-  box.style.top = `${(rect.y / REFERENCE_FRAME.height) * 100}%`;
-  box.style.width = `${(rect.width / REFERENCE_FRAME.width) * 100}%`;
-  box.style.height = `${(rect.height / REFERENCE_FRAME.height) * 100}%`;
+  box.style.left = `${(rect.x / FRAME.width) * 100}%`;
+  box.style.top = `${(rect.y / FRAME.height) * 100}%`;
+  box.style.width = `${(rect.width / FRAME.width) * 100}%`;
+  box.style.height = `${(rect.height / FRAME.height) * 100}%`;
   if (rotation !== 0) box.style.transform = `rotate(${rotation}deg)`;
   return box;
 }

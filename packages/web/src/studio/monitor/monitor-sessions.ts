@@ -3,7 +3,7 @@
  * turns into as the pointer moves. A session is made when the pointer goes down
  * (from the layers as they were then) and asked for its edit at every move; every edit is worked
  * out from where the drag began, not from the one before, so that a drag ends where the pointer
- * is however many moves it made. Pure, in reference pixels.
+ * is however many moves it made. Pure, in the pixels of the reference frame each is given.
  */
 
 import type { LayoutRect } from '@ord/core';
@@ -26,15 +26,19 @@ export interface DragSession {
 /** A scale is kept to four decimals: the pointer's float is no information. */
 const SCALE_DECIMALS = 4;
 
-/** The lines of the frame, the safe areas and the boxes of the layers not in `except`. */
-function linesAround(targets: readonly PickTarget[], except: ReadonlySet<string>): SnapLines {
+/** The lines of `frame`, its safe areas and the boxes of the layers not in `except`. */
+function linesAround(
+  targets: readonly PickTarget[],
+  except: ReadonlySet<string>,
+  frame: Readonly<LayoutRect>,
+): SnapLines {
   const others: LayoutRect[] = [];
   for (const target of targets) {
     if (except.has(target.clipId)) continue;
     const bounds = boundsOf([target.quad]);
     if (bounds !== null) others.push(bounds);
   }
-  return snapLines(others);
+  return snapLines(others, frame);
 }
 
 function describe(targets: readonly PickTarget[], ids: readonly string[]): string {
@@ -48,6 +52,7 @@ export function moveClips(
   ids: readonly string[],
   at: number,
   from: Point,
+  frame: Readonly<LayoutRect>,
 ): DragSession | null {
   const chosen = new Set(ids);
   const dragged = targets.filter((target) => chosen.has(target.clipId));
@@ -55,7 +60,7 @@ export function moveClips(
   if (bounds === null) return null;
   // Only the clips on the picture now: the edit refuses a clip the playhead is not on.
   const here = dragged.map((target) => target.clipId);
-  const lines = linesAround(targets, chosen);
+  const lines = linesAround(targets, chosen, frame);
   return {
     label: `Position of ${describe(targets, here)}`,
     edit(pointer, snap) {
@@ -85,6 +90,7 @@ export function scaleClips(
   at: number,
   corner: Corner,
   from: Point,
+  frame: Readonly<LayoutRect>,
 ): DragSession | null {
   const chosen = new Set(ids);
   const dragged = targets.filter((target) => chosen.has(target.clipId));
@@ -104,7 +110,7 @@ export function scaleClips(
       : cornerOf(opposite(corner), quad);
   const grabbed = cornerOf(corner, quad);
   const here = dragged.map((target) => target.clipId);
-  const lines = linesAround(targets, chosen);
+  const lines = linesAround(targets, chosen, frame);
   return {
     label: `Scale ${describe(targets, here)}`,
     edit(pointer, snap) {
@@ -137,12 +143,13 @@ export function sizeClip(
   id: string,
   at: number,
   from: Point,
+  frame: Readonly<LayoutRect>,
 ): DragSession | null {
   const target = targets.find((entry) => entry.clipId === id);
   if (target === undefined || target.kind !== 'element' || target.inverse === null) return null;
   const { box, map, inverse } = target;
   const corner = apply(map, [box.x + box.width, box.y + box.height]);
-  const lines = linesAround(targets, new Set([id]));
+  const lines = linesAround(targets, new Set([id]), frame);
   return {
     label: `Size of ${target.name}`,
     edit(pointer, snap) {

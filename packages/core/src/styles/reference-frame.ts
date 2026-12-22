@@ -13,9 +13,6 @@ interface Size {
   readonly height: number;
 }
 
-/** The frame layouts are given in. */
-export const REFERENCE_FRAME = Object.freeze({ width: 1920, height: 1080 });
-
 /**
  * How an element keeps its horizontal place in a frame of another shape: `left`, `right` and
  * `center` keep its distance from that edge or from the centre; `auto` picks by where its

@@ -8,7 +8,7 @@
  */
 
 import { Container, Graphics, RenderTexture } from 'pixi.js';
-import { ELEMENT_TYPE_INFO, REFERENCE_FRAME } from '@ord/core';
+import { ELEMENT_TYPE_INFO, REFERENCE_FRAMES } from '@ord/core';
 import {
   checkTextBoxes,
   fromPreviewJson,
@@ -32,6 +32,8 @@ import {
   pictureOf,
   renderer,
 } from './look-draw.ts';
+
+const FRAME = REFERENCE_FRAMES.horizontal;
 
 /** A style to draw: its manifest, and the hash its pictures and fonts are served under. */
 export interface PreviewStyle {
@@ -123,9 +125,7 @@ export async function drawWhole(
   placed: readonly PreviewPlaced[],
 ): Promise<string> {
   const stage = new Container();
-  const ground = new Graphics()
-    .rect(0, 0, REFERENCE_FRAME.width, REFERENCE_FRAME.height)
-    .fill(GROUND.hud);
+  const ground = new Graphics().rect(0, 0, FRAME.width, FRAME.height).fill(GROUND.hud);
   stage.addChild(ground);
   const drawers: PackRenderer[] = [];
   try {
@@ -154,8 +154,8 @@ export async function drawWhole(
         ELEMENT_TYPE_INFO[manifest.type as keyof typeof ELEMENT_TYPE_INFO].sizing === 'uniform';
       const placement = placeInBox(
         {
-          frameWidth: REFERENCE_FRAME.width,
-          frameHeight: REFERENCE_FRAME.height,
+          frameWidth: FRAME.width,
+          frameHeight: FRAME.height,
           rect,
           anchor: 'auto',
           rotation: 0,
@@ -173,8 +173,8 @@ export async function drawWhole(
     }
     const gl = await renderer();
     const texture = RenderTexture.create({
-      width: REFERENCE_FRAME.width,
-      height: REFERENCE_FRAME.height,
+      width: FRAME.width,
+      height: FRAME.height,
     });
     try {
       gl.render({ container: stage, target: texture, clear: true });

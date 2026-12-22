@@ -4,7 +4,7 @@
  */
 import { builtinSceneChoices } from '@ord/core';
 import { describe, expect, it } from 'vitest';
-import { LAYOUT_RECT_LIMITS, REFERENCE_FRAME } from '@ord/core';
+import { LAYOUT_RECT_LIMITS, REFERENCE_FRAMES } from '@ord/core';
 import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
 import { droppedBox } from '../src/studio/drop/drop-box.ts';
@@ -126,16 +126,18 @@ describe('what a drag shows before the drop', () => {
 });
 
 describe('the box of a dropped picture', () => {
+  const frame = REFERENCE_FRAMES.horizontal;
+
   it('is a third of the longer side, in the proportions of the file, centred on the drop', () => {
-    const middle = { x: REFERENCE_FRAME.width / 2, y: REFERENCE_FRAME.height / 2 };
-    expect(droppedBox(middle, { width: 4000, height: 3000 }, 0)).toEqual({
+    const middle = { x: frame.width / 2, y: frame.height / 2 };
+    expect(droppedBox(middle, { width: 4000, height: 3000 }, 0, frame)).toEqual({
       x: 640,
       y: 300,
       width: 640,
       height: 480,
     });
     // A portrait one turns the sides about.
-    expect(droppedBox(middle, { width: 1080, height: 1920 }, 0)).toEqual({
+    expect(droppedBox(middle, { width: 1080, height: 1920 }, 0, frame)).toEqual({
       x: 780,
       y: 220,
       width: 360,
@@ -150,29 +152,45 @@ describe('the box of a dropped picture', () => {
       { width: 8192, height: 6 },
       { width: 1, height: 4000 },
     ]) {
-      const box = droppedBox(middle, shape, 0);
+      const box = droppedBox(middle, shape, 0, frame);
       expect(Math.min(box.width, box.height), JSON.stringify(shape)).toBeGreaterThanOrEqual(
         LAYOUT_RECT_LIMITS.size.min,
       );
       expect(Math.max(box.width, box.height)).toBe(640);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.y).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(REFERENCE_FRAME.width);
-      expect(box.y + box.height).toBeLessThanOrEqual(REFERENCE_FRAME.height);
+      expect(box.x + box.width).toBeLessThanOrEqual(frame.width);
+      expect(box.y + box.height).toBeLessThanOrEqual(frame.height);
     }
   });
 
   it('stays inside the picture and steps down and right for each further file', () => {
-    const corner = droppedBox({ x: 0, y: 0 }, { width: 16, height: 9 }, 0);
+    const corner = droppedBox({ x: 0, y: 0 }, { width: 16, height: 9 }, 0, frame);
     expect(corner).toEqual({ x: 0, y: 0, width: 640, height: 360 });
-    expect(droppedBox({ x: 960, y: 540 }, { width: 16, height: 9 }, 2)).toEqual({
+    expect(droppedBox({ x: 960, y: 540 }, { width: 16, height: 9 }, 2, frame)).toEqual({
       x: 736,
       y: 456,
       width: 640,
       height: 360,
     });
-    const far = droppedBox({ x: 5000, y: 5000 }, { width: 16, height: 9 }, 0);
-    expect(far.x + far.width).toBe(REFERENCE_FRAME.width);
-    expect(far.y + far.height).toBe(REFERENCE_FRAME.height);
+    const far = droppedBox({ x: 5000, y: 5000 }, { width: 16, height: 9 }, 0, frame);
+    expect(far.x + far.width).toBe(frame.width);
+    expect(far.y + far.height).toBe(frame.height);
+  });
+
+  it('is within a vertical frame, as large as in a horizontal one', () => {
+    const vertical = REFERENCE_FRAMES.vertical;
+    expect(droppedBox({ x: 540, y: 960 }, { width: 16, height: 9 }, 0, vertical)).toEqual({
+      x: 220,
+      y: 780,
+      width: 640,
+      height: 360,
+    });
+    expect(droppedBox({ x: 5000, y: 5000 }, { width: 9, height: 16 }, 0, vertical)).toEqual({
+      x: 720,
+      y: 1280,
+      width: 360,
+      height: 640,
+    });
   });
 });

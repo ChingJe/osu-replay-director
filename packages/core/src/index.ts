@@ -331,7 +331,6 @@ export {
   boxAfterStyleChange,
   LAYOUT_RECT_LIMITS,
   MIN_BOX_SIDE,
-  REFERENCE_FRAME,
   REFERENCE_FRAMES,
   referenceFrameOf,
   referenceScale,

@@ -12,6 +12,7 @@
  */
 
 import type { LayoutRect } from '@ord/core';
+import { frameOfTimeline } from '@ord/core/edit';
 import type { ProjectMediaParams } from '@ord/core/edit';
 import type { StudioState } from '../../project/studio-state.ts';
 import { plural } from '../../text-format.ts';
@@ -167,7 +168,7 @@ export class FileDrops {
         text,
         element: host.regions.monitor,
         denied,
-        box: denied ? null : droppedBox(point, LANDSCAPE, 0),
+        box: denied ? null : droppedBox(point, LANDSCAPE, 0, frameOfTimeline(host.state.timeline)),
       };
     }
     // Files of no known type may be a layout preset's file: the panel takes those (and says so).

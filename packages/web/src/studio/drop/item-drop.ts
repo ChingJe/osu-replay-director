@@ -9,7 +9,7 @@
 
 import { SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
-import { applyEdit, projectMediaLane } from '@ord/core/edit';
+import { applyEdit, frameOfTimeline, projectMediaLane } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { assetType } from '../../assets/asset-catalogue.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -150,7 +150,8 @@ export function previewItemOnMonitor(
     const seen =
       typeof drag.looked === 'object' && drag.looked !== null ? drag.looked.seen[0] : null;
     const shape = seen !== null && seen !== undefined && seen.kind !== 'sound' ? seen.shape : null;
-    return { text, denied: false, box: droppedBox(point, shape ?? LANDSCAPE, 0) };
+    const frame = frameOfTimeline(state.timeline);
+    return { text, denied: false, box: droppedBox(point, shape ?? LANDSCAPE, 0, frame) };
   }
   const plan = planElement(state, item, { ...context, drop: null, point });
   return { text, denied: false, box: typeof plan === 'string' ? null : plan.box };

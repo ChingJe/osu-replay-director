@@ -8,7 +8,7 @@
  */
 
 import type { AssetInfo, MediaImportItem, MediaInspection } from '@ord/core';
-import { EDIT_LIMITS, soundPicks } from '@ord/core/edit';
+import { EDIT_LIMITS, frameOfTimeline, soundPicks } from '@ord/core/edit';
 import type { ProjectMediaParams } from '@ord/core/edit';
 import { describeError } from '../../messages.ts';
 import type { ToastKind } from '../../messages.ts';
@@ -157,11 +157,12 @@ export function placingOf(
   }
   // A file steps down and to the right by its place among the files dropped, held or placed.
   const stagger = new Map(shown.map(({ item }, index) => [item.token, index]));
+  const frame = frameOfTimeline(state.timeline);
   const boxes = new Map(
     shown.map(({ item, inspection }) => [
       item.token,
       where.kind === 'monitor'
-        ? droppedBox(where.point, inspection.shown ?? LANDSCAPE, stagger.get(item.token)!)
+        ? droppedBox(where.point, inspection.shown ?? LANDSCAPE, stagger.get(item.token)!, frame)
         : null,
     ]),
   );
@@ -198,11 +199,12 @@ export function placingOf(
         ...(where.kind === 'monitor'
           ? {
               arrangement: 'each' as const,
-              boxOf: (shape: { width: number; height: number } | null, index: number) =>
+              boxOf: (shape, index, frame) =>
                 droppedBox(
                   where.point,
                   shape ?? LANDSCAPE,
                   stagger.get(placed[index]!.item.token) ?? index,
+                  frame,
                 ),
             }
           : {}),

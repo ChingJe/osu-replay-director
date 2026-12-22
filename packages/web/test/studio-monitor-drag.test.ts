@@ -7,6 +7,7 @@
 import type { EditTimeline, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import {
+  clampedTo,
   factorOf,
   movedBy,
   opposite,
@@ -19,8 +20,11 @@ import type { PickTarget } from '../src/studio/monitor/monitor-pick.ts';
 import { moveClips, scaleClips, sizeClip } from '../src/studio/monitor/monitor-sessions.ts';
 import { pictureSpot } from '../src/studio/monitor/pick-surface.ts';
 import { snapLines } from '../src/geometry/snapping.ts';
+import { REFERENCE_FRAMES } from '@ord/core';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 import { newState, project, T, targetsOf } from './monitor-fixtures.ts';
+
+const FRAME = REFERENCE_FRAMES.horizontal;
 
 function clipOf(timeline: EditTimeline, elementId: string): VideoClip & { kind: 'element' } {
   for (const track of timeline.video) {
@@ -32,9 +36,16 @@ function clipOf(timeline: EditTimeline, elementId: string): VideoClip & { kind: 
 }
 
 describe('the numbers of a drag', () => {
+  it('keeps the pointer inside the frame of the video', () => {
+    const { horizontal, vertical } = REFERENCE_FRAMES;
+    expect(clampedTo({ x: 1500, y: 2500 }, vertical)).toEqual({ x: 1080, y: 1920 });
+    expect(clampedTo({ x: -5, y: 1500 }, vertical)).toEqual({ x: 0, y: 1500 });
+    expect(clampedTo({ x: 1500, y: 2500 }, horizontal)).toEqual({ x: 1500, y: 1080 });
+  });
+
   it('snaps a moved box to the frame’s centre and edges, or to nothing', () => {
     const box = { x: 100, y: 100, width: 200, height: 100 };
-    const lines = snapLines([]);
+    const lines = snapLines([], FRAME);
     // The left edge 5 px short of the frame's left edge: the box goes there.
     const snapped = movedBy(box, { x: -95, y: 0 }, lines);
     expect(snapped.delta.x).toBe(-100);
@@ -65,7 +76,7 @@ describe('the numbers of a drag', () => {
   it('pulls the moving corner onto a line by changing the factor', () => {
     const anchor = { x: 100, y: 100 };
     const corner = { x: 300, y: 200 };
-    const lines = snapLines([]);
+    const lines = snapLines([], FRAME);
     // Factor 4.7 puts the corner at x 1040: 80 from the centre line, so nothing snaps.
     expect(scaledTo(anchor, corner, 4.7, lines).factor).toBe(4.7);
     // Factor 4.2 puts it at 940, 20 from the centre; 4.3 at 960: on it.
@@ -95,7 +106,7 @@ describe('a drag of clips as edits of the time line', () => {
     const state = newState(project(timeline));
     const pp = clipOf(timeline, 'pp');
     const targets = targetsOf(timeline);
-    const session = moveClips(targets, [pp.id], T, { x: 1800, y: 150 })!;
+    const session = moveClips(targets, [pp.id], T, { x: 1800, y: 150 }, FRAME)!;
     expect(session.label).toBe('Position of pp counter');
     for (const dx of [-10, -40, -97]) {
       const { edit } = session.edit({ x: 1800 + dx, y: 150 + 20 }, false);
@@ -123,7 +134,7 @@ describe('a drag of clips as edits of the time line', () => {
       y: (t.quad[0].y + t.quad[2].y) / 2,
     });
     const from = centre(before);
-    const session = moveClips(targets, [pp.id], T, from)!;
+    const session = moveClips(targets, [pp.id], T, from, FRAME)!;
     const to = { x: from.x - 130, y: from.y + 70 };
     const { edit } = session.edit(to, false);
     expect(state.previewEdit(edit).ok).toBe(true);
@@ -141,7 +152,7 @@ describe('a drag of clips as edits of the time line', () => {
     const target = targets.find((t) => t.clipId === pp.id)!;
     // pp: 190×40 at (1710, 134). The south-east corner drags; the north-west corner stays.
     const se = target.quad[2];
-    const one = scaleClips(targets, [pp.id], T, 'se', se)!;
+    const one = scaleClips(targets, [pp.id], T, 'se', se, FRAME)!;
     const { edit } = one.edit(
       { x: se.x + (se.x - 1710) * 0.5, y: se.y + (se.y - 134) * 0.5 },
       false,
@@ -157,7 +168,7 @@ describe('a drag of clips as edits of the time line', () => {
     expect(grown.quad[2].x).toBeCloseTo(1710 + 190 * 1.5, 6);
     // Two clips: about the middle of the box around both.
     const keys = clipOf(timeline, 'keys');
-    const both = scaleClips(targets, [pp.id, keys.id], T, 'se', { x: 1900, y: 540 })!;
+    const both = scaleClips(targets, [pp.id, keys.id], T, 'se', { x: 1900, y: 540 }, FRAME)!;
     const edit2 = both.edit({ x: 1900, y: 540 }, false).edit as Extract<
       TimelineEdit,
       { op: 'monitorDrag' }
@@ -178,7 +189,7 @@ describe('a drag of clips as edits of the time line', () => {
     const targets = targetsOf(timeline, at);
     const before = targets.find((t) => t.clipId === pp.id)!;
     const grabbed = before.quad[2];
-    const session = sizeClip(targets, pp.id, at, grabbed)!;
+    const session = sizeClip(targets, pp.id, at, grabbed, FRAME)!;
     expect(session.label).toBe('Size of pp counter');
     const to = { x: grabbed.x + 33, y: grabbed.y - 12 };
     const { edit } = session.edit(to, false);
@@ -209,7 +220,7 @@ describe('a drag of clips as edits of the time line', () => {
       const targets = targetsOf(timeline);
       const before = targets.find((t) => t.clipId === pp.id)!;
       const grabbed = before.quad[2];
-      const session = sizeClip(targets, pp.id, T, grabbed)!;
+      const session = sizeClip(targets, pp.id, T, grabbed, FRAME)!;
       const to = { x: grabbed.x + 25, y: grabbed.y + 12 };
       expect(state.previewEdit(session.edit(to, false).edit).ok).toBe(true);
       const after = targetsOf(state.timeline).find((t) => t.clipId === pp.id)!;
@@ -227,7 +238,7 @@ describe('a drag of clips as edits of the time line', () => {
     pp.transform.rotation.value = 90;
     const targets = targetsOf(timeline);
     const corner = targets.find((t) => t.clipId === pp.id)!.quad[2];
-    const session = sizeClip(targets, pp.id, T, corner)!;
+    const session = sizeClip(targets, pp.id, T, corner, FRAME)!;
     // Turned a quarter and doubled: a pointer move of 20 px to the right is 10 px against the
     // box's own height direction (it points left now), and none along its width.
     const drag = (
@@ -245,7 +256,7 @@ describe('a drag of clips as edits of the time line', () => {
     const pp = clipOf(timeline, 'pp');
     const targets = targetsOf(timeline);
     const corner = targets.find((t) => t.clipId === pp.id)!.quad[2];
-    const session = sizeClip(targets, pp.id, T, corner)!;
+    const session = sizeClip(targets, pp.id, T, corner, FRAME)!;
     // 5 px short of the frame's right edge (x = 1920): the corner goes there.
     const pointer = { x: 1915, y: corner.y };
     const snapped = session.edit(pointer, true);
@@ -261,7 +272,7 @@ describe('a drag of clips as edits of the time line', () => {
   it('has no size for a layer that is not an element', () => {
     const timeline = newTimeline(undefined, FACTS);
     const play = targetsOf(timeline).find((t) => t.kind !== 'element')!;
-    expect(sizeClip(targetsOf(timeline), play.clipId, T, { x: 0, y: 0 })).toBeNull();
+    expect(sizeClip(targetsOf(timeline), play.clipId, T, { x: 0, y: 0 }, FRAME)).toBeNull();
   });
 
   it('leaves a locked clip where it is and moves the rest', () => {
@@ -271,7 +282,7 @@ describe('a drag of clips as edits of the time line', () => {
     timeline.video.find((t) => t.clips.some((c) => c.id === keys.id))!.locked = true;
     const state = newState(project(timeline));
     const targets = targetsOf(timeline);
-    const session = moveClips(targets, [pp.id, keys.id], T, { x: 0, y: 0 })!;
+    const session = moveClips(targets, [pp.id, keys.id], T, { x: 0, y: 0 }, FRAME)!;
     expect(session.label).toBe('Position of 2 items');
     expect(state.previewEdit(session.edit({ x: 30, y: 10 }, false).edit).ok).toBe(true);
     expect(clipOf(state.timeline, 'pp').transform.position.value).toEqual([30, 10]);
@@ -288,7 +299,7 @@ describe('a drag of clips as edits of the time line', () => {
     const state = newState(project(timeline));
     const at = pp.start + 2000;
     const targets = targetsOf(timeline, at);
-    const session = moveClips(targets, [pp.id], at, { x: 1800, y: 150 })!;
+    const session = moveClips(targets, [pp.id], at, { x: 1800, y: 150 }, FRAME)!;
     expect(state.previewEdit(session.edit({ x: 1820, y: 150 }, false).edit).ok).toBe(true);
     const keys = clipOf(state.timeline, 'pp').transform.position.keys;
     expect(keys).toHaveLength(3);

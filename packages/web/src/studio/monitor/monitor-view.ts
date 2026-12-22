@@ -8,10 +8,9 @@
  * shape in it is placed in reference pixels scaled to it.
  */
 
-import { REFERENCE_FRAME } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import { el } from '../../dom.ts';
-import { CORNERS } from './monitor-gesture.ts';
+import { CORNERS, clampedTo } from './monitor-gesture.ts';
 import type { FramingHandle } from './monitor-framing.ts';
 import { keepTagInView, turnOfBox } from './monitor-tags.ts';
 import type { PickTarget, Point, Quad } from './monitor-pick.ts';
@@ -78,6 +77,7 @@ export class MonitorView {
   /** What the pointer acts on: the area of the picture. */
   readonly frame: HTMLElement;
   private readonly host: HTMLElement;
+  private readonly referenceFrame: () => Readonly<LayoutRect>;
   private readonly corners: HTMLElement;
   private readonly safe: HTMLElement;
   private readonly guides: HTMLElement;
@@ -103,9 +103,10 @@ export class MonitorView {
   /** CSS pixels per reference pixel, and where the frame is in the host. */
   private fit = { scale: 1, x: 0, y: 0, width: 0, height: 0 };
 
-  /** `host`: what the picture is in; the layer covers it. */
-  constructor(host: HTMLElement) {
+  /** `host`: what the picture is in; the layer covers it. `referenceFrame`: the video's now. */
+  constructor(host: HTMLElement, referenceFrame: () => Readonly<LayoutRect>) {
     this.host = host;
+    this.referenceFrame = referenceFrame;
     this.corners = el('div', { class: 'studio-viewfinder', attrs: { 'aria-hidden': 'true' } }, [
       el('i'),
       el('i'),
@@ -117,11 +118,13 @@ export class MonitorView {
       { class: 'studio-safe', attrs: { 'data-studio': 'safe-areas' } },
       SAFE_AREAS.map((area) => {
         const box = el('div', { class: 'studio-safe__area', attrs: { title: area.name } });
-        const rect = safeRect(area.fraction);
-        box.style.left = `${(rect.x / REFERENCE_FRAME.width) * 100}%`;
-        box.style.top = `${(rect.y / REFERENCE_FRAME.height) * 100}%`;
-        box.style.width = `${(rect.width / REFERENCE_FRAME.width) * 100}%`;
-        box.style.height = `${(rect.height / REFERENCE_FRAME.height) * 100}%`;
+        // Shares of the frame: the same in every shape.
+        const frame = referenceFrame();
+        const rect = safeRect(area.fraction, frame);
+        box.style.left = `${(rect.x / frame.width) * 100}%`;
+        box.style.top = `${(rect.y / frame.height) * 100}%`;
+        box.style.width = `${(rect.width / frame.width) * 100}%`;
+        box.style.height = `${(rect.height / frame.height) * 100}%`;
         return box;
       }),
     );
@@ -186,7 +189,7 @@ export class MonitorView {
       return false;
     }
     this.fit = {
-      scale: rect.width / REFERENCE_FRAME.width,
+      scale: rect.width / this.referenceFrame().width,
       x,
       y,
       width: rect.width,
@@ -231,11 +234,7 @@ export class MonitorView {
 
   /** The pointer's place in reference pixels, kept inside the picture. */
   clampedPoint(event: { clientX: number; clientY: number }): Point {
-    const { x, y } = this.point(event);
-    return {
-      x: Math.min(REFERENCE_FRAME.width, Math.max(0, x)),
-      y: Math.min(REFERENCE_FRAME.height, Math.max(0, y)),
-    };
+    return clampedTo(this.point(event), this.referenceFrame());
   }
 
   /** What the picture is in: its area beyond the frame is the black around the picture. */

@@ -4,7 +4,6 @@
  * (the command line's) both start a project with these, so both start from the same project.
  */
 
-import { REFERENCE_FRAME } from '@ord/core';
 import type { AssetInfo, AssetRef } from '@ord/core';
 import {
   BEATMAP_VIDEO_TRACK,
@@ -12,6 +11,7 @@ import {
   beatmapVideoSpan,
   DEFAULT_BACKGROUNDS,
   elementClipFile,
+  frameOfTimeline,
   isBeatmapVideoTrack,
   newCardLooksOf,
   playfieldClipsOf,
@@ -155,6 +155,7 @@ export function timelineWithVideo(start: VideoStart): VideoPlacing {
   const ref = { sha256: asset.sha256, type: asset.type, name: asset.name };
   const media = withMedia(start.media, [ref]);
   if (media === null) return { status: 'failed', problem: MEDIA_FULL };
+  const frame = frameOfTimeline(timeline);
   const placed = applyEdit(
     timeline,
     {
@@ -162,7 +163,7 @@ export function timelineWithVideo(start: VideoStart): VideoPlacing {
       item: {
         kind: 'video',
         asset: ref,
-        rect: { ...REFERENCE_FRAME, x: 0, y: 0 },
+        rect: { width: frame.width, height: frame.height, x: 0, y: 0 },
         options: { fit: 'cover', dim: Math.round(start.params.gameplayBackground.dim * 100) },
         name: BEATMAP_VIDEO_TRACK,
         inPoint: span.inPoint,

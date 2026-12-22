@@ -16,6 +16,7 @@ import type { RowPick } from './monitor-rows.ts';
 import { nextSelection } from '../panel/row-selection.ts';
 import type { RowSelection } from '../panel/row-selection.ts';
 import { zoomedPictureFrame } from '@ord/core';
+import { frameOfTimeline } from '@ord/core/edit';
 import { frameEdit, frameSession } from './monitor-framing.ts';
 import type { FramingHandle, FramingPeer } from './monitor-framing.ts';
 import { holdHalfDone } from '../../project/half-done.ts';
@@ -219,13 +220,14 @@ export class MonitorInput {
     }
     const ctrl = event.ctrlKey;
     const at = this.config.playhead();
+    const frame = frameOfTimeline(state.timeline);
     const targets = this.config.targets();
     const selected = state.selected.clips;
     if (owner === 'multi' && (handle !== undefined || !(ctrl || event.altKey))) {
       const session =
         handle === undefined
-          ? moveClips(targets, selected, at, from)
-          : scaleClips(targets, selected, at, handle, from);
+          ? moveClips(targets, selected, at, from, frame)
+          : scaleClips(targets, selected, at, handle, from, frame);
       // A press in the shared box that moves nothing picks what is under it.
       this.begin(event, session, () => this.pickOnly(from));
       return;
@@ -234,11 +236,15 @@ export class MonitorInput {
       // The box is the picture's clip's: a clip linked to a sound is selected with it, and the
       // sound is not on the picture.
       const sized = node.closest<HTMLElement>('[data-monitor-clip]')?.dataset.monitorClip;
-      this.begin(event, sized === undefined ? null : sizeClip(targets, sized, at, from), null);
+      this.begin(
+        event,
+        sized === undefined ? null : sizeClip(targets, sized, at, from, frame),
+        null,
+      );
       return;
     }
     if (owner === 'single' && handle !== undefined) {
-      this.begin(event, scaleClips(targets, selected, at, handle, from), null);
+      this.begin(event, scaleClips(targets, selected, at, handle, from, frame), null);
       return;
     }
     this.pick(event, from);
@@ -340,6 +346,7 @@ export class MonitorInput {
       return;
     }
     const hit = hits[index]!;
+    const frame = frameOfTimeline(state.timeline);
     const row = this.config.rows.at(hit, from);
     const onSelected = selected.includes(hit.clipId);
     // On a row of a selected leaderboard Ctrl and Shift change the rows selected, as in the list.
@@ -358,7 +365,7 @@ export class MonitorInput {
       // The clip grabbed is the one selected: it is dragged, and a click that moves nothing goes
       // a layer deeper on the same spot, or selects the row of a leaderboard it is on.
       const at = this.config.playhead();
-      const session = moveClips(this.config.targets(), selected, at, from);
+      const session = moveClips(this.config.targets(), selected, at, from, frame);
       this.begin(
         event,
         session,
@@ -373,7 +380,7 @@ export class MonitorInput {
     if (row !== null) this.config.rows.selection.set([hit.clipId], [row.id]);
     // Selecting a card can move the playhead to it: the drag starts from the frame as it is now.
     const at = this.config.playhead();
-    this.begin(event, moveClips(this.config.targets(), [hit.clipId], at, from), null);
+    this.begin(event, moveClips(this.config.targets(), [hit.clipId], at, from, frame), null);
   }
 
   /** Selects the row `row` in the Rows list of the clips `clips`, as a click in the list does. */

@@ -8,8 +8,7 @@
  * marks of a drag show exactly what the drop will make.
  */
 
-import { REFERENCE_FRAME } from '@ord/core';
-import { EDIT_LIMITS, applyEdit } from '@ord/core/edit';
+import { EDIT_LIMITS, applyEdit, frameOfTimeline } from '@ord/core/edit';
 import type {
   EditTimeline,
   ElementClipType,
@@ -71,7 +70,7 @@ export function fileOptionsOf(options: AddOptions): PlaceFilesOptions {
   return {
     ...options,
     arrangement: 'each',
-    boxOf: (shape) => droppedBox(point, shape ?? LANDSCAPE, 0),
+    boxOf: (shape, _index, frame) => droppedBox(point, shape ?? LANDSCAPE, 0, frame),
   };
 }
 
@@ -120,11 +119,10 @@ export function planElement(
     const made = timeline.video.flatMap((track) => track.clips).find((entry) => entry.id === clip);
     const own = made?.kind === 'element' ? styleDefaultBox(made) : null;
     if (own !== null) {
-      const x = Math.round(
-        Math.min(REFERENCE_FRAME.width - own.width, Math.max(0, point.x - own.width / 2)),
-      );
+      const frame = frameOfTimeline(base.timeline);
+      const x = Math.round(Math.min(frame.width - own.width, Math.max(0, point.x - own.width / 2)));
       const y = Math.round(
-        Math.min(REFERENCE_FRAME.height - own.height, Math.max(0, point.y - own.height / 2)),
+        Math.min(frame.height - own.height, Math.max(0, point.y - own.height / 2)),
       );
       const moved = applyEdit(
         timeline,

@@ -5,30 +5,29 @@
  * down and to the right so that they do not hide each other.
  */
 
-import { LAYOUT_RECT_LIMITS, REFERENCE_FRAME } from '@ord/core';
+import { LAYOUT_RECT_LIMITS } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 
 /** How far each further file of a drop is moved from the one before it, reference pixels. */
 const STAGGER = 48;
-
-/** The longer side of a dropped element, reference pixels. */
-const LONG_SIDE = Math.max(REFERENCE_FRAME.width, REFERENCE_FRAME.height) / 3;
 
 /** What the box is made of when the file's proportions are not known yet: a landscape one. */
 export const LANDSCAPE: Readonly<{ width: number; height: number }> = { width: 16, height: 9 };
 
 /**
  * The box of the file number `index` (from 0) of a drop at `point` (reference pixels), for a file
- * whose upright picture is `shape` (only its proportions count).
+ * whose upright picture is `shape` (only its proportions count), in the reference frame `frame`.
  */
 export function droppedBox(
   point: Readonly<{ x: number; y: number }>,
   shape: Readonly<{ width: number; height: number }>,
   index: number,
+  frame: Readonly<{ width: number; height: number }>,
 ): LayoutRect {
   const landscape = shape.width >= shape.height;
-  const width = landscape ? LONG_SIDE : (LONG_SIDE * shape.width) / shape.height;
-  const height = landscape ? (LONG_SIDE * shape.height) / shape.width : LONG_SIDE;
+  const longSide = Math.max(frame.width, frame.height) / 3;
+  const width = landscape ? longSide : (longSide * shape.width) / shape.height;
+  const height = landscape ? (longSide * shape.height) / shape.width : longSide;
   const centreX = point.x + index * STAGGER;
   const centreY = point.y + index * STAGGER;
   // A picture a thousand times wider than tall would round to a side of 0, which no box can have.
@@ -37,12 +36,8 @@ export function droppedBox(
     height: Math.max(LAYOUT_RECT_LIMITS.size.min, Math.round(height)),
   };
   return {
-    x: Math.round(
-      Math.min(REFERENCE_FRAME.width - rounded.width, Math.max(0, centreX - width / 2)),
-    ),
-    y: Math.round(
-      Math.min(REFERENCE_FRAME.height - rounded.height, Math.max(0, centreY - height / 2)),
-    ),
+    x: Math.round(Math.min(frame.width - rounded.width, Math.max(0, centreX - width / 2))),
+    y: Math.round(Math.min(frame.height - rounded.height, Math.max(0, centreY - height / 2))),
     ...rounded,
   };
 }

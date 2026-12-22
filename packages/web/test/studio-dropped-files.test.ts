@@ -85,6 +85,7 @@ function setup(prefs: Record<string, unknown> = {}) {
   const project = {};
   const state = {
     committed: project,
+    timeline: {},
     undoStep: STEP as object | null,
     undo: vi.fn(),
     lineage: {},
@@ -219,9 +220,13 @@ describe('placing the files of a drop once every import has ended', () => {
     const boxOf = placeFiles.mock.calls[0]![2].boxOf as (
       shape: { width: number; height: number } | null,
       index: number,
+      frame: { width: number; height: number },
     ) => { x: number; y: number };
     // The second file of the drop is 48 px down and to the right of where the first would be.
-    expect(boxOf({ width: 16, height: 9 }, 0)).toMatchObject({ x: 640 + 48, y: 360 + 48 });
+    expect(boxOf({ width: 16, height: 9 }, 0, { width: 1920, height: 1080 })).toMatchObject({
+      x: 640 + 48,
+      y: 360 + 48,
+    });
   });
 
   it('only imports a sound dropped on the monitor, and says it arrived', async () => {

@@ -93,3 +93,11 @@ export function scaledTo(
   const found = best as { factor: number; guide: Guide } | null;
   return found === null ? { factor, guides: [] } : { factor: found.factor, guides: [found.guide] };
 }
+
+/** `point` kept inside `frame` (its corner at 0, 0). */
+export function clampedTo(point: Point, frame: Readonly<{ width: number; height: number }>): Point {
+  return {
+    x: Math.min(frame.width, Math.max(0, point.x)),
+    y: Math.min(frame.height, Math.max(0, point.y)),
+  };
+}
