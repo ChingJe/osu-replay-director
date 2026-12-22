@@ -22,7 +22,7 @@ import { writeLocalSourceSettings } from '../src/installs/settings.ts';
 import { LocalSources } from '../src/installs/sources.ts';
 import { cachedLazerIndex, scanLazer } from '../src/installs/lazer/lazer-scan.ts';
 import { until } from '../../../test-support/timing.ts';
-import { makeTempRoot, removeTempRoot, settled } from './helpers.ts';
+import { autoStableFolder, makeTempRoot, removeTempRoot, settled } from './helpers.ts';
 
 const FAKE_HELPER = fileURLToPath(
   new URL('../../../test-support/fake-helper.mjs', import.meta.url),
@@ -274,7 +274,7 @@ describe('the skins of an installation when another one is read', () => {
 
   it('are not gone when detection takes the other one while the first is unplugged', async () => {
     const home = path.join(root, 'home');
-    const usual = path.join(home, '.local', 'share', 'osu!');
+    const usual = autoStableFolder(home);
     await mkdir(path.dirname(usual), { recursive: true });
     await rename(stable, usual);
     await rename(await otherStable(), path.join(home, '.osu'));
@@ -681,7 +681,7 @@ describe('looking for the folder of a stable skin that is away', () => {
 
   it('does not take up an installation that never held the skin', async () => {
     const home = path.join(root, 'home');
-    const usual = path.join(home, '.local', 'share', 'osu!');
+    const usual = autoStableFolder(home);
     await mkdir(path.join(usual, 'Songs'), { recursive: true });
     await mkdir(path.join(home, '.osu', 'Songs'), { recursive: true });
     const { sources, library } = await run();
@@ -699,7 +699,7 @@ describe('looking for the folder of a stable skin that is away', () => {
 
   it('goes back to the first installation when detection finds it again', async () => {
     const home = path.join(root, 'home');
-    const usual = path.join(home, '.local', 'share', 'osu!');
+    const usual = autoStableFolder(home);
     await mkdir(path.dirname(usual), { recursive: true });
     await rename(stable, usual);
     await rename(await otherStable(), path.join(home, '.osu'));
