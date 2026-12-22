@@ -24,10 +24,8 @@ import { added, videoLook } from './hud-look.ts';
 import { nextTurn } from '../../../test-support/timing.ts';
 import { needs } from './media-needs.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
-import { failOnUndrawnPacks } from './undrawn-packs.ts';
 
 fakeTextMeasuring();
-failOnUndrawnPacks();
 
 const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 };
 const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };

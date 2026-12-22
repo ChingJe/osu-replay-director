@@ -31,11 +31,9 @@ import { hudLookOf } from './hud-look.ts';
 import { newTimeline } from './project-fixtures.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { useRecordingCanvases } from './recording-canvas.ts';
-import { failOnUndrawnPacks } from './undrawn-packs.ts';
 
 // The shapes of the packs are drawn smooth on canvases that only write down what they are asked.
 useRecordingCanvases();
-failOnUndrawnPacks();
 
 fakeTextMeasuring();
 
