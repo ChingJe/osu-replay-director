@@ -1,8 +1,11 @@
 /**
- * What is wrong with where the library is (`LibraryProblem`).
+ * What is wrong with where the library is (`LibraryProblem`), asked when the page wants to know
+ * and again whenever osu! is found or named elsewhere; and the refusal to write into the folders
+ * of the open library that turned out to be osu!'s own.
  */
 
 import type { LibraryProblem } from '@ord/core';
+import type { DataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
 import { isFolder } from '../fs/is-folder.ts';
 import { sameFolder } from '../installs/folder-overlap.ts';
@@ -19,6 +22,8 @@ export interface LibraryProblemsOptions {
   fixed: boolean;
   /** How a library folder lies to osu! (`OsuFolders.libraryIn`); clear of it when absent. */
   libraryInOsu?: ((folder: string) => Promise<LibraryInOsu | null>) | undefined;
+  /** Hears a problem that came or went by itself, without a request that answers it. */
+  onProblem?: ((problem: LibraryProblem | null) => void) | undefined;
 }
 
 /** Why trying again (`library.openChosen`) changed nothing. */
@@ -29,6 +34,11 @@ export function stillError({ kind, ...what }: LibraryProblem): OrdError {
       return new OrdError(
         'WRITE_FAILED',
         `${place} still leads into osu!’s own files, so your library was not opened.`,
+      );
+    case 'writesOsu':
+      return new OrdError(
+        'WRITE_FAILED',
+        `${place} still leads into osu!’s own files, so nothing is saved there.`,
       );
     case 'unknownOsu':
       return new OrdError(
@@ -45,26 +55,71 @@ export function stillError({ kind, ...what }: LibraryProblem): OrdError {
 export class LibraryProblems {
   readonly #options: LibraryProblemsOptions;
   readonly #open: () => string;
-  /** How folders lie to osu!, asked once until the library changes. */
+  readonly #moving: () => boolean;
+  /** How folders lie to osu!, asked once until osu! or the library changes. */
   readonly #lies = new Map<string, Promise<LibraryInOsu | null>>();
-  /** `open`: the library folder in use. */
-  constructor(options: LibraryProblemsOptions, open: () => string) {
+  /** The folders of the open library that are osu!'s own: nothing is written there. */
+  #own: LibraryInOsu | null = null;
+  /** Counts the changes of osu!'s folders: the answer for the newest one is taken. */
+  #changes = 0;
+  /** What the page was last told, as JSON. */
+  #told = '';
+
+  /** `open`: the library folder in use; `moving`: whether another one is being opened. */
+  constructor(options: LibraryProblemsOptions, open: () => string, moving: () => boolean) {
     this.#options = options;
     this.#open = open;
+    this.#moving = moving;
   }
 
   /** See `LibraryLocation.problem`. */
   async current(): Promise<LibraryProblem | null> {
-    return this.#find();
+    const problem = await this.#find();
+    this.#told = JSON.stringify(problem);
+    return problem;
+  }
+
+  /** Whether nothing stands against writing into the folder `place` of the open library. */
+  writable(place: keyof DataPaths): boolean {
+    return this.#own?.places.includes(place) !== true;
+  }
+
+  /** WRITE_FAILED when one of the folders `places` of the open library is osu!'s own. */
+  refuseWrites(places: readonly (keyof DataPaths)[]): void {
+    if (this.#own === null || places.every((place) => this.writable(place))) return;
+    throw new OrdError(
+      'WRITE_FAILED',
+      `${this.#own.folder} leads into osu!’s own files, where nothing is ever written, so nothing was changed.`,
+    );
+  }
+
+  /** The folders of osu! changed: looks again at how the open library lies to them. */
+  async osuChanged(): Promise<void> {
+    const change = ++this.#changes;
+    this.#lies.clear();
+    const lies = await this.#inOsu(this.#open());
+    // A move or switch that began meanwhile looks for itself when it ends.
+    if (change !== this.#changes || this.#moving()) return;
+    this.#take(lies);
+    const told = this.#told;
+    const problem = await this.current();
+    if (this.#told !== told) this.#options.onProblem?.(problem);
   }
 
   /** The library may be another, or the links in it changed: asks everything again. */
   async lookAgain(): Promise<LibraryProblem | null> {
     this.#lies.clear();
+    this.#take(await this.#inOsu(this.#open()));
     return this.#find();
   }
 
+  #take(lies: LibraryInOsu | null): void {
+    // Where osu! is cannot be told: what was found before still counts.
+    if (lies?.kind !== 'unknown') this.#own = lies?.kind === 'own' ? lies : null;
+  }
+
   async #find(): Promise<LibraryProblem | null> {
+    if (this.#own !== null) return { kind: 'writesOsu', folder: this.#own.folder };
     const { defaultDir, fixed, settingsFile } = this.#options;
     if (fixed) return null;
     const open = this.#open();
@@ -79,6 +134,10 @@ export class LibraryProblems {
       }
     }
     const lies = await this.#inOsu(open);
+    if (lies?.kind === 'own') {
+      this.#take(lies);
+      return { kind: 'writesOsu', folder: lies.folder };
+    }
     if (lies?.kind !== 'inside') return null;
     return { kind: lies.folder === open ? 'insideOsu' : 'linkedOsu', folder: lies.folder };
   }

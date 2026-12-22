@@ -38,6 +38,7 @@ import {
   executableDialogOptions,
 } from '../src/handlers/handlers.ts';
 import type { HandlerContext } from '../src/handlers/handlers.ts';
+import { LIBRARY_WRITES } from '../src/handlers/library-writes.ts';
 
 type ImportedType = Extract<ImportResult, { ok: true }>['type'];
 const ok = (type: ImportedType, id: string): ImportResult => ({
@@ -113,6 +114,7 @@ function setup(results: ImportResult[] = []) {
     resetLocation: vi.fn(async () => location),
     problem: vi.fn(async (): Promise<LibraryProblem | null> => null),
     openChosen: vi.fn(async () => ({ ...location, path: '/drive', isDefault: false })),
+    refuseWrites: vi.fn((_places: readonly string[]) => {}),
     checkUse: vi.fn(async (target: string) => ({
       target,
       problem: null,
@@ -671,6 +673,22 @@ describe('library files', () => {
     const { handlers, libraryLocation } = setup();
     libraryLocation.problem.mockReturnValue(new Promise(() => {}));
     expect((await handlers['app.info']({})).dataDir).toBe('/data');
+  });
+
+  it('refuses each channel that writes into a folder of the library that is osu!’s own', async () => {
+    const { handlers, libraryLocation } = setup();
+    libraryLocation.refuseWrites.mockImplementation(() => {
+      throw new OrdError('WRITE_FAILED', 'Not among the files of osu!.');
+    });
+    for (const [channel, places] of Object.entries(LIBRARY_WRITES)) {
+      const handler = handlers[channel as keyof typeof LIBRARY_WRITES] as (
+        request: unknown,
+      ) => Promise<unknown>;
+      await expect(handler({}), channel).rejects.toMatchObject({ code: 'WRITE_FAILED' });
+      expect(libraryLocation.refuseWrites, channel).toHaveBeenLastCalledWith(places);
+    }
+    // What only reads goes on.
+    expect((await handlers['library.location']({})).path).toBe('/data');
   });
 
   it('moves only to a target library.checkMove answered, never to a picked folder as is', async () => {

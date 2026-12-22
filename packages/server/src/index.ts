@@ -4,6 +4,7 @@ export { osuFoldersOf } from './installs/osu-folders.ts';
 export type { OsuFolders } from './installs/osu-folders.ts';
 /** @internal Only the desktop tests open a library of their own. */
 export { dataPaths } from './data-dir.ts';
+export type { DataPaths } from './data-dir.ts';
 export { LibraryLocationService } from './library/library-location.ts';
 /** The error type with an API error code, for the desktop handlers that raise one. */
 export { OrdError } from './errors.ts';

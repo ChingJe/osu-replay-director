@@ -242,6 +242,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     onStatus: (statuses) => emit('sources.changed', { statuses }),
     onProgress: (source, progress) => emit('library.scanProgress', { source, ...progress }),
     onChange: (kinds) => libraryChanged(kinds),
+    openLibrary: () => libraryLocation.path,
+    onFoldersChange: () => libraryLocation.osuFoldersChanged(),
   });
   const appSettings = path.join(settingsDir, APP_SETTINGS_FILE);
   const fixed = options.dataDirFixed ?? false;
@@ -302,6 +304,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       builtinSkins: options.builtinSkins,
       onChange: () => listings.clear(),
       local,
+      refuseWrites: () => libraryLocation.refuseWrites(['songs', 'skins', 'replays', 'scratch']),
       logger: log,
     }),
     performance,
@@ -315,6 +318,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     overlapsOsu: (folder) => local.osuFolders.overlap(folder),
     osuFolderIn: (folder) => local.osuFolders.foundIn(folder),
     libraryInOsu,
+    onProblem: (problem) => emit('library.problemChanged', { problem }),
     importRunning: () => imports.running > 0,
     exportsUnfinished: () => exports.unfinished,
     exportsBusy: () => exports.busy,
@@ -533,8 +537,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     appVersion: options.appVersion,
     emit: (state) => emit('styleFolders.changed', state),
     refuseWrite: (folder) => local.osuFolders.refuse(folder),
-    // Nothing is kept in the library while it is being moved.
-    suspended: () => libraryLocation.moving,
+    // Nothing is kept in the library while it is being moved, or among osu!'s own files.
+    suspended: () => libraryLocation.moving || !libraryLocation.writable('styleDrafts'),
     warn: (message, error) => log.warn(message, error),
   });
   const layoutPresets = new LayoutPresetService({

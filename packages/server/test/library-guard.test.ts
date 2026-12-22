@@ -1,13 +1,16 @@
 /**
- * The library and osu! as they are found at the start: settings that cannot be read, drives and
- * links that lead nowhere. Everything the application does with them is
+ * The library and osu! while the application runs: osu! that is named or found then, settings that
+ * cannot be read, drives and links that lead nowhere. Everything the application does with them is
  * wired as in the application (`createAppServices`).
  */
 import { mkdir, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { IpcEventName } from '@ord/core';
 import { mediaWorkers } from '../../../test-support/media-workers.ts';
 import { makeFakeStableInstall } from '../../../test-support/stable-install.ts';
+import { until } from '../../../test-support/timing.ts';
 import { createAppServices } from '../src/app-services.ts';
 import type { AppServices } from '../src/app-services.ts';
 import {
@@ -53,11 +56,13 @@ let home: string;
 /** The library chosen in the settings; the default one is `root/library`. */
 let chosen: string;
 let services: AppServices | undefined;
+let events: [IpcEventName, unknown][];
 
 beforeEach(async () => {
   root = await makeTempRoot();
   home = path.join(root, 'home');
   chosen = path.join(root, 'mine');
+  events = [];
   vi.stubEnv('HOME', home);
   vi.stubEnv('USERPROFILE', home);
   vi.stubEnv('LOCALAPPDATA', undefined);
@@ -92,7 +97,7 @@ async function start(): Promise<AppServices> {
     fetch: async () => {
       throw new Error('No network in tests.');
     },
-    emit: () => {},
+    emit: (event, payload) => events.push([event, payload]),
     log: { info: () => {}, note: () => {}, warn: () => {}, error: () => {} },
   });
   return services;
@@ -122,6 +127,93 @@ async function osuWithSongsElsewhere(folder: string): Promise<string> {
   return songs;
 }
 
+describe('osu! that is named or found while the library is open', () => {
+  it('is not taken when the library already writes into its Songs', async () => {
+    const osu = path.join(root, 'games', 'osu!');
+    const songs = await osuWithSongsElsewhere(osu);
+    const link = await linkedLibrary('songs', songs);
+    const { local, library, libraryLocation } = await start();
+    const named = { source: 'stable', mode: 'manual', path: osu, songsPath: songs } as const;
+    await expect(local.configure(named)).rejects.toMatchObject({
+      code: 'WRITE_FAILED',
+      message: expect.stringContaining(link),
+    });
+    expect((await local.currentStatuses())[0]).toMatchObject({ mode: 'auto', path: null });
+    await expect(readFile(settingsFile('local-sources.json'))).rejects.toThrow('ENOENT');
+    // A library with folders of its own is no reason to refuse.
+    await rm(link);
+    await mkdir(link);
+    expect(await local.configure(named)).toMatchObject({ mode: 'manual', path: osu });
+    await local.idle();
+    expect(await libraryLocation.problem()).toBeNull();
+    expect(await importBytes(library, root, 'later.osz', oneSet)).toMatchObject({ ok: true });
+  });
+
+  it('is not written into from the moment it is found', async () => {
+    const osu = autoStableFolder(home);
+    const songs = await osuWithSongsElsewhere(path.join(root, 'not here yet'));
+    const link = await linkedLibrary('songs', songs);
+    const { local, library, libraryLocation } = await start();
+    await local.start();
+    await local.idle();
+    expect(await libraryLocation.problem()).toBeNull();
+
+    await mkdir(path.dirname(osu), { recursive: true });
+    await rename(path.join(root, 'not here yet'), osu);
+    await symlink(songs, path.join(osu, 'Songs'), 'junction');
+    const before = await namesIn(songs);
+    await local.check();
+    await local.idle();
+    const problem = { kind: 'writesOsu', folder: link };
+    expect(await libraryLocation.problem()).toEqual(problem);
+    expect(events).toContainEqual(['library.problemChanged', { problem }]);
+    const refused = { code: 'WRITE_FAILED', message: expect.stringContaining(link) };
+    expect(await importBytes(library, root, 'later.osz', oneSet)).toMatchObject({
+      ok: false,
+      error: refused,
+    });
+    const [set] = await library.listBeatmapSets();
+    const trash = vi.fn(async () => {});
+    await expect(
+      library.deleteItems([{ kind: 'songs', id: set!.id }], trash),
+    ).rejects.toMatchObject(refused);
+    expect(trash).not.toHaveBeenCalled();
+    expect(await namesIn(songs)).toEqual(before);
+    // The folders of the library that are its own go on being used.
+    expect(() => libraryLocation.refuseWrites(['projects', 'root'])).not.toThrow();
+    expect(() => libraryLocation.refuseWrites(['songs'])).toThrow(link);
+
+    // Trying again does what the next start would do.
+    expect(await libraryLocation.openChosen()).toMatchObject({
+      isDefault: true,
+      problem: { kind: 'osuData', folder: link },
+    });
+    expect(await importBytes(library, root, 'later.osz', oneSet)).toMatchObject({ ok: true });
+    expect(await namesIn(songs)).toEqual(before);
+    await rm(link);
+    await mkdir(link);
+    expect(await libraryLocation.openChosen()).toMatchObject({ path: chosen, problem: null });
+    expect(await importBytes(library, root, 'later.osz', oneSet)).toMatchObject({ ok: true });
+  });
+
+  it('is written past again once the link into it is a folder', async () => {
+    const osu = autoStableFolder(home);
+    const songs = await osuWithSongsElsewhere(path.join(root, 'not here yet'));
+    const link = await linkedLibrary('songs', songs);
+    const { local, library, libraryLocation } = await start();
+    await mkdir(path.dirname(osu), { recursive: true });
+    await rename(path.join(root, 'not here yet'), osu);
+    await symlink(songs, path.join(osu, 'Songs'), 'junction');
+    await local.start();
+    await local.idle();
+    expect((await libraryLocation.problem())?.kind).toBe('writesOsu');
+    await rm(link);
+    await mkdir(link);
+    expect(await libraryLocation.openChosen()).toMatchObject({ path: chosen, problem: null });
+    expect(await importBytes(library, root, 'later.osz', oneSet)).toMatchObject({ ok: true });
+  });
+});
+
 describe('the settings of the osu! folders that cannot be read at the start', () => {
   /** A folder in the place of the file: there, and not to be read. */
   const blockSettings = () => mkdir(settingsFile('local-sources.json'));
@@ -149,7 +241,12 @@ describe('the settings of the osu! folders that cannot be read at the start', ()
       code: 'WRITE_FAILED',
       message: expect.stringContaining('osu!’s own files'),
     });
-    expect(await libraryLocation.problem()).toEqual({ kind: 'osuData', folder: link });
+    // The page is told what is wrong now.
+    const known = { problem: { kind: 'osuData', folder: link } };
+    await until(() =>
+      events.some((event) => isDeepStrictEqual(event, ['library.problemChanged', known])),
+    );
+    expect(await libraryLocation.problem()).toEqual(known.problem);
     expect(await namesIn(songs)).toEqual(before);
   });
 

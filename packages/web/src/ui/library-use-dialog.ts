@@ -30,9 +30,14 @@ function holdsText(holds: OfferedUseCheck['holds']): string {
 /**
  * Opens another library with `open` and reloads the page. What is waiting is first written to the
  * library it was made in; rejects, nothing changed, when that cannot be done or `open` fails.
+ * `evenUnsaved`: nothing can be written to the library that is open, so that changes that wait do
+ * not keep the user in it.
  */
-export async function switchLibrary(open: () => Promise<unknown>): Promise<void> {
-  if (!(await settleSaves())) {
+export async function switchLibrary(
+  open: () => Promise<unknown>,
+  evenUnsaved = false,
+): Promise<void> {
+  if (!(await settleSaves()) && !evenUnsaved) {
     // The changes would be lost with this page: not while they cannot be written.
     throw new Error(
       `${saveProblem()?.short ?? 'Changes are not saved.'} Fix that before switching library.`,

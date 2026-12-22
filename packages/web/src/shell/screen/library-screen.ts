@@ -65,6 +65,7 @@ export class LibraryScreen {
   #saveTimer = 0;
   #stopListening: () => void = () => {};
   #stopProgress: () => void = () => {};
+  #stopProblems: () => void = () => {};
 
   constructor(root: HTMLElement, options: LibraryViewOptions) {
     this.options = options;
@@ -317,6 +318,9 @@ export class LibraryScreen {
       },
       (error) => this.reportError(error),
     );
+    this.#stopProblems = onEvent(window.ord, 'library.problemChanged', ({ problem }) =>
+      this.#showProblem(problem),
+    );
     this.render();
     this.data.refresh().catch((error) => this.reportError(error));
     this.tabs.sourcesBar.start();
@@ -348,6 +352,7 @@ export class LibraryScreen {
     this.data.dispose();
     this.#stopListening();
     this.#stopProgress();
+    this.#stopProblems();
     this.tabs.sourcesBar.dispose();
     this.tabs.queuePanel.dispose();
     this.lifetime.abort();

@@ -145,6 +145,8 @@ export interface LibraryOptions {
    * drop cached directory listings of the folders being served.
    */
   onChange?: () => void;
+  /** Throws when the folders of the items must not be written (`LibraryProblems.refuseWrites`). */
+  refuseWrites?: () => void;
   /** The local osu! installations to list along with the imported items (started by the caller). */
   local?: LocalSources | null;
 }
@@ -202,6 +204,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
   /** Runs a change of the library's files, refused while a task has the library to itself. */
   const change = async <T>(task: () => Promise<T>): Promise<T> => {
     refuseWhileExclusive();
+    options.refuseWrites?.();
     changing++;
     try {
       return await task();

@@ -60,6 +60,10 @@ export interface LocalSourcesOptions {
   onStatus?: (statuses: LocalSourceStatus[]) => void;
   /** Hears the progress of scans (already throttled per phase). */
   onProgress?: (source: LocalSource, progress: ScanProgress) => void;
+  /** The library folder that is open: osu! is not taken when that would write among its files. */
+  openLibrary?: () => string;
+  /** Hears that the folders of osu! are others than before. */
+  onFoldersChange?: () => Promise<void>;
   /** Hears which lists changed when a scan ends. */
   onChange?: (kinds: LibraryKind[]) => void;
   /**
@@ -130,6 +134,7 @@ export class LocalSources implements LocalFileResolver {
         this.listings.clear();
         return this.updateLists();
       },
+      folderChanged: () => this.tellFolders(),
       emitStatus: () => this.emitStatus(),
       emitChange: (kinds) => this.emitChange(kinds),
       emitProgress: (source, progress) => this.emitProgress(source, progress),
@@ -217,7 +222,8 @@ export class LocalSources implements LocalFileResolver {
    * (cancelling a scan in progress). Rejects with `BAD_REQUEST` for a manual
    * mode without an absolute path, and `SOURCE_UNAVAILABLE` once closed
    * (also when closed while it waits: then nothing is saved, unless the
-   * settings file was being written already).
+   * settings file was being written already). Rejects with `WRITE_FAILED`, and saves nothing, when
+   * the library that is open would write among osu!'s own files in the folders named.
    *
    * It waits only for the settings file, never for a detection or a scan in
    * progress (which may hang on a slow disk): those are made stale instead.
@@ -239,9 +245,11 @@ export class LocalSources implements LocalFileResolver {
     }
     await this.readSettings();
     const entry = this.entries[source];
-    await this.saveSettings((settings) =>
+    await this.saveSettings(source, (settings) =>
       entry.adapter.configured(settings, { mode, path: folder, songsPath }),
     );
+    // Also where nothing is found: a Songs folder named by hand counts all the same.
+    this.tellFolders();
     const found = entry.reconfigure();
     // Shown as scanning until the new folder is found, which may take a while.
     this.emitStatus();
@@ -259,6 +267,7 @@ export class LocalSources implements LocalFileResolver {
 
   /** Saves the settings `change` makes of the current ones, after any earlier change. */
   private saveSettings(
+    changed: LocalSource,
     change: (settings: LocalSourceSettings) => LocalSourceSettings,
   ): Promise<void> {
     const saved = this.settingsSaved.then(async () => {
@@ -267,6 +276,7 @@ export class LocalSources implements LocalFileResolver {
       // What the file says of the other installation is not known yet: it must not be written over.
       if (this.settingsUnread) await this.loadSettings();
       const next = change(this.settings);
+      if (next[changed].mode === 'manual') await this.refuseOwnFolders(next);
       await mkdir(path.dirname(this.options.settingsFile), { recursive: true });
       this.refuseWhenClosed();
       await writeLocalSourceSettings(this.options.settingsFile, next);
@@ -277,6 +287,26 @@ export class LocalSources implements LocalFileResolver {
     });
     this.settingsSaved = saved.catch(() => {});
     return saved;
+  }
+
+  /** Refuses `next` when the open library writes into the folders it names (see `configure`). */
+  private async refuseOwnFolders(next: LocalSourceSettings): Promise<void> {
+    const library = this.options.openLibrary?.();
+    if (library === undefined) return;
+    const folders = new OsuFolders(this.host, (asked) => allOsuFolders(next, asked));
+    const lies = await folders.libraryIn(library);
+    if (lies?.kind !== 'own') return;
+    throw new OrdError(
+      'WRITE_FAILED',
+      `Your library writes into ${lies.folder}, which is, or leads to, a folder of this osu!. osu! folders are never written to, so this one was not taken. Give the library a folder of its own there, or use another library, then choose osu! again.`,
+    );
+  }
+
+  /** Tells the listener that the folders of osu! changed, known to `close` and `idle`. */
+  private tellFolders(): void {
+    this.track(async () => this.options.onFoldersChange?.()).catch((error: unknown) =>
+      this.warn('The library could not be compared with the osu! folders.', error),
+    );
   }
 
   /** Reads the given installations (both by default) fully again; see the `sources.rescan` channel. */

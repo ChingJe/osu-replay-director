@@ -30,6 +30,13 @@ describe('libraryProblemWords', () => {
   });
 });
 
+it('does not call the files of osu! safe while the open library writes among them', () => {
+  const words = libraryProblemWords({ kind: 'writesOsu', folder: 'D:\\Mine\\songs' });
+  expect(words).toMatchObject({ path: 'D:\\Mine\\songs', retry: true });
+  expect(words.lead).toContain('nothing is saved in it');
+  expect(words.advice).not.toContain('stay as they are');
+});
+
 describe('canReset', () => {
   const location: LibraryLocation = {
     path: '/library',
@@ -48,5 +55,6 @@ describe('canReset', () => {
     expect(canReset({ ...location, isDefault: false, fixed: true })).toBe(false);
     // The default library is the one open: a reset would change nothing.
     expect(canReset({ ...location, problem: INSIDE })).toBe(false);
+    expect(canReset({ ...location, problem: { ...INSIDE, kind: 'writesOsu' } })).toBe(false);
   });
 });

@@ -75,7 +75,12 @@ export type LibraryProblem =
   /** The library that is open, `folder`, lies within an osu! folder. */
   | { kind: 'insideOsu'; folder: string }
   /** The library is open, and `folder`, one of its folders, is a link into an osu! folder. */
-  | { kind: 'linkedOsu'; folder: string };
+  | { kind: 'linkedOsu'; folder: string }
+  /**
+   * The library is open, and osu! was found where `folder`, the library's or one in it, is or
+   * leads: what would write there fails with WRITE_FAILED.
+   */
+  | { kind: 'writesOsu'; folder: string };
 
 /**
  * Why a folder cannot become the library folder. The checks run in this order and the first

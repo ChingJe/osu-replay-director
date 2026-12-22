@@ -155,6 +155,7 @@ export interface LibraryLocationOptions {
   osuFolderIn?(folder: string): Promise<string | null>;
   /** See `LibraryProblemsOptions`. */
   libraryInOsu?: LibraryProblemsOptions['libraryInOsu'];
+  onProblem?: LibraryProblemsOptions['onProblem'];
   /**
    * The library opened the new folder `paths`: `move` when it is the same library in another
    * place (all its files went with it), `use` when it is another library that already was there.
@@ -191,7 +192,11 @@ export class LibraryLocationService {
 
   constructor(options: LibraryLocationOptions) {
     this.#options = options;
-    this.#problems = new LibraryProblems(options, () => this.path);
+    this.#problems = new LibraryProblems(
+      options,
+      () => this.path,
+      () => this.#moving,
+    );
   }
 
   /** The library folder in use. */
@@ -448,6 +453,21 @@ export class LibraryLocationService {
     return this.#moving ? null : this.#problems.current();
   }
 
+  /** The folders of osu! are others than before: the open library is looked at again. */
+  osuFoldersChanged(): Promise<void> {
+    return this.#problems.osuChanged();
+  }
+
+  /** WRITE_FAILED when one of the folders `places` of the library turned out to be osu!'s own. */
+  refuseWrites(places: readonly (keyof DataPaths)[]): void {
+    this.#problems.refuseWrites(places);
+  }
+
+  /** Whether {@link refuseWrites} lets `place` be written. */
+  writable(place: keyof DataPaths): boolean {
+    return this.#problems.writable(place);
+  }
+
   /**
    * See `library.openChosen`: as the next start would, without waiting for it. As then, exports
    * that wait stay in the queue: those made before the folder went missing are of this library.
@@ -505,6 +525,13 @@ export class LibraryLocationService {
           resume?.();
         }
       });
+    } catch (error) {
+      this.#moving = false;
+      // The page still shows what was wrong before; a change of osu! meanwhile was not looked at.
+      void this.osuFoldersChanged().catch((failure: unknown) =>
+        this.#options.warn('The library could not be compared with the osu! folders.', failure),
+      );
+      throw error;
     } finally {
       this.#moving = false;
       this.#options.onSettled?.();

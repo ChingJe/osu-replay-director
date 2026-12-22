@@ -371,7 +371,8 @@ export interface IpcContract
   'library.problem': { request: EmptyRequest; response: LibraryProblem | null };
   /**
    * Looks at the library's problem (`library.problem`) again and opens the folder the next start
-   * would: the one the user chose, which may be there now. The choice and both folders stay as they are. NOT_FOUND while the one
+   * would: the one the user chose, which may be there now, or the default one when the one open
+   * must not be written to. The choice and both folders stay as they are. NOT_FOUND while the one
    * chosen is still not there, WRITE_FAILED while it still leads into osu!; LIBRARY_MOVING and IMPORT_RUNNING as `library.move`;
    * EXPORT_RUNNING while a job of the export queue runs (those that wait stay in the queue). The
    * renderer reloads its page afterwards, as for `library.use`.
@@ -472,6 +473,8 @@ export interface IpcEvents
   'library.scanProgress': { source: LocalSource; phase: ScanPhase; done: number; total: number };
   /** The state of a local installation changed (a scan started, ended or failed; new settings). */
   'sources.changed': { statuses: LocalSourceStatus[] };
+  /** The library's problem (`library.problem`) came or went by itself: osu! was found, say. */
+  'library.problemChanged': { problem: LibraryProblem | null };
   /** Progress of `library.move` or `library.resetLocation`. */
   'library.moveProgress': MoveProgress;
   /** Progress of computing the library's star ratings and pp in the background. */
@@ -485,6 +488,7 @@ export const IPC_EVENTS = [
   'library.changed',
   'library.scanProgress',
   'sources.changed',
+  'library.problemChanged',
   'library.moveProgress',
   'library.ppProgress',
   'window.fullScreenChanged',

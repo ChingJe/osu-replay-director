@@ -30,7 +30,8 @@ export function libraryNotice(problem: LibraryProblem, move: () => void): HTMLEl
   const words = libraryProblemWords(problem);
   const retry = actionButton('Try again', 'retry-library', () => {
     retry.disabled = true;
-    switchLibrary(() => call('library.openChosen', {})).catch((error: unknown) => {
+    const open = () => call('library.openChosen', {});
+    switchLibrary(open, problem.kind === 'writesOsu').catch((error: unknown) => {
       retry.disabled = false;
       const missing = error instanceof IpcCallError && error.code === 'NOT_FOUND';
       showToast(

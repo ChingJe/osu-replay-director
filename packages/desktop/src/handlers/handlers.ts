@@ -44,6 +44,7 @@ import {
   isLocalPath,
 } from '../validate/offered-paths.ts';
 import type { OfferedPaths } from '../validate/offered-paths.ts';
+import { guardLibraryWrites } from './library-writes.ts';
 import { createExportHandlers } from './export-handlers.ts';
 import type { ExportHandlerContext } from './export-handlers.ts';
 import { createAssetHandlers } from './asset-handlers.ts';
@@ -111,6 +112,7 @@ export interface HandlerContext
     | 'use'
     | 'problem'
     | 'openChosen'
+    | 'refuseWrites'
   >;
   /** Moves a file or folder to the system's trash (Electron's `shell.trashItem`). */
   trashItem: TrashItem;
@@ -539,5 +541,8 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     // The check for a newer version (UpdateChannels).
     ...createUpdateHandlers(context),
   };
-  return refuseWhileMoving(handlers, () => libraryLocation.moving);
+  return refuseWhileMoving(
+    guardLibraryWrites(handlers, (places) => libraryLocation.refuseWrites(places)),
+    () => libraryLocation.moving,
+  );
 }
