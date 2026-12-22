@@ -154,7 +154,7 @@ async function ask(
 ): Promise<Asked> {
   const website = bridge();
   vi.stubGlobal('window', { ord: website.ord });
-  const parsed = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0'] }));
+  const parsed = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0'] }), 'stable');
   const fed = new WidgetFeed();
   let judged = 0;
   const boardsFor = (drawsPlace?: CardPlaceJudge): ProjectBoards =>

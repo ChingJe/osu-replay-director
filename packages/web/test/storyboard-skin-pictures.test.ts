@@ -95,7 +95,7 @@ async function sourceOf() {
   const asked: string[] = [];
   const source = await loadStoryboardSource({
     osuText,
-    parsed: parseBeatmap(osuText),
+    parsed: parseBeatmap(osuText, 'stable'),
     manifest: SET,
     fetchText: () => Promise.reject(new Error('no .osb')),
     skinManifests: async (skinId) => {

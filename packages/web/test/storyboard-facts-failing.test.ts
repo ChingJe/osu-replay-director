@@ -42,6 +42,7 @@ describe('storyboardFactsOf', () => {
   it("reaches a command line job's facts from the loaded play's record", () => {
     const parsed = parseBeatmap(
       osuFile({ timingPoints: ['0,500,4,1,0,70,1,0'], hitObjects: ['100,100,9000,1,0,0:0:0:0:'] }),
+      'stable',
     );
     const played = {
       extent: { start: 0, end: 10_000, failTime: null, clockRate: 1 },

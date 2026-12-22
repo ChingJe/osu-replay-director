@@ -22,13 +22,14 @@ const BEATMAP = parseBeatmap(
       '256,192,12000,1,0,0:0:0:0:',
     ],
   }),
+  'stable',
 );
 
 describe('the detail panel’s numbers', () => {
   it('are missing for a beatmap that is too large to be played', () => {
     const points = Array.from({ length: MAX_SLIDER_POINTS + 1 }, (_, i) => `${i % 2}:1`);
     const text = osuFile({ hitObjects: [`0,0,1000,2,0,L|${points.join('|')},1`] });
-    expect(difficultyStats(parseBeatmap(text))).toBeNull();
+    expect(difficultyStats(parseBeatmap(text, 'stable'))).toBeNull();
   });
 
   it('counts the objects and finds the BPM range and the main BPM', () => {

@@ -48,7 +48,7 @@ describe('Auto with its mods', () => {
     const mods = normalizeAutoMods(choice);
     it(`gets every object a 300 and the full combo with ${autoModsText(mods)}`, () => {
       const rules = autoRules(mods);
-      const beatmap = processBeatmap(parseBeatmap(MAP), { mods: rules.mods });
+      const beatmap = processBeatmap(parseBeatmap(MAP, rules.client), { mods: rules.mods });
       const game = createGame(beatmap, { rules });
       const frames = autoFrames(beatmap, CURSOR, rules.mods);
       const { events } = recordPlay(game, framesWithUpdates(frames, game.rules.updates));
@@ -67,7 +67,7 @@ describe('Auto with its mods', () => {
     const mods: AppliedMod[] = [{ acronym: 'DT', settings: { speed_change: 1.75 } }];
     const rules = autoRules(mods);
     expect(rules.client).toBe('stable');
-    const beatmap = processBeatmap(parseBeatmap(MAP), { mods: rules.mods });
+    const beatmap = processBeatmap(parseBeatmap(MAP, rules.client), { mods: rules.mods });
     expect(createGame(beatmap, { rules }).clockRate).toBe(1.75);
   });
 

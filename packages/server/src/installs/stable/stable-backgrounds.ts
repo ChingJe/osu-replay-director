@@ -92,7 +92,7 @@ export async function readBackgroundName(file: string): Promise<string | null> {
       const head = headThroughBackground(text, complete);
       if (head === null) continue;
       try {
-        return servableName(parseBeatmap(head).events.background?.filename);
+        return servableName(parseBeatmap(head, 'stable').events.background?.filename);
       } catch {
         // Not a beatmap (no format header).
         return null;

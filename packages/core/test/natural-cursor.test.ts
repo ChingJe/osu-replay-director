@@ -703,9 +703,12 @@ describe("Auto cursor 'natural' (synthetic map)", () => {
     for (const mods of [[], applied('DT'), applied('HT'), applied('EZ', 'DT'), applied('HR')]) {
       const rules = createRules({ client: 'stable', mods });
       for (let seed = 1; seed <= 6; seed++) {
-        const modded = processBeatmap(parseBeatmap(osuFile({ timingPoints, hitObjects })), {
-          mods: rules.mods,
-        });
+        const modded = processBeatmap(
+          parseBeatmap(osuFile({ timingPoints, hitObjects }), rules.client),
+          {
+            mods: rules.mods,
+          },
+        );
         const inputs = generateAutoInputs(modded, { cursor: { style: 'natural', seed }, mods });
         expectPerfect(modded, inputs, { rules });
       }
@@ -877,9 +880,12 @@ describe("Auto cursor 'natural' (synthetic map)", () => {
     expect(straightness[Math.floor(straightness.length / 2)]!).toBeGreaterThan(0.9);
     for (const mods of [applied('DT'), applied('EZ', 'DT'), applied('HT')]) {
       const rules = createRules({ client: 'stable', mods });
-      const modded = processBeatmap(parseBeatmap(osuFile({ timingPoints, hitObjects })), {
-        mods: rules.mods,
-      });
+      const modded = processBeatmap(
+        parseBeatmap(osuFile({ timingPoints, hitObjects }), rules.client),
+        {
+          mods: rules.mods,
+        },
+      );
       for (let seed = 1; seed <= 4; seed++) {
         const inputs = generateAutoInputs(modded, { cursor: { style: 'natural', seed }, mods });
         expectPerfect(modded, inputs, { rules });

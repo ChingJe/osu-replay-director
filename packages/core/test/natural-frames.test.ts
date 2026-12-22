@@ -41,7 +41,7 @@ describe("the natural cursor's frames", () => {
           timingPoints: ['0,300,4,1,0,100,1,0', '0,-10,4,1,0,100,0,0'],
           hitObjects,
         });
-        const map = processBeatmap(parseBeatmap(text), { mods: rules.mods });
+        const map = processBeatmap(parseBeatmap(text, rules.client), { mods: rules.mods });
         for (let seed = 1; seed <= 20; seed++) {
           const inputs = generateAutoInputs(map, { cursor: { style: 'natural', seed }, mods });
           expectPerfect(map, inputs, { rules });
@@ -124,7 +124,7 @@ describe("the natural cursor's slider heads", () => {
           timingPoints: ['0,200,4,1,0,100,1,0', `0,${-100 / svMul},4,1,0,100,0,0`],
           hitObjects,
         });
-        const map = processBeatmap(parseBeatmap(text), { mods: rules.mods });
+        const map = processBeatmap(parseBeatmap(text, rules.client), { mods: rules.mods });
         for (let seed = 1; seed <= 20; seed++) {
           const inputs = generateAutoInputs(map, { cursor: { style: 'natural', seed }, mods });
           expectPerfect(map, inputs, { rules });
@@ -156,10 +156,15 @@ describe("the natural cursor's slider heads", () => {
                   }),
                 });
               };
-              const sized = processBeatmap(parseBeatmap(text(32)), { mods: rules.mods });
-              const map = processBeatmap(parseBeatmap(text(sized.difficulty.radius)), {
+              const sized = processBeatmap(parseBeatmap(text(32), rules.client), {
                 mods: rules.mods,
               });
+              const map = processBeatmap(
+                parseBeatmap(text(sized.difficulty.radius), rules.client),
+                {
+                  mods: rules.mods,
+                },
+              );
               // Only where the game's own Auto (on the ball) plays it perfectly.
               const game = createGame(map, { rules });
               playInputs(game, generateAutoInputs(map, { cursor: { style: 'lazer' }, mods }));
@@ -232,10 +237,15 @@ describe("the natural cursor's slider heads", () => {
                       return `${x},${y},${1000 + k * 350},2,0,${path},${slides},${Math.max(1, length)}`;
                     }),
                   });
-                const sized = processBeatmap(parseBeatmap(text(32)), { mods: rules.mods });
-                const map = processBeatmap(parseBeatmap(text(sized.difficulty.radius)), {
+                const sized = processBeatmap(parseBeatmap(text(32), rules.client), {
                   mods: rules.mods,
                 });
+                const map = processBeatmap(
+                  parseBeatmap(text(sized.difficulty.radius), rules.client),
+                  {
+                    mods: rules.mods,
+                  },
+                );
                 const game = createGame(map, { rules });
                 playInputs(game, generateAutoInputs(map, { cursor: { style: 'lazer' }, mods }));
                 if (game.counts.count300 !== map.hitObjects.length) continue;
@@ -329,7 +339,7 @@ describe("the natural cursor's very short spinners", () => {
       for (const mods of [applied('HR', 'DT'), applied('DT'), applied('HR'), []]) {
         const rules = createRules({ client: 'stable', mods });
         const text = osuFile({ difficulty: { OverallDifficulty: 10 }, hitObjects });
-        const map = processBeatmap(parseBeatmap(text), { mods: rules.mods });
+        const map = processBeatmap(parseBeatmap(text, rules.client), { mods: rules.mods });
         // Only where the game's own Auto (spinning as fast as it counts) clears it.
         const game = createGame(map, { rules });
         playInputs(game, generateAutoInputs(map, { cursor: { style: 'lazer' }, mods }));

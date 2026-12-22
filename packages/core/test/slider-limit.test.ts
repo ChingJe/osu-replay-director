@@ -17,7 +17,7 @@ function mapOf(...pointCounts: number[]): Beatmap {
     const points = Array.from({ length: count }, (_, n) => `${n % 2}:1`);
     return `0,0,${1000 + i * 1000},2,0,L|${points.join('|')},1`;
   });
-  return parseBeatmap(osuFile({ hitObjects }));
+  return parseBeatmap(osuFile({ hitObjects }), 'stable');
 }
 
 describe('the bound on the sliders of a beatmap', () => {

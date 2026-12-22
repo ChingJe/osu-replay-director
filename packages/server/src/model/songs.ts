@@ -91,7 +91,7 @@ function describeDifficulty(
   let beatmap: Beatmap;
   let bpm: number | null;
   try {
-    beatmap = parseBeatmap(new TextDecoder('utf-8').decode(content));
+    beatmap = parseBeatmap(new TextDecoder('utf-8').decode(content), 'stable');
     if (beatmap.general.mode !== 0) return null;
     bpm = beatmapBpm(beatmap);
   } catch (err) {

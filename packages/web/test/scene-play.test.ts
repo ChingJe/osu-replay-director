@@ -24,6 +24,7 @@ const PARSED = parseBeatmap(
     timingPoints: ['0,400,4,1,0,100,1,0'],
     hitObjects: ['100,100,1000,1,0', '200,200,61000,1,0'],
   }),
+  'stable',
 );
 
 const GAME = {

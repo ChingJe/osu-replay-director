@@ -78,6 +78,7 @@ describe('the storyboard of a new project', () => {
   it('is put in a command line job’s new project, whose facts come from the loaded play', () => {
     const parsed = parseBeatmap(
       osuFile({ timingPoints: ['0,500,4,1,0,70,1,0'], hitObjects: ['100,100,9000,1,0,0:0:0:0:'] }),
+      'stable',
     );
     const played = {
       extent: FACTS.play,
@@ -121,6 +122,7 @@ describe('the storyboard of a new project', () => {
     const samples = [{ time: 5000, path: 'boom.wav', volume: 80, layer: 'Background' }];
     const parsed = parseBeatmap(
       osuFile({ timingPoints: ['0,500,4,1,0,70,1,0'], hitObjects: ['100,100,9000,1,0,0:0:0:0:'] }),
+      'stable',
     );
     const played = {
       extent: FACTS.play,

@@ -11,7 +11,7 @@ export function makeMap(
   extra: { audioLeadIn?: number } = {},
 ): ProcessedBeatmap {
   const text = osuFile({ general: { AudioLeadIn: extra.audioLeadIn ?? 0 }, hitObjects });
-  return processBeatmap(parseBeatmap(text));
+  return processBeatmap(parseBeatmap(text, 'stable'));
 }
 
 /** A circle, a slider with two repeats (three spans, one tick each) and a long spinner. */

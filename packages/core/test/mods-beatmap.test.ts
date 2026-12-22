@@ -25,7 +25,7 @@ const SETTINGS = {
 };
 
 function processWith(options: OsuOptions, ...acronyms: string[]): ProcessedBeatmap {
-  return processBeatmap(parseBeatmap(osu(options)), { mods: applied(...acronyms) });
+  return processBeatmap(parseBeatmap(osu(options), 'stable'), { mods: applied(...acronyms) });
 }
 
 describe('difficultyWithMods', () => {
@@ -119,7 +119,7 @@ describe('processBeatmap with HR and EZ', () => {
 
   it('mirrors the objects with Mirror, left to right unless set otherwise', () => {
     const position = (settings?: Record<string, string>) =>
-      processBeatmap(parseBeatmap(osu({ hitObjects: ['100,100,1000,1,0'] })), {
+      processBeatmap(parseBeatmap(osu({ hitObjects: ['100,100,1000,1,0'] }), 'stable'), {
         mods: [settings ? { acronym: 'MR', settings } : { acronym: 'MR' }],
       }).hitObjects[0]!.position;
     expect(position()).toEqual({ x: 412, y: 100 });
