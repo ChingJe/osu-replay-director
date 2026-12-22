@@ -8,7 +8,7 @@ import type { StyleNode } from '../../../types.ts';
 import { bracketTag } from '../../bracket-draw.ts';
 import { cutChip } from '../../cut-draw.ts';
 import { textInk } from '../../paper-draw.ts';
-import { fitSpacingIn, oneLine } from '../../shared.ts';
+import { FONT_BOX, fitSpacingIn, oneLine } from '../../shared.ts';
 import { num } from '../expr.ts';
 import { lookAscent, lookWeight } from '../look-faces.ts';
 import type { Motions } from '../motion.ts';
@@ -116,13 +116,6 @@ export interface CardTextSpec {
 
 /** The space between the lines of a title that wraps, as a share of its size. */
 const TITLE_LINE_HEIGHT = 1.05;
-
-/**
- * How tall a font's box is at most, as a share of its size. The lines of a text are set a line
- * height apart (1.05) but the first line is as high as the font's box, which is taller than that
- * in every font the cards use; the limit leaves room for it.
- */
-const FONT_BOX = 1.35;
 
 /**
  * The `maxHeight` of a title of `size` px that may take `lines` lines at the least size `floor`:

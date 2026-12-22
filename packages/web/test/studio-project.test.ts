@@ -3,8 +3,10 @@
  * project missing a scene (or any field) is rebuilt, presets set them, stored styles this version
  * does not have fall back, and a scene change is a step of the history.
  */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { DEFAULT_BOARD_QUERY, boardQueryToOptions, CLASSIC_THEME } from '@ord/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_YOUTUBE_TEMPLATES,
   builtinSceneLooks,
@@ -12,7 +14,12 @@ import {
   newThumbnailDesign,
 } from '@ord/core';
 import { resolveSceneChoice } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import {
+  DEFAULT_TIMELINE_RULES,
+  editTimelineProblem,
+  timelineAssets,
+  elementClipsOf,
+} from '@ord/core/edit';
 import { currentStyles } from '../src/render/pack/installed-packs.ts';
 import { layoutPresetLook, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
@@ -24,9 +31,13 @@ import {
   projectMemory,
   saveProject,
   PLAYER_DIM,
+  withElement,
 } from './project-fixtures.ts';
 
 /** A layout preset id a stored project carries, which a project started afresh does not. */
+const logged = vi.hoisted(() => [] as unknown[][]);
+vi.mock('../src/page-log.ts', () => ({ logToApp: (...line: unknown[]) => logged.push(line) }));
+
 const MARKER = 'layoutPreset:9';
 
 const CENTRED = builtinSceneLooks();
@@ -101,6 +112,7 @@ describe('the scenes of a project', () => {
       styleId: 'builtin:results.arc',
       options: {
         accent: 'accent',
+        showMods: true,
         topPlays: true,
         ppSource: true,
         credit: true,
@@ -322,6 +334,64 @@ describe('the stored projects', () => {
       PLAYER_DIM,
     );
     expect(none.origin).toBe('new');
+  });
+
+  it('are kept whole when a transition is on a clip that is gone: that transition is dropped', () => {
+    // As it was saved by a version that left the transitions of `image-1` behind when its picture
+    // was removed from the project (only some of its tracks are in the fixture).
+    const file = JSON.parse(
+      readFileSync(
+        fileURLToPath(new URL('./fixtures/project-loose-transitions.json', import.meta.url)),
+        'utf-8',
+      ),
+    ) as StudioProject;
+    const { timeline } = file;
+    const assets = timelineAssets(timeline);
+    expect(editTimelineProblem(timeline, { looks: 'stored', assets })).toContain('transitions');
+    const store = projectMemory();
+    saveProject('replay:1', file, store);
+    logged.length = 0;
+    const { project, origin, notes } = projectOf(
+      openProject('replay:1', CENTRED, store),
+      DEFAULT_TIMELINE_RULES,
+      FACTS,
+      PLAYER_DIM,
+    );
+    // Nothing is told on the page; the log says what is missing.
+    expect(logged).toEqual([
+      ['warn', expect.stringContaining('no place'), expect.stringContaining('image-1')],
+    ]);
+    expect({ origin, notes }).toEqual({ origin: 'kept', notes: [] });
+    const without = structuredClone(timeline);
+    const pictures = without.video.find((track) =>
+      track.clips.some((clip) => clip.id === 'picture-2'),
+    )!;
+    pictures.transitions = pictures.transitions.filter(({ at }) =>
+      at.edge === 'join' ? at.left !== 'image-1' : at.clip !== 'image-1',
+    );
+    expect(pictures.transitions.map(({ at }) => at)).toEqual([
+      { edge: 'start', clip: 'picture-3' },
+    ]);
+    expect(project.timeline).toEqual(without);
+  });
+
+  it('are kept when a clip is short of the least length by a rounding error', () => {
+    const store = projectMemory();
+    const project = loadProject('replay:1', CENTRED, projectMemory());
+    const { timeline } = withElement(project.timeline, 'text', null, 2000);
+    const text = elementClipsOf(timeline).find((clip) => clip.type === 'text')!;
+    // As a fit to a play at another speed left it.
+    text.duration = 99.99999999999999;
+    saveProject('replay:1', { ...project, timeline }, store);
+    const read = projectOf(
+      openProject('replay:1', CENTRED, store),
+      DEFAULT_TIMELINE_RULES,
+      FACTS,
+      PLAYER_DIM,
+    );
+    expect(read.origin).toBe('kept');
+    text.duration = 100;
+    expect(read.project.timeline).toEqual(timeline);
   });
 
   it('fit their time line to the play they are opened for', () => {

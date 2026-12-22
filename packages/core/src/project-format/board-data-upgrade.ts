@@ -23,8 +23,8 @@ import { leaderboardSizeFrom } from '../widgets/leaderboard-size.ts';
 import { LEADERBOARD_SIZE_KEY } from '../widgets/leaderboard-size.ts';
 import { modsFilterFromOptions } from '../widgets/leaderboard-filter.ts';
 import type { OptionValue } from '../styles/option-schema.ts';
-import { MISSING_LEADERBOARD_ORDER } from './added-options.ts';
-import type { LookStep } from './stored-owners.ts';
+import { MISSING_LEADERBOARD_ORDER } from '../stored-looks/added-options.ts';
+import type { LookStep } from '../stored-looks/stored-owners.ts';
 
 /** A stored leaderboard clip, as far as finding the first one needs. */
 export interface StoredBoardClip {

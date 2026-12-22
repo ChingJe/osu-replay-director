@@ -119,8 +119,8 @@ describe('the generated catalogue reference', () => {
   });
 
   it('says which format versions there are and what the newest added', () => {
-    expect(STYLE_PACK_FORMAT_VERSION).toBe(3);
-    expect(text).toContain('the pack is written for, from 1 to 3.');
+    expect(STYLE_PACK_FORMAT_VERSION).toBe(4);
+    expect(text).toContain('the pack is written for, from 1 to 4.');
     const added = text.split('\n').find((line) => line.startsWith('- Version 3 adds'));
     expect(added).toBeDefined();
     for (const name of [
@@ -133,6 +133,8 @@ describe('the generated catalogue reference', () => {
     ]) {
       expect(added, name).toContain(name);
     }
+    const bins = text.split('\n').find((line) => line.startsWith('- Version 4 adds'));
+    expect(bins).toContain('`hitError.bins`');
   });
 
   it('is told of in the guide to writing a pack, with the version that has it', () => {

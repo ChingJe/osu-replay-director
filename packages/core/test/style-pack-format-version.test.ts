@@ -2,10 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   FORMAT_VERSION_2,
   FORMAT_VERSION_3,
+  FORMAT_VERSION_4,
   STYLE_PACK_FORMAT_VERSION,
 } from '../src/style-packs/types.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
+import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import { followPack, minimalPack } from './style-pack-fixtures.ts';
+import { frameOf } from './style-pack-run-fixtures.ts';
+import { sampleBins } from '../src/style-folders/hit-bins-sample.ts';
+import { HIT_ERROR_BINS } from '../src/hud/hit-bins.ts';
 
 type Json = Record<string, unknown>;
 
@@ -36,12 +42,12 @@ function problems(pack: Json): string[] {
 }
 
 describe('the format versions of a style pack', () => {
-  it('knows version 3 and refuses a later one', () => {
-    expect(STYLE_PACK_FORMAT_VERSION).toBe(3);
-    expect(problems({ ...minimalPack(), formatVersion: 4 })).toEqual([
+  it('knows version 4 and refuses a later one', () => {
+    expect(STYLE_PACK_FORMAT_VERSION).toBe(4);
+    expect(problems({ ...minimalPack(), formatVersion: 5 })).toEqual([
       'formatVersion: This style pack needs a newer version of osu-replay-director',
     ]);
-    for (const version of [1, 2, 3]) {
+    for (const version of [1, 2, 3, 4]) {
       expect(problems({ ...minimalPack(), formatVersion: version }), `version ${version}`).toEqual(
         [],
       );
@@ -69,6 +75,7 @@ describe('the format versions of a style pack', () => {
   it('keeps each version where it is when a later one comes', () => {
     expect(FORMAT_VERSION_2).toBe(2);
     expect(FORMAT_VERSION_3).toBe(3);
+    expect(FORMAT_VERSION_4).toBe(4);
   });
 
   it('reads a pack of version 1 as it always did', () => {
@@ -112,6 +119,67 @@ describe('the format versions of a style pack', () => {
     const pack = boardPack(2, '{item.score.total}');
     (pack.root as Json[])[0]!.each = 'play.modList';
     expect(problems(pack).join('\n')).toContain('which the repeated list does not have');
+  });
+});
+
+/** A hit error pack of `version` that draws a bar for each item of `hitError.bins`, `max` of them at most. */
+function binsPack(version: number, max = 21): Json {
+  return {
+    ...minimalPack(),
+    formatVersion: version,
+    id: 'test:hitError.histogram',
+    type: 'hitError',
+    name: 'Histogram',
+    box: { width: 288, height: 56, resize: 'scale' },
+    root: [
+      {
+        type: 'repeat',
+        each: 'hitError.bins',
+        max,
+        layout: { direction: 'row', gap: 1 },
+        item: { type: 'rect', width: 8, height: '30 * item.height', fill: '#ffffff' },
+      },
+    ],
+  };
+}
+
+describe('the list hitError.bins, which version 4 added', () => {
+  it('is read by a pack of version 4, with every field of its items', () => {
+    const fields = ['offset', 'count', 'height', 'result', 'lit'];
+    const pack = binsPack(4);
+    (pack.root as Json[])[0]!.item = {
+      type: 'text',
+      text: fields.map((field) => `{item.${field}}`).join(' '),
+      size: 12,
+    };
+    expect(problems(pack)).toEqual([]);
+    expect(problems(binsPack(4))).toEqual([]);
+  });
+
+  it('is refused to a pack of version 1 to 3, with the one line that names version 4', () => {
+    for (const version of [1, 2, 3]) {
+      expect(problems(binsPack(version)), `version ${version}`).toEqual([
+        `formatVersion: reads hitError.bins, which needs formatVersion 4 or later (this pack says ${version})`,
+      ]);
+    }
+  });
+
+  it('is open to the hit error element only', () => {
+    const pack = { ...binsPack(4), id: 'test:score.histogram', type: 'score' };
+    expect(problems(pack).join('\n')).toContain('hitError.bins');
+  });
+
+  it('has as many items as the bins the hud counts, so a repeat of it draws a bar for each bin up to its max', () => {
+    expect(STYLE_PACK_LIMITS.hitErrorBins).toBe(HIT_ERROR_BINS);
+    const barsOf = (max: number): number => {
+      const result = validateStylePack(binsPack(4, max), ['style.json']);
+      if (!result.ok) throw new Error(result.errors.map(formatStylePackError).join('\n'));
+      const nodes = frameOf(result.pack.manifest as StylePackManifest, {
+        values: { 'hitError.bins': sampleBins(new Array<number>(21).fill(5)) },
+      });
+      return nodes.flatMap((node) => (node.type === 'group' ? node.children : [node])).length;
+    };
+    expect([barsOf(10), barsOf(21), barsOf(200)]).toEqual([10, 21, 21]);
   });
 });
 
@@ -244,7 +312,7 @@ describe('what version 3 added: overflow, textEdge and the slant of a plate', ()
 
   it('reads the properties of a pack that is newer than the program as it reads them now', () => {
     // The pack is refused for its version alone: what this program knows of it is sound.
-    expect(problems(textPack(4, { textEdge: 'cap', valign: 'middle' }))).toEqual([
+    expect(problems(textPack(5, { textEdge: 'cap', valign: 'middle' }))).toEqual([
       'formatVersion: This style pack needs a newer version of osu-replay-director',
     ]);
   });

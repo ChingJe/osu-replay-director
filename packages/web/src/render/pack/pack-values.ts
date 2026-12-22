@@ -20,6 +20,7 @@ import {
   normalClockRate,
   shownStars,
   starColor,
+  STYLE_PACK_LIMITS,
 } from '@ord/core';
 import type {
   BoardQuery,
@@ -142,6 +143,14 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
       f.state.hitError.marks
         .map((mark): Item => ({ offset: mark.offset, result: mark.result, fade: mark.fade }))
         .reverse(),
+    'hitError.bins': (f: Frame) =>
+      f.state.hitError.bins?.slice(0, STYLE_PACK_LIMITS.hitErrorBins).map((bin): Item => ({
+        offset: bin.offset,
+        count: bin.count,
+        height: bin.height,
+        result: bin.result,
+        lit: bin.lit,
+      })) ?? null,
     'hitWindow.great': (f: Frame) => f.hitWindows.hit300,
     'hitWindow.ok': (f: Frame) => f.hitWindows.hit100,
     'hitWindow.meh': (f: Frame) => f.hitWindows.hit50,

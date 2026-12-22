@@ -38,6 +38,7 @@ import { gradeColour } from '../grade-colors.ts';
 import { modIconRef } from '../style-packs/run/mod-icon-items.ts';
 import { colourOfHex, colourOfNumber } from '../style-packs/run/values.ts';
 import type { Item, Value } from '../style-packs/run/values.ts';
+import { fullBins } from './hit-bins-sample.ts';
 
 /** Where a variant is drawn: the cards, the HUD sets, the thumbnail styles. */
 export type ExtremeSurface = 'card' | 'hud' | 'thumbnail';
@@ -322,6 +323,7 @@ const BIG_NUMBERS = variant(
     'k1.bpm': 999,
     'k2.bpm': 999,
     'hitError.unstableRate': 999.99,
+    'hitError.bins': fullBins(),
     'leaderboard.rows': board(8, 3, many('W', 15), 2_147_483_647).map((entry, index) => ({
       ...entry,
       pp: 1_399.99 - index * 100,

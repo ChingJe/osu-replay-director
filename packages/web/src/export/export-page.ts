@@ -403,6 +403,11 @@ export async function startExportPage(): Promise<void> {
         prefs.playback.backgroundDim / 100,
       );
       let { project } = made;
+      if (made.origin === 'rebuilt') {
+        notes.push(
+          'The timeline kept for this video could not be used; a new one was made from the defaults.',
+        );
+      }
       // What the edits of a layout preset and the storyboard of a new project are made with.
       const context = {
         facts,

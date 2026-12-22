@@ -201,5 +201,33 @@ export const ARC_TOKENS: SetTokens = {
         ink: { ...ON_PLATE, light: { ink: '#fff3cf', muted: '#fff3cf' } },
       },
     },
+    histogram: {
+      shape: {
+        kind: 'plain',
+        title: {
+          size: 11,
+          numberSize: 17,
+          numberRoom: 44,
+          edgeY: 8.6,
+          urY: 7.9,
+          urLabelY: 9.2,
+          gap: 5,
+          arrow: { half: 3.6, y: 9, inset: 3 },
+          textInset: 10.5,
+        },
+        bars: { x: 12, width: 264, gap: 1.6, base: 34, height: 11, minHeight: 2, lit: 2 },
+        windows: { y: 35, height: 5 },
+        mean: { width: 2.5, y: 20, height: 20 },
+        counts: {
+          labelSize: 12,
+          valueSize: 14,
+          labelY: 45.74,
+          valueY: 45.3,
+          gap: 2,
+          ruleY: 42,
+          rule: 12,
+        },
+      },
+    },
   },
 };

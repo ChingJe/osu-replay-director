@@ -7,6 +7,7 @@
 
 import { CLASSIC_THEME, sameData } from '@ord/core';
 import type { LayoutPresetParts, StyleFolderState } from '@ord/core';
+import { timelineRefusal } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Prefs } from '../prefs/prefs.ts';
 import { refuseLockedTrack } from '../project/locked-track.ts';
@@ -118,8 +119,12 @@ export function lookRefusal(
   prefs: Prefs,
 ): string | null {
   try {
-    const made = lookChange(parts, state, prefs);
-    return lockedChange(state.committed.timeline, made.timeline ?? state.committed.timeline);
+    const { timeline } = lookChange(parts, state, prefs);
+    if (timeline === undefined) return null;
+    return (
+      lockedChange(state.committed.timeline, timeline) ??
+      timelineRefusal(timeline, state.editContext().styles)
+    );
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }
@@ -178,7 +183,8 @@ export async function putLookIn(input: {
   }
   const refused = lockedChange(state.committed.timeline, next.timeline);
   if (refused !== null) throw new Error(refused);
-  state.commit(changeOf(next), label);
+  const made = state.commit(changeOf(next), label);
+  if (!made.ok) throw new Error(made.reason);
   await links.markApplied(latest.link, plan.number, placesGivenBy(plan), plan.next);
   return 'done';
 }

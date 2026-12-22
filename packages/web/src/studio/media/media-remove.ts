@@ -189,7 +189,7 @@ const removalLabel = (assets: readonly Pick<AssetRef, 'sha256' | 'name'>[]): str
 /**
  * Removes `assets` from the project as one step without asking (the caller has told the user
  * what goes along); null when they were, else why they were not (a locked track holds a clip to
- * delete). An empty list makes no step.
+ * delete, say). An empty list makes no step.
  */
 export function commitRemoval(
   state: StudioState,
@@ -204,8 +204,8 @@ export function commitRemoval(
   if (!now.ok) {
     return `${now.reason}: unlock it to remove ${assets.length === 1 ? `“${assets[0]!.name}”` : 'the files'}.`;
   }
-  state.commit(now.change, removalLabel(assets));
-  return null;
+  const made = state.commit(now.change, removalLabel(assets));
+  return made.ok ? null : made.reason;
 }
 
 /**

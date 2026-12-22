@@ -6,7 +6,7 @@
  * at draw time afterwards:
  *
  * 1. the options the application's own styles gained since 0.1.0 are written into every clip, the
- *    looks of new cards and the thumbnail (`added-options.ts`);
+ *    looks of new cards and the thumbnail (`stored-looks/added-options.ts`);
  * 2. a YouTube title or description that is word for word a default of an earlier version becomes
  *    today's default;
  * 3. the board each clip ranks the play among is written into it (`board-data-upgrade.ts`);
@@ -32,10 +32,10 @@ import type { StyleRegistry } from '../styles/registry.ts';
 import type { AutoPlay } from '../auto/auto-play.ts';
 import { upgradedStoredYoutube } from './youtube-step.ts';
 import { projectWithAuto } from './auto-step.ts';
-import { addedOptionsStep } from './added-options.ts';
+import { addedOptionsStep } from '../stored-looks/added-options.ts';
 import { boardDataStep, firstBoardQuery, onLeaderboardClips } from './board-data-upgrade.ts';
 import { upgradedSoundTracks } from './sound-levels-step.ts';
-import { stepScenes, stepThumbnail, stepTracks } from './stored-owners.ts';
+import { stepScenes, stepThumbnail, stepTracks } from '../stored-looks/stored-owners.ts';
 import { projectWithPlayfieldLooks } from './skin-step.ts';
 import { projectWithThemes, projectWithThumbnailValues } from './theme-step.ts';
 

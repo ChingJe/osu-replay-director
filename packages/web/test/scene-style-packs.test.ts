@@ -102,7 +102,14 @@ describe('a scene chosen in an installed pack', () => {
     setInstalledPacks([]);
     expect(drawn()).toEqual({
       styleId: 'builtin:playerCard.arc',
-      options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
+      options: {
+        accent: 'accent',
+        showMods: true,
+        cover: true,
+        badges: true,
+        playCount: true,
+        facts: true,
+      },
       theme: CLASSIC_THEME,
     });
   });

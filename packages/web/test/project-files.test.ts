@@ -124,6 +124,44 @@ describe('writing projects', () => {
     state.fail = false;
   });
 
+  it('writes the other projects when one cannot be written, and tells of that one until it is', async () => {
+    const { files, refuse } = page();
+    refuse.add(ID_A);
+    saveProject(ID_A, META, { a: 1 }, true);
+    saveProject(ID_B, OTHER_META, { b: 1 }, true);
+    await flushProjects();
+    expect(files.get(ID_B)).toEqual({ b: 1 });
+    expect(writeStatusOf(ID_A)).toMatchObject({ unwritten: true, failed: true });
+    expect(writeStatusOf(ID_B)).toMatchObject({ unwritten: false, failed: false });
+    expect(saveProblem()).not.toBeNull();
+    // Still told after a write of the other project alone succeeds.
+    saveProject(ID_B, OTHER_META, { b: 2 }, false);
+    await flushProjects();
+    expect(files.get(ID_B)).toEqual({ b: 2 });
+    expect(saveProblem()).not.toBeNull();
+    refuse.clear();
+    await flushProjects();
+    expect(files.get(ID_A)).toEqual({ a: 1 });
+    expect(saveProblem()).toBeNull();
+  });
+
+  it('writes the other projects while the file of one cannot be set aside', async () => {
+    const { files, state } = page();
+    files.set(ID_A, { old: 1 });
+    state.failAside = true;
+    saveProject(ID_A, META, { a: 1 }, true, false, {});
+    saveProject(ID_B, OTHER_META, { b: 1 }, true);
+    await flushProjects();
+    expect(files.get(ID_A)).toEqual({ old: 1 });
+    expect(files.get(ID_B)).toEqual({ b: 1 });
+    expect(writeStatusOf(ID_B).failed).toBe(false);
+    expect(saveProblem()).not.toBeNull();
+    state.failAside = false;
+    await flushProjects();
+    expect(files.get(ID_A)).toEqual({ a: 1 });
+    expect(saveProblem()).toBeNull();
+  });
+
   it('creates the file of a project at its first write and replaces it after that', async () => {
     const { calls } = page();
     saveProject(ID_A, META, { v: 1 }, true);
@@ -338,7 +376,13 @@ describe('writing projects', () => {
     await flushProjects();
     stop();
     expect(events).toEqual([
-      { kind: 'written', id: ID_A, meta: { ...META, name: 'Song 2' }, created: true },
+      {
+        kind: 'written',
+        id: ID_A,
+        meta: { ...META, name: 'Song 2' },
+        created: true,
+        setAside: null,
+      },
     ]);
   });
 
@@ -913,8 +957,9 @@ describe('a project host', () => {
     state.damaged = false;
     files.set(ID_B, { layout: 5 });
     await expect(projects.file.switchTo(ID_B)).rejects.toThrow(/could not be used/);
-    // The unusable file was set aside; the studio is where it was.
-    expect(files.has(ID_B)).toBe(false);
+    // Its file is left as it is, and the version listed; the studio is where it was.
+    expect(files.get(ID_B)).toEqual({ layout: 5 });
+    expect((await projects.file.versions()).map((entry) => entry.id)).toContain(ID_B);
     expect(projects.id).toBe(ID_A);
     expect(projects.state!.committed.layoutPresetId).toBe('mine');
     // Opening the version that is open does nothing.
@@ -1274,16 +1319,20 @@ describe('a project host', () => {
     expect(third.id).toBeNull();
   });
 
-  it('sets an unusable saved project aside before a new one is written over it', async () => {
-    const { calls, files } = page();
+  it('leaves an unusable saved project in its file until an edit, then sets it aside first', async () => {
+    const { calls, files, aside } = page();
     files.set(ID_A, { layout: 5 });
     const projects = host();
     await projects.ready();
     const attached = projects.attach(FACTS, context, LOAD_LOOK);
+    projects.state!.setLoudness({ key: 'mix', lufs: -14, peak: -1 });
+    await flushProjects();
+    expect(calls.map((call) => call.channel)).toEqual(['projects.list', 'projects.get']);
+    expect(files.get(ID_A)).toEqual({ layout: 5 });
     projects.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
     await flushProjects();
-    expect(attached.origin).toBe('new');
-    expect(attached.notes.join(' ')).toMatch(/could not be used.*kept as abc\.json\.damaged/);
+    expect(attached).toMatchObject({ origin: 'new', instead: 'project', notes: [] });
+    expect(aside).toEqual([{ layout: 5 }]);
     const order = calls.map((call) => call.channel);
     expect(order.indexOf('projects.setAside')).toBeGreaterThan(-1);
     expect(order.indexOf('projects.setAside')).toBeLessThan(order.indexOf('projects.save'));
@@ -1316,76 +1365,6 @@ describe('a project host', () => {
     state.commit({ layoutPresetId: 'again' }, 'Edit again');
     await flushProjects();
     expect(saves(calls)).toHaveLength(1);
-  });
-
-  it('sets the file aside before writing over a time line that could not be used', async () => {
-    const { calls, files } = page();
-    const first = host();
-    await first.ready();
-    first.attach(FACTS, context, LOAD_LOOK);
-    first.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
-    await flushProjects();
-    const id = first.id!;
-    const stored = files.get(id) as { timeline: unknown };
-    files.set(id, { ...stored, timeline: { video: [{ id: 'x' }] } });
-    calls.length = 0;
-    const second = host();
-    await second.ready();
-    expect(second.attach(FACTS, context, LOAD_LOOK).origin).toBe('rebuilt');
-    second.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
-    await flushProjects();
-    const order = calls.map((call) => call.channel);
-    expect(order.indexOf('projects.setAside')).toBeLessThan(order.indexOf('projects.save'));
-    expect(saves(calls).at(-1)!.request).toMatchObject({ id, create: true });
-  });
-
-  it('writes nothing over a file until its setting aside has finished, and not at all if that fails', async () => {
-    const { calls, files, state } = page();
-    const gate: { release: () => void } = { release: () => {} };
-    state.asideGate = new Promise<void>((resolve) => {
-      gate.release = resolve;
-    });
-    const first = host();
-    await first.ready();
-    first.attach(FACTS, context, LOAD_LOOK);
-    first.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
-    await flushProjects();
-    const id = first.id!;
-    const stored = files.get(id) as { timeline: unknown };
-    files.set(id, { ...stored, timeline: { video: [{ id: 'x' }] } });
-    const second = host();
-    await second.ready();
-    calls.length = 0;
-    second.attach(FACTS, context, LOAD_LOOK);
-    second.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
-    const flushing = flushProjects();
-    await vi.advanceTimersByTimeAsync(20);
-    // The file is being set aside: the new project is not sent yet.
-    expect(calls.map((call) => call.channel)).toEqual(['projects.setAside']);
-    gate.release();
-    await flushing;
-    expect(calls.map((call) => call.channel)).toEqual(['projects.setAside', 'projects.save']);
-    // A failing set aside: nothing is written over the file, and the page says so.
-    files.set(id, { ...stored, timeline: { video: [{ id: 'x' }] } });
-    state.asideGate = null;
-    state.failAside = true;
-    const third = host();
-    await third.ready();
-    calls.length = 0;
-    third.attach(FACTS, context, LOAD_LOOK);
-    third.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
-    await flushProjects();
-    expect(calls.map((call) => call.channel)).toEqual(['projects.setAside']);
-    expect(saveProblem()).not.toBeNull();
-    // Tried again by the next write, which then goes through.
-    state.failAside = false;
-    await flushProjects();
-    expect(calls.map((call) => call.channel)).toEqual([
-      'projects.setAside',
-      'projects.setAside',
-      'projects.save',
-    ]);
-    expect(saveProblem()).toBeNull();
   });
 
   it('does not keep a failed start: asking again tries again', async () => {

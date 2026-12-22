@@ -12,11 +12,12 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 
 ## Format versions
 
-`formatVersion` in `style.json` says which version of this format the pack is written for, from 1 to 3. A pack of an older version is read and drawn as it always was; a pack that uses something added by a later version than its own is refused.
+`formatVersion` in `style.json` says which version of this format the pack is written for, from 1 to 4. A pack of an older version is read and drawn as it always was; a pack that uses something added by a later version than its own is refused.
 
 - Version 1: everything in this reference that no version below adds.
 - Version 2 adds `item.score.total` of `leaderboard.rows`, `follow` of a leaderboard pack with the values it opens (`follow.rows`, `follow.height`, `follow.liveSlot`, `follow.scrolled`, `follow.gap.slot`, `follow.gap.opacity`) and the fields of `follow.rows`.
 - Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, `rate.normal`, `play.hasModIcons`, `leaderboard.rowMods`, `theme.displayFont`, `theme.bodyFont`, `theme.numbersFont`, the font `jetbrains-mono`, the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text, `slant` of its `plate` and `stepped` of a polygon; a pack of this version needs osu-replay-director 0.3.0 or later.
+- Version 4 adds `hitError.bins`; a pack of this version needs a release of osu-replay-director after 0.3.0.
 
 ## Values
 
@@ -80,8 +81,8 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `leaderboard.liveRank` | `number` | - | `online`, `performance`, `board` | Rank of the play on the leaderboard right now, among the first 50 or 100 scores the osu! API gave; no value where it is not known (below all of them, when the API had more). |
 | `leaderboard.order` | `text` | - | `online`, `performance`, `board` | How the leaderboard ranks: `pp` or `score` (by score when the scores or the play have no pp, whatever was asked); no value without a leaderboard. |
 | `play.hasModIcons` | `boolean` | - | - | True when the skin the clip chose has an icon for at least one of `play.modList` (not merely when a skin is chosen). Needs `formatVersion` 3. |
-| `play.modList` | `list` | - | - | The mods of the play, one item each. |
-| `play.mods` | `text` | - | - | The mods as acronyms (`HDDT`); `NM` for none. |
+| `play.modList` | `list` | - | - | The mods of the play, one item each; empty for a play without mods and when the clip hides every mod of the play. |
+| `play.mods` | `text` | - | - | The mods as acronyms (`HDDT`); `NM` for a play without mods; empty when the clip hides every mod of the play. |
 | `player.accuracy` | `number` | - | `online` | Ranked accuracy of the player, from the osu! API. |
 | `player.avatar` | `image` | - | `online` | The player’s avatar; no value without the osu! API. |
 | `player.country` | `text` | - | `online` | The player’s country code (`JP`), from the osu! API. |
@@ -121,6 +122,7 @@ Lists and an element’s own layout data, open only to the element named.
 | `follow.rows` | `leaderboard` | `list` | - | `online`, `performance` | The rows in the window right now, the website’s in order and the play’s last: the fields of `leaderboard.rows` (with the place the row shows in `rank` and `rank.text`) and `slot` and `fade`. At most the window’s rows and two more. |
 | `follow.scrolled` | `leaderboard` | `number` | - | `online`, `performance` | How far the list is scrolled, from 0 (the first score is at the top) to 1 (a whole row or more is above the window). |
 | `hitError.average` | `hitError` | `number` | ms | `hits` | Mean hit error, smoothed. |
+| `hitError.bins` | `hitError` | `list` | - | `hits` | The distribution of every hit so far over the 50 window: 21 bins, early to late. Needs `formatVersion` 4. |
 | `hitError.marks` | `hitError` | `list` | - | `hits` | The recent hits as marks, oldest first. |
 | `keys.presses` | `keys` | `list` | - | `keys` | The key presses of the last 10 seconds, oldest first. |
 | `leaderboard.rowMods` | `leaderboard` | `list` | - | `online`, `performance` | The mods of all the rows of `leaderboard.rows`, one after the other (`modStart` and `modEnd` of a row say which are its). Needs `formatVersion` 3. |
@@ -161,6 +163,16 @@ The fields of the items of each list value, read as `item.<field>` inside a `rep
 | `offset` | `number` | ms | How early (negative) or late (positive) the hit was. |
 | `result` | `number` | - | What the hit was: 300, 100 or 50. |
 | `fade` | `number` | - | How far the mark has faded, from 0 (new) to just under 1. |
+
+### `hitError.bins`
+
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `offset` | `number` | ms | The middle of the bin: how early (negative) or late (positive) a hit in its middle was, in beatmap ms like `hitWindow.*` and the offsets of `hitError.marks`, whatever the speed of the play. |
+| `count` | `number` | - | How many hits are in the bin so far. |
+| `height` | `number` | - | `count` as a share of the highest count of the bins, or of 4 while that is lower, 0 to 1. |
+| `result` | `number` | - | The window the middle of the bin is in: 300, 100 or 50 (a hit in the bin may be in the next window). |
+| `lit` | `number` | - | How new the latest hit in the bin is: 1 as it lands, falling to 0 over 350 ms of real time; 0 for the other bins. |
 
 ### `keys.presses`
 
@@ -442,7 +454,7 @@ its unit and signs (`x`, `pp`, `%`, `#`, `ms`, `px`, `h`): write `{play.pp.text}
 | `play.auto` | `boolean` | - | - | True when the play is Auto’s: no replay file, no player. A play of a player is never Auto, whatever its name. |
 | `player.cover` | `image` | - | `online` | The picture on top of the player’s profile (their own cover, or the preset they chose); no value without the osu! API, or when it could not be had. |
 | `player.badgeImages` | `list` | - | `online` | The pictures of the player’s badges, the first eight in the website’s order, one item each; badges whose picture could not be had are left out. `player.badges` counts all of them. |
-| `play.modBadges` | `list` | - | - | The mods of the play as a card writes them, one item each: Classic left out, and `NM` for a play with none. Unlike `play.modList`, never empty. |
+| `play.modBadges` | `list` | - | - | The mods of the play as a card writes them, one item each: Classic left out, and `NM` for a play without mods (unless the clip hides `NM`). Unlike `play.modList`, empty only when the clip hides every mod of the play. |
 | `player.monthlyPlays` | `list` | - | `online` | The player’s plays per month, oldest first; empty for fewer than two months. |
 | `player.monthlyPlays.ticks` | `list` | - | `online` | The ticks of the axis of `player.monthlyPlays`, from the bottom. |
 | `player.monthlyPlays.years` | `list` | - | `online` | The years the axis of `player.monthlyPlays` writes under it, each at its January. |
@@ -706,6 +718,7 @@ unit counts things.
 | `mods` | 32 | - | The mods `play.modList` lists. |
 | `captionParts` | 24 | - | The runs `caption.parts` lists; the rest of a longer caption is left out. |
 | `keyPresses` | 400 | - | The key presses `keys.presses` lists: the newest of the last 10 seconds. |
+| `hitErrorBins` | 21 | - | The bins `hitError.bins` lists: the distribution of the hits so far. |
 | `leaderboardRows` | 101 | - | The rows `leaderboard.rows` lists: the website’s scores (100 at most) and the player’s own row. |
 | `followRows` | 50 | - | The most rows the window of a leaderboard that follows the play may have (the `rows` of `follow`). |
 | `strainSections` | 4000 | - | Sections of the strain graph `strains` lists (the first of a longer map). |

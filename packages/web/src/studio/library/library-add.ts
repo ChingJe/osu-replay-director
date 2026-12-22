@@ -174,7 +174,8 @@ async function addLibraryItem(
   }
   const plan = planElement(state, item, options);
   if (typeof plan === 'string') return plan;
-  state.commit({ timeline: plan.timeline }, plan.label);
+  const made = state.commit({ timeline: plan.timeline }, plan.label);
+  if (!made.ok) return made.reason;
   // Selecting ends a message of the status line, so the note is said after it.
   state.selectClip(plan.clip);
   if (plan.note !== null) state.say(plan.note);

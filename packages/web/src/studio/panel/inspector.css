@@ -634,3 +634,20 @@
   background: var(--color-stage);
   object-fit: contain;
 }
+
+/* The `Hide mods` row: the twelve mods a card can leave out, six to a line; pressed = hidden. */
+.hide-mods {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+/* Cards that differ: a dashed edge, as the other controls of the inspector show a mixed value. */
+.hide-mods .auto-mod[aria-pressed='mixed'] {
+  border-style: dashed;
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+.hide-mods .auto-mod:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

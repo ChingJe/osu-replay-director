@@ -30,6 +30,7 @@ import { clipRowRows } from './board-rows.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { clipTopPlayRows } from './top-plays-list.ts';
 import { themeSectionOf } from './look-edits.ts';
+import { hiddenModsRows } from './hidden-mods-rows.ts';
 import { modIconRows } from './mod-icon-rows.ts';
 import { actions, button, head, infoRow, section, withTip } from './parts.ts';
 
@@ -94,6 +95,10 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
   if (!styled)
     rows.push(
       ...modIconRows(
+        state,
+        found.map((place) => place.clip),
+      ),
+      ...hiddenModsRows(
         state,
         found.map((place) => place.clip),
       ),

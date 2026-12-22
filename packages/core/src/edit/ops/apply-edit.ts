@@ -5,12 +5,10 @@
  */
 
 import { Invalid } from '../../field-checks.ts';
-import { usedSkinEnvironments } from '../clip-skins.ts';
-import { MAX_SKIN_ENVIRONMENTS } from '../playfield-look.ts';
-import type { AssetRef } from '../../asset-refs.ts';
-import { editTimelineProblem } from '../check-edit-timeline.ts';
 import type { EditTimeline } from '../edit-timeline.ts';
+import { settleTimelineRounding } from '../settle-rounding.ts';
 import { settleTimelineTransitions } from '../settle-transitions.ts';
+import { timelineRefusal } from '../timeline-refusal.ts';
 import { addElement } from './add-element.ts';
 import { addClip, deleteClips, moveClips, setEnabled } from './clips.ts';
 import { newDraft, refuse, Refusal, verifyTracks } from './draft.ts';
@@ -27,6 +25,7 @@ import { setClip } from './set-clip.ts';
 import { setLook } from './set-look.ts';
 import { resetThemeItems, setThemeBase, setThemeItem } from './set-theme.ts';
 import { setClipSkin, setHitsounds, setPlayfieldLook } from './set-skin.ts';
+import { setHiddenMods } from './set-hidden-mods.ts';
 import { setModIcons } from './set-mod-icons.ts';
 import { resetPlayer, setPlayer, setPlayerPictures } from './set-player.ts';
 import { addRows, removeRows, resetRows, setRows } from './set-rows.ts';
@@ -39,17 +38,6 @@ import type { EditContext, EditResult, TimelineEdit } from './timeline-edit.ts';
 import { addTrack, moveTracks, removeTrack, setGroup, setTrack } from './tracks.ts';
 import { addTransition, removeTransition, setTransition } from './transitions.ts';
 import { trimClips } from './trim.ts';
-
-/** The files a time line's sound clips name: what the check needs to accept them. */
-function assetsOf(timeline: Readonly<EditTimeline>): AssetRef[] {
-  const assets = new Map<string, AssetRef>();
-  for (const track of timeline.audio) {
-    for (const clip of track.clips) {
-      if (clip.kind === 'media') assets.set(clip.source.asset.sha256, clip.source.asset);
-    }
-  }
-  return [...assets.values()];
-}
 
 /** Runs one edit on the draft. */
 function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
@@ -117,6 +105,8 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return setHitsounds(draft, edit);
     case 'setModIcons':
       return setModIcons(draft, edit);
+    case 'setHiddenMods':
+      return setHiddenMods(draft, edit);
     case 'setPlayer':
       return setPlayer(draft, edit);
     case 'setPlayerPictures':
@@ -183,16 +173,11 @@ export function applyEdit(
   const draft = newDraft(timeline, context);
   try {
     const outcome = run(draft, edit);
+    settleTimelineRounding(draft.tl, draft.tracks);
     verifyTracks(draft);
     settleTimelineTransitions(draft.tl);
-    // The one refusal a user meets in an ordinary edit gets a plain sentence.
-    if (usedSkinEnvironments(draft.tl, draft.ctx.styles).length > MAX_SKIN_ENVIRONMENTS) {
-      refuse(
-        `A time line can use at most ${MAX_SKIN_ENVIRONMENTS} different skins (counting the ignore-beatmap switches). Use the Skin menu, or select the clips that still use the old skin too.`,
-      );
-    }
-    const problem = editTimelineProblem(draft.tl, { looks: 'stored', assets: assetsOf(draft.tl) });
-    if (problem !== null) refuse(`That would make the time line invalid: ${problem}`);
+    const refusal = timelineRefusal(draft.tl, draft.ctx.styles);
+    if (refusal !== null) refuse(refusal);
     return {
       ok: true,
       timeline: draft.tl,

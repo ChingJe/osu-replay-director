@@ -214,6 +214,8 @@ export { assistedFrames } from './assist/assist.ts';
 export type * from './hud/play-record.ts';
 export type { ValueEntry } from './hud/value-record.ts';
 export { recordPlay } from './hud/play-record.ts';
+export { hitBinsAt } from './hud/hit-bins.ts';
+export type { HitBin } from './hud/hit-bins.ts';
 export { recordValues } from './hud/value-record.ts';
 export type * from './hud/key-record.ts';
 export { autoKeyFrames, keyOverlayFrames, recordKeys } from './hud/key-record.ts';
@@ -269,6 +271,7 @@ export {
 export { NO_CARD_PLACES } from './export/job-boards.ts';
 export type { CardPlaceJudge } from './export/job-boards.ts';
 export { upgradeStoredProject } from './project-format/upgrade.ts';
+export { projectWithAddedOptions } from './stored-looks/added-options.ts';
 export { DEFAULT_AUTO_PLAY } from './auto/auto-play.ts';
 export type { AutoPlay } from './auto/auto-play.ts';
 export {
@@ -280,6 +283,8 @@ export type { LeaderboardSize } from './widgets/leaderboard-size.ts';
 export { fullBoardLimits, mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';
 export * from './scenes/scene-data.ts';
 export { sceneOnline } from './scenes/scene-online.ts';
+export { HIDEABLE_MODS, hiddenModsOf } from './scenes/hidden-mods.ts';
+export type { HideableMod } from './scenes/hidden-mods.ts';
 export { countryNameOf, playerValues, sceneDataForCard } from './scenes/player-values.ts';
 export type { CardChanges, PlayerPicture, PlayerValues } from './scenes/player-values.ts';
 export * from './scenes/top-plays.ts';

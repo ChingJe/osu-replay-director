@@ -141,3 +141,37 @@ describe('opening a project of format 1 that uses a style pack', () => {
     expect(saves[0]!.project).toEqual(read.project);
   });
 });
+
+describe('opening a project of the current format', () => {
+  const beatmapCards = (project: Json): Json[] =>
+    (project.timeline.video as Json[])
+      .flatMap((track) => track.clips as Json[])
+      .filter((clip) => clip.kind === 'scene' && clip.scene === 'beatmapCard');
+
+  it('reads a beatmap card stored without Show mods as it was drawn, and does not write the file', async () => {
+    const stored = fixture('format-2', 'project.json').project as Json;
+    expect(beatmapCards(stored)[0]!.options).not.toHaveProperty('showMods');
+    files.set('bbbbbbbbbbbb', { project: stored, meta: META, version: 2 });
+    const read = (await loadStoredProject('bbbbbbbbbbbb')) as { project: Json; version: number };
+    expect(read.version).toBe(2);
+    for (const clip of beatmapCards(read.project)) {
+      expect(clip.options).toMatchObject({ showMods: false });
+    }
+    expect(read.project.scenes.beatmapCard[0].options).toMatchObject({ showMods: false });
+    await flushProjects();
+    expect(saves).toHaveLength(0);
+    // The stored file is as it was.
+    expect(beatmapCards(files.get('bbbbbbbbbbbb')!.project as Json)[0]!.options).not.toHaveProperty(
+      'showMods',
+    );
+  });
+
+  it('keeps a beatmap card that has Show mods on', async () => {
+    const stored = structuredClone(fixture('format-2', 'project.json').project) as Json;
+    for (const clip of beatmapCards(stored)) clip.options.showMods = true;
+    stored.scenes.beatmapCard[0].options.showMods = true;
+    files.set('cccccccccccc', { project: stored, meta: META, version: 2 });
+    const read = (await loadStoredProject('cccccccccccc')) as { project: Json };
+    expect(read.project).toBe(stored);
+  });
+});

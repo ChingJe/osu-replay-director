@@ -90,18 +90,26 @@ describe('builtinSceneChoices', () => {
     expect(builtinSceneChoices()).toEqual({
       playerCard: {
         styleId: 'builtin:playerCard.arc',
-        options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
+        options: {
+          accent: 'accent',
+          showMods: true,
+          cover: true,
+          badges: true,
+          playCount: true,
+          facts: true,
+        },
         theme: CLASSIC_THEME,
       },
       beatmapCard: {
         styleId: 'builtin:beatmapCard.arc',
-        options: { accent: 'accent', chart: true, facts: true },
+        options: { accent: 'accent', showMods: true, chart: true, facts: true },
         theme: CLASSIC_THEME,
       },
       results: {
         styleId: 'builtin:results.arc',
         options: {
           accent: 'accent',
+          showMods: true,
           topPlays: true,
           ppSource: true,
           credit: true,

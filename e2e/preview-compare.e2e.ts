@@ -16,6 +16,7 @@ import { invoke } from './launch.ts';
 import { exportFramesDir, extractFrame } from './export-run.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
+  FRAME_MS,
   comparePreviewWithExport,
   glowTolerance,
   onFrameGrid,
@@ -23,6 +24,7 @@ import {
   rgba,
   previewLevel,
   previewPixels,
+  tightRange,
   waitForPreview,
 } from './preview-rig.ts';
 import type { Comparison } from './preview-rig.ts';
@@ -72,10 +74,14 @@ async function openMarked(from: number, span: number): Promise<void> {
   await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
 }
 
-/** The frames of `comparison` in the preview and an export of the range, which must all be equal. */
+/**
+ * The frames of `comparison` in the preview and an export of the range that holds them (from
+ * `from`, but not longer than they need), which must all be equal.
+ */
 async function expectSame(from: number, comparison: Comparison): Promise<void> {
-  await openMarked(from, comparison.span);
-  const { unequal } = await comparePreviewWithExport(page, from, comparison);
+  const tight = tightRange(from, comparison);
+  await openMarked(tight.start, tight.comparison.span);
+  const { unequal } = await comparePreviewWithExport(page, tight.start, tight.comparison);
   expect(unequal).toEqual([]);
   expect(render.errors).toEqual([]);
 }
@@ -140,11 +146,12 @@ describe('the preview of a frame that is already on show', () => {
       span: 2000,
       scenarios: [{ name: 'the frame on show', at: 1000 }],
     };
-    await openMarked(from, comparison.span);
+    const tight = tightRange(from, comparison);
+    await openMarked(tight.start, tight.comparison.span);
     // The frame is on show, drawn exactly, when the comparison asks the preview for it again: the
     // seek that asks is for the frame the preview already shows.
     await previewPixels(page, from + comparison.scenarios[0]!.at);
-    const { unequal } = await comparePreviewWithExport(page, from, comparison);
+    const { unequal } = await comparePreviewWithExport(page, tight.start, tight.comparison);
     expect(unequal).toEqual([]);
     expect(render.errors).toEqual([]);
   }, 900_000);
@@ -204,6 +211,7 @@ describeWithFfmpeg('the preview of a video element', () => {
     const png = path.join(launched.tempDir, 'banner.png');
     await writeFile(png, solidPng(64, 36, [200, 40, 40, 255]));
     // The file is taken out of the library, as when the folder is cleaned outside the application.
+    const tight = tightRange(from, comparison);
     await rm(path.join(launched.dataDir, 'assets', `${videoHash}.mp4`));
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     // The page looks at its files again when the window is focused; it has when it no longer lists it.
@@ -213,7 +221,7 @@ describeWithFfmpeg('the preview of a video element', () => {
       false,
       () => undefined,
       (project) => {
-        project.inOut = { in: from, out: from + comparison.span };
+        project.inOut = { in: tight.start, out: tight.start + tight.comparison.span };
       },
     );
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
@@ -238,7 +246,7 @@ describeWithFfmpeg('the preview of a video element', () => {
       false,
       () => undefined,
       (project) => {
-        project.inOut = { in: from, out: from + comparison.span };
+        project.inOut = { in: tight.start, out: tight.start + tight.comparison.span };
         // The picture is moved to a corner, so that its placeholder does not cover the video's:
         // the one comparison holds both.
         for (const track of project.timeline.video) {
@@ -252,7 +260,7 @@ describeWithFfmpeg('the preview of a video element', () => {
     );
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
     // The export is queued (it used to be refused as a malformed request) and draws what the preview does.
-    const { unequal } = await comparePreviewWithExport(page, from, comparison);
+    const { unequal } = await comparePreviewWithExport(page, tight.start, tight.comparison);
     expect(unequal).toEqual([]);
     const warnings = (await invoke(page, 'export.queue', {})).items.at(-1)!.warnings;
     expect(warnings.join(' ')).toContain('Colours.mp4');
@@ -273,6 +281,7 @@ describe('the stacking of tracks', () => {
       span: 2000,
       scenarios: [{ name: 'stacked pictures', at: 1000 }],
     };
+    const tight = tightRange(from, comparison);
     /** The colours at the middle of the box and at a point in its upper left part, both inside the overlap. */
     const samples = (pixels: Buffer): [number, number, number][] => {
       expect(pixels.length, 'the frame is 1920×1080 RGBA').toBe(1920 * 1080 * 4);
@@ -303,18 +312,18 @@ describe('the stacking of tracks', () => {
               project.timeline.video[a]!,
             ];
           }
-          project.inOut = { in: from, out: from + comparison.span };
+          project.inOut = { in: tight.start, out: tight.start + tight.comparison.span };
         },
       );
       await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
     };
     /**
-     * The frame the export wrote one second into its range (a frame of the video file), after the
-     * whole frame has been compared with the preview's: a still frame equals the export's, motion
-     * blur included.
+     * The frame the export wrote at the stacked pictures' moment (a frame of the video file), after
+     * the whole frame has been compared with the preview's: a still frame equals the export's,
+     * motion blur included.
      */
     const exportedFrame = async (): Promise<Buffer> => {
-      const { unequal } = await comparePreviewWithExport(page, from, comparison);
+      const { unequal } = await comparePreviewWithExport(page, tight.start, tight.comparison);
       expect(unequal).toEqual([]);
       const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
       const found = (await readdir(launched.tempDir, { recursive: true })).find(
@@ -323,7 +332,9 @@ describe('the stacking of tracks', () => {
       const frames = exportFramesDir('stacking');
       await mkdir(frames, { recursive: true });
       const png = path.join(frames, 'export.png');
-      extractFrame(path.join(launched.tempDir, found!), 1, png);
+      // ffmpeg gives the first frame at or after the moment it is asked for: a little before the frame's own is that frame.
+      const seconds = (tight.comparison.scenarios[0]!.at - 0.4 * FRAME_MS) / 1000;
+      extractFrame(path.join(launched.tempDir, found!), seconds, png);
       return rgba(await readFile(png));
     };
     await show(false);
@@ -364,6 +375,7 @@ describe('a track switched off', () => {
       span: 2000,
       scenarios: [{ name: 'play without its widgets', at: 1000 }],
     };
+    const tight = tightRange(from, comparison);
     const widgets = timeline.groups.find(
       (group) => group.kind === 'video' && group.name === 'Widgets',
     )!;
@@ -376,11 +388,11 @@ describe('a track switched off', () => {
         for (const track of project.timeline.video) {
           if (track.group === widgets.id) track.disabled = true;
         }
-        project.inOut = { in: from, out: from + comparison.span };
+        project.inOut = { in: tight.start, out: tight.start + tight.comparison.span };
       },
     );
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
-    const { unequal } = await comparePreviewWithExport(page, from, comparison);
+    const { unequal } = await comparePreviewWithExport(page, tight.start, tight.comparison);
     expect(unequal).toEqual([]);
   }, 900_000);
 
@@ -391,13 +403,14 @@ describe('a track switched off', () => {
       span: 2000,
       scenarios: [{ name: 'the HUD without its playfield', at: 1000 }],
     };
+    const tight = tightRange(from, comparison);
     await openStudioWith(
       page,
       false,
       () => undefined,
       (project) => {
         project.timeline.video.find((track) => track.id === 'playfield')!.disabled = true;
-        project.inOut = { in: from, out: from + comparison.span };
+        project.inOut = { in: tight.start, out: tight.start + tight.comparison.span };
       },
     );
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
@@ -413,7 +426,7 @@ describe('a track switched off', () => {
     expect(await previewLevel(page, from + 1000)).toBeGreaterThan(5);
     await saveShot(page, 'preview-playfield-hidden-hud-stays');
     // The export leaves the playfield out too: the frames are the same.
-    const { unequal } = await comparePreviewWithExport(page, from, comparison);
+    const { unequal } = await comparePreviewWithExport(page, tight.start, tight.comparison);
     expect(unequal).toEqual([]);
   }, 900_000);
 

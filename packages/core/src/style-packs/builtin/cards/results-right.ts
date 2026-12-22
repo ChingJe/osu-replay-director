@@ -50,7 +50,7 @@ export function gradeBlock(context: PartContext): StyleNode[] {
         // The chips stand on the grade's ring, whose line must not run through them.
         backing: 'theme.surfaceSolid',
       }),
-      { motion: motions.from(0, 20, { delay: 1080, duration: 320 }) },
+      { visible: 'var(--showMods)', motion: motions.from(0, 20, { delay: 1080, duration: 320 }) },
     ),
   ];
 }

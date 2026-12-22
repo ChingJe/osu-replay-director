@@ -47,8 +47,8 @@ const FITTING_BY_LOOK: Record<LookId | 'standalone', number> = {
   standalone: 7,
 };
 const SETS_BY_LOOK: Record<LookId, number> = {
-  // With its optional Combo track and Rank chase.
-  arc: 6,
+  // With its optional Combo track, Rank chase and Histogram.
+  arc: 7,
   block: 6,
   hairline: 10,
   arcade: 3,

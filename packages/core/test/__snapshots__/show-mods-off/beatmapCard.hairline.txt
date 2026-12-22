@@ -1,0 +1,93 @@
+online, 0 | fixed-width | 760b25f5e69a0ce7
+online, 0 | pessimistic | 0d860fd202eefb1b
+online, 0 | tall font box | 4c99254b568c5c72
+online, 700 | fixed-width | 172076515a9b6c1c
+online, 700 | pessimistic | c52244ea07c7cdf5
+online, 700 | tall font box | 32be2c6506d1d540
+online, 1500 | fixed-width | 916f6e648e48a2e4
+online, 1500 | pessimistic | 2c37ce8adb377609
+online, 1500 | tall font box | c2b0a49718ea146f
+online, settle | fixed-width | 31117b051f0d4898
+online, settle | pessimistic | 2fe16870dd4f1cf4
+online, settle | tall font box | 5d8293457963b786
+online, exit | fixed-width | 31117b051f0d4898
+online, exit | pessimistic | 2fe16870dd4f1cf4
+online, exit | tall font box | 5d8293457963b786
+online with the pictures, settled | fixed-width | 6b1e40a0c5113754
+online with the pictures, settled | pessimistic | 9299d40ab9873de1
+online with the pictures, settled | tall font box | 7d2b3bfbcf4a4984
+without the osu! API, settled | fixed-width | 7699eabd0c4c0f77
+without the osu! API, settled | pessimistic | 133fa1c4b05aedb8
+without the osu! API, settled | tall font box | f89e4023352d4253
+Auto, settled | fixed-width | 7699eabd0c4c0f77
+Auto, settled | pessimistic | 133fa1c4b05aedb8
+Auto, settled | tall font box | f89e4023352d4253
+without the strain, settled | fixed-width | 0133c9c71bf90489
+without the strain, settled | pessimistic | 70dbbffc4b8367b8
+without the strain, settled | tall font box | 5546b78c88e05996
+without the pp calculation, settled | fixed-width | 09dd592e92df4655
+without the pp calculation, settled | pessimistic | 7a055fee67621f16
+without the pp calculation, settled | tall font box | 189cf069cf83624e
+long names, settled | fixed-width | 60b422b3e509d579
+long names, settled | pessimistic | f8520d8a2aecfe11
+long names, settled | tall font box | 3ea18d3a7c063596
+long names and stars of two digits, settled | fixed-width | 904cd39e55472cf8
+long names and stars of two digits, settled | pessimistic | d3551f6c5811c8cb
+long names and stars of two digits, settled | tall font box | ada746df078c10de
+HR: the bars have a tick | fixed-width | 3b97c5a4bb49a672
+HR: the bars have a tick | pessimistic | 7f3f2eb03075cd5c
+HR: the bars have a tick | tall font box | 6659e360f568594e
+EZ: the bars have a tick | fixed-width | 39e22e2a57047726
+EZ: the bars have a tick | pessimistic | aa8fc7ba7dce4090
+EZ: the bars have a tick | tall font box | af4b64e572a2da64
+DT: bpm and length before the mod | fixed-width | 31117b051f0d4898
+DT: bpm and length before the mod | pessimistic | 2fe16870dd4f1cf4
+DT: bpm and length before the mod | tall font box | 5d8293457963b786
+every switch off | fixed-width | 1ec4e956f90f7568
+every switch off | pessimistic | adab2fdb56440db6
+every switch off | tall font box | a6e6a537ef94fa79
+a custom accent | fixed-width | 31117b051f0d4898
+a custom accent | pessimistic | 2fe16870dd4f1cf4
+a custom accent | tall font box | 5d8293457963b786
+extreme, long-latin, settled | fixed-width | 6a5ad115059fd9a8
+extreme, long-latin, settled | pessimistic | 1c9625bdec30a054
+extreme, long-latin, settled | tall font box | 5d8050c7cf174b95
+extreme, narrow, settled | fixed-width | 17845e5dd4047a88
+extreme, narrow, settled | pessimistic | dd4676e1fceaabb4
+extreme, narrow, settled | tall font box | 642b586852c21c39
+extreme, cjk, settled | fixed-width | 2e353418591ef9a8
+extreme, cjk, settled | pessimistic | 5b69389cfe76cb24
+extreme, cjk, settled | tall font box | 1a49ce982ffd965c
+extreme, big-numbers, settled | fixed-width | 60609fc39c46ca22
+extreme, big-numbers, settled | pessimistic | f00d4a9e13936913
+extreme, big-numbers, settled | tall font box | a2a7881088b27a6d
+extreme, heavy-mods, settled | fixed-width | 42fd3969c84170bf
+extreme, heavy-mods, settled | pessimistic | 035b7a06f02acfee
+extreme, heavy-mods, settled | tall font box | 797523ec974f9453
+extreme, offline-six-mods, settled | fixed-width | 31117b051f0d4898
+extreme, offline-six-mods, settled | pessimistic | 2fe16870dd4f1cf4
+extreme, offline-six-mods, settled | tall font box | 5d8293457963b786
+extreme, old-replay, settled | fixed-width | 31117b051f0d4898
+extreme, old-replay, settled | pessimistic | 2fe16870dd4f1cf4
+extreme, old-replay, settled | tall font box | 5d8293457963b786
+extreme, empty, settled | fixed-width | 638f8c9fc351161d
+extreme, empty, settled | pessimistic | f1aace365fa1a736
+extreme, empty, settled | tall font box | cfe0eeb4b222d580
+extreme, board-first, settled | fixed-width | 31117b051f0d4898
+extreme, board-first, settled | pessimistic | 2fe16870dd4f1cf4
+extreme, board-first, settled | tall font box | 5d8293457963b786
+extreme, board-last, settled | fixed-width | 31117b051f0d4898
+extreme, board-last, settled | pessimistic | 2fe16870dd4f1cf4
+extreme, board-last, settled | tall font box | 5d8293457963b786
+extreme, board-outside, settled | fixed-width | 31117b051f0d4898
+extreme, board-outside, settled | pessimistic | 2fe16870dd4f1cf4
+extreme, board-outside, settled | tall font box | 5d8293457963b786
+extreme, perfect, settled | fixed-width | 49f4acd2639aee2c
+extreme, perfect, settled | pessimistic | 768ccf4809fe268d
+extreme, perfect, settled | tall font box | e1b53817ea143c16
+extreme, perfect-silver, settled | fixed-width | 49f4acd2639aee2c
+extreme, perfect-silver, settled | pessimistic | 768ccf4809fe268d
+extreme, perfect-silver, settled | tall font box | e1b53817ea143c16
+extreme, failed, settled | fixed-width | 31117b051f0d4898
+extreme, failed, settled | pessimistic | 2fe16870dd4f1cf4
+extreme, failed, settled | tall font box | 5d8293457963b786

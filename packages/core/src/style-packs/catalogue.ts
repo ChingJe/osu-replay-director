@@ -17,7 +17,7 @@ import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import type { StyleNeed } from '../styles/registry.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import { FOLLOW_VALUES } from './follow-names.ts';
-import { FORMAT_VERSION_3 } from './types.ts';
+import { FORMAT_VERSION_3, FORMAT_VERSION_4 } from './types.ts';
 
 /** The types an expression can have. `null` (no data) is a value of every type. */
 export type ExprType =
@@ -300,8 +300,14 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   ),
   'beatmap.hp': general('number', 'HP drain under the play’s mods.'),
   'beatmap.background': general('image', 'The beatmap’s background picture; no value without one.'),
-  'play.mods': general('text', 'The mods as acronyms (`HDDT`); `NM` for none.'),
-  'play.modList': general('list', 'The mods of the play, one item each.'),
+  'play.mods': general(
+    'text',
+    'The mods as acronyms (`HDDT`); `NM` for a play without mods; empty when the clip hides every mod of the play.',
+  ),
+  'play.modList': general(
+    'list',
+    'The mods of the play, one item each; empty for a play without mods and when the clip hides every mod of the play.',
+  ),
   'play.hasModIcons': {
     ...general(
       'boolean',
@@ -327,6 +333,15 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'hitError.marks': only('hitError', 'list', 'The recent hits as marks, oldest first.', {
     need: 'hits',
   }),
+  'hitError.bins': {
+    ...only(
+      'hitError',
+      'list',
+      'The distribution of every hit so far over the 50 window: 21 bins, early to late.',
+      { need: 'hits' },
+    ),
+    since: FORMAT_VERSION_4,
+  },
   'keys.presses': only('keys', 'list', 'The key presses of the last 10 seconds, oldest first.', {
     need: 'keys',
   }),

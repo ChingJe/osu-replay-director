@@ -413,7 +413,9 @@ without the focus and off the screens, so the workers share the desktop. A worke
 on Linux, the available physical memory on Windows) before it starts a file. The files that time
 real playback or sound, need the window's focus, or are the largest of the suite are listed with
 the reason in `e2e/serial-lane.json`; they run afterwards, one at a time. Without the variable
-the files run one at a time, as before.
+the files run one at a time, as before. Every run also writes Vitest's JSON report, with the time of
+each test, to `out/e2e-report.json` (`out/e2e-report-parallel.json` and `-serial.json` with several
+workers), or to the path in `ORD_E2E_REPORT`; the console output is the same.
 
 ## Audio capture (test builds)
 
@@ -468,6 +470,7 @@ tests are run on a machine without a spare display or GPU.
 | `ORD_WEB_PORT`             | `npm run dev`                                | Port of the Vite dev server (default 5173)                                                                                                                                                                   |
 | `ORD_E2E_XVFB`             | `npm run test:e2e`                           | `1` runs the app inside `xvfb-run` even when a display is available (Linux)                                                                                                                                  |
 | `ORD_E2E_GPU`              | `npm run test:e2e`                           | `1` (WSL only) draws the tests' WebGL on the Windows GPU through Mesa's d3d12 driver instead of SwiftShader; falls back, with a message, when `/dev/dxg` or the driver is missing                            |
+| `ORD_E2E_REPORT`           | `npm run test:e2e`                           | Path of the JSON report of the test times (default `out/e2e-report.json`; with several workers the lane's name goes before the extension)                                                                    |
 | `ORD_E2E_GPU_ADAPTER`      | `npm run test:e2e`                           | Part of the name of the GPU `ORD_E2E_GPU` uses (default `NVIDIA`)                                                                                                                                            |
 | `ORD_E2E_WORKERS`          | `npm run test:e2e`                           | A number above 1 (at most 4; on Linux in virtual displays, and on Windows) runs the files that may share the machine on that many workers, then the files of `e2e/serial-lane.json` one at a time; default 1 |
 | `ORD_LOCAL_DATA`           | `npm test`                                   | Folder with the real-world test data (default: `local` next to the repository folder)                                                                                                                        |

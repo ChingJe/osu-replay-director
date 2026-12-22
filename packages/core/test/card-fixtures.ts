@@ -43,8 +43,9 @@ export function cardFrame(
   theme: Readonly<ComponentTheme>,
   measurer?: TextMeasurer,
   icons: ModIconLookup | null = null,
+  hiddenMods: readonly string[] = [],
 ): FrameNode[] {
-  const values = sceneValues(data, icons);
+  const values = sceneValues(data, icons, hiddenMods);
   values.set('scene.time', time);
   values.set('scene.length', manifest.scene!.natural);
   const params: Record<string, Value> = {};

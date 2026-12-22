@@ -18,16 +18,19 @@ import {
   facts,
   linesHeight,
   mapperRow,
+  modChips,
   PRINTED,
   panel,
   placed,
+  CHIP_SHARE,
   cutStars,
+  drawsPlainStars,
   plainStars,
   strainChart,
   strut,
 } from './parts/index.ts';
 import type { Fact, PanelRow, PartContext } from './parts/index.ts';
-import { ACCENT_PARAM, CLEAR } from '../shared.ts';
+import { ACCENT_PARAM, CLEAR, FONT_BOX } from '../shared.ts';
 import type { CardTokens } from './token-types.ts';
 
 const RIGHT = BANNER_RIGHT;
@@ -63,6 +66,48 @@ const TITLE_LINES = 3;
 /** The width of the row of the version, "mapped by" and the mapper's name, and of the name at most. */
 const MAPPER_WIDTH = 645;
 const NAME_MOST = 260;
+
+/**
+ * The mod chips stand under the star rating (a play with no mods shows `NM`), the website's
+ * status under them, all at the banner's right edge. `MODS_SIZE` is the size of the text of a chip
+ * (a chip is 1.4 times as high) and `MODS_WIDTH` the most the row takes.
+ */
+const MODS_SIZE = 26;
+const MODS_WIDTH = 300;
+const MODS_ROW = Math.round(MODS_SIZE * 1.4);
+/** The space between the rating and the chips, and between the chips and the status row. */
+const COLUMN_GAP = 4;
+/** The status row's height. */
+const STATUS_ROW = 32;
+/** How far the plate of a rating reaches above and below its text. */
+const PLATE_PAD = 4;
+/** How far the line under the rating of a look without plates reaches below its text's box. */
+const LINE_REACH = 3;
+
+/**
+ * The room the rating takes above and below the top of its text, px, whatever font the theme
+ * sets the numbers in. A text's box is at most `FONT_BOX` times its size, and the plate and the
+ * line reach beyond it by `PLATE_PAD` and `LINE_REACH`; the cut chip is `CHIP_SHARE` times the
+ * size high and the chip in brackets has the height its tokens give. Only a plate reaches above
+ * the text; everything else starts at the text's top.
+ */
+function starsBox(tokens: CardTokens): { above: number; reach: number } {
+  if (tokens.starChip.kind === 'cut')
+    return { above: 0, reach: Math.ceil(STARS_SIZE * CHIP_SHARE) };
+  if (drawsPlainStars(tokens)) {
+    if (tokens.bracket.kind === 'none') {
+      return { above: 0, reach: Math.ceil(STARS_SIZE * FONT_BOX) + LINE_REACH };
+    }
+    const { pad, content } = tokens.bracket.chips.beatmap;
+    return { above: 0, reach: content + pad[0] + pad[2] };
+  }
+  return { above: PLATE_PAD, reach: Math.ceil(STARS_SIZE * FONT_BOX) + PLATE_PAD };
+}
+
+/** The status row is drawn when the website knows the beatmap's status. */
+const STATUS_SHOWN = 'beatmap.status.text != null';
+/** The chips are drawn when `Show mods` is on and the play has a mod to show (`NM` is one unless hidden). */
+const CHIPS_SHOWN = 'var(--showMods) and length(play.modBadges) > 0';
 
 /**
  * How wide the title and the artist may be: up to the star rating's plate, whose width is worked
@@ -260,8 +305,8 @@ function factsRow(context: PartContext): PanelRow {
   };
 }
 
-/** Two chevrons and the ranked status with its date, at the right edge. */
-function rankedStatus(context: PartContext): StyleNode {
+/** Two chevrons and the ranked status with its date, at the right edge, `y` px down the banner. */
+function rankedStatus(context: PartContext, y: string): StyleNode {
   const { motions } = context;
   const chevron = (id: string, y: number): StyleNode => ({
     type: 'polygon',
@@ -276,7 +321,7 @@ function rankedStatus(context: PartContext): StyleNode {
   });
   return placed(
     'ranked',
-    { x: RIGHT - 500 - X0, y: 156 },
+    { x: RIGHT - 500 - X0, y },
     [
       {
         type: 'group',
@@ -310,7 +355,7 @@ function rankedStatus(context: PartContext): StyleNode {
     // The status is the beatmap's own data: drawn when the website knows the beatmap, whether or not
     // it gave a player or a board.
     {
-      visible: 'beatmap.status.text != null',
+      visible: STATUS_SHOWN,
       motion: motions.from(0, 8, { delay: 1300, duration: 600 }),
     },
   );
@@ -385,23 +430,69 @@ function header(context: PartContext): StyleNode {
  * Something that stands in the middle of the banner, whatever its height: a group as large as
  * the banner that centres what it holds. `span` is the part of a banner of the least height
  * that the content stands in, as measured from the top: the content is held to a box that is
- * as far from the bottom as from the top (so it is where it was at the least height).
+ * as far from the bottom as from the top (so it is where it was at the least height). With
+ * `top` an expression the box is `top` down from the top and as far up from the bottom.
  */
 function inTheMiddle(
   id: string,
   children: StyleNode[],
-  span: readonly [top: number, bottom: number],
+  span: { readonly top: string },
+  least: string,
+  visible?: string,
 ): StyleNode {
+  const [top, height] = [span.top, `${least} - 2 * (${span.top})`];
   return {
     type: 'group',
     id,
+    ...(visible === undefined ? {} : { visible }),
     x: 0,
     y: 0,
     width: '100%',
     height: '100%',
     centerY: true,
-    children: [...children, { ...strut(`${id}-span`, 1, span[1] - span[0]), y: span[0] }],
+    children: [...children, { ...strut(`${id}-span`, 1, height), y: top }],
   };
+}
+
+/**
+ * Where the rows of the column right of the titles stand, `px` down a banner of the least
+ * height, as expressions of what the card draws, and that least height. Without chips the rating
+ * and the status stand where they always stood; with chips the rows are a column that is as far
+ * from the top as from the bottom of the banner (a card with no status centres the two it has),
+ * and the banner is as high as the column and its padding need, at least 206 px.
+ */
+function columnRows(
+  context: PartContext,
+  { above, reach }: { above: number; reach: number },
+): Record<'stars' | 'chips' | 'status' | 'least', string> {
+  const chips = context.tests.use(CHIPS_SHOWN);
+  const tall = context.tests.use(`${CHIPS_SHOWN} and ${STATUS_SHOWN}`);
+  const column = above + reach + COLUMN_GAP + MODS_ROW;
+  const withStatus = column + COLUMN_GAP + STATUS_ROW;
+  const least = BANNER_HEIGHT + Math.max(0, withStatus + 2 * BANNER_PADDING - BANNER_HEIGHT);
+  const top = (height: number, banner: number): number => (banner - height) / 2;
+  return {
+    stars: `(${chips} ? (${STATUS_SHOWN} ? ${top(withStatus, least) + above} : ${top(column, BANNER_HEIGHT) + above}) : 40)`,
+    chips: `(${STATUS_SHOWN} ? ${top(withStatus, least) + above + reach + COLUMN_GAP} : ${top(column, BANNER_HEIGHT) + above + reach + COLUMN_GAP})`,
+    status: `(${chips} ? ${top(withStatus, least) + above + reach + COLUMN_GAP + MODS_ROW + COLUMN_GAP} : 156)`,
+    least: `(${tall} ? ${least} : ${BANNER_HEIGHT})`,
+  };
+}
+
+/** The mod chips, right-aligned under the rating and coming in with it. */
+function modsRow(context: PartContext, at: string): StyleNode {
+  return placed(
+    'mods-row',
+    { x: RIGHT - MODS_WIDTH - X0, y: at, width: MODS_WIDTH, height: MODS_ROW },
+    modChips(context, {
+      id: 'beatmap-mods',
+      size: MODS_SIZE,
+      width: MODS_WIDTH,
+      align: 'end',
+      fitsWidth: true,
+    }),
+    { motion: context.motions.from(40, 0, { delay: 240, duration: 520 }) },
+  );
 }
 
 /** What stands under the beatmap's picture: a shadow, or on paper a frame with the second ink beside it. */
@@ -443,16 +534,18 @@ function thumbBase(tokens: CardTokens, radius: string): StyleNode[] {
 
 function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
   const { motions } = context;
-  const plain = tokens.label.kind === 'outline' || tokens.label.kind === 'bracket';
+  const plain = drawsPlainStars(tokens);
   const counted = motions.count(
     'beatmap.stars.text',
     { delay: 320, duration: 900 },
     { before: tokens.starChip.kind === 'text' ? '★ ' : '' },
   );
   const radius = cornerRadius(tokens, 10);
+  const rows = columnRows(context, starsBox(tokens));
+  const chipsOn = context.tests.use(CHIPS_SHOWN);
   const thumb = placed(
     'thumb',
-    { x: 328 - X0, y: 27, width: 250, height: 152 },
+    { x: 328 - X0, y: `(${rows.least} - 152) / 2`, width: 250, height: 152 },
     [
       ...thumbBase(tokens, radius),
       {
@@ -481,7 +574,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
   );
   const stars = placed(
     'stars',
-    { x: -X0, y: 40 },
+    { x: -X0, y: rows.stars },
     [
       // The plate is sized by the final text, kept clear, so that it does not grow while the
       // number counts up.
@@ -503,7 +596,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
                 plate: {
                   fill: tokens.inks.stars.fill,
                   radius: cornerRadius(tokens, 10),
-                  padding: [STARS_PADDING, 4],
+                  padding: [STARS_PADDING, PLATE_PAD],
                 },
               },
             }),
@@ -549,7 +642,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
     { x: 0, y: 0, width: WIDTH },
     [
       ...(bannerFrame === null ? [] : [bannerFrame]),
-      strut('banner-box-strut', WIDTH, BANNER_HEIGHT),
+      strut('banner-box-strut', WIDTH, rows.least),
       banner(context, {
         id: 'banner',
         x: 0,
@@ -559,10 +652,22 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
         image: 'beatmap.background',
         wipe: { delay: 0, duration: 560 },
       }),
-      inTheMiddle('thumb-slot', [thumb], [27, 179]),
+      inTheMiddle('thumb-slot', [thumb], { top: `(${rows.least} - 152) / 2` }, rows.least),
       header(context),
-      inTheMiddle('stars-slot', [stars], [40, BANNER_HEIGHT - 40]),
-      inTheMiddle('ranked-slot', [rankedStatus(context)], [20, BANNER_HEIGHT - 20]),
+      inTheMiddle('stars-slot', [stars], { top: rows.stars }, rows.least),
+      inTheMiddle(
+        'mods-slot',
+        [modsRow(context, rows.chips)],
+        { top: `min(${rows.chips}, ${rows.least} - ${MODS_ROW} - ${rows.chips})` },
+        rows.least,
+        chipsOn,
+      ),
+      inTheMiddle(
+        'ranked-slot',
+        [rankedStatus(context, rows.status)],
+        { top: `(${chipsOn} ? ${BANNER_PADDING} : 20)` },
+        rows.least,
+      ),
     ],
     { extra: { hug: true, minWidth: WIDTH } },
   );
@@ -620,6 +725,13 @@ export function beatmapCard(tokens: CardTokens): StylePackManifest {
       'The beatmap on a banner over its difficulty bars, strain chart and facts; the website data when there is any.',
     params: [
       ACCENT_PARAM,
+      {
+        key: 'showMods',
+        kind: 'boolean',
+        label: 'Show mods',
+        default: true,
+        help: 'The mods of the play under the stars. NM when it has none.',
+      },
       {
         key: 'chart',
         kind: 'boolean',

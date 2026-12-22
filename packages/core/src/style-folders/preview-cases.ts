@@ -19,6 +19,7 @@ import type { ComponentTheme } from '../theme/theme.ts';
 import { statesOf, timeOf } from './card-states.ts';
 import type { CardState } from './card-states.ts';
 import { PACK_STATES, appliesTo, stateInputs } from './hud-states.ts';
+import { emptyBins } from './hit-bins-sample.ts';
 import type { PackState } from './hud-states.ts';
 import type { LookRequest } from './look-request.ts';
 import { thumbnailInputs, thumbnailStates } from './thumbnail-states.ts';
@@ -62,6 +63,7 @@ const START: PackState = {
     'hitError.unstableRate': null,
     'hitError.average': null,
     'hitError.marks': [],
+    'hitError.bins': emptyBins(),
     'keys.presses': [],
     'k1.pressed': false,
     'k2.pressed': false,

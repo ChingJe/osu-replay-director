@@ -79,6 +79,8 @@ builtin:leaderboard.arc-chase
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
   leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total
 builtin:combo.arc-track
+builtin:hitError.arc-histogram
+  hitError.bins: item.count item.height item.lit item.result
 builtin:health.block
 builtin:playerInfo.block
 builtin:stars.block
@@ -244,24 +246,31 @@ builtin:playerCard.facet
 builtin:beatmapCard.arc
   beatmap.strainCurve: item.value item.x
   beatmap.strainCurve.ticks: item.label item.x
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:beatmapCard.block
   beatmap.strainCurve: item.value
   beatmap.strainCurve.ticks: item.label item.x
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:beatmapCard.hairline
   beatmap.strainCurve: item.value item.x
   beatmap.strainCurve.ticks: item.label item.x
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:beatmapCard.arcade
   beatmap.strainCurve: item.value
   beatmap.strainCurve.ticks: item.label item.x
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:beatmapCard.riso
   beatmap.strainCurve: item.value
   beatmap.strainCurve.ticks: item.label item.x
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:beatmapCard.visor
   beatmap.strainCurve: item.value item.x
   beatmap.strainCurve.ticks: item.label item.x
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:beatmapCard.facet
   beatmap.strainCurve: item.value
   beatmap.strainCurve.ticks: item.label item.x
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:results.arc (reads online.topPlays.mods)
   beatmap.strainCurve: item.aim item.flashlight item.reading item.speed item.value item.x
   beatmap.strainCurve.ticks: item.label item.x

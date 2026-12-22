@@ -8,8 +8,8 @@ import { fitFades, MEDIA_ELEMENT_TYPES, TIME_EPSILON } from '../clips.ts';
 import { failSpans, storyboardTime } from '../fail-clock.ts';
 import type { ClipTransform } from '../edit-timeline.ts';
 import type { ElementType } from '../../styles/element-types.ts';
-import { FAIL_CLIP_LIMITS, MAX_SOURCE_MS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from '../limits.ts';
-import { MIN_SEGMENT_MS } from '../play-facts.ts';
+import { lengthLimits } from '../length-limits.ts';
+import { MAX_SOURCE_MS } from '../limits.ts';
 import { endOf, placeOf, quoted, refuse, trackLabel } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
 
@@ -45,27 +45,6 @@ export function sourceRate(clip: Readonly<AnyClip>, clockRate: number): number {
       return clockRate;
     default:
       return 1;
-  }
-}
-
-/** The shortest and longest a clip may be, video ms. */
-export function lengthLimits(
-  clip: Readonly<AnyClip>,
-  clockRate: number,
-): { min: number; max: number } {
-  switch (clip.kind) {
-    case 'playfield':
-      return { min: MIN_SEGMENT_MS / clockRate, max: Number.POSITIVE_INFINITY };
-    case 'gameplayAudio':
-      return clip.part === 'play'
-        ? { min: MIN_SEGMENT_MS / clockRate, max: Number.POSITIVE_INFINITY }
-        : { min: FAIL_CLIP_LIMITS.min, max: FAIL_CLIP_LIMITS.max };
-    case 'scene':
-      return { min: SCENE_CLIP_LIMITS.min, max: SCENE_CLIP_LIMITS.max };
-    case 'fail':
-      return { min: FAIL_CLIP_LIMITS.min, max: FAIL_CLIP_LIMITS.max };
-    default:
-      return { min: MIN_CLIP_MS, max: Number.POSITIVE_INFINITY };
   }
 }
 
