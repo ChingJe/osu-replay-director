@@ -26,3 +26,18 @@ it('mixes a dissolve over the whole frame: what is blurred spreads past its own 
   for (const { filterArea } of filtered) expect(filterArea).toMatchObject({ x: 0, y: 0, ...FRAME });
   stack.destroy();
 });
+
+it('forgets a part that was destroyed', () => {
+  const stack = new TrackStack(FRAME);
+  const { sides } = stack as unknown as { sides: ReadonlyMap<Container, unknown> };
+  const kept = new Container();
+  stack.add(kept, 0);
+  for (let edit = 0; edit < 3; edit++) {
+    const part = new Container();
+    stack.add(part, 1);
+    stack.add(part, 2);
+    part.destroy();
+  }
+  expect([...sides.keys()]).toEqual([kept]);
+  stack.destroy();
+});

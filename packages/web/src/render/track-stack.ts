@@ -75,6 +75,7 @@ export class TrackStack {
 
   add(node: Container, track: number): void {
     node.zIndex = track;
+    if (!this.sides.has(node)) node.once('destroyed', () => this.sides.delete(node));
     this.sides.delete(node);
     this.sides.set(node, null);
     this.put(node);
@@ -104,8 +105,7 @@ export class TrackStack {
 
   private arrange(): void {
     for (const [node, side] of this.sides) {
-      if (node.destroyed) this.sides.delete(node);
-      else if (side === null) this.put(node);
+      if (side === null) this.put(node);
       else this.dissolveOn(side.track).add(node, side);
     }
     for (const dissolve of this.dissolves.values()) {
