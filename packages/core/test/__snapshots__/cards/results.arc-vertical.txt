@@ -77,7 +77,10 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
-    polygon#grade-ring 236,236 0x0 14 points -150.43,181.84..-233.93,-29.89 #3dae2537b8 open fill none stroke 14 #4aa3df cap round join round
+  group#grade-accuracy 304,304 472x472
+    polygon#grade-ring 236,236 0x0 9 points -150.43,181.84..-226.95,64.01 #ac46934095 open fill none stroke 14 #4aa3df cap round join round
+    group#grade-ring-turned 0,0 472x472 rotate 23.03 origin 236,236
+      polygon#grade-ring-end 236,236 0x0 9 points -150.43,181.84..-226.95,64.01 #ac46934095 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16 scale 1.29,1.29 opacity 0.42 origin 0,0
   group#grade-mods 240,736 600x62 translate 0,26 opacity 0
     group#result-mods 0,0 600x62
@@ -150,7 +153,10 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
-    polygon#grade-ring 236,236 0x0 60 points -150.43,181.84..173.08,160.16 #5076a15873 open fill none stroke 14 #4aa3df cap round join round
+  group#grade-accuracy 304,304 472x472
+    polygon#grade-ring 236,236 0x0 31 points -150.43,181.84..-7.43,-235.7 #09ecd48561 open fill none stroke 14 #4aa3df cap round join round
+    group#grade-ring-turned 0,0 472x472 rotate 134.58 origin 236,236
+      polygon#grade-ring-end 236,236 0x0 31 points -150.43,181.84..-7.43,-235.7 #09ecd48561 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62 translate 0,0.29 opacity 0.99
     group#result-mods 0,0 600x62
@@ -223,6 +229,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -296,6 +303,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -369,6 +377,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -442,6 +451,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -515,6 +525,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -589,6 +600,7 @@ group#card 0,0 1080x1920
       image#grade-picture 0,0 436x436 beatmap:background cover
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -662,6 +674,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #3c080c@0.75
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #ff6b6b cap round join round
   text#grade-letter 540,540 0x0 "F" display 320 w900 center/middle #ff6b78 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -733,6 +746,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #3c080c@0.75
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #ff6b6b cap round join round
   text#grade-letter 540,540 0x0 "F" display 320 w900 center/middle #ff6b78 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -804,6 +818,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -873,6 +888,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -942,6 +958,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -1014,6 +1031,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -1087,6 +1105,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -1160,6 +1179,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -1233,6 +1253,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #3c080c@0.75
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #ff6b6b cap round join round
   text#grade-letter 540,540 0x0 "F" display 320 w900 center/middle #ff6b78 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -1304,6 +1325,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -1375,6 +1397,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #3c080c@0.75
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #ff6b6b cap round join round
   text#grade-letter 540,540 0x0 "F" display 320 w900 center/middle #ff6b78 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -1442,6 +1465,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -1515,6 +1539,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -1586,6 +1611,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -1658,6 +1684,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -1731,6 +1758,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -1804,6 +1832,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -1917,6 +1946,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -1990,6 +2020,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62
@@ -2063,6 +2094,7 @@ group#card 0,0 1080x1920
       rect#grade-base 0,0 436x436 fill #16181b
       rect#grade-cover 0,0 436x436 fill #080a10@0.58
     polygon#grade-track 236,236 0x0 61 points -150.43,181.84..150.43,181.84 #cfdc19893e open fill none stroke 14 #303235 cap round join round
+  group#grade-accuracy 304,304 472x472
     polygon#grade-ring 236,236 0x0 61 points -150.43,181.84..161.49,171.9 #3f35272a45 open fill none stroke 14 #4aa3df cap round join round
   text#grade-letter 540,540 0x0 "S" display 320 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55 cap 224 shift 0,16
   group#grade-mods 240,736 600x62

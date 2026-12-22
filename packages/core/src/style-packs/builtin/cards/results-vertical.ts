@@ -45,11 +45,48 @@ function arc(id: string, colour: string, extra: Record<string, unknown> = {}): S
   };
 }
 
+const HALVINGS = 7;
+
+/**
+ * An arc trimmed to another length is another picture. So the ring grows as two copies of the
+ * longest of a few lengths that fits, one at its start and one turned to where it ends: the
+ * lengths halve, so the two always meet.
+ */
+function accuracyRing(fill: string): StyleNode {
+  const lengths = Array.from({ length: HALVINGS + 1 }, (_, step) => 1 / 2 ** step);
+  const fits = lengths.reduceRight(
+    (rest, share) => `${fill} >= ${share} ? ${share} : ${rest}`,
+    '0',
+  );
+  const accuracy = 'clamp(play.accuracy, 0, 1)';
+  const copy = (id: string): StyleNode =>
+    arc(id, `${FAILED} ? ${DANGER} : ${ACCENT}`, { trimEnd: `${accuracy} * (${fits})` });
+  const box = { width: 2 * RING.radius, height: 2 * RING.radius };
+  return {
+    type: 'group',
+    id: 'grade-accuracy',
+    visible: `${fill} >= ${lengths.at(-1)}`,
+    x: CENTRE - RING.radius,
+    y: RING.cy - RING.radius,
+    ...box,
+    children: [
+      copy('grade-ring'),
+      {
+        type: 'group',
+        id: 'grade-ring-turned',
+        visible: `${fill} < 1`,
+        ...box,
+        rotate: `${(RING.sweep * 180) / Math.PI} * ${accuracy} * (${fill} - (${fits}))`,
+        children: [copy('grade-ring-end')],
+      },
+    ],
+  };
+}
+
 function grade(context: PartContext): StyleNode[] {
   const { motions, tokens } = context;
   const inset = RING.radius - DISC;
   const disc = { width: 2 * DISC, height: 2 * DISC, radius: DISC };
-  const fill = motions.progress({ delay: 100, duration: 800 }, 'in-out-cubic');
   const enter = motions.progress({ delay: 350, duration: 300 });
   return [
     {
@@ -87,11 +124,9 @@ function grade(context: PartContext): StyleNode[] {
           ],
         },
         arc('grade-track', 'mix(theme.surfaceSolid, theme.text, 0.12)'),
-        arc('grade-ring', `${FAILED} ? ${DANGER} : ${ACCENT}`, {
-          trimEnd: `clamp(play.accuracy, 0, 1) * ${fill}`,
-        }),
       ],
     },
+    accuracyRing(motions.progress({ delay: 100, duration: 800 }, 'in-out-cubic')),
     cardText(context, {
       id: 'grade-letter',
       text: '{play.grade}',

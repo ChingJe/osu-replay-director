@@ -225,6 +225,34 @@ describe('the vertical results card', () => {
     expect(said).not.toHaveProperty('pp-unit');
   });
 
+  it('grows its ring to the accuracy from a few lengths of arc, without a jump', () => {
+    const lengths = new Set<string>();
+    const shares: number[] = [];
+    for (let time = 0; time <= 1100; time += 1000 / 60) {
+      const nodes = placed(cardFrame(manifest, ONLINE, {}, time, ARC_THEME)).map(
+        ({ node }) => node,
+      );
+      const points = (id: string) => {
+        const found = nodes.find((node) => node.id === id);
+        return found?.type === 'polygon' ? found.points : null;
+      };
+      const [start, turned] = [points('grade-ring'), points('grade-ring-end')];
+      if (start === null) continue;
+      for (const own of [start, turned]) if (own !== null) lengths.add(JSON.stringify(own));
+      const angleOf = ([x, y]: readonly number[]) =>
+        ((Math.atan2(y!, x!) * 180) / Math.PI - 129.6 + 720) % 360;
+      const reach = angleOf(start.slice(-2));
+      const turn = nodes.find((node) => node.id === 'grade-ring-turned')?.rotation ?? 0;
+      expect(turn, `the two copies meet at ${time} ms`).toBeLessThanOrEqual(reach + 0.5);
+      shares.push((reach + turn) / 280.8);
+    }
+    expect(lengths.size).toBeLessThanOrEqual(8);
+    expect(shares).toEqual(shares.toSorted((a, b) => a - b));
+    expect(shares.at(-1)).toBeCloseTo(ONLINE.play.accuracy, 2);
+    for (const [index, share] of shares.slice(1).entries())
+      expect(share - shares[index]!).toBeLessThan(0.07);
+  });
+
   it('leaves the room over the ring, where the tag of a whole result goes, empty', () => {
     const tag = { x0: 400, y0: 226, x1: 680, y1: 278 };
     const inTag = shapeBounds(frame()).filter(
