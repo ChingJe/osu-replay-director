@@ -54,6 +54,13 @@ export interface LibraryLocation {
   problem: LibraryProblem | null;
 }
 
+/**
+ * Why it cannot be told where osu! keeps its files: the settings of the osu! folders are `damaged`,
+ * or cannot be read (`unreadable`); osu! stable has its `songs` in another folder that is not named;
+ * or a place where osu! may be, or the one a link leads to, gave `noAnswer`.
+ */
+export type OsuDoubt = 'damaged' | 'unreadable' | 'songs' | 'noAnswer';
+
 /** See {@link LibraryLocation.problem}. */
 export type LibraryProblem =
   /**
@@ -69,9 +76,10 @@ export type LibraryProblem =
   | { kind: 'osuData'; folder: string }
   /**
    * The one chosen has a folder, `folder`, that is a link out of it, and whether that leads into
-   * osu! cannot be told: the settings of the osu! folders cannot be read.
+   * osu! cannot be told. `open`: this was found while it is open, and what would write there fails
+   * with WRITE_FAILED.
    */
-  | { kind: 'unknownOsu'; folder: string }
+  | { kind: 'unknownOsu'; folder: string; why: OsuDoubt; open: boolean }
   /** The library that is open, `folder`, lies within an osu! folder. */
   | { kind: 'insideOsu'; folder: string }
   /** The library is open, and `folder`, one of its folders, is a link into an osu! folder. */
@@ -161,6 +169,8 @@ export type UseProblem =
   | 'notLibrary'
   /** The folder overlaps (is inside, or contains) a local osu! installation's folder. */
   | 'overlapsOsu'
+  /** A folder of the library is a link, and whether that leads into osu! cannot be told now. */
+  | 'unknownOsu'
   /** The folder overlaps the application's cache folder. */
   | 'overlapsCache'
   /** The folder is inside the current library folder, or contains it. */

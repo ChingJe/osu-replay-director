@@ -155,18 +155,7 @@ export function insideAny(folders: readonly string[], target: string): Promise<b
   return anyRelated(folders, target, folderContains);
 }
 
-/** Whether `target` is one of `folders`. */
-export function isAny(folders: readonly string[], target: string): Promise<boolean> {
-  return anyRelated(
-    folders,
-    target,
-    (folder, other, caseInsensitive) =>
-      folderContains(folder, other, caseInsensitive) &&
-      folderContains(other, folder, caseInsensitive),
-  );
-}
-
-/** Whether `a` and `b` are the same folder. Throws, unlike {@link isAny}, when one cannot be looked into. */
+/** Whether `a` and `b` are the same folder. Throws when one cannot be looked into. */
 export async function sameFolder(a: string, b: string): Promise<boolean> {
   if (a === b) return true;
   const [realA, realB] = await Promise.all([realPathOf(a), realPathOf(b)]);

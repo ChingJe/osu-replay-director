@@ -36,24 +36,32 @@ export interface DetectHost {
   platform: NodeJS.Platform;
   env: Readonly<Record<string, string | undefined>>;
   homedir: string;
-  /** Whether `target` is a file, a folder or neither (missing or unreadable). */
+  /**
+   * Whether `target` is a file, a folder or neither (also when it is missing). This and the other
+   * questions throw when the answer cannot be told (see {@link forgiving}).
+   */
   kind(target: string): Promise<'file' | 'directory' | null>;
-  /** The text of a small file; null when it cannot be read. */
+  /** The text of a small file; null when it is missing. */
   readText(target: string): Promise<string | null>;
   /**
-   * The output of `reg.exe query <key> /ve`; null when the key or `reg.exe`
-   * does not exist. Only called on Windows.
+   * The output of `reg.exe query <key> /ve`; null when the key does not exist. Only called on
+   * Windows.
    */
   queryRegistry(key: string): Promise<string | null>;
 }
 
 function runRegQuery(key: string): Promise<string | null> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     execFile(
       windowsSystemProgram('reg.exe'),
       ['query', key, '/ve'],
       { windowsHide: true, timeout: REGISTRY_TIMEOUT_MS },
-      (error, stdout) => resolve(error ? null : stdout),
+      (error, stdout) => {
+        if (error === null) resolve(stdout);
+        // What reg.exe ends with for a key that is not there; anything else is no answer.
+        else if (error.code === 1) resolve(null);
+        else reject(error);
+      },
     );
   });
 }
@@ -76,18 +84,35 @@ export function nodeDetectHost(options: { pathOverrides?: boolean } = {}): Detec
       try {
         const info = await stat(target);
         return info.isFile() ? 'file' : info.isDirectory() ? 'directory' : null;
-      } catch {
-        return null;
+      } catch (error) {
+        return nullIfMissing(error);
       }
     },
     async readText(target) {
       try {
         return await readFile(target, 'utf-8');
-      } catch {
-        return null;
+      } catch (error) {
+        return nullIfMissing(error);
       }
     },
     queryRegistry: runRegQuery,
+  };
+}
+
+/** Null when `error` says that there is no such file; throws it otherwise. */
+function nullIfMissing(error: unknown): null {
+  const { code } = error as NodeJS.ErrnoException;
+  if (code === 'ENOENT' || code === 'ENOTDIR') return null;
+  throw error;
+}
+
+/** `host`, for finding what can be read: what cannot be told counts as not there. */
+export function forgiving(host: DetectHost): DetectHost {
+  return {
+    ...host,
+    kind: (target) => host.kind(target).catch(() => null),
+    readText: (target) => host.readText(target).catch(() => null),
+    queryRegistry: (key) => host.queryRegistry(key).catch(() => null),
   };
 }
 
@@ -204,7 +229,11 @@ export function osuDataFolders(root: string): string[] {
 }
 
 /** Every stable folder on the machine, whatever `setting` says of reading it, with its parts. */
-async function stableFolders(setting: StableSetting, host: DetectHost): Promise<string[]> {
+async function stableFolders(
+  setting: StableSetting,
+  host: DetectHost,
+  songsMissing?: () => void,
+): Promise<string[]> {
   const p = pathOf(host);
   const override = host.env[STABLE_PATH_ENV];
   const roots = new Set<string>();
@@ -213,6 +242,11 @@ async function stableFolders(setting: StableSetting, host: DetectHost): Promise<
     : [setting.path, ...(await stableCandidates(host))]) {
     const root = await usable(host, candidate, isStableFolder);
     if (root !== null) roots.add(root);
+  }
+  // The first is the one read, whose Songs folder the user can name.
+  const [main] = roots;
+  if (main !== undefined && !setting.songsPath && songsMissing !== undefined) {
+    if ((await host.kind(p.join(main, 'Songs'))) !== 'directory') songsMissing();
   }
   return [
     ...[...roots].flatMap((root) => [root, ...STABLE_PARTS.map((part) => p.join(root, part))]),
@@ -305,13 +339,15 @@ async function lazerFolders(setting: LazerSetting, host: DetectHost): Promise<st
 /**
  * The folders of every installation of osu! found on the machine: those of the settings and those
  * detection finds, also when `settings` turns the source off or names another folder.
+ * `songsMissing` is called when stable keeps its Songs in a folder that is not named.
  */
 export async function allOsuFolders(
   settings: LocalSourceSettings,
   host: DetectHost,
+  songsMissing?: () => void,
 ): Promise<string[]> {
   const [stable, lazer] = await Promise.all([
-    stableFolders(settings.stable, host),
+    stableFolders(settings.stable, host, songsMissing),
     lazerFolders(settings.lazer, host),
   ]);
   return [...stable, ...lazer];

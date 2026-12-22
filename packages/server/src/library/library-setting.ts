@@ -9,7 +9,7 @@
 
 import { mkdir, readdir, rename, rmdir } from 'node:fs/promises';
 import path from 'node:path';
-import type { LibraryProblem } from '@ord/core';
+import type { LibraryProblem, OsuDoubt } from '@ord/core';
 import { keepCopy } from '../fs/aside.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isFolder } from '../fs/is-folder.ts';
@@ -19,6 +19,7 @@ import { caseInsensitiveAt } from '../installs/folder-overlap.ts';
 import { OrdError } from '../errors.ts';
 import { brokenLinkIn } from '../installs/library-places.ts';
 import type { LibraryInOsu } from '../installs/osu-folders.ts';
+import { LOCAL_SOURCES_FILE } from '../installs/settings.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { keepDamaged, readOwnJson } from '../fs/own-json.ts';
 
@@ -207,10 +208,22 @@ export async function resolveLibraryDir(options: LibraryDirOptions): Promise<str
   throw new OrdError('WRITE_FAILED', why);
 }
 
+/** What keeps it from being told where osu! is, and what to do while the application does not start. */
+const DOUBT_TEXTS: Readonly<Record<OsuDoubt, (osuSettings: string) => string>> = {
+  damaged: (osuSettings) =>
+    `the settings of the osu! folders, ${osuSettings}, are damaged. Replace the link with a folder, or delete that file if you never chose an osu! folder yourself, then start again.`,
+  unreadable: (osuSettings) =>
+    `the settings of the osu! folders, ${osuSettings}, cannot be read. Close what uses that file, then start again.`,
+  songs: () =>
+    'osu! stable keeps its Songs in another folder, which is not known here. Replace the link with a folder, then start again.',
+  noAnswer: () =>
+    'a place where osu! may be, or the one the link leads to, does not answer. Connect its drive, or replace the link with a folder, then start again.',
+};
+
 /** Why the library folder `folder` cannot be opened, for the user; null when it can. */
 async function whyClosed(
   folder: string,
-  { libraryInOsu }: LibraryDirOptions,
+  { libraryInOsu, settingsFile }: LibraryDirOptions,
 ): Promise<string | null> {
   const broken = await brokenLinkIn(folder);
   if (broken !== null) {
@@ -221,7 +234,8 @@ async function whyClosed(
     return `The library folder ${lies.folder} leads into an osu! folder, which is never written to. Replace the link with a folder, then start again.`;
   }
   if (lies?.kind === 'unknown') {
-    return `The library folder ${lies.folder} is a link, and whether it leads into osu! cannot be told, because the settings of the osu! folders cannot be read. Close what uses them, then start again.`;
+    const text = DOUBT_TEXTS[lies.why](path.join(path.dirname(settingsFile), LOCAL_SOURCES_FILE));
+    return `The library folder ${lies.folder} is a link, and whether it leads into osu! cannot be told: ${text}`;
   }
   return null;
 }

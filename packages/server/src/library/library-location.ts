@@ -458,13 +458,13 @@ export class LibraryLocationService {
     return this.#problems.osuChanged();
   }
 
-  /** WRITE_FAILED when one of the folders `places` of the library turned out to be osu!'s own. */
-  refuseWrites(places: readonly (keyof DataPaths)[]): void {
-    this.#problems.refuseWrites(places);
+  /** See `LibraryProblems.refuseWrites`. */
+  refuseWrites(places: readonly (keyof DataPaths)[]): Promise<void> {
+    return this.#problems.refuseWrites(places);
   }
 
   /** Whether {@link refuseWrites} lets `place` be written. */
-  writable(place: keyof DataPaths): boolean {
+  writable(place: keyof DataPaths): Promise<boolean> {
     return this.#problems.writable(place);
   }
 
@@ -478,7 +478,9 @@ export class LibraryLocationService {
       await readLibrarySettings(this.#options.settingsFile);
       const problem = await this.#problems.lookAgain();
       if (problem === null || problem.kind === 'insideOsu') return;
-      if (problem.kind === 'linkedOsu') throw stillError(problem);
+      // The library open is the one chosen, as another start would have it too.
+      const stays = problem.kind === 'linkedOsu' || (problem.kind === 'unknownOsu' && problem.open);
+      if (stays) throw stillError(problem);
       const dir = await resolveLibraryDir(this.#options);
       if (await sameFolder(dir, this.path)) throw stillError(problem);
       this.#options.onSwitch(await this.#options.library.relocate(dir), 'use');

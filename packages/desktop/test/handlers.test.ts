@@ -114,7 +114,7 @@ function setup(results: ImportResult[] = []) {
     resetLocation: vi.fn(async () => location),
     problem: vi.fn(async (): Promise<LibraryProblem | null> => null),
     openChosen: vi.fn(async () => ({ ...location, path: '/drive', isDefault: false })),
-    refuseWrites: vi.fn((_places: readonly string[]) => {}),
+    refuseWrites: vi.fn(async (_places: readonly string[]) => {}),
     checkUse: vi.fn(async (target: string) => ({
       target,
       problem: null,

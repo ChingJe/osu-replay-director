@@ -41,13 +41,13 @@ export const LIBRARY_WRITES = {
 /** `handlers` with each channel of {@link LIBRARY_WRITES} behind `refuse`, which may throw. */
 export function guardLibraryWrites(
   handlers: IpcHandlers,
-  refuse: (places: readonly (keyof DataPaths)[]) => void,
+  refuse: (places: readonly (keyof DataPaths)[]) => Promise<void>,
 ): IpcHandlers {
   const guarded = { ...handlers } as Record<string, (request: unknown) => Promise<unknown>>;
   for (const [channel, places] of Object.entries(LIBRARY_WRITES)) {
     const handler = guarded[channel]!;
     guarded[channel] = async (request) => {
-      refuse(places);
+      await refuse(places);
       return handler(request);
     };
   }

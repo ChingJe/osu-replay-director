@@ -93,8 +93,8 @@ export interface StyleLinkServiceOptions {
   clock?: LinkClock;
   /** Rejects when nothing may be written into `folder` (an osu! folder, `OsuFolders.refuse`). */
   refuseWrite?: (folder: string) => Promise<void>;
-  /** Whether the library is being moved: nothing is kept meanwhile. */
-  suspended?: () => boolean;
+  /** Whether nothing may be kept in the library now (it is being moved, say). */
+  suspended?: () => boolean | Promise<boolean>;
   /** Where what the page applied last of a look is kept; without it that is only remembered while the program runs. */
   applied?: AppliedStore;
   /** The application's version: what a layout preset made of a look says it was made by. */
@@ -324,7 +324,9 @@ export class StyleLinkService {
   /** Writes the record of what `link` applied last when it is not in its file yet and the library is not moving. */
   async #keepRecord(link: Link): Promise<void> {
     if (!link.unkept || link.applied === null || link.project === null) return;
-    if (this.#options.suspended?.() === true) return;
+    if ((await this.#options.suspended?.()) === true) return;
+    // Another call may have written it meanwhile.
+    if (!link.unkept) return;
     const record = link.applied;
     // Cleared while the write runs, so that a second call does not write the same record too.
     link.unkept = false;
@@ -768,7 +770,7 @@ export class StyleLinkService {
   /** Keeps up with a link's folder for as long as it lives (while its project is not open it only waits). */
   async #drive(link: Link): Promise<void> {
     while (!this.#closed && this.#links.has(link.id)) {
-      if (this.#options.suspended?.() === true) {
+      if ((await this.#options.suspended?.()) === true) {
         await link.waitFor(this.#clock.delay(500));
         continue;
       }

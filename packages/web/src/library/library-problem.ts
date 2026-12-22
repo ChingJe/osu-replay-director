@@ -1,6 +1,6 @@
 /** What the user is told while something is wrong with where the library is. Pure. */
 
-import type { LibraryLocation, LibraryProblem } from '@ord/core';
+import type { LibraryLocation, LibraryProblem, OsuDoubt } from '@ord/core';
 
 export interface ProblemWords {
   /** What is wrong, before the path of the folder or file. */
@@ -15,6 +15,27 @@ export interface ProblemWords {
 }
 
 const STAY = 'To stay with the default library, choose Reset to default.';
+const RETRY_THERE = 'Try again is on the library screen.';
+
+/** What keeps it from being told where osu! is, and what the user can do about it. */
+const DOUBTS: Readonly<Record<OsuDoubt, { reason: string; remedy: string }>> = {
+  damaged: {
+    reason: 'The settings of the osu! folders are damaged.',
+    remedy: 'Choose your osu! folders again in the settings',
+  },
+  unreadable: {
+    reason: 'The settings of the osu! folders cannot be read.',
+    remedy: 'Close what uses the app’s settings',
+  },
+  songs: {
+    reason: 'osu! stable keeps its Songs in another folder, which is not known.',
+    remedy: 'Choose that Songs folder in the settings, under osu! folders',
+  },
+  noAnswer: {
+    reason: 'The place it leads to, or one where osu! may be, does not answer.',
+    remedy: 'Connect its drive',
+  },
+};
 
 export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
   switch (problem.kind) {
@@ -56,12 +77,17 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
       };
     case 'unknownOsu':
       return {
-        lead: 'Your library was not opened, because it cannot be told whether this link leads into osu!:',
+        lead: problem.open
+          ? 'Nothing is saved now in this folder of your library, because it cannot be told whether it leads into osu!:'
+          : 'Your library was not opened, because it cannot be told whether this link leads into osu!:',
         path: problem.folder,
-        advice:
-          'The settings of the osu! folders cannot be read. The default library is open for now, and imports go there. Close what uses the app’s settings, then try again.',
+        advice: [
+          DOUBTS[problem.why].reason,
+          ...(problem.open ? [] : ['The default library is open for now, and imports go there.']),
+          `${DOUBTS[problem.why].remedy}, then try again.`,
+        ].join(' '),
         retry: true,
-        settingsAdvice: STAY,
+        settingsAdvice: problem.open ? RETRY_THERE : STAY,
       };
     case 'writesOsu':
       return {
@@ -70,7 +96,7 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
         advice:
           'If it is a link, replace it with a folder, then try again. While it is not replaced, trying again opens the default library.',
         retry: true,
-        settingsAdvice: 'Try again is on the library screen.',
+        settingsAdvice: RETRY_THERE,
       };
     case 'linkedOsu':
       return {
@@ -95,6 +121,9 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
 /** Whether "Reset to default" does something: moves the library, or gives up the one chosen. */
 export function canReset({ fixed, isDefault, problem }: LibraryLocation): boolean {
   // With these the library open is the one chosen.
-  const chosenOpen = ['insideOsu', 'linkedOsu', 'writesOsu'].includes(problem?.kind ?? '');
+  const chosenOpen =
+    problem?.kind === 'unknownOsu'
+      ? problem.open
+      : ['insideOsu', 'linkedOsu', 'writesOsu'].includes(problem?.kind ?? '');
   return !fixed && (!isDefault || (problem !== null && !chosenOpen));
 }

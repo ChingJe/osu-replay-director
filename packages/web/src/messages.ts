@@ -169,6 +169,8 @@ export const USE_PROBLEM_TEXTS: Readonly<Record<UseProblem, string>> = {
   notLibrary:
     'This folder is not a library: it lacks the songs, skins and replays folders a library has. Choose the folder an osu-replay-director library was kept in.',
   overlapsOsu: 'The library cannot be inside an osu! folder, or hold one.',
+  unknownOsu:
+    'A folder of this library is a link, and it cannot be told now whether it leads into osu!. Check the osu! folders in the settings, connect the drives they are on, then choose the library again.',
   overlapsCache: 'The library cannot overlap the app’s cache folder.',
   overlapsLibrary: 'This folder is inside the library in use, or holds it.',
 };

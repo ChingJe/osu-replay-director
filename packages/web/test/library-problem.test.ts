@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LibraryLocation, LibraryProblem } from '@ord/core';
+import type { LibraryLocation, LibraryProblem, OsuDoubt } from '@ord/core';
 import { canReset, libraryProblemWords } from '../src/library/library-problem.ts';
 
 const PROBLEMS: readonly LibraryProblem[] = [
@@ -7,7 +7,7 @@ const PROBLEMS: readonly LibraryProblem[] = [
   { kind: 'damaged', file: 'C:\\app\\app-settings.json.damaged' },
   { kind: 'unreadable', file: 'C:\\app\\app-settings.json' },
   { kind: 'osuData', folder: 'D:\\Mine\\songs' },
-  { kind: 'unknownOsu', folder: 'D:\\Mine\\songs' },
+  { kind: 'unknownOsu', folder: 'D:\\Mine\\songs', why: 'noAnswer', open: false },
 ];
 
 const INSIDE = { kind: 'insideOsu', folder: 'D:\\osu!\\Mine' } as const;
@@ -37,6 +37,25 @@ it('does not call the files of osu! safe while the open library writes among the
   expect(words.advice).not.toContain('stay as they are');
 });
 
+it('says what keeps it from telling where osu! is, and what helps', () => {
+  const folder = 'D:\\Mine\\songs';
+  const advice = (why: OsuDoubt, open: boolean) =>
+    libraryProblemWords({ kind: 'unknownOsu', folder, why, open });
+  expect(advice('damaged', false).advice).toBe(
+    'The settings of the osu! folders are damaged. The default library is open for now, and imports go there. Choose your osu! folders again in the settings, then try again.',
+  );
+  const words = (['damaged', 'unreadable', 'songs', 'noAnswer'] as const).map((why) =>
+    advice(why, true),
+  );
+  expect(new Set(words.map((each) => each.advice)).size).toBe(4);
+  for (const each of words) {
+    expect(each).toMatchObject({ path: folder, retry: true });
+    expect(each.lead).toContain('Nothing is saved now');
+    // The chosen library is the one open.
+    expect(each.advice).not.toContain('default library');
+  }
+});
+
 describe('canReset', () => {
   const location: LibraryLocation = {
     path: '/library',
@@ -56,5 +75,7 @@ describe('canReset', () => {
     // The default library is the one open: a reset would change nothing.
     expect(canReset({ ...location, problem: INSIDE })).toBe(false);
     expect(canReset({ ...location, problem: { ...INSIDE, kind: 'writesOsu' } })).toBe(false);
+    const unknown = { kind: 'unknownOsu', folder: '/library/songs', why: 'noAnswer' } as const;
+    expect(canReset({ ...location, problem: { ...unknown, open: true } })).toBe(false);
   });
 });

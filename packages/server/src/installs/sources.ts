@@ -31,12 +31,13 @@ import { fail } from '../file-resolution.ts';
 import type { OrdResolution } from '../file-resolution.ts';
 import type { HelperClient } from '../helper/client.ts';
 import type { LocalFileResolver } from '../ord-url.ts';
-import { allOsuFolders, nodeDetectHost } from './detect.ts';
+import { forgiving, nodeDetectHost } from './detect.ts';
 import type { DetectHost } from './detect.ts';
 import { LazerAdapter } from './lazer/lazer-adapter.ts';
-import { OsuFolders } from './osu-folders.ts';
+import { OsuFolders, readKnownOsu } from './osu-folders.ts';
+import type { KnownOsu } from './osu-folders.ts';
 import type { ScanProgress } from './scan-progress.ts';
-import { readLocalSourceSettings, writeLocalSourceSettings } from './settings.ts';
+import { writeLocalSourceSettings } from './settings.ts';
 import type { LocalSourceSettings } from './settings.ts';
 import { SourceEntry } from './source-entry.ts';
 import type { EntryContext } from './source-entry.ts';
@@ -54,6 +55,8 @@ export interface LocalSourcesOptions {
   helper: HelperClient | null;
   /** The machine, for finding the installations (default: this one). */
   host?: DetectHost;
+  /** The same machine for {@link LocalSources.osuFolders}, which says when it cannot tell. */
+  exactHost?: DetectHost;
   /** Hears problems; the messages may name files of this machine and are never sent to the page. */
   warn?: (message: string, error?: unknown) => void;
   /** Hears every change of state. */
@@ -88,7 +91,7 @@ export class LocalSources implements LocalFileResolver {
   /** What the application must never write into (see `osu-folders.ts`). */
   readonly osuFolders: OsuFolders;
   private readonly options: LocalSourcesOptions;
-  private readonly host: DetectHost;
+  private readonly exactHost: DetectHost;
   private readonly warn: (message: string, error?: unknown) => void;
   private readonly entries: Record<LocalSource, SourceEntry>;
   /** What each installation's lists looked like when last told to the listeners. */
@@ -104,6 +107,8 @@ export class LocalSources implements LocalFileResolver {
   private settingsRead: Promise<void> | null = null;
   /** The settings file is there but could not be read; it is read again before it is written. */
   private settingsUnread = false;
+  /** The settings file is damaged: it says nothing until an installation is configured again. */
+  private settingsDamaged = false;
   /** Saving the settings, one change after the other. */
   private settingsSaved: Promise<void> = Promise.resolve();
   /** The start (reading the settings and the cached indexes), once it was asked for. */
@@ -113,8 +118,9 @@ export class LocalSources implements LocalFileResolver {
 
   constructor(options: LocalSourcesOptions) {
     this.options = options;
-    this.host = options.host ?? nodeDetectHost();
-    this.osuFolders = new OsuFolders(this.host, (asked) => this.allFolders(asked));
+    this.exactHost = options.exactHost ?? options.host ?? nodeDetectHost();
+    const host = options.host ?? forgiving(this.exactHost);
+    this.osuFolders = new OsuFolders(this.exactHost, () => this.knownFolders());
     const warn = options.warn ?? (() => {});
     this.warn = (message, error) => {
       try {
@@ -126,7 +132,7 @@ export class LocalSources implements LocalFileResolver {
       warn: this.warn,
       settings: () => this.settings,
     };
-    const adapterContext: AdapterContext = { ...shared, host: this.host };
+    const adapterContext: AdapterContext = { ...shared, host };
     const context: EntryContext = {
       ...shared,
       closed: () => this.closed,
@@ -188,10 +194,13 @@ export class LocalSources implements LocalFileResolver {
   }
 
   private async loadSettings(): Promise<void> {
-    this.settings = await readLocalSourceSettings(this.options.settingsFile, () =>
-      this.warn('The settings of the osu! installations are damaged; both are looked for.'),
-    );
+    const { settings, damaged } = await readKnownOsu(this.options.settingsFile);
+    if (damaged) {
+      this.warn('The settings of the osu! installations are damaged; both are looked for.');
+    }
+    this.settings = settings;
     this.settingsUnread = false;
+    this.settingsDamaged = damaged;
   }
 
   /** Runs `task`, known to `close` and `idle` until it ends. */
@@ -274,12 +283,13 @@ export class LocalSources implements LocalFileResolver {
       // Closed while waiting (for an earlier change, say): nothing is saved.
       this.refuseWhenClosed();
       // What the file says of the other installation is not known yet: it must not be written over.
-      if (this.settingsUnread) await this.loadSettings();
+      if (this.settingsUnread || this.settingsDamaged) await this.loadSettings();
       const next = change(this.settings);
       if (next[changed].mode === 'manual') await this.refuseOwnFolders(next);
       await mkdir(path.dirname(this.options.settingsFile), { recursive: true });
       this.refuseWhenClosed();
       await writeLocalSourceSettings(this.options.settingsFile, next);
+      this.settingsDamaged = false;
       // Closed while writing: the file keeps the setting for the next run,
       // but it is not taken up now.
       this.refuseWhenClosed();
@@ -293,7 +303,10 @@ export class LocalSources implements LocalFileResolver {
   private async refuseOwnFolders(next: LocalSourceSettings): Promise<void> {
     const library = this.options.openLibrary?.();
     if (library === undefined) return;
-    const folders = new OsuFolders(this.host, (asked) => allOsuFolders(next, asked));
+    const folders = new OsuFolders(this.exactHost, async () => ({
+      settings: next,
+      damaged: false,
+    }));
     const lies = await folders.libraryIn(library);
     if (lies?.kind !== 'own') return;
     throw new OrdError(
@@ -416,19 +429,20 @@ export class LocalSources implements LocalFileResolver {
   }
 
   /**
-   * The folders of every installation on the machine, and those read now. Throws while the
-   * settings, which may name another one, cannot be read.
+   * What the settings say, and the folders read now. Throws while the settings, which may name
+   * another folder, cannot be read; a file that is no use is looked at again each time.
    */
-  private async allFolders(host: DetectHost): Promise<string[]> {
+  private async knownFolders(): Promise<KnownOsu> {
     await this.readSettings();
-    const settings = this.settingsUnread
-      ? await readLocalSourceSettings(this.options.settingsFile)
-      : this.settings;
+    const known =
+      this.settingsUnread || this.settingsDamaged
+        ? await readKnownOsu(this.options.settingsFile)
+        : { settings: this.settings, damaged: false };
     const read = LOCAL_SOURCES.flatMap((source) => {
       const entry = this.entries[source];
       return entry.path === null ? [] : entry.adapter.readFolders(entry.path);
     });
-    return [...read, ...(await allOsuFolders(settings, host))];
+    return { ...known, read };
   }
 
   /** Serves `ord://stable/...` and `ord://lazer/...` (see `LocalFileResolver`). */

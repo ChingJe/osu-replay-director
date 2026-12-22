@@ -1,7 +1,7 @@
 /**
  * What is wrong with where the library is (`LibraryProblem`), asked when the page wants to know
  * and again whenever osu! is found or named elsewhere; and the refusal to write into the folders
- * of the open library that turned out to be osu!'s own.
+ * of the open library that turned out to be osu!'s own, or may be.
  */
 
 import type { LibraryProblem } from '@ord/core';
@@ -9,7 +9,7 @@ import type { DataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
 import { isFolder } from '../fs/is-folder.ts';
 import { sameFolder } from '../installs/folder-overlap.ts';
-import { brokenLinkIn } from '../installs/library-places.ts';
+import { brokenLinkIn, hasLinks } from '../installs/library-places.ts';
 import type { LibraryInOsu } from '../installs/osu-folders.ts';
 import { readChoice } from './library-setting.ts';
 
@@ -27,9 +27,9 @@ export interface LibraryProblemsOptions {
 }
 
 /** Why trying again (`library.openChosen`) changed nothing. */
-export function stillError({ kind, ...what }: LibraryProblem): OrdError {
-  const place = 'folder' in what ? what.folder : what.file;
-  switch (kind) {
+export function stillError(problem: LibraryProblem): OrdError {
+  const place = 'folder' in problem ? problem.folder : problem.file;
+  switch (problem.kind) {
     case 'osuData':
       return new OrdError(
         'WRITE_FAILED',
@@ -43,7 +43,7 @@ export function stillError({ kind, ...what }: LibraryProblem): OrdError {
     case 'unknownOsu':
       return new OrdError(
         'WRITE_FAILED',
-        `It still cannot be told whether ${place} leads into osu!, so your library was not opened.`,
+        `It still cannot be told whether ${place} leads into osu!, so ${problem.open ? 'nothing is saved there' : 'your library was not opened'}.`,
       );
     case 'linkedOsu':
       return new OrdError('WRITE_FAILED', `${place} still is a link into an osu! folder.`);
@@ -52,16 +52,28 @@ export function stillError({ kind, ...what }: LibraryProblem): OrdError {
   }
 }
 
+type Held = LibraryInOsu & { kind: 'own' | 'unknown' };
+
+function isHeld(lies: LibraryInOsu | null): lies is Held {
+  return lies?.kind === 'own' || lies?.kind === 'unknown';
+}
+
+/** The problem of the open library while the folders `held` are not written. */
+function heldProblem(held: Held): LibraryProblem {
+  if (held.kind === 'own') return { kind: 'writesOsu', folder: held.folder };
+  return { kind: 'unknownOsu', folder: held.folder, why: held.why, open: true };
+}
+
 export class LibraryProblems {
   readonly #options: LibraryProblemsOptions;
   readonly #open: () => string;
   readonly #moving: () => boolean;
   /** How folders lie to osu!, asked once until osu! or the library changes. */
   readonly #lies = new Map<string, Promise<LibraryInOsu | null>>();
-  /** The folders of the open library that are osu!'s own: nothing is written there. */
-  #own: LibraryInOsu | null = null;
-  /** Counts the changes of osu!'s folders: the answer for the newest one is taken. */
-  #changes = 0;
+  /** The folders of the open library that are osu!'s own, or may be: nothing is written there. */
+  #held: Held | null = null;
+  /** The look at the open library that is under way. */
+  #looking: Promise<void> | null = null;
   /** What the page was last told, as JSON. */
   #told = '';
 
@@ -80,27 +92,32 @@ export class LibraryProblems {
   }
 
   /** Whether nothing stands against writing into the folder `place` of the open library. */
-  writable(place: keyof DataPaths): boolean {
-    return this.#own?.places.includes(place) !== true;
+  async writable(place: keyof DataPaths): Promise<boolean> {
+    await this.#looked();
+    return this.#held?.places.includes(place) !== true;
   }
 
-  /** WRITE_FAILED when one of the folders `places` of the open library is osu!'s own. */
-  refuseWrites(places: readonly (keyof DataPaths)[]): void {
-    if (this.#own === null || places.every((place) => this.writable(place))) return;
+  /** WRITE_FAILED when one of the folders `places` of the open library is osu!'s own, or may be. */
+  async refuseWrites(places: readonly (keyof DataPaths)[]): Promise<void> {
+    await this.#looked();
+    const held = this.#held;
+    if (held === null || !places.some((place) => held.places.includes(place))) return;
     throw new OrdError(
       'WRITE_FAILED',
-      `${this.#own.folder} leads into osu!’s own files, where nothing is ever written, so nothing was changed.`,
+      held.kind === 'own'
+        ? `${held.folder} leads into osu!’s own files, where nothing is ever written, so nothing was changed.`
+        : `It cannot be told now whether ${held.folder} leads into osu!, so nothing was changed. The library screen says what to do.`,
     );
+  }
+
+  /** The look under way has ended; one at a library without links stands in the way of nothing. */
+  async #looked(): Promise<void> {
+    while (this.#looking !== null && (await hasLinks(this.#open()))) await this.#looking;
   }
 
   /** The folders of osu! changed: looks again at how the open library lies to them. */
   async osuChanged(): Promise<void> {
-    const change = ++this.#changes;
-    this.#lies.clear();
-    const lies = await this.#inOsu(this.#open());
-    // A move or switch that began meanwhile looks for itself when it ends.
-    if (change !== this.#changes || this.#moving()) return;
-    this.#take(lies);
+    if (!(await this.#look(() => !this.#moving()))) return;
     const told = this.#told;
     const problem = await this.current();
     if (this.#told !== told) this.#options.onProblem?.(problem);
@@ -108,18 +125,42 @@ export class LibraryProblems {
 
   /** The library may be another, or the links in it changed: asks everything again. */
   async lookAgain(): Promise<LibraryProblem | null> {
-    this.#lies.clear();
-    this.#take(await this.#inOsu(this.#open()));
+    await this.#look(() => true);
+    await this.#looked();
     return this.#find();
   }
 
+  /**
+   * Looks at how the open library lies to osu!, asking everything anew. False when that no longer
+   * counts: another look began meanwhile, or `counts` says so (a move or switch that began
+   * meanwhile looks for itself when it ends).
+   */
+  async #look(counts: () => boolean): Promise<boolean> {
+    this.#lies.clear();
+    let taken = false;
+    const look = this.#inOsu(this.#open()).then((lies) => {
+      if (this.#looking !== ended || !counts()) return;
+      this.#take(lies);
+      taken = true;
+    });
+    const ended = look.finally(() => {
+      if (this.#looking === ended) this.#looking = null;
+    });
+    this.#looking = ended;
+    await ended;
+    return taken;
+  }
+
   #take(lies: LibraryInOsu | null): void {
-    // Where osu! is cannot be told: what was found before still counts.
-    if (lies?.kind !== 'unknown') this.#own = lies?.kind === 'own' ? lies : null;
+    if (lies?.kind === 'unknown' && this.#held?.kind === 'own') {
+      // What was found before still counts.
+      const places = [...new Set([...this.#held.places, ...lies.places])];
+      this.#held = { ...this.#held, places };
+    } else this.#held = isHeld(lies) ? lies : null;
   }
 
   async #find(): Promise<LibraryProblem | null> {
-    if (this.#own !== null) return { kind: 'writesOsu', folder: this.#own.folder };
+    if (this.#held !== null) return heldProblem(this.#held);
     const { defaultDir, fixed, settingsFile } = this.#options;
     if (fixed) return null;
     const open = this.#open();
@@ -134,9 +175,9 @@ export class LibraryProblems {
       }
     }
     const lies = await this.#inOsu(open);
-    if (lies?.kind === 'own') {
+    if (isHeld(lies)) {
       this.#take(lies);
-      return { kind: 'writesOsu', folder: lies.folder };
+      return heldProblem(lies);
     }
     if (lies?.kind !== 'inside') return null;
     return { kind: lies.folder === open ? 'insideOsu' : 'linkedOsu', folder: lies.folder };
@@ -148,7 +189,9 @@ export class LibraryProblems {
     if (broken !== null) return { kind: 'missing', folder: broken };
     const lies = await this.#inOsu(dir);
     if (lies?.kind === 'own') return { kind: 'osuData', folder: lies.folder };
-    if (lies?.kind === 'unknown') return { kind: 'unknownOsu', folder: lies.folder };
+    if (lies?.kind === 'unknown') {
+      return { kind: 'unknownOsu', folder: lies.folder, why: lies.why, open: false };
+    }
     return { kind: 'missing', folder: dir };
   }
 

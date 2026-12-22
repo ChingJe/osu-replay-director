@@ -3,7 +3,7 @@ import { mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promis
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import type { LibraryService } from '../src/index.ts';
-import { isAny } from '../src/installs/folder-overlap.ts';
+import { sameFolder } from '../src/installs/folder-overlap.ts';
 import { LibraryLocationService } from '../src/library/library-location.ts';
 import type { LibraryLocationOptions } from '../src/library/library-location.ts';
 import { resolveLibraryDir } from '../src/library/library-setting.ts';
@@ -142,7 +142,7 @@ it('is not opened when it came back with a folder that leads into osu!', async (
   const folder = path.join(chosen, 'songs');
   const location = await start({
     libraryInOsu: async (library) =>
-      library === chosen && (await isAny([osu], folder))
+      library === chosen && (await sameFolder(osu, folder).catch(() => false))
         ? { kind: 'own', folder, places: ['songs'] }
         : null,
   });
