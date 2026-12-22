@@ -13,7 +13,6 @@ import type {
   StyleRegistry,
 } from '@ord/core';
 import {
-  hasHorizontalPicture,
   primaryPlayfieldLook,
   savedElementClips,
   shapeOf,
@@ -24,7 +23,12 @@ import {
   withSkinIds,
   withoutHorizontalPicture,
 } from '@ord/core/edit';
-import type { EditTimeline, ShrinkContext, ShrinkableElement } from '@ord/core/edit';
+import type {
+  EditTimeline,
+  LayoutPresetTracks,
+  ShrinkContext,
+  ShrinkableElement,
+} from '@ord/core/edit';
 import { stylePlaceOf, styleDefaultBox } from '../render/hud/hud-styles.ts';
 import { computeLayout, playfieldBox } from '../render/layout.ts';
 import { skinFromParts } from './layout-preset-look.ts';
@@ -99,15 +103,17 @@ export class PresetFitter {
   }
 
   /**
-   * `timeline`, to which the parts of `preset` were applied, with what no layout preset keeps where
+   * `timeline`, to which `tracks` were applied, with what no layout preset keeps where
    * it belongs: the backgrounds and the failure effect in the middle with a blurred picture behind,
-   * or over the whole vertical frame again. Unchanged when the parts have no tracks.
+   * or over the whole vertical frame again.
    */
-  withPictures(preset: ShapedParts, timeline: Readonly<EditTimeline>): Readonly<EditTimeline> {
-    const { tracks } = preset.parts;
+  withPictures(
+    tracks: Readonly<LayoutPresetTracks> | undefined,
+    timeline: Readonly<EditTimeline>,
+  ): Readonly<EditTimeline> {
     if (tracks === undefined || shapeOf(timeline) === 'horizontal') return timeline;
     const placed =
-      isShrunkFor(preset, timeline) || hasHorizontalPicture(tracks)
+      tracks.horizontalPicture === true
         ? withHorizontalPicture(
             timeline,
             this.context(() => null),

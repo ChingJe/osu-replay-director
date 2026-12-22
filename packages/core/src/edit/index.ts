@@ -174,7 +174,6 @@ export type { ShrinkContext, ShrinkableElement } from './shrink-transform.ts';
 export {
   /** @internal Not used by another package yet. */
   shrunkTimeline,
-  hasHorizontalPicture,
   withHorizontalPicture,
   withoutHorizontalPicture,
 } from './shrink-timeline.ts';

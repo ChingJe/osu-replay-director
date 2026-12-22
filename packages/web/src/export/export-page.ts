@@ -451,7 +451,7 @@ export async function startExportPage(): Promise<void> {
           ...project,
           ...projectFromParts(parts, project, basePrefs, context, undefined, undefined, skins),
         };
-        project = { ...project, timeline: fitter.withPictures(layoutPreset, project.timeline) };
+        project = { ...project, timeline: fitter.withPictures(parts.tracks, project.timeline) };
       }
       // A new project gets the beatmap's storyboard as the studio's would.
       if (made.origin === 'new') {

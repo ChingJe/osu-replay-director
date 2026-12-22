@@ -35,6 +35,7 @@ import type {
   LayoutPresetVideoTrack,
 } from './preset-tracks.ts';
 import { clipsOf, slotsOf } from './settle-transitions.ts';
+import { BACKDROP_TRACK } from './shrink-frame.ts';
 import { replaceableTrack, STRUCTURE_IDS, structureTracks } from './structure-tracks.ts';
 import type { StructureTracks } from './structure-tracks.ts';
 
@@ -234,5 +235,9 @@ export function layoutPresetTracksOf(
     return savedClips.length >= 2 ? [{ ...link, clips: savedClips }] : [];
   });
 
-  return copyData({ video, audio, groups, links });
+  const result: LayoutPresetTracks = { video, audio, groups, links };
+  if (timeline.video.some(({ id, clips }) => id === BACKDROP_TRACK && clips.length > 0)) {
+    result.horizontalPicture = true;
+  }
+  return copyData(result);
 }

@@ -354,6 +354,19 @@ describe('a time line with a horizontal picture in the middle', () => {
     expect(withHorizontalPicture(result, context)).toEqual(result);
   });
 
+  it('is told by the saved tracks, whatever was done to the play in it', () => {
+    const timeline = withHorizontalPicture(verticalOf(), context);
+    for (const { clips } of timeline.video) {
+      for (const clip of clips) if (clip.kind === 'playfield') clip.transform.scale.value = 1.2;
+    }
+    const saved = (t: EditTimeline) => layoutPresetTracksOf(t, 20, () => null);
+    expect(saved(timeline).horizontalPicture).toBe(true);
+    expect(saved(verticalOf())).not.toHaveProperty('horizontalPicture');
+    const plain = withoutHorizontalPicture(timeline, PLAYFIELD, new Set());
+    expect(saved(plain)).not.toHaveProperty('horizontalPicture');
+    expect(shrunkTracks(PROJECT_TRACKS, context).horizontalPicture).toBe(true);
+  });
+
   it('leaves the background of a card made for vertical videos over the whole frame', () => {
     const arc = BUILTIN_STYLES.get('builtin:results.arc')!;
     const vertical = { ...arc, id: 'test:results.tall', orientation: 'vertical' } as const;

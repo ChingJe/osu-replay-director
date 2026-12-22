@@ -283,6 +283,30 @@ describe('a vertical layout preset', () => {
     expect(second.tab.status()).toEqual({ name: 'Brand new', modified: false });
   });
 
+  it.each([
+    ['larger', 'scale', 1.2],
+    ['lower', 'position', [0, 100]],
+    ['cut by the user', 'crop', [0.1, 0.4, 0.1, 0.4]],
+  ] as const)(
+    'gives the same picture when the play in it was made %s',
+    async (_, property, value) => {
+      const wide = boxed('1');
+      const first = open('vertical', [wide]);
+      await first.tab.applyLayoutPreset(wide);
+      const clip = playfieldClipsOf(first.state.committed.timeline)[0]!.id;
+      await first.state.edit({ op: 'setProperty', clip, property, at: null, value } as never);
+      await first.tab.saveAsNew();
+      const { layoutPreset } = first.saves[0]!;
+      const kept: StoredLayoutPreset = { id: '3', modifiedAt: 0, layoutPreset };
+      const second = open('vertical', [kept]);
+      await second.tab.applyLayoutPreset(kept);
+      expect(second.state.committed.timeline).toEqual(first.state.committed.timeline);
+      const { timeline } = first.state.committed;
+      await first.tab.applyLayoutPreset(kept);
+      expect(first.state.committed.timeline).toEqual(timeline);
+    },
+  );
+
   it('changes nothing of a horizontal project, and says why', async () => {
     const tall = vertical();
     const { state, tab, toast } = open('horizontal', [tall]);

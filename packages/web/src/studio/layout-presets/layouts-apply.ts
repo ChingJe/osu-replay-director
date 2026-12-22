@@ -112,7 +112,7 @@ export class LayoutsApply {
     }
     const change: Partial<StudioProject> = { ...given, ...project };
     if (change.timeline !== undefined) {
-      change.timeline = fitter.withPictures(preset, change.timeline);
+      change.timeline = fitter.withPictures(parts.tracks, change.timeline);
     }
     const made = state.commit(
       layoutPresetId === null ? change : { ...change, layoutPresetId },

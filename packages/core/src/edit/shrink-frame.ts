@@ -8,6 +8,9 @@ import type { LayoutRect } from '../styles/reference-frame.ts';
 
 const { horizontal, vertical } = REFERENCE_FRAMES;
 
+/** The track of the blurred picture behind a horizontal one. */
+export const BACKDROP_TRACK = 'vertical-backdrop';
+
 /** Vertical reference pixels per horizontal one: 0.5625. */
 export const SHRINK_SCALE = vertical.width / horizontal.width;
 

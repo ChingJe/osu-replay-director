@@ -19,8 +19,7 @@ import { withoutClips } from './links.ts';
 import { EDIT_LIMITS } from './limits.ts';
 import { backgroundClip } from './media-clips.ts';
 import { timelineStructure } from './preset-tracks.ts';
-import type { LayoutPresetTracks } from './preset-tracks.ts';
-import { SHRUNK_FRAME, isShrunkFrame } from './shrink-frame.ts';
+import { BACKDROP_TRACK, SHRUNK_FRAME, isShrunkFrame } from './shrink-frame.ts';
 import { ADDED_TEXT_TRACKS, addedTextClipId, addedTexts } from './shrink-tracks.ts';
 import {
   inVerticalStyle,
@@ -32,8 +31,6 @@ import {
 import type { ShrinkContext } from './shrink-transform.ts';
 import { STRUCTURE_IDS } from './structure-tracks.ts';
 
-/** The track of the blurred picture behind a horizontal one. */
-const BACKDROP_TRACK = 'vertical-backdrop';
 const BACKDROP_CLIP = `${BACKDROP_TRACK}-picture`;
 const BACKDROP_LOOK = Object.freeze({ dim: 0.45, blur: 40, colour: '#0c1220' });
 
@@ -104,15 +101,6 @@ export function withHorizontalPicture(
   placeWholePictures(result, context);
   addBackdrop(result);
   return result;
-}
-
-/** Whether `tracks` put the play where a horizontal picture in a vertical video has it: cut to its frame. */
-export function hasHorizontalPicture(tracks: Readonly<LayoutPresetTracks>): boolean {
-  const place = tracks.video.find((entry) => 'role' in entry && entry.role === 'playfield');
-  const crop = place !== undefined && 'transform' in place ? place.transform?.crop : undefined;
-  if (crop === undefined) return false;
-  const whole = shrunkPlay(restingTransform(), REFERENCE_FRAMES.horizontal).crop;
-  return crop.keys.length === 0 && sameData(crop.value, whole.value);
 }
 
 /**

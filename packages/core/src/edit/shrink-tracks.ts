@@ -98,7 +98,7 @@ export function shrunkTracks(
   tracks: Readonly<LayoutPresetTracks>,
   context: ShrinkContext,
 ): LayoutPresetTracks {
-  const result = copyData(tracks) as LayoutPresetTracks;
+  const result: LayoutPresetTracks = { ...copyData(tracks), horizontalPicture: true };
   result.video = result.video.map((entry) => {
     if ('clips' in entry) {
       return { ...entry, clips: entry.clips.map((clip) => shrunkElement(clip, context)) };

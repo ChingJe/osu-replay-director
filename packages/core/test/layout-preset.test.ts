@@ -761,6 +761,21 @@ describe('the shape of a layout preset', () => {
     }
   });
 
+  it('may say that the backgrounds are in the middle, or nothing of it', () => {
+    const given = (horizontalPicture: unknown) => {
+      const preset = vertical();
+      Object.assign(preset.parts.tracks!, { horizontalPicture });
+      return preset;
+    };
+    expect(check(vertical())).toBeNull();
+    expect(check(given(true))).toBeNull();
+    expect(check(given(false))).toBe('parts.tracks.horizontalPicture must be one of true');
+    expect(readLayoutPresetJson(JSON.stringify(given(true)), REGISTRY)).toEqual({
+      layoutPreset: given(true),
+      upgraded: false,
+    });
+  });
+
   it('is given and taken away without touching the rest', () => {
     const horizontal = sampleLayoutPreset();
     expect(layoutPresetOfShape(horizontal, 'vertical')).toEqual(vertical());
