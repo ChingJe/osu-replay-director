@@ -54,7 +54,7 @@ import type { MonitorNudge } from './monitor/monitor-nudge.ts';
 import type { StudioKeys } from './control/keys.ts';
 import type { StudioChange, StudioState } from '../project/studio-state.ts';
 import type { StudioWorkspaces, ThumbnailHost } from './workspace/workspaces.ts';
-import { buildStudio } from './build-studio.ts';
+import { EDIT_TIP, buildStudio } from './build-studio.ts';
 import { sameVideo } from '../playback/video-look.ts';
 import type { PlayerTiming, ProjectVideo } from '../playback/video-look.ts';
 import type { StudioConfig } from './control/config.ts';
@@ -249,7 +249,10 @@ export class Studio {
     screen.toggleAttribute('data-studio', this.open);
     setStudioOpen(this.open);
     this.button.setAttribute('aria-pressed', String(this.open));
-    this.button.querySelector('span')!.textContent = this.open ? 'Playback view' : 'Edit video';
+    const label = this.open ? 'Playback view' : 'Edit video';
+    this.button.querySelector('span')!.textContent = label;
+    this.button.setAttribute('aria-label', label);
+    this.button.dataset.tip = this.open ? 'Playback view: watch the replay' : EDIT_TIP;
     // The button leaves for the player while the studio is open: a player icon, not the scissors.
     this.button
       .querySelector('svg')!
@@ -476,9 +479,10 @@ export class Studio {
   private updateStatus(): void {
     const { name: preset, modified } = this.library.layouts.status();
     this.status.replaceChildren(
-      el('span', { text: 'Layout ' }),
+      el('span', { class: 'studio-status__word', text: 'Layout ' }),
       el('b', { text: preset ?? 'Default' }),
     );
+    this.status.dataset.tip = `Layout ${preset ?? 'Default'}${modified ? ' (modified)' : ''}`;
     if (modified) {
       this.status.append(el('span', { class: 'studio-modified-badge', text: 'Modified' }));
     }

@@ -136,6 +136,8 @@ export interface StudioParts {
   readonly lifetime: AbortController;
 }
 
+export const EDIT_TIP = 'Edit the video: its layout, elements and timeline';
+
 /** The button, in the player's bottom-right transport row, that opens and closes the studio. */
 function studioButton(toggle: () => void): HTMLButtonElement {
   const button = el(
@@ -146,7 +148,7 @@ function studioButton(toggle: () => void): HTMLButtonElement {
         type: 'button',
         'aria-pressed': 'false',
         'data-player': 'studio',
-        'data-tip': 'Edit the video: its layout, elements and timeline',
+        'data-tip': EDIT_TIP,
         'data-tip-shortcut': 'player.studio',
       },
     },

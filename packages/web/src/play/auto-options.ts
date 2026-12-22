@@ -95,11 +95,12 @@ export class AutoOptions {
           type: 'button',
           'aria-expanded': 'false',
           'aria-controls': NATURAL_PANEL_ID,
-          'data-tip': 'Options of the natural cursor',
+          'aria-label': 'Auto options',
+          'data-tip': 'Auto options: how the natural cursor moves',
           'data-player': 'auto-options',
         },
       },
-      [icon('sliders-horizontal'), 'Auto options'],
+      [icon('sliders-horizontal'), el('span', { text: 'Auto options' })],
     );
     this.button.addEventListener('click', () => {
       this.setOpen(!this.open);

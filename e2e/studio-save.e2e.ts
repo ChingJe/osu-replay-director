@@ -11,6 +11,7 @@ import { lastSavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { quietFor } from './timing.ts';
 import { describeScreen, leaveToLibrary } from './screen-report.ts';
+import { expectWholeBar } from './top-bar.ts';
 
 let launched: LaunchedApp | null = null;
 let page: Page;
@@ -125,6 +126,10 @@ describe('the save state in the header', () => {
         expect(bar.over, `${width} ${label}: the bar overflows`).toBe(false);
         expect(bar.title, `${width} ${label}: the title is still there`).toBe(0);
         expect(bar.name, `${width} ${label}: the name is gone`).toBeGreaterThan(30);
+        await expectWholeBar(page, `${width} ${label}`);
+        if (label === 'saved') {
+          expect(await page.getAttribute(chip, 'data-tip')).toMatch(/^Saved · just now\. /);
+        }
         await saveShot(page, `studio-save-bar-${width}-${label}`, {
           clip: { x: 0, y: 0, width, height: 44 },
         });
@@ -181,6 +186,17 @@ describe('the save state in the header', () => {
     await waitForState('failed', 10_000);
     expect(await text()).toBe('Save failed · Retry');
     await shot('studio-save-failed');
+    for (const [width, height] of [
+      [1280, 720],
+      [1536, 864],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expectWholeBar(page, `${width} failed`);
+      expect(await text()).toBe('Save failed · Retry');
+      await saveShot(page, `studio-save-bar-${width}-failed`, {
+        clip: { x: 0, y: 0, width, height: 44 },
+      });
+    }
     // Ctrl+S on a failure does not claim a save.
     await page.keyboard.press('Control+KeyS');
     // A quiet time: the chip must not turn to "saved" (a longer time is only safer).
