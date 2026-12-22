@@ -69,8 +69,13 @@ import { PhaseReporter } from './move-progress.ts';
 export const LIBRARY_SUBFOLDER = 'osu-replay-director';
 
 /** The error a move fails with when `library.checkMove` reports `problem`. */
-function problemError(problem: MoveProblem): OrdError {
+function problemError(problem: MoveProblem, link: string | null = null): OrdError {
   switch (problem) {
+    case 'linkedFolder':
+      return new OrdError(
+        'WRITE_FAILED',
+        `${link} is a link to another folder, whose files would not be moved, so nothing was moved. Replace the link with the folder itself, then try again.`,
+      );
     case 'notEmpty':
       return new OrdError('TARGET_NOT_EMPTY', 'The folder is not empty.');
     case 'noSpace':
@@ -215,9 +220,11 @@ export class LibraryLocationService {
     if (pick) resolved = await this.#destinationIn(resolved);
     const tree = await readTree(this.path);
     const freeBytes = await (this.#options.freeSpace ?? freeSpace)(resolved);
+    const problem = await this.#problemOf(resolved, tree, freeBytes);
     return {
       target: resolved,
-      problem: await this.#problemOf(resolved, tree.bytes, freeBytes),
+      problem,
+      link: problem === 'linkedFolder' ? path.join(this.path, tree.links[0]!) : null,
       files: tree.files.length,
       bytes: tree.bytes,
       freeBytes,
@@ -287,10 +294,11 @@ export class LibraryLocationService {
   /** The first problem of moving the library to `target` (see `MoveProblem` for the order). */
   async #problemOf(
     target: string,
-    bytes: number,
+    { bytes, links }: Tree,
     freeBytes: number | null,
   ): Promise<MoveProblem | null> {
     if (this.#options.fixed) return 'fixed';
+    if (links.length > 0) return 'linkedFolder';
     let realTarget: string;
     try {
       realTarget = await realPathOf(target);
@@ -402,7 +410,7 @@ export class LibraryLocationService {
     return this.#change(async () => {
       await this.#refuseWithLeftover();
       const check = await this.#check(target, false);
-      if (check.problem !== null) throw problemError(check.problem);
+      if (check.problem !== null) throw problemError(check.problem, check.link);
       // The default folder under another spelling (case, a link) is used under its own, which
       // the next start looks for (and finds a renamed-aside copy of) by name.
       const isDefault = await this.#same(check.target, this.#options.defaultDir);

@@ -56,6 +56,11 @@ export interface LibraryLocation {
 export type MoveProblem =
   /** The location is fixed (`LibraryLocation.fixed`). */
   | 'fixed'
+  /**
+   * The library holds a link to a folder (`MoveCheck.link`): what it leads to would not be moved,
+   * wherever the library goes.
+   */
+  | 'linkedFolder'
   /** The target is the current library folder. */
   | 'same'
   /** The target is inside the current library folder. */
@@ -87,6 +92,8 @@ export interface MoveCheck {
   target: string;
   /** Null when the move can start. */
   problem: MoveProblem | null;
+  /** The link the `linkedFolder` problem is about, absolute; null for any other. */
+  link: string | null;
   /** Files and bytes the move would copy (the library's current contents). */
   files: number;
   bytes: number;

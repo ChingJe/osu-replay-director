@@ -14,15 +14,17 @@ export interface Tree {
   /** Every folder below the root (not the root), parents before their children. */
   dirs: string[];
   files: { path: string; size: number }[];
+  /** The links to folders and to what is not there: none of what they lead to is in `files`. */
+  links: string[];
   bytes: number;
 }
 
 /**
- * Every file below `root`. A link counts as what it points to when that is a file; links to
- * folders are not followed (what they point to is not the library's).
+ * Every file below `root`. A link counts as what it points to when that is a file; other links
+ * are listed and not followed (what they point to is not the library's to copy or remove).
  */
 export async function readTree(root: string): Promise<Tree> {
-  const tree: Tree = { dirs: [], files: [], bytes: 0 };
+  const tree: Tree = { dirs: [], files: [], links: [], bytes: 0 };
   const walk = async (relative: string): Promise<void> => {
     let entries: Dirent[];
     try {
@@ -41,7 +43,10 @@ export async function readTree(root: string): Promise<Tree> {
       }
       // Follows a link (to count what it points to); a link to a folder is not a file.
       const info = await stat(path.join(root, child)).catch(() => null);
-      if (!info?.isFile()) continue;
+      if (!info?.isFile()) {
+        if (entry.isSymbolicLink()) tree.links.push(child);
+        continue;
+      }
       tree.files.push({ path: child, size: info.size });
       tree.bytes += info.size;
     }

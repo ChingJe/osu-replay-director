@@ -240,7 +240,7 @@ export function openMoveDialog(options: MoveDialogOptions): void {
           class: ok ? 'move-check__ok' : 'move-check__problem',
           text: ok
             ? `${plural(target.files, 'file')} (${formatBytes(target.bytes)}) will be copied${free}.`
-            : MOVE_PROBLEM_TEXTS[target.problem!],
+            : [MOVE_PROBLEM_TEXTS[target.problem!], target.link].filter(Boolean).join(' '),
           attrs: { 'data-problem': target.problem ?? '' },
         }),
       );

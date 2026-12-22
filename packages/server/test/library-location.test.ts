@@ -449,6 +449,30 @@ describe('library.move', () => {
     expect(moving.moving).toBe(false);
   });
 
+  it('does not move a library that holds a link to a folder, and names it', async () => {
+    const disk = path.join(root, 'big disk');
+    const songs = path.join(defaultDir, 'songs');
+    await rename(songs, disk);
+    await symlink(disk, songs, 'junction');
+    const before = await snapshotTree(disk);
+    const target = path.join(root, 'target');
+    for (const there of [true, false]) {
+      // Also while the other disk is not connected.
+      if (!there) await rename(disk, `${disk} away`);
+      expect(await service().checkMove(target)).toMatchObject({
+        problem: 'linkedFolder',
+        link: songs,
+      });
+      await expect(service().move(target)).rejects.toMatchObject({
+        code: 'WRITE_FAILED',
+        message: expect.stringContaining(songs),
+      });
+    }
+    expect(await snapshotTree(`${disk} away`)).toEqual(before);
+    expect(existsSync(target)).toBe(false);
+    expect(library.dataDir()).toBe(defaultDir);
+  });
+
   it('does not move or switch the library while an export runs or waits', async () => {
     const exporting = service({ exportsUnfinished: () => true });
     expect(await errorCode(exporting.move(path.join(root, 'target')))).toBe('EXPORT_RUNNING');
