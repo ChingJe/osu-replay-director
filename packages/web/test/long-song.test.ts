@@ -6,7 +6,7 @@ import { FakeContext } from './fake-audio.ts';
 
 const HOUR = 3_600_000;
 
-const stored = vi.hoisted(() => ({ bytes: new Uint8Array() }));
+const stored = vi.hoisted(() => ({ bytes: new Uint8Array() as Uint8Array }));
 vi.mock('../src/fetch.ts', () => ({
   fetchBytes: async (): Promise<ArrayBuffer> => stored.bytes.slice().buffer as ArrayBuffer,
 }));
@@ -18,13 +18,14 @@ afterEach(() => {
 
 const context = () => Object.assign(new FakeContext(), { sampleRate: 48_000 });
 
-const stereo = (ms: number): Uint8Array => toneWav(ms, { sampleRate: 1000, channels: 2 });
+const stereo = (ms: number): Uint8Array<ArrayBuffer> =>
+  new Uint8Array(toneWav(ms, { sampleRate: 1000, channels: 2 }));
 const LONG = stereo(1.5 * HOUR);
-const fetched = (bytes: Uint8Array) => async (): Promise<ArrayBuffer> =>
-  new Uint8Array(bytes).buffer;
+const fetched = (bytes: Uint8Array<ArrayBuffer>) => async (): Promise<ArrayBuffer> =>
+  bytes.slice().buffer;
 
 describe('what is said of a song', () => {
-  it('is its length and the memory of its samples, from 60 minutes on', () => {
+  it('is its length and the memory of its samples when it is longer than 60 minutes', () => {
     const say = (ms: number, channels = 2) =>
       longSongText({ durationMs: ms, channels }, 48_000, 'while it is open');
     expect(say(HOUR)).toBeNull();
