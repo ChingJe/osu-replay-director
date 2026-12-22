@@ -36,8 +36,8 @@ describe('an edit that leaves a rounding error', () => {
           { op: 'rippleDelete', clips: ['a'], alone: false },
         ],
       );
-      expect(clipOf(made, 'c').start).toBeGreaterThanOrEqual(0);
-      expect(clipOf(made, 'c').start).toBeCloseTo(0, 6);
+      expect(clipOf(made, 'c')!.start).toBeGreaterThanOrEqual(0);
+      expect(clipOf(made, 'c')!.start).toBeCloseTo(0, 6);
     }
   });
 
