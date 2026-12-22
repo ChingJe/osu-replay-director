@@ -182,13 +182,13 @@ export interface SliderData extends HitObjectBase {
   /** Visual length in osu! pixels. 0 means the file did not specify one. */
   length: number;
   /**
-   * Hit sound flags per edge, always `slides + 1` entries. Edges the file does
-   * not list fall back to the slider's own `hitSound`.
+   * Hit sound flags of the slider's `slides + 1` edges, from the head on, as far as the file
+   * lists them. The others have the slider's own `hitSound`.
    */
   edgeSounds: number[];
   /**
-   * Sample sets per edge, always `slides + 1` entries. Edges the file does not
-   * list fall back to the slider's own `hitSample` sets.
+   * Sample sets of the edges, from the head on, as far as the file lists them. The others have
+   * the sets of the slider's own `hitSample`.
    */
   edgeSets: SliderEdgeSet[];
 }

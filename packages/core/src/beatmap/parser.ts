@@ -431,6 +431,19 @@ function parseCurve(value: string): SliderCurveSegment[] | null {
   return curve.slice(1).some((segment) => segment.points.length === 0) ? null : curve;
 }
 
+/** The entries of a `|`-separated list for the edges of a slider; those after its last are cut. */
+function listOfEdges(value: string | undefined, slides: number): string[] {
+  return value ? value.split('|', slides + 1) : [];
+}
+
+function parseEdgeSet(value: string): SliderEdgeSet {
+  const [normalSet, additionSet] = value.split(':');
+  return {
+    normalSet: toSampleSet(parseInteger(normalSet, 0)),
+    additionSet: toSampleSet(parseInteger(additionSet, 0)),
+  };
+}
+
 function parseHitObject(line: string): HitObjectData | null {
   const parts = line.split(',');
   const x = parseNumber(parts[0], Number.NaN);
@@ -465,25 +478,6 @@ function parseHitObject(line: string): HitObjectData | null {
     if (isTooFar(length)) return null;
     const hitSample = parseHitSample(parts[10]);
 
-    const edgeSoundTokens = parts[8] ? parts[8].split('|') : [];
-    const edgeSetTokens = parts[9] ? parts[9].split('|') : [];
-    const edgeSounds: number[] = [];
-    const edgeSets: SliderEdgeSet[] = [];
-    for (let edge = 0; edge <= slides; edge++) {
-      edgeSounds.push(parseInteger(edgeSoundTokens[edge], common.hitSound));
-
-      const setToken = edgeSetTokens[edge];
-      if (setToken === undefined) {
-        edgeSets.push({ normalSet: hitSample.normalSet, additionSet: hitSample.additionSet });
-      } else {
-        const sets = setToken.split(':');
-        edgeSets.push({
-          normalSet: toSampleSet(parseInteger(sets[0], 0)),
-          additionSet: toSampleSet(parseInteger(sets[1], 0)),
-        });
-      }
-    }
-
     return {
       kind: 'slider',
       ...common,
@@ -491,8 +485,10 @@ function parseHitObject(line: string): HitObjectData | null {
       curve,
       slides,
       length,
-      edgeSounds,
-      edgeSets,
+      edgeSounds: listOfEdges(parts[8], slides).map((sound) =>
+        parseInteger(sound, common.hitSound),
+      ),
+      edgeSets: listOfEdges(parts[9], slides).map(parseEdgeSet),
     };
   }
 

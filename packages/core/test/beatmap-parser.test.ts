@@ -87,8 +87,8 @@ describeWithLocalData(
             expect(object.curve[0]!.points.length).toBeGreaterThan(0);
             expect(object.slides).toBeGreaterThanOrEqual(1);
             expect(object.length).toBeGreaterThan(0);
-            expect(object.edgeSounds).toHaveLength(object.slides + 1);
-            expect(object.edgeSets).toHaveLength(object.slides + 1);
+            expect(object.edgeSounds.length).toBeLessThanOrEqual(object.slides + 1);
+            expect(object.edgeSets.length).toBeLessThanOrEqual(object.slides + 1);
           } else if (object.kind === 'spinner') {
             expect(object.endTime).toBeGreaterThan(object.time);
           }
@@ -515,13 +515,8 @@ describe('parseBeatmap: synthetic input', () => {
         ],
         slides: 3,
         length: 80.5,
-        edgeSounds: [0, 0, 0, 0],
-        edgeSets: [
-          { normalSet: 0, additionSet: 0 },
-          { normalSet: 0, additionSet: 0 },
-          { normalSet: 0, additionSet: 0 },
-          { normalSet: 0, additionSet: 0 },
-        ],
+        edgeSounds: [],
+        edgeSets: [],
       },
       {
         kind: 'circle',
@@ -555,16 +550,22 @@ describe('parseBeatmap: synthetic input', () => {
     expect(beatmap.hitObjects.map((object) => object.time)).toEqual([1000, 8000]);
   });
 
-  it('falls back to the slider own sound and sets for edges the file omits', () => {
+  it('keeps the sounds and sets of the edges the file lists, and of no others', () => {
     const beatmap = parseBeatmap(
-      minimal('[HitObjects]\n0,0,1000,2,2,L|100:0,2,100,8,3:1,2:3:0:0:\n'),
+      minimal(
+        [
+          '[HitObjects]',
+          '0,0,1000,2,2,L|100:0,5,100,8||x,3:1,2:3:0:0:',
+          '0,0,2000,2,2,L|100:0,1,100,1|2|4|8,1:1|2:2|3:3,0:0:0:0:',
+        ].join('\n'),
+      ),
     );
-    const slider = beatmap.hitObjects[0] as SliderData;
-    expect(slider.edgeSounds).toEqual([8, 2, 2]);
-    expect(slider.edgeSets).toEqual([
-      { normalSet: SampleSet.Drum, additionSet: SampleSet.Normal },
-      { normalSet: SampleSet.Soft, additionSet: SampleSet.Drum },
-      { normalSet: SampleSet.Soft, additionSet: SampleSet.Drum },
-    ]);
+    const [long, short] = beatmap.hitObjects as SliderData[];
+    // What cannot be read is the slider's own sound.
+    expect(long!.edgeSounds).toEqual([8, 2, 2]);
+    expect(long!.edgeSets).toEqual([{ normalSet: SampleSet.Drum, additionSet: SampleSet.Normal }]);
+    // A slider without repeats has two edges.
+    expect(short!.edgeSounds).toEqual([1, 2]);
+    expect(short!.edgeSets).toHaveLength(2);
   });
 });

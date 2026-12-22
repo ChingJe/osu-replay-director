@@ -291,14 +291,15 @@ function resolveSounds(object: Mutable<HitObject>, data: HitObjectData, context:
     beatmapSet,
   );
 
-  // A slider whose repeats were dropped keeps its first and last edge.
-  const lastEdge = data.edgeSounds.length - 1;
   const edgeSounds: HitSoundInfo[] = [];
   for (let edge = 0; edge <= object.slides; edge++) {
-    const source = edge === object.slides ? lastEdge : edge;
+    // A slider whose repeats were dropped keeps its first and last edge.
+    const source = edge === object.slides ? data.slides : edge;
+    const { normalSet, additionSet } = data.edgeSets[source] ?? data.hitSample;
+    const hitSound = data.edgeSounds[source] ?? data.hitSound;
     edgeSounds.push(
       resolveHitSound(
-        { hitSound: data.edgeSounds[source]!, ...data.edgeSets[source]!, ...sliderSample },
+        { hitSound, normalSet, additionSet, ...sliderSample },
         timing.samplePointAt(object.time + edge * object.spanDuration + SAMPLE_POINT_LENIENCY),
         beatmapSet,
       ),

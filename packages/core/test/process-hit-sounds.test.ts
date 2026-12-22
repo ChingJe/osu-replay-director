@@ -162,6 +162,26 @@ describe('processBeatmap: hit sounds', () => {
     });
   });
 
+  it("gives the edges after the listed ones the slider's own sound and sets", () => {
+    const beatmap = process({
+      hitObjects: [
+        '100,100,1000,2,2,L|240:100,3,140,8,3:1,2:3:0:0:',
+        // Without a length its repeats are dropped: its first and last edges remain.
+        '100,100,5000,2,2,L|100:100,3,0,8|1|1|4,3:1|1:1|1:1|1:2,2:3:0:0:',
+      ],
+    });
+    const edges = (index: number): number[][] =>
+      sliderAt(beatmap, index).edgeSounds.map((edge) => [
+        edge.hitSound,
+        edge.normalSet,
+        edge.additionSet,
+      ]);
+    const own = [HitSoundFlags.Whistle, SampleSet.Soft, SampleSet.Drum];
+    const listed = [HitSoundFlags.Clap, SampleSet.Drum, SampleSet.Normal];
+    expect(edges(0)).toEqual([listed, own, own, own]);
+    expect(edges(1)).toEqual([listed, [HitSoundFlags.Finish, SampleSet.Normal, SampleSet.Soft]]);
+  });
+
   it("ignores index, volume and filename in a slider's sample settings, like stable", () => {
     const slider = sliderAt(
       process({
