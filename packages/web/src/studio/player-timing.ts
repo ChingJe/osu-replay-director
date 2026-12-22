@@ -144,11 +144,11 @@ export function playerTiming({ state, plans }: TimingSources): PlayerTiming {
       if (moment === null) return sceneCutAway(state.timeline);
       const plan = plans.at(moment.at);
       const layer = playOf(moment);
-      // The failure effect fades its play itself.
-      const opacity = layer?.kind === 'play' ? layer.placement.opacity : layer === null ? 0 : 1;
+      // The failure effect fades its play itself, from the fail on.
+      const byEffect = layer?.kind === 'fail' && moment.clip?.kind === 'fail';
       return {
         track: layer?.track ?? Number.POSITIVE_INFINITY,
-        play: opacity,
+        play: byEffect ? 1 : (layer?.placement.opacity ?? 0),
         backgrounds: plan === null ? [] : backgroundsOf(plan),
         covers: (plan?.layers ?? []).filter(
           (each): each is CoverShown & typeof each => each.kind === 'cover',

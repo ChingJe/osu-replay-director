@@ -597,4 +597,32 @@ describe.each(['freeze', 'classic'] as const)('every moment of a %s failure effe
       expect(step).toBe(steps.length);
     },
   );
+
+  it.each([
+    { opacity: 0.5, fadeInMs: 0 },
+    { opacity: 1, fadeInMs: 400 },
+  ])('is faded by the clip shown alone through a dip to black: %o', ({ opacity, fadeInMs }) => {
+    const faded = (align: Align): EditTimeline => {
+      const line = dippedIn(align);
+      const [main, clip] = line.video[2]!.clips;
+      main!.transform.opacity.value = 0.7;
+      clip!.transform.opacity.value = opacity;
+      clip!.fadeInMs = fadeInMs;
+      return line;
+    };
+    const before = faded('end');
+    const { draw } = player(before);
+    for (const time of [FAIL_AT - 350, FAIL_AT - 150]) {
+      expectSame(untimed(draw(time)), untimed(exported(before, time + 500, 'fail')), `${time}`);
+    }
+    const after = faded('start');
+    const steps = [0, 0.1, 0.2, 0.25];
+    let step = 0;
+    player(after).failing(steps, (shown) => {
+      const progress = steps[step++]!;
+      const video = exported(after, 500 + FAIL_AT + progress * LENGTH, 'main');
+      expectSame(untimed(shown), untimed(video), `${progress}`);
+    });
+    expect(step).toBe(steps.length);
+  });
 });
