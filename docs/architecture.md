@@ -146,7 +146,10 @@ last (kept by the main process for each folder and project, and told by the page
 one they changed stays theirs and is listed as modified. Each state of the history is merged on
 its own, so a new version is no step of it, and a clip merged once is not merged again for the
 other steps that share it. The person's own steps on a look (`layout-presets/look-put-in.ts`,
-`layout-presets/look-steps.ts`) are steps of the history and refuse a locked track.
+`layout-presets/look-steps.ts`) are steps of the history and refuse a locked track. In a vertical
+project a horizontal look is made smaller before any of this, the version merged and the one it is
+merged against alike (`project/look-fit.ts`; the studio gives `StyleLinks` the fit the Layouts tab
+uses). The sizes come from the project's skin, so nothing is put in until that is read.
 
 The tiers are listed in `packages/web/folder-tiers.json`, and `npm run lint:layers` fails for a
 folder that is in none. The modules at the top of `packages/web/src` (`ipc.ts`, `dom.ts`,
