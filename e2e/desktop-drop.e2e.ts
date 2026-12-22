@@ -49,7 +49,7 @@ afterEach(async () => {
   await closeOpenDialogs(page);
   // A test that failed must not leave an import running for the next one to cancel instead of its own.
   for (const button of await page.locator('[data-media-cancel]').all()) {
-    await button.click({ timeout: 1000 }).catch(() => undefined);
+    await button.click({ timeout: 10_000 }).catch(() => undefined);
   }
 });
 

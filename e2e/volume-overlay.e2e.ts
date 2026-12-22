@@ -2,7 +2,7 @@
 import path from 'node:path';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { makeFakeLibrary } from './fake-library.ts';
 import type { FakeLibrary } from './fake-library.ts';
 import { importFiles, launchApp } from './launch.ts';
@@ -37,6 +37,11 @@ beforeAll(async () => {
   await page.waitForSelector(`#beatmap-sets[data-count="${SET_COUNT}"]`, { timeout: 60_000 });
   // The first beatmap is selected after an import; keep keys out of every field.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+});
+
+// Some tests look at a second size, or run only when screenshots are saved.
+beforeEach(async () => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
 });
 
 afterAll(async () => {

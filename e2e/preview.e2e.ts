@@ -29,6 +29,8 @@ let page: Page;
 let render: { log: string[]; errors: string[] };
 let start = 0;
 
+/** The window the preview plays in while its clock is watched. */
+const PLAYING_WINDOW = { width: 1280, height: 720 };
 /** How long the preview's clock is watched against real time. */
 const CLOCK_WATCH_MS = 1500;
 /** The gap between two looks at the picture while frames are skipped. */
@@ -120,6 +122,7 @@ describe('the studio’s preview', () => {
   );
 
   it('plays on the sound’s clock, and skips frames instead of slowing down when the computer is behind', async () => {
+    await page.setViewportSize(PLAYING_WINDOW);
     await showFrame(start + 1000);
     await page.evaluate(() => window.__ordTestPreview!.play());
     await waitForPreview(page, (now) => now.playing && now.audio.ms !== null);
@@ -155,6 +158,7 @@ describe('the studio’s preview', () => {
   });
 
   it('loops between In and Out, the sound going on without running out', async () => {
+    await page.setViewportSize(PLAYING_WINDOW);
     // In and Out on the frame grid: 2 s of the first part.
     for (const [ms, key] of [
       [start + 500, 'KeyI'],
@@ -189,6 +193,7 @@ describe('the studio’s preview', () => {
   });
 
   it('holds a bounded number of playbacks however the playhead is moved', async () => {
+    await page.setViewportSize(PLAYING_WINDOW);
     const frames = Math.round(SPAN / FRAME_MS);
     const first = Math.round(start / FRAME_MS);
     let seed = 7;
@@ -210,6 +215,7 @@ describe('the studio’s preview', () => {
   });
 
   it('is made again, with a message, after the graphics driver is lost', async () => {
+    await page.setViewportSize(PLAYING_WINDOW);
     await showFrame(start + 1000);
     const before = await snapshot(page);
     await page.evaluate(() => window.__ordTestPreview!.loseContext());
