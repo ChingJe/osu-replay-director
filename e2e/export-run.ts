@@ -478,23 +478,44 @@ export async function hashDrawnFrames(
 }
 
 /**
- * The hashes of the pixels the render window drew for the export `item`, one per frame, read
+ * `hashes` (by frame) once every frame of `which` has one, out of the `frameCount` an export drew.
+ * The list `hashDrawnFrames` made stays in the page's storage: an export that a test did not ask
+ * anything for has the hashes of the last list only, and two such exports would compare equal.
+ */
+export function everyHash(
+  hashes: readonly (string | null | undefined)[],
+  frameCount: number,
+  which: 'all' | readonly number[],
+): string[] {
+  const wanted = which === 'all' ? Array.from({ length: frameCount }, (_, index) => index) : which;
+  const missing = wanted.filter((index) => typeof hashes[index] !== 'string');
+  if (wanted.length === 0 || missing.length > 0) {
+    throw new Error(
+      `${missing.length} of ${wanted.length} frames of the export were not hashed (${missing.slice(0, 5).join(', ')}): call hashDrawnFrames for them before it`,
+    );
+  }
+  return hashes as string[];
+}
+
+/**
+ * The hashes of the pixels the render window drew for the export `item`, by frame, read
  * back before they were encoded (the test build's hook). Unlike `frameHashes`, they do not
  * depend on the encoder: WebCodecs and x264 with a peak bitrate (VBV) on several threads may
- * encode the same pictures differently from run to run. Call `hashDrawnFrames` before the export;
- * the frames it did not name are missing here.
+ * encode the same pictures differently from run to run. Call `hashDrawnFrames` before the export,
+ * with the same `which`; it throws when one of them has no hash.
  */
-export async function drawnFrameHashes(page: Page, item: ExportQueueItem): Promise<string[]> {
-  const renderWindow = renderWindowOf(page);
-  const hashes = await renderWindow.evaluate(
-    (id) => window.__ordTestExports?.exports[id]?.frameHashes ?? null,
-    item.id,
-  );
-  if (hashes === null)
+export async function drawnFrameHashes(
+  page: Page,
+  item: ExportQueueItem,
+  which: 'all' | readonly number[] = 'all',
+): Promise<string[]> {
+  const drawn = await renderWindowOf(page).evaluate((id) => {
+    const found = window.__ordTestExports?.exports[id];
+    return found ? { hashes: found.frameHashes, frameCount: found.frameCount } : null;
+  }, item.id);
+  if (drawn === null)
     throw new Error('The test hook has nothing of the export (not a test build?)');
-  if (hashes.length === 0)
-    throw new Error('No frame of the export was hashed: call hashDrawnFrames before it');
-  return hashes;
+  return everyHash(drawn.hashes, drawn.frameCount, which);
 }
 
 /**
