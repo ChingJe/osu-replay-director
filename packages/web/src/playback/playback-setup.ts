@@ -230,8 +230,12 @@ export interface PlaybackSetupOptions {
   readonly audio: AudioContext;
   readonly master: AudioNode;
   readonly music: MusicPlayer;
-  /** Told what the user should know of the online data (a leaderboard that lists less than it should) and of a very long song. */
+  /** Told what the user should know of the online data (a leaderboard that lists less than it should). */
   readonly notice?: (message: string) => void;
+  /** Told of a song so long that it takes much memory. */
+  readonly songNotice?: (message: string) => void;
+  /** Whether the studio is opened with the playback: it takes memory of its own for the song. */
+  readonly opensStudio?: boolean;
 }
 
 export interface PlaybackSetup {
@@ -300,10 +304,12 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
       }),
       data.audioUrl === null
         ? Promise.resolve(null)
-        : loadSong(audio, data.audioUrl, options.notice).catch((error: unknown) => {
-            console.error(error);
-            throw new PlayLoadError('The audio file cannot be loaded or decoded.');
-          }),
+        : loadSong(audio, data.audioUrl, options.opensStudio === true, options.songNotice).catch(
+            (error: unknown) => {
+              console.error(error);
+              throw new PlayLoadError('The audio file cannot be loaded or decoded.');
+            },
+          ),
       hitSounds.preload(data.beatmap),
     ]);
     if (missingSamples.length > 0) {

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toneWav } from '../../../test-support/sounds.ts';
-import { loadSong, longSongText } from '../src/audio/long-song.ts';
+import { loadSong, longSongText, tellOfStudioSong } from '../src/audio/long-song.ts';
 import { decodeSong } from '../src/export/export-audio.ts';
-import { FakeContext } from './fake-audio.ts';
+import { FakeBuffer, FakeContext } from './fake-audio.ts';
 
 const HOUR = 3_600_000;
 
@@ -16,18 +16,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const context = () => Object.assign(new FakeContext(), { sampleRate: 48_000 });
-
 const stereo = (ms: number): Uint8Array<ArrayBuffer> =>
   new Uint8Array(toneWav(ms, { sampleRate: 1000, channels: 2 }));
 const LONG = stereo(1.5 * HOUR);
 const fetched = (bytes: Uint8Array<ArrayBuffer>) => async (): Promise<ArrayBuffer> =>
   bytes.slice().buffer;
 
+const ONE = 'This song is 1 h 30 min long and takes about 1.9 GB of memory while it is open.';
+const TWO =
+  'This song is 1 h 30 min long and takes about 3.9 GB of memory while the studio is open.';
+
 describe('what is said of a song', () => {
-  it('is its length and the memory of its samples when it is longer than 60 minutes', () => {
-    const say = (ms: number, channels = 2) =>
-      longSongText({ durationMs: ms, channels }, 48_000, 'while it is open');
+  it('is its length and the memory of its copies when it is longer than 60 minutes', () => {
+    const say = (ms: number, channels = 2, rates = [48_000]) =>
+      longSongText({ durationMs: ms, channels }, rates, 'while it is open');
     expect(say(HOUR)).toBeNull();
     expect(say(Number.NaN)).toBeNull();
     expect(say(92 * 60_000)).toBe(
@@ -35,38 +37,75 @@ describe('what is said of a song', () => {
     );
     expect(say(HOUR + 1000)).toContain('is 1 h long and takes about 1.3 GB');
     expect(say(2 * HOUR - 1, 1)).toContain('is 2 h long and takes about 1.3 GB');
+    // The copies have the rates they are decoded at.
+    expect(say(2 * HOUR, 2, [96_000, 48_000])).toContain('about 7.7 GB');
   });
 });
 
 describe('loading a song', () => {
-  it('tells of a very long one once, before it is decoded', async () => {
-    const audio = context();
-    const decodedWhenTold: number[] = [];
-    const notice = vi.fn(() => void decodedWhenTold.push(audio.decodeCalls));
-    await loadSong(audio, 'ord://long', notice, fetched(LONG));
-    await loadSong(audio, 'ord://long', notice, fetched(LONG));
-    expect(audio.decodeCalls).toBe(2);
-    expect(decodedWhenTold).toEqual([0]);
-    expect(notice).toHaveBeenCalledWith(
-      'This song is 1 h 30 min long and takes about 1.9 GB of memory while it is open.',
-    );
-    await loadSong(audio, 'ord://another', notice, fetched(LONG));
-    expect(notice).toHaveBeenCalledTimes(2);
+  /** A context that gives a stereo sound of `seconds`, and what was told, with how many files were decoded by then. */
+  function player(seconds: number) {
+    const audio = Object.assign(new FakeContext(), {
+      sampleRate: 48_000,
+      decodeAudioData: vi.fn(async () => new FakeBuffer(2, seconds * 48_000, 48_000)),
+    });
+    const told: [string, number][] = [];
+    const notice = (message: string): void => {
+      told.push([message, audio.decodeAudioData.mock.calls.length]);
+    };
+    return { audio, told, notice };
+  }
+
+  it('tells of a very long one before it is decoded, once', async () => {
+    const { audio, told, notice } = player(5400);
+    await loadSong(audio, 'ord://long', false, notice, fetched(LONG));
+    await loadSong(audio, 'ord://long', false, notice, fetched(LONG));
+    expect(audio.decodeAudioData).toHaveBeenCalledTimes(2);
+    expect(told).toEqual([[ONE, 0]]);
+    await loadSong(audio, 'ord://another', false, notice, fetched(LONG));
+    expect(told).toHaveLength(2);
+  });
+
+  it('tells of the second copy when the studio opens, once', async () => {
+    const { audio, told, notice } = player(5400);
+    tellOfStudioSong('ord://studio', notice);
+    expect(told).toEqual([]);
+    await loadSong(audio, 'ord://studio', false, notice, fetched(LONG));
+    tellOfStudioSong('ord://studio', notice);
+    tellOfStudioSong('ord://studio', notice);
+    expect(told.map(([message]) => message)).toEqual([ONE, TWO]);
+  });
+
+  it('tells only of both copies when the studio opens with it', async () => {
+    const { audio, told, notice } = player(5400);
+    await loadSong(audio, 'ord://project', true, notice, fetched(LONG));
+    tellOfStudioSong('ord://project', notice);
+    expect(told).toEqual([[TWO, 0]]);
   });
 
   it('tells of one whose file does not say its length once it is decoded', async () => {
-    const audio = context();
-    audio.decodedDuration = 5400;
-    const notice = vi.fn();
-    const decoded = await loadSong(audio, 'ord://unknown', notice, async () => new ArrayBuffer(16));
-    expect(decoded.duration).toBe(5400);
-    expect(notice).toHaveBeenCalledTimes(1);
+    const { audio, told, notice } = player(5400);
+    await loadSong(audio, 'ord://unknown', false, notice, async () => new ArrayBuffer(16));
+    expect(told).toEqual([[ONE, 1]]);
+  });
+
+  it('tells the right length after a wrong one, and does not say the wrong one again', async () => {
+    const { audio, told, notice } = player(2 * 3600);
+    await loadSong(audio, 'ord://wrong', false, notice, fetched(LONG));
+    await loadSong(audio, 'ord://wrong', false, notice, fetched(LONG));
+    tellOfStudioSong('ord://wrong', notice);
+    expect(told.map(([message]) => message.slice(0, 25))).toEqual([
+      'This song is 1 h 30 min l',
+      'This song is 2 h long and',
+      'This song is 2 h long and',
+    ]);
   });
 
   it('says nothing of an ordinary one', async () => {
-    const notice = vi.fn();
-    await loadSong(context(), 'ord://short', notice, fetched(stereo(HOUR)));
-    expect(notice).not.toHaveBeenCalled();
+    const { audio, told, notice } = player(3600);
+    await loadSong(audio, 'ord://short', false, notice, fetched(stereo(HOUR)));
+    tellOfStudioSong('ord://short', notice);
+    expect(told).toEqual([]);
   });
 });
 

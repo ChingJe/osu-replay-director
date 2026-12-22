@@ -7,7 +7,7 @@
  * resamples them); everything after that is our own, deterministic, code.
  */
 
-import { EXPORT_SAMPLE_RATE, soundLength } from '@ord/core';
+import { EXPORT_SAMPLE_RATE, longSoundOf } from '@ord/core';
 import type { ExportJob, PeakLimitedLoudness } from '@ord/core';
 import { gameSoundSkinIds } from '@ord/core/edit';
 import { loadSoundSkin } from '../playback/load.ts';
@@ -15,6 +15,7 @@ import { currentStyles } from '../render/pack/installed-packs.ts';
 import { longSongText } from '../audio/long-song.ts';
 import { isInaudible, isSilentFile } from '../audio/silent-file.ts';
 import { fetchBytes } from '../fetch.ts';
+import { nextTask } from '../next-task.ts';
 import { logToApp } from '../page-log.ts';
 import { ExportFailure } from './export-failure.ts';
 import { mixPlanOf, playSounds } from './audio/audio-plan.ts';
@@ -49,11 +50,11 @@ function fileNameOf(url: string): string {
 export async function decode(
   url: string,
   problems?: string[],
-  read?: (bytes: Uint8Array) => void,
+  read?: (bytes: Uint8Array) => Promise<void>,
 ): Promise<Pcm | null> {
   try {
     const bytes = await fetchBytes(url);
-    read?.(new Uint8Array(bytes));
+    await read?.(new Uint8Array(bytes));
     if (isSilentFile(bytes)) return null;
     const context = new OfflineAudioContext(2, 1, EXPORT_SAMPLE_RATE);
     const buffer = await context.decodeAudioData(bytes);
@@ -76,9 +77,9 @@ export async function decode(
  * @internal Exported for its tests.
  */
 export function decodeSong(url: string, problems?: string[]): Promise<Pcm | null> {
-  return decode(url, problems, (bytes) => {
-    const length = soundLength(bytes);
-    const text = length && longSongText(length, EXPORT_SAMPLE_RATE, 'while the video is made');
+  return decode(url, problems, async (bytes) => {
+    const long = await longSoundOf(bytes, nextTask);
+    const text = long && longSongText(long, [EXPORT_SAMPLE_RATE], 'while the video is made');
     if (text) logToApp('warn', text);
   });
 }
