@@ -3,6 +3,16 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const askUnsaved = vi.fn<() => Promise<boolean>>();
 vi.mock('../src/shell/projects/unsaved-dialog.ts', () => ({ askUnsaved: () => askUnsaved() }));
 
+const blocked = vi.hoisted(() => ({ now: false }));
+vi.mock('../src/ui/block-input.ts', () => ({
+  blockInput: () => {
+    blocked.now = true;
+    return () => {
+      blocked.now = false;
+    };
+  },
+}));
+
 let flushProjects: typeof import('../src/project/project-files.ts').flushProjects;
 let saveProject: typeof import('../src/project/project-files.ts').saveProject;
 let openChosenLibrary: typeof import('../src/shell/screen/library-notice.ts').openChosenLibrary;
@@ -22,7 +32,8 @@ const ID = '111111111111';
 let log: string[];
 let leadsIntoOsu: boolean;
 let linkReplaced: boolean;
-let drive: 'there' | 'missing';
+let drive: 'there' | 'missing' | 'unconfirmed';
+let whileOpening: () => void;
 let leave: () => Promise<void>;
 
 beforeEach(async () => {
@@ -33,15 +44,21 @@ beforeEach(async () => {
   leadsIntoOsu = true;
   linkReplaced = false;
   drive = 'there';
+  blocked.now = false;
+  whileOpening = () => {};
   leave = async () => {};
   const refuse = (code: string) => ({ ok: false, error: { code, message: code } });
   const invoke = async (channel: string, request: { again?: boolean }) => {
     if (channel === 'library.problem' && request.again && linkReplaced) leadsIntoOsu = false;
     const refused =
       (channel === 'projects.save' && leadsIntoOsu) ||
-      (channel === 'library.openChosen' && drive === 'missing');
+      (channel === 'library.openChosen' && drive !== 'there');
     if (!channel.startsWith('settings.')) log.push(refused ? `${channel}!` : channel);
-    if (refused) return refuse(channel === 'library.openChosen' ? 'NOT_FOUND' : 'WRITE_FAILED');
+    if (channel === 'library.openChosen') whileOpening();
+    if (refused) {
+      const code = drive === 'missing' ? 'NOT_FOUND' : 'CANCELLED';
+      return refuse(channel === 'library.openChosen' ? code : 'WRITE_FAILED');
+    }
     if (channel === 'library.openChosen') leadsIntoOsu = false;
     return { ok: true, value: null };
   };
@@ -66,18 +83,32 @@ it('stays, with nothing lost, when the user does not want to lose what cannot be
   expect(log.at(-1)).toBe('projects.save');
 });
 
-it('writes again after a library that could not be opened', async () => {
-  leadsIntoOsu = false;
-  drive = 'missing';
-  await expect(openChosenLibrary()).rejects.toMatchObject({ code: 'NOT_FOUND' });
-  saveProject(ID, META, { edited: 'again' }, false);
-  await flushProjects();
-  expect(log).toEqual(['library.problem', 'projects.save', 'library.openChosen!', 'projects.save']);
-});
+it.each(['missing', 'unconfirmed'] as const)(
+  'takes no input while a library opens, and writes at once what waits when it does not (%s)',
+  async (why) => {
+    leadsIntoOsu = false;
+    drive = why;
+    whileOpening = () => {
+      expect(blocked.now).toBe(true);
+      saveProject(ID, META, { edited: 'meanwhile' }, false);
+    };
+    const opened = openChosenLibrary();
+    if (why === 'missing') await expect(opened).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    else expect(await opened).toBe(false);
+    expect(blocked.now).toBe(false);
+    expect(log).toEqual([
+      'library.problem',
+      'projects.save',
+      'library.openChosen!',
+      'projects.save',
+    ]);
+  },
+);
 
 it('keeps what the user gave up out of the library that is opened', async () => {
   askUnsaved.mockResolvedValue(true);
   expect(await openChosenLibrary()).toBe(true);
+  expect(blocked.now).toBe(true);
   await leave();
   expect(log).toEqual(['library.problem', 'projects.save!', 'library.openChosen', 'reload']);
 });

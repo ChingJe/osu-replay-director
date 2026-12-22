@@ -7,11 +7,12 @@
 
 import type { OfferedUseCheck } from '@ord/core';
 import { el } from '../dom.ts';
-import { call } from '../ipc.ts';
+import { IpcCallError, call } from '../ipc.ts';
 import { USE_PROBLEM_TEXTS, describeError } from '../messages.ts';
 import { plural } from '../text-format.ts';
 import { settleSaves } from '../project/save-guard.ts';
 import { holdSaves, saveProblem } from '../save-problems.ts';
+import { blockInput } from './block-input.ts';
 import { openDialog } from './dialog.ts';
 import { icon } from './icons.ts';
 import { showToast } from './toast.ts';
@@ -33,20 +34,32 @@ function refuseUnsaved(): Promise<boolean> {
   );
 }
 
-/** False when `loseUnsaved` does not agree to lose what cannot be written. */
+/**
+ * False when `loseUnsaved` does not agree to lose what cannot be written, and when the user does
+ * not confirm the links of the library.
+ */
 export async function switchLibrary(
   open: () => Promise<unknown>,
   loseUnsaved: () => Promise<boolean> = refuseUnsaved,
 ): Promise<boolean> {
-  if (!(await settleSaves()) && !(await loseUnsaved())) return false;
-  // The page writes what waits when it is left, which would put it into the other library.
-  const release = holdSaves();
+  const unblock = blockInput('Opening the library…');
+  let release = (): void => {};
   try {
+    if (!(await settleSaves()) && !(await loseUnsaved())) {
+      unblock();
+      return false;
+    }
+    // The page writes what waits when it is left, which would put it into the other library.
+    release = holdSaves();
     await open();
   } catch (error) {
     release();
+    unblock();
+    await settleSaves();
+    if (error instanceof IpcCallError && error.code === 'CANCELLED') return false;
     throw error;
   }
+  // Input stays blocked: what is changed until the page is gone would be lost.
   window.location.reload();
   return true;
 }
@@ -74,10 +87,15 @@ function confirmUse(check: OfferedUseCheck, folderPath: string): void {
   );
   use.addEventListener('click', () => {
     use.disabled = true;
-    switchLibrary(() => call('library.use', { token: check.token })).catch((error: unknown) => {
-      use.disabled = false;
-      showToast(describeError(error), 'error');
-    });
+    switchLibrary(() => call('library.use', { token: check.token })).then(
+      (opened) => {
+        use.disabled = opened;
+      },
+      (error: unknown) => {
+        use.disabled = false;
+        showToast(describeError(error), 'error');
+      },
+    );
   });
   footer.append(cancel, use);
   cancel.focus();
