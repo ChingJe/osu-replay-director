@@ -151,7 +151,7 @@ export class ElementLayers {
     if (style.placement !== 'anchored') return { ...style.defaultBox };
     const { frame } = this.frameLayout();
     const natural = part.naturalBox!(frame);
-    const perSkinPixel = frame.skinScale / referenceScale(frame.height);
+    const perSkinPixel = frame.skinScale / referenceScale(frame);
     return {
       x: natural.x * perSkinPixel,
       y: natural.y * perSkinPixel,

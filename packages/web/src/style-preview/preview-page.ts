@@ -163,7 +163,7 @@ export async function drawWhole(
         fills ? rect : { width: manifest.box.width, height: manifest.box.height },
         fills ? false : uniform,
       );
-      draw.layout({ height: REFERENCE_FRAME.height }, placement.contentScale);
+      draw.layout(placement.contentScale);
       const [fill, time] = fillOf(entry.request, manifest, 'still');
       draw.frame(fill, time);
       draw.display.position.set(placement.x, placement.y);

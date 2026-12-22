@@ -13,7 +13,7 @@ const fakes = vi.hoisted(() => ({
   textures: [] as { destroyed: boolean }[],
   painters: [] as { destroyed: boolean }[],
   /** What the painters were told of the frame they draw in. */
-  layouts: [] as { height: number }[],
+  layouts: [] as number[],
   /** How many renderers' `init` still fails. */
   initFailures: 0,
   inits: 0,
@@ -73,8 +73,8 @@ vi.mock('../src/render/pack/pack-renderer.ts', () => ({
       fakes.painters.push(this.state);
     }
     resize(): void {}
-    layout(frame: { height: number }): void {
-      fakes.layouts.push(frame);
+    layout(resolution: number): void {
+      fakes.layouts.push(resolution);
     }
     frame(): void {}
     destroy(): void {
@@ -177,7 +177,7 @@ describe('the scale of a still picture', () => {
     await still.paint(sized({ width: 1280, height: 720 }, { width: 3840, height: 2160 }), target);
     // The scale is the picture's width over the box's: a taller picture is not a larger scale.
     await still.paint(sized({ width: 1280, height: 720 }, { width: 2560, height: 1000 }), target);
-    expect(fakes.layouts.map((layout) => layout.height / 1080)).toEqual([1 / 6, 1, 3, 2]);
+    expect(fakes.layouts).toEqual([1 / 6, 1, 3, 2]);
   });
 });
 

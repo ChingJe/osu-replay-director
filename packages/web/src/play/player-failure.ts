@@ -1,8 +1,9 @@
+import { referenceScale } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import { failureClip, failureProgress, placementOf } from '@ord/core/edit';
 import type { EditTimeline, FailClip } from '@ord/core/edit';
 import { placementMap } from '../geometry/affine.ts';
-import { REFERENCE_FRAME, boxOfPlay, centreOf } from '../geometry/layer-place.ts';
+import { boxOfPlay, centreOf } from '../geometry/layer-place.ts';
 import { failedPlay } from '../scenes/build-scene-data.ts';
 import type { FailSources } from '../scenes/build-scene-data.ts';
 import { createFailureEffect } from '../scenes/failure-effect.ts';
@@ -88,7 +89,7 @@ export class PlayerFailure implements FailPlan {
     effect.update(picture, progress, frame, placement.opacity);
     picture.play.y *= placement.scale;
     const centre = centreOf(boxOfPlay(placement.rect, this.input.boxes()));
-    const map = placementMap(placement, centre, frame.height / REFERENCE_FRAME.height);
+    const map = placementMap(placement, centre, referenceScale(frame));
     effect.display.position.set(map.tx, map.ty);
     effect.display.scale.set(placement.scale);
   }

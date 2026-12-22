@@ -8,7 +8,7 @@
  */
 
 import { themeAfterStyleChange } from '../../theme/style-themes.ts';
-import { resizedInPlace } from '../../styles/reference-frame.ts';
+import { REFERENCE_FRAMES, resizedInPlace } from '../../styles/reference-frame.ts';
 import { withOption } from '../../styles/kept-options.ts';
 import { acceptsValue, defaultOptions } from '../../styles/option-schema.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';
@@ -77,7 +77,11 @@ function setStyle(draft: Draft, clip: LookClip, styleId: string): void {
     const box = draft.ctx.boxOnStyleChange(clip.styleId, styleId);
     const { rect } = clip.transform;
     clip.transform.rect =
-      box === 'keep' ? rect : box === 'own' || rect === null ? null : resizedInPlace(rect, box);
+      box === 'keep'
+        ? rect
+        : box === 'own' || rect === null
+          ? null
+          : resizedInPlace(rect, box, REFERENCE_FRAMES.horizontal);
   }
   const drewSkin = clip.kind === 'element' && clipDrawsSkin(draft.ctx.styles, clip);
   clip.options = freshOptions(draft, clip, styleId);

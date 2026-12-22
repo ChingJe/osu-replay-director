@@ -20,7 +20,7 @@ import {
   UniformGroup,
 } from 'pixi.js';
 import type { Filter, Renderer } from 'pixi.js';
-import { CLASSIC_THEME, REFERENCE_FRAME } from '@ord/core';
+import { CLASSIC_THEME } from '@ord/core';
 import type { FrameNode, ImageRef, Radii, StylePackManifest } from '@ord/core';
 import { useSoftwareTextCanvases } from '../../src/render/text-canvas.ts';
 import { PackRenderer } from '../../src/render/pack/pack-renderer.ts';
@@ -338,7 +338,7 @@ async function packOf(
     onReady: () => {},
   });
   await pack.ready;
-  pack.layout({ height: REFERENCE_FRAME.height * density }, 1);
+  pack.layout(density);
   pack.frame((scope) => {
     scope.values = valuesOf(picture);
     scope.time = 0;

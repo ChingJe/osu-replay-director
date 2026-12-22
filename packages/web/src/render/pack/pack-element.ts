@@ -10,7 +10,7 @@
  */
 
 import type { Texture } from 'pixi.js';
-import { boardQueryFromOptions, noRows, shownPictureReads } from '@ord/core';
+import { boardQueryFromOptions, noRows, referenceScale, shownPictureReads } from '@ord/core';
 import type {
   AvatarRef,
   BoardQuery,
@@ -189,7 +189,7 @@ export class PackElement implements HudElement {
   }
 
   layout({ frame, resolution }: FrameLayout): void {
-    this.renderer.layout(frame, resolution);
+    this.renderer.layout(referenceScale(frame) * resolution);
   }
 
   update(state: Readonly<HudState>, time: number): void {

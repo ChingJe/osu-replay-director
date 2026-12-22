@@ -133,7 +133,7 @@ export class Compositor {
     const { size } = input;
     this.kit = new DrawKit(input.games.host.pixiRenderer, size);
     this.pool = new ShotPool(input.makeShot);
-    this.perReference = referenceScale(size.height);
+    this.perReference = referenceScale(size);
     this.black.rect(0, 0, size.width, size.height).fill(0x000000);
     this.storyboardBase.rect(0, 0, size.width, size.height).fill(0x000000);
     this.fallbackLook = primaryPlayfieldLook(input.timeline);

@@ -126,7 +126,7 @@ function frameSkinScale(width: number, height: number): number {
 /**
  * The layout of a `width` x `height` frame. Without `playfield`, stable's: the virtual screen
  * fitted into the frame and centred. With it, the playfield (its 512x384 osu! pixels) fills
- * `playfield`, a rectangle of the 1920x1080 reference frame placed by `anchor` (core's
+ * `playfield`, a rectangle of the reference frame placed by `anchor` (core's
  * `toFrameRect`): its width sets the scale (the height follows, 4:3), its top left corner is
  * osu! pixel (0, 0), and the virtual screen (the spinners') keeps its place around it.
  */
@@ -165,9 +165,9 @@ export function computeLayout(
   };
 }
 
-/** The playfield's box in the 1920x1080 reference frame, before anything turns it. */
+/** The playfield's box in the reference frame, before anything turns it. */
 export function playfieldBox(layout: Readonly<Layout>): LayoutRect {
-  const scale = referenceScale(layout.height);
+  const scale = referenceScale(layout);
   return {
     x: layout.playfieldX / scale,
     y: layout.playfieldY / scale,

@@ -111,7 +111,7 @@ function boxOf(
     const own = rect ?? style.defaultBox;
     return { x: own.x, y: own.y, width: own.width, height: own.height };
   }
-  const perReference = referenceScale(frame.height);
+  const perReference = referenceScale(frame);
   const box = part.naturalBox!(frame);
   const perSkinPixel = frame.skinScale / perReference;
   const natural = {
@@ -390,7 +390,7 @@ export class Hud {
     const box = part.naturalBox!(frame);
     // Without a rectangle: where the skin puts it in this frame, in reference pixels from the
     // frame's left edge (to be turned about), so placed by the left edge to come back to it.
-    const perSkinPixel = frame.skinScale / referenceScale(frameHeight);
+    const perSkinPixel = frame.skinScale / referenceScale(frame);
     const rect = rectOf ?? {
       x: box.x * perSkinPixel,
       y: box.y * perSkinPixel,
