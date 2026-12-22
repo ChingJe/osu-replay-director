@@ -183,6 +183,22 @@ export interface ProjectArchiveSources {
   warn?(message: string, error?: unknown): void;
 }
 
+/** The most bytes a file name has on Linux (NAME_MAX); Windows and its 255 UTF-16 units allow more. */
+const MAX_NAME_BYTES = 255;
+
+/** A new name in the folder of `target` that starts with its name, cut when it would be too long. */
+function temporaryBeside(target: string): string {
+  const suffix = `.ord-tmp-${randomBytes(6).toString('hex')}`;
+  let name = '';
+  let bytes = suffix.length;
+  for (const character of path.basename(target)) {
+    bytes += Buffer.byteLength(character);
+    if (bytes > MAX_NAME_BYTES) break;
+    name += character;
+  }
+  return path.join(path.dirname(target), name + suffix);
+}
+
 /**
  * Writes `archive` and the files it lists (`sources` names each one's file) as the `.ordproject`
  * file `file`: streamed to a temporary file beside it, which then takes its place; nothing is
@@ -194,7 +210,7 @@ export async function writeProjectArchive(
   sources: ProjectArchiveSources,
 ): Promise<void> {
   const target = path.resolve(file);
-  const temporary = `${target}.ord-tmp-${randomBytes(6).toString('hex')}`;
+  const temporary = temporaryBeside(target);
   const handle = await createArchiveFile(temporary);
   try {
     const zip = new ZipStream(handle);
