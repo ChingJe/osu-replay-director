@@ -136,6 +136,27 @@ function otherOffline(except: string): string[] {
     .map((asset) => asset.sha256);
 }
 
+/** Relinks each of `found` (each that fails is told), then says how many were. Never rejects. */
+export async function relinkAll(
+  host: LinkActionsHost,
+  found: readonly { key: string; token: string }[],
+): Promise<void> {
+  let relinked = 0;
+  for (const { key, token } of found) {
+    try {
+      await call('media.relink', { key, token });
+      relinked++;
+    } catch (error) {
+      const name = knownAssets().get(key)?.name ?? 'A file';
+      host.toast(`${name} could not be relinked. ${describeError(error)}`, 'error');
+    }
+  }
+  await refresh().catch((error: unknown) => failed(host, error));
+  if (relinked > 0) {
+    host.toast(`${relinked === 1 ? '1 file' : `${relinked} files`} relinked.`, 'success');
+  }
+}
+
 /** After a relink: the other offline files that are in the folder it went to are offered together. */
 async function offerOthers(host: LinkActionsHost, key: string): Promise<void> {
   const found: { key: string; token: string }[] = [];
@@ -159,19 +180,7 @@ async function offerOthers(host: LinkActionsHost, key: string): Promise<void> {
     action: {
       label: 'Relink',
       run: () => {
-        void (async () => {
-          try {
-            for (const entry of found)
-              await call('media.relink', { key: entry.key, token: entry.token });
-            await refresh();
-            host.toast(
-              `${found.length === 1 ? '1 file' : `${found.length} files`} relinked.`,
-              'success',
-            );
-          } catch (error) {
-            failed(host, error);
-          }
-        })();
+        void relinkAll(host, found);
       },
     },
   });
