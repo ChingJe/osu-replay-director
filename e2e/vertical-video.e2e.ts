@@ -120,6 +120,27 @@ const shapesOver = (selector: string, width: number, height: number): Promise<nu
     [selector, width, height] as const,
   );
 
+/** The parts of the monitor's header that are cut off, stick out of it or lie over the one before. */
+const crampedInHeader = (): Promise<string[]> =>
+  page.$eval('.studio-monhead', (header) => {
+    const outer = header.getBoundingClientRect();
+    let before = outer.left;
+    const cramped: string[] = [];
+    for (const part of header.children) {
+      const box = part.getBoundingClientRect();
+      if (box.width === 0) continue;
+      const cut = [part, ...part.querySelectorAll('.select__btn, .val, .studio-badge')].some(
+        (node) =>
+          node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).display !== 'inline',
+      );
+      if (cut || box.left < before - 0.5 || box.right > outer.right + 0.5) {
+        cramped.push(`${part.textContent} (${box.left}–${box.right} of ${outer.right})`);
+      }
+      before = box.right;
+    }
+    return cramped;
+  });
+
 beforeAll(async () => {
   ({ launched, page, render } = await launchWithLongMap());
   await openStudioWith(
@@ -250,6 +271,29 @@ describe('a vertical project', () => {
       [960, 210, 120, 1390],
     ]);
     await page.screenshot({ path: path.join(screenshotDir, 'vertical-safe-areas.png') });
+  }, 120_000);
+
+  it('keeps the header over the monitor whole in a small window, a loop and a solo beside the list', async () => {
+    const solo = '.studio-tl [data-act="solo"][data-track]';
+    await page.setViewportSize({ width: 1280, height: 720 });
+    for (const platform of ['off', 'shorts', 'tiktok', 'reels', 'all']) {
+      await choosePlatform(platform);
+      expect(await crampedInHeader(), platform).toEqual([]);
+    }
+    await choosePlatform('shorts');
+    await page.click('[data-studio="loop"]');
+    await page.waitForSelector('[data-studio="loop-range"]:not([hidden])');
+    await page.click(solo);
+    await page.waitForSelector('[data-badge="solo"]');
+    expect(await crampedInHeader(), 'with a loop and a solo').toEqual([]);
+    await page
+      .locator('.studio-monhead')
+      .screenshot({ path: path.join(screenshotDir, 'vertical-monitor-header.png') });
+    await page.click(solo);
+    await page.click('[data-studio="loop"]');
+    await page.waitForSelector('[data-studio="loop-range"]', { state: 'hidden' });
+    await choosePlatform('all');
+    await page.setViewportSize({ width: 1600, height: 900 });
   }, 120_000);
 
   it('gives way to a horizontal version of the play, and comes back', async () => {

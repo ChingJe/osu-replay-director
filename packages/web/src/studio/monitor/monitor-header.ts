@@ -53,6 +53,9 @@ export function exactText(progress: number | null): string {
   return `Exact frame… ${Math.min(99, Math.floor(progress * 100))} %`;
 }
 
+/** What the header gives up when it is too narrow, in order. */
+const FIT_STEPS = ['studio-monhead--icons', 'studio-monhead--bare'] as const;
+
 export interface MonitorHeaderHost {
   readonly zoom: MonitorZoom;
   toggleSafeAreas(): boolean;
@@ -82,6 +85,8 @@ export class MonitorHeader {
   /** What the menu shows now (to touch the page only when it changes). */
   private zoomShown = '';
   private playing = false;
+  /** What the readouts and badges show now (to measure the header only when it changes). */
+  private marksShown = '';
 
   constructor({ toggleSafeAreas, platformAreas, zoom, saveFrame }: MonitorHeaderHost) {
     this.zoom = zoom;
@@ -126,6 +131,7 @@ export class MonitorHeader {
         platformAreas.set(value);
         // The keys go to the studio again, as after a zoom.
         platforms.element.querySelector('button')?.blur();
+        this.fit();
       },
     });
     this.safeControls = { horizontal: safe, vertical: platforms.element };
@@ -194,7 +200,10 @@ export class MonitorHeader {
     this.badges = el('span', { class: 'studio-badges', attrs: { 'data-studio': 'badges' } });
     this.element = el('div', { class: 'studio-panel__head studio-monhead' }, [
       el('span', { class: 'studio-panel__title', text: 'Program' }),
-      el('span', { class: 'studio-readout' }, [el('span', { text: 'Scene ' }), this.scene]),
+      el('span', { class: 'studio-readout studio-readout--scene' }, [
+        el('span', { text: 'Scene ' }),
+        this.scene,
+      ]),
       this.zoomMenu.element,
       this.sharp,
       this.loop,
@@ -205,6 +214,23 @@ export class MonitorHeader {
       this.saveButton,
       safe,
     ]);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => this.fit()).observe(this.element);
+    }
+  }
+
+  /** Gives up as few of the header's words as its width asks for. */
+  private fit(): void {
+    const { classList } = this.element;
+    const fits = (): boolean =>
+      [this.element, ...this.badges.children].every(
+        (node) => node.scrollWidth <= node.clientWidth + 1,
+      );
+    classList.remove(...FIT_STEPS);
+    for (const step of FIT_STEPS) {
+      if (fits()) return;
+      classList.add(step);
+    }
   }
 
   /** The menu's options: Fit with the zoom it comes to now, the steps, and the zoom the picture has when it is none of them. */
@@ -225,9 +251,10 @@ export class MonitorHeader {
   setPlaying(playing: boolean): void {
     this.playing = playing;
     const { video } = this.zoom.sizes();
-    this.sharp.hidden = !(
-      playing && exceedsQuickPicture(this.zoom.zoom, video, PREVIEW_SHORT_SIDE)
-    );
+    const hidden = !(playing && exceedsQuickPicture(this.zoom.zoom, video, PREVIEW_SHORT_SIDE));
+    if (hidden === this.sharp.hidden) return;
+    this.sharp.hidden = hidden;
+    this.fit();
   }
 
   /** The menu shows the zoom the picture has now. */
@@ -241,6 +268,7 @@ export class MonitorHeader {
     this.zoomShown = shown;
     this.zoomMenu.setOptions(options);
     this.zoomMenu.setValue(value);
+    this.fit();
   }
 
   setFrameReady(ready: boolean): void {
@@ -258,7 +286,9 @@ export class MonitorHeader {
 
   /** Names the scene the picture shows. */
   setScene(name: string): void {
-    if (this.scene.textContent !== name) this.scene.textContent = name;
+    if (this.scene.textContent === name) return;
+    this.scene.textContent = name;
+    this.fit();
   }
 
   /** Draws the loop range and the marks for `marks`, touching the page only where they changed. */
@@ -283,16 +313,22 @@ export class MonitorHeader {
     if (this.loudness.textContent !== wait) this.loudness.textContent = wait;
     const badges = monitorBadges(marks.plan, marks.solo);
     const shown = badges.map((badge) => `${badge.id}:${badge.text}`).join('|');
-    if (this.badges.dataset.marks === shown) return;
-    this.badges.dataset.marks = shown;
-    this.badges.replaceChildren(
-      ...badges.map((badge) =>
-        el('span', {
-          class: badge.neutral === true ? 'studio-badge studio-badge--plain' : 'studio-badge',
-          text: badge.text,
-          attrs: { 'data-badge': badge.id, 'data-tip': badge.tip, tabindex: '0' },
-        }),
-      ),
-    );
+    if (this.badges.dataset.marks !== shown) {
+      this.badges.dataset.marks = shown;
+      this.badges.replaceChildren(
+        ...badges.map((badge) =>
+          el('span', {
+            class: badge.neutral === true ? 'studio-badge studio-badge--plain' : 'studio-badge',
+            text: badge.text,
+            attrs: { 'data-badge': badge.id, 'data-tip': badge.tip, tabindex: '0' },
+          }),
+        ),
+      );
+    }
+    const loop = marks.looping ? range : '';
+    const marksShown = [marks.shape, loop, dropped, exact, wait, shown].join('|');
+    if (marksShown === this.marksShown) return;
+    this.marksShown = marksShown;
+    this.fit();
   }
 }
