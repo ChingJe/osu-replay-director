@@ -77,6 +77,7 @@ export class SettingsStore {
   readonly #writes = new WriteTracker();
   /** Could not be read nor set aside: a copy is kept before they are written over. */
   readonly #left = new Set<SettingsKind>();
+  readonly #listeners = new Set<(settings: SettingsObject) => void>();
 
   constructor(options: SettingsStoreOptions) {
     this.#options = options;
@@ -147,8 +148,14 @@ export class SettingsStore {
     return { portable, machine, notices };
   }
 
+  /** Calls `listener` with the settings of this computer when they change, written or not. */
+  onMachineChange(listener: (settings: SettingsObject) => void): void {
+    this.#listeners.add(listener);
+  }
+
   async write(kind: SettingsKind, settings: SettingsObject): Promise<void> {
     const text = checkedText(kind, settings);
+    if (kind === 'machine') for (const listener of this.#listeners) listener(settings);
     const file = this.#file(kind);
     await this.#writes.track(async () => {
       await mkdir(path.dirname(file), { recursive: true });

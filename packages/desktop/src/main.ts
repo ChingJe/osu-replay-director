@@ -23,6 +23,7 @@ import {
   ipcMain,
   nativeTheme,
   net,
+  powerSaveBlocker,
   protocol,
   safeStorage,
   screen,
@@ -66,6 +67,7 @@ import { failStart } from './app/start-failure.ts';
 import { updateFeedFor } from './app/update-feed.ts';
 import { pageReplayJob } from './windows/render-window.ts';
 import type { RenderWindowKeeper } from './windows/render-window-keeper.ts';
+import { ExportSignals } from './windows/export-signals.ts';
 import { askLinks } from './windows/link-question.ts';
 import { createSecondInstance } from './windows/second-instance.ts';
 import {
@@ -342,6 +344,7 @@ if (testSystemTheme === 'dark' || testSystemTheme === 'light') {
 let cliExport: CliExport | null = null;
 /** The render window while the export queue has work; null when tests stand in for it. */
 let renderWindows: RenderWindowKeeper<BrowserWindow> | null = null;
+const exportSignals = new ExportSignals(powerSaveBlocker);
 /** Who wants to know that a file is being brought into the library (the wait for a command line job's page). */
 const importSigns = new Set<() => void>();
 /** What the loading page was told last: a page that loads later is told again. */
@@ -357,6 +360,7 @@ function sendEvent<E extends IpcEventName>(event: E, payload: IpcEvents[E]): voi
   if (event === 'media.importProgress' || event === 'media.importDone') {
     for (const listener of importSigns) listener();
   }
+  exportSignals.heard(event, payload);
   if (event === 'library.linkWait') linkWait = payload as typeof linkWait;
   if (cliExport) {
     if (event === 'export.changed') cliExport.changed(payload as IpcEvents['export.changed']);
@@ -436,6 +440,8 @@ function createWindow(): BrowserWindow {
   // Esc leaves it), whether F11 or the page itself changed it.
   window.on('enter-full-screen', () => sendEvent('window.fullScreenChanged', { on: true }));
   window.on('leave-full-screen', () => sendEvent('window.fullScreenChanged', { on: false }));
+
+  exportSignals.setWindow(window);
 
   window.webContents.on('did-finish-load', () => sendEvent('library.linkWait', linkWait));
 
@@ -696,6 +702,7 @@ async function startServices(): Promise<AppServices> {
       renderWindows = keeper;
     },
   });
+  await exportSignals.begin(started.settings, started.exports);
   filesGate.open(files);
   startupTimeline.mark('services built');
   // Only the render window's page may open a channel for its frames; any other sender's ports
