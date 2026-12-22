@@ -101,6 +101,41 @@ describe('the file that names the library folder', () => {
   });
 });
 
+describe('a move that fails while the file that names the library is held', () => {
+  it.each([true, false])('keeps the folder the file names (held to the end: %s)', async (toEnd) => {
+    const file = path.join(settings, 'app-settings.json');
+    const from = path.join(root, 'library');
+    const target = path.join(root, 'target');
+    const { library } = await openTestLibrary(from);
+    await writeFile(path.join(from, 'songs', 'kept.txt'), 'x');
+    const location = new LibraryLocationService({
+      library,
+      settingsFile: file,
+      defaultDir: from,
+      fixed: false,
+      cacheDir: path.join(root, 'cache'),
+      overlapsOsu: async () => false,
+      onSwitch: () => {},
+      onProgress: () => {},
+      warn,
+      beforeStep: (step) => {
+        if (step === 'reopen') throw new Error('reopen failed');
+        if (step === 'revert') held.file = file;
+        if (step === 'forward' && !toEnd) held.file = null;
+      },
+    });
+    const outcome = await location.move(target).then(
+      () => 'moved',
+      () => 'failed',
+    );
+    held.file = null;
+    expect(outcome).toBe(toEnd ? 'failed' : 'moved');
+    const { dir } = await readLibrarySettings(file);
+    expect(dir).toBe(target);
+    expect(await readdir(path.join(target, 'songs'))).toEqual(['kept.txt']);
+  });
+});
+
 describe('the file that names the osu! installations', () => {
   const file = () => path.join(settings, 'local-sources.json');
   const opened: LocalSources[] = [];

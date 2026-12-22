@@ -553,8 +553,12 @@ export class LibraryLocationService {
     } catch (error) {
       warn('The library setting could not be restored.', error);
     }
-    const setting = await readLibrarySetting(settingsFile).catch(() => null);
-    return (await isFolder(from)) && setting === previousSetting.dir;
+    // A setting that cannot be read may name the copy: only one that was read says it does not.
+    const restored = await readLibrarySetting(settingsFile).then(
+      (dir) => dir === previousSetting.dir,
+      () => false,
+    );
+    return restored && (await isFolder(from));
   }
 
   /**
