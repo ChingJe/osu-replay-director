@@ -44,7 +44,11 @@ const TYPE_COLOUR_SKIP_SHIFT = 4;
 /** Upper bound on slider traversals; guards against absurd values in broken files. */
 const MAX_SLIDES = 9000;
 
-/** An object with a position, a control point or a length beyond this is dropped, osu! pixels. */
+/**
+ * An object with a position, a control point or a length beyond this is dropped, osu! pixels.
+ * osu!lazer's limit is 131,072 (`Parsing.MAX_COORDINATE_VALUE`), but real beatmaps have sliders
+ * farther out.
+ */
 const MAX_DISTANCE = 1_000_000;
 
 /** An object with a B-spline of a higher degree is dropped; osu!lazer's editor writes 4. */
