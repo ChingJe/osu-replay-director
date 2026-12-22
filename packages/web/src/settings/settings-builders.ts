@@ -4,6 +4,7 @@
  */
 
 import { mediaLibraryControl } from './asset-rows.ts';
+import { askBeforeDeletingControl } from './delete-rows.ts';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import type { IconName } from '../ui/icons.ts';
@@ -132,6 +133,7 @@ export const BUILDERS: Readonly<
   'library-location': { build: locationControl },
   'library-use': { build: libraryUseControl },
   'import-beatmap-videos': { build: importVideosControl, describe: importVideosNote },
+  'ask-before-deleting': { build: askBeforeDeletingControl },
   'settings-file': { build: settingsFileControl },
   'disk-usage': { build: usageControl },
   'media-library': { build: mediaLibraryControl },

@@ -54,6 +54,15 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     ['import', 'beatmap', 'video', 'osz', 'ask', 'dialog', 'size'],
   ),
   topic(
+    'settings-ask-before-deleting',
+    'Ask before deleting',
+    [
+      'With this on, the default, a question names what is deleted before projects or imported beatmap sets and replays leave the library. Ticking “Don’t ask again” in it turns this off. Asked or not, what is deleted goes to the system’s trash, where it can be restored.',
+      'The media library window has questions of its own, which this does not change.',
+    ],
+    ['delete', 'confirm', 'ask', 'trash', 'recycle bin', 'project', 'replay'],
+  ),
+  topic(
     'settings-disk-usage',
     'Disk usage',
     [

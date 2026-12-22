@@ -119,8 +119,9 @@ not.
 ## Deleting
 
 An imported beatmap set or replay can be deleted from its "…" menu, or with Del. It goes to the
-system's trash, and a confirmation asks first, unless you ticked **Don't ask again** in it; the same
-goes for projects. Deleting a beatmap set keeps its replays; they are
+system's trash, and a confirmation asks first, unless you turned off
+**Settings › Library › Ask before deleting** or ticked **Don't ask again** in it; the same goes for
+projects. Deleting a beatmap set keeps its replays; they are
 listed as replays without a beatmap until you import the set again. Items from osu! folders cannot
 be deleted here.
 
