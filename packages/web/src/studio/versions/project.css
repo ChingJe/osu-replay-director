@@ -58,7 +58,7 @@
 }
 /* What gives way on the bar, in this order: its words are in the tips. */
 @media (max-width: 1499px) {
-  .playback-top :is(.studio-toggle, [data-player='auto-options']) > span {
+  .playback[data-studio] .playback-top :is(.studio-toggle, [data-player='auto-options']) > span {
     display: none;
   }
 }
