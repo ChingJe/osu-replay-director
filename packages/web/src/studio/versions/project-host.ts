@@ -12,6 +12,7 @@ import {
   classicThemeWithAccent,
   freeVersionName,
   latestVersion,
+  savedByNewer,
   newProjectId,
   versionNames,
 } from '@ord/core';
@@ -321,8 +322,10 @@ export class ProjectHost {
   private async start(): Promise<void> {
     const listed = await call('projects.list', {});
     this.follow.taken = versionNames(listed, this.play);
-    const id = this.requested ?? latestVersion(listed, this.play)?.id ?? null;
-    const stored = id === null ? ({ status: 'missing' } as const) : await loadStoredProject(id);
+    const newer = this.requested === undefined && savedByNewer(listed, this.play);
+    const id = newer ? null : (this.requested ?? latestVersion(listed, this.play)?.id ?? null);
+    const missing = { status: newer ? 'newer' : 'missing' } as const;
+    const stored = id === null ? missing : await loadStoredProject(id);
     this.ident.storedAt = stored.status === 'ok' ? stored.modifiedAt : null;
     // A version that is not there (any more), or was set aside, leaves a draft: it gets an id of
     // its own when it is first written.

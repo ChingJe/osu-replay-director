@@ -5,6 +5,7 @@ import { checkProjectMeta, projectNameProblem } from '../src/project/meta.ts';
 import {
   freeVersionName,
   latestVersion,
+  savedByNewer,
   namesOf,
   nextVersionName,
   versionNameProblem,
@@ -358,5 +359,27 @@ describe('namesOf', () => {
     expect(namesOf(versions)).toEqual(['a', 'b']);
     expect(namesOf(versions, 'a')).toEqual(['b']);
     expect(namesOf(versions, null)).toEqual(['a', 'b']);
+  });
+});
+
+describe('a play a newer version saved', () => {
+  const own: ProjectSummary = { id: 'a', meta: META, modifiedAt: 100, bytes: 1, damaged: false };
+  const newer = (modifiedAt: number, plays = [REPLAY]): ProjectSummary => ({
+    ...own,
+    meta: null,
+    modifiedAt,
+    damaged: true,
+    newer: { plays },
+  });
+
+  it('is told while that project is the one saved last', () => {
+    expect(savedByNewer([newer(1)], REPLAY)).toBe(true);
+    expect(savedByNewer([own, newer(101)], REPLAY)).toBe(true);
+    expect(savedByNewer([own, newer(99)], REPLAY)).toBe(false);
+    expect(savedByNewer([own, newer(101, [AUTO])], REPLAY)).toBe(false);
+    expect(savedByNewer([own, newer(101, [])], REPLAY)).toBe(false);
+    expect(
+      savedByNewer([own, { ...own, meta: null, modifiedAt: 101, damaged: true }], REPLAY),
+    ).toBe(false);
   });
 });

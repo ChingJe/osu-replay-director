@@ -129,15 +129,21 @@ describe('a project of the library that a newer version wrote', () => {
   it.each([
     [
       'the same first line',
-      JSON.stringify({ format: 'osu-replay-director/project', version: 3, id: ID, meta: META }),
+      `${JSON.stringify({
+        format: 'osu-replay-director/project',
+        version: 3,
+        id: ID,
+        meta: { ...META, more: 1, plays: [...META.plays, { kind: 'mania' }] },
+      }).slice(0, -1)},"project":\n{}}\n`,
+      META.plays,
     ],
-    ['another shape', '{"format":"osu-replay-director/project","version":14,"packed":"…'],
-  ])('is told as such and stays as it is (%s)', async (_name, text) => {
+    ['another shape', '{"format":"osu-replay-director/project","version":14,"packed":"…', []],
+  ])('is told as such and stays as it is (%s)', async (_name, text, plays) => {
     const { untouched } = await put(`projects/${ID}.json`, text);
     const projects = store();
     const message = byNewer('This project');
     expect(await projects.list()).toMatchObject([
-      { id: ID, meta: null, damaged: true, newer: true },
+      { id: ID, meta: null, damaged: true, newer: { plays } },
     ]);
     expect(await projects.get(ID)).toEqual({ status: 'newer' });
     expect(await projects.get(ID, true)).toEqual({ status: 'newer' });

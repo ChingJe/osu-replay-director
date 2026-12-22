@@ -374,7 +374,11 @@ export async function startExportPage(): Promise<void> {
       const basePrefs = loadPrefs();
       let prefs = basePrefs;
       // The studio's project of the replay, as the player would export it.
-      const opened = await openJobProject(replayId, prefs, layoutPreset);
+      const opened = await openJobProject(replayId, prefs, layoutPreset).catch((error: unknown) => {
+        if (error instanceof ExportFailure) return error;
+        throw error;
+      });
+      if (opened instanceof ExportFailure) return { error: opened.message };
       // The play is loaded with the look of the project's first playfield and its intro skip (a
       // layout preset the job is made in gives its own: its clips refer to the layout it is made
       // with).

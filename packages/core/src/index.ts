@@ -47,10 +47,11 @@ export type * from './api-assets.ts';
 export type * from './api-projects.ts';
 export { MAX_PROJECT_BYTES, PROJECT_FORMAT } from './api-projects.ts';
 export { isProjectId, newProjectId, playKeyOf, projectIdOfFile } from './project/ids.ts';
-export { checkProjectMeta, projectNameProblem } from './project/meta.ts';
+export { checkProjectMeta, playsOfNewerMeta, projectNameProblem } from './project/meta.ts';
 export {
   freeVersionName,
   latestVersion,
+  savedByNewer,
   namesOf,
   nextVersionName,
   versionNameProblem,

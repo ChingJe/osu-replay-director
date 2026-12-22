@@ -80,10 +80,11 @@ export function page() {
           ok: true,
           value: [...files.keys()].map((id) => ({
             id,
-            meta: metaOf(id),
+            meta: state.newer ? null : metaOf(id),
             modifiedAt: saved.get(id) ?? 1,
             bytes: 10,
-            damaged: false,
+            damaged: state.newer,
+            ...(state.newer ? { newer: { plays: metaOf(id).plays } } : {}),
           })),
         };
       }

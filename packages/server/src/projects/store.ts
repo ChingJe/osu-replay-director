@@ -21,6 +21,7 @@ import {
   MAX_PROJECT_BYTES,
   PROJECT_FORMAT,
   checkProjectMeta,
+  playsOfNewerMeta,
   foldName,
   isLaterVersion,
   isProjectId,
@@ -115,15 +116,31 @@ function parseHeaderLine(line: string): Header | null {
 /** The start of a file as every version writes it, up to the version. */
 const FORMAT_START = new RegExp(`^\\{"format":"${PROJECT_FORMAT}","version":(\\d{1,9})[,}]`);
 
-/** The first line of the file `file`: a header, `newer` when a newer version wrote it, else null. */
-async function readFirstLine(file: string): Promise<Header | 'newer' | null> {
+interface NewerHeader {
+  newer: { plays: ProjectPlay[] };
+}
+
+/** The plays the first line of a newer version's file names; none when it has another shape. */
+function newerPlays(line: string): ProjectPlay[] {
+  try {
+    const header: unknown = JSON.parse(line.replace(/,"project":$/, '}'));
+    return isRecord(header) ? playsOfNewerMeta(header.meta) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The first line of the file `file`: a header, what a newer version's file tells, or null. */
+async function readFirstLine(file: string): Promise<Header | NewerHeader | null> {
   const handle = await open(file, 'r');
   try {
     const buffer = Buffer.alloc(HEADER_BYTES);
     const { bytesRead } = await handle.read(buffer, 0, HEADER_BYTES, 0);
     const text = buffer.subarray(0, bytesRead).toString('utf-8');
-    if (isLaterVersion(Number(FORMAT_START.exec(text)?.[1]), PROJECT_VERSION)) return 'newer';
     const end = text.indexOf('\n');
+    if (isLaterVersion(Number(FORMAT_START.exec(text)?.[1]), PROJECT_VERSION)) {
+      return { newer: { plays: newerPlays(end < 0 ? text : text.slice(0, end)) } };
+    }
     if (end < 0) return null;
     return parseHeaderLine(text.slice(0, end));
   } finally {
@@ -131,13 +148,17 @@ async function readFirstLine(file: string): Promise<Header | 'newer' | null> {
   }
 }
 
+function isNewer(first: Header | NewerHeader | null): first is NewerHeader {
+  return first !== null && 'newer' in first;
+}
+
 async function readHeader(file: string): Promise<Header | null> {
   const first = await readFirstLine(file);
-  return first === 'newer' ? null : first;
+  return isNewer(first) ? null : first;
 }
 
 async function refuseNewer(file: string): Promise<void> {
-  if ((await readFirstLine(file).catch(() => null)) === 'newer') {
+  if (isNewer(await readFirstLine(file).catch(() => null))) {
     throw new OrdError('WRITE_FAILED', madeByNewer('This project'));
   }
 }
@@ -190,7 +211,7 @@ export class ProjectStore {
       (await this.#ids()).map(async (id): Promise<ProjectSummary | null> => {
         const file = this.#file(id);
         let info: Stats | undefined;
-        let header: Header | 'newer' | null = null;
+        let header: Header | NewerHeader | null = null;
         try {
           info = await stat(file);
           if (!info.isFile()) return null;
@@ -202,14 +223,14 @@ export class ProjectStore {
         }
         if (info === undefined) return null;
         // A header that names another project than the file's is not the file's own.
-        const own = header !== null && header !== 'newer' && header.id === id ? header : null;
+        const own = header !== null && !isNewer(header) && header.id === id ? header : null;
         return {
           id,
           meta: own?.meta ?? null,
           modifiedAt: Math.floor(info.mtimeMs),
           bytes: info.size,
           damaged: own === null,
-          ...(header === 'newer' ? { newer: true as const } : {}),
+          ...(isNewer(header) ? { newer: header.newer } : {}),
         };
       }),
     );
@@ -230,7 +251,7 @@ export class ProjectStore {
       const info = await stat(file);
       if (!info.isFile()) return { status: 'missing' };
       modifiedAt = Math.floor(info.mtimeMs);
-      if ((await readFirstLine(file)) === 'newer') return { status: 'newer' };
+      if (isNewer(await readFirstLine(file))) return { status: 'newer' };
       if (info.size > MAX_PROJECT_BYTES * 2) return 'it is too large';
       text = await readFile(file, 'utf-8');
     } catch (error) {

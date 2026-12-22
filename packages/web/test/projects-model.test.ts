@@ -196,7 +196,7 @@ describe('a project whose file cannot be read', () => {
     expect(whyUnreadable({})).toBe(
       'This project file cannot be read. It may be damaged or made by a newer version of the app. Deleting it starts the play afresh.',
     );
-    expect(whyUnreadable({ newer: true })).toBe(
+    expect(whyUnreadable({ newer: { plays: [] } })).toBe(
       'This project was made by a newer version of osu-replay-director. Update the app to open it.',
     );
   });

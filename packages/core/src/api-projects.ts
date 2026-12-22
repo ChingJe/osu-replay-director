@@ -69,10 +69,10 @@ export interface ProjectSummary {
   modifiedAt: number;
   /** The file's size, bytes. */
   bytes: number;
-  /** The file cannot be read as a project; it can only be deleted. */
+  /** The file cannot be read as a project: it is damaged, or a newer version made it (`newer`). */
   damaged: boolean;
-  /** It cannot be read because a newer version of the application made it. */
-  newer?: true;
+  /** A newer version of the application made it: the plays it names, none when that is unknown. */
+  newer?: { plays: ProjectPlay[] };
 }
 
 /** A project as `projects.get` answers. */
