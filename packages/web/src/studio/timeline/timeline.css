@@ -20,9 +20,16 @@
 .studio-tl__tools > [hidden] {
   display: none;
 }
-.studio-tl__tools .tl-spacer {
+.studio-tl__tools .tl-status {
   flex: 1;
   min-width: 0;
+  margin-left: var(--space-3);
+  overflow: hidden;
+  color: var(--color-text-2);
+  font-size: var(--text-xs);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .tl-tools--icons .tl-tool__label {
   display: none;

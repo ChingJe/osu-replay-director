@@ -3,7 +3,7 @@
  * and, when there is room, its name beside it. When the line is too narrow the names go first,
  * then the less used buttons move into the "⋯" menu, one by one: Preview, Ungroup, Group, Link,
  * Loop, Start here and End here. The selection and razor tools, Undo and Redo, Split, Snap and the
- * zoom always stay. The video's length is at the right end. The menu also has the height of the
+ * zoom always stay. The video's length is at the right end, after the status line. The menu also has the height of the
  * tracks (compact or regular).
  */
 
@@ -85,7 +85,10 @@ interface Fitting {
   menu(): DropdownItem;
 }
 
-export function buildToolbar(handlers: ToolbarHandlers, extra: StudioTools): Toolbar {
+export function buildToolbar(
+  handlers: ToolbarHandlers,
+  extra: StudioTools & { readonly status: HTMLElement },
+): Toolbar {
   const buttons = new Map<string, HTMLButtonElement>();
   const fitting: Fitting[] = [];
   const make = (
@@ -134,7 +137,6 @@ export function buildToolbar(handlers: ToolbarHandlers, extra: StudioTools): Too
     },
   });
   more.append(icon('ellipsis', 'sm'));
-  const spacer = el('span', { class: 'tl-spacer' });
   extra.length.classList.add('tl-length');
   const element = el('div', { class: 'studio-tl__tools' }, [
     extra.undo,
@@ -203,7 +205,7 @@ export function buildToolbar(handlers: ToolbarHandlers, extra: StudioTools): Too
     divider(),
     extra.preview,
     more,
-    spacer,
+    extra.status,
     extra.length,
   ]);
   fitting.push({
