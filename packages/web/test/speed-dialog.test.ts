@@ -38,6 +38,37 @@ describe('the speed the dialog asks for', () => {
     expect(new AskedSpeed(100_000, 1 / 3).ratio).toBe(1 / 3);
   });
 
+  // Lengths on the frame grid of 60 fps, which are no whole ms.
+  it.each([
+    [751, 1, '0:12.517'],
+    [200, 1, '0:03.333'],
+    [751, 1.5, '0:12.517'],
+    [200, 1 / 3, '0:03.333'],
+  ])('is the clip’s own again for %i frames at %f typed back as shown', (frames, speed, shown) => {
+    const length = (frames * 1000) / 60;
+    const asked = new AskedSpeed(length * speed, speed);
+    expect(formatPrecise(length)).toBe(shown);
+    asked.typeSpeed('50');
+    asked.typeLength(shown);
+    expect(asked.ratio).toBe(speed);
+    // The same time written another way.
+    asked.typeSpeed('50');
+    asked.typeLength(shown.replace('0:', ''));
+    expect(asked.ratio).toBe(speed);
+  });
+
+  it('is 100 % for the length the field shows at 100 %, whatever the clip’s own', () => {
+    // 751 frames of a file, shown in twice the time.
+    const asked = new AskedSpeed((751 * 1000) / 60, 0.5);
+    expect(asked.typeSpeed('100')).toBe('0:12.517');
+    asked.typeSpeed('50');
+    expect(asked.typeLength('0:12.517')).toBe('100');
+    expect(asked.ratio).toBe(1);
+    // One ms beside it is another length.
+    asked.typeLength('0:12.518');
+    expect(asked.ratio).not.toBe(1);
+  });
+
   it('is read the same with and without a percent sign, for the clip and for Duration', () => {
     for (const text of ['150', '150%', ' 150 % ', '150,0']) {
       const asked = new AskedSpeed(90_000, 1);

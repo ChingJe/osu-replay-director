@@ -56,10 +56,12 @@ const percentText = (speed: number): string => String(+(speed * 100).toFixed(2))
 export class AskedSpeed {
   private exact: number;
   private readonly range: number;
+  private readonly own: number;
 
   /** `range`: how much of its file the clip shows, ms; `speed`: its speed now. */
   constructor(range: number, speed: number) {
     this.range = range;
+    this.own = speed;
     this.exact = speed;
   }
 
@@ -81,7 +83,12 @@ export class AskedSpeed {
   typeLength(text: string): string | null {
     const length = parsePrecise(text);
     if (!(length > 0)) return null;
-    this.exact = this.range / length;
+    // A length on the frame grid is seldom a whole number of ms: typed back as the field shows it,
+    // it means the speed it was shown for, not one a hair beside it.
+    const shown = [this.own, 1].find(
+      (speed) => Math.abs(parsePrecise(formatPrecise(this.range / speed)) - length) < 1e-6,
+    );
+    this.exact = shown ?? this.range / length;
     return percentText(this.exact);
   }
 }
