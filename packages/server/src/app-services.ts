@@ -18,6 +18,7 @@ import {
 import type { AssetUsage, IpcEventName, IpcEvents, LibraryKind } from '@ord/core';
 import { dataPaths, stylesDir } from './data-dir.ts';
 import { DirectoryListings } from './directory-listings.ts';
+import { OrdError } from './errors.ts';
 import { describeExportJob } from './export/describe-job.ts';
 import { ExportQueue, isRunningItem } from './export/queue.ts';
 import { createFfmpegService } from './ffmpeg/detect.ts';
@@ -32,6 +33,7 @@ import type { MediaIndexer } from './media/media-indexer.ts';
 import { PeaksStore, mediaPeaksDir } from './media/peaks-store.ts';
 import { nodeDetectHost } from './installs/detect.ts';
 import { lazerCacheDir } from './installs/lazer/lazer-scan.ts';
+import { LOCAL_SOURCES_FILE } from './installs/settings.ts';
 import { LocalSources } from './installs/sources.ts';
 import { openLibrary } from './library/library.ts';
 import { LibraryLocationService } from './library/library-location.ts';
@@ -75,6 +77,8 @@ export interface AppServicesOptions {
   dataDirFixed?: boolean;
   /** The cache folder (`resolveCacheDir`): local installations' indexes, the API cache, export temp files. */
   cacheDir: string;
+  /** `cacheDir` is named by `ORD_CACHE_DIR` (`isCacheDirFixed`). */
+  cacheDirFixed?: boolean;
   /** The application's settings folder (Electron's `userData`): local sources, ffmpeg, credentials, the queue. */
   settingsDir: string;
   /**
@@ -188,7 +192,7 @@ export interface AppServices {
 
 /** The files of the application's settings folder. */
 const SETTINGS_FILES = Object.freeze({
-  localSources: 'local-sources.json',
+  localSources: LOCAL_SOURCES_FILE,
   ffmpeg: 'ffmpeg.json',
   credentials: 'osu-api-credentials.json',
   exportQueue: 'export-queue.json',
@@ -239,6 +243,18 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   });
   const appSettings = path.join(settingsDir, APP_SETTINGS_FILE);
   const fixed = options.dataDirFixed ?? false;
+  // No dialog checked the folders the environment names.
+  for (const [named, folder, variable] of [
+    [fixed, options.dataDir, 'ORD_DATA_DIR'],
+    [options.cacheDirFixed ?? false, cacheDir, 'ORD_CACHE_DIR'],
+  ] as const) {
+    if (named && (await local.osuFolders.contain(folder))) {
+      throw new OrdError(
+        'BAD_REQUEST',
+        `The folder ${variable} names is inside an osu! folder, which is never written to. Name another folder.`,
+      );
+    }
+  }
   const paths = dataPaths(
     await resolveLibraryDir({
       settingsFile: appSettings,
@@ -288,7 +304,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     defaultDir: options.dataDir,
     fixed,
     cacheDir,
-    osuFolders: () => local.folders(),
+    overlapsOsu: (folder) => local.osuFolders.overlap(folder),
     importRunning: () => imports.running > 0,
     onSwitch: (moved, kind) => {
       Object.assign(roots, {
@@ -365,7 +381,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     defaultFolder: options.defaultVideoFolder,
     tempFolder: path.join(cacheDir, 'export-temp'),
     describe: (job) => describeExportJob(library, job, Date.now()),
-    osuFolders: () => local.folders(),
+    overlapsOsu: (folder) => local.osuFolders.overlap(folder),
     ffmpeg: () => ffmpeg.status(),
     onChange: (state) => emit('export.changed', state),
     onProgress: (id, progress) => emit('export.progress', { id, progress }),
@@ -501,6 +517,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     applied: appliedLooks,
     appVersion: options.appVersion,
     emit: (state) => emit('styleFolders.changed', state),
+    refuseWrite: (folder) => local.osuFolders.refuse(folder),
     // Nothing is kept in the library while it is being moved.
     suspended: () => libraryLocation.moving,
     warn: (message, error) => log.warn(message, error),

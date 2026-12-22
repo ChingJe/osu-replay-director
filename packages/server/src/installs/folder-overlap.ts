@@ -108,26 +108,36 @@ export function folderContains(
   return relative !== '..' && !relative.startsWith(`..${paths.sep}`);
 }
 
-/**
- * Whether any of `folders` overlaps `other`, by their real paths. A folder
- * whose real path cannot be found (unreadable) is not compared.
- */
-export async function overlapsAny(folders: readonly string[], other: string): Promise<boolean> {
-  let otherReal: string;
+/** {@link realPathOf}, or the path as it is given when it cannot be looked into. */
+async function realPathOrGiven(target: string): Promise<string> {
   try {
-    otherReal = await realPathOf(other);
+    return await realPathOf(target);
   } catch {
-    return false;
+    return path.resolve(target);
   }
+}
+
+/** Whether `related` holds for any of `folders` and `other`, given by their real paths. */
+async function anyRelated(
+  folders: readonly string[],
+  other: string,
+  related: (folder: string, other: string, caseInsensitive: boolean) => boolean,
+): Promise<boolean> {
+  const otherReal = await realPathOrGiven(other);
   for (const folder of folders) {
-    let real: string;
-    try {
-      real = await realPathOf(folder);
-    } catch {
-      continue;
-    }
+    const real = await realPathOrGiven(folder);
     const caseInsensitive = (await caseInsensitiveAt(real)) || (await caseInsensitiveAt(otherReal));
-    if (foldersOverlap(real, otherReal, caseInsensitive)) return true;
+    if (related(real, otherReal, caseInsensitive)) return true;
   }
   return false;
+}
+
+/** Whether any of `folders` overlaps `other` (see {@link foldersOverlap}). */
+export function overlapsAny(folders: readonly string[], other: string): Promise<boolean> {
+  return anyRelated(folders, other, foldersOverlap);
+}
+
+/** Whether `target` is one of `folders` or lies inside one (see {@link folderContains}). */
+export function insideAny(folders: readonly string[], target: string): Promise<boolean> {
+  return anyRelated(folders, target, folderContains);
 }

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DataPaths } from '../src/data-dir.ts';
 import { OrdError } from '../src/errors.ts';
+import { overlapsAny } from '../src/installs/folder-overlap.ts';
 import { LibraryLocationService } from '../src/library/library-location.ts';
 import { readLibrarySetting } from '../src/library/library-setting.ts';
 import type { LibraryLocationOptions } from '../src/library/library-location.ts';
@@ -37,7 +38,7 @@ function service(options: Partial<LibraryLocationOptions> = {}): LibraryLocation
     defaultDir,
     fixed: false,
     cacheDir,
-    osuFolders: async () => [osuDir],
+    overlapsOsu: (folder) => overlapsAny([osuDir], folder),
     onSwitch: (paths, kind) => {
       switched.push(paths);
       switchKinds.push(kind);

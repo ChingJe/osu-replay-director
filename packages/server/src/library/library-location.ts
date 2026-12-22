@@ -127,8 +127,8 @@ export interface LibraryLocationOptions {
   fixed: boolean;
   /** The application's cache folder, which the library must keep clear of. */
   cacheDir: string;
-  /** The folders read from the local osu! installations, which the library must keep clear of. */
-  osuFolders(): Promise<string[]>;
+  /** Whether a folder overlaps an osu! folder, which the library must keep clear of (`OsuFolders`). */
+  overlapsOsu(folder: string): Promise<boolean>;
   /**
    * The library opened the new folder `paths`: `move` when it is the same library in another
    * place (all its files went with it), `use` when it is another library that already was there.
@@ -302,7 +302,7 @@ export class LibraryLocationService {
     if (inLibrary && holdsLibrary) return 'same';
     if (inLibrary) return 'insideLibrary';
     if (holdsLibrary) return 'containsLibrary';
-    if (await overlapsAny(await this.#options.osuFolders(), target)) return 'overlapsOsu';
+    if (await this.#options.overlapsOsu(target)) return 'overlapsOsu';
     if (await overlapsAny([target], this.#options.cacheDir)) return 'overlapsCache';
     let entries: string[] | null = null;
     try {

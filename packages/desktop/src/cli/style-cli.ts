@@ -1,7 +1,8 @@
 /**
  * The commands on a folder of styles (see `cli.ts`): `--style-check` and `--style-new`. They read
- * the folder they are given and write only the folder `--style-new` makes; they never touch the
- * application's library or settings, so they run beside a running application. Their results go
+ * the folder they are given and write only the folder `--style-new` makes and the file
+ * `--style-pack` makes, never in an osu! folder; of the application they read only where osu!
+ * is, so they run beside a running application. Their results go
  * to standard output (as JSON with `--json`), the reasons they could not run to standard error.
  */
 
@@ -15,7 +16,7 @@ import {
   packStyleFolder,
   writeStyleFolder,
 } from '@ord/server';
-import type { FolderProblem, StyleCheck } from '@ord/server';
+import type { FolderProblem, OsuFolders, StyleCheck } from '@ord/server';
 import { CLI_EXIT_CODES } from './cli.ts';
 import type { StyleCommand } from './cli.ts';
 import { previewInputs } from './style-preview-job.ts';
@@ -24,6 +25,9 @@ export interface StyleIo {
   stdout(line: string): void;
   stderr(line: string): void;
 }
+
+/** The rule about osu! folders that the commands that write ask. */
+export type OsuRule = Pick<OsuFolders, 'refuse'>;
 
 type Of<K extends StyleCommand['kind']> = Extract<StyleCommand, { kind: K }>;
 
@@ -77,11 +81,12 @@ function reportCheck(target: string, check: StyleCheck, json: boolean, io: Style
   return sound;
 }
 
-/** The text of an error that says why a target could not be read, or null for any other error. */
-function targetProblem(error: unknown): string | null {
-  return error instanceof OrdError && (error.code === 'NOT_FOUND' || error.code === 'BAD_REQUEST')
-    ? error.message
-    : null;
+/** The errors that say what is wrong with a path the person gave. */
+const PATH_PROBLEMS: readonly string[] = ['NOT_FOUND', 'BAD_REQUEST', 'WRITE_FAILED'];
+
+/** The text of an error that says why a path cannot be used, or null for any other error. */
+export function targetProblem(error: unknown): string | null {
+  return error instanceof OrdError && PATH_PROBLEMS.includes(error.code) ? error.message : null;
 }
 
 /** The file a warning of the style at `key` (as `previewInputs` names it) is put on. */
@@ -135,7 +140,7 @@ export async function runStyleCheck(command: Of<'style-check'>, io: StyleIo): Pr
 /** `--style-pack`: 0 when the file is written, 1 when the folder has problems (nothing is written), 2 for a folder or file that cannot be used. */
 export async function runStylePack(
   command: Of<'style-pack'>,
-  made: { appVersion: string },
+  made: { appVersion: string; osuFolders: OsuRule },
   io: StyleIo,
 ): Promise<number> {
   let result: Awaited<ReturnType<typeof packStyleFolder>>;
@@ -143,6 +148,7 @@ export async function runStylePack(
     result = await packStyleFolder(command.target, command.out, {
       appVersion: made.appVersion,
       now: new Date(),
+      refuseWrite: (file) => made.osuFolders.refuse(file),
     });
   } catch (error) {
     const message = targetProblem(error);
@@ -182,10 +188,22 @@ export async function runStylePack(
 }
 
 /** `--style-new`: writes the folder; 0 when done, 2 when it could not be (named wrongly, or not free). */
-export async function runStyleNew(command: Of<'style-new'>, io: StyleIo): Promise<number> {
+export async function runStyleNew(
+  command: Of<'style-new'>,
+  osuFolders: OsuRule,
+  io: StyleIo,
+): Promise<number> {
   const made = newFolder(command.from);
   if ('error' in made) {
     io.stderr(made.error);
+    return CLI_EXIT_CODES.usage;
+  }
+  try {
+    await osuFolders.refuse(command.folder);
+  } catch (error) {
+    const message = targetProblem(error);
+    if (message === null) throw error;
+    io.stderr(`${command.folder}: ${message}`);
     return CLI_EXIT_CODES.usage;
   }
   if (!(await isFreeFolder(command.folder))) {

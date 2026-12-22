@@ -6,7 +6,7 @@ import type { ExportJob, IpcEventName } from '@ord/core';
 import { playfieldClipsOf } from '@ord/core/edit';
 import { mediaWorkers } from '../../../test-support/media-workers.ts';
 import { createAppServices } from '../src/app-services.ts';
-import type { AppServices } from '../src/app-services.ts';
+import type { AppServices, AppServicesOptions } from '../src/app-services.ts';
 import { dataPaths } from '../src/data-dir.ts';
 import { describeExportJob } from '../src/export/describe-job.ts';
 import { createStorageService } from '../src/storage-usage.ts';
@@ -27,7 +27,7 @@ let services: AppServices;
 let events: Array<[IpcEventName, unknown]>;
 
 /** Starts the services on fresh folders, with a built-in skin `builtin:clean`. */
-async function start(): Promise<AppServices> {
+async function start(more: Partial<AppServicesOptions> = {}): Promise<AppServices> {
   const builtinSkins = path.join(root, 'builtin');
   await mkdir(path.join(builtinSkins, 'clean'), { recursive: true });
   await writeFile(path.join(builtinSkins, 'clean', 'skin.ini'), '[General]\nName: Clean\n');
@@ -47,6 +47,7 @@ async function start(): Promise<AppServices> {
     },
     emit: (event, payload) => events.push([event, payload]),
     log: { info: () => {}, note: () => {}, warn: () => {}, error: () => {} },
+    ...more,
   });
 }
 
@@ -172,6 +173,16 @@ describe('describeExportJob', () => {
 });
 
 describe('createAppServices', () => {
+  it('does not start with a library or cache folder of the environment inside an osu! folder', async () => {
+    const osu = path.join(root, 'osu');
+    await mkdir(path.join(osu, 'files'), { recursive: true });
+    await writeFile(path.join(osu, 'client.realm'), 'x');
+    const inside = path.join(osu, 'mine');
+    await expect(start({ dataDir: inside, dataDirFixed: true })).rejects.toThrow(/ORD_DATA_DIR/);
+    await expect(start({ cacheDir: inside, cacheDirFixed: true })).rejects.toThrow(/ORD_CACHE_DIR/);
+    expect((await readdir(osu)).sort()).toEqual(['client.realm', 'files']);
+  });
+
   it('runs a queued export to its file and tells the page and the render window', async () => {
     const job = await importPlay();
     const item = await services.exports.enqueue(job);

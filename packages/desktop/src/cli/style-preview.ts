@@ -11,7 +11,7 @@
 import path from 'node:path';
 import { BrowserWindow, protocol } from 'electron';
 import { toPreviewJson } from '@ord/core/style-commands';
-import { OrdError, checkStyleTarget, folderProblemText } from '@ord/server';
+import { checkStyleTarget, folderProblemText } from '@ord/server';
 import type { StyleCheck } from '@ord/server';
 import { appPages } from '../app/app-url.ts';
 import { pageOnlyOptions } from '../app/early-protocol.ts';
@@ -23,7 +23,8 @@ import type { Picture } from './preview-output.ts';
 import { previewPlan } from './style-preview-job.ts';
 import type { PreviewPlan } from './style-preview-job.ts';
 import type { StyleHost } from './style-run.ts';
-import type { StyleIo } from './style-cli.ts';
+import { targetProblem } from './style-cli.ts';
+import type { OsuRule, StyleIo } from './style-cli.ts';
 
 type Preview = Extract<StyleCommand, { kind: 'style-preview' }>;
 
@@ -140,18 +141,22 @@ function defaultOut(target: string): string {
  */
 export async function runStylePreview(
   command: Preview,
-  host: StyleHost,
+  host: StyleHost & { osuFolders: OsuRule },
   io: StyleIo,
 ): Promise<number> {
+  const out = path.resolve(command.out ?? defaultOut(command.target));
   let check: StyleCheck;
+  /** The path being looked at, for the message. */
+  let place = command.target;
   try {
     check = await checkStyleTarget(command.target, true);
+    place = out;
+    await host.osuFolders.refuse(out);
   } catch (error) {
-    if (error instanceof OrdError && (error.code === 'NOT_FOUND' || error.code === 'BAD_REQUEST')) {
-      io.stderr(`${command.target}: ${error.message}`);
-      return CLI_EXIT_CODES.usage;
-    }
-    throw error;
+    const message = targetProblem(error);
+    if (message === null) throw error;
+    io.stderr(`${place}: ${message}`);
+    return CLI_EXIT_CODES.usage;
   }
   const { folder } = check;
   const plan = folder === undefined ? null : previewPlan(folder, command.only);
@@ -169,7 +174,6 @@ export async function runStylePreview(
   }
   installProtocol(plan, host.webDist);
   const answer = await draw(plan, host);
-  const out = path.resolve(command.out ?? defaultOut(command.target));
   const pictures: Picture[] = answer.pictures.map((picture) => {
     const name =
       picture.moment === 'still' || picture.moment === picture.state

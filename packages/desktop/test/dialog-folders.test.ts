@@ -62,6 +62,14 @@ describe('the remembered dialog folders', () => {
     expect(await folders.startPath('export-thumbnail', 'cover.png')).toBeUndefined();
   });
 
+  it('does not make a default folder where nothing may be made', async () => {
+    const fallback = path.join(root, 'osu', 'videos');
+    const defaults = { 'export-thumbnail': fallback };
+    const folders = createDialogFolders(file, defaults, async () => false);
+    expect(await folders.startPath('export-thumbnail', 'cover.png')).toBeUndefined();
+    await expect(stat(path.join(root, 'osu'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
   it('keeps a folder for each purpose', async () => {
     const folders = createDialogFolders(file);
     await folders.remember('import-project', path.join(folderA, 'one.ordproject'));

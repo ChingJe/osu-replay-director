@@ -31,9 +31,10 @@ import { fail } from '../file-resolution.ts';
 import type { OrdResolution } from '../file-resolution.ts';
 import type { HelperClient } from '../helper/client.ts';
 import type { LocalFileResolver } from '../ord-url.ts';
-import { nodeDetectHost } from './detect.ts';
+import { allOsuFolders, nodeDetectHost } from './detect.ts';
 import type { DetectHost } from './detect.ts';
 import { LazerAdapter } from './lazer/lazer-adapter.ts';
+import { OsuFolders } from './osu-folders.ts';
 import type { ScanProgress } from './scan-progress.ts';
 import { readLocalSourceSettings, writeLocalSourceSettings } from './settings.ts';
 import type { LocalSourceSettings } from './settings.ts';
@@ -80,6 +81,8 @@ export interface SourceConfiguration {
 }
 
 export class LocalSources implements LocalFileResolver {
+  /** What the application must never write into (see `osu-folders.ts`). */
+  readonly osuFolders: OsuFolders;
   private readonly options: LocalSourcesOptions;
   private readonly host: DetectHost;
   private readonly warn: (message: string, error?: unknown) => void;
@@ -105,6 +108,7 @@ export class LocalSources implements LocalFileResolver {
   constructor(options: LocalSourcesOptions) {
     this.options = options;
     this.host = options.host ?? nodeDetectHost();
+    this.osuFolders = new OsuFolders(this.host, () => this.allFolders());
     const warn = options.warn ?? (() => {});
     this.warn = (message, error) => {
       try {
@@ -366,16 +370,14 @@ export class LocalSources implements LocalFileResolver {
     return found;
   }
 
-  /**
-   * The folders read from the installations found (see `SourceAdapter.readFolders`), which the
-   * library must keep clear of.
-   */
-  async folders(): Promise<string[]> {
-    await this.start();
-    return LOCAL_SOURCES.flatMap((source) => {
+  /** The folders of every installation on the machine, and those read now. */
+  private async allFolders(): Promise<string[]> {
+    await this.readSettings();
+    const read = LOCAL_SOURCES.flatMap((source) => {
       const entry = this.entries[source];
       return entry.path === null ? [] : entry.adapter.readFolders(entry.path);
     });
+    return [...read, ...(await allOsuFolders(this.settings, this.host))];
   }
 
   /** Serves `ord://stable/...` and `ord://lazer/...` (see `LocalFileResolver`). */

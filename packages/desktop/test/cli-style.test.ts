@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CLI_USAGE, parseCliArgs } from '../src/cli/cli.ts';
 import { builtinLookNames, guideText, newFolder } from '@ord/core/style-commands';
 import { KNOWN_STYLE_WARNINGS } from '../../../test-support/style-warning-allowlist.ts';
-import { checkStyleTarget } from '@ord/server';
+import { checkStyleTarget, osuFoldersOf } from '@ord/server';
 import { runStyleCheck, runStyleNew, runStylePack } from '../src/cli/style-cli.ts';
 import { previewPlan } from '../src/cli/style-preview-job.ts';
 
@@ -130,6 +130,8 @@ describe('the commands', () => {
   const out: string[] = [];
   const err: string[] = [];
   const io = { stdout: (line: string) => out.push(line), stderr: (line: string) => err.push(line) };
+  /** A machine without osu!. */
+  const noOsu = { refuse: async () => {} };
   beforeEach(async () => {
     root = await mkdtemp(path.join(os.tmpdir(), 'ord-style-cli-'));
     out.length = 0;
@@ -144,6 +146,7 @@ describe('the commands', () => {
     expect(
       await runStyleNew(
         { kind: 'style-new', folder, from: 'builtin:score.small', json: false },
+        noOsu,
         io,
       ),
     ).toBe(0);
@@ -157,7 +160,9 @@ describe('the commands', () => {
 
   it('writes a look folder that passes its own check, and says so', async () => {
     const folder = path.join(root, 'arc');
-    expect(await runStyleNew({ kind: 'style-new', folder, from: 'arc', json: false }, io)).toBe(0);
+    expect(
+      await runStyleNew({ kind: 'style-new', folder, from: 'arc', json: false }, noOsu, io),
+    ).toBe(0);
     const names = await readdir(folder);
     expect(names).toEqual(
       expect.arrayContaining([
@@ -179,7 +184,9 @@ describe('the commands', () => {
   it('writes every built-in look as a folder that passes, with only the known warnings', async () => {
     for (const name of builtinLookNames()) {
       const folder = path.join(root, name);
-      expect(await runStyleNew({ kind: 'style-new', folder, from: name, json: false }, io)).toBe(0);
+      expect(
+        await runStyleNew({ kind: 'style-new', folder, from: name, json: false }, noOsu, io),
+      ).toBe(0);
       // Each style of the folder is a built-in pack under the id of the folder's namespace.
       const expected: string[] = [];
       const files = await readdir(folder, { recursive: true });
@@ -201,7 +208,9 @@ describe('the commands', () => {
 
   it('warns, and still passes and packs, a look named as a built-in look; a $schema path of before is accepted', async () => {
     const folder = path.join(root, 'named');
-    expect(await runStyleNew({ kind: 'style-new', folder, from: 'arc', json: false }, io)).toBe(0);
+    expect(
+      await runStyleNew({ kind: 'style-new', folder, from: 'arc', json: false }, noOsu, io),
+    ).toBe(0);
     const layoutFile = path.join(folder, 'layout.json');
     const layout = JSON.parse(await readFile(layoutFile, 'utf8')) as Record<string, unknown>;
     expect(layout.name).toBe('Arc (copy)');
@@ -229,7 +238,7 @@ describe('the commands', () => {
     expect(
       await runStylePack(
         { kind: 'style-pack', target: folder, out: file, json: false },
-        { appVersion: '0.0.0' },
+        { appVersion: '0.0.0', osuFolders: noOsu },
         io,
       ),
     ).toBe(0);
@@ -240,17 +249,56 @@ describe('the commands', () => {
   it('refuses a folder that is not empty and an unknown start', async () => {
     await writeFile(path.join(root, 'file.txt'), 'x');
     expect(
-      await runStyleNew({ kind: 'style-new', folder: root, from: 'arc', json: false }, io),
+      await runStyleNew({ kind: 'style-new', folder: root, from: 'arc', json: false }, noOsu, io),
     ).toBe(2);
     expect(err.join('\n')).toContain('is not empty');
     err.length = 0;
     expect(
       await runStyleNew(
         { kind: 'style-new', folder: path.join(root, 'n'), from: 'nope', json: false },
+        noOsu,
         io,
       ),
     ).toBe(2);
     expect(err.join('\n')).toContain('is not a built-in look');
+  });
+
+  it('writes nothing in an osu! folder, whatever the settings say of it', async () => {
+    const settings = path.join(root, 'settings');
+    const osu = path.join(root, 'osu');
+    await mkdir(settings);
+    await mkdir(path.join(osu, 'Skins'), { recursive: true });
+    await mkdir(path.join(osu, 'Songs'));
+    await writeFile(
+      path.join(settings, 'local-sources.json'),
+      JSON.stringify({
+        version: 1,
+        stable: { mode: 'manual', path: osu },
+        lazer: { mode: 'off' },
+      }),
+    );
+    const osuFolders = osuFoldersOf(settings, false);
+    const inside = path.join(osu, 'Skins', 'mine');
+    const command = { kind: 'style-new', folder: inside, from: 'arc', json: false } as const;
+    expect(await runStyleNew(command, osuFolders, io)).toBe(2);
+    expect(err.join('\n')).toContain('inside an osu! folder');
+
+    err.length = 0;
+    const folder = path.join(root, 'small');
+    const from = 'builtin:score.small';
+    expect(
+      await runStyleNew({ kind: 'style-new', folder, from, json: false }, osuFolders, io),
+    ).toBe(0);
+    const file = path.join(osu, 'Skins', 'small.ordstyle');
+    expect(
+      await runStylePack(
+        { kind: 'style-pack', target: folder, out: file, json: false },
+        { appVersion: '0.0.0', osuFolders },
+        io,
+      ),
+    ).toBe(2);
+    expect(err.join('\n')).toContain('inside an osu! folder');
+    expect(await readdir(path.join(osu, 'Skins'))).toEqual([]);
   });
 
   it('warns of a shape drawn outside the box, and still passes', async () => {
@@ -258,6 +306,7 @@ describe('the commands', () => {
     expect(
       await runStyleNew(
         { kind: 'style-new', folder, from: 'builtin:score.small', json: false },
+        noOsu,
         io,
       ),
     ).toBe(0);
@@ -297,7 +346,11 @@ describe('the commands', () => {
   it('exits 1 with every problem, as data with --json, and 2 for a path that is not there', async () => {
     const folder = path.join(root, 'style');
     expect(
-      await runStyleNew({ kind: 'style-new', folder, from: 'builtin:combo.arc', json: false }, io),
+      await runStyleNew(
+        { kind: 'style-new', folder, from: 'builtin:combo.arc', json: false },
+        noOsu,
+        io,
+      ),
     ).toBe(0);
     const file = path.join(folder, 'style.json');
     const manifest = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>;

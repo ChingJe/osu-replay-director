@@ -18,7 +18,7 @@ import { snapshotTree } from '../../../test-support/stable-install.ts';
 import type { DataPaths } from '../src/data-dir.ts';
 import { OrdError } from '../src/errors.ts';
 import { spaceMargin } from '../src/fs/free-space.ts';
-import { caseInsensitiveAt } from '../src/installs/folder-overlap.ts';
+import { caseInsensitiveAt, overlapsAny } from '../src/installs/folder-overlap.ts';
 import { LIBRARY_SUBFOLDER, LibraryLocationService } from '../src/library/library-location.ts';
 import {
   isAsideOf,
@@ -55,7 +55,7 @@ function service(options: Partial<LibraryLocationOptions> = {}): LibraryLocation
     defaultDir,
     fixed: false,
     cacheDir,
-    osuFolders: async () => [osuDir],
+    overlapsOsu: (folder) => overlapsAny([osuDir], folder),
     onSwitch: (paths) => switched.push(paths),
     onProgress: (step) => progress.push(step),
     warn: (message) => warnings.push(message),

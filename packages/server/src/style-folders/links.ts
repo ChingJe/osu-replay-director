@@ -91,6 +91,8 @@ export interface StyleLinkServiceOptions {
   /** Sends the state of a link to the page (`styleFolders.changed`). */
   emit(state: StyleFolderState): void;
   clock?: LinkClock;
+  /** Rejects when nothing may be written into `folder` (an osu! folder, `OsuFolders.refuse`). */
+  refuseWrite?: (folder: string) => Promise<void>;
   /** Whether the library is being moved: nothing is kept meanwhile. */
   suspended?: () => boolean;
   /** Where what the page applied last of a look is kept; without it that is only remembered while the program runs. */
@@ -294,7 +296,12 @@ export class StyleLinkService {
       return { status: 'wrongType', name, type: outcome.type as StyledType };
     }
     const payload = read.payload!;
-    const folder = new FolderLink(root, this.#options.drafts, look ? 'look' : 'style');
+    const folder = new FolderLink(
+      root,
+      this.#options.drafts,
+      look ? 'look' : 'style',
+      this.#options.refuseWrite,
+    );
     const first = await folder.keepNow(payload);
     const model = new LinkModel(outcome.type, first.id, look ? first.content : undefined);
     const link: Link = new Link(

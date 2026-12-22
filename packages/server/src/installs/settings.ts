@@ -10,6 +10,9 @@ import path from 'node:path';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isRecord } from '../fs/json-guards.ts';
 
+/** The name of the settings file, in the application's settings folder. */
+export const LOCAL_SOURCES_FILE = 'local-sources.json';
+
 /** The settings file's format; a file of another version is ignored. */
 const SETTINGS_VERSION = 1;
 

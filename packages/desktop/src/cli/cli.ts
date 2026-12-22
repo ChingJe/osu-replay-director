@@ -90,9 +90,9 @@ export type CliCommand =
   | { kind: 'error'; message: string };
 
 /**
- * The commands on a folder of styles. They read the folder and nothing of the application's: not
- * the library, not the settings, and they take no part in the one-instance rule, so they run
- * while the application is open.
+ * The commands on a folder of styles. They read the folder and nothing of the application's but
+ * where osu! is (which they never write into), and they take no part in the one-instance rule, so
+ * they run while the application is open.
  */
 export type StyleCommand =
   | { kind: 'style-check'; target: string; json: boolean }

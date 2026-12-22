@@ -5,7 +5,7 @@
  * this file imports none of it but types.
  */
 import path from 'node:path';
-import { createAppServices, isDataDirFixed } from '@ord/server';
+import { createAppServices, isCacheDirFixed, isDataDirFixed } from '@ord/server';
 import type { AppServices, Encryption } from '@ord/server';
 import type { IpcChannel, IpcResult } from '@ord/core';
 import type { BrowserWindow } from 'electron';
@@ -19,6 +19,7 @@ import {
 } from '../files/dialog-folders.ts';
 import { BOOT_BACKGROUND_FILE } from '../files/boot-background.ts';
 import { OUTPUT_FOLDERS_FILE, createOutputFolders } from '../files/output-folders.ts';
+import { outsideOsu } from '../files/save-files.ts';
 import { createDispatcher } from '../ipc/dispatcher.ts';
 import type { Dispatch } from '../ipc/dispatcher.ts';
 import { createRenderWindow } from '../windows/render-window.ts';
@@ -100,6 +101,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
     dataDir: env.dataDir,
     dataDirFixed: isDataDirFixed(),
     cacheDir: env.cacheDir,
+    cacheDirFixed: isCacheDirFixed(),
     settingsDir: env.settingsDir,
     shellSettingsFiles: [DIALOG_FOLDERS_FILE, OUTPUT_FOLDERS_FILE, BOOT_BACKGROUND_FILE],
     helperExecutable: env.helperExecutable,
@@ -144,13 +146,18 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
       : {}),
   };
 
+  const { osuFolders } = started.local;
   // Each kind of file dialog opens in the folder it was last used in.
   const fileDialogs = rememberingDialogs(
-    createDialogFolders(path.join(env.settingsDir, DIALOG_FOLDERS_FILE), {
-      // Exported videos and thumbnails go to the same folder until the user picks another.
-      'export-thumbnail': env.defaultVideoFolder,
-    }),
-    env.dialogs,
+    createDialogFolders(
+      path.join(env.settingsDir, DIALOG_FOLDERS_FILE),
+      {
+        // Exported videos and thumbnails go to the same folder until the user picks another.
+        'export-thumbnail': env.defaultVideoFolder,
+      },
+      async (folder) => !(await osuFolders.contain(folder)),
+    ),
+    { open: env.dialogs.open, save: outsideOsu(env.dialogs.save, osuFolders) },
   );
   const handlers = createHandlers({
     warn: (message, error) => env.log.warn(message, error),

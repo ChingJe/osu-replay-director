@@ -1,4 +1,6 @@
-export { isDataDirFixed, resolveCacheDir, resolveDataDir } from './data-dir.ts';
+export { isCacheDirFixed, isDataDirFixed, resolveCacheDir, resolveDataDir } from './data-dir.ts';
+export { osuFoldersOf } from './installs/osu-folders.ts';
+export type { OsuFolders } from './installs/osu-folders.ts';
 /** @internal Only the desktop tests open a library of their own. */
 export { dataPaths } from './data-dir.ts';
 export { LibraryLocationService } from './library/library-location.ts';

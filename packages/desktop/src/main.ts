@@ -145,9 +145,13 @@ if (command.kind === 'help') {
  */
 const styleCommand: StyleCommand | null = styleCommandOf(command);
 const scratch = styleCommand === null ? null : scratchPath();
+/** The application's settings folder, also when this run keeps Chromium's files elsewhere. */
+const settingsDir = overrides.userDataDir
+  ? path.resolve(overrides.userDataDir)
+  : app.getPath('userData');
 if (scratch !== null) app.setPath('userData', scratch);
 // Lets tests keep Chromium's layout preset (caches, local storage) out of the user's folders.
-else if (overrides.userDataDir) app.setPath('userData', path.resolve(overrides.userDataDir));
+else if (overrides.userDataDir) app.setPath('userData', settingsDir);
 
 if (styleCommand !== null && process.platform === 'linux') {
   const hasDisplay = Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY);
@@ -606,7 +610,7 @@ async function startServices(): Promise<AppServices> {
     hold: holdServices,
     dataDir,
     cacheDir,
-    settingsDir: app.getPath('userData'),
+    settingsDir,
     logsFolder: app.getPath('logs'),
     workerFolder: here,
     helperExecutable: appPaths.helper,
@@ -701,6 +705,7 @@ app
         webDist: devServer ? null : appPaths.webDist,
         devServer,
         appVersion: app.getVersion(),
+        settingsDir,
         scratch: scratch as string,
         exit: leave,
       });
@@ -709,7 +714,7 @@ app
     // Before any window: no application menu at all.
     Menu.setApplicationMenu(null);
     bootBackground = await createBootBackground(
-      path.join(app.getPath('userData'), BOOT_BACKGROUND_FILE),
+      path.join(settingsDir, BOOT_BACKGROUND_FILE),
       () => nativeTheme.shouldUseDarkColors,
     );
     installEarlyHandlers({

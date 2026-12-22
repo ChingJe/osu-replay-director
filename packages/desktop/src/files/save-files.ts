@@ -7,6 +7,7 @@ import { lstat } from 'node:fs/promises';
 import path from 'node:path';
 import { isReservedDeviceName, removeForbiddenCharacters } from '@ord/core';
 import { OrdError } from '@ord/server';
+import type { OsuFolders } from '@ord/server';
 
 /** The parts of Electron's save dialog the handlers use. */
 export interface SaveDialogOptions {
@@ -28,6 +29,21 @@ export function offeredFileName(name: string, extension: string, fallback: strin
     .trim();
   const base = safe === '' ? fallback : safe;
   return `${isReservedDeviceName(base) ? `${base}_` : base}${extension}`;
+}
+
+/**
+ * The save dialog `save`, whose answer is refused (WRITE_FAILED) when it lies in an osu! folder.
+ * Every file and folder the user names to be written goes through it.
+ */
+export function outsideOsu<O>(
+  save: (options: O) => Promise<string | null>,
+  osuFolders: Pick<OsuFolders, 'refuse'>,
+): (options: O) => Promise<string | null> {
+  return async (options) => {
+    const chosen = await save(options);
+    if (chosen !== null) await osuFolders.refuse(chosen);
+    return chosen;
+  };
 }
 
 async function exists(file: string): Promise<boolean> {

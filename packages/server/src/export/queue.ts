@@ -36,7 +36,6 @@ import type {
   RawFrameFormat,
 } from '@ord/core';
 import { OrdError } from '../errors.ts';
-import { overlapsAny } from '../installs/folder-overlap.ts';
 import { ActiveJob, audioFileOf, writeFailure } from './active-job.ts';
 import { jobLine, jobSummary, onlineSummary } from './job-log.ts';
 import { OutputFile } from './output-file.ts';
@@ -106,10 +105,10 @@ export interface ExportQueueOptions {
   /** Tells the render window a job may be due (`exportWorker.wake`). */
   wake(): void;
   /**
-   * The folders of the user's osu! installations, which videos are never written into (checked
-   * when a job is queued and again when it starts). None are known when absent.
+   * Whether a folder overlaps an osu! folder (`OsuFolders`), which videos are never written into
+   * (checked when a job is queued and again when it starts). None does when absent.
    */
-  osuFolders?(): Promise<string[]>;
+  overlapsOsu?(folder: string): Promise<boolean>;
   /** Logs a problem that does not fail the job. */
   warn?(message: string, error: unknown): void;
   /** Writes one line about a step of a job to the application's log (never one per frame). */
@@ -548,9 +547,8 @@ export class ExportQueue {
 
   /** Refuses a job whose folder is inside an osu! folder or holds one: those are never written to. */
   private async checkOutputFolder(job: ExportJob): Promise<void> {
-    const folders = (await this.options.osuFolders?.()) ?? [];
     const folder = job.output.folder ?? this.options.defaultFolder;
-    if (await overlapsAny(folders, folder)) {
+    if ((await this.options.overlapsOsu?.(folder)) === true) {
       throw new OrdError(
         'BAD_REQUEST',
         'The folder for videos cannot be inside an osu! folder, or contain one. Choose another folder (Change… in the video settings).',

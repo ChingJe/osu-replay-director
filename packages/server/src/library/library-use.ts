@@ -44,8 +44,8 @@ export interface UseContext {
   /** The library folder in use. */
   libraryPath: string;
   cacheDir: string;
-  /** The folders read from the local osu! installations. */
-  osuFolders(): Promise<string[]>;
+  /** Whether a folder overlaps an osu! folder (`OsuFolders`). */
+  overlapsOsu(folder: string): Promise<boolean>;
   /** Whether two paths are the same folder (links and case resolved). */
   same(a: string, b: string): Promise<boolean>;
 }
@@ -68,7 +68,7 @@ export async function checkUse(target: string, context: UseContext): Promise<Use
   for (const folder of [inside.songs, inside.skins, inside.replays]) {
     if (!(await isFolder(folder))) return answer('notLibrary');
   }
-  if (await overlapsAny(await context.osuFolders(), target)) return answer('overlapsOsu');
+  if (await context.overlapsOsu(target)) return answer('overlapsOsu');
   if (await overlapsAny([target], context.cacheDir)) return answer('overlapsCache');
   const [realLibrary, realTarget] = await Promise.all([
     realPathOf(context.libraryPath),

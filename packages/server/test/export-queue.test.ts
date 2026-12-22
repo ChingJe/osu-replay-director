@@ -11,6 +11,7 @@ import type {
 } from '@ord/core';
 import { FFMPEG_VIDEO_ENCODERS, NO_FFMPEG_MEDIA } from '@ord/core';
 import { OrdError } from '../src/errors.ts';
+import { overlapsAny } from '../src/installs/folder-overlap.ts';
 import { INTERRUPTED_MESSAGE, ExportQueue } from '../src/export/queue.ts';
 import type { ExportQueueOptions } from '../src/export/queue.ts';
 import { queuedJob, sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
@@ -202,7 +203,10 @@ describe('ExportQueue: queueing and rendering', () => {
   it('refuses a folder inside an osu! folder or holding one, when queued and when started', async () => {
     const osu = path.join(root, 'osu');
     await mkdir(path.join(osu, 'Songs'), { recursive: true });
-    const queue = await ExportQueue.open({ ...options(), osuFolders: async () => [osu] });
+    const queue = await ExportQueue.open({
+      ...options(),
+      overlapsOsu: (folder) => overlapsAny([osu], folder),
+    });
     for (const folder of [path.join(osu, 'Songs'), osu, root]) {
       await expect(queue.enqueue(jobNamed('x', folder))).rejects.toMatchObject({
         code: 'BAD_REQUEST',
@@ -218,7 +222,7 @@ describe('ExportQueue: queueing and rendering', () => {
     const late = await ExportQueue.open({
       ...options(),
       file: path.join(root, 'settings', 'late.json'),
-      osuFolders: async () => folders,
+      overlapsOsu: (folder) => overlapsAny(folders, folder),
     });
     await late.enqueue(jobNamed('y', elsewhere));
     folders = [elsewhere];
@@ -233,7 +237,7 @@ describe('ExportQueue: queueing and rendering', () => {
     const fine = await ExportQueue.open({
       ...options(),
       file: path.join(root, 'settings', 'fine.json'),
-      osuFolders: async () => [osu],
+      overlapsOsu: (folder) => overlapsAny([osu], folder),
     });
     await expect(fine.enqueue(jobNamed('z', path.join(root, 'fine')))).resolves.toMatchObject({
       state: 'queued',
