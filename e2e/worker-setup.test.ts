@@ -82,7 +82,13 @@ beforeAll(async () => {
   await mkdir(path.join(repo, 'out'), { recursive: true });
   folder = await mkdtemp(path.join(repo, 'out', 'worker-setup-'));
   for (const [name, text] of Object.entries(FILES)) await writeFile(path.join(folder, name), text);
-  const { VITEST_POOL_ID: _pool, ORD_E2E_DISPLAYS: _displays, ...env } = process.env;
+  // Vitest takes VITEST_MAX_WORKERS over the config's own number: the files would run side by side.
+  const {
+    VITEST_POOL_ID: _pool,
+    VITEST_MAX_WORKERS: _workers,
+    ORD_E2E_DISPLAYS: _displays,
+    ...env
+  } = process.env;
   const run = spawnSync(
     process.execPath,
     [
