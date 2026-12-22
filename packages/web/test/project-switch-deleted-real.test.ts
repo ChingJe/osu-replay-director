@@ -1,4 +1,4 @@
-/** Another version is opened, or the studio left, after the file of the one that was edited was deleted elsewhere: real files. */
+/** Another version is opened, or the studio left, while edits wait: with the file of the version there, deleted elsewhere or not writable. Real files. */
 import { mkdtemp, readFile, readdir, rm, stat, utimes } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,12 +7,7 @@ import { builtinSceneLooks } from '@ord/core';
 import type { ApiErrorCode } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { projectFolder } from '../../../test-support/project-folder.ts';
-import {
-  createProjectNow,
-  flushProjects,
-  saveProject,
-  writeStatusOf,
-} from '../src/project/project-files.ts';
+import { createProjectNow, flushProjects, writeStatusOf } from '../src/project/project-files.ts';
 import { settleSaves } from '../src/project/save-guard.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
 import { FACTS, LOAD_LOOK } from './project-fixtures.ts';
@@ -72,6 +67,7 @@ afterEach(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 
+const NOT_SAVED = /^Not saved — a file cannot be written\./;
 const edit = (layoutPresetId: string): void => {
   expect(host.state!.commit({ layoutPresetId }, 'Edit').ok).toBe(true);
 };
@@ -113,15 +109,16 @@ describe('opening another version when the file of this one is gone', () => {
     expect(await ofB()).toEqual(b);
   });
 
-  it('keeps what was edited while the other one was read, though the new file was deleted too', async () => {
+  it('keeps what was edited while the new file was written, though that was deleted too', async () => {
     const b = await ofB();
     edit('edited');
     await rm(fileOf(ID_A));
+    let saves = 0;
     before = async (channel) => {
-      if (channel !== 'projects.get') return null;
-      before = async () => null;
-      edit('edited again');
-      await rm(fileOf(host.id!));
+      if (channel !== 'projects.save') return null;
+      saves++;
+      if (saves === 2) edit('edited again');
+      if (saves === 3) await rm(fileOf(host.id!));
       return null;
     };
     await host.file.switchTo(ID_B);
@@ -131,15 +128,15 @@ describe('opening another version when the file of this one is gone', () => {
     expect(await ofB()).toEqual(b);
   });
 
-  it('writes the edits later when the new file could not be made', async () => {
+  it('stays in this one when the new file could not be made', async () => {
     const b = await ofB();
     edit('edited');
     await rm(fileOf(ID_A));
     let saves = 0;
     before = async (channel) =>
       channel === 'projects.save' && ++saves > 1 ? 'WRITE_FAILED' : null;
-    await host.file.switchTo(ID_B);
-    expect(host.id).toBe(ID_B);
+    await expect(host.file.switchTo(ID_B)).rejects.toThrow(NOT_SAVED);
+    expect(host.state!.committed.layoutPresetId).toBe('edited');
     expect(await editsKept()).toEqual([]);
     before = async () => null;
     await leave();
@@ -154,6 +151,98 @@ describe('opening another version when the file of this one is gone', () => {
     await leave();
     expect(await editsKept()).toEqual([]);
     expect(await ofB()).toEqual(b);
+  });
+});
+
+describe('opening another version while this one is edited', () => {
+  /** The other version is asked for, and its read held until `open`. */
+  async function heldSwitch() {
+    let open!: () => void;
+    const gate = new Promise<void>((resolve) => (open = resolve));
+    let reading = false;
+    before = async (channel) => {
+      if (channel !== 'projects.get' || reading) return null;
+      reading = true;
+      await gate;
+      return null;
+    };
+    const switched = host.file.switchTo(ID_B);
+    await vi.waitFor(() => expect(reading).toBe(true));
+    return { switched, open };
+  }
+
+  it('stays in this one when its edits cannot be written, and keeps them', async () => {
+    edit('edited');
+    before = async (channel) => (channel === 'projects.save' ? 'WRITE_FAILED' : null);
+    await expect(host.file.switchTo(ID_B)).rejects.toThrow(NOT_SAVED);
+    expect(host.id).toBe(ID_A);
+    expect(host.state!.committed.layoutPresetId).toBe('edited');
+    await rm(fileOf(ID_A));
+    before = async () => null;
+    await leave();
+    expect(await editsKept()).toEqual(['edited']);
+  });
+
+  it('writes what is edited while the other one is read as ever', async () => {
+    const { switched, open } = await heldSwitch();
+    edit('meanwhile');
+    await vi.waitFor(async () => expect(await editsKept()).toEqual(['meanwhile']), {
+      timeout: 5000,
+    });
+    open();
+    expect(await switched).toBe(true);
+    expect(host.state!.committed.layoutPresetId).toBe('b');
+  });
+
+  it.each(['before', 'after'])(
+    'leaves the project alone once the studio was left, when the read ends %s it is edited again',
+    async (when) => {
+      const { switched, open } = await heldSwitch();
+      const left = host;
+      edit('meanwhile');
+      expect(await settleSaves()).toBe(true);
+      expect(await editsKept()).toEqual(['meanwhile']);
+      left.dispose();
+      host = newHost(ID_A);
+      await host.ready();
+      host.attach(FACTS, context, LOAD_LOOK);
+      expect(host.state!.committed.layoutPresetId).toBe('meanwhile');
+      if (when === 'before') {
+        open();
+        expect(await switched).toBe(false);
+      }
+      edit('later');
+      await flushProjects();
+      open();
+      expect(await switched).toBe(false);
+      await flushProjects();
+      expect(await editsKept()).toEqual(['later']);
+      expect(left.id).toBe(ID_A);
+    },
+  );
+
+  it('says nothing of a read that failed after the studio was left', async () => {
+    before = async (channel) => {
+      if (channel !== 'projects.get') return null;
+      host.dispose();
+      return 'WRITE_FAILED';
+    };
+    expect(await host.file.switchTo(ID_B)).toBe(false);
+  });
+
+  it('does what was asked of the versions last', async () => {
+    const first = await heldSwitch();
+    expect(await host.file.switchTo(ID_A)).toBe(true);
+    first.open();
+    expect(await first.switched).toBe(false);
+    expect(host.id).toBe(ID_A);
+    const second = await heldSwitch();
+    edit('meanwhile');
+    await host.file.saveAs('Mine');
+    second.open();
+    expect(await second.switched).toBe(false);
+    expect(host.name).toBe('Mine');
+    expect(host.state!.committed.layoutPresetId).toBe('meanwhile');
   });
 });
 
@@ -301,21 +390,6 @@ describe('leaving the studio when the file of the version is gone', () => {
       expect(await ofB()).toEqual(b);
     },
   );
-
-  it('keeps the edits when the switch that was under way failed', async () => {
-    edit('edited');
-    before = async (channel) => {
-      if (channel !== 'projects.get') return null;
-      before = async () => null;
-      edit('edited again');
-      await rm(fileOf(ID_A));
-      host.dispose();
-      return 'WRITE_FAILED';
-    };
-    await expect(host.file.switchTo(ID_B)).rejects.toThrow();
-    await flushProjects();
-    expect(await editsKept()).toEqual(['edited again']);
-  });
 });
 
 describe('leaving the studio while a Save as is under way', () => {
@@ -332,6 +406,34 @@ describe('leaving the studio while a Save as is under way', () => {
     // Nothing asks for a flush after it.
     await vi.waitFor(async () => expect(await editsKept()).toEqual(['edited']), { timeout: 5000 });
   });
+
+  it('writes nothing over the project opened again when the Save as is refused later', async () => {
+    let asked = false;
+    let refuse!: () => void;
+    const gate = new Promise<void>((resolve) => (refuse = resolve));
+    before = async (channel) => {
+      if (channel !== 'projects.save') return null;
+      before = async () => null;
+      asked = true;
+      await gate;
+      return 'WRITE_FAILED';
+    };
+    const saving = host.file.saveAs('Mine');
+    await vi.waitFor(() => expect(asked).toBe(true));
+    edit('meanwhile');
+    host.dispose();
+    await flushProjects();
+    host = newHost(ID_A);
+    await host.ready();
+    host.attach(FACTS, context, LOAD_LOOK);
+    expect(host.state!.committed.layoutPresetId).toBe('meanwhile');
+    edit('later');
+    await flushProjects();
+    refuse();
+    await expect(saving).rejects.toThrow();
+    await flushProjects();
+    expect(await editsKept()).toEqual(['later']);
+  });
 });
 
 describe('closing the app when the file of the version is gone', () => {
@@ -343,55 +445,52 @@ describe('closing the app when the file of the version is gone', () => {
     expect(writeStatusOf(host.id).unwritten).toBe(false);
   });
 
-  /** A switch whose read of the other version is held until `open`, with an edit made during it. */
-  async function heldSwitch() {
-    edit('edited');
+  /** A Save as whose write of the new version (or of what waited before it) is held until `open`. */
+  async function heldSaveAs(heldWrite: number) {
     let open!: () => void;
     const gate = new Promise<void>((resolve) => (open = resolve));
-    let reading = false;
+    let saves = 0;
     before = async (channel) => {
-      if (channel !== 'projects.get') return null;
-      before = async () => null;
-      edit('edited again');
-      reading = true;
-      await gate;
+      if (channel === 'projects.save' && ++saves === heldWrite) await gate;
       return null;
     };
-    const switched = host.file.switchTo(ID_B);
-    await vi.waitFor(() => expect(reading).toBe(true));
-    return { switched, open };
+    edit('edited');
+    const saved = host.file.saveAs('Mine');
+    await vi.waitFor(() => expect(saves).toBe(heldWrite));
+    return { saved, open };
   }
 
-  it('waits for a switch that is under way, and what was edited during it', async () => {
-    const { switched, open } = await heldSwitch();
-    await rm(fileOf(ID_A));
+  it('waits for a Save as that is under way, and what was edited during it', async () => {
+    const { saved, open } = await heldSaveAs(2);
+    edit('edited again');
     const ended = vi.fn();
     const settled = settleSaves().finally(ended);
     // Twice what `settleSaves` writes before it waits.
     await flushProjects();
     await flushProjects();
     expect(ended).not.toHaveBeenCalled();
+    expect(await editsKept()).toEqual(['edited']);
     open();
     expect(await settled).toBe(true);
-    expect(await editsKept()).toEqual(['edited again']);
-    await switched;
+    expect((await editsKept()).sort()).toEqual(['edited', 'edited again']);
+    await saved;
   });
 
-  it('writes what else waits at once, and gives up a switch that does not end', async () => {
-    const { switched, open } = await heldSwitch();
+  it.each([
+    ['the write of what waited', 1, false],
+    ['the Save as of a deleted version', 2, true],
+  ])('says after 5 seconds in all that not everything is saved: %s hangs', async (_, at, gone) => {
+    if (gone) await rm(fileOf(ID_A));
+    const { saved, open } = await heldSaveAs(at);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
-      saveProject('cccccccccccc', META, { layoutPresetId: 'c' }, true);
       const settled = settleSaves();
-      await flushProjects();
-      expect(writeStatusOf('cccccccccccc').unwritten).toBe(false);
       await vi.advanceTimersByTimeAsync(5000);
-      // The edit made during the switch is in no file yet.
       expect(await settled).toBe(false);
     } finally {
       vi.useRealTimers();
       open();
-      await switched;
+      await saved;
     }
   });
 });

@@ -204,7 +204,9 @@ export class VersionMenu {
 
   private switchTo(id: string): void {
     this.o.file.switchTo(id).then(
-      () => this.o.toast(`Opened ‘${this.o.file.name()}’`),
+      (opened) => {
+        if (opened) this.o.toast(`Opened ‘${this.o.file.name()}’`);
+      },
       (error: unknown) => this.o.toast(describeError(error), 'error'),
     );
   }

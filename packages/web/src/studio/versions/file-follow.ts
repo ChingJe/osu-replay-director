@@ -27,12 +27,12 @@ const CHECK_QUIET_MS = 2000;
 export interface FileFollowHost {
   readonly play: ProjectPlay;
   readonly ident: FileIdentity;
-  /** Whether a file operation is under way (`VersionOps.busy`). */
+  /** Whether a Save as is under way (`VersionOps.busy`). */
   busy(): boolean;
   /** The studio's state; null before the playback has loaded. */
   state(): StudioState | null;
   writeUnwritten(state: StudioState): void;
-  /** Writes the project as it is now, whether or not a file operation is under way. */
+  /** Writes the project as it is now, whether or not a Save as is under way. */
   queueWrite(state: StudioState): void;
   changed(): void;
 }
@@ -86,17 +86,12 @@ export class FileFollow {
     clearTimeout(this.checkTimer);
     this.stopListing();
     this.stopWaiting = onWriteStatus(() => this.stopWhenWritten());
-    this.letGo();
-  }
-
-  letGo(): void {
-    if (this.stopWaiting === null || this.h.busy()) return;
     this.keepOrphan();
     this.stopWhenWritten();
   }
 
   private stopWhenWritten(): void {
-    if (this.stopWaiting === null || this.h.busy()) return;
+    if (this.stopWaiting === null) return;
     // The flush that found the file gone, or the next one, writes what is `orphaned`.
     if (this.orphaned && this.h.state() !== null) return;
     if (writeStatusOf(this.h.ident.id).unwritten) return;

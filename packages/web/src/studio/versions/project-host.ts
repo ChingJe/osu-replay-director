@@ -210,6 +210,7 @@ export class ProjectHost {
     saveAs: (name) => this.ops.saveAs(name),
     rename: (name) => this.ops.rename(name),
     switchTo: (id) => this.ops.switchTo(id),
+    stay: () => this.ops.stay(),
     play: () => {
       const { title, subtitle } = this.describe();
       return { title, subtitle };
@@ -255,20 +256,17 @@ export class ProjectHost {
       state: () => this.current,
       facts: () => this.facts,
       metaOf: (project) => this.metaOf(project),
-      queueWrite: (state, keepTime) => this.queueWrite(state, keepTime),
-      created: (state, project) => {
+      writeUnwritten: (state) => this.writeUnwritten(state),
+      created: (project) => {
         this.follow.orphaned = false;
         this.written!.wrote(project);
-        this.writeUnwritten(state);
       },
       asFitting: (run) => this.asFitting(run),
       seeListing: (listed) => this.follow.seeListing(listed),
       gone: (id) => this.follow.markGone(id, writeStatusOf(id).edited),
       keep: () => this.keep(),
       orphaned: () => this.follow.orphaned,
-      keepOrphan: () => this.follow.keepOrphan(),
       changed: (switched) => this.changed(switched),
-      over: () => this.follow.letGo(),
     });
     this.follow = new FileFollow({
       play: this.play,
@@ -292,6 +290,7 @@ export class ProjectHost {
   dispose(): void {
     this.isDisposed = true;
     this.current?.close();
+    this.ops.dispose();
     this.follow.dispose();
     this.links.dispose();
     this.listeners.clear();
@@ -675,10 +674,9 @@ export class ProjectHost {
     };
   }
 
-  /** Writes the project, a moment from now, unless a file operation is under way (it does that after). */
+  /** Writes the project, a moment from now, unless a Save as is under way (what is unwritten is written after it). */
   private write(state: StudioState, keepTime = false): void {
-    if (this.ops.deferWrite(keepTime)) return;
-    this.queueWrite(state, keepTime);
+    if (!this.ops.busy) this.queueWrite(state, keepTime);
   }
 
   private queueWrite(state: StudioState, keepTime = false): void {

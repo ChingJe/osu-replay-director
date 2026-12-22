@@ -279,48 +279,32 @@ export function flushProjects(): Promise<void> {
   return writing;
 }
 
-/**
- * How long the page waits for a file operation before it is left or closed, ms: less than the main
- * process gives a page that closes.
- */
-const OPERATION_WAIT_MS = 5000;
-
-/** The file operations under way, each with whether it holds back an edit. */
-const operations = new Map<Promise<void>, () => boolean>();
+/** The file operations under way. */
+const operations = new Set<Promise<void>>();
 
 /**
  * A file operation of a project begins, which holds back the writes of the project's changes
- * until the function returned is called ({@link settleProjects} waits for it). `holdsEdit`: whether
- * there is an edit among them.
+ * until the function returned is called ({@link settleProjects} waits for it).
  */
-export function beginFileOperation(holdsEdit: () => boolean): () => void {
+export function beginFileOperation(): () => void {
   let end!: () => void;
   const running = new Promise<void>((resolve) => (end = resolve));
-  operations.set(running, holdsEdit);
+  operations.add(running);
   return () => {
     operations.delete(running);
     end();
   };
 }
 
-/**
- * {@link flushProjects}, and again after the file operations under way: what the page does before it
- * is left or closed. False when an operation that does not end holds back an edit.
- */
-export async function settleProjects(): Promise<boolean> {
+/** {@link flushProjects}, and again after the file operations under way. */
+export async function settleProjects(): Promise<void> {
   await flushProjects();
-  if (operations.size === 0) return true;
-  let waited: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([
-    Promise.all(operations.keys()),
-    new Promise((resolve) => (waited = setTimeout(resolve, OPERATION_WAIT_MS))),
-  ]);
-  clearTimeout(waited);
+  if (operations.size === 0) return;
+  await Promise.all(operations);
   await flushProjects();
-  return ![...operations.values()].some((holdsEdit) => holdsEdit());
 }
 
-/** The write that follows a change a moment after it: only what waits (what is kept in memory waits for the page to be left). */
+/** The write that follows a change a moment after it: what waits, and what is kept in memory only when {@link writeKeptSoon} asked for it. */
 function autosave(): Promise<void> {
   timer = undefined;
   writing = writing.then(async () => {
