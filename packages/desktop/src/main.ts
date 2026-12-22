@@ -61,7 +61,7 @@ import { beforeQuit, quitWhenStarted, watchPage } from './windows/quit-flow.ts';
 import { buildServices } from './handlers/build-services.ts';
 import { keychainEncryption, lazyEncryption } from './app/keychain.ts';
 import type { OrdRequestOptions } from './app/protocol.ts';
-import { createStartupGate, withinLimit } from './app/startup-gate.ts';
+import { StartupClock, createStartupGate, withinLimit } from './app/startup-gate.ts';
 import { failStart } from './app/start-failure.ts';
 import { updateFeedFor } from './app/update-feed.ts';
 import { pageReplayJob } from './windows/render-window.ts';
@@ -308,13 +308,16 @@ const QUIT_WAIT_MS = 10_000;
  * gates: the page's IPC calls for the dispatcher, its `ord://` requests for the file server's
  * options. A wait that runs out answers with an error saying so (see startup-gate.ts).
  */
+const startupClock = new StartupClock();
 const dispatchGate = createStartupGate<Dispatch>(
   'The application',
   STARTUP_LIMIT_MS + GATE_SLACK_MS,
+  startupClock,
 );
 const filesGate = createStartupGate<OrdRequestOptions>(
   'The library',
   STARTUP_LIMIT_MS + GATE_SLACK_MS,
+  startupClock,
 );
 /** The background colour of the last run, for the window and the loading page (read before the window is made). */
 let bootBackground: BootBackground | null = null;
@@ -634,7 +637,8 @@ async function startServices(): Promise<AppServices> {
     askLinks:
       command.kind === 'export'
         ? undefined
-        : (question) => askLinks(question, showMessageBox, () => app.quit()),
+        : (question) =>
+            startupClock.outside(() => askLinks(question, showMessageBox, () => app.quit())),
     log: appLog,
     folderStarter: async () => (await loadStyleCommands()).starterFolder,
     lookStarter: async () => (await loadStyleCommands()).lookStarterFolder,
@@ -751,7 +755,7 @@ app
     sweepStaleScratch();
     const building = startServices();
     starting = building;
-    await withinLimit(building, 'The library', STARTUP_LIMIT_MS);
+    await withinLimit(building, 'The library', STARTUP_LIMIT_MS, startupClock);
   })
   .catch((error: unknown) =>
     failStart(error, {
