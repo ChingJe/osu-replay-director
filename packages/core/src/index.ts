@@ -128,6 +128,7 @@ export { formatTemplate, hasTokens, tokensFor } from './text-template.ts';
 export type { TextPurpose, TextToken, TextValues } from './text-template.ts';
 export { localUtcOffset, playFileNameValues } from './export/play-file-name.ts';
 export { jobDifficulty, jobReplay } from './export/job-library.ts';
+export { jobStyles } from './export/job-packs.ts';
 export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
 export { checkExportJob } from './export/validate.ts';
 export type { ExportBoard, ExportOnline } from './export/online.ts';
