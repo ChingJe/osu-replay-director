@@ -47,6 +47,7 @@ import {
   firstLooksOf,
   editTimelineProblem,
   fitTimelineToPlayWithMap,
+  settleTimelineTransitions,
   timelineAssets,
   timelineEnd,
   storedPlayfieldSeed,
@@ -433,6 +434,25 @@ function storedTimelineProblem(stored: EditTimeline): string | null {
 }
 
 /**
+ * The stored time line as it can be used: as it is when it passes, or without the transitions its
+ * clips have no place for, when it passes so (removing a file from the project could leave those
+ * of the removed clips behind). Throws a `RangeError` with the problem of one that does not.
+ */
+function usableTimeline(stored: EditTimeline): EditTimeline {
+  const problem = storedTimelineProblem(stored);
+  if (problem === null) return stored;
+  const settled = structuredClone(stored);
+  try {
+    settleTimelineTransitions(settled);
+  } catch (error) {
+    if (error instanceof TypeError) throw new RangeError(problem);
+    throw error;
+  }
+  if (storedTimelineProblem(settled) !== null) throw new RangeError(problem);
+  return settled;
+}
+
+/**
  * What the background clip under a card of `kind` in the look `choice` starts with: its scene
  * style says (a pack's `scene.background`); a style this version does not have is the scene's
  * default.
@@ -563,9 +583,7 @@ export function projectOf(
     return { project, origin: 'new', notes };
   }
   try {
-    const stored = kept.timeline as EditTimeline;
-    const problem = storedTimelineProblem(stored);
-    if (problem !== null) throw new RangeError(problem);
+    const stored = usableTimeline(kept.timeline as EditTimeline);
     // A time line an earlier version stored has no skin on its skin elements, game sound clips and
     // failure effects: each is read as the first playfield clip's, which is how it was drawn. The
     // file is not written because of it; it is written with them at the next save. So are the
