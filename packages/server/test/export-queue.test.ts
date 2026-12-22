@@ -568,7 +568,8 @@ describe('ExportQueue: a queue file that cannot be written', () => {
     await block();
     const refused = queue.enqueue(jobNamed('a'));
     await expect(refused).rejects.toBeInstanceOf(OrdError);
-    await expect(refused).rejects.toThrow('The video could not be queued.');
+    // Windows says that the folder is not there, other systems that it is no folder.
+    await expect(refused).rejects.toThrow(/the video (could not be|was not) queued\./i);
     expect(queue.state().items).toEqual([]);
     expect(changes).toHaveLength(seen);
     expect(wakes).toBe(0);
