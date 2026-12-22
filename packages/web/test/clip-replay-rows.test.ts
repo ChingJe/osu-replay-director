@@ -166,6 +166,21 @@ describe('the source of a results card', () => {
     match().click();
     expect(card(state).replay?.inPoint).toBe(inStep);
   });
+
+  it('can match a card less than half a frame off, which reads a playback of its own', () => {
+    const state = newState(project());
+    const { id } = card(state);
+    show(state, [id], 'replay');
+    const inStep = card(state).replay!.inPoint;
+    const startsAt = inStep - 0.3 * FRAME_MS;
+    state.edit({ op: 'setReplay', clips: [id], patch: { startsAt } });
+    const { match, note } = rowsOf(state, one);
+    expect(note()).toMatch(/of the replay$/);
+    expect(match().getAttribute('aria-disabled')).toBeNull();
+    match().click();
+    expect(card(state).replay?.inPoint).toBe(inStep);
+    expect(rowsOf(state, one).match().getAttribute('aria-disabled')).toBe('true');
+  });
 });
 
 describe('several clips', () => {

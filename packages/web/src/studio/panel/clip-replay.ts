@@ -9,6 +9,7 @@ import {
   clipDuration,
   readsReplay,
   heldInReplay,
+  replayClipOrigin,
   replayInPoint,
   startsBeforePlayIsOver,
   stepWithPlay,
@@ -54,6 +55,15 @@ function offsetOf(ctx: PanelContext, clip: Reader): number {
   const { timeline } = ctx.state;
   const offset = replayInPoint(clip) - stepWithPlay(timeline, clip);
   return Math.abs(offset) < (ctx.frameMs * timeline.clockRate) / 2 ? 0 : offset;
+}
+
+/** Whether `clip` reads the playback of the play itself, not one a moment beside it. */
+function isInStep(ctx: PanelContext, clip: Reader): boolean {
+  if (!readsReplay(clip)) return true;
+  const { timeline } = ctx.state;
+  const matched = { ...clip, replay: { inPoint: stepWithPlay(timeline, clip) } };
+  const [now, then] = [clip, matched].map((one) => replayClipOrigin(one, timeline.clockRate));
+  return now === then;
 }
 
 function offsetText(offset: number): string {
@@ -130,7 +140,7 @@ function startField(ctx: PanelContext, clips: readonly string[], start: number |
 function startRow(ctx: PanelContext, clips: readonly Reader[]): HTMLElement {
   const ids = clips.map((clip) => clip.id);
   const starts = clips.map((clip) => (readsReplay(clip) ? replayInPoint(clip) : 0));
-  const inStep = clips.every((clip) => offsetOf(ctx, clip) === 0);
+  const inStep = clips.every((clip) => isInStep(ctx, clip));
   const match = button('Match the play', 'match-play', () => {
     if (match.getAttribute('aria-disabled') !== 'true') ctx.state.edit(startEdit(ids, 'match'));
   });
