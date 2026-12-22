@@ -905,6 +905,20 @@ describe('the playfield of a vertical look folder', () => {
     links.dispose();
   });
 
+  it('is not moved by a box of another height, which is drawn the same', async () => {
+    const { state, links, emit } = await opened();
+    const { id } = plays(state.committed)[0]!;
+    editClip(state, id, (clip) => ({
+      ...clip,
+      transform: { ...clip.transform, rect: { ...A, height: 400 } },
+    }));
+    expect(links.modified(LOOK_LINK).lines).toEqual([]);
+    await emit(at(B));
+    expect(boxes(state.committed)).toEqual([B]);
+    expect(links.modified(LOOK_LINK).lines).toEqual([]);
+    links.dispose();
+  });
+
   it('is each clip’s own where the play is cut', async () => {
     const made = await opened();
     const { state, links, emit } = made;

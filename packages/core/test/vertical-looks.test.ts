@@ -129,6 +129,14 @@ describe('the place on the leaderboard', () => {
     expect(board(0)).toEqual({ rank: '#1', gap: '52', 'gap-unit': 'pp', rival: 'Rival 1' });
   });
 
+  it('says who is behind a play that is first past the break of a place not known', () => {
+    const rows = longBoard(3, 0, false);
+    expect(board(0, { values: { 'leaderboard.rows': rows } })).toMatchObject({
+      rank: '—',
+      rival: 'Rival 1',
+    });
+  });
+
   it('says only the place of a play that is alone', () => {
     const rows = longBoard(1, 0).filter((row) => row.live === true);
     expect(board(0, { values: { 'leaderboard.rows': rows } })).toEqual({ rank: '#1' });

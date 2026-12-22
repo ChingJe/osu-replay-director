@@ -34,7 +34,7 @@ const GAP_TEXT = [
 const ABOVE = '(follow.liveSlot - item.slot - 1 - var(--apart))';
 
 /** Whether a row is the first of the others and under the play, which is first then: no row is over it. */
-const BEHIND = `(index == 0 and follow.scrolled < 1 and ${ABOVE} < -1)`;
+const BEHIND = '(index == 0 and follow.scrolled < 1 and follow.liveSlot < item.slot)';
 
 /** How far a row is from where the one row is shown: over the play, or behind a play that is first. */
 const OFF = `(${ABOVE} + (${BEHIND} ? 2 + var(--apart) : 0))`;
