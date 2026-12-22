@@ -251,7 +251,11 @@ export function selectableLines(
   stopAt(lines[last === undefined ? 0 : ids.indexOf(last)]);
   lines.forEach((line, at) => {
     const pick = (event: MouseEvent | KeyboardEvent): void =>
-      ctx.rowSelection.set(ctx.state.selected.clips, nextSelection(ids, selected, ids[at]!, event));
+      ctx.rowSelection.set(
+        ctx.state.selected.clips,
+        nextSelection(ids, selected, ids[at]!, event),
+        ids[at]!,
+      );
     line.setAttribute('role', 'row');
     line.setAttribute('aria-selected', String(selected.includes(ids[at]!)));
     line.addEventListener('click', pick);

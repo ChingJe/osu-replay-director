@@ -11,6 +11,7 @@ const NONE: readonly RowId[] = Object.freeze([]);
 
 export class RowSelection {
   private selected: readonly RowId[] = [];
+  private pressed: RowId | null = null;
   /** The clips the rows were selected for, as one text. */
   private owner = '';
   private readonly listeners = new Set<() => void>();
@@ -20,10 +21,16 @@ export class RowSelection {
     return this.owner === clips.join(',') ? this.selected : NONE;
   }
 
-  /** Selects `rows` (in the list of the clips `clips`). */
-  set(clips: readonly string[], rows: readonly RowId[]): void {
+  /** The row the list of the clips `clips` goes to; null for none (the press took the row off the selection). */
+  goesTo(clips: readonly string[]): RowId | null {
+    return this.rowsFor(clips).find((row) => row === this.pressed) ?? null;
+  }
+
+  /** Selects `rows` (in the list of the clips `clips`), by a press on `pressed`. */
+  set(clips: readonly string[], rows: readonly RowId[], pressed = rows.at(-1) ?? null): void {
     this.owner = clips.join(',');
     this.selected = rows;
+    this.pressed = pressed;
     for (const listener of [...this.listeners]) listener();
   }
 

@@ -121,4 +121,11 @@ describe('the list of scores when the rows selected change', () => {
     inspector.update();
     expect(row('s:5').revealed).toBe(1);
   });
+
+  it('goes to the one row that is left of several when that is the row pressed', () => {
+    const { act } = lists();
+    act('s:1', 'click');
+    act('s:4', 'click', { ctrlKey: true });
+    expect(act('s:1', 'click')).toEqual(['s:1']);
+  });
 });
