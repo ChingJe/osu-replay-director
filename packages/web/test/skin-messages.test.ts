@@ -64,6 +64,10 @@ describe('what is said of skins that cannot be read now', () => {
     expect(awayMessage([elsewhere], IN_CLIPS, 'Clean')).toBe(
       'The skin “Mine” is in E:\\osu!, not in the osu! stable folder that is read now. The video uses Clean meanwhile; the project keeps your choice.',
     );
+    const own = { ...away('imported:x', 'X', 'elsewhere'), folder: '/first' };
+    expect(awayMessage([own], IN_CLIPS, 'Clean')).toMatch(
+      /^The skin “X” is in \/first, not in the library folder that is read now\. /,
+    );
     const unknown = { ...away('lazer:1', null, 'elsewhere'), folder: null };
     expect(awayMessage([unknown], IN_CLIPS, 'Clean')).toBe(
       'A skin of this project is not in the osu! lazer folder that is read now. The video uses Clean meanwhile; the project keeps your choice.',

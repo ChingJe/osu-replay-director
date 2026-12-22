@@ -1,6 +1,5 @@
 /** What happens to a project on the player screen while its skins cannot be read, or are gone. */
 
-import { LOCAL_SOURCES } from '@ord/core';
 import type { ExportQueueState, SkinPresence } from '@ord/core';
 import { askToExportWithout } from '../export-ui/away-skins-question.ts';
 import { call, onEvent, onLibraryChanged } from '../ipc.ts';
@@ -24,13 +23,7 @@ import {
 import type { StudioState } from '../project/studio-state.ts';
 import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
-import {
-  absentSkin,
-  absentSkinIds,
-  askForSkins,
-  defaultSkinName,
-  takeAbsentSkins,
-} from '../skin/absent-skins.ts';
+import { absentSkin, askForSkins, defaultSkinName, takeAbsentSkins } from '../skin/absent-skins.ts';
 import type { AbsentSkin } from '../skin/absent-skins.ts';
 import { showToast } from '../ui/toast.ts';
 
@@ -69,6 +62,10 @@ function placeOf({ id, reason, folder }: AwaySkin): string {
   return `${sourceOfSkin(id) ?? ''}|${reason === 'elsewhere' ? (folder ?? '?') : ''}`;
 }
 
+/** Whether a skin of `found` is drawn as itself though it cannot be read, or the other way round. */
+const drawnOtherwise = (found: Found): boolean =>
+  [...found].some(([id, skin]) => (skin.state === 'here') === (absentSkin(id) !== null));
+
 const isExporting = ({ items }: ExportQueueState): boolean =>
   items.some(({ state }) => state === 'running' || state === 'cancelling');
 
@@ -83,8 +80,10 @@ export class ProjectSkins {
   private holds = 0;
   /** What is drawn is not what was found since: to be mounted again once no export is set up. */
   private reloadOwed = false;
-  /** The skins looked for again. */
+  /** The skins the project named when it was last looked at. */
   private followed: ReadonlySet<string> = new Set();
+  /** The skins to look at once more, after the look under way. */
+  private readonly next = new Set<string>();
   private stopFollowing: (() => void) | null = null;
   private exporting = false;
   private looking = false;
@@ -156,10 +155,7 @@ export class ProjectSkins {
     if (found === null || (await new LaterEdit(state).ready()) !== 'here' || this.disposed) {
       return null;
     }
-    const drawnOtherwise = [...found].some(
-      ([id, skin]) => (skin.state === 'here') === (absentSkin(id) !== null),
-    );
-    if (drawnOtherwise && this.mount !== null) {
+    if (drawnOtherwise(found) && this.mount !== null) {
       if (this.holds === 0) {
         this.mount.reload();
         return found;
@@ -256,17 +252,19 @@ export class ProjectSkins {
     };
   }
 
-  /** After a change of the project: an undo can bring back a skin that is away. */
+  /** After a change of the project: an undo can bring back a skin that has come or gone since. */
   private follow(): void {
     const { followed } = this;
     this.watch();
-    if ([...this.followed].some((id) => !followed.has(id))) void this.lookAgain();
+    // What was never asked about is looked at as it is loaded (see `unasked`).
+    const back = [...this.followed].filter((id) => !followed.has(id) && this.asked.has(id));
+    if (back.length > 0) void this.lookAgain(back);
   }
 
-  /** Follows the skins that are away until none is. */
+  /** Follows the skins that cannot be read until none is left. */
   private watch(): void {
-    this.followed = new Set(this.awayNow().map(({ id }) => id));
-    if ((this.followed.size === 0 && !this.reloadOwed) || this.disposed) {
+    this.followed = new Set(this.named());
+    if ((this.absentNow().length === 0 && !this.reloadOwed) || this.disposed) {
       this.stopWatching?.();
       this.stopWatching = null;
       return;
@@ -276,12 +274,11 @@ export class ProjectSkins {
     const again = (): void => void this.lookAgain();
     const search = (): void => {
       if (this.mount?.playing() !== false || this.holds > 0 || this.exporting) return;
-      const away = this.awayNow().filter(({ reason }) => reason !== 'off');
-      const sources = LOCAL_SOURCES.filter((source) =>
-        away.some(({ id }) => sourceOfSkin(id) === source),
+      const ids = this.absentNow().flatMap((skin) =>
+        skin.state === 'away' && skin.reason !== 'off' ? [skin.id] : [],
       );
-      // Looking into the osu! folders again tells of itself when it finds a change.
-      if (sources.length > 0) call('sources.check', { sources }).then(again, () => undefined);
+      // An osu! folder found again is read, which tells of itself.
+      if (ids.length > 0) call('sources.findSkins', { ids }).then(again, () => undefined);
       again();
     };
     const timer = window.setInterval(search, LOOK_AGAIN_MS);
@@ -303,40 +300,45 @@ export class ProjectSkins {
   }
 
   private absentNow(): ({ id: string } & AbsentSkin)[] {
-    // Most projects name no such skin: this is asked for on every change of the project.
-    if ([...absentSkinIds()].length === 0) return [];
     return this.named().flatMap((id) => {
       const skin = absentSkin(id);
       return skin === null ? [] : [{ id, ...skin }];
     });
   }
 
-  private awayNow(): AwaySkin[] {
-    return this.absentNow().flatMap((skin) => (skin.state === 'away' ? [skin] : []));
-  }
-
-  /** Mounts the playback again when a skin that was away is back, and settles one that is gone. */
-  private async lookAgain(): Promise<void> {
+  /**
+   * Looks at the skins that cannot be read and at `more`: mounts the playback again when one of
+   * them is not drawn as it stands now, and settles one that turns out to be gone.
+   */
+  private async lookAgain(more: readonly string[] = []): Promise<void> {
     const state = this.host.state();
-    if (this.looking || this.disposed || state === null) return;
-    const away = this.awayNow().map(({ id }) => id);
-    if (away.length === 0 && !this.reloadOwed) return;
+    if (this.disposed || state === null) return;
+    if (this.looking) {
+      for (const id of more) this.next.add(id);
+      return;
+    }
+    const absent = this.absentNow();
+    if (absent.length === 0 && more.length === 0 && !this.reloadOwed) return;
     this.looking = true;
     try {
-      const found = await askForSkins(away);
+      const found = await askForSkins([...absent.map(({ id }) => id), ...more]);
       if (found === null || (await new LaterEdit(state).ready()) !== 'here') return;
       const { mount } = this;
       if (mount === null || mount.playing() || this.holds > 0) return;
       if (isTextEntry(document.activeElement)) return;
-      if (this.reloadOwed || skinsIn(found, 'here').length > 0) return mount.reload();
+      if (this.reloadOwed || drawnOtherwise(found)) return mount.reload();
+      const lost = skinsIn(found, 'gone').some(({ id }) => absentSkin(id)?.state === 'away');
       this.take(found);
       const told = this.toldOf(state);
       const news =
-        skinsIn(found, 'gone').length > 0 ||
+        lost ||
         skinsIn(found, 'away').some((s) => s.reason === 'elsewhere' && !told.has(placeOf(s)));
       if (news && mount.studioOpen()) await this.settle();
     } finally {
       this.looking = false;
+      const next = [...this.next];
+      this.next.clear();
+      if (next.length > 0) void this.lookAgain(next);
     }
   }
 

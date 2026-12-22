@@ -75,7 +75,8 @@ export function awayMessage(
 ): string {
   const one = skins.length === 1;
   const source = sourceOfSkin(skins[0]!.id);
-  const place = (source === null ? undefined : PLACES[source]) ?? 'the library';
+  const installation = source === null ? undefined : PLACES[source];
+  const place = installation ?? 'the library';
   const { reason, folder } = skins[0]!;
   const are = one ? 'is' : 'are';
   const belong = one ? 'belongs to' : 'belong to';
@@ -93,7 +94,7 @@ export function awayMessage(
       ', which comes back with the folder',
     ],
     elsewhere: [
-      `${are} ${folder == null ? '' : `in ${folder}, `}not in the ${place} folder that is read now`,
+      `${are} ${folder == null ? '' : `in ${folder}, `}not in the ${installation ?? 'library'} folder that is read now`,
       '',
     ],
   }[reason] as [string, string];

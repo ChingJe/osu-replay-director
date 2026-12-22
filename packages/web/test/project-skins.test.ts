@@ -58,7 +58,7 @@ vi.mock('../src/export-ui/export-dialog.ts', () => ({
 vi.mock('../src/ipc.ts', () => ({
   call: (
     channel: string,
-    request: { id: string; ids: string[]; project: unknown; meta: unknown; sources: unknown },
+    request: { id: string; ids: string[]; project: unknown; meta: unknown },
   ) => {
     switch (channel) {
       case 'library.skinPresence':
@@ -69,9 +69,9 @@ vi.mock('../src/ipc.ts', () => ({
         );
       case 'library.skinManifest':
         return Promise.resolve({ id: request.id });
-      case 'sources.check':
-        world.checks.push(request.sources);
-        return Promise.resolve([]);
+      case 'sources.findSkins':
+        world.checks.push(request.ids);
+        return Promise.resolve(null);
       case 'export.queue':
         return Promise.resolve(queueNow());
       case 'styleFolders.follow':
@@ -348,7 +348,7 @@ describe('a project whose skins are away', () => {
     world.presence.set(MINE, AWAY);
     const { skins, reload, close } = await open(id);
     await vi.advanceTimersByTimeAsync(20_000);
-    expect(world.checks).toEqual([['stable']]);
+    expect(world.checks).toEqual([[MINE]]);
     expect(reload).not.toHaveBeenCalled();
     world.presence.set(MINE, HERE('Mine'));
     // Not under an export being set up.
@@ -525,7 +525,7 @@ describe('the skins that are away and an export', () => {
     expect(world.checks).toEqual([]);
     exporting(false);
     await vi.advanceTimersByTimeAsync(20_000);
-    expect(world.checks).toEqual([['stable']]);
+    expect(world.checks).toEqual([[MINE]]);
     await close();
   });
 });
@@ -582,12 +582,62 @@ describe('a skin that is away and comes back to the project by Undo or Redo', ()
     await settled();
     expect(world.asks).toBeGreaterThan(asks);
     await vi.advanceTimersByTimeAsync(20_000);
-    expect(world.checks).toEqual([['stable']]);
+    expect(world.checks).toEqual([[MINE]]);
     state.redo();
     await settled();
     world.presence.set(MINE, HERE('Mine'));
     await vi.advanceTimersByTimeAsync(60_000);
     expect(reload).not.toHaveBeenCalled();
+    state.undo();
+    await settled();
+    expect(reload).toHaveBeenCalledTimes(1);
+    await close();
+  });
+});
+
+describe('a skin that was gone and is there again', () => {
+  it('is drawn at once when Undo brings it back: clips, mod icons and thumbnail', async () => {
+    world.presence.set(MINE, GONE);
+    world.presence.set(ICONS, GONE);
+    const { state, reload, remount, close } = await open(id);
+    expect(state.undoLabel).toBe('Skin not found: using Clean');
+    const said = world.toasts.length;
+    world.presence.set(MINE, HERE('Mine'));
+    world.presence.set(ICONS, HERE('Icons'));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(reload).not.toHaveBeenCalled();
+    state.undo();
+    await settled();
+    expect(reload).toHaveBeenCalledTimes(1);
+    await remount();
+    expect([MINE, ICONS].map(readableSkinId)).toEqual([MINE, ICONS]);
+    expect(state.project.thumbnail.skinId).toBe(ICONS);
+    expect(world.toasts).toHaveLength(said);
+    await close();
+  });
+
+  it('is drawn once it is imported again while the project names it', async () => {
+    world.presence.set(ICONS, GONE);
+    const { state, reload, close } = await open(id);
+    state.undo();
+    await settled();
+    const said = world.toasts.length;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect([reload.mock.calls.length, world.toasts.length, world.checks]).toEqual([0, said, []]);
+    expect(state.project.thumbnail.skinId).toBe(ICONS);
+    world.presence.set(ICONS, HERE('Icons'));
+    for (const announce of world.announce) announce();
+    await settled();
+    expect(reload).toHaveBeenCalledTimes(1);
+    await close();
+  });
+
+  it('is seen to be missing when Undo brings back one that was there', async () => {
+    const { state, reload, close } = await open(id);
+    const plain = withoutSkins(state.project, new Set([MINE, ICONS]), currentStyles())!;
+    expect(state.commit(plain.changes, 'Skin').ok).toBe(true);
+    await settled();
+    world.presence.set(ICONS, AWAY);
     state.undo();
     await settled();
     expect(reload).toHaveBeenCalledTimes(1);
