@@ -91,8 +91,8 @@ export function attachScrub(
           click.preventDefault();
           click.stopPropagation();
         };
-        document.addEventListener('click', stop, { capture: true, once: true });
-        setTimeout(() => document.removeEventListener('click', stop, true), 200);
+        const signal = AbortSignal.timeout(200);
+        document.addEventListener('click', stop, { capture: true, once: true, signal });
         if (document.activeElement === input) input.blur();
       }
       input.classList.remove('is-scrubbing');
