@@ -1,5 +1,5 @@
-// The studio's screen stays still under what the user does: a message of the timeline moves nothing, and
-// Esc puts a dragged playhead back.
+// The studio's screen stays still under what the user does: a message of the timeline moves nothing,
+// Esc puts a dragged playhead back, and the top bar has the controls of the workspace shown.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Page } from 'playwright';
 import { launchApp } from './launch.ts';
@@ -145,5 +145,33 @@ describe('the playhead dragged on the ruler', () => {
     expect((await now()).playing).toBe(true);
     await page.keyboard.press('Space');
     await page.waitForFunction(() => !window.__ordTestPreview!.snapshot().playing);
+  });
+});
+
+describe('the top bar of the thumbnail workspace', () => {
+  const controls = () =>
+    page.$$eval('.playback-top :is([data-player], [data-select], .playback-export)', (nodes) =>
+      nodes
+        .filter((node) => (node as HTMLElement).checkVisibility())
+        .map(
+          (node) =>
+            (node as HTMLElement).dataset.player ??
+            (node as HTMLElement).dataset.select ??
+            'export',
+        ),
+    );
+  const show = (workspace: string) =>
+    page.click(`[data-segmented="studio-workspace"] [data-value="${workspace}"]`);
+
+  it('has none of the player’s controls, and the video’s has them back', async () => {
+    const before = await controls();
+    expect(before).toContain('auto-mods-button');
+    await show('thumbnail');
+    await page.waitForSelector('[data-workspace="thumbnail"]');
+    expect(await controls()).toEqual([]);
+    await saveShot(page, 'thumbnail-top-bar');
+    await show('video');
+    await page.waitForSelector('[data-workspace="video"]');
+    expect(await controls()).toEqual(before);
   });
 });
