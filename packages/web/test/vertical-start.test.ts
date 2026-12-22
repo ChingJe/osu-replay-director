@@ -68,6 +68,24 @@ const edited = (project: StudioProject, edit: TimelineEdit): StudioProject => {
   return { ...project, timeline: result.timeline };
 };
 
+/** A project with texts, folders and removed tracks as `next` has them. */
+function randomlyGrouped(next: () => number): StudioProject {
+  let project = newProject();
+  for (let step = 0; step < 6; step++) {
+    const { timeline } = project;
+    const track = () => timeline.video[Math.floor(next() * timeline.video.length)]!.id;
+    const at = next() * timelineEnd(timeline);
+    const edit = [
+      { op: 'addElement', type: 'text', at },
+      { op: 'group', tracks: [track(), track()], name: 'Mine' },
+      { op: 'removeTrack', track: track() },
+    ][Math.floor(next() * 3)] as TimelineEdit;
+    const result = applyEdit(timeline, edit, editContext());
+    if (result.ok) project = { ...project, timeline: result.timeline };
+  }
+  return project;
+}
+
 /** What holds of every project made smaller, whatever is in it. */
 async function expectSame(was: StudioProject, facts: PlayFacts = FACTS): Promise<StudioProject> {
   const before = structuredClone(was);
@@ -163,19 +181,7 @@ describe('Shrink this layout', () => {
     const next = random(5);
     let grouped = 0;
     for (let round = 0; round < 60; round++) {
-      let project = newProject();
-      for (let step = 0; step < 6; step++) {
-        const { timeline } = project;
-        const track = () => timeline.video[Math.floor(next() * timeline.video.length)]!.id;
-        const at = next() * timelineEnd(timeline);
-        const edit = [
-          { op: 'addElement', type: 'text', at },
-          { op: 'group', tracks: [track(), track()], name: 'Mine' },
-          { op: 'removeTrack', track: track() },
-        ][Math.floor(next() * 3)] as TimelineEdit;
-        const result = applyEdit(timeline, edit, editContext());
-        if (result.ok) project = { ...project, timeline: result.timeline };
-      }
+      const project = randomlyGrouped(next);
       grouped += project.timeline.groups.length;
       const { project: made } = await shrunk(project);
       expect(editTimelineProblem(made.timeline, { looks: 'stored', assets: [] })).toBeNull();
@@ -302,6 +308,36 @@ describe('a built-in vertical layout preset', () => {
     was.timeline.links = [];
     const over = cardClipsOf(start!.make(was)!.project.timeline).find((c) => c.scene === 'results');
     expect(over!.behind?.dim).toBeGreaterThan(0);
+  });
+});
+
+describe('every built-in layout preset', () => {
+  it('goes on whatever the user grouped, horizontal or vertical', async () => {
+    const next = random(11);
+    const [start] = starts([VERTICAL]);
+    const fitter = new PresetFitter(
+      new SkinBoxes(() => Promise.reject(new Error('no skin'))),
+      currentStyles,
+    );
+    const on = { fitter, skins: [], prefs: DEFAULT_PREFS, context: editContext() };
+    for (let round = 0; round < 25; round++) {
+      const wide = randomlyGrouped(next);
+      const { project: tall } = await shrunk(wide);
+      await start!.prepare(wide);
+      expect(shapeOf(start!.make(wide)!.project.timeline)).toBe('vertical');
+      for (const { id, parts } of BUILTIN_LAYOUT_PRESETS) {
+        const preset = { parts: { tracks: parts.tracks, scenes: parts.scenes } };
+        for (const project of [wide, tall]) {
+          await fitter.prepare(preset, project.timeline, []);
+          const { timeline } = withPreset(preset, project, on).project;
+          const problem = editTimelineProblem(timeline, { looks: 'stored', assets: [] });
+          expect(problem, `${id}, round ${round}`).toBeNull();
+          const clips = new Set(clipsOf(timeline).map((clip) => clip.id));
+          const texts = elementClipsOf(wide.timeline).filter(({ type }) => type === 'text');
+          for (const text of texts) expect(clips).toContain(text.id);
+        }
+      }
+    }
   });
 });
 

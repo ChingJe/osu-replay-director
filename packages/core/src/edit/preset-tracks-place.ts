@@ -248,6 +248,22 @@ function keepOtherTracks<T extends VideoTrack | AudioTrack>(
   }
 }
 
+/**
+ * Puts the tracks of a folder next to each other where the lowest of `placed` in it is: a saved
+ * track may have come between a place and a track of the base in the place's folder.
+ */
+function gatherFolders<T extends VideoTrack | AudioTrack>(out: T[], placed: ReadonlySet<T>): void {
+  for (const group of new Set(out.map((track) => track.group))) {
+    if (group === null) continue;
+    const members = out.filter((track) => track.group === group);
+    const others = out.filter((track) => track.group !== group);
+    const anchor = members.find((track) => placed.has(track)) ?? members[0]!;
+    const under = out.slice(0, out.indexOf(anchor)).filter((track) => track.group !== group);
+    others.splice(under.length, 0, ...members);
+    out.splice(0, out.length, ...others);
+  }
+}
+
 /** A track of what is seen only at times that the play never shows has no clips: it is not made. */
 function dropEmptyAppearanceTracks(laying: Laying): void {
   for (const { track, clips } of laying.toFill) {
@@ -338,8 +354,12 @@ export function layLayoutPresetTracks(
   layVideoTracks(laying);
   layAudioTracks(laying);
   const { result, videoOut, audioOut } = laying;
+  const placedVideo = new Set(videoOut);
+  const placedAudio = new Set(audioOut);
   keepOtherTracks(result.video, videoOut);
   keepOtherTracks(result.audio, audioOut);
+  gatherFolders(videoOut, placedVideo);
+  gatherFolders(audioOut, placedAudio);
 
   const { unplaced, dropped, placedClips } = fillTracks(
     {

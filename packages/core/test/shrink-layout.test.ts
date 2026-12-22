@@ -490,6 +490,71 @@ describe('the tracks a horizontal picture adds', () => {
   });
 });
 
+describe('a folder with the cards in it', () => {
+  /** A project whose `cards` share a folder with a track of the user's, `below` or above them. */
+  function withFolder(below: boolean): EditTimeline {
+    const timeline = projectOf(BARE_TRACKS);
+    const at = timeline.video.findIndex(({ id }) => id === 'cards');
+    timeline.video[at]!.group = 'mine';
+    const own = videoTrack('own', [element('note', 'text', 0, 1000)], { group: 'mine' });
+    timeline.video.splice(below ? at : at + 1, 0, own);
+    timeline.groups.push({ id: 'mine', kind: 'video', name: 'Mine', collapsed: false });
+    expect(problem(timeline)).toBeNull();
+    return timeline;
+  }
+  const order = (timeline: EditTimeline) => timeline.video.map(({ id }) => id);
+
+  it('has the added texts right under the cards when they are its lowest track', () => {
+    const result = shrunkTimeline(withFolder(false), context);
+    expect(problem(result)).toBeNull();
+    const at = order(result).indexOf('vertical-title');
+    expect(order(result).slice(at, at + 4)).toEqual([
+      'vertical-title',
+      'vertical-player',
+      'cards',
+      'own',
+    ]);
+  });
+
+  it('has the added texts over it when another track is under the cards', () => {
+    const result = shrunkTimeline(withFolder(true), context);
+    expect(problem(result)).toBeNull();
+    const at = order(result).indexOf('own');
+    expect(order(result).slice(at, at + 4)).toEqual([
+      'own',
+      'cards',
+      'vertical-title',
+      'vertical-player',
+    ]);
+  });
+
+  it.each([
+    ['below', true, ['own', 'cards']],
+    ['above', false, ['cards', 'own']],
+  ] as const)(
+    'stays whole under every built-in layout preset, with the own track %s',
+    (_, below, folder) => {
+      const wide = withFolder(below);
+      const tall = shrunkTimeline(wide, context);
+      for (const { id, parts } of BUILTIN_LAYOUT_PRESETS) {
+        for (const [timeline, tracks] of [
+          [wide, parts.tracks],
+          [tall, shrunkTracks(parts.tracks, context)],
+        ] as const) {
+          const result = applyLayoutPresetTracks(timeline, tracks, { appears: {} }).timeline;
+          const members = result.video.filter(({ group }) => group === 'mine');
+          expect(
+            members.map((track) => track.id),
+            id,
+          ).toEqual(folder);
+          const text = order(result).indexOf('vertical-player');
+          if (timeline === tall) expect(text).toBe(order(result).indexOf(folder[0]) - 1);
+        }
+      }
+    },
+  );
+});
+
 describe('a horizontal time line made vertical', () => {
   it('has the same clips at the same times, all in the middle', () => {
     const timeline = timelineOf();
