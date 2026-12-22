@@ -5,6 +5,7 @@ import type {
   ImportChange,
   ImportKind,
   ImportResult,
+  IpcError,
   MoveProblem,
   MoveProgress,
   PerformanceProgress,
@@ -98,14 +99,23 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, Told>> = {
     'server',
     'A folder cannot be reached. Check that its drive is connected, then try again.',
   ],
+  NEWER_VERSION: [
+    'server',
+    'A newer version of osu-replay-director made this file. Update the app to use it.',
+  ],
   CANCELLED: ['server', 'That was cancelled.'],
 };
+
+/** What a person reads of a failure the main process sent. */
+export function describeIpcError({ code, message }: IpcError): string {
+  const [whose, general] = ERROR_MESSAGES[code];
+  return whose === 'server' && message !== '' ? message : general;
+}
 
 /** Turns any failure into a message for the user. */
 export function describeError(error: unknown): string {
   if (error instanceof IpcCallError && error.code !== null) {
-    const [whose, general] = ERROR_MESSAGES[error.code];
-    return whose === 'server' && error.message !== '' ? error.message : general;
+    return describeIpcError({ code: error.code, message: error.message });
   }
   return error instanceof Error ? error.message : 'Something unexpected went wrong.';
 }
@@ -139,7 +149,7 @@ function countList(counts: Readonly<Record<ImportKind, number>>): string | null 
  * What to tell the user about an import: one message for each change it
  * made (what was added, what was updated, and what was already in the
  * library unchanged), counting the items, and one error message per file that
- * failed (the main process's message, which never contains absolute paths).
+ * failed.
  */
 export function importSummary(
   results: readonly ImportResult[],
@@ -156,10 +166,8 @@ export function importSummary(
   for (const result of results) {
     if (!result.ok) {
       // A file the main process no longer knew has no path.
-      const text =
-        result.path === ''
-          ? result.error.message
-          : `${baseName(result.path)}: ${result.error.message}`;
+      const why = describeIpcError(result.error);
+      const text = result.path === '' ? why : `${baseName(result.path)}: ${why}`;
       messages.push({ text, kind: 'error' });
     }
   }

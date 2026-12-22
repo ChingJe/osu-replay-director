@@ -8,6 +8,7 @@
  */
 
 import { IpcCallError } from './ipc.ts';
+import { describeError } from './messages.ts';
 
 /** Why something is not saved: a short line first, the details after. */
 export interface SaveProblem {
@@ -36,7 +37,13 @@ function reasonOf(error: unknown): string {
 
 /** The problem of a failed write of `what` ("The project"), kept in memory until it is written. */
 export function problemOfFailedWrite(what: string, error: unknown): SaveProblem {
-  const why = (error instanceof Error ? error.message : 'unknown error').replace(/\.$/, '');
+  if (error instanceof IpcCallError && error.code === 'NEWER_VERSION') {
+    return {
+      short: 'Not saved — a newer version of the app made the file.',
+      detail: `${describeError(error)} The file is not written over, so the changes are lost when you close the app.`,
+    };
+  }
+  const why = describeError(error).replace(/\.$/, '');
   return {
     short: `Not saved — ${reasonOf(error)}.`,
     detail: `${what} could not be saved (${why}). The changes are kept until you close the app; they are written when the problem is gone.`,

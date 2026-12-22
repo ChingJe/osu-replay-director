@@ -9,7 +9,7 @@ import { rememberAsset } from '../../../assets/asset-catalogue.ts';
 import { call } from '../../../ipc.ts';
 import { copyIntoLibrary } from '../media-links.ts';
 import { showToast } from '../../../ui/toast.ts';
-import { describeError } from '../../../messages.ts';
+import { describeIpcError, describeError } from '../../../messages.ts';
 import type { ToastKind } from '../../../messages.ts';
 import { judgePrefsOf } from '../../../prefs/media-prefs.ts';
 import type { MediaPrefs } from '../../../prefs/media-prefs.ts';
@@ -85,7 +85,8 @@ async function ended(
     host.toast(`The import of ${name} was cancelled.`, 'info');
     return;
   }
-  const message = `${name} could not be imported. ${end.error?.message ?? ''}`.trim();
+  const why = end.error === null ? '' : describeIpcError(end.error);
+  const message = `${name} could not be imported. ${why}`.trim();
   if (end.error?.code === 'NO_SPACE' && retryAsLink !== null) {
     // The disk has no room for a copy: the file can be linked instead.
     showToast(message, 'error', {

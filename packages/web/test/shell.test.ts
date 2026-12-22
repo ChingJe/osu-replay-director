@@ -172,6 +172,10 @@ describe('messages', () => {
         'The library folder cannot be reached; the project was not saved. Check that its drive is connected, then try again.',
         'the same',
       ],
+      NEWER_VERSION: [
+        'This project was made by a newer version of osu-replay-director. Update the app to open it.',
+        'the same',
+      ],
       CANCELLED: ['The import was cancelled.', 'the same'],
     };
 

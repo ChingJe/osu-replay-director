@@ -44,8 +44,24 @@ describe('failStart', () => {
     await failStart(await mkdir(path.join(file, 'x')).catch((error: unknown) => error), deps);
     const box = calls.find((call) => call.startsWith('box:'));
     expect(box).toMatch(
-      /\| osu-replay-director could not open its folders\. Check that the drive is connected, has free space and can be written to, then start the app again\.\n\nE[A-Z]+: .*mkdir .*\n\nThe log files are in \/data\/logs$/,
+      /\| osu-replay-director could not open its folders\. Check that their drive is connected, then start the app again\.\n\nE[A-Z]+: .*mkdir .*\n\nThe log files are in \/data\/logs$/,
     );
+  });
+
+  it.each([
+    ['ENOSPC', /^The drive .* is full\. Free some space on it, then start the app again\./],
+    ['EROFS', /^The drive .* is read-only\. Make it writable, then start the app again\./],
+    ['EACCES', /is not allowed to use its folders\. Check their permissions, then/],
+    ['EPERM', /is not allowed to use its folders\. Check their permissions, then/],
+    ['EIO', /Check that their drive is connected, then start the app again\./],
+    ['ECONNREFUSED', /^ECONNREFUSED: x\n\nThe log files are in/],
+  ])('says what to do by the code of the system alone (%s)', async (code, told) => {
+    const { calls, deps } = setup();
+    // The failure of a write has no path.
+    await failStart(Object.assign(new Error(`${code}: x`), { code, syscall: 'write' }), deps);
+    const box = calls.find((call) => call.startsWith('box:'))!;
+    expect(box.replace(/^.*? \| /, '')).toMatch(told);
+    expect(box).toContain(`${code}: x`);
   });
 
   it('says something for an error that has no message, or is no error', async () => {

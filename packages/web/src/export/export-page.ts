@@ -28,6 +28,7 @@ import type {
   PeakLimitedLoudness,
 } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
+import { describeError } from '../messages.ts';
 import { logToApp } from '../page-log.ts';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
@@ -69,7 +70,7 @@ import { ExportFailure } from './export-failure.ts';
 import { loadExport } from './export-load.ts';
 import type { LoadedExport } from './export-load.ts';
 import { createFrameRenderer } from './frame-renderer.ts';
-import { describeError, jobNote } from './job-note.ts';
+import { describeError as errorText, jobNote } from './job-note.ts';
 import type { FrameRenderer } from './frame-renderer.ts';
 import { createProfiler } from './export-profile.ts';
 import { ProgressMeter } from './progress-meter.ts';
@@ -96,7 +97,7 @@ class CancelledError extends Error {}
 function failureMessage(error: unknown): string {
   if (error instanceof CancelledError) return 'The export was cancelled.';
   if (error instanceof PlayLoadError || error instanceof ExportFailure) return error.message;
-  if (error instanceof IpcCallError && error.code !== null) return error.message;
+  if (error instanceof IpcCallError && error.code !== null) return describeError(error);
   return 'The video could not be made: something unexpected went wrong.';
 }
 
@@ -273,7 +274,7 @@ async function runJob(work: ExportWork): Promise<void> {
     if (!(error instanceof CancelledError) && !abort.signal.aborted) {
       console.error('The export failed:', error);
       logToApp('error', 'The export failed.', error);
-      note(`error: ${describeError(error)}`);
+      note(`error: ${errorText(error)}`);
     }
     encoder?.cancel();
     const message = abort.signal.aborted

@@ -163,7 +163,7 @@ export class StylePackService {
   }
 
   async #writeIndex({ newer, ...index }: Index): Promise<void> {
-    if (newer) throw new OrdError('WRITE_FAILED', madeByNewer('The list of installed styles'));
+    if (newer) throw new OrdError('NEWER_VERSION', madeByNewer('The list of installed styles'));
     const folder = this.#options.folder();
     await mkdir(folder, { recursive: true });
     await writeFileAtomic(path.join(folder, INDEX_NAME), `${JSON.stringify(index, null, 2)}\n`);

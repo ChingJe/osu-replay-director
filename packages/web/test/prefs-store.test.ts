@@ -99,7 +99,7 @@ function page(initial: StoredSettings) {
     invoke: async (channel: string, request: { settings: Record<string, unknown> }) => {
       if (channel === 'settings.read') return { ok: true, value: initial };
       writes.push({ channel, settings: request.settings });
-      if (state.fail) return { ok: false, error: { code: 'INTERNAL', message: 'disk full' } };
+      if (state.fail) return { ok: false, error: { code: 'NO_SPACE', message: 'disk full' } };
       return { ok: true, value: null };
     },
     on: () => () => {},

@@ -159,7 +159,7 @@ async function readHeader(file: string): Promise<Header | null> {
 
 async function refuseNewer(file: string): Promise<void> {
   if (isNewer(await readFirstLine(file).catch(() => null))) {
-    throw new OrdError('WRITE_FAILED', madeByNewer('This project'));
+    throw new OrdError('NEWER_VERSION', madeByNewer('This project'));
   }
 }
 

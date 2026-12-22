@@ -10,7 +10,7 @@ import { currentMutes } from '../../audio/volume-sync.ts';
 import { el } from '../../dom.ts';
 import { call, dropFiles, dropProjectFile, onEvent, onLibraryChanged } from '../../ipc.ts';
 import { DifficultyLoader } from '../../library/difficulty-loader.ts';
-import { describeError, importSummary } from '../../messages.ts';
+import { describeError, describeIpcError, importSummary } from '../../messages.ts';
 import { DEFAULT_PREFS } from '../../prefs/prefs.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import { currentBackdrop } from '../../ui/appearance.ts';
@@ -183,7 +183,7 @@ export class LibraryScreen {
     if (others.length === 0) return;
     const dropped = await dropFiles(others);
     for (const entry of dropped) {
-      if (!entry.ok) showToast(`${entry.name}: ${entry.error.message}`, 'error');
+      if (!entry.ok) showToast(`${entry.name}: ${describeIpcError(entry.error)}`, 'error');
     }
     await this.data.importFiles(dropped.flatMap((entry) => (entry.ok ? [entry.token] : [])));
   }

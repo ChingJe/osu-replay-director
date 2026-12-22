@@ -19,19 +19,39 @@ export interface StartFailureDeps {
   exit(outcome: 'ok' | 'failed' | 'usage'): void;
 }
 
-const FOLDERS =
-  'osu-replay-director could not open its folders. Check that the drive is connected, has free space and can be written to, then start the app again.';
+const FULL =
+  'The drive osu-replay-director keeps its files on is full. Free some space on it, then start the app again.';
+const NOT_ALLOWED =
+  'osu-replay-director is not allowed to use its folders. Check their permissions, then start the app again.';
+const NOT_THERE =
+  'osu-replay-director could not open its folders. Check that their drive is connected, then start the app again.';
 
-/** Whether the file system gave `error`: Node names the call that failed only in such an error. */
-function isFilesystemError(error: unknown): error is NodeJS.ErrnoException {
-  return error instanceof Error && 'syscall' in error && 'path' in error;
+/** What to do about a failure of the file system, by the system's code for it. */
+const BY_CODE: Readonly<Record<string, string>> = {
+  ENOSPC: FULL,
+  EDQUOT: FULL,
+  EROFS:
+    'The drive osu-replay-director keeps its files on is read-only. Make it writable, then start the app again.',
+  EACCES: NOT_ALLOWED,
+  EPERM: NOT_ALLOWED,
+  ENOENT: NOT_THERE,
+  ENOTDIR: NOT_THERE,
+  EIO: NOT_THERE,
+  ENXIO: NOT_THERE,
+  ENODEV: NOT_THERE,
+  ESTALE: NOT_THERE,
+};
+
+function adviceFor(error: unknown): string | undefined {
+  return BY_CODE[String((error as NodeJS.ErrnoException | null)?.code)];
 }
 
 /** What went wrong for the person: the error's own message when it has one, and where the log is. */
 function startFailureMessage(error: unknown, logs: string): string {
   const message = error instanceof Error ? error.message : String(error);
+  const advice = adviceFor(error);
   return [
-    ...(isFilesystemError(error) ? [FOLDERS] : []),
+    ...(advice === undefined ? [] : [advice]),
     message === '' ? 'An unknown error stopped the start.' : message,
     `The log files are in ${logs}`,
   ].join('\n\n');

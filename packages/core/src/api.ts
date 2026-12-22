@@ -142,6 +142,8 @@ export const API_ERROR_CODES = [
   'WRITE_FAILED',
   /** A folder is not there or does not answer (a drive that is not connected, say). */
   'FOLDER_UNREACHABLE',
+  /** A newer version of the application made the file, which is therefore not written over. */
+  'NEWER_VERSION',
   /** The osu! API is not set up (no client id and secret stored). */
   'API_NOT_CONFIGURED',
   /** The osu! website refused the client id and secret (or the token they gave). */
