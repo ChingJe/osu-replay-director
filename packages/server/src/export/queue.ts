@@ -1,7 +1,6 @@
 /**
- * The export queue, in the main process: the jobs the user queued (from the page or the command
- * line), one rendered at a time by the render window. Behind the `export.*` and
- * `exportWorker.*` channels (see `ExportChannels` in `@ord/core` for what each does).
+ * The export queue, in the main process: the jobs the user queued, one rendered at a time by the
+ * render window. Behind the `export.*` and `exportWorker.*` channels (see `ExportChannels`).
  *
  * - **Kept across restarts**: the items are saved (atomically) to `file` after every change but
  *   progress; a failed save is logged. On open, an item that was `running` or `cancelling` becomes
