@@ -295,6 +295,8 @@ declare global {
     __ordTestPlayScenes?: () => Promise<number | null>;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: writes the prefs and projects still waiting. */
     __ordTestFlush?: () => Promise<void>;
+    /** Only in builds made with `ORD_TEST_HOOKS=1`: shows a notice as the application does. */
+    __ordTestToast?: typeof import('./ui/toast.ts').showToast;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: pins the rate the studio's preview draws at (the tests compare it with the export's frames), instead of the display's. */
     __ordTestPreviewRate?: number;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: ids of library skins that fail to load, to test what the screen does then. */

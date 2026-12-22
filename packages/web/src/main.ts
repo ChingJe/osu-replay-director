@@ -119,6 +119,7 @@ if (__ORD_TEST_HOOKS__) {
     start: () => audioCapture?.startLevels('player-master'),
     stop: () => audioCapture?.stopLevels('player-master') ?? { rms: [], peak: [] },
   };
+  window.__ordTestToast = showToast;
   window.__ordTestFlush = async () => {
     await Promise.all([flushProjects(), flushPrefs()]);
   };
