@@ -6,21 +6,14 @@
  */
 
 import { isFinishedItem } from '@ord/core';
-import type { ExportQueueItem, ExportQueueState, IpcChannel, IpcRequest } from '@ord/core';
-import { el } from '../dom.ts';
+import type { ExportQueueState } from '@ord/core';
+import { el, placeChildren } from '../dom.ts';
 import { call, onEvent } from '../ipc.ts';
-import { describeError } from '../messages.ts';
 import { icon } from '../ui/icons.ts';
-import type { IconName } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
-import {
-  STATE_LABELS,
-  itemDetail,
-  loudnessNote,
-  progressShare,
-  runningItem,
-  withProgress,
-} from './queue-model.ts';
+import { progressShare, runningItem, withProgress } from './queue-model.ts';
+import { createQueueRow, runOrToast } from './queue-row.ts';
+import type { QueueRow } from './queue-row.ts';
 
 export interface QueuePanel {
   /** The toolbar button (to place in the top bar). */
@@ -50,104 +43,6 @@ function progressRing(): { svg: SVGSVGElement; set(share: number): void } {
       arc.setAttribute('stroke-dashoffset', String(RING_LENGTH * (1 - share)));
     },
   };
-}
-
-function actionButton(name: string, label: string, iconName: IconName): HTMLButtonElement {
-  const button = el('button', {
-    class: 'icon-btn icon-btn--sm',
-    attrs: { type: 'button', 'aria-label': label, 'data-tip': label, 'data-queue-action': name },
-  });
-  button.append(icon(iconName));
-  return button;
-}
-
-/** Sends a request to the main process; a failure is logged and shown as a toast. */
-function runOrToast<C extends IpcChannel>(channel: C, request: IpcRequest<C>): void {
-  call(channel, request).catch((error: unknown) => {
-    console.error(error);
-    showToast(describeError(error), 'error');
-  });
-}
-
-/** The buttons of an export's row: move, show, cancel and remove, as its state allows. */
-function itemActions(item: ExportQueueItem, queuedIndex: number, queuedCount: number): HTMLElement {
-  const actions = el('div', { class: 'queue-item__actions' });
-  const add = (name: string, label: string, iconName: IconName, action: () => void): void => {
-    const control = actionButton(name, label, iconName);
-    control.addEventListener('click', action);
-    actions.append(control);
-  };
-  if (item.state === 'queued') {
-    if (queuedIndex > 0) {
-      add('up', 'Move up', 'arrow-up', () =>
-        runOrToast('export.move', { id: item.id, index: queuedIndex - 1 }),
-      );
-    }
-    if (queuedIndex < queuedCount - 1) {
-      add('down', 'Move down', 'arrow-down', () =>
-        runOrToast('export.move', { id: item.id, index: queuedIndex + 1 }),
-      );
-    }
-  }
-  if (item.state === 'done') {
-    add('show', 'Show in folder', 'folder', () => runOrToast('export.showFile', { id: item.id }));
-  }
-  if (item.state === 'queued' || item.state === 'running') {
-    add('cancel', 'Cancel', 'x', () => runOrToast('export.cancel', { id: item.id }));
-  }
-  if (isFinishedItem(item)) {
-    add('remove', 'Remove from the list', 'trash-2', () =>
-      runOrToast('export.remove', { ids: [item.id] }),
-    );
-  }
-  return actions;
-}
-
-/** The row of one export in the panel, with the actions its state allows. */
-function queueItemRow(
-  item: ExportQueueItem,
-  queuedIndex: number,
-  queuedCount: number,
-): HTMLElement {
-  const actions = itemActions(item, queuedIndex, queuedCount);
-  const bar = el('div', { class: 'queue-item__bar' }, [el('span')]);
-  (bar.firstElementChild as HTMLElement).style.width = `${progressShare(item.progress) * 100}%`;
-  bar.hidden = item.state !== 'running' && item.state !== 'cancelling';
-  return el(
-    'div',
-    {
-      class: 'queue-item',
-      attrs: { role: 'listitem', 'data-state': item.state, 'data-export-id': item.id },
-    },
-    [
-      el('div', { class: 'queue-item__text' }, [
-        el('div', { class: 'queue-item__title', text: item.title }),
-        el('div', { class: 'queue-item__file faint', text: item.fileName }),
-        el('div', { class: 'queue-item__detail', text: itemDetail(item) }),
-        ...(item.warnings.length === 0
-          ? []
-          : [
-              el(
-                'ul',
-                { class: 'queue-item__warnings', attrs: { 'data-queue-warnings': '' } },
-                item.warnings.map((warning) => el('li', { text: warning })),
-              ),
-            ]),
-        ...(loudnessNote(item) === null
-          ? []
-          : [
-              el('div', {
-                class: 'queue-item__note',
-                text: loudnessNote(item)!,
-                attrs: { 'data-queue-note': 'loudness' },
-              }),
-            ]),
-        bar,
-      ]),
-      el('span', { class: 'queue-item__state', text: STATE_LABELS[item.state] }),
-      actions,
-    ],
-  );
 }
 
 export function createQueuePanel(): QueuePanel {
@@ -183,6 +78,12 @@ export function createQueuePanel(): QueuePanel {
   });
   clearButton.append(icon('list-x'), 'Clear finished');
   const list = el('div', { class: 'queue-panel__list', attrs: { role: 'list' } });
+  const empty = el('p', {
+    class: 'queue-panel__empty faint',
+    text: 'No exports yet. Export a video from the playback screen or the studio (Ctrl+E).',
+  });
+  /** The rows of the listed exports, by id: a row stays the same element while it is listed. */
+  let rows = new Map<string, QueueRow>();
   const panel = el(
     'div',
     {
@@ -223,18 +124,14 @@ export function createQueuePanel(): QueuePanel {
     panel.classList.toggle('is-paused', state.paused);
     clearButton.hidden = !state.items.some(isFinishedItem);
     const queued = state.items.filter((item) => item.state === 'queued');
-    if (state.items.length === 0) {
-      list.replaceChildren(
-        el('p', {
-          class: 'queue-panel__empty faint',
-          text: 'No exports yet. Export a video from the playback screen or the studio (Ctrl+E).',
-        }),
-      );
-      return;
-    }
-    list.replaceChildren(
-      ...state.items.map((item) => queueItemRow(item, queued.indexOf(item), queued.length)),
+    rows = new Map(
+      state.items.map((item) => {
+        const row = rows.get(item.id) ?? createQueueRow();
+        row.show(item, queued.indexOf(item), queued.length);
+        return [item.id, row];
+      }),
     );
+    placeChildren(list, rows.size === 0 ? [empty] : [...rows.values()].map((row) => row.element));
   }
 
   function render(): void {

@@ -27,3 +27,17 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   }
   return element;
 }
+
+/**
+ * Makes the children of `parent` be `nodes`, in that order, moving only what is not in its
+ * place (a node that stays is not taken out of the page, so it keeps its focus and its press).
+ */
+export function placeChildren(parent: HTMLElement, nodes: readonly Node[]): void {
+  const wanted = new Set<Node>(nodes);
+  for (const child of Array.from(parent.childNodes)) if (!wanted.has(child)) child.remove();
+  let cursor = parent.firstChild;
+  for (const node of nodes) {
+    if (node === cursor) cursor = cursor.nextSibling;
+    else parent.insertBefore(node, cursor);
+  }
+}
