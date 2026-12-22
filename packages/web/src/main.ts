@@ -62,6 +62,7 @@ import { call, onEvent } from './ipc.ts';
 import { refreshStylePacks } from './project/pack-list.ts';
 import { refreshDrafts } from './render/pack/draft-packs.ts';
 import { onInstalledListChanged } from './render/pack/installed-packs.ts';
+import { prepareBuiltinPresets } from './layout-presets/prepare-presets.ts';
 import { upgradeSavedLayoutPresets } from './layout-presets/upgrade-saved.ts';
 import { setShortcutOverrides, setTimelineKeymap } from './keys/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
@@ -430,4 +431,7 @@ async function start(): Promise<void> {
 
 logUncaughtErrors();
 // Once the library has drawn, or the start has failed (the loading page must not stay for good).
-void start().finally(() => finishBootAfterFirstFrame(document, window));
+void start().finally(() => {
+  finishBootAfterFirstFrame(document, window);
+  prepareBuiltinPresets(window);
+});
