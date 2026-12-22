@@ -396,6 +396,23 @@ describe('saving the studio changes into layout.json', () => {
     expect(latest(first.link).versions).toHaveLength(2);
   });
 
+  it('gives and writes the look of a vertical folder in its shape', async () => {
+    await makeLook();
+    await editLayout((layout) => {
+      layout.shape = 'vertical';
+      layout.horizontalPicture = true;
+    });
+    const first = await link();
+    const preset = await service.lookPreset(first.link, 'drafts');
+    expect(preset.shape).toBe('vertical');
+    expect(preset.parts.tracks!.horizontalPicture).toBe(true);
+    delete preset.parts.tracks!.horizontalPicture;
+    expect((await service.saveLayout(first.link, preset, false)).status).toBe('saved');
+    const layout = JSON.parse(await readFile(path.join(folder(), 'layout.json'), 'utf-8'));
+    expect(layout).toMatchObject({ shape: 'vertical' });
+    expect(layout).not.toHaveProperty('horizontalPicture');
+  });
+
   it('does not write over layout.json when the folder has changes that are in no version', async () => {
     await makeLook();
     const first = await link();
