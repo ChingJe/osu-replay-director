@@ -12,8 +12,10 @@ import {
 } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { sha256Hex } from '../../../test-support/hashes.ts';
 import { DraftStore } from '../src/index.ts';
 import { queueFiles } from '../src/export/newer-queue.ts';
+import { AppliedStore } from '../src/style-folders/applied-store.ts';
 import { UNUSED_KEPT_MS, sweepDrafts } from '../src/style-folders/draft-sweep.ts';
 import { comboManifest, readPack, writeStyleFiles } from './style-folder-helpers.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
@@ -252,6 +254,57 @@ describe('cleaning the drafts', () => {
         unmarked: 0,
         deleted: 0,
       });
+    },
+  );
+
+  it.each([
+    ['is a link to a drive that is not there', true],
+    ['went away with its folder', false],
+  ])('stops the round when the export queue %s', async (_name, linked) => {
+    await keepDraft(store(), 1);
+    const queue = path.join(root, 'settings', 'export-queue.json');
+    if (linked) {
+      await mkdir(path.dirname(queue));
+      await symlink(path.join(root, 'unplugged', 'queue.json'), queue, 'junction');
+    }
+    const result = await sweepDrafts({
+      drafts: store(),
+      scanFolders: [],
+      scanFiles: async () => [queue],
+      now: 0,
+      warn: (message) => warnings.push(message),
+    });
+    expect(result).toEqual({ stopped: true, marked: 0, unmarked: 0, deleted: 0 });
+  });
+
+  it.each(['projects', 'projects/aaaaaaaaaaaa.json'])(
+    'marks no record of an applied look while %s is a link to a drive that is not there',
+    async (name) => {
+      const applied = new AppliedStore({
+        folder: () => path.join(library(), 'style-drafts'),
+        warn: (message) => warnings.push(message),
+      });
+      const layout = '{}';
+      const id = 'draft-0123456789abcdef:combo.glow';
+      const record = { number: 1, layout, sha256: sha256Hex(Buffer.from(layout)), given: [] };
+      const kept = { ...record, drafts: ['0123456789abcdef'], styles: { 'styles/combo': id } };
+      expect(await applied.write(root, 'aaaaaaaaaaaa', kept)).toBe(true);
+      const options = {
+        drafts: store(),
+        applied,
+        projectFile: (project: string) => path.join(library(), 'projects', `${project}.json`),
+        scanFolders: [],
+        scanFiles: async () => [],
+        now: 0,
+        warn: (message: string) => warnings.push(message),
+      };
+      const place = path.join(library(), name);
+      await mkdir(path.dirname(place), { recursive: true });
+      await symlink(path.join(root, 'unplugged'), place, 'junction');
+      expect(await sweepDrafts(options)).toMatchObject({ stopped: true, marked: 0 });
+      expect(await readdir(applied.folder)).toHaveLength(1);
+      await rm(place);
+      expect(await sweepDrafts(options)).toMatchObject({ stopped: false, marked: 1 });
     },
   );
 

@@ -1,5 +1,5 @@
 /** The files that exports of a newer version need count as used, though this version cannot make them. */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { EXPORT_JOB_VERSION } from '@ord/core';
@@ -149,3 +149,11 @@ it('takes a file for used that a damaged queue names anywhere in its text', asyn
     await services.close();
   }
 });
+
+it.each(['export-queue.json', 'export-queue.json.newer', 'export-queue.json.damaged'])(
+  'does not take what the queue needs for unused while %s is a link to a drive that is not there',
+  async (name) => {
+    await symlink(path.join(root, 'unplugged', 'queue.json'), rig.settingsFile(name), 'junction');
+    await expect(keysInQueueFiles(file())).rejects.toMatchObject({ code: 'FOLDER_UNREACHABLE' });
+  },
+);

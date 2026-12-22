@@ -17,7 +17,24 @@ import { makeTempRoot, removeTempRoot, testStylePacks } from './helpers.ts';
 const injected = vi.hoisted(() => ({
   /** Runs once, just before a file is read for the files it names. */
   beforeScan: null as null | (() => void),
+  /** Runs once, just before the next look at a layout preset's file. */
+  beforeStat: null as null | (() => void),
 }));
+
+vi.mock('node:fs/promises', async (original) => {
+  const actual = await original<typeof import('node:fs/promises')>();
+  return {
+    ...actual,
+    stat: async (file: string) => {
+      const run = injected.beforeStat;
+      if (run !== null && file.endsWith('.json')) {
+        injected.beforeStat = null;
+        run();
+      }
+      return actual.stat(file);
+    },
+  };
+});
 
 vi.mock('node:fs', async (original) => {
   const actual = await original<typeof import('node:fs')>();
@@ -65,6 +82,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   injected.beforeScan = null;
+  injected.beforeStat = null;
   await removeTempRoot(root);
 });
 
@@ -111,6 +129,18 @@ it('does not take them for unused while their folder is a link to a drive that i
   expect((await assets.unusedFiles([])).files).toEqual([]);
   await rename(away, path.join(root, 'unplugged'));
   await expect(assets.unusedFiles([])).rejects.toMatchObject({ code: 'FOLDER_UNREACHABLE' });
+});
+
+it.each([
+  ['listing', () => presets.list()],
+  ['reading one', (id: string) => presets.get(id)],
+])('is told as out of reach, not as deleted, when it goes during %s', async (_, ask) => {
+  const { id } = await presets.save(null, sampleLayoutPreset());
+  injected.beforeStat = () => renameSync(library, away);
+  await expect(ask(id)).rejects.toMatchObject({ code: 'FOLDER_UNREACHABLE' });
+  await rename(away, library);
+  injected.beforeStat = () => rmSync(path.join(library, 'layout-presets', `${id}.json`));
+  expect(await presets.list()).toEqual([]);
 });
 
 it('does not take the files of one preset for unused whose file is a link to a drive that is not there', async () => {
