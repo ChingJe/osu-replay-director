@@ -105,7 +105,7 @@ export class ProjectsTab {
     this.render();
   }
 
-  /** The list is not seen for now: its pictures are drawn again by the next {@link show}. */
+  /** The list is hidden: the next {@link show} draws its pictures again. */
   hide(): void {
     this.pictures.clear();
   }
