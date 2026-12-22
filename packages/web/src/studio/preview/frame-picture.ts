@@ -11,7 +11,6 @@ import { frameIndexAt } from './preview-transport.ts';
 
 export interface FramePicture {
   readonly png: Uint8Array;
-  /** What the frame is drawn without, for the user. */
   readonly warnings: readonly string[];
 }
 

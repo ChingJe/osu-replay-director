@@ -100,7 +100,6 @@ export function useText(use: MediaUse): string {
   return parts.length === 0 ? 'Not used yet' : parts.join(' · ');
 }
 
-/** The same with the thumbnail, which is no clip. */
 export function projectUseText(
   project: MediaProject & Pick<StudioProject, 'thumbnail'>,
   sha256: string,
@@ -110,7 +109,6 @@ export function projectUseText(
   return use.clips + use.cards + use.pictures === 0 ? 'Thumbnail' : `${useText(use)} · Thumbnail`;
 }
 
-/** The pictures of the project a thumbnail can show, as the Media tab lists them. */
 export function projectPictures(project: MediaProject): AssetRef[] {
   return mediaRows(project, knownAssets(), assetName).filter(
     ({ sha256, type }) =>

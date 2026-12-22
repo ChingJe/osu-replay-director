@@ -1,8 +1,4 @@
-/**
- * A frame saved as a picture is the export's: the renderer the export draws its frames with and
- * the one that draws the saved frame are the same class, and the tests compare what each is made
- * from, the frame it is asked for and how it gets there.
- */
+/** A saved frame and an export are drawn by the same class, from the same input, with the same run-up. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTurn } from '../../../test-support/timing.ts';
 import { installFakeDom } from './fake-dom.ts';

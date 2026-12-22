@@ -1,7 +1,4 @@
-/**
- * What a saved frame waits for before it is drawn, with the window's own asset media: the renderer
- * alone is a fake, which notes the state of the files at the moment it draws.
- */
+/** What a saved frame waits for: the renderer is a fake that notes which files are loaded when it draws. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AssetInfo } from '@ord/core';
 import type { StudioProject } from '../src/project/project.ts';

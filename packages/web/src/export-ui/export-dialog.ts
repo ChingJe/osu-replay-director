@@ -119,7 +119,6 @@ function saveJobFile(job: ExportJob, name: string): void {
 export interface ExportDialogHost extends OfflineHost {
   /** The In and Out marks (video ms; null: not set) and the video's length. */
   readonly marks: { readonly in: number | null; readonly out: number | null; readonly end: number };
-  /** Whether the settings save a thumbnail and a text beside the video, and what makes the two. */
   readonly youtube: { readonly on: boolean; readonly maker: YoutubeFilesMaker };
   /**
    * Keeps what the dialog was queued with as the settings (Video export): the dialog and the

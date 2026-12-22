@@ -25,9 +25,7 @@ export interface FrameLoadInput {
   readonly session: Pick<PlaybackSession, 'widgetFeed' | 'widgetSources'>;
   scenes(): Promise<PreviewScenes | null>;
   cardPlaces(): CardPlaceJudge | undefined;
-  /** Called when the website's data is waited for. */
   waiting(): void;
-  /** Whether the session was let go of. */
   gone(): boolean;
 }
 
@@ -39,7 +37,6 @@ export interface LoadedFrame {
   release(): void;
 }
 
-/** `timeline` with only the clips frame `index` draws. */
 function shownIn({ index, video, project, facts }: FrameLoadInput): EditTimeline {
   const { timeline } = project;
   const planner = new FramePlanner({

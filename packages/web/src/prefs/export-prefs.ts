@@ -100,7 +100,6 @@ const DEFAULT_ACCENT = CLASSIC_THEME.accent;
 export interface ExportPrefs {
   readonly video: VideoSettings;
   readonly output: OutputSettings;
-  /** Whether the thumbnail and a text for YouTube are saved beside each video. */
   readonly youtubeFiles: boolean;
   /**
    * The rules a new project's time line is laid out by (the cards, the failure, the music, the

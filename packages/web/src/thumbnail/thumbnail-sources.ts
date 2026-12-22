@@ -1,10 +1,4 @@
-/**
- * What a thumbnail workspace reads for its canvas: the data of the project's own play and the
- * pictures it shows (the background, the avatar, the files of the asset folder).
- * Each is read once and again only after it failed when asked to; the
- * pictures the thumbnail no longer shows are let go of. An export waits for all of it, so that
- * it draws what a later one would.
- */
+/** The data and the pictures a thumbnail is drawn from; an export waits for all of it (`ready`). */
 
 import { boardQueryKey, boardQueryOf, jobAssetHashes, thumbnailAssetHashes } from '@ord/core';
 import type { BoardQuery, ThumbnailDesign } from '@ord/core';

@@ -93,7 +93,6 @@ export function withPicture(
   return { source: picture, ...(element.w === element.h ? FRAME_SIZE : {}) };
 }
 
-/** `design` with `picture`, a picture of the project, as a new layer on top, and its id; null when it has no room. */
 export function addPicture(
   design: Readonly<ThumbnailDesign>,
   picture: AssetRef,

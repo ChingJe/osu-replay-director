@@ -50,9 +50,7 @@ export function exactText(progress: number | null): string {
 }
 
 export interface MonitorHeaderHost {
-  /** The monitor's zoom, which the menu shows and sets. */
   readonly zoom: MonitorZoom;
-  /** Flips the safe areas on the picture; whether they are shown now. */
   toggleSafeAreas(): boolean;
   saveFrame(): void;
 }
@@ -220,7 +218,6 @@ export class MonitorHeader {
     this.zoomMenu.setValue(value);
   }
 
-  /** Whether there is a frame to save. */
   setFrameReady(ready: boolean): void {
     this.frameReady = ready;
     this.saveButton.disabled = this.saving || !ready;

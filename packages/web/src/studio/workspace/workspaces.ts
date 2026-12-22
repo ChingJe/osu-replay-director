@@ -111,7 +111,6 @@ export class StudioWorkspaces {
     return this.workspace;
   }
 
-  /** Shows the thumbnail with `picture`, a picture of the project, as a new layer, selected. */
   addPicture(picture: AssetRef): void {
     this.show('thumbnail');
     this.made().addPicture(picture);

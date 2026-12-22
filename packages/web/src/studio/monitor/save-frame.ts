@@ -39,7 +39,6 @@ export function frameName(ms: number, title: string, taken: readonly string[]): 
 
 export interface FrameSaverHost {
   readonly state: StudioState;
-  /** Whether the studio shows the video. */
   shown(): boolean;
   title(): string;
   /**

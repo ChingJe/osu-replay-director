@@ -84,7 +84,6 @@ export interface ThumbnailWorkspaceConfig {
   /** The data of the project's own play. */
   projectData(query: Readonly<BoardQuery>): Promise<SourceData>;
   readonly layoutPresets: LayoutPresetLibrary;
-  /** The pictures of the project a thumbnail can show. */
   pictures(): readonly AssetRef[];
   toast(message: string, kind?: ToastKind): void;
 }
@@ -657,7 +656,6 @@ export class ThumbnailWorkspace {
     this.select(added.id);
   }
 
-  /** Adds `picture`, a picture of the project, as a new layer and selects it. */
   addPicture(picture: AssetRef): void {
     const added = addPicture(this.config.state.committed.thumbnail, picture);
     if (added === null) {

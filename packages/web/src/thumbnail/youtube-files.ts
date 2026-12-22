@@ -1,5 +1,3 @@
-/** The thumbnail and the YouTube text of a project as the files an export saves beside its video. */
-
 import { THUMBNAIL_SIZES, thumbnailData, youtubeFileText, youtubeText } from '@ord/core';
 import type { BoardQuery, QueuedYoutube, ThumbnailDesign, YoutubeTemplates } from '@ord/core';
 import type { YoutubeFilesMaker } from '../export-ui/youtube-row.ts';
@@ -24,7 +22,6 @@ export interface YoutubeFilesSource {
 
 export function youtubeFilesOf(source: YoutubeFilesSource): YoutubeFilesMaker {
   let sources: ThumbnailSources | null = null;
-  /** Reads what `design` shows and is not read yet. */
   const reading = (design: Readonly<ThumbnailDesign>): ThumbnailSources => {
     sources ??= new ThumbnailSources({
       projectData: (query) => source.projectData(query),

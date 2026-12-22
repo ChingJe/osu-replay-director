@@ -216,7 +216,6 @@ export class OutputFile {
     });
   }
 
-  /** Copies `files` beside the finished video, all or none. */
   async putBeside(files: readonly BesideFile[]): Promise<void> {
     const made: string[] = [];
     try {

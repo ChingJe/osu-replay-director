@@ -5,7 +5,6 @@ import path from 'node:path';
 import { hasUnnamedVideo } from '@ord/core';
 import type { QueueEntry } from './queue-store.ts';
 
-/** Whether `file` is gone. */
 export async function removeQuietly(file: string | null): Promise<boolean> {
   if (file === null) return true;
   try {
@@ -31,7 +30,6 @@ export async function leftoverFiles(
   entries: readonly QueueEntry[],
   inUse: ReadonlySet<string>,
 ): Promise<string[]> {
-  // No temporary folder: nothing was left.
   const names = await readdir(tempFolder).catch(() => []);
   const files = new Set(names.map((name) => path.join(tempFolder, name)));
   for (const { item, partFile, audioFile } of entries) {

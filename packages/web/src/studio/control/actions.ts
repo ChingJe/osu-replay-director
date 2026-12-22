@@ -34,7 +34,6 @@ export interface StudioActionHost {
   saveAs(): void;
   /** Asks for a new name for the version. */
   renameProject(): void;
-  /** Saves the frame at the playhead as a picture. */
   saveFrame(): void;
 }
 

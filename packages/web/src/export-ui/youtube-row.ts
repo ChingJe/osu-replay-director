@@ -1,5 +1,3 @@
-/** The export dialog's "YouTube files": a thumbnail and a text saved beside the video. */
-
 import type { QueuedYoutube } from '@ord/core';
 import { el } from '../dom.ts';
 import { helpButton } from '../help/help-button.ts';
@@ -23,7 +21,6 @@ export interface YoutubeRow {
   readonly on: boolean;
 }
 
-/** `changed` is called after the switch was turned. */
 export function youtubeRow(
   initial: boolean,
   maker: YoutubeFilesMaker,

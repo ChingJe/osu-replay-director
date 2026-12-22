@@ -104,7 +104,6 @@ export class PreviewRenderer {
   private readonly games: PlayGames;
   /** The skin environments the renderers were last asked to have, to tell when they must change. */
   private environmentsKey = '';
-  /** Settles once the renderers of those environments are made. */
   private skins: Promise<void> = Promise.resolve();
   /** What the skins' memory is counted under (one owner for each renderer). */
   private readonly memoryOwner = `preview-skins-${nextOwner++}`;
@@ -133,7 +132,6 @@ export class PreviewRenderer {
   private viewsReady = false;
   /** Whether the frame drawn last shows a card or the failure effect. */
   private showsScene = false;
-  /** The looks of the cards in the frame drawn last. */
   private shownCards: readonly string[] = [];
   /** Called when a scene's view has been made, so that the frame is drawn again with it. */
   onViews: () => void = () => {};
@@ -198,7 +196,6 @@ export class PreviewRenderer {
     return !this.waiting && this.shownCards.every((look) => this.shownViews.has(look));
   }
 
-  /** The frame drawn last. */
   async png(): Promise<Uint8Array> {
     const blob = await new Promise<Blob | null>((resolve) =>
       this.canvas.toBlob(resolve, 'image/png'),

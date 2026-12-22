@@ -61,7 +61,6 @@ export interface ProjectExport {
   readonly state: StudioState;
   /** The skins that cannot be read, which the video is made without; the project keeps them. */
   readonly without: ReadonlySet<string>;
-  /** Makes the project's thumbnail and YouTube text. */
   readonly youtubeFiles: YoutubeFilesMaker;
   /** Shows the studio's Mixer tab (the dialog's link to the master's loudness). */
   openMixer(): void;
