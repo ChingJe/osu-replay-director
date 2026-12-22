@@ -174,6 +174,8 @@ export function placingOf(
     ]),
   );
   const ended = new Map<string, AssetInfo | null>();
+  /** The jobs of the files that arrived: their places are held until the clips are there. */
+  const arrivedJobs: string[] = [];
   const settle = async (): Promise<void> => {
     const toast = (message: string, kind?: ToastKind): void => host.toast(message, kind);
     const arrived = files.flatMap(({ inspection, item }) => {
@@ -278,13 +280,21 @@ export function placingOf(
       });
     },
     ended: (token: string, end: ImportEnd) => {
-      host.pending.remove(end.job.jobId);
+      const { jobId } = end.job;
       ended.set(token, end.asset);
-      if (end.asset !== null) rememberAsset(end.asset);
+      if (end.asset === null) host.pending.remove(jobId);
+      else {
+        rememberAsset(end.asset);
+        arrivedJobs.push(jobId);
+      }
       if (ended.size !== files.length) return;
-      settle().catch((error: unknown) => {
-        if (!state.closed) host.toast(describeError(error), 'error');
-      });
+      settle()
+        .catch((error: unknown) => {
+          if (!state.closed) host.toast(describeError(error), 'error');
+        })
+        .finally(() => {
+          for (const job of arrivedJobs) host.pending.remove(job);
+        });
     },
   };
 }

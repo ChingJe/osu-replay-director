@@ -129,7 +129,7 @@ beforeEach(() => {
 describe('placing the files of a drop once every import has ended', () => {
   const where = { kind: 'timeline', at: 12_000, track: 'v1' } as const;
 
-  it('holds a place for each file and gives it back when its job ends, placing the arrivals in order', async () => {
+  it('holds a place for each file until all of them are placed, in order', async () => {
     const { host, pending } = setup();
     const [a, b] = [inspection('a.mp4'), inspection('b.mp4')];
     const placing = placingOf(host, where, [a!, b!], [item(a!), item(b!)]);
@@ -138,11 +138,11 @@ describe('placing the files of a drop once every import has ended', () => {
     expect(pending.all.map((entry) => entry.jobId)).toEqual(['job-a', 'job-b']);
     // The second ends first: nothing is placed until both have ended.
     placing.ended(b!.token, end('job-b', asset('b.mp4')));
-    expect(pending.all.map((entry) => entry.jobId)).toEqual(['job-a']);
+    expect(pending.all.map((entry) => entry.jobId)).toEqual(['job-a', 'job-b']);
     expect(placeFiles).not.toHaveBeenCalled();
     placing.ended(a!.token, end('job-a', asset('a.mp4')));
-    expect(pending.all).toEqual([]);
-    await vi.waitFor(() => expect(placeFiles).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(pending.all).toEqual([]));
+    expect(placeFiles).toHaveBeenCalledTimes(1);
     const [, shas, options] = placeFiles.mock.calls[0]!;
     expect(shas).toEqual([asset('a.mp4').sha256, asset('b.mp4').sha256]);
     expect(options).toMatchObject({ drop: { track: 'v1', at: 12_000 } });

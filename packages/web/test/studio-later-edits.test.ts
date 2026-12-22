@@ -194,6 +194,30 @@ describe('the places held for files being imported', () => {
   });
 });
 
+describe('the place held for a file that arrived', () => {
+  const heldNow = (pending: { all: readonly { jobId: string }[] }) =>
+    pending.all.map((held) => held.jobId);
+
+  it('stays while the user’s drag is waited for, until the clip is there', async () => {
+    const { state, pending, placing } = dropped();
+    state.previewEdit({ op: 'move', clips: ['results'], delta: 1000, alone: false });
+    placing.ended('t', arrived);
+    await quietFor(250);
+    expect(heldNow(pending)).toEqual(['j']);
+    const clipsWhenGone: number[] = [];
+    pending.subscribe(() => clipsWhenGone.push(picturesOf(state).length));
+    state.finish('Move clips');
+    await vi.waitFor(() => expect(heldNow(pending)).toEqual([]));
+    expect(clipsWhenGone).toEqual([1]);
+  });
+
+  it('is given back at once for a file that did not arrive', () => {
+    const { pending, placing } = dropped();
+    placing.ended('t', failed);
+    expect(heldNow(pending)).toEqual([]);
+  });
+});
+
 describe('a file added in the Media tab', () => {
   const add = async (state: StudioState) => {
     const toast = vi.fn();
