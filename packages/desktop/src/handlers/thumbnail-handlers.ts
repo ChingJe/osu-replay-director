@@ -3,7 +3,6 @@
  * checks the bytes are a sound PNG of one of the thumbnail sizes, shows the save dialog and
  * writes the file. The page never names a path.
  */
-import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   ImageProblem,
@@ -13,7 +12,7 @@ import {
   readPng,
 } from '@ord/core';
 import type { ThumbnailChannels } from '@ord/core';
-import { OrdError } from '@ord/server';
+import { OrdError, writeFileAtomic } from '@ord/server';
 import type { IpcHandlers } from '../ipc/dispatcher.ts';
 import { offeredFileName, withExtension } from '../files/save-files.ts';
 import type { SaveDialogOptions } from '../files/save-files.ts';
@@ -73,7 +72,7 @@ export function createThumbnailHandlers(
       );
       if (chosen === null) return null;
       const file = await withExtension(chosen, EXTENSION);
-      await writeFile(file, bytes);
+      await writeFileAtomic(file, bytes);
       return { fileName: path.basename(file), bytes: bytes.length };
     },
   };

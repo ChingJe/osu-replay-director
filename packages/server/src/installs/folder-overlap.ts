@@ -6,7 +6,7 @@
  */
 
 import type { Stats } from 'node:fs';
-import { realpath, stat } from 'node:fs/promises';
+import { readlink, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { folderContains } from '../inside.ts';
 
@@ -60,9 +60,31 @@ export async function caseInsensitiveAt(folder: string): Promise<boolean> {
   }
 }
 
-/** The real path of `target`, following links in the part of it that exists. */
+/** How many links to places that are not there one path may go through (Linux allows as many). */
+const MAX_BROKEN_LINKS = 40;
+
+/**
+ * Where the link `target` leads, one step, absolute; null when it is not a link. The folder that
+ * holds it exists.
+ */
+async function linkTarget(target: string): Promise<string | null> {
+  let link: string;
+  try {
+    link = await readlink(target);
+  } catch {
+    return null;
+  }
+  return path.resolve(await realpath(path.dirname(target)), link);
+}
+
+/**
+ * The real path of `target`, which need not exist: where a file or folder made under that name
+ * would be. Links are followed, also one to a place that is not there yet. Throws ELOOP for links
+ * that lead to each other.
+ */
 export async function realPathOf(target: string): Promise<string> {
   const missing: string[] = [];
+  let links = 0;
   let existing = path.resolve(target);
   for (;;) {
     try {
@@ -70,6 +92,14 @@ export async function realPathOf(target: string): Promise<string> {
     } catch (error) {
       const parent = path.dirname(existing);
       if (errorCode(error) !== 'ENOENT' || parent === existing) throw error;
+      const linked = await linkTarget(existing);
+      if (linked !== null) {
+        if (++links > MAX_BROKEN_LINKS) {
+          throw Object.assign(new Error(`Too many links: ${target}`), { code: 'ELOOP' });
+        }
+        existing = linked;
+        continue;
+      }
       missing.push(path.basename(existing));
       existing = parent;
     }

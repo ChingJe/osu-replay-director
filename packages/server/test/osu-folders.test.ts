@@ -176,6 +176,37 @@ describe('the folders of osu!', () => {
     expect(await sources.osuFolders.contain(path.join(link, 'new', 'a.png'))).toBe(true);
   });
 
+  it('are found behind links to what is not there yet, one link after another', async () => {
+    const stable = await makeStable(autoStableFolder(home));
+    const link = path.join(root, 'cover.png');
+    const second = path.join(root, 'second');
+    await symlink(path.join(stable, 'Skins', 'cover.png'), link, 'junction');
+    await symlink(link, second, 'junction');
+    expect(await sources.osuFolders.contain(link)).toBe(true);
+    expect(await sources.osuFolders.contain(path.join(second, 'new', 'a.png'))).toBe(true);
+    // A broken link to another place is no reason to refuse.
+    const harmless = path.join(root, 'harmless');
+    await symlink(path.join(root, 'elsewhere', 'a'), harmless, 'junction');
+    expect(await sources.osuFolders.contain(harmless)).toBe(false);
+  });
+
+  it.skipIf(process.platform === 'win32')('are found behind a relative broken link', async () => {
+    const stable = await makeStable(autoStableFolder(home));
+    const real = path.join(root, 'real', 'deep');
+    await mkdir(real, { recursive: true });
+    await symlink(real, path.join(root, 'folder'));
+    // Relative to the folder that really holds the link.
+    await symlink(path.relative(real, path.join(stable, 'a.png')), path.join(real, 'a.png'));
+    expect(await sources.osuFolders.contain(path.join(root, 'folder', 'a.png'))).toBe(true);
+  });
+
+  it('do not hang on links that lead to each other', async () => {
+    const [a, b] = [path.join(root, 'a'), path.join(root, 'b')];
+    await symlink(b, a, 'junction');
+    await symlink(a, b, 'junction');
+    expect(await sources.osuFolders.contain(path.join(a, 'x.png'))).toBe(false);
+  });
+
   it('are not written by a watched folder of a style', async () => {
     const stable = await makeStable(autoStableFolder(home));
     await setSources('off');

@@ -8,7 +8,7 @@
 
 import { lstat, mkdir, readFile, readdir, rmdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { folderContains } from '@ord/server';
+import { folderContains, writeFileAtomic } from '@ord/server';
 
 /** The list of what the command made, kept in its folder. */
 const MARKER = '.ord-style-preview.json';
@@ -83,7 +83,7 @@ export async function writePictures(
   for (const folder of [...folders].sort().reverse()) {
     await rmdir(path.join(out, ...folder.split('/'))).catch(() => {});
   }
-  await writeFile(path.join(out, MARKER), JSON.stringify({ files: [] }));
+  await writeFileAtomic(path.join(out, MARKER), JSON.stringify({ files: [] }));
   const written: string[] = [];
   for (const picture of pictures) {
     const place = path.join(out, ...picture.file.split('/'));
@@ -103,7 +103,7 @@ export async function writePictures(
       throw error;
     });
     written.push(picture.file);
-    await writeFile(path.join(out, MARKER), JSON.stringify({ files: written }));
+    await writeFileAtomic(path.join(out, MARKER), JSON.stringify({ files: written }));
   }
   return written;
 }

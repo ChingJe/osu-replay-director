@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -69,6 +69,15 @@ describe('the folder the preview writes into', () => {
       OutputRefused,
     );
     expect(await readFile(victim, 'utf8')).toBe('victim');
+    // Nor is a list that is a link.
+    await rm(path.join(out, 'whole.png'));
+    const list = path.join(out, '.ord-style-preview.json');
+    const elsewhere = path.join(root, 'list.json');
+    await rename(list, elsewhere);
+    const before = await readFile(elsewhere, 'utf8');
+    await symlink(elsewhere, list);
+    await writePictures(out, target, [pic('other.png')]);
+    expect(await readFile(elsewhere, 'utf8')).toBe(before);
     const linked = path.join(root, 'linked');
     await symlink(out, linked);
     await expect(writePictures(linked, target, [pic('x.png')])).rejects.toBeInstanceOf(
