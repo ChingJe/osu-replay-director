@@ -601,12 +601,15 @@ describe('parseBeatmap: synthetic input', () => {
         '100,100,4000,2,0,L|200:100,1,131073',
         '131073,100,5000,1,0',
         '100,-131073,6000,12,0,7000',
-        '100,100,8000,1,0',
+        '100,100,7000,2,0,L|200:100,1,-131073',
+        '100,100,8000,2,0,L|200:100,1,-131072',
       ].join('\n'),
     );
     const times = (beatmap: Beatmap) => beatmap.hitObjects.map((object) => object.time);
     expect(times(parseBeatmap(text, 'lazer'))).toEqual([1000, 8000]);
-    expect(times(parseBeatmap(text, 'stable'))).toEqual([1000, 2000, 3000, 4000, 5000, 6000, 8000]);
+    expect(times(parseBeatmap(text, 'stable'))).toEqual([
+      1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000,
+    ]);
   });
 
   it('keeps the sounds and sets of the edges the file lists, and of no others', () => {

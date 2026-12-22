@@ -157,7 +157,7 @@ export function parseBeatmap(text: string, client: RulesClient = 'stable'): Beat
         parseColourLine(beatmap, comboColours, line);
         break;
       case 'HitObjects': {
-        const object = parseHitObject(line, MAX_DISTANCE[client]);
+        const object = parseHitObject(line, client);
         if (object) beatmap.hitObjects.push(object);
         break;
       }
@@ -501,7 +501,8 @@ function parseEdgeSet(value: string): SliderEdgeSet {
   };
 }
 
-function parseHitObject(line: string, maxDistance: number): HitObjectData | null {
+function parseHitObject(line: string, client: RulesClient): HitObjectData | null {
+  const maxDistance = MAX_DISTANCE[client];
   const parts = line.split(',');
   const x = parseNumber(parts[0], Number.NaN);
   const y = parseNumber(parts[1], Number.NaN);
@@ -531,8 +532,11 @@ function parseHitObject(line: string, maxDistance: number): HitObjectData | null
     if (!curve) return null;
 
     const slides = Math.min(MAX_SLIDES, Math.max(1, parseInteger(parts[6], 1)));
-    const length = Math.max(0, parseNumber(parts[7], 0));
-    if (length > maxDistance) return null;
+    const writtenLength = parseNumber(parts[7], 0);
+    if (writtenLength > maxDistance) return null;
+    // osu!lazer's `ConvertHitObjectParser` checks the length before it raises it to 0.
+    if (client === 'lazer' && writtenLength < -maxDistance) return null;
+    const length = Math.max(0, writtenLength);
     const hitSample = parseHitSample(parts[10]);
 
     return {
