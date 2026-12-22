@@ -22,7 +22,7 @@ import type { LaunchedApp } from './launch.ts';
 import { playStart, previewPixels, waitForPreview } from './preview-rig.ts';
 import { openPlay } from './preview-setup.ts';
 import { patchSavedProject } from './saved.ts';
-import { keepShot } from './shots.ts';
+import { SAVES_SHOTS, keepShot } from './shots.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 
 const TIMEOUT = 600_000;
@@ -101,8 +101,9 @@ function counted(
   return count;
 }
 
-/** Where the pictures of a run are put, for the eye. */
+/** Saves a picture for the eye, when the run saves pictures. */
 async function keep(page: Page, name: string): Promise<void> {
+  if (!SAVES_SHOTS) return;
   const url = await page.evaluate(() => window.__ordTestPreview!.png());
   const dir = path.join(screenshotDir, 'sets');
   await mkdir(dir, { recursive: true });

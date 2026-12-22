@@ -23,7 +23,7 @@ import { failedReplay, firstStableReplay, openReal, reopenStudio } from './real-
 import type { Real, RealSource } from './real-studio.ts';
 import { patchSavedProject } from './saved.ts';
 import type { SavedProjectData } from './saved.ts';
-import { keepShot } from './shots.ts';
+import { SAVES_SHOTS, keepShot } from './shots.ts';
 
 /** Frames of a real play on a software renderer take a while. */
 const TIMEOUT = 1_800_000;
@@ -128,8 +128,9 @@ async function framePng(page: Page): Promise<Buffer> {
   return Buffer.from(url!.split(',')[1]!, 'base64');
 }
 
-/** Where the pictures of a run are put, for the eye. */
+/** Saves a picture for the eye, when the run saves pictures. */
 async function keep(name: string, png: Buffer): Promise<void> {
+  if (!SAVES_SHOTS) return;
   const dir = path.join(screenshotDir, 'sets');
   await mkdir(dir, { recursive: true });
   const file = path.join(dir, `${name}.png`);

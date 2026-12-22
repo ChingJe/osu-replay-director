@@ -19,7 +19,7 @@ import {
 } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject, savedProjectWhen, trackOf } from './saved.ts';
-import { saveShot, saveShotBytes } from './shots.ts';
+import { saveShot, saveShotOf } from './shots.ts';
 import { settledBox, stillBox } from './layout.ts';
 import { untilValue } from './timing.ts';
 
@@ -144,10 +144,12 @@ describe('the studio’s preview of a transition', () => {
     expect(unequal).toEqual([]);
     expect(render.errors).toEqual([]);
     for (const { name, at } of scenarios) {
-      await previewHash(page, from + at);
-      const url = await page.evaluate(() => window.__ordTestPreview!.png());
-      await saveShotBytes(
-        Buffer.from(url!.split(',')[1]!, 'base64'),
+      await saveShotOf(
+        async () => {
+          await previewHash(page, from + at);
+          const url = await page.evaluate(() => window.__ordTestPreview!.png());
+          return Buffer.from(url!.split(',')[1]!, 'base64');
+        },
         `transition-${name.replaceAll(' ', '-')}`,
       );
     }

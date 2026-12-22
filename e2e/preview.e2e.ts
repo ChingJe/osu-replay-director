@@ -20,7 +20,7 @@ import {
 } from './preview-rig.ts';
 import type { Snapshot } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
-import { saveShot } from './shots.ts';
+import { SAVES_SHOTS, saveShot } from './shots.ts';
 import { letTimePass, sampleEvery } from './timing.ts';
 
 let launched: LaunchedApp;
@@ -101,20 +101,23 @@ describe('the studio’s preview', () => {
     expect(render.errors).toEqual([]);
   });
 
-  it('is photographed at the two window sizes at a cut and with a play in a corner', async () => {
-    for (const [width, height] of [
-      [1920, 1080],
-      [1280, 720],
-    ] as const) {
-      await page.setViewportSize({ width, height });
-      await showFrame(start + 3000);
-      await waitForStableLayout(page, ['.preview-canvas', '[data-studio="timeline"]']);
-      await saveShot(page, `preview-${width}-first-cut`);
-      await showFrame(start + 4500);
-      await waitForStableLayout(page, ['.preview-canvas', '[data-studio="timeline"]']);
-      await saveShot(page, `preview-${width}-play-in-a-group`);
-    }
-  });
+  it.runIf(SAVES_SHOTS)(
+    'is photographed at the two window sizes at a cut and with a play in a corner',
+    async () => {
+      for (const [width, height] of [
+        [1920, 1080],
+        [1280, 720],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await showFrame(start + 3000);
+        await waitForStableLayout(page, ['.preview-canvas', '[data-studio="timeline"]']);
+        await saveShot(page, `preview-${width}-first-cut`);
+        await showFrame(start + 4500);
+        await waitForStableLayout(page, ['.preview-canvas', '[data-studio="timeline"]']);
+        await saveShot(page, `preview-${width}-play-in-a-group`);
+      }
+    },
+  );
 
   it('plays on the sound’s clock, and skips frames instead of slowing down when the computer is behind', async () => {
     await showFrame(start + 1000);

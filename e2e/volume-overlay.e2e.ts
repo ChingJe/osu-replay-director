@@ -14,7 +14,7 @@ import { waitForPlayback } from './player.ts';
 import { effectivePrefs } from './saved.ts';
 import { addElement } from './studio-elements.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
-import { saveShot } from './shots.ts';
+import { SAVES_SHOTS, saveShot } from './shots.ts';
 import { stillBox } from './layout.ts';
 import { quietFor, spacedBy } from './timing.ts';
 
@@ -133,19 +133,22 @@ describe('the volume display in the library', () => {
     expect((await stored()).master).toBe(51);
   });
 
-  it('looks right at both window sizes (the pointer on it keeps it up while it is drawn)', async () => {
-    await freshDisplay();
-    for (const [width, height] of [
-      [1920, 1080],
-      [1280, 720],
-    ] as const) {
-      await page.setViewportSize({ width, height });
-      await page.hover(ring('master'));
-      await saveShot(page, `volume-overlay-library-${width}.png`);
-    }
-    await page.setViewportSize({ width: 1920, height: 1080 });
-    await page.mouse.move(5, 5);
-  });
+  it.runIf(SAVES_SHOTS)(
+    'looks right at both window sizes (the pointer on it keeps it up while it is drawn)',
+    async () => {
+      await freshDisplay();
+      for (const [width, height] of [
+        [1920, 1080],
+        [1280, 720],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        await page.hover(ring('master'));
+        await saveShot(page, `volume-overlay-library-${width}.png`);
+      }
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.mouse.move(5, 5);
+    },
+  );
 
   it('picks the next meter with Alt+→ while it shows, and changes that one', async () => {
     await freshDisplay();

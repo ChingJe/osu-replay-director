@@ -39,7 +39,7 @@ import {
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
 import type { SavedProjectData } from './saved.ts';
-import { saveShotBytes } from './shots.ts';
+import { saveShotOf } from './shots.ts';
 import { untilValue } from './timing.ts';
 
 /** The In and Out marks of a project (null for none). */
@@ -360,11 +360,12 @@ const digestOf = (pixels: Buffer): string => createHash('sha1').update(crop(pixe
 /** Writes the board's box of `pixels` as the picture `name` (to the folders the pictures of a run go to). */
 async function writePicture(name: string, pixels: Buffer): Promise<void> {
   const box = crop(pixels);
-  const png = makePng(BOX.width, BOX.height, (x, y) => {
-    const at = (y * BOX.width + x) * 4;
-    return [box[at]!, box[at + 1]!, box[at + 2]!, box[at + 3]!];
-  });
-  await saveShotBytes(png, name);
+  const png = () =>
+    makePng(BOX.width, BOX.height, (x, y) => {
+      const at = (y * BOX.width + x) * 4;
+      return [box[at]!, box[at + 1]!, box[at + 2]!, box[at + 3]!];
+    });
+  await saveShotOf(png, name);
 }
 
 /**

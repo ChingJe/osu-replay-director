@@ -27,7 +27,7 @@ import type { SavedProjectData } from './saved.ts';
 import { savedClipIdsOfType, savedElementClips, selectClip } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
-import { saveShotBytes } from './shots.ts';
+import { saveShotOf } from './shots.ts';
 
 /** Fifty players far above the play and fifty far below its later pp, best first (fictional). */
 const FULL_BOARD: readonly (readonly [string, number])[] = [
@@ -305,11 +305,12 @@ describe.each([
       const start = ((box.y + y) * 1920 + box.x) * 4;
       pixels.copy(crop, y * box.width * 4, start, start + box.width * 4);
     }
-    const png = makePng(box.width, box.height, (x, y) => {
-      const i = (y * box.width + x) * 4;
-      return [crop[i]!, crop[i + 1]!, crop[i + 2]!, crop[i + 3]!];
-    });
-    await saveShotBytes(png, `board-size-${label}-${style}-n${size}-${after}`);
+    const png = () =>
+      makePng(box.width, box.height, (x, y) => {
+        const i = (y * box.width + x) * 4;
+        return [crop[i]!, crop[i + 1]!, crop[i + 2]!, crop[i + 3]!];
+      });
+    await saveShotOf(png, `board-size-${label}-${style}-n${size}-${after}`);
     return createHash('sha1').update(crop).digest('hex');
   }
 

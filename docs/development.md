@@ -545,7 +545,11 @@ test doubles the end-to-end tests stand in for the real thing, search sizes.
 The end-to-end tests also read a few variables that the scripts set for
 themselves (`ORD_E2E_XVFB_ACTIVE`, `ORD_E2E_LANE`, `ORD_E2E_DISPLAYS` and `ORD_E2E_RUN_ID`, which a run with several workers sets for each pass, each worker and the run, `ORD_HELPER_FIXTURES`, `ORD_SCENE_HARNESS`,
 `ORD_TEST_COUNT_SERVED`, which makes the app count the bytes `ord://` serves, and
-`ORD_SMOKE_IN_XVFB`, which the smoke script sets when it runs itself in a virtual display),
-and `ORD_E2E_SHOTS_DIR`: a folder that gets a copy of every screenshot the tests
-save (they always save them to `test-results/e2e`). None of them is needed to
-run the tests.
+`ORD_SMOKE_IN_XVFB`, which the smoke script sets when it runs itself in a virtual display).
+None of them is needed to run the tests.
+
+The tests save the screenshots they take for people to look at only when asked,
+as a run takes hundreds: `ORD_E2E_SHOTS=1` saves them to `test-results/e2e`, and
+`ORD_E2E_SHOTS_DIR=<folder>` to that folder as well. A test that checks nothing
+else runs only then. What a failed comparison drew is always kept in
+`test-results/e2e`.

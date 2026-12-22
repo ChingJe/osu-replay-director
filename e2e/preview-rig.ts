@@ -507,7 +507,7 @@ export async function comparePreviewWithExport(
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
   } catch (error) {
     const shown = await page.textContent('dialog[data-dialog="export"]');
-    await saveShot(page, 'preview-export-dialog');
+    await page.screenshot({ path: path.join(screenshotDir, 'preview-export-dialog.png') });
     throw new Error(`The export dialog stayed open (offline dialog ${warned}): ${shown}`, {
       cause: error,
     });

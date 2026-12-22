@@ -1,10 +1,14 @@
-// The one place where the end-to-end tests save screenshots. They go to `test-results/e2e`;
-// `ORD_E2E_SHOTS_DIR`, when set, gets a copy of every one (a folder to collect a run's pictures in).
+// The one place where the end-to-end tests save screenshots, for people to look at. They are saved
+// only when asked for: to `test-results/e2e` with `ORD_E2E_SHOTS=1`, and to `ORD_E2E_SHOTS_DIR`.
 import { appendFile, copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from 'playwright';
 import { screenshotDir } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
+
+/** Whether this run saves pictures. */
+export const SAVES_SHOTS =
+  process.env.ORD_E2E_SHOTS === '1' || Boolean(process.env.ORD_E2E_SHOTS_DIR);
 
 /** A rectangle of the page, in CSS pixels. */
 export interface ShotClip {
@@ -26,26 +30,31 @@ function shotFile(name: string): string {
 
 /**
  * Saves a screenshot of `target` (the page, or one element of it) as `name` (`.png` is added
- * when missing) and answers the picture. Pass `clip` to take a part of the page.
+ * when missing), when the run saves pictures. Pass `clip` to take a part of the page.
  */
 export async function saveShot(
   target: Page | Locator,
   name: string,
   options: ShotOptions & { clip?: ShotClip } = {},
-): Promise<Buffer> {
+): Promise<void> {
   const { stable, clip } = options;
   if (stable !== undefined) await waitForStableLayout(pageOf(target), stable);
-  const png =
-    clip === undefined ? await target.screenshot() : await (target as Page).screenshot({ clip });
-  await saveShotBytes(png, name);
-  return png;
+  await saveShotOf(
+    () => (clip === undefined ? target.screenshot() : (target as Page).screenshot({ clip })),
+    name,
+  );
 }
 
 /**
- * Saves a picture a test made itself (a canvas read back, a crop of a frame) as `name` (`.png` is
- * added when missing), the way `saveShot` saves a screenshot.
+ * Saves the picture `make` gives (a canvas read back, a crop of a frame) as `name` (`.png` is added
+ * when missing), the way `saveShot` saves a screenshot. It is not made when the run saves none.
  */
-export async function saveShotBytes(png: Uint8Array, name: string): Promise<void> {
+export async function saveShotOf(
+  make: () => Uint8Array | Promise<Uint8Array>,
+  name: string,
+): Promise<void> {
+  if (!SAVES_SHOTS) return;
+  const png = await make();
   const file = shotFile(name);
   await mkdir(screenshotDir, { recursive: true });
   await writeFile(path.join(screenshotDir, file), png);
@@ -85,13 +94,14 @@ const WINDOW_SIZES = [
 
 /**
  * Saves a screenshot of `page` at each of the `WINDOW_SIZES`, as `<name>-<width>`, and puts the
- * window back to its size.
+ * window back to its size, when the run saves pictures.
  */
 export async function saveShotsAtSizes(
   page: Page,
   name: string,
   options: ShotOptions = {},
 ): Promise<void> {
+  if (!SAVES_SHOTS) return;
   const before = page.viewportSize()!;
   for (const [width, height] of WINDOW_SIZES) {
     await page.setViewportSize({ width, height });

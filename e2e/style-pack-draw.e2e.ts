@@ -29,7 +29,7 @@ import {
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
 import type { SavedProjectData } from './saved.ts';
-import { saveShot, saveShotBytes } from './shots.ts';
+import { saveShot, saveShotOf } from './shots.ts';
 import { savedElementClips, selectClip } from './studio-elements.ts';
 
 let launched: LaunchedApp;
@@ -387,9 +387,10 @@ const NEW_FORMAT: Manifest = {
 
 /** Saves the preview's frame as the screenshot `name`, as the 1920×1080 picture the video has. */
 async function saveFrame(name: string): Promise<void> {
-  const url = await page.evaluate(() => window.__ordTestPreview!.png());
-  const png = Buffer.from(url!.split(',')[1]!, 'base64');
-  await saveShotBytes(png, name);
+  await saveShotOf(async () => {
+    const url = await page.evaluate(() => window.__ordTestPreview!.png());
+    return Buffer.from(url!.split(',')[1]!, 'base64');
+  }, name);
 }
 
 /** The horizontal middle of the white pixels in the rows `y0` up to `y1` of the box at (`x`, `y`). */

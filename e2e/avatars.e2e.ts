@@ -40,7 +40,7 @@ import { clickTimeline, waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
-import { saveShot } from './shots.ts';
+import { saveShot, saveShotOf } from './shots.ts';
 import { frameRange } from './studio-elements.ts';
 
 let launched: LaunchedApp;
@@ -162,7 +162,7 @@ function colourCounts(picture: Buffer, colours: readonly Rgba[]): Promise<number
   );
 }
 
-/** A screenshot of the leaderboard's box on the playback's canvas, written to `name`. */
+/** The picture of the leaderboard's box on the playback's canvas, saved as `name`. */
 async function boardShot(name: string): Promise<Buffer> {
   // The one shown: the studio's preview draws in place of the player's own.
   const canvas = page.locator('canvas.game-canvas:visible');
@@ -170,7 +170,7 @@ async function boardShot(name: string): Promise<Buffer> {
   const box = await canvas.boundingBox();
   if (!box) throw new Error('The playback canvas is not visible.');
   const scale = box.width / 1920;
-  return saveShot(page, name, {
+  const png = await page.screenshot({
     clip: {
       x: box.x + BOARD.x * scale,
       y: box.y + BOARD.y * scale,
@@ -178,6 +178,8 @@ async function boardShot(name: string): Promise<Buffer> {
       height: BOARD.height * scale,
     },
   });
+  await saveShotOf(() => png, name);
+  return png;
 }
 
 beforeAll(async () => {

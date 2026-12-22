@@ -12,7 +12,7 @@ import { fakeOnlineAnswers, onlineAsks } from './fake-online.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { savedProjectWhen } from './saved.ts';
-import { saveShotBytes } from './shots.ts';
+import { saveShotOf } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
 
 type Kind = 'playerCard' | 'beatmapCard' | 'results';
@@ -68,7 +68,7 @@ async function picturesOfCards(app: LaunchedApp, withApi: boolean): Promise<Pict
     for (const kind of kinds) {
       const { start, duration } = cards.find((card) => card.scene === kind)!;
       const png = await monitorCrop(page, start + duration * 0.4);
-      await saveShotBytes(png, `auto-${kind}-${typed}-${withApi ? 'api' : 'no-api'}`);
+      await saveShotOf(() => png, `auto-${kind}-${typed}-${withApi ? 'api' : 'no-api'}`);
       pictures.set(`${typed} ${kind}`, png);
     }
   }

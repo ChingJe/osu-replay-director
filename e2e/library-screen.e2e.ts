@@ -15,7 +15,7 @@ import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { savedPrefs } from './saved.ts';
-import { saveShot } from './shots.ts';
+import { SAVES_SHOTS, saveShot } from './shots.ts';
 
 const SET_COUNT = 60;
 /** The fake library's sets plus the stable one. */
@@ -550,7 +550,7 @@ describe('the library screen', () => {
 
   for (const theme of THEMES) {
     for (const style of LIST_STYLES) {
-      it(`shows theme ${theme} with ${style}`, async () => {
+      it.runIf(SAVES_SHOTS)(`shows theme ${theme} with ${style}`, async () => {
         await appearance(theme, style);
         await page.click(`#beatmap-sets [data-set-id]`);
         // Past the thumbnails' fade-in and the detail panel's.
