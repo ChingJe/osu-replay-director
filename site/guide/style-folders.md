@@ -90,6 +90,9 @@ before you create the folder.
 - A horizontal look works in a vertical project too. It is scaled down to 56% and centred, as in the
   [Layouts tab](/guide/layout-presets#vertical-projects), and stays so each time you save its files.
   **Save to layout preset** leaves such a folder as it is and saves a new, vertical layout preset.
+- When you change `shape` or `horizontalPicture` in a folder that a project follows, the project stays
+  as it is and the line of the look says so. **Apply folder changes** puts the whole look in again, the
+  play and the background included; Ctrl+Z brings yours back.
 
 ## When you are done
 

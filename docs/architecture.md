@@ -149,7 +149,8 @@ other steps that share it. The person's own steps on a look (`layout-presets/loo
 `layout-presets/look-steps.ts`) are steps of the history and refuse a locked track. In a vertical
 project a horizontal look is made smaller before any of this, the version merged and the one it is
 merged against alike (`project/look-fit.ts`; the studio gives `StyleLinks` the fit the Layouts tab
-uses). The sizes come from the project's skin, so nothing is put in until that is read.
+uses). The sizes come from the project's skin, so nothing is put in until that is read. A version for another frame than the one
+applied last (`isReshaped`) is not followed: `Apply folder changes` puts it in whole.
 
 The tiers are listed in `packages/web/folder-tiers.json`, and `npm run lint:layers` fails for a
 folder that is in none. The modules at the top of `packages/web/src` (`ipc.ts`, `dom.ts`,
