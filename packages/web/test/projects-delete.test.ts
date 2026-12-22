@@ -60,6 +60,17 @@ describe('deleting the selected projects', () => {
     expect(FakeElement.focused?.dataset.project).toBe('b1');
   });
 
+  it('gives the focus to the next row after a group was deleted by the button above', async () => {
+    const tab = await openProjects();
+    tab.settings.confirmDelete = false;
+    tab.click(tab.one('input[data-group-check]'));
+    const button = tab.one('[data-action="delete-selected"]');
+    button.focus();
+    button.click();
+    await tab.settled();
+    expect(FakeElement.focused?.dataset.project).toBe('b1');
+  });
+
   it('deletes nothing when it is cancelled', async () => {
     const tab = await openProjects();
     tab.click(tab.one('input[data-project-all]'));

@@ -196,7 +196,9 @@ export class ProjectsTab {
     keepingFocus(this.list, () => this.draw());
     // Only what is listed stays selected: an action never reaches a project the user cannot find.
     this.selection.keepShown(this.keys());
-    const lostFocus = hadFocus && !this.element.contains(document.activeElement);
+    // The bar goes with the selection, and the focus with it.
+    const lostFocus =
+      hadFocus && (!this.element.contains(document.activeElement) || this.barLosesFocus());
     if (this.selection.cursor === null && (cursor !== null || lostFocus)) {
       const near = nearestKept(before, new Set(this.keys()), cursor);
       if (near !== undefined) this.selection.moveCursor(near);
@@ -272,7 +274,7 @@ export class ProjectsTab {
     const count = selection.size;
     this.count.textContent =
       count === 0 ? this.listedText : `${count} of ${this.listed.length} selected`;
-    if (count === 0 && this.bar.contains(document.activeElement)) this.focusCursor();
+    if (this.barLosesFocus()) this.focusCursor();
     this.bar.hidden = count === 0;
     const exportable = this.selected().filter(readable).length;
     this.exportButton.disabled = exportable === 0;
@@ -280,6 +282,10 @@ export class ProjectsTab {
       exportable < count
         ? `Applies to ${exportable} of the ${count} selected`
         : 'Each project as a .ordproject file, into one folder';
+  }
+
+  private barLosesFocus(): boolean {
+    return this.selection.size === 0 && this.bar.contains(document.activeElement);
   }
 
   private clearSelection(): void {
