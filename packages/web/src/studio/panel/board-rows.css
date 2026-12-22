@@ -20,6 +20,9 @@
   padding: 2px var(--space-1-5);
   cursor: default;
 }
+.studio-rows__tick {
+  display: grid;
+}
 .studio-rows__row--top {
   grid-template-columns: 16px 24px 20px minmax(0, 1fr) auto auto;
 }

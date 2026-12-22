@@ -225,7 +225,13 @@ export function tickBox<R, V extends ListView<R>>(
   return box;
 }
 
-/** The lines of the scores `ids` that can be selected, as a click or a key on one selects it. */
+/** What a line of the list holds, its tick first, as the cells of a row of a grid. */
+export function rowCells(tick: HTMLInputElement, ...cells: HTMLElement[]): HTMLElement[] {
+  const all = [el('span', { class: 'studio-rows__tick' }, [tick]), ...cells];
+  for (const cell of all) cell.setAttribute('role', 'gridcell');
+  return all;
+}
+
 export function selectableLines(
   ctx: PanelContext,
   ids: readonly RowId[],

@@ -18,7 +18,7 @@ import type { DrawnRow } from '../../render/pack/board-row-sites.ts';
 import { elementClipOf } from '../timeline/key-model.ts';
 import { ROWS_KIND, boardQueryOfClip } from './board-row-fields.ts';
 import { scoreFields } from './score-fields.ts';
-import { listHeading, selectableLines, tickBox, unionRows } from './score-list.ts';
+import { listHeading, rowCells, selectableLines, tickBox, unionRows } from './score-list.ts';
 import type { UnionRow as ListUnionRow } from './score-list.ts';
 
 /** One leaderboard clip of the selection and the rows its board lists. */
@@ -136,7 +136,7 @@ function listRow(
       }${ticked ? ' is-ticked' : ''}`,
       attrs: { 'data-row': row.id, 'data-focus-key': row.id },
     },
-    [
+    rowCells(
       tickBox(ctx, ROWS_KIND, row),
       el('span', { class: 'studio-rows__place', text: place }),
       picture(pictureOf(ctx, view, first)),
@@ -146,7 +146,7 @@ function listRow(
         text: originText(first),
       }),
       el('span', { class: 'studio-rows__value', text: valueText(first, order) }),
-    ],
+    ),
   );
   line.dataset.tip = rowTip(first);
   return line;
@@ -183,8 +183,11 @@ function liveLine(
   box.disabled = true;
   const line = el(
     'div',
-    { class: 'studio-rows__row is-live', attrs: { 'data-row': 'live', 'data-focus-key': 'live' } },
-    [
+    {
+      class: 'studio-rows__row is-live',
+      attrs: { role: 'row', 'data-row': 'live', 'data-focus-key': 'live' },
+    },
+    rowCells(
       box,
       el('span', { class: 'studio-rows__place', text: placeText(live?.rank, views.length > 1) }),
       picture(pictureOf(ctx, first, null)),
@@ -194,7 +197,7 @@ function liveLine(
       }),
       el('span', { class: 'studio-rows__origin', text: 'replay' }),
       el('span', { class: 'studio-rows__value', text: figure(live?.value ?? null, order) }),
-    ],
+    ),
   );
   line.dataset.tip =
     'This replay. Always listed, in the place its value gives. Its name and picture are this clip’s Player values.';

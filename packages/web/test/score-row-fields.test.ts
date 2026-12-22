@@ -962,6 +962,21 @@ describe('the rows of a list of scores by keyboard', () => {
     expect(chosen()).toEqual([idOf(rows[0]!)]);
   });
 
+  it.each(['leaderboard', 'top plays'] as const)(
+    'of a %s are read as rows of cells, the play’s own among them',
+    (name) => {
+      const { lines } = sections[name]([]);
+      const rows = allOf(one(lines, '[role="grid"]'), '.studio-rows__row');
+      expect(rows.some((row) => row.dataset.row === 'live')).toBe(true);
+      for (const row of rows) {
+        expect(row.getAttribute('role')).toBe('row');
+        const cells = row.children.map((cell) => cell.getAttribute('role'));
+        expect(cells).toEqual(Array.from({ length: 6 }, () => 'gridcell'));
+        expect(allOf(row.children[0]!, 'input')).toHaveLength(1);
+      }
+    },
+  );
+
   it('add a row with Ctrl and extend to one with Shift, as a click does', () => {
     const { ctx, lines } = sections.leaderboard(['s:1']);
     const rows = listed(lines);

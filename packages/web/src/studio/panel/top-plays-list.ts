@@ -19,7 +19,7 @@ import type { CoverSource } from './cover-thumb.ts';
 import { drawnFrameOf } from './player-data.ts';
 import { withLive } from './rows-list-cache.ts';
 import { scoreFields } from './score-fields.ts';
-import { listHeading, selectableLines, tickBox, unionRows } from './score-list.ts';
+import { listHeading, rowCells, selectableLines, tickBox, unionRows } from './score-list.ts';
 import type { UnionRow as ListUnionRow } from './score-list.ts';
 import { TOP_PLAYS_KIND } from './top-play-fields.ts';
 import type { TopPlaysView } from './top-play-fields.ts';
@@ -106,7 +106,7 @@ function listRow(
       }${ticked ? ' is-ticked' : ''}`,
       attrs: { 'data-row': row.id, 'data-focus-key': row.id },
     },
-    [
+    rowCells(
       tickBox(ctx, TOP_PLAYS_KIND, row),
       el('span', { class: 'studio-rows__place', text: place }),
       coverCell(coverSourceOf(view, first)),
@@ -116,7 +116,7 @@ function listRow(
         text: first.row.mods.filter((mod) => mod !== 'NM').join('') || 'NM',
       }),
       el('span', { class: 'studio-rows__value', text: ppText(first.row.pp) }),
-    ],
+    ),
   );
   line.dataset.tip = scoreTip(first);
   return line;
@@ -136,16 +136,16 @@ function liveLine(place: number | null, pp: number | null, background: string | 
     'div',
     {
       class: 'studio-rows__row studio-rows__row--top is-live',
-      attrs: { 'data-row': 'live', 'data-focus-key': 'live' },
+      attrs: { role: 'row', 'data-row': 'live', 'data-focus-key': 'live' },
     },
-    [
+    rowCells(
       box,
       el('span', { class: 'studio-rows__place', text: place === null ? '' : String(place) }),
       coverCell({ url: background }),
       el('span', { class: 'studio-rows__name', text: 'This play' }),
       el('span', { class: 'studio-rows__origin', text: 'play' }),
       el('span', { class: 'studio-rows__value', text: ppText(pp) }),
-    ],
+    ),
   );
   line.dataset.tip = 'This play. Always listed, in the place its pp gives it.';
   return line;
