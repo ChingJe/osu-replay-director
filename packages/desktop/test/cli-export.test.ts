@@ -66,6 +66,8 @@ let layoutPresetsAsked: LayoutPreset[];
 let pageFps: number | null;
 /** The frame rate each replay job was asked at (undefined: the settings'). */
 let fpsAsked: (number | undefined)[];
+/** Whether the project the harness's page makes a job of is vertical. */
+let pageVertical: boolean;
 /** Why the harness's page cannot make a job; null: it makes them. */
 let pageFailure: string | null;
 /** What the harness's page tells of how it made each job (the beatmap's video left out, say). */
@@ -200,6 +202,10 @@ async function harness(
         if (layoutPreset !== undefined) layoutPresetsAsked.push(layoutPreset);
         if (pageFailure !== null) return { error: pageFailure };
         const job = replayJob(replay.id, beatmap);
+        if (pageVertical) {
+          job.timeline.shape = 'vertical';
+          Object.assign(job.video, { width: 1080, height: 1920 });
+        }
         // The page makes the job with the layout preset's video settings, so its time line is cut at
         // their frame rate.
         const madeAt = pageFps ?? fps ?? layoutPreset?.parts.export?.video.fps;
@@ -251,6 +257,7 @@ beforeEach(async () => {
   layoutPresetsAsked = [];
   pageFps = null;
   fpsAsked = [];
+  pageVertical = false;
   pageFailure = null;
   pageNotes = [];
   logLines = [];
@@ -289,6 +296,46 @@ describe('CliExport', () => {
     const [replay, own] = jobs();
     expect(replay!.video.fps).toBe(120);
     expect(own!.video.fps).toBe(sampleExportJob().video.fps);
+  });
+
+  it('turns a --resolution of the other shape to the project’s, and says so', async () => {
+    const play = path.join(root, 'play.osr');
+    files['job.json'] = jobFile();
+    pageVertical = true;
+    const wide = { resolution: { width: 2560, height: 1440 } };
+    const upright = await harness([play, path.join(root, 'job.json')], wide);
+    expect(await upright.run.run()).toBe(CLI_EXIT_CODES.ok);
+    expect(upright.jobs().map(({ video }) => [video.width, video.height])).toEqual([
+      [1440, 2560],
+      [1920, 1080],
+    ]);
+    // Once, for the replay: a job file keeps its own size.
+    const said = '--resolution 2560x1440 is 16:9 and the project is 9:16: exported at 1440x2560.';
+    expect(err.filter((line) => line.includes('--resolution'))).toEqual([`${play}: ${said}`]);
+    expect(logLines.some((line) => line.includes(said))).toBe(true);
+
+    pageVertical = false;
+    out = [];
+    const json = await harness([play], { resolution: { width: 720, height: 1280 } }, true);
+    expect(await json.run.run()).toBe(CLI_EXIT_CODES.ok);
+    expect(json.jobs()[0]!.video).toMatchObject({ width: 1280, height: 720 });
+    expect(out.map((line) => JSON.parse(line)).filter((line) => line.type === 'warning')).toEqual([
+      {
+        type: 'warning',
+        input: play,
+        message: '--resolution 720x1280 is 9:16 and the project is 16:9: exported at 1280x720.',
+      },
+    ]);
+  });
+
+  it('says nothing of a --resolution of the project’s own shape', async () => {
+    pageVertical = true;
+    const { run, jobs } = await harness([path.join(root, 'play.osr')], {
+      resolution: { width: 720, height: 1280 },
+    });
+    expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
+    expect(jobs()[0]!.video).toMatchObject({ width: 720, height: 1280 });
+    expect(err.join('\n')).not.toContain('--resolution');
   });
 
   it('prints JSON lines with --json', async () => {

@@ -4,11 +4,15 @@
  * edges and centres), and the lines it lands on are shown as guides. Pure, in reference pixels.
  */
 
-import type { LayoutRect } from '@ord/core';
+import { REFERENCE_FRAMES } from '@ord/core';
+import type { FrameShape, LayoutRect } from '@ord/core';
+import { freeRect } from './platform-areas.ts';
+import type { PlatformAreas } from './platform-areas.ts';
 
 /**
- * The safe areas of broadcast video, as fractions of the frame kept clear around them: titles
- * stay within the inner 90 % (title safe), anything that matters within 93 % (action safe).
+ * The safe areas of broadcast video (drawn over a horizontal one), as fractions of the frame kept
+ * clear around them: titles stay within the inner 90 % (title safe), anything that matters within
+ * 93 % (action safe).
  */
 export const SAFE_AREAS = Object.freeze([
   { name: 'Title safe', fraction: 0.9 },
@@ -37,18 +41,29 @@ export interface Guide {
 /** How near a box's edge must come to a line to snap to it, in reference pixels. */
 export const SNAP_DISTANCE = 8;
 
-/** The lines of `frame`, its safe areas and `others` (the other elements' boxes). */
-export function snapLines(
-  others: readonly Readonly<LayoutRect>[],
-  frame: Readonly<LayoutRect>,
-): SnapLines {
+/**
+ * The lines of the reference frame of `shape` and of its safe areas, shown or not: in a vertical
+ * one the edges of what `platforms` leave free, of all of them while none is shown.
+ */
+export function frameLines(shape: FrameShape, platforms: PlatformAreas): SnapLines {
+  const frame = REFERENCE_FRAMES[shape];
   const x: number[] = [0, frame.width / 2, frame.width];
   const y: number[] = [0, frame.height / 2, frame.height];
-  for (const { fraction } of SAFE_AREAS) {
-    const rect = safeRect(fraction, frame);
+  const safe =
+    shape === 'vertical'
+      ? [freeRect(platforms === 'off' ? 'all' : platforms)]
+      : SAFE_AREAS.map(({ fraction }) => safeRect(fraction, frame));
+  for (const rect of safe) {
     x.push(rect.x, rect.x + rect.width);
     y.push(rect.y, rect.y + rect.height);
   }
+  return { x, y };
+}
+
+/** The lines of the frame (`frame`) and of `others` (the other elements' boxes). */
+export function snapLines(others: readonly Readonly<LayoutRect>[], frame: SnapLines): SnapLines {
+  const x = [...frame.x];
+  const y = [...frame.y];
   for (const rect of others) {
     x.push(rect.x, rect.x + rect.width / 2, rect.x + rect.width);
     y.push(rect.y, rect.y + rect.height / 2, rect.y + rect.height);

@@ -87,6 +87,7 @@ const SAME_IN_BOTH = new Map<string, string>([
   ['--color-monitor-peek-tag', 'over the video'],
   ['--color-monitor-tag', 'over the video'],
   ['--color-peek', 'over the video'],
+  ['--color-platform-covered', 'over the video'],
   ['--outline-selection-shared', 'over the video'],
   ['--color-range-thumb-a', 'a white thumb with its own shadow on either track'],
   ['--color-studio-thumb', 'the picture-like background of a thumbnail with text on it'],

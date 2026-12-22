@@ -23,7 +23,7 @@ The dialog starts from **Settings → Video export**, so you set the usual choic
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | **Encoder**             | **Built-in** is usually the fastest. **ffmpeg** offers more codecs and options.                                                   |
 | **Codec**               | For the built-in encoder: H.264 plays everywhere, AV1 is smaller but slower.                                                      |
-| **Size**                | 1280 × 720, 1920 × 1080, 2560 × 1440 or 3840 × 2160.                                                                              |
+| **Size**                | 1280 × 720, 1920 × 1080, 2560 × 1440 or 3840 × 2160, or the same upright in a vertical project.                                   |
 | **Frame rate**          | 30, 60, 120 or 240 fps.                                                                                                           |
 | **Quality**             | Draft, Balanced, High or Archive: the bitrate, from small to very large.                                                          |
 | **Blend** (motion blur) | Averages several frames into each frame. **Frames blended** sets how many, 2 to 16; rendering takes about that many times longer. |
@@ -48,7 +48,11 @@ The dialog also shows:
 - the loudness the project's master bus sets (a link opens the Mixer to change it),
 - a preview of the file name,
 - the video's length,
-- an estimate of the render time.
+- an estimate of the render time,
+- for a vertical video longer than 3 minutes, that YouTube will not treat it as a Short,
+- for a vertical video at 120 or 240 fps, that Reels and Threads take 60 fps at most.
+
+The last two are only notices: you can export the video all the same.
 
 ### Thumbnail and text beside the video
 
@@ -167,6 +171,10 @@ exported in that layout preset's look. A name can be one of your own layout pres
 such as `Arc`; the capitalization may differ, and one of your own with the same name is used first.
 A built-in layout preset sets the elements, cards and theme, so the skin and export settings are the ones
 saved in the application (or those of the other options).
+
+`--resolution` takes `1280x720`, `1920x1080`, `2560x1440` and `3840x2160`, and the same upright: `720x1280`,
+`1080x1920`, `1440x2560` and `2160x3840`. The project decides whether its video is horizontal or vertical: a
+size of the other shape is turned, and the output says which size is exported.
 
 ## Thumbnail
 

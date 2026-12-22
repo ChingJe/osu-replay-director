@@ -24,6 +24,14 @@
 .studio-monhead .btn + .btn {
   margin-left: 0;
 }
+/* `MonitorHeader.fit` measures what does not fit: a list that shrank would hide it. */
+.studio-monhead > .select {
+  flex: none;
+}
+.studio-monhead--icons .studio-save-frame > span:not(.spinner),
+.studio-monhead--bare > :is(.studio-panel__title, .studio-readout--scene) {
+  display: none;
+}
 .studio-save-frame .spinner {
   width: 12px;
   height: 12px;
@@ -120,6 +128,10 @@
 .studio-safe__area {
   position: absolute;
   border: var(--border-safe-area);
+}
+.studio-safe__covered {
+  position: absolute;
+  background: var(--color-platform-covered);
 }
 .studio-selection {
   position: absolute;

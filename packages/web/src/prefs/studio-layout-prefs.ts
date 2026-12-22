@@ -4,8 +4,12 @@
  * height (so that they follow the window when it is resized), whether the timeline's tracks are
  * compact, which tab the timeline panel shows, and which sections of the library panel are
  * folded, which parts of the inspector's style picker are open or folded for each element type,
- * and which kinds of marker the timeline's marker lane shows. A size that is null is the default.
+ * which kinds of marker the timeline's marker lane shows, and which platform's covered areas the
+ * monitor shows over a vertical video. A size that is null is the default.
  */
+
+import { PLATFORM_AREAS } from '../geometry/platform-areas.ts';
+import type { PlatformAreas } from '../geometry/platform-areas.ts';
 
 /** The kinds of marker the studio's marker lane can show, in the order its filter lists them. */
 export const MARKER_KINDS = ['miss', 'sliderBreak', 'hit100', 'hit50'] as const;
@@ -28,6 +32,7 @@ export interface StudioLayoutPrefs {
   readonly styleFolds: Readonly<Record<string, boolean>>;
   /** The kinds of marker the timeline's marker lane shows, in the filter's order, each once. */
   readonly markerKinds: readonly MarkerKind[];
+  readonly platformAreas: PlatformAreas;
 }
 
 export const DEFAULT_STUDIO_LAYOUT: StudioLayoutPrefs = Object.freeze({
@@ -39,6 +44,7 @@ export const DEFAULT_STUDIO_LAYOUT: StudioLayoutPrefs = Object.freeze({
   closedBins: [],
   styleFolds: {},
   markerKinds: MARKER_KINDS,
+  platformAreas: 'off',
 });
 
 /** The smallest and largest share a panel may be kept at. */
@@ -90,5 +96,7 @@ export function parseStudioLayout(value: unknown): StudioLayoutPrefs {
     closedBins: bins(source.closedBins),
     styleFolds: styleFolds(source.styleFolds),
     markerKinds: kinds(source.markerKinds),
+    platformAreas:
+      PLATFORM_AREAS.find(({ value }) => value === source.platformAreas)?.value ?? 'off',
   };
 }

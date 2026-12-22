@@ -34,7 +34,21 @@ describe('parseCliArgs', () => {
     expect(CLI_USAGE).toContain('--motion-blur <frames|off>');
     expect(CLI_USAGE).toContain('--layout-preset <file|name>');
     expect(CLI_USAGE).toContain('or a built-in one');
-    expect(CLI_USAGE).toContain('1920x1080');
+    for (const size of ['1280x720', '3840x2160', '720x1280', '1080x1920', '2160x3840']) {
+      expect(CLI_USAGE).toContain(size);
+    }
+  });
+
+  it('takes the sizes of both shapes', () => {
+    for (const [width, height] of [
+      [1920, 1080],
+      [1080, 1920],
+      [2160, 3840],
+    ] as const) {
+      expect(parse('--export', '--resolution', `${width}X${height}`, 'a.osr')).toMatchObject({
+        overrides: { resolution: { width, height } },
+      });
+    }
   });
 
   it('reads the inputs, made absolute, in order', () => {
@@ -110,7 +124,9 @@ describe('parseCliArgs', () => {
     expect(error('--export', 'a.osr', '--out')).toBe('--out needs a value.');
     expect(error('--export', '--fps', '50', 'a.osr')).toMatch(/--fps must be one of 30, 60/);
     expect(error('--export', '--fps', '60.0', 'a.osr')).toMatch(/--fps/);
-    expect(error('--export', '--resolution', '1000x1000', 'a.osr')).toMatch(/--resolution/);
+    expect(error('--export', '--resolution', '1000x1000', 'a.osr')).toBe(
+      '--resolution must be one of 1280x720, 1920x1080, 2560x1440, 3840x2160, 720x1280, 1080x1920, 1440x2560, 2160x3840 (got "1000x1000").',
+    );
     expect(error('--export', '--codec', 'hevc', 'a.osr')).toMatch(
       /--codec must be one of h264, av1/,
     );

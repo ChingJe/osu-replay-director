@@ -10,6 +10,7 @@
 import { el } from '../../dom.ts';
 import { holdPress } from '../../ui/held-press.ts';
 import type { MarkerKind, StudioLayoutPrefs } from '../../prefs/studio-layout-prefs.ts';
+import type { PlatformAreas } from '../../geometry/platform-areas.ts';
 import { shareOfSize, sizeOfShare } from './panel-layout-limits.ts';
 import type { Border } from './panel-layout-limits.ts';
 
@@ -124,6 +125,14 @@ export class StudioLayout {
   /** Remembers which kinds of marker the lane shows, for this computer. */
   setMarkerKinds(markerKinds: readonly MarkerKind[]): void {
     this.set({ ...this.layout, markerKinds });
+  }
+
+  get platformAreas(): PlatformAreas {
+    return this.layout.platformAreas;
+  }
+
+  setPlatformAreas(platformAreas: PlatformAreas): void {
+    this.set({ ...this.layout, platformAreas });
   }
 
   private set(next: StudioLayoutPrefs): void {

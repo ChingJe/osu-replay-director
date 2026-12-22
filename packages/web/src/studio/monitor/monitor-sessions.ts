@@ -3,7 +3,8 @@
  * turns into as the pointer moves. A session is made when the pointer goes down
  * (from the layers as they were then) and asked for its edit at every move; every edit is worked
  * out from where the drag began, not from the one before, so that a drag ends where the pointer
- * is however many moves it made. Pure, in the pixels of the reference frame each is given.
+ * is however many moves it made. Pure, in reference pixels; `frame` is the lines of the
+ * video's frame and its safe areas (`frameLines`).
  */
 
 import type { LayoutRect } from '@ord/core';
@@ -26,11 +27,11 @@ export interface DragSession {
 /** A scale is kept to four decimals: the pointer's float is no information. */
 const SCALE_DECIMALS = 4;
 
-/** The lines of `frame`, its safe areas and the boxes of the layers not in `except`. */
+/** The lines of the frame and of the boxes of the layers not in `except`. */
 function linesAround(
   targets: readonly PickTarget[],
   except: ReadonlySet<string>,
-  frame: Readonly<LayoutRect>,
+  frame: SnapLines,
 ): SnapLines {
   const others: LayoutRect[] = [];
   for (const target of targets) {
@@ -52,7 +53,7 @@ export function moveClips(
   ids: readonly string[],
   at: number,
   from: Point,
-  frame: Readonly<LayoutRect>,
+  frame: SnapLines,
 ): DragSession | null {
   const chosen = new Set(ids);
   const dragged = targets.filter((target) => chosen.has(target.clipId));
@@ -90,7 +91,7 @@ export function scaleClips(
   at: number,
   corner: Corner,
   from: Point,
-  frame: Readonly<LayoutRect>,
+  frame: SnapLines,
 ): DragSession | null {
   const chosen = new Set(ids);
   const dragged = targets.filter((target) => chosen.has(target.clipId));
@@ -143,7 +144,7 @@ export function sizeClip(
   id: string,
   at: number,
   from: Point,
-  frame: Readonly<LayoutRect>,
+  frame: SnapLines,
 ): DragSession | null {
   const target = targets.find((entry) => entry.clipId === id);
   if (target === undefined || target.kind !== 'element' || target.inverse === null) return null;

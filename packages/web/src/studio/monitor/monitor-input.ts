@@ -16,13 +16,13 @@ import type { RowPick } from './monitor-rows.ts';
 import { nextSelection } from '../panel/row-selection.ts';
 import type { RowSelection } from '../panel/row-selection.ts';
 import { zoomedPictureFrame } from '@ord/core';
-import { frameOfTimeline } from '@ord/core/edit';
 import { frameEdit, frameSession } from './monitor-framing.ts';
 import type { FramingHandle, FramingPeer } from './monitor-framing.ts';
 import { holdHalfDone } from '../../project/half-done.ts';
 import { moveClips, scaleClips, sizeClip } from './monitor-sessions.ts';
 import type { DragSession } from './monitor-sessions.ts';
 import type { MonitorView } from './monitor-view.ts';
+import type { SnapLines } from '../../geometry/snapping.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 
 /** How long a wheel turn waits for the next before the zoom of a picture is kept, ms. */
@@ -37,6 +37,8 @@ export interface MonitorInputConfig {
   /** The layers of the frame at the playhead, front to back. */
   targets(): PickTarget[];
   readonly surface: PickSurface;
+  /** The lines of the video's frame, which a drag snaps to. */
+  frame(): SnapLines;
   /** The playhead, video ms. */
   playhead(): number;
   /** The rows selected in the inspector's Rows list, which a click on a row of a leaderboard here selects too. */
@@ -220,7 +222,7 @@ export class MonitorInput {
     }
     const ctrl = event.ctrlKey;
     const at = this.config.playhead();
-    const frame = frameOfTimeline(state.timeline);
+    const frame = this.config.frame();
     const targets = this.config.targets();
     const selected = state.selected.clips;
     if (owner === 'multi' && (handle !== undefined || !(ctrl || event.altKey))) {
@@ -346,7 +348,7 @@ export class MonitorInput {
       return;
     }
     const hit = hits[index]!;
-    const frame = frameOfTimeline(state.timeline);
+    const frame = this.config.frame();
     const row = this.config.rows.at(hit, from);
     const onSelected = selected.includes(hit.clipId);
     // On a row of a selected leaderboard Ctrl and Shift change the rows selected, as in the list.

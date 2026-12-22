@@ -13,7 +13,7 @@ import type { AssetRef, CardPlaceJudge } from '@ord/core';
 import { restoreViewWhenLaidOut, resumeWhenReady } from './control/resume.ts';
 import { restoreUntouched, withTouched } from './control/studio-view.ts';
 import type { StudioView } from './control/studio-view.ts';
-import { timelineEnd } from '@ord/core/edit';
+import { shapeOf, timelineEnd } from '@ord/core/edit';
 import type { ProjectMediaParams } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
@@ -550,6 +550,7 @@ export class Studio {
       exactProgress: this.preview.exactProgress,
       loudnessWait: this.preview.loudnessWait,
       solo: this.timeline.soloed.size > 0,
+      shape: shapeOf(this.state.timeline),
     });
   }
 

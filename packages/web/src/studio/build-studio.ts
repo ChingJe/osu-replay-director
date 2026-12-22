@@ -443,6 +443,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       at: (target, point) =>
         rowPickAt(elementClipById(state.timeline, target.clipId), target, point),
     },
+    platformAreas: () => layout.platformAreas,
   });
   // What new projects start with: the layout preset's skin part, else the settings (the player's,
   // which the project's start shares its read of the layout preset with).
@@ -607,6 +608,13 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     toggleSafeAreas: () => {
       monitor.setSafeAreas(!monitor.safeAreas);
       return monitor.safeAreas;
+    },
+    platformAreas: {
+      get: () => layout.platformAreas,
+      set: (platforms) => {
+        layout.setPlatformAreas(platforms);
+        monitor.draw();
+      },
     },
     saveFrame: () => hooks.saveFrame(),
   });

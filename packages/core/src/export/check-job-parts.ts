@@ -26,11 +26,10 @@ import {
   FRAME_RATES,
   MAX_UTC_OFFSET,
   MOTION_BLUR_LIMITS,
-  OUTPUT_RESOLUTIONS,
   QUALITY_PRESETS,
   WEBCODECS_CODECS,
   WEBCODECS_HARDWARE,
-  outputSize,
+  outputSizes,
 } from './job.ts';
 import type { FrameShape } from '../styles/reference-frame.ts';
 
@@ -149,7 +148,7 @@ export function checkVideo(value: unknown, path: string, shape: FrameShape = 'ho
     'motionBlur',
     'encoder',
   ]);
-  const sizes = OUTPUT_RESOLUTIONS.map((size) => outputSize(size, shape));
+  const sizes = outputSizes(shape);
   if (!sizes.some(({ width, height }) => width === fields.width && height === fields.height)) {
     fail(
       `${path}.width`,
