@@ -119,15 +119,15 @@ function readProgress(value: unknown): ExportProgress | null {
   };
 }
 
-/** Whether the item `value` is a job of an earlier format version that has not finished. */
-function isUnfinishedOldJob(value: unknown): boolean {
+/** Whether the item `value` is a job of an earlier format version. */
+function isOldJob(value: unknown): value is Record<string, unknown> {
   if (!isRecord(value) || !isRecord(value.job)) return false;
   const { version } = value.job;
-  return (
-    typeof version === 'number' &&
-    version < EXPORT_JOB_VERSION &&
-    UNFINISHED_STATES.includes(value.state as ExportState)
-  );
+  return typeof version === 'number' && version < EXPORT_JOB_VERSION;
+}
+
+function isUnfinishedOldJob(value: unknown): boolean {
+  return isOldJob(value) && UNFINISHED_STATES.includes(value.state as ExportState);
 }
 
 function isLaterEntry(value: unknown): boolean {
@@ -228,12 +228,20 @@ export interface QueueFile extends StoredQueue {
   state: 'read' | 'missing' | 'later' | 'damaged' | 'unread';
   /** The entries of a `read` file whose jobs a newer version made, as they are in it. */
   laterEntries: unknown[];
+  /** The other entries of a `read` file that are not valid (nor of an earlier job format), as they are in it. */
+  unknownEntries: unknown[];
   droppedOldJobs: number;
   error?: unknown;
 }
 
 export async function readQueue(file: string): Promise<QueueFile> {
-  const nothing = { entries: [], paused: false, droppedOldJobs: 0, laterEntries: [] };
+  const nothing = {
+    entries: [],
+    paused: false,
+    droppedOldJobs: 0,
+    laterEntries: [],
+    unknownEntries: [],
+  };
   let text: string;
   try {
     text = await readFile(file, 'utf8');
@@ -255,6 +263,7 @@ export async function readQueue(file: string): Promise<QueueFile> {
   }
   const entries: QueueEntry[] = [];
   const laterEntries: unknown[] = [];
+  const unknownEntries: unknown[] = [];
   const ids = new Set<string>();
   let droppedOldJobs = 0;
   for (const value of data.entries) {
@@ -266,11 +275,13 @@ export async function readQueue(file: string): Promise<QueueFile> {
     // of those had still to be made.
     if (isRecord(value) && isUnfinishedOldJob(value.item)) droppedOldJobs++;
     const entry = readEntry(value);
+    if (!entry && !(isRecord(value) && isOldJob(value.item))) unknownEntries.push(value);
     if (!entry || ids.has(entry.item.id)) continue;
     ids.add(entry.item.id);
     entries.push(entry);
   }
-  return { state: 'read', entries, paused: data.paused === true, droppedOldJobs, laterEntries };
+  const paused = data.paused === true;
+  return { state: 'read', entries, paused, droppedOldJobs, laterEntries, unknownEntries };
 }
 
 export function queueText(entries: readonly unknown[], paused: boolean): string {

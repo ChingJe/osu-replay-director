@@ -93,6 +93,31 @@ it.each([
   expect(await readFile(`${file()}.newer`, 'utf8')).toBe(text);
 });
 
+it.each([
+  ['alone', []],
+  ['beside one that comes back', [entryOf('back', EXPORT_JOB_VERSION, null)]],
+])('keeps an export of a copy that it cannot make out, %s', async (_name, others) => {
+  const { item, ...rest } = entryOf('odd', EXPORT_JOB_VERSION, A);
+  const odd = { ...rest, item: { ...item, queuedAt: 'yesterday' } };
+  await writeFile(`${file()}.newer`, queueOf([odd, ...others]));
+  for (let run = 0; run < 2; run++) {
+    services = await rig.start();
+    expect(await jobsUsing(A, FREE)).toEqual([1, 0]);
+    await services.exports.setPaused(false);
+    await services.exports.setPaused(true);
+    await services.close();
+    const kept = JSON.parse(await readFile(`${file()}.newer`, 'utf8')) as object;
+    expect(kept).toMatchObject({ entries: [odd] });
+  }
+});
+
+it('lets a copy go that holds only exports of an earlier version', async () => {
+  await writeFile(`${file()}.newer`, queueOf([entryOf('old', 1, A)]));
+  services = await rig.start();
+  expect(await jobsUsing(A)).toEqual([0]);
+  await expect(readFile(`${file()}.newer`)).rejects.toMatchObject({ code: 'ENOENT' });
+});
+
 it('does not say who uses a file while a kept copy cannot be read, so that it is not removed', async () => {
   services = await rig.start();
   await mkdir(`${file()}.newer`);

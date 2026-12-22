@@ -41,7 +41,7 @@ export async function keysOfKeptJobs(
 ): Promise<string[][]> {
   const jobs: string[][] = [];
   for (const one of await queueFiles(file)) {
-    const { state, entries, laterEntries, error } = await readQueue(one);
+    const { state, entries, laterEntries, unknownEntries, error } = await readQueue(one);
     if (state === 'unread') {
       const message =
         'The exports that wait cannot be read, so which files they need is not known. Try again.';
@@ -53,7 +53,9 @@ export async function keysOfKeptJobs(
       jobs.push([...keys]);
     }
     const own = entries.filter(({ item }) => item.job !== undefined && !queued.has(item.id));
-    for (const entry of [...own, ...laterEntries]) jobs.push(assetKeysIn(JSON.stringify(entry)));
+    for (const entry of [...own, ...laterEntries, ...unknownEntries]) {
+      jobs.push(assetKeysIn(JSON.stringify(entry)));
+    }
   }
   return jobs;
 }
@@ -76,15 +78,16 @@ async function takeBack(
   own: StoredQueue & { droppedOldJobs: number },
   warn: Warn,
 ): Promise<StoredQueue & { droppedOldJobs: number }> {
-  const copies: { copy: string; laterEntries: unknown[] }[] = [];
+  const copies: { copy: string; left: unknown[] }[] = [];
   const added: QueueEntry[] = [];
   const ids = new Set(own.entries.map((entry) => entry.item.id));
   let { droppedOldJobs } = own;
   for (const copy of await asideCopies(file, 'newer')) {
     const read = await readQueue(copy);
+    const left = [...read.laterEntries, ...read.unknownEntries];
     const cut = read.entries.length > 0 || read.droppedOldJobs > 0;
-    if (read.state !== 'read' || (!cut && read.laterEntries.length > 0)) continue;
-    copies.push({ copy, laterEntries: read.laterEntries });
+    if (read.state !== 'read' || (!cut && left.length > 0)) continue;
+    copies.push({ copy, left });
     droppedOldJobs += read.droppedOldJobs;
     for (const entry of read.entries) {
       if (ids.has(entry.item.id)) continue;
@@ -95,9 +98,8 @@ async function takeBack(
   if (copies.length === 0) return own;
   const queue = { entries: [...own.entries, ...added], paused: own.paused, droppedOldJobs };
   await writeQueue(file, queue);
-  for (const { copy, laterEntries } of copies) {
-    const done =
-      laterEntries.length === 0 ? rm(copy) : writeFileAtomic(copy, queueText(laterEntries, true));
+  for (const { copy, left } of copies) {
+    const done = left.length === 0 ? rm(copy) : writeFileAtomic(copy, queueText(left, true));
     await done.catch((error: unknown) => warn('A copy of the export queue was left.', error));
   }
   return queue;
