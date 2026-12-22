@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 
 const askUnsaved = vi.fn<() => Promise<boolean>>();
 vi.mock('../src/shell/projects/unsaved-dialog.ts', () => ({ askUnsaved: () => askUnsaved() }));
@@ -36,6 +36,10 @@ let drive: 'there' | 'missing' | 'unconfirmed';
 let whileOpening: () => void;
 let leave: () => Promise<void>;
 
+// Most of the page: compiling it the first time can take longer than a test may.
+beforeAll(async () => {
+  await import('../src/shell/screen/library-notice.ts');
+}, 60_000);
 beforeEach(async () => {
   vi.resetModules();
   ({ flushProjects, saveProject } = await import('../src/project/project-files.ts'));
