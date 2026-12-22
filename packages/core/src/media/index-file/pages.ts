@@ -13,9 +13,14 @@ export interface RecordTable {
   sizes: ArrayLike<number>;
   /** Presentation times, µs. */
   times: ArrayLike<number>;
+  /** Sound packets only: the samples each decodes to (not given for PCM, whose size says it). */
+  samples?: ArrayLike<number>;
   /** `FLAG_KEY` and `FLAG_START` for each record. */
   flags: Uint8Array;
 }
+
+/** The most samples a record can say. */
+const MAX_SAMPLES = 2 ** 24 - 1;
 
 /** The records of `table` from `first` to `end` as the bytes of a page. */
 function writePage(table: RecordTable, first: number, end: number): Uint8Array {
@@ -26,7 +31,9 @@ function writePage(table: RecordTable, first: number, end: number): Uint8Array {
     view.setFloat64(at, table.offsets[i]!, true);
     view.setUint32(at + 8, table.sizes[i]!, true);
     view.setFloat64(at + 12, table.times[i]!, true);
-    view.setUint8(at + 20, table.flags[i]!);
+    // The flags in the low 8 bits, the samples in the 24 above them.
+    const samples = Math.min(table.samples?.[i] ?? 0, MAX_SAMPLES);
+    view.setUint32(at + 20, samples * 256 + table.flags[i]!, true);
   }
   return bytes;
 }
@@ -142,6 +149,8 @@ export interface RecordPage {
   offsets: Float64Array;
   sizes: Uint32Array;
   times: Float64Array;
+  /** The samples a sound packet decodes to, 0 where the table did not say. */
+  samples: Uint32Array;
   flags: Uint8Array;
 }
 
@@ -157,6 +166,7 @@ export function parseRecords(bytes: Uint8Array, entry: PageEntry): RecordPage {
     offsets: new Float64Array(entry.count),
     sizes: new Uint32Array(entry.count),
     times: new Float64Array(entry.count),
+    samples: new Uint32Array(entry.count),
     flags: new Uint8Array(entry.count),
   };
   for (let i = 0; i < entry.count; i++) {
@@ -164,7 +174,9 @@ export function parseRecords(bytes: Uint8Array, entry: PageEntry): RecordPage {
     page.offsets[i] = view.getFloat64(at, true);
     page.sizes[i] = view.getUint32(at + 8, true);
     page.times[i] = view.getFloat64(at + 12, true);
-    page.flags[i] = view.getUint8(at + 20);
+    const packed = view.getUint32(at + 20, true);
+    page.flags[i] = packed & 0xff;
+    page.samples[i] = packed >>> 8;
   }
   return page;
 }

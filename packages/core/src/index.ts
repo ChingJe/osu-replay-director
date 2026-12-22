@@ -551,6 +551,7 @@ export {
   parsePeaksFile,
   peaksAt,
   peaksBytes,
+  peaksHead,
   windowPeaks,
 } from './media/index-file/peaks-file.ts';
 export type { PeaksFile } from './media/index-file/peaks-file.ts';

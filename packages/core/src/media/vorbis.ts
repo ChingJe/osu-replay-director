@@ -225,31 +225,25 @@ export function readVorbisLayout(config: Uint8Array): VorbisLayout | null {
 }
 
 /**
- * For each packet, the number of the decoded sample a decoder started at that packet gives
- * first, and the number of samples all give: the packet before the first one is the first one
- * (a decoder that has not seen a window before it gives nothing for the packet), so these are
- * the sums of the samples the packets up to and including each give. `firstByte(i)` is the first
- * byte of packet `i`.
+ * The samples a decoder gives for each packet when it has seen the one before: none for the first.
+ * `firstByte(i)` is the first byte of packet `i`.
  */
-export function vorbisPacketStarts(
+export function vorbisPacketSamples(
   layout: VorbisLayout,
   count: number,
   firstByte: (index: number) => number,
-): { starts: Float64Array; total: number } {
-  const starts = new Float64Array(count);
+): Uint32Array {
+  const samples = new Uint32Array(count);
   const modeBits = ilog(layout.longModes.length - 1);
-  let total = 0;
   let previous = 0;
   for (let i = 0; i < count; i++) {
     const byte = firstByte(i);
     // An audio packet starts with a 0 bit, then the mode number.
-    if ((byte & 1) === 0) {
-      const mode = (byte >> 1) & (2 ** modeBits - 1);
-      const size = layout.blocksizes[layout.longModes[mode] ? 1 : 0];
-      if (i > 0) total += previous / 4 + size / 4;
-      previous = size;
-    }
-    starts[i] = total;
+    if ((byte & 1) !== 0) continue;
+    const mode = (byte >> 1) & (2 ** modeBits - 1);
+    const size = layout.blocksizes[layout.longModes[mode] ? 1 : 0];
+    if (i > 0) samples[i] = previous / 4 + size / 4;
+    previous = size;
   }
-  return { starts, total };
+  return samples;
 }

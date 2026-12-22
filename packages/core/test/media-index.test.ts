@@ -128,6 +128,7 @@ describe('the pages of a media index', () => {
       offsets: [123_456_789_012, 40, 7],
       sizes: [4_000_000_000, 1, 77],
       times: [-21_333, 0.5 * 1000, 99_999_999_999],
+      samples: [1024, 0, 16_777_215],
       flags: Uint8Array.from([3, 0, 1]),
     };
     const { entries, data } = pageRecords(table, false);
@@ -137,6 +138,7 @@ describe('the pages of a media index', () => {
     expect([...page.offsets]).toEqual([...(table.offsets as number[])]);
     expect([...page.sizes]).toEqual([...(table.sizes as number[])]);
     expect([...page.times]).toEqual([...(table.times as number[])]);
+    expect([...page.samples]).toEqual([...(table.samples as number[])]);
     expect([...page.flags]).toEqual([3, 0, 1]);
   });
 });
@@ -225,7 +227,7 @@ describe('the index of a file', () => {
     expect([...page!.times]).toEqual([...track.times]);
   });
 
-  it('counts the samples of an Opus track from the length each packet says, whatever the times of the blocks', () => {
+  it('counts the samples of an Opus track from the length each packet says, not from the times of the blocks', () => {
     // CELT 20 ms, CELT 2.5 ms, SILK 60 ms, two CELT 10 ms frames (code 1) and hybrid 20 ms.
     const fills = [0xf8, 0xe0, 0x38, 0xd1, 0x68];
     const file = makeWebm({
@@ -251,8 +253,8 @@ describe('the index of a file', () => {
             0,
             0,
           ),
-          // Times that do not agree with the packets: the packets decide.
-          blocks: fills.map((fill, i) => ({ time: i * 20, sizes: [10], fill })),
+          // The times are in whole milliseconds (the third is at 22.5): the packets decide.
+          blocks: fills.map((fill, i) => ({ time: [0, 20, 22, 83, 103][i]!, sizes: [10], fill })),
         },
       ],
     });
@@ -271,7 +273,7 @@ describe('the index of a file', () => {
     expect(() => parseHeader(new TextEncoder().encode('{"format":"other"}'))).toThrow();
     expect(() =>
       parseHeader(
-        new TextEncoder().encode('{"format":"osu-replay-director/media-index","version":2}'),
+        new TextEncoder().encode('{"format":"osu-replay-director/media-index","version":1}'),
       ),
     ).toThrow();
   });

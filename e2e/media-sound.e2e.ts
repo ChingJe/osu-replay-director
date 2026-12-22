@@ -3,7 +3,9 @@
 // file about 25 seconds long (three windows) is made by ffmpeg, added to the library, and every
 // window is compared with what ffmpeg itself decodes (another program): the lag at which they
 // line up and the difference between them in dBFS. What the page's decoder supports (with the
-// codec settings the index gives it) is printed.
+// codec settings the index gives it) is printed. Files whose packets leave holes (clips joined
+// together, packets lost) are compared piece by piece with what ffmpeg gives when it is told to
+// fill holes with silence.
 import { appendFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
@@ -83,8 +85,8 @@ afterAll(async () => {
   await launched?.close();
 });
 
-/** What ffmpeg decodes of the first sound track of `file`: mono floats at its own rate. */
-function reference(file: string, rate: number): Float32Array {
+/** What ffmpeg decodes of the first sound track of `file` (through the filter `filter`, if any): mono floats at its own rate. */
+function reference(file: string, rate: number, filter?: string): Float32Array {
   const result = spawnSync(
     FFMPEG,
     [
@@ -95,6 +97,7 @@ function reference(file: string, rate: number): Float32Array {
       '-vn',
       '-map',
       '0:a:0',
+      ...(filter === undefined ? [] : ['-af', filter]),
       '-ac',
       '1',
       '-ar',
@@ -148,56 +151,72 @@ function worstBlock(a: Float32Array, b: Float32Array): { db: number; at: number 
   return worst;
 }
 
+/** Makes `name` with noise for its sound, `options` added to the encoder's, and adds it to the library; its path and its hash. */
+async function added(
+  kind: Omit<(typeof KINDS)[number], 'name'>,
+  name: string,
+  options: readonly string[] = [],
+): Promise<{ file: string; sha256: string }> {
+  const file = path.join(folder, `${name}.${kind.container}`);
+  ffmpeg([
+    ...['-f', 'lavfi', '-i', 'testsrc=size=64x36:rate=10:duration=2'],
+    ...['-f', 'lavfi', '-i', SOURCE.replace('%RATE%', String(kind.rate))],
+    ...['-map', '0:v', '-map', '1:a'],
+    ...['-c:v', kind.container === 'webm' ? 'libvpx-vp9' : 'libx264', '-pix_fmt', 'yuv420p'],
+    ...kind.codec,
+    ...options,
+    file,
+  ]);
+  await answerImportDialog(launched.app, [file]);
+  const info = await invoke(page, 'dialog.pickAsset', { types: ['mp4', 'webm'] });
+  if (info === null) throw new Error('The dialog was cancelled');
+  return { file, sha256: info.sha256 };
+}
+
+/** The first `windows` windows of the sound of the file `sha256`, joined: the track's samples on its clock. */
+async function joinedWindows(sha256: string, windows: number): Promise<Float32Array> {
+  const joined = new Float32Array(windows * WINDOW);
+  for (let w = 0; w < windows; w++) {
+    const found = await page.evaluate(
+      ([hash, index]) => window.__ordTestMedia!.soundWindow(hash as string, 0, index as number),
+      [sha256, w] as const,
+    );
+    if (found === null) continue;
+    const bytes = Buffer.from(found.channels[0]!, 'base64');
+    joined.set(
+      new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)),
+      found.first,
+    );
+  }
+  return joined;
+}
+
+/** The stretches of `samples` that are silent for more than 2,000 samples: [first, end) each. */
+function silences(samples: Float32Array): [number, number][] {
+  const found: [number, number][] = [];
+  let from = 0;
+  for (let i = 0; i <= samples.length; i++) {
+    if (i < samples.length && samples[i] === 0) continue;
+    if (i - from > 2000) found.push([from, i]);
+    from = i + 1;
+  }
+  return found;
+}
+
 describeWithFfmpeg('the sound of media files, decoded by windows', () => {
   for (const kind of KINDS) {
     it(`${kind.name} decodes as ffmpeg decodes it`, async () => {
-      const file = path.join(folder, `${kind.name}.${kind.container}`);
-      ffmpeg([
-        '-f',
-        'lavfi',
-        '-i',
-        'testsrc=size=64x36:rate=10:duration=2',
-        '-f',
-        'lavfi',
-        '-i',
-        SOURCE.replace('%RATE%', String(kind.rate)),
-        '-map',
-        '0:v',
-        '-map',
-        '1:a',
-        '-c:v',
-        kind.container === 'webm' ? 'libvpx-vp9' : 'libx264',
-        '-pix_fmt',
-        'yuv420p',
-        ...kind.codec,
-        file,
-      ]);
-      await answerImportDialog(launched.app, [file]);
-      const info = await invoke(page, 'dialog.pickAsset', { types: ['mp4', 'webm'] });
-      if (info === null) throw new Error('The dialog was cancelled');
+      const { file, sha256 } = await added(kind, kind.name);
       const support = await page.evaluate(
         (hash) => window.__ordTestMedia!.soundSupport(hash, 0),
-        info.sha256,
+        sha256,
       );
       report(`AudioDecoder ${kind.name}: ${support.codec} ${support.problem ?? 'supported'}`);
       expect(support.problem, kind.name).toBeNull();
       const wanted = reference(file, kind.rate);
       const windows = Math.ceil(wanted.length / WINDOW);
       expect(windows).toBeGreaterThanOrEqual(2);
-      // The windows joined, as the track's samples on its clock.
-      const joined = new Float32Array(windows * WINDOW);
-      for (let w = 0; w < windows; w++) {
-        const found = await page.evaluate(
-          ([hash, index]) => window.__ordTestMedia!.soundWindow(hash as string, 0, index as number),
-          [info.sha256, w] as const,
-        );
-        if (found === null) continue;
-        const bytes = Buffer.from(found.channels[0]!, 'base64');
-        joined.set(
-          new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)),
-          found.first,
-        );
-      }
+      const joined = await joinedWindows(sha256, windows);
       const whole = compare(wanted, joined);
       report(
         `sound ${kind.name}: lag ${whole.lag} samples, difference ${whole.db.toFixed(1)} dBFS`,
@@ -207,7 +226,7 @@ describeWithFfmpeg('the sound of media files, decoded by windows', () => {
       // begins (a missing packet there is a dropout of a few hundred samples).
       const all = await page.evaluate(
         ([hash]) => window.__ordTestMedia!.soundWhole(hash as string, 0),
-        [info.sha256] as const,
+        [sha256] as const,
       );
       const bytes = Buffer.from(all.channel, 'base64');
       const track = new Float32Array(
@@ -234,6 +253,41 @@ describeWithFfmpeg('the sound of media files, decoded by windows', () => {
       // Against ffmpeg, another program, as strict for every codec.
       expect(Math.abs(whole.lag), `${kind.name} lag`).toBeLessThanOrEqual(2);
       expect(whole.db, `${kind.name} difference`).toBeLessThan(-50);
+      expect(launched.consoleErrors).toEqual([]);
+    }, 240_000);
+  }
+
+  for (const name of ['aac-48k', 'opus', 'vorbis'] as const) {
+    it(`${name} with holes plays each piece at its time, as ffmpeg does when it fills them`, async () => {
+      const kind = KINDS.find((entry) => entry.name === name)!;
+      // The packets from 200 on are 100 ms late, and those from 700 on 300 ms more.
+      const late = String.raw`setts=ts=PTS+if(gte(N\,200)\,4800\,0)+if(gte(N\,700)\,14400\,0)`;
+      const { file, sha256 } = await added(kind, `${name}-holes`, ['-bsf:a', late]);
+      // From the first sample on, as the windows count: no silence before it (`first_pts`).
+      const filled = 'aresample=async=1:min_hard_comp=0.01';
+      const wanted = reference(file, kind.rate, filled);
+      const joined = await joinedWindows(sha256, Math.ceil(wanted.length / WINDOW));
+      const holes = silences(wanted);
+      const found = silences(joined.subarray(0, wanted.length));
+      report(`holes ${name}: ffmpeg ${JSON.stringify(holes)}, windows ${JSON.stringify(found)}`);
+      expect(holes).toHaveLength(2);
+      expect(found).toHaveLength(2);
+      // A WebM file says its times in milliseconds: a piece may be that much off.
+      const slack = kind.container === 'webm' ? kind.rate / 1000 + 2 : 2;
+      const ends = [0, ...holes.flat(), wanted.length];
+      for (let piece = 0; piece < 3; piece++) {
+        const from = ends[piece * 2]!;
+        const to = ends[piece * 2 + 1]!;
+        const { lag, db } = compare(
+          wanted.subarray(from, to),
+          joined.subarray(from, to),
+          slack * 4,
+          20_000,
+        );
+        report(`  piece ${piece}: lag ${lag} samples, difference ${db.toFixed(1)} dBFS`);
+        expect(Math.abs(lag), `${name} piece ${piece} lag`).toBeLessThanOrEqual(slack);
+        expect(db, `${name} piece ${piece} difference`).toBeLessThan(-50);
+      }
       expect(launched.consoleErrors).toEqual([]);
     }, 240_000);
   }

@@ -33,6 +33,12 @@ const HELD_WINDOWS = 6;
 /** A sound of a media file that cannot be played, said for the user (a window the decoder gave in another shape, say). */
 export class MediaSoundError extends Error {}
 
+/** The sentence that says why the sound of the file `name` cannot be played. */
+function notPlayed(name: string, error: unknown): string {
+  const why = error instanceof Error ? error.message : 'it cannot be decoded';
+  return `The sound of "${name}" cannot be played: ${why}`;
+}
+
 /** A file's duration and its sound (null when it has none that decodes). */
 interface DecodedFile {
   durationMs: number;
@@ -217,7 +223,7 @@ export async function mixMediaOf(
   }
   const files = new Map<string, { sample: string; durationMs: number }>();
   const sounds = new Map<string, MixSound>();
-  const filling = new Map<string, DecodedFile>();
+  const filling = new Map<string, DecodedFile & { readonly name: string }>();
   const problems: string[] = [];
   for (const [key, { asset, stream }] of wanted) {
     const hash = asset.sha256;
@@ -233,7 +239,7 @@ export async function mixMediaOf(
     if (file?.sound == null) continue;
     sounds.set(assetUrl(hash, stream), file.sound);
     files.set(key, { sample: assetUrl(hash, stream), durationMs: file.durationMs });
-    if (file.windows !== null) filling.set(assetUrl(hash, stream), file);
+    if (file.windows !== null) filling.set(assetUrl(hash, stream), { ...file, name: asset.name });
   }
   return {
     files,
@@ -254,10 +260,7 @@ export async function mixMediaOf(
             try {
               decoded = await file.windows!.window(w);
             } catch (error) {
-              throw new MediaSoundError(
-                error instanceof Error ? error.message : 'A sound of a video cannot be played.',
-                { cause: error },
-              );
+              throw new MediaSoundError(notPlayed(file.name, error), { cause: error });
             }
             if (decoded === null) continue;
             sound.set(w, decoded.channels);

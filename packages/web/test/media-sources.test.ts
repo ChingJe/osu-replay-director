@@ -95,14 +95,16 @@ describe('the sound of a media file that cannot be played', () => {
     expect(media.sounds.size).toBe(0);
   });
 
-  it('fails the read of a window as a sentence for the user', async () => {
+  it('fails the read of a window as a sentence for the user that names the file', async () => {
     state.problem = null;
     state.windowFails = true;
     const media = await mixMediaOf(job() as never, new Set());
     expect(media.problems).toEqual([]);
     const read = media.ready([{ plan: { media: [cue] }, from: 0, to: 1000 }]);
     await expect(read).rejects.toBeInstanceOf(MediaSoundError);
-    await expect(read).rejects.toThrow('The sound decodes to 1 channels at 24000 Hz.');
+    await expect(read).rejects.toThrow(
+      'The sound of "v.mp4" cannot be played: The sound decodes to 1 channels at 24000 Hz.',
+    );
   });
 
   it('opens each sound track a clip plays on its own, the first under the plain key', async () => {

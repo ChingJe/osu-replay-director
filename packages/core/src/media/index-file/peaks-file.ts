@@ -5,7 +5,7 @@
  * {@link PEAKS_PER_WINDOW} peaks, the loudest absolute sample of each run of 512 samples over all
  * channels, and a flag that says whether its peaks were written.
  *
- * The file is little-endian: the number `0x5044524f`, the version (1), the peaks of a window, the
+ * The file is little-endian: the number `0x5044524f`, the version (2), the peaks of a window, the
  * number of windows, the track's sample rate, then one byte for each window (0: not written, 1:
  * written; the bytes are padded to a multiple of four), then the peaks of each window as 32-bit
  * floats. The size is fixed by the number of windows, so a window is written in place.
@@ -19,7 +19,7 @@ export const PEAKS_PER_WINDOW = 1024;
 export const PEAK_FRAMES = SOUND_WINDOW_FRAMES / PEAKS_PER_WINDOW;
 
 const MAGIC = 0x5044524f;
-const VERSION = 1;
+const VERSION = 2;
 const HEAD_BYTES = 20;
 
 /** The most windows a file may have (12 hours at 48 kHz is 3,955). */
@@ -35,15 +35,22 @@ export function peaksAt(windows: number, window: number): number {
   return HEAD_BYTES + Math.ceil(windows / 4) * 4 + window * PEAKS_PER_WINDOW * 4;
 }
 
-/** A new file for a track of `windows` windows at `sampleRate`, with no window written. */
-export function emptyPeaksFile(windows: number, sampleRate: number): Uint8Array {
-  const bytes = new Uint8Array(peaksAt(windows, windows));
+/** The start of the file of a track of `windows` windows at `sampleRate`: a file that starts otherwise is not of this version, or of the track as it was. */
+export function peaksHead(windows: number, sampleRate: number): Uint8Array {
+  const bytes = new Uint8Array(HEAD_BYTES);
   const view = new DataView(bytes.buffer);
   view.setUint32(0, MAGIC, true);
   view.setUint32(4, VERSION, true);
   view.setUint32(8, PEAKS_PER_WINDOW, true);
   view.setUint32(12, windows, true);
   view.setUint32(16, sampleRate, true);
+  return bytes;
+}
+
+/** A new file for a track of `windows` windows at `sampleRate`, with no window written. */
+export function emptyPeaksFile(windows: number, sampleRate: number): Uint8Array {
+  const bytes = new Uint8Array(peaksAt(windows, windows));
+  bytes.set(peaksHead(windows, sampleRate));
   return bytes;
 }
 
