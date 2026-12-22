@@ -7,7 +7,7 @@
  * none of these), the link's state and the drafts the page holds are the ones it was made from.
  */
 
-import { followLook } from '@ord/core/edit';
+import { PLAYFIELD_PLACE, followLook } from '@ord/core/edit';
 import { elementName, folderRole, sceneName } from '@ord/core/style-folders';
 import type { OptionSpec, StyleFolderState } from '@ord/core';
 import { currentStyles, installedPack, installedPacks } from '../render/pack/installed-packs.ts';
@@ -36,8 +36,9 @@ export interface LookDifferences {
 const NONE: LookDifferences = Object.freeze({ items: [], lines: [], reshaped: false });
 const RESHAPED: LookDifferences = Object.freeze({ ...NONE, reshaped: true });
 
-/** The name the studio gives the element, card or thumbnail of a place of the folder. */
+/** The name the studio gives the element, card, thumbnail or playfield of a place of the folder. */
 function placeName(place: string): string {
+  if (place === PLAYFIELD_PLACE) return 'Playfield';
   const role = folderRole(place);
   if (role === null || role.kind === 'thumbnail') return 'Thumbnail';
   return role.kind === 'element' ? elementName(role.type) : sceneName(role.scene);

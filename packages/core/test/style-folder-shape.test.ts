@@ -185,6 +185,37 @@ describe('the playfield in layout.json', () => {
     refused({ playfield, shape: 'vertical', horizontalPicture: true });
     refused({ playfield: null, shape: 'vertical' });
   });
+
+  it.each([200, 688.9, 691.1])('is refused by name when it is not 4:3 (920 by %d)', (height) => {
+    const layout = { ...layoutOf(), shape: 'vertical', playfield: { ...playfield, height } };
+    expect(readLayoutFile(layout).problems).toEqual([
+      { path: 'playfield', message: expect.stringMatching(/^must be 4:3, .*height of 690/) },
+    ]);
+  });
+
+  it('may be a pixel off 4:3, as whole numbers are', () => {
+    const box = { x: 0, y: 0, width: 641, height: 481 };
+    const layout = { ...layoutOf(), shape: 'vertical', playfield: box };
+    expect(readLayoutFile(layout).problems).toEqual([]);
+  });
+
+  it.each([
+    [{ ...playfield, height: 200 }, playfield],
+    [
+      { x: 0, y: 0, width: 1, height: 1 },
+      { x: 0, y: 0, width: 1, height: 1 },
+    ],
+  ])('is written as the box that is drawn for %j, and read again', (rect, drawn) => {
+    const preset: LayoutPreset = {
+      ...structuredClone(builtinAsLayoutPreset(BUILTIN_LAYOUT_PRESETS[0]!)),
+      shape: 'vertical',
+    };
+    for (const entry of preset.parts.tracks!.video)
+      if ('role' in entry && entry.role === 'playfield') entry.transform!.rect = rect;
+    const { again, unheld } = backFrom(preset);
+    expect(unheld).toEqual([]);
+    expect(presetToLookFolder(again).layout.playfield).toEqual(drawn);
+  });
 });
 
 describe('the guide of a look folder', () => {

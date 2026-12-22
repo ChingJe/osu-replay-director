@@ -130,7 +130,7 @@ const LAYOUT_SCHEMA = {
     },
     playfield: {
       description:
-        'Only with shape and without horizontalPicture: where the osu! playfield (512 by 384) is in the frame. None: its usual place.',
+        'Only with shape and without horizontalPicture: where the osu! playfield (512 by 384) is in the frame. The box is 4:3, give or take a pixel. None: its usual place.',
       ...BOX,
     },
     theme: { ...themeSchema(false), description: 'The theme the styles share.' },

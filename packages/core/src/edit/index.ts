@@ -168,7 +168,7 @@ export {
   swapTimelineStyles,
 } from './style-versions.ts';
 export type { StylePick, StyleVersionContext, StyleVersionSwap } from './style-versions.ts';
-export { followLook, holdsLook, placesOfTracks } from './look-follow.ts';
+export { PLAYFIELD_PLACE, followLook, holdsLook, placesOfTracks } from './look-follow.ts';
 export type { LookFollowInput, PlaceVersions, PlacedClip } from './look-follow.ts';
 export { BACKDROP_TRACK, HORIZONTAL_PLAYFIELD } from './shrink-frame.ts';
 export { shrunkTracks } from './shrink-tracks.ts';

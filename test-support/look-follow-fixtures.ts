@@ -63,6 +63,7 @@ export interface PlaceSpec {
 export interface LayoutSpec {
   shape?: 'vertical';
   horizontalPicture?: true;
+  playfield?: { x: number; y: number; width: number; height: number };
   accent: string;
   /** `size` of each place's options in the file; absent: the style's default. */
   sizes: Partial<Record<Place, number>>;
@@ -143,6 +144,7 @@ export function layoutOf(spec: LayoutSpec): LayoutFile {
     description: '',
     ...(spec.shape === undefined ? {} : { shape: spec.shape }),
     ...(spec.horizontalPicture === undefined ? {} : { horizontalPicture: true }),
+    ...(spec.playfield === undefined ? {} : { playfield: spec.playfield }),
     theme,
     elements: {
       ...(spec.omit?.includes('combo') === true
@@ -276,6 +278,8 @@ export function inputOf(
     places: placesOf(versions, next),
     placeOf: placeOfClip,
     thumbnailPlace: 'thumbnail',
+    placesPlayfield:
+      next.spec.layout.shape === 'vertical' && next.spec.layout.horizontalPicture === undefined,
     base: base?.parts ?? null,
     next: next.parts,
     mode,
