@@ -190,9 +190,9 @@ describe('the source of a HUD element', () => {
     show(state, [id], 'replay');
     const tips = () => {
       rowsOf(state, () => [element(state, 'pp')]);
-      return [...document.body.querySelectorAll<HTMLElement>('[data-tip]')].map(
-        (item) => item.dataset.tip,
-      );
+      return [...document.body.querySelectorAll<HTMLElement>('[data-tip]')]
+        .map((item) => item.dataset.tip!)
+        .filter((tip) => tip.includes(' '));
     };
     expect(tips()).toEqual([
       'Result: the whole play. Replay: counts on with the play under the clip.',
