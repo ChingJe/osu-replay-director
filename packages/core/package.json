@@ -3,8 +3,10 @@
   "private": true,
   "version": "0.3.0",
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
+    "./bridge": "./src/bridge-index.ts",
     "./edit": "./src/edit/index.ts",
     "./style-folders": "./src/style-folders/index.ts",
     "./style-commands": "./src/style-folders/commands-index.ts"

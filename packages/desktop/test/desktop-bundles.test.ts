@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,8 +9,8 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeMp4 } from '../../../test-support/videos.ts';
 
 /**
- * The worker that inspects media files is bundled by the desktop build into one file that Node
- * runs on its own, with none of the repository around it: this builds it and asks it about a file.
+ * The desktop build bundles the preload script and each media worker into one file that runs on
+ * its own, with none of the repository around it: this builds them and runs the workers.
  */
 let folder: string;
 beforeAll(async () => {
@@ -42,6 +42,15 @@ function answer(
     worker.postMessage(request);
   });
 }
+
+it.each([
+  ['preload.cjs', 32],
+  ['media-inspect-worker.mjs', 300],
+  ['media-index-worker.mjs', 300],
+])('%s stays under %i KB: it carries what it uses, not the whole of core', async (name, most) => {
+  const { size } = await stat(fileURLToPath(new URL(`../dist/${name}`, import.meta.url)));
+  expect(size / 1024).toBeLessThan(most);
+});
 
 it('runs as a bundle, inspects a file and answers', async () => {
   const bundle = fileURLToPath(new URL('../dist/media-inspect-worker.mjs', import.meta.url));
