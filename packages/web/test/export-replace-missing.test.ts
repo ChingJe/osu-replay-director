@@ -87,7 +87,7 @@ async function open(): Promise<{ state: StudioState; host: ExportDialogHost }> {
     (given: unknown): given is ExportDialogHost =>
       given !== null && typeof given === 'object' && 'replace' in given,
   );
-  return { state, host };
+  return { state, host: host! };
 }
 
 beforeEach(() => vi.clearAllMocks());

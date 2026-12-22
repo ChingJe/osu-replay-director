@@ -14,6 +14,7 @@ import type { PanelContext } from '../src/studio/panel/context.ts';
 import { badgesControl } from '../src/studio/panel/player-lists.ts';
 import { dataContent } from '../src/thumbnail/data-panel.ts';
 import type { DataPanelConfig } from '../src/thumbnail/data-panel.ts';
+import type { FileChooser } from '../src/ui/options-form.ts';
 import { installFakeDom } from './fake-dom.ts';
 import type { FakeElement } from './fake-dom.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
@@ -25,7 +26,12 @@ const project = () => loadProject('replay:1', builtinSceneLooks(), projectMemory
 function chooser() {
   let choose: (sha256: string) => void = () => {};
   const picked = new Promise<string>((resolve) => (choose = resolve));
-  return { files: { pick: () => picked, name: () => 'mine.png' }, choose: () => choose(SHA) };
+  const files: FileChooser = {
+    pick: () => picked,
+    name: () => 'mine.png',
+    thumbnail: () => document.createElement('span'),
+  };
+  return { files, choose: () => choose(SHA) };
 }
 const find = (nodes: readonly HTMLElement[], selector: string): FakeElement => {
   const all = nodes as unknown as FakeElement[];

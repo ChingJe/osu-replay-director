@@ -30,8 +30,12 @@ vi.mock('../src/ui/dropdown.ts', () => ({
   attachDropdown: (_button: unknown, items: readonly unknown[]) => (seen.menu = items),
 }));
 vi.mock('../src/studio/style/style-packs.ts', () => ({
-  importStylePack: async (done: unknown) => void (seen.installed = done),
-  installFromToken: async (_token: string, done: unknown) => void (seen.installed = done),
+  importStylePack: async (done: unknown) => {
+    seen.installed = done;
+  },
+  installFromToken: async (_token: string, done: unknown) => {
+    seen.installed = done;
+  },
   removeStylePack: () => {},
 }));
 vi.mock('../src/studio/style/installed-folder.ts', () => ({ installedFolder: seen.put }));
@@ -96,7 +100,7 @@ const INSTALLS: Record<string, (state: StudioState) => Promise<() => Promise<voi
       folds: { isOpen: () => true, setOpen: () => {} },
       onInstalled: seen.put,
     } as unknown as StyleSectionInput);
-    (seen.menu as readonly DropdownItem[])[0]!.run();
+    (seen.menu as readonly DropdownItem[])[0]!.run({} as MouseEvent);
     return () => (seen.installed as Installed)(PACK);
   },
   'the style of a folder': async (state) => {
