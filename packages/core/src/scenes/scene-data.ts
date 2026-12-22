@@ -101,7 +101,8 @@ export interface SceneData {
     accuracy: number;
     maxCombo: number;
     counts: HitCounts;
-    grade: ReplayGrade;
+    /** Null at a moment of a play whose information is not loaded yet, as the HUD has it. */
+    grade: ReplayGrade | null;
     /** null until computed (or for a failed play, which the website gives none; see `failed`). */
     pp: number | null;
     fcPp: number | null;
@@ -165,7 +166,21 @@ export interface SceneData {
      * play counts when `topPlayIndex` names a place.
      */
     countsAs?: { pp: number; supersededPp: number | null };
+    /**
+     * The player's earlier score of the beatmap that this play replaces, and its index among the
+     * best scores before the play; it is not in `topPlays`. A card lists it until the play is over.
+     */
+    replaced?: { score: OsuScore; at: number };
+    /**
+     * The index in `topPlays` of this very play, where the website's list has it and the play is
+     * not placed among them (`topPlayIndex` is null). A card leaves it out until the play is over.
+     */
+    ownRow?: number;
   } | null;
+  /**
+   * `play` is a moment of the play, not its result (see `sceneDataAt`); absent: the result.
+   */
+  unfinished?: true;
   /**
    * The best scores the card changed (its clip's own); absent: the card lists the website's.
    * Read through `shownTopPlays`.
@@ -356,7 +371,7 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'play.maxCombo':
       return formatCombo(play.maxCombo);
     case 'play.grade':
-      return gradeLetter(play.grade);
+      return play.grade === null ? null : gradeLetter(play.grade);
     case 'play.mods':
       return modAcronyms(play.mods).join(' ');
     case 'play.pp':

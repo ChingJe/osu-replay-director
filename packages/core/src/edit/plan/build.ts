@@ -14,8 +14,23 @@ import { failSpans, storyboardTime } from '../fail-clock.ts';
 import type { FailSpan } from '../fail-clock.ts';
 import { elementClipFile } from '../element-look.ts';
 import { lookKey } from '../clip-look.ts';
-import type { ClipLayer, FramePlan, Layer, Placement, PlanInput } from '../frame-plan.ts';
-import { replayClipOrigin, replaySession, replayTime } from '../replay.ts';
+import type {
+  ClipLayer,
+  FramePlan,
+  Layer,
+  Placement,
+  PlanInput,
+  ReplayData,
+} from '../frame-plan.ts';
+import {
+  readsReplay,
+  replayClipOrigin,
+  replayInPoint,
+  replaySession,
+  replayTime,
+} from '../replay.ts';
+import type { ReplayClip } from '../replay.ts';
+import { showsFinalTag } from '../final-tag.ts';
 import { behindLayers } from './card-behind.ts';
 import { placementOf } from './placement.ts';
 import { selectFrame, windowsCache } from './select.ts';
@@ -58,6 +73,13 @@ export function planOfSelection(
     if (known !== undefined) return known;
     sessionTimes.set(session, own);
     return own;
+  };
+
+  /** What a clip over the plays reads of the replay at the frame's time. */
+  const readAt = (clip: Readonly<ReplayClip>): ReplayData => {
+    const session = replaySession(replayClipOrigin(clip, rate));
+    const own = replayTime(replayInPoint(clip), clip.start, time, rate, range);
+    return { kind: 'replay', time: sessionTime(session, own), session };
   };
 
   /**
@@ -130,6 +152,8 @@ export function planOfSelection(
           sceneTime: clampMaxWins(clip.inPoint + (time - clip.start), 0, sceneDuration),
           sceneDuration,
           placement: place(clip),
+          ...(readsReplay(clip) ? { data: readAt(clip) } : {}),
+          ...(showsFinalTag(timeline, clip, input.facts) ? { finalTag: true as const } : {}),
         };
       }
       case 'fail':
@@ -143,12 +167,7 @@ export function planOfSelection(
         };
       case 'element': {
         // Each reads its own range of the replay, or the result.
-        let data: Extract<ClipLayer, { kind: 'element' }>['data'] = { kind: 'result' };
-        if (clip.replay !== null) {
-          const session = replaySession(replayClipOrigin({ ...clip, replay: clip.replay }, rate));
-          const own = replayTime(clip.replay.inPoint, clip.start, time, rate, range);
-          data = { kind: 'replay', time: sessionTime(session, own), session };
-        }
+        const data = readsReplay(clip) ? readAt(clip) : ({ kind: 'result' } as const);
         const file = elementClipFile(clip, input.styles);
         const fileName = file === null ? undefined : input.offline.get(file);
         return {

@@ -6,11 +6,12 @@
  * playfield partner, is a second.
  */
 
-import type { EditTimeline, ElementClip, PlayfieldClip } from './edit-timeline.ts';
-import { clipEnd } from './clips.ts';
+import type { EditTimeline, ElementClip, PlayfieldClip, SceneClip } from './edit-timeline.ts';
+import { clipEnd, TIME_EPSILON } from './clips.ts';
 
 /** A clip that reads the replay. */
-export type ReplayClip = PlayfieldClip | (ElementClip & { replay: { inPoint: number } });
+export type ReplayClip =
+  PlayfieldClip | ((ElementClip | SceneClip) & { replay: { inPoint: number } });
 
 /** The beatmap time range clips may read: the replay between its start and its end (or fail). */
 export interface ReplayRange {
@@ -42,7 +43,7 @@ export function replayTime(
   return Math.min(range.end, Math.max(range.start, inPoint + (t - start) * clockRate));
 }
 
-/** The replay in-point of `clip`: a playfield's, or what an element reads from. */
+/** The replay in-point of `clip`: a playfield's, or what an element or a results card reads from. */
 export function replayInPoint(clip: Readonly<ReplayClip>): number {
   return clip.kind === 'playfield' ? clip.inPoint : clip.replay.inPoint;
 }
@@ -50,6 +51,7 @@ export function replayInPoint(clip: Readonly<ReplayClip>): number {
 /** Whether `clip` reads the replay. */
 export function readsReplay(clip: Readonly<{ kind: string }>): clip is ReplayClip {
   if (clip.kind === 'playfield') return true;
+  if (clip.kind === 'scene') return (clip as SceneClip).replay !== undefined;
   return clip.kind === 'element' && (clip as ElementClip).replay !== null;
 }
 
@@ -75,4 +77,27 @@ export function playfieldTimeAt(timeline: Readonly<EditTimeline>, t: number): nu
     }
   }
   return null;
+}
+
+/**
+ * The beatmap time the play is at, at video time `t`: where a playfield shows it, else where the
+ * last one that ended before `t` stopped; null when none has started. What a results card is in
+ * step with, and what tells whether the play is over there.
+ */
+export function playMomentAt(timeline: Readonly<EditTimeline>, t: number): number | null {
+  const under = playfieldTimeAt(timeline, t);
+  if (under !== null) return under;
+  const rate = timeline.clockRate;
+  let last: { end: number; outPoint: number } | null = null;
+  for (const track of timeline.video) {
+    if (track.disabled) continue;
+    for (const clip of track.clips) {
+      if (clip.kind !== 'playfield' || clip.disabled) continue;
+      const end = clipEnd(clip, rate);
+      if (end <= t + TIME_EPSILON && (last === null || end > last.end)) {
+        last = { end, outPoint: clip.outPoint };
+      }
+    }
+  }
+  return last === null ? null : last.outPoint;
 }

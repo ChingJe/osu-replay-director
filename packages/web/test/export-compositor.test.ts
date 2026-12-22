@@ -1177,6 +1177,7 @@ describe('the elements', () => {
 });
 
 describe('the cards', () => {
+  const RESULT = { live: null, finalTag: false };
   const cardLayer = (look: string, sceneTime: number, sceneDuration: number, track = 0) =>
     ({
       kind: 'scene',
@@ -1198,13 +1199,65 @@ describe('the cards', () => {
     const layer = { ...cardLayer('look-a', 200, 1500), placement: own } as Layer;
     frame(rigged, planOf(layer));
     // The view is told the card's own time and length.
-    expect(view.update).toHaveBeenCalledWith(200, 1500);
+    expect(view.update).toHaveBeenCalledWith(200, 1500, RESULT);
     expect(callsOf('drawMapped')[0]).toMatchObject({
       contents: ['card'],
       opacity: 0.9,
       map: placementMap(own, [960, 540], PER),
       crop: croppedBox(FRAME, own.crop, PER),
     });
+  });
+
+  it('gives a card that reads the replay the HUD of its session until the play has its result', () => {
+    const view = { display: { name: 'card' }, update: vi.fn() };
+    const rigged = rig({
+      scenes: new Map([['look-a', view]]) as unknown as CompositorInput['scenes'],
+      facts: {
+        play: { start: 0, end: 60_000, failTime: null, clockRate: 1 },
+        decidedAt: 9000,
+      } as unknown as CompositorInput['facts'],
+    });
+    const card = (time: number, track: number): Layer =>
+      ({
+        ...cardLayer('look-a', 200, 1500, track),
+        data: { kind: 'replay', session: 'a', time },
+      }) as Layer;
+    frame(rigged, planOf(play({ session: 'a' }), card(8999, 1), card(9000, 2)));
+    // One playback for the play and both cards.
+    expect(rigged.steps).toEqual(['update 0']);
+    expect(view.update.mock.calls.map((call) => call[2] as unknown)).toEqual([
+      { live: expect.any(Object), finalTag: false },
+      RESULT,
+    ]);
+    frame(rigged, planOf({ ...cardLayer('look-a', 200, 1500), finalTag: true } as Layer));
+    expect(view.update).toHaveBeenLastCalledWith(200, 1500, { live: null, finalTag: true });
+    frame(rigged, planOf(cardLayer('look-a', 200, 1500)));
+    expect(view.update).toHaveBeenLastCalledWith(200, 1500, RESULT);
+  });
+
+  it('draws nothing of such a card while its playback has no HUD, as of an element', () => {
+    const view = { display: { name: 'card' }, update: vi.fn() };
+    const captured = { frame: { hud: null as object | null }, notifications: [] };
+    const session = { prepare() {}, begin() {}, update() {}, advance() {}, stop() {} };
+    const rigged = rig({
+      scenes: new Map([['look-a', view]]) as unknown as CompositorInput['scenes'],
+      makeShot: ((index: number) => ({
+        session,
+        music: { set() {} },
+        captured,
+        index,
+        time: Number.NaN,
+      })) as unknown as CompositorInput['makeShot'],
+    });
+    const data = { kind: 'replay', session: 'a', time: 1000 };
+    const plan = planOf({ ...cardLayer('look-a', 200, 1500), data } as Layer);
+    frame(rigged, plan);
+    expect(view.update).not.toHaveBeenCalled();
+    expect(callsOf('drawMapped')).toEqual([]);
+    captured.frame.hud = {};
+    frame(rigged, plan);
+    expect(view.update).toHaveBeenCalledTimes(1);
+    expect(callsOf('drawMapped').map((call) => call.contents)).toEqual([['card']]);
   });
 
   it('fails when the graphics context was lost, also in a frame without a play', () => {
@@ -1224,8 +1277,8 @@ describe('the cards', () => {
     });
     frame(rigged, planOf(cardLayer('look-a', 100, 1000, 0), cardLayer('look-b', 300, 2000, 1)));
     expect(callsOf('drawMapped').map((call) => call.contents)).toEqual([['a'], ['b']]);
-    expect(a.update).toHaveBeenCalledWith(100, 1000);
-    expect(b.update).toHaveBeenCalledWith(300, 2000);
+    expect(a.update).toHaveBeenCalledWith(100, 1000, RESULT);
+    expect(b.update).toHaveBeenCalledWith(300, 2000, RESULT);
   });
 
   it('draws two cards of one look in one frame with the time of each', () => {

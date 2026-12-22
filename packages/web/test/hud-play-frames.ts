@@ -38,7 +38,7 @@ const RIVALS = [
   { username: 'Delta', pp: 165 },
 ];
 
-function playSources(client: WidgetSources['client']): WidgetSources {
+export function playSources(client: WidgetSources['client']): WidgetSources {
   const moments = Array.from({ length: 33 }, (_, k) => 1000 + k * 400);
   const scores = RIVALS.map(({ username, pp }, index) => ({
     ...sampleScore(pp, { username, userId: index + 1 }),

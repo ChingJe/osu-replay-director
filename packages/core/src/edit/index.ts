@@ -54,8 +54,11 @@ export {
   styledClipsOf,
   styledLookKey,
 } from './card-look.ts';
+export { backgroundsOfCards } from './card-backgrounds.ts';
+export { behindField } from '../scenes/card-behind.ts';
 export { clipsShowingPlayer } from './player-clips.ts';
 export {
+  newClipTheme,
   /** @internal Not used by another package yet. */
   themeItemsUsedBy,
   themeItemsUsedByAny,
@@ -106,9 +109,11 @@ export { clipAt } from './plan/presence.ts';
 export { FramePlanner } from './plan/planner.ts';
 export type { FrameAdvance } from './plan/advance.ts';
 export { cropAt, numberAt, vec2At } from './keyframes.ts';
-export { MEDIA_ELEMENT_TYPES, REPLAY_ELEMENT_TYPES, timelineEnd } from './clips.ts';
-export { readsReplay, replayInPoint } from './replay.ts';
-export { playEnd } from './play-facts.ts';
+export { MEDIA_ELEMENT_TYPES, timelineEnd } from './clips.ts';
+export { readsReplay, replayClipOrigin, replayInPoint } from './replay.ts';
+export { canReadReplay, heldInReplay, stepWithPlay } from './ops/set-replay.ts';
+export { playEnd, playIsDecided } from './play-facts.ts';
+export { startsBeforePlayIsOver } from './final-tag.ts';
 export { timelineAssets } from './media-assets.ts';
 export {
   clickedClips,

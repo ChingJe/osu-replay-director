@@ -1,12 +1,14 @@
 import { DEFAULT_SKIN_ID, sameData, skinByName } from '@ord/core';
-import type { LayoutPresetParts, LayoutRect, SkinInfo, StyleRegistry } from '@ord/core';
+import type { LayoutPresetParts, LayoutRect, SceneLooks, SkinInfo, StyleRegistry } from '@ord/core';
 import {
   BACKDROP_TRACK,
   HORIZONTAL_PLAYFIELD,
+  elementClipsOf,
   primaryPlayfieldLook,
   savedElementClips,
   shapeOf,
   shrunkScenes,
+  shrunkTimeline,
   shrunkTracks,
   withHorizontalPicture,
   withSkinFallback,
@@ -54,7 +56,46 @@ export class PresetFitter {
     if (!isShrunkFor(preset, timeline)) {
       return { parts, unreadSkins: [], unplaced: new Set() };
     }
-    const looks = this.skinPlaced(parts, timeline, skins);
+    const placed = this.placedBySkins(this.skinPlaced(parts, timeline, skins), skins);
+    if (placed === null) return null;
+    const { context } = placed;
+    return {
+      parts: {
+        ...parts,
+        ...(parts.tracks === undefined ? {} : { tracks: shrunkTracks(parts.tracks, context) }),
+        ...(parts.scenes === undefined
+          ? {}
+          : { scenes: shrunkScenes(parts.scenes, context.styles) }),
+      },
+      unreadSkins: placed.unreadSkins,
+      unplaced: placed.unplaced,
+    };
+  }
+
+  async prepareTimeline(timeline: Readonly<EditTimeline>): Promise<void> {
+    await this.boxes.measure([...this.skinPlacedOn(timeline).values()]);
+  }
+
+  /** The horizontal `timeline`, and the looks of new cards, for a vertical project; null when the skins it reads were not prepared. */
+  shrunk(
+    timeline: Readonly<EditTimeline>,
+    scenes: Readonly<SceneLooks>,
+    skins: readonly SkinInfo[],
+  ): { timeline: EditTimeline; scenes: SceneLooks; unreadSkins: readonly string[] } | null {
+    const placed = this.placedBySkins(this.skinPlacedOn(timeline), skins);
+    if (placed === null) return null;
+    const { context, unreadSkins } = placed;
+    return {
+      timeline: shrunkTimeline(timeline, context) as EditTimeline,
+      scenes: shrunkScenes(scenes, context.styles),
+      unreadSkins,
+    };
+  }
+
+  private placedBySkins(
+    looks: ReadonlyMap<string, SkinnedLook>,
+    skins: readonly SkinInfo[],
+  ): { context: ShrinkContext; unreadSkins: string[]; unplaced: Set<string> } | null {
     const placed = new Map<string, Readonly<LayoutRect> | null>();
     const unread = new Set<string>();
     const unplaced = new Set<string>();
@@ -67,15 +108,8 @@ export class PresetFitter {
         unplaced.add(id);
       }
     }
-    const context = this.context((clip) => placed.get(clip.id) ?? null);
     return {
-      parts: {
-        ...parts,
-        ...(parts.tracks === undefined ? {} : { tracks: shrunkTracks(parts.tracks, context) }),
-        ...(parts.scenes === undefined
-          ? {}
-          : { scenes: shrunkScenes(parts.scenes, context.styles) }),
-      },
+      context: this.context((clip) => placed.get(clip.id) ?? null),
       unreadSkins: [...unread].map((id) => skins.find((skin) => skin.id === id)?.name ?? id),
       unplaced,
     };
@@ -120,12 +154,23 @@ export class PresetFitter {
       skinFromParts(parts, skins)?.skin.seed.look ?? primaryPlayfieldLook(timeline);
     const named = withSkinIds(parts.tracks, (name) => skinByName(skins, name)?.id ?? null, styles);
     const tracks = withSkinFallback(named.tracks, { skinId, ignoreBeatmapSkin }, styles);
-    return new Map(
-      savedElementClips(tracks)
-        .filter(
-          (clip) => clip.transform.rect === null && styleDefaultBox(clip, 'horizontal') === null,
-        )
-        .map((clip) => [clip.id, clip]),
-    );
+    return placedBySkin(savedElementClips(tracks));
   }
+
+  private skinPlacedOn(timeline: Readonly<EditTimeline>): Map<string, SkinnedLook> {
+    return placedBySkin(elementClipsOf(timeline));
+  }
+}
+
+/** The clips with no box of their own that only their skin places, by id. */
+function placedBySkin<T extends SkinnedLook & ShrinkableElement>(
+  clips: readonly T[],
+): Map<string, SkinnedLook> {
+  return new Map(
+    clips
+      .filter(
+        (clip) => clip.transform.rect === null && styleDefaultBox(clip, 'horizontal') === null,
+      )
+      .map((clip) => [clip.id, clip]),
+  );
 }

@@ -1,6 +1,6 @@
 /**
  * The project of a replay (or difficulty) on the player screen, through reloads of the playback:
- * the version of the play that was asked for, else the one saved last, else a draft.
+ * the version of the play that was asked for, else the one it opens with, else a draft.
  * Its look is known before the playback loads (`ready`); until the project has started it is what
  * new projects start with. Its time line needs the play's facts, so the studio's state
  * (`StudioState`) is made when the playback has loaded (`attach`), and the project is kept as a
@@ -11,7 +11,7 @@
 import {
   classicThemeWithAccent,
   freeVersionName,
-  latestVersion,
+  defaultVersion,
   savedByNewer,
   newProjectId,
   versionNames,
@@ -210,7 +210,10 @@ export class ProjectHost {
     versions: () => this.ops.versions(),
     saveAs: (name) => this.ops.saveAs(name),
     rename: (name) => this.ops.rename(name),
-    switchTo: (id) => this.ops.switchTo(id),
+    ask: () => this.ops.ask(),
+    switchTo: (id, asked) => this.ops.switchTo(id, asked),
+    shape: () => this.shape,
+    createVertical: (start, asked) => this.ops.createVertical(start, asked),
     stay: () => this.ops.stay(),
     play: () => {
       const { title, subtitle } = this.describe();
@@ -256,6 +259,7 @@ export class ProjectHost {
       rules,
       state: () => this.current,
       facts: () => this.facts,
+      shape: () => this.shape,
       metaOf: (project) => this.metaOf(project),
       writeUnwritten: (state) => this.writeUnwritten(state),
       created: (project) => {
@@ -326,7 +330,7 @@ export class ProjectHost {
     const listed = await call('projects.list', {});
     this.follow.taken = versionNames(listed, this.play);
     const newer = this.requested === undefined && savedByNewer(listed, this.play);
-    const id = newer ? null : (this.requested ?? latestVersion(listed, this.play)?.id ?? null);
+    const id = newer ? null : (this.requested ?? defaultVersion(listed, this.play)?.id ?? null);
     const missing = { status: newer ? 'newer' : 'missing' } as const;
     const stored = id === null ? missing : await loadStoredProject(id);
     this.ident.storedAt = stored.status === 'ok' ? stored.modifiedAt : null;

@@ -1,6 +1,7 @@
 // A page whose main process keeps projects in memory, for the tests of how the page writes
 // projects as files (`project-files*.test.ts`).
 import type { ProjectMeta, ProjectPlay } from '@ord/core';
+import { storedShapeOf } from '@ord/core/edit';
 
 const AUTO_MD5 = 'b'.repeat(32);
 export const PLAY: ProjectPlay = { kind: 'auto', md5: AUTO_MD5 };
@@ -69,6 +70,8 @@ export function page() {
     for (const listener of events.get(event) ?? []) listener();
   };
   const metaOf = (id: string): ProjectMeta => metas.get(id) ?? { ...META, name: `Version ${id}` };
+  const shapeOfFile = (id: string) =>
+    storedShapeOf((files.get(id) as { timeline?: unknown } | null)?.timeline);
   const ord = {
     invoke: async (channel: string, request: Call['request']) => {
       // The style folders the open project is linked to: none, and not part of what these tests count.
@@ -84,6 +87,7 @@ export function page() {
             modifiedAt: saved.get(id) ?? 1,
             bytes: 10,
             damaged: state.newer,
+            ...(shapeOfFile(id) === 'vertical' ? { shape: 'vertical' } : {}),
             ...(state.newer ? { newer: { plays: metaOf(id).plays } } : {}),
           })),
         };

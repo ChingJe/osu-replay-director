@@ -10,6 +10,7 @@
  */
 
 import { copyData } from '../field-checks.ts';
+import { playMomentAt } from './replay.ts';
 import type { ReplayRange } from './replay.ts';
 import { clipDuration, clipEnd, fitFades, TIME_EPSILON } from './clips.ts';
 import { isBeatmapVideoTrack } from './beatmap-video.ts';
@@ -20,6 +21,7 @@ import type {
   EditTimeline,
   ElementClip,
   PlayfieldClip,
+  SceneClip,
   StoryboardAudioClip,
   StoryboardClip,
   VideoClip,
@@ -131,6 +133,31 @@ function refitRange(
   return { in: start, out: start + minimum, fits: false };
 }
 
+/** Where a card that reads the replay from `inPoint` reads it in the new extent. */
+function refitCardStart(
+  inPoint: number,
+  was: Readonly<ReplayRange>,
+  now: Readonly<ReplayRange>,
+): number {
+  if (Math.abs(inPoint - was.start) <= TIME_EPSILON) return now.start;
+  // At or past the end of the play: as far past the new one.
+  if (inPoint > was.end - TIME_EPSILON) return now.end + (inPoint - was.end);
+  return Math.min(now.end, Math.max(now.start, inPoint));
+}
+
+type ReplayCard = SceneClip & { replay: { inPoint: number } };
+
+/** A card the one before it pushed on from `start` reads as much later as the play is there. */
+function movePushedCard(timeline: Readonly<EditTimeline>, card: ReplayCard, start: number): void {
+  if (card.start === start) return;
+  const from = playMomentAt(timeline, start);
+  const to = playMomentAt(timeline, card.start);
+  if (from === null || to === null) return;
+  const { inPoint } = card.replay;
+  const { end } = timeline.playExtent;
+  card.replay.inPoint = Math.max(inPoint, Math.min(end, inPoint + (to - from)));
+}
+
 /** A time line fitted to a play, and where the video times of the old one went. */
 export interface PlayFit {
   readonly timeline: EditTimeline;
@@ -167,6 +194,9 @@ export function fitTimelineToPlay(
  *   that reads the replay starts where the map puts its start and lasts its range over the new
  *   rate; every other clip has its start and end mapped, so an edge inside a reading clip stays at
  *   the same beatmap time and a clip after the replay moves as a whole.
+ * - A results card that reads the replay has its edges mapped like any other clip that does not set
+ *   the map (after the play it keeps its length, over the play it is stretched with it) and
+ *   starts reading at the same beatmap time, within the new extent.
  * - A clip that would now overlap the one before it on its track starts where that one ends.
  * - A new rate also moves what lies inside the clips: the keys of a video clip's properties are
  *   mapped like the clip's edges (they stay at the same beatmap time, and strictly in order), and
@@ -263,11 +293,19 @@ export function fitTimelineToPlayWithMap(
       track.clips.forEach((clip: VideoClip | AudioClip, n: number) => {
         const old = olds[index]!.clips[n]! as VideoClip | AudioClip;
         fitClip(clip, old, ranges.get(clip.id), map, rates);
+        if (clip.kind === 'scene' && clip.replay !== undefined) {
+          clip.replay.inPoint = refitCardStart(clip.replay.inPoint, was, now);
+        }
       });
     });
   }
 
+  const cards = after.video
+    .flatMap((track) => track.clips)
+    .filter((clip) => clip.kind === 'scene' && clip.replay !== undefined) as ReplayCard[];
+  const starts = new Map(cards.map((card) => [card, card.start]));
   for (const track of tracks) settleTrack(track.clips as (VideoClip | AudioClip)[], rate);
+  for (const [card, start] of starts) movePushedCard(after, card, start);
   if (rates.from !== rates.to) retimeContents(before, after, map, rates);
   settleTimelineRounding(after);
   settleTimelineTransitions(after);

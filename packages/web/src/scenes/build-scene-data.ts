@@ -9,7 +9,7 @@
  * scores. Online parts the caller does not have stay null, and what depends on them is not shown.
  */
 
-import { boardQueryKey, sceneOnline } from '@ord/core';
+import { boardQueryKey, hasFailedBy, sceneOnline, scenePlace, sliderBreaksAt } from '@ord/core';
 import type {
   BoardQuery,
   LeaderboardSource,
@@ -20,6 +20,7 @@ import type {
   SceneData,
   WidgetSources,
 } from '@ord/core';
+import type { HudState } from '../render/types.ts';
 import { pictureMap } from '../playback/online-pictures.ts';
 
 export interface SceneDataInput {
@@ -140,6 +141,67 @@ export function buildSceneData(input: SceneDataInput): SceneData {
       client,
     }),
     pictures: pictureMap(input.pictures),
+  };
+}
+
+/**
+ * The moment of the play the HUD state `state` is at, as the scene data `data` of the same play
+ * tells its result: the values are the HUD's own, and the place is among the board `query` names.
+ * What comes from information that is not loaded yet (the pp, the grade, the place) is not known,
+ * as in the HUD.
+ */
+export function sceneDataAt(
+  data: SceneData,
+  state: Readonly<HudState>,
+  query: Readonly<BoardQuery>,
+): SceneData {
+  const loaded = loadedPlayOf(data, state, query);
+  return {
+    ...data,
+    unfinished: true,
+    play: {
+      ...data.play,
+      score: state.score,
+      accuracy: state.accuracy,
+      maxCombo: state.maxCombo ?? state.combo,
+      counts: state.judgements,
+      ...loaded.play,
+    },
+    online: data.online === null ? null : { ...data.online, ...loaded.place },
+  };
+}
+
+type LoadedPlay = Pick<SceneData['play'], 'grade' | 'sliderBreaks' | 'pp' | 'fcPp' | 'failed'>;
+
+/** What a moment of the play has from the information that loads after it. */
+function loadedPlayOf(
+  data: SceneData,
+  { widgets, widgetSources: sources, score }: Readonly<HudState>,
+  query: Readonly<BoardQuery>,
+): { play: LoadedPlay; place: ReturnType<typeof scenePlace> } {
+  if (widgets == null || sources == null) {
+    return {
+      play: { grade: null, sliderBreaks: 0, pp: null, fcPp: null, failed: null },
+      place: { leaderboardRank: null, leaderboardFilter: null },
+    };
+  }
+  const failed = hasFailedBy(sources, widgets.time);
+  return {
+    play: {
+      grade: widgets.grade,
+      sliderBreaks: data.play.auto ? 0 : sliderBreaksAt(sources, widgets.time),
+      pp: failed ? null : widgets.pp.current,
+      fcPp: failed ? null : widgets.pp.fcNow,
+      failed: failed ? failedPlay(sources) : null,
+    },
+    place: scenePlace({
+      player: sources.player,
+      board: sources.boards(query),
+      pp: widgets.pp.current,
+      score,
+      failed,
+      client: sources.client,
+    }),
   };
 }
 

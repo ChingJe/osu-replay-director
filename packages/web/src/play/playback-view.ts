@@ -142,7 +142,14 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   // Paused at the start of the video, as a studio opened on a loaded playback is.
   const first: Resume | null =
     options.openStudio === true
-      ? { time: 0, playing: false, speed: 1, hudHidden: false, studio: true }
+      ? {
+          time: 0,
+          playing: false,
+          speed: 1,
+          hudHidden: false,
+          studio: true,
+          vertical: options.newVertical === true,
+        }
       : null;
   let mounted = mountOnce(root, tracked(), first, looks);
   return {
@@ -398,6 +405,7 @@ function mountOnce(
         studioOpen: () => ctx.loaded?.studio.active ?? false,
         playing: () => controller.playing,
       });
+      if (resume?.vertical === true) loaded.studio.goVertical();
       follow();
       skinMenu?.refresh();
       // A change that came while this mount was loading is not lost.

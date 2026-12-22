@@ -23,6 +23,7 @@ import type { Outcome } from './outcome.ts';
 import { closeGap, rippleDelete } from './ripple.ts';
 import { setBehind } from './set-behind.ts';
 import { setClip } from './set-clip.ts';
+import { setReplay } from './set-replay.ts';
 import { setLook } from './set-look.ts';
 import { resetThemeItems, setThemeBase, setThemeItem } from './set-theme.ts';
 import { setClipSkin, setHitsounds, setPlayfieldLook } from './set-skin.ts';
@@ -115,6 +116,8 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return setHiddenMods(draft, edit);
     case 'setBehind':
       return setBehind(draft, edit);
+    case 'setReplay':
+      return setReplay(draft, edit);
     case 'setPlayer':
       return setPlayer(draft, edit);
     case 'setPlayerPictures':

@@ -27,14 +27,15 @@ export type StoryboardRecord = Pick<PlayRecord, 'health' | 'initialHealth'>;
 
 /**
  * The facts of the play of `source`; `failTime` is when it fails (null when it does not).
- * Without `record` the play is taken to pass throughout, as the storyboard reads it, and without
+ * Without `record` the play is taken to pass throughout, as the storyboard reads it, and to have
+ * its result at its end; without
  * `events` (every event of the play) its triggers never fire.
  */
 export function playFactsOf(
   source: PlayFactsSource,
   skipIntro: boolean,
   failTime: number | null,
-  record?: StoryboardRecord,
+  record?: StoryboardRecord & Pick<PlayRecord, 'endTime'>,
   events?: readonly GameEvent[],
 ): PlayFacts {
   const { data, rules } = source;
@@ -51,8 +52,16 @@ export function playFactsOf(
     songLength: Math.max(1, source.songLength ?? play.end),
     // Seen from where the attempt begins, whether or not the playback then skips the intro.
     appears: playAppearances(data.beatmap, source.startTime, play.clockRate),
+    ...decidedAtOf(record),
     ...storyboardFactsOf(data, record, events),
   };
+}
+
+/** When the play of `record` had its result: nothing where the run did not get that far. */
+export function decidedAtOf(
+  record: Pick<PlayRecord, 'endTime'> | undefined,
+): Pick<PlayFacts, 'decidedAt'> {
+  return record?.endTime == null ? {} : { decidedAt: record.endTime };
 }
 
 /**

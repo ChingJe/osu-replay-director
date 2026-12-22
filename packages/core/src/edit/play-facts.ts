@@ -60,6 +60,11 @@ export interface PlayFacts {
   previewTime: number | null;
   /** The length of the song, ms (> 0). */
   songLength: number;
+  /**
+   * The beatmap time of the last judgement, or of the fail: from here on the result is the final
+   * one. Absent: not known, and `playEnd` stands in.
+   */
+  decidedAt?: number;
   /** When the elements that are not always on screen can be seen (a new time line's clips of them cover only that). */
   appears: Appearances;
   /**
@@ -88,6 +93,12 @@ export interface PlayFacts {
  */
 export function playEnd(play: Readonly<PlayExtent>): number {
   return play.failTime === null ? play.end : Math.min(play.end, play.failTime);
+}
+
+/** Whether the play has its final result at beatmap `time` (`PlayFacts.decidedAt`). */
+export function playIsDecided(facts: Readonly<PlayFacts>, time: number): boolean {
+  // A time worked out from a clip's length can fall a rounding error short of it.
+  return time >= (facts.decidedAt ?? playEnd(facts.play)) - 1e-3;
 }
 
 /**

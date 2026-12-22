@@ -48,7 +48,7 @@ import type { Replacement } from './clip-media.ts';
 import type { EditOutcome } from '../../project/studio-state.ts';
 import { refuseLockedClips } from '../../project/locked-track.ts';
 import type { PanelContext } from './context.ts';
-import { elementSourceRows, playfieldSourceRows } from './clip-replay.ts';
+import { playfieldSourceRows, sourceRows } from './clip-replay.ts';
 import { curveRows } from './curve-rows.ts';
 import { styleRows } from './element-rows.ts';
 import { clipRowRows } from './board-rows.ts';
@@ -145,7 +145,7 @@ function elementRows(
   const clip: ElementClip | VideoClip = place.clip;
   if (clip.kind !== 'element') return [];
   const rows: HTMLElement[] = [
-    ...elementSourceRows(ctx, place),
+    ...sourceRows(ctx, [clip]),
     ...styleRows(
       state,
       [clip],

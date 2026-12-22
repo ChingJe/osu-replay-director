@@ -314,7 +314,7 @@ describe('the property panel', () => {
     await waitForInspector(page);
   });
 
-  it('shows a HUD clip with the range of the replay it reads as text and shows the result instead', async () => {
+  it('shows a HUD clip with where in the replay it starts and shows the result instead', async () => {
     const clipsOf = (timeline: EditTimeline, type: string): ElementClip[] =>
       timeline.video
         .flatMap((track) => track.clips)
@@ -326,13 +326,14 @@ describe('the property panel', () => {
     const [whole] = clipsOf(timeline, 'score');
     expect(whole?.replay, 'the skin’s score reads the replay').not.toBeNull();
     await clickClip(page, whole!.id);
-    // The clip reads the replay from where the playfield is, as the playfield's own row says: as
-    // text, with no field to change it.
-    /** The time the inspector's "Replay in" says, ms (null while it says none). */
+    // The clip reads the replay from where the playfield is, as its field says.
+    /** The time the inspector's "Starts at" says, ms (null while it says none). */
     const replayInShown = (): Promise<number | null> =>
       page.evaluate(() => {
-        const text = document.querySelector('[data-studio="inspector"]')?.textContent ?? '';
-        const found = /Replay in\s*(-?)(?:(\d+):)?(\d+):(\d\d)\.(\d\d)/.exec(text);
+        const field = document.querySelector<HTMLInputElement>(
+          '[data-studio="inspector"] [data-field="replay-start"]',
+        );
+        const found = /^(-?)(?:(\d+):)?(\d+):(\d\d)\.(\d\d)$/.exec(field?.value ?? '');
         if (found === null) return null;
         const [, sign, hours, minutes, seconds, hundredths] = found;
         const ms =
@@ -348,7 +349,6 @@ describe('the property panel', () => {
       expect(await replayInShown()).toBeCloseTo(ms, -1);
     };
     await replayInIs(whole!.replay!.inPoint);
-    expect(await page.locator('[data-field="clip-in-point"]').count()).toBe(0);
     expect(await page.textContent('[data-select="clip-source"] .select__btn')).toContain('Replay');
     expect(await page.textContent('[data-studio="inspector"]')).toMatch(
       /Shows\s*-?\d+:\d\d\.\d – -?\d+:\d\d\.\d of the replay/,
@@ -379,7 +379,7 @@ describe('the property panel', () => {
     await savedWhen(page, (t) => byId(t, right.id).replay === null);
     await page.waitForFunction(
       () =>
-        !/Replay in/.test(document.querySelector('[data-studio="inspector"]')?.textContent ?? ''),
+        document.querySelector('[data-studio="inspector"] [data-field="replay-start"]') === null,
     );
     await page.evaluate(() => {
       for (const node of document.querySelectorAll(

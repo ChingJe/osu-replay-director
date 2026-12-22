@@ -364,6 +364,16 @@ export interface SceneClip extends ClipBase {
   /** Acts on the tracks below the card's, the whole frame of them; absent: nothing. */
   behind?: CardBehind;
   /**
+   * A results card only: it shows the play as it stands at `inPoint` (beatmap ms) when the clip
+   * starts and goes on from there, like `ElementClip.replay`; absent: the result of the whole play.
+   */
+  replay?: { inPoint: number };
+  /**
+   * A results card only: it says `Final result` where it shows the result before the play is over;
+   * absent: it never does.
+   */
+  finalTag?: true;
+  /**
    * The best scores this card lists, as its user changed them (a results card only; see
    * `TopPlays`); absent: it lists the website's. They are the clip's own: no other card follows
    * them, and a layout preset does not keep them.

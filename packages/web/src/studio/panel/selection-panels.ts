@@ -30,6 +30,7 @@ import { clipRowRows } from './board-rows.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { clipTopPlayRows } from './top-plays-list.ts';
 import { themeSectionOf } from './look-edits.ts';
+import { sourceRows } from './clip-replay.ts';
 import { cardBehindRows } from './card-behind-rows.ts';
 import { hiddenModsRows } from './hidden-mods-rows.ts';
 import { modIconRows } from './mod-icon-rows.ts';
@@ -44,6 +45,12 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
     return place === undefined ? [] : [place];
   });
   const rows: HTMLElement[] = [head('Selection', `${found.length} items`)];
+  rows.push(
+    ...sourceRows(
+      ctx,
+      found.map((place) => place.clip),
+    ),
+  );
   // Element clips of one type: their style and options are changed together (one step).
   const elements = found.flatMap((place) => (place.clip.kind === 'element' ? [place.clip] : []));
   let styled = false;

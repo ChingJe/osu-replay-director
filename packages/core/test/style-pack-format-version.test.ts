@@ -9,6 +9,7 @@ import {
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
+import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { followPack, minimalPack } from './style-pack-fixtures.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';
 import { sampleBins } from '../src/style-folders/hit-bins-sample.ts';
@@ -41,6 +42,22 @@ function problems(pack: Json): string[] {
   const result = validateStylePack(pack, ['style.json']);
   return result.ok ? [] : result.errors.map(formatStylePackError);
 }
+
+describe('a results card that writes whether its result is the final one', () => {
+  const card = (version: number): Json => {
+    const pack = scenePackManifest('results') as Json;
+    return {
+      ...pack,
+      formatVersion: version,
+      root: [{ type: 'rect', width: 10, height: 10, visible: 'scene.finalTag' }],
+    };
+  };
+
+  it('is of version 5', () => {
+    expect(problems(card(4))).toEqual([expect.stringMatching(/scene\.finalTag.*5/)]);
+    expect(problems(card(5))).toEqual([]);
+  });
+});
 
 describe('the format versions of a style pack', () => {
   it('knows version 5 and refuses a later one', () => {

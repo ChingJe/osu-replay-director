@@ -4,17 +4,18 @@
  * another shape, and that a frame is a function of the moment alone. The pack here shows its
  * clock and events as texts, so what the view puts in the scope can be read off the display.
  */
-import { CLASSIC_THEME, validateStylePack } from '@ord/core';
-import type { SceneData, StylePackManifest } from '@ord/core';
+import { CLASSIC_THEME, DEFAULT_BOARD_QUERY, validateStylePack } from '@ord/core';
+import type { BoardQuery, SceneData, StylePackManifest } from '@ord/core';
 import { Texture, Text } from 'pixi.js';
 import type { Container } from 'pixi.js';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 import { packResources, preparePacks } from '../src/render/pack/pack-resources.ts';
 import type { PackSource } from '../src/render/pack/pack-resources.ts';
 import { ScenePackView, withoutMissingPictures } from '../src/scenes/scene-pack-view.ts';
 import type { ScenePackSource, ScenePictures } from '../src/scenes/scene-pack-view.ts';
+import type { HudState } from '../src/render/types.ts';
 import { cardLook, easeOut } from '../src/scenes/scene-timing.ts';
 import { useRecordingCanvases } from './recording-canvas.ts';
 
@@ -76,8 +77,10 @@ async function open(
   scene: Record<string, unknown>,
   data: SceneData = DATA,
   images: ScenePictures = { avatar: null, background: null },
+  board?: BoardQuery,
+  source: StylePackManifest = manifest(scene),
 ): Promise<{ view: ScenePackView; pack: ScenePackSource }> {
-  const result = validateStylePack(JSON.parse(JSON.stringify(manifest(scene))), [], {
+  const result = validateStylePack(JSON.parse(JSON.stringify(source)), [], {
     allowBuiltin: false,
   });
   if (!result.ok) throw new Error(result.errors.map((e) => `${e.path}: ${e.message}`).join('; '));
@@ -89,6 +92,7 @@ async function open(
     theme: CLASSIC_THEME,
     data,
     images,
+    board,
   });
   view.layout({ width: 1920, height: 1080 });
   return { view, pack };
@@ -105,6 +109,13 @@ function texts(node: Container): string[] {
   return found;
 }
 
+/** The texts under `node` that are drawn: no part of the way to them is hidden. */
+function visibleTexts(node: Container): string[] {
+  if (!node.visible) return [];
+  if (node instanceof Text) return [node.text];
+  return node.children.flatMap((child) => visibleTexts(child as Container));
+}
+
 /** The card (what the view scales and fades) and the pack's own display inside it. */
 function card(view: ScenePackView): Container {
   return view.display.children[0] as Container;
@@ -115,6 +126,77 @@ function rise(view: ScenePackView): number {
   const nodes = card(view).children[0]!.children[0]!.children;
   return nodes[nodes.length - 1]!.alpha;
 }
+
+describe('a pack of the first format version in a card that counts on with the replay', () => {
+  const hudAt = (score: number): Readonly<HudState> =>
+    ({
+      score,
+      accuracy: 0.9,
+      combo: 12,
+      maxCombo: 34,
+      judgements: { count300: 9, count100: 1, count50: 0, countMiss: 0 },
+      widgets: { time: 0, grade: 'A', pp: { current: 12, fcNow: 34 } },
+      widgetSources: {
+        markedFailTime: null,
+        sliderBreakTimes: [],
+        player: null,
+        boards: () => null,
+      },
+    }) as unknown as HudState;
+  const scoreOf = (view: ScenePackView): string => texts(view.display)[4]!.split(' ').at(-2)!;
+
+  it('writes the score of the moment, and its result again for a clip that shows that', async () => {
+    const { view } = await open({ natural: 4000 });
+    view.update(2000, 4000);
+    const result = scoreOf(view);
+    for (const score of [1234, 1234, 5678]) {
+      view.update(2000, 4000, { live: hudAt(score), finalTag: false });
+      expect(scoreOf(view)).toBe(score.toLocaleString('en-US'));
+    }
+    view.update(2000, 4000, { live: null, finalTag: true });
+    expect(scoreOf(view)).toBe(result);
+    view.update(2000, 4000, { live: hudAt(1234), finalTag: false });
+    expect(scoreOf(view)).toBe('1,234');
+    view.destroy();
+  });
+
+  it('shows the score of the moment also while the pp and the boards are not loaded', async () => {
+    const { view } = await open({ natural: 4000 });
+    const loading = { ...hudAt(1234), widgets: null } as Readonly<HudState>;
+    view.update(2000, 4000, { live: loading, finalTag: false });
+    expect(scoreOf(view)).toBe('1,234');
+    view.destroy();
+  });
+
+  it('ranks the play on the board of the card', async () => {
+    const boards = vi.fn(() => null);
+    const hud = hudAt(1234);
+    const live = { ...hud, widgetSources: { ...hud.widgetSources!, boards } };
+    const query = { ...DEFAULT_BOARD_QUERY, boardSize: 7 };
+    const { view } = await open({ natural: 4000 }, DATA, undefined, query);
+    view.update(2000, 4000, { live, finalTag: false });
+    expect(boards.mock.calls).toEqual([[query]]);
+    view.destroy();
+  });
+});
+
+describe('a view that two clips of one look share', () => {
+  it('writes the tag for the clip that has it, and not for the next', async () => {
+    const pack = {
+      ...manifest({ natural: 4000 }),
+      formatVersion: 5,
+      root: [{ type: 'text', id: 'tag', text: 'Final', size: 20, visible: 'scene.finalTag' }],
+    } as unknown as StylePackManifest;
+    const { view } = await open({ natural: 4000 }, DATA, undefined, undefined, pack);
+    const shown: boolean[] = [];
+    for (const finalTag of [false, true, false]) {
+      view.update(2000, 4000, { live: null, finalTag });
+      shown.push(visibleTexts(view.display).includes('Final'));
+    }
+    expect(shown).toEqual([false, true, false]);
+    view.destroy();
+  });
+});
 
 describe('the clock of a scene drawn from a pack', () => {
   let pack: ScenePackSource | null = null;

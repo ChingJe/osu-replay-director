@@ -18,7 +18,7 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 - Version 2 adds `item.score.total` of `leaderboard.rows`, `follow` of a leaderboard pack with the values it opens (`follow.rows`, `follow.height`, `follow.liveSlot`, `follow.scrolled`, `follow.gap.slot`, `follow.gap.opacity`) and the fields of `follow.rows`.
 - Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, `rate.normal`, `play.hasModIcons`, `leaderboard.rowMods`, `theme.displayFont`, `theme.bodyFont`, `theme.numbersFont`, the font `jetbrains-mono`, the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text, `slant` of its `plate` and `stepped` of a polygon; a pack of this version needs osu-replay-director 0.3.0 or later.
 - Version 4 adds `hitError.bins`; a pack of this version needs a release of osu-replay-director after 0.3.0.
-- Version 5 adds `orientation` of a style made for vertical videos; a pack of this version needs a release of osu-replay-director after 0.3.0.
+- Version 5 adds `scene.finalTag`, `orientation` of a style made for vertical videos; a pack of this version needs a release of osu-replay-director after 0.3.0.
 
 ## Values
 
@@ -444,6 +444,7 @@ its unit and signs (`x`, `pp`, `%`, `#`, `ms`, `px`, `h`): write `{play.pp.text}
 | --- | --- | --- | --- | --- |
 | `scene.time` | `number` | ms | - | Time since the scene started, in the pack’s own time: a scene shorter than its natural length runs its time faster by natural ÷ length. |
 | `scene.length` | `number` | ms | - | How long the scene lasts, in the pack’s own time (the clip’s length times the speed-up). |
+| `scene.finalTag` | `boolean` | - | - | True when the card says that its numbers are the final result: its clip has the “Final result” tag on, shows the result, and starts before the play is over. False in every other scene, and in thumbnails and previews of styles. |
 | `scene.online` | `boolean` | - | `online` | True when the website gave the play’s player, or this clip has a value typed for a profile figure that only the website gives (a rank, the profile’s pp, accuracy, level, play count or play time, a country, a cover, an added badge, a month of plays, a best score of its own); false otherwise, so without the osu! API, for Auto and for a player the website does not have. The beatmap’s website data does not depend on it (`beatmap.status.text` has no value when the website has no beatmap). |
 | `online.topPlayIndex` | `number` | - | `online` | Where this play takes a place among the player’s best scores, from 0; no value when it takes none. |
 | `online.previousFirst.name` | `text` | - | `online` | Not provided any more: the leaderboard is read now, not when the play was set, so no value. |
@@ -466,7 +467,7 @@ its unit and signs (`x`, `pp`, `%`, `#`, `ms`, `px`, `h`): write `{play.pp.text}
 | `play.judgements` | `list` | - | - | The four judgements of the play: 300, 100, 50 and miss, each with its share of all of them. |
 | `play.judgements.total` | `number` | - | - | How many judgements the play has in all: the four counts added up. |
 | `play.judgements.used` | `number` | - | - | How many of the judgements have a count. |
-| `online.topPlays` | `list` | - | `online` | The player’s best scores, best first, then this play (`live`); empty without the osu! API. |
+| `online.topPlays` | `list` | - | `online` | The player’s best scores, best first, then this play (`live`) once it is over; empty without the osu! API. |
 | `online.topPlays.first` | `number` | - | `online` | The row of `online.topPlays` a list of eight starts at so that this play is in it (three rows above it, kept within the list); 0 when this play takes no place among them. |
 | `online.topPlays.mods` | `list` | - | `online` | The mods of all the rows of `online.topPlays`, one after the other (`modStart` and `modEnd` of a row say which are its). |
 | `beatmap.ar` | `number` | - | - | Approach rate under the play’s mods. |
@@ -496,22 +497,22 @@ its unit and signs (`x`, `pp`, `%`, `#`, `ms`, `px`, `h`): write `{play.pp.text}
 | `beatmap.title` | `text` | - | - | Title of the beatmap. |
 | `beatmap.version` | `text` | - | - | Difficulty name of the beatmap. |
 | `online.leaderboardFilter` | `text` | - | `online`, `board` | The mods the card’s board is filtered by (`HDDT, HD`), so that `online.leaderboardRank` is a place among the scores of those mods only; no value for the global leaderboard. |
-| `online.leaderboardRank` | `number` | - | `online`, `board` | Where the play’s row is on the card’s own board at the end of the play, in the card’s Data order and mods filter; no value when the place is not known. Read `online.leaderboardFilter` to know whether it is a place among some mods only. |
+| `online.leaderboardRank` | `number` | - | `online`, `board` | Where the play’s row is on the card’s own board at the end of the play (or at the moment `play.score` is of), in the card’s Data order and mods filter; no value when the place is not known. Read `online.leaderboardFilter` to know whether it is a place among some mods only. |
 | `online.totalPp` | `number` | pp | `online` | The player’s total pp with this play. |
-| `play.accuracy` | `number` | - | - | Accuracy at the end of the play. |
+| `play.accuracy` | `number` | - | - | Accuracy at the end of the play, or at that moment (see `play.score`). |
 | `play.calculator` | `text` | - | `performance` | Version of the pp calculator. |
-| `play.count100` | `number` | - | - | Number of 100s. |
-| `play.count300` | `number` | - | - | Number of 300s. |
-| `play.count50` | `number` | - | - | Number of 50s. |
-| `play.countMiss` | `number` | - | - | Number of misses. |
-| `play.failedAt` | `number` | ms | - | When health ran out of a failed play; no value otherwise. |
+| `play.count100` | `number` | - | - | Number of 100s, or by that moment (see `play.score`). |
+| `play.count300` | `number` | - | - | Number of 300s, or by that moment (see `play.score`). |
+| `play.count50` | `number` | - | - | Number of 50s, or by that moment (see `play.score`). |
+| `play.countMiss` | `number` | - | - | Number of misses, or by that moment (see `play.score`). |
+| `play.failedAt` | `number` | ms | - | When health ran out of a failed play; no value otherwise, nor before it did (see `play.score`). |
 | `play.failedFraction` | `number` | - | - | How much of the beatmap a failed play got through, 0 to 1; no value otherwise. |
-| `play.fcPp` | `number` | pp | `performance` | pp of the play if it were a full combo. |
-| `play.grade` | `text` | - | - | Grade letter of the play. |
-| `play.maxCombo` | `number` | - | - | Highest combo of the play. |
+| `play.fcPp` | `number` | pp | `performance` | pp of the play if it were a full combo, or at that moment (see `play.score`). |
+| `play.grade` | `text` | - | - | Grade letter of the play, or at that moment (see `play.score`). |
+| `play.maxCombo` | `number` | - | - | Highest combo of the play, or by that moment (see `play.score`). |
 | `play.mods` | `text` | - | - | The mods as acronyms. |
-| `play.pp` | `number` | pp | `performance` | pp of the play. |
-| `play.score` | `number` | - | - | Score at the end of the play. |
+| `play.pp` | `number` | pp | `performance` | pp of the play, or at that moment (see `play.score`). |
+| `play.score` | `number` | - | - | Score at the end of the play, or at the moment a results card that counts on with the replay is at. |
 | `play.ssPp` | `number` | pp | `performance` | pp of a perfect play with the same mods. |
 | `player.accuracy` | `number` | - | `online` | Ranked accuracy of the player. |
 | `player.badges` | `text` | - | `online` | Number of badges of the player. |

@@ -10,6 +10,7 @@ import { isBeatmapVideoTrack } from './beatmap-video.ts';
 import { backgroundsOfCards } from './card-backgrounds.ts';
 import { cardClipsOf } from './card-look.ts';
 import type { EditTimeline, SceneClip, VideoClip, VideoTrack } from './edit-timeline.ts';
+import { timelineEnd } from './clips.ts';
 import { restingTransform, videoTrack } from './element-tracks.ts';
 import { shapeOf } from './frame-shape.ts';
 import { takenIds } from './ids.ts';
@@ -43,11 +44,11 @@ function addBackdrop(timeline: EditTimeline): void {
   const taken = takenIds(timeline);
   if (taken.has(BACKDROP_TRACK) || taken.has(BACKDROP_CLIP)) return;
   if (timeline.video.length >= EDIT_LIMITS.videoTracks) return;
-  const { videoEnd } = timelineStructure(timeline);
-  if (videoEnd <= 0) return;
+  const end = timelineEnd(timeline);
+  if (end <= 0) return;
   timeline.video.unshift(
     videoTrack(BACKDROP_TRACK, 'Blurred background', [
-      { id: BACKDROP_CLIP, ...backgroundClip(0, videoEnd, BACKDROP_LOOK) },
+      { id: BACKDROP_CLIP, ...backgroundClip(0, end, BACKDROP_LOOK) },
     ]),
   );
 }
@@ -172,14 +173,23 @@ function shrunkClip(clip: Readonly<VideoClip>, context: ShrinkContext): VideoCli
   }
 }
 
+/** `at`, or the place over the group whose tracks are on both sides of it. */
+function overGroup(tracks: readonly VideoTrack[], at: number): number {
+  const group = tracks[at]?.group ?? null;
+  if (at === 0 || group === null || tracks[at - 1]!.group !== group) return at;
+  return tracks.findLastIndex((track) => track.group === group) + 1;
+}
+
 function addTexts(timeline: EditTimeline, context: ShrinkContext): void {
   const { gameplay } = timelineStructure(timeline);
   if (gameplay === null) return;
+  const end = Math.min(gameplay.end, timelineEnd(timeline));
+  if (end <= gameplay.start) return;
   const elements = timeline.video.flatMap(({ clips }) => clips).filter((c) => c.kind === 'element');
   const seen = timeline.video.flatMap(seenClips).filter((c) => c.kind === 'element');
   const tracks = addedTexts(textsBeside(seen, context), elements[0]?.theme).map(({ track, clip }) =>
     videoTrack(track.id, track.name, [
-      { ...clip, start: gameplay.start, duration: gameplay.end - gameplay.start },
+      { ...clip, start: gameplay.start, duration: end - gameplay.start },
     ]),
   );
   const taken = takenIds(timeline);
@@ -187,7 +197,7 @@ function addTexts(timeline: EditTimeline, context: ShrinkContext): void {
   if (timeline.video.length + tracks.length > EDIT_LIMITS.videoTracks) return;
   const place = (id: string): number => timeline.video.findIndex((track) => track.id === id);
   const at = Math.max(place(STRUCTURE_IDS.cards), place(STRUCTURE_IDS.playfield) + 1, 0);
-  timeline.video.splice(at, 0, ...tracks);
+  timeline.video.splice(overGroup(timeline.video, at), 0, ...tracks);
 }
 
 export function shrunkTimeline(
