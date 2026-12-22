@@ -220,6 +220,12 @@ export interface Ink {
 
 /** Lower-case letters that reach neither over the x-height nor under the baseline. */
 const SHORT = /[acemnorsuvwxz]/g;
+/**
+ * Letters and signs that stay under the capital height though the checker's flat set (`FLAT_GLYPHS`)
+ * does not list them: the descending letters, the comma and the dashes. Each is measured as `x`;
+ * one that descends is then still held down to the font's depth by `DESCENDING`.
+ */
+const LOW_SIGNS = /[gpqy,—–]/g;
 /** Letters and signs that reach under the baseline. */
 const DESCENDING = /[gjpqy,;()/]/;
 
@@ -257,7 +263,7 @@ export function inkOf(
 function flatten(nodes: readonly FrameNode[]): FrameNode[] {
   return nodes.map((node) => {
     if (node.type === 'text') {
-      return { ...node, text: node.text.replace(SHORT, 'x').replace(/[gpqy]/g, 'x') };
+      return { ...node, text: node.text.replace(SHORT, 'x').replace(LOW_SIGNS, 'x') };
     }
     return node.type === 'group' ? { ...node, children: flatten(node.children) } : node;
   });
