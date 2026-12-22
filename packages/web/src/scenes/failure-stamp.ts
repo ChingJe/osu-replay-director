@@ -37,7 +37,6 @@ export function stampPalette(theme: Readonly<ComponentTheme>): StampPalette {
   };
 }
 
-/** What the stamp's line says of a play: a scene's data, or its fail alone. */
 export interface StampData {
   readonly play: Pick<SceneData['play'], 'failed'>;
 }

@@ -35,7 +35,6 @@ export function sameVideo(before: ProjectVideo, after: ProjectVideo): boolean {
   return before.timeline === after.timeline;
 }
 
-/** What the player's renderer reads of the time line: the moment a frame shows, and what is drawn then. */
 export interface VideoTiming {
   /** `failing`: how far the failure effect is (0–1); null or absent while it does not show. */
   readonly clock: (time: number, failing?: number | null) => Moment | null;
@@ -46,7 +45,6 @@ export interface VideoTiming {
   readonly play: (moment: Moment | null) => DrawnPlay | null;
 }
 
-/** How the video draws the play at a moment, and the background behind it. */
 export interface DrawnPlay {
   readonly look: Readonly<PlayfieldLook>;
   readonly background: Readonly<Pick<BackgroundClip, 'dim' | 'blur'>>;

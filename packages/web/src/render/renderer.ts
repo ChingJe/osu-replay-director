@@ -129,9 +129,7 @@ export class GameRenderer {
   private layout: Layout;
   /** The layout the video's own playfield element gives (what the elements' boxes are worked out in). */
   private base: Layout;
-  /** The moment of the video a live frame shows, and where the playfield is then. */
   private video: Pick<VideoLook, 'clock' | 'playfield'>;
-  /** The beatmap time of the last live frame, and its moment of the video. */
   private shownTime = 0;
   private shown: Moment | null = null;
   /** How the frame was last fitted in its container (see `resize`). */

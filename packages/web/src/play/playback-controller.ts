@@ -67,7 +67,6 @@ export interface FailingPlay {
   progressAt(time: number): number;
   /** Shows the moment `progress` into the effect; returns the beatmap time its play is drawn at. */
   moveTo(progress: number): number;
-  /** Applies the moment shown to `picture`, `frame` pixels large, and draws the overlay. */
   draw(picture: StageLook, frame: { width: number; height: number }): void;
   end(): void;
 }
@@ -650,7 +649,6 @@ export class PlaybackController<
     return picture;
   }
 
-  /** Takes the failure effect off the picture. */
   private endFail(): void {
     const run = this.failRun;
     if (run === null) return;

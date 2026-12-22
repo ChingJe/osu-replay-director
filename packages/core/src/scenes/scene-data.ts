@@ -244,7 +244,6 @@ export const SCENE_FIELDS = [
 ] as const;
 export type SceneField = (typeof SCENE_FIELDS)[number];
 
-/** Where a play failed and how much of the beatmap it got through, as written on the picture. */
 export function failedTexts(failed: NonNullable<SceneData['play']['failed']>): {
   at: string;
   share: string;

@@ -31,7 +31,6 @@ export interface PlayerPlaysInput {
   readonly hostEnvironment: Readonly<SkinEnvironment>;
   /** The project's time line now; null before there is one. */
   timeline(): Readonly<EditTimeline> | null;
-  /** How the video draws the play at a moment (`VideoTiming.play`). */
   readonly playAt: VideoTiming['play'];
   /** Told when a skin of the video could not be loaded (its plays are drawn in the first skin). */
   onProblem(message: string): void;

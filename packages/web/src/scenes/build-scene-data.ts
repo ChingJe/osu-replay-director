@@ -143,7 +143,6 @@ export function buildSceneData(input: SceneDataInput): SceneData {
   };
 }
 
-/** What of the widgets' sources says how far a failed play got. */
 export type FailSources = Pick<
   WidgetSources,
   'markedFailTime' | 'firstObjectTime' | 'lastObjectEnd' | 'clockRate'

@@ -48,7 +48,6 @@ export interface StudioHost {
   readonly markers: MarkersContent;
   /** The project's frame length now, ms. */
   frameMs(): number;
-  /** What the player's renderer reads of the time line (`PlayContext.timing`). */
   readonly timing: VideoTiming;
   /** The loaded skin of an environment a HUD part draws with; null where the first skin's serves. */
   skinOf(environment: SkinEnvironment): SkinSource | null;

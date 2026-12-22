@@ -18,7 +18,6 @@ export interface TimingSources {
   readonly plans: PlanSource;
 }
 
-/** The background of `plan`; of a dissolve, the one that shows more. */
 function backgroundOf(plan: FramePlan | null): DrawnPlay['background'] {
   let background: DrawnPlay['background'] = { dim: 1, blur: 0 };
   for (const layer of plan?.layers ?? []) {
@@ -61,12 +60,10 @@ export function studioTiming({ state, plans }: TimingSources): VideoTiming {
         background: backgroundOf(Number.isFinite(at) ? plans.at(at) : null),
       };
     },
-    // The skin of the `{skin}` of a text: the export's own rule.
     skinAt: (at) => {
       const plan = at === null ? null : plans.at(at);
       return drawnPlayfieldLook(state.timeline, plan?.layers ?? []).skinId;
     },
-    // Where the video puts the playfield then; null where the layout's place stands.
     playfield: (moment) => (moment === null ? null : plans.playfieldAt(moment)),
   };
 }

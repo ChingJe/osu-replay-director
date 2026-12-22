@@ -87,7 +87,6 @@ export class PlanSource {
     return this.planned(ms).plan;
   }
 
-  /** Where the clip of `moment` puts the playfield then (`playfieldOf`). */
   playfieldAt({ clip, at }: Moment): LayoutRect | null {
     const placement = placementOf(clip, this.config.state.timeline.clockRate, at);
     return playfieldOf(placement, this.resolvedRects());

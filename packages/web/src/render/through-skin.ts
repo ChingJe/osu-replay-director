@@ -52,7 +52,6 @@ export class ThroughSkins {
     this.host = host;
   }
 
-  /** Draws each live frame as `routing` says for its moment (see `GameRenderer.setPlayRouting`). */
   setRouting(routing: ((moment: Moment | null) => PlayRoute | null) | null): void {
     this.routing = routing;
     this.lastDrawer = null;

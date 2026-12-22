@@ -1,7 +1,4 @@
-/**
- * Where a playback's time is in the video: the video time of beatmap time `time` in the plays of
- * the edit time line, so that the studio's playhead follows the player while it plays.
- */
+/** The beatmap time of the player in the video: where the studio's playhead is, and what the player shows. */
 
 import { clipEnd, failureClip } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldClip } from '@ord/core/edit';
@@ -23,7 +20,6 @@ function playAt(timeline: Readonly<EditTimeline>, time: number): PlayfieldClip |
   );
 }
 
-/** The video time at which beatmap time `time` is shown; null when no enabled play shows it. */
 export function videoTimeOfBeatmap(timeline: Readonly<EditTimeline>, time: number): number | null {
   const clip = playAt(timeline, time);
   return clip === undefined ? null : clip.start + (time - clip.inPoint) / timeline.clockRate;
