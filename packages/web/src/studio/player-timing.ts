@@ -1,10 +1,23 @@
-import { clipLayers, drawnPlayfieldLook, primaryPlayfieldLook } from '@ord/core/edit';
-import type { ClipLayer, FailClip, FramePlan, PlayfieldClip } from '@ord/core/edit';
+import {
+  clipAt,
+  clipLayers,
+  drawnPlayfieldLook,
+  placementOf,
+  primaryPlayfieldLook,
+} from '@ord/core/edit';
+import type {
+  BackgroundClip,
+  ClipLayer,
+  EditTimeline,
+  FailClip,
+  FramePlan,
+  PlayfieldClip,
+} from '@ord/core/edit';
 import type { PlayerTiming } from '../playback/video-look.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import type { BackgroundShown, CoverShown } from '../render/backdrop.ts';
 import type { DissolveSide } from '../render/track-stack.ts';
-import type { ElementShown, Moment } from '../render/types.ts';
+import type { ElementShown, Moment, SceneShown } from '../render/types.ts';
 import type { PlanSource } from './preview/plan-source.ts';
 import { momentShown, momentWithoutPlay } from './timeline/playhead.ts';
 import { enabledPlays } from './timeline/regions.ts';
@@ -22,7 +35,6 @@ interface LayerShown {
   readonly side?: DissolveSide;
 }
 
-/** The clips `plan` shows, back to front. */
 function layersShown(plan: FramePlan): LayerShown[] {
   return plan.layers.flatMap((layer): LayerShown[] => {
     if (layer.kind === 'cover') return [];
@@ -49,7 +61,6 @@ function backgroundsOf(plan: FramePlan): BackgroundShown[] {
   });
 }
 
-/** Each clip by its id, back to front. */
 function elementsOf(plan: FramePlan): Map<string, ElementShown> {
   return new Map(
     layersShown(plan).flatMap(({ layer, ...shown }): [string, ElementShown][] => {
@@ -60,17 +71,40 @@ function elementsOf(plan: FramePlan): Map<string, ElementShown> {
   );
 }
 
-export function playerTiming({ state, plans }: TimingSources): PlayerTiming {
-  const planOf = (moment: Moment | null): FramePlan | null => {
-    // A beatmap time the video never shows is drawn as the start of its first play.
-    const at = moment?.at ?? Math.min(...enabledPlays(state.timeline).map((clip) => clip.start));
-    return Number.isFinite(at) ? plans.at(at) : null;
+function backgroundsOfFirstPlay(timeline: Readonly<EditTimeline>): BackgroundShown[] {
+  const { clockRate, video } = timeline;
+  const at = Math.min(...enabledPlays(timeline).map((clip) => clip.start));
+  if (!Number.isFinite(at)) return [];
+  const all = video.flatMap((track, index) =>
+    (track.disabled ? [] : track.clips)
+      .filter((clip): clip is BackgroundClip => clip.kind === 'background' && !clip.disabled)
+      .map((clip) => ({ clip, track: index })),
+  );
+  const under = all.filter(({ clip, track }) => clipAt(video[track]!, clockRate, at) === clip);
+  const earliest = all.toSorted((a, b) => a.clip.start - b.clip.start).slice(0, 1);
+  return (under.length > 0 ? under : earliest).map(({ clip, track }) => {
+    const placement = placementOf({ ...clip, fadeInMs: 0, fadeOutMs: 0 }, clockRate, at);
+    const { dim, blur, colour } = clip;
+    return { track, placement, opacity: placement.opacity, dim, blur, colour };
+  });
+}
+
+/** What is around the play at a beatmap time that no clip of the video has. */
+function sceneCutAway(timeline: Readonly<EditTimeline>): SceneShown {
+  return {
+    track: Number.POSITIVE_INFINITY,
+    play: 1,
+    backgrounds: backgroundsOfFirstPlay(timeline),
+    covers: [],
   };
+}
+
+export function playerTiming({ state, plans }: TimingSources): PlayerTiming {
   /** The layer of the clip of `moment`, or the one a dip to black off the middle of the cut shows for it. */
   const playOf = (moment: Moment | null): LayerOf<'play' | 'fail'> | null => {
-    const id = moment?.clip?.id;
-    if (id === undefined) return null;
-    const plays = clipLayers(planOf(moment)?.layers ?? []).filter(
+    if (moment === null || moment.clip === null) return null;
+    const { id } = moment.clip;
+    const plays = clipLayers(plans.at(moment.at)?.layers ?? []).filter(
       (layer) => layer.kind === 'play' || layer.kind === 'fail',
     );
     const own = plays.find(({ clipId }) => clipId === id);
@@ -107,13 +141,14 @@ export function playerTiming({ state, plans }: TimingSources): PlayerTiming {
     look: (moment) => clipOf(moment)?.look ?? primaryPlayfieldLook(state.timeline),
     failing: (moment) => playOf(moment)?.kind === 'fail',
     scene: (moment) => {
-      const plan = planOf(moment);
+      if (moment === null) return sceneCutAway(state.timeline);
+      const plan = plans.at(moment.at);
       const layer = playOf(moment);
       // The failure effect fades its play itself.
       const opacity = layer?.kind === 'play' ? layer.placement.opacity : layer === null ? 0 : 1;
       return {
         track: layer?.track ?? Number.POSITIVE_INFINITY,
-        play: moment === null ? 1 : opacity,
+        play: opacity,
         backgrounds: plan === null ? [] : backgroundsOf(plan),
         covers: (plan?.layers ?? []).filter(
           (each): each is CoverShown & typeof each => each.kind === 'cover',

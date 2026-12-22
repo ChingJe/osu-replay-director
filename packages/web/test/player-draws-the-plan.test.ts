@@ -434,6 +434,91 @@ describe('every moment of a play', () => {
   });
 });
 
+describe('a time of the play that the video does not have', () => {
+  const inTheVideo = (): VideoClip => {
+    const clip = background('bg', 0, 5000, { dim: 0.3, blur: 6 });
+    clip.transform.opacity.value = 0.8;
+    clip.transform.scale.value = 0.5;
+    return clip;
+  };
+  const cut = (): EditTimeline =>
+    project(
+      [inTheVideo()],
+      [gameplay('a', 500, 0, 1000), gameplay('b', 1500, 2000, FAIL_AT)],
+      [mark('score', 500, FAIL_AT)],
+    );
+  const starting = (kind: 'crossDissolve' | 'dipToBlack', clip: string) =>
+    transition('first', kind, 800, { edge: 'start', clip });
+
+  const PROJECTS: Record<string, () => EditTimeline> = {
+    'cut out of the middle': cut,
+    'cut out behind a dip to black on the first clip': () => {
+      const line = cut();
+      line.video[1]!.transitions = [starting('dipToBlack', 'a')];
+      return line;
+    },
+    'over a background that fades in': () => {
+      const line = cut();
+      const bg = Object.assign(inTheVideo(), { start: 500, duration: 4500, fadeInMs: 500 });
+      line.video[0]!.clips = [bg];
+      return line;
+    },
+    'over a background that dissolves in': () => {
+      const line = cut();
+      line.video[0]!.clips = [Object.assign(inTheVideo(), { start: 500, duration: 4500 })];
+      line.video[0]!.transitions = [starting('crossDissolve', 'bg')];
+      return line;
+    },
+    'over a background that dissolves from another where the play starts': () => {
+      const line = cut();
+      line.video[0] = videoTrack(
+        'bg',
+        [
+          background('a', 0, 500, { dim: 0.9 }),
+          { ...inTheVideo(), id: 'b', start: 500, duration: 4500 } as VideoClip,
+        ],
+        { transitions: [joined('crossDissolve')] },
+      );
+      return line;
+    },
+    'over a background that starts after the play': () => {
+      const line = cut();
+      line.video[0]!.clips = [
+        Object.assign(inTheVideo(), { start: 900, duration: 2000 }),
+        background('later', 2900, 900, { dim: 0.9 }),
+      ];
+      return line;
+    },
+    'over a lower background that is switched off': () => {
+      const line = cut();
+      line.video.unshift(
+        videoTrack('hidden', [background('hidden', 0, 5000)], { disabled: true }),
+        videoTrack('off', [background('off', 0, 5000, { disabled: true })]),
+      );
+      return line;
+    },
+    'cut off the start, behind a dip to black': () => {
+      const line = cut();
+      line.video[1] = videoTrack('t1', [gameplay('b', 500, 2000, FAIL_AT)], {
+        transitions: [starting('dipToBlack', 'b')],
+      });
+      return line;
+    },
+  };
+
+  it.each(Object.keys(PROJECTS))(
+    'is over the background of the first play as its clip has it: %s',
+    (name) => {
+      const { draw, clock } = player(PROJECTS[name]!());
+      const whole = project([inTheVideo()], [gameplay('main', 500, 0, FAIL_AT)]);
+      for (const time of [1050, 1500, 1950]) {
+        expect(clock(time), `${time}`).toBeNull();
+        expectSame(draw(time), exported(whole, time + 500, 'main'), `${time}`);
+      }
+    },
+  );
+});
+
 describe('the player with the UI hidden', () => {
   it('keeps the elements hidden when an edit makes them again, and shows them when asked', () => {
     const line = project([background('bg', 0, 5000)], [mark('first', 500, FAIL_AT)]);
@@ -478,6 +563,13 @@ describe.each(['freeze', 'classic'] as const)('every moment of a %s failure effe
     },
   );
 
+  const dippedIn = (align: Align): EditTimeline => {
+    const line = failed();
+    const at = { edge: 'join', left: 'main', right: 'fail', align } as const;
+    line.video[2]!.transitions = [transition('dip', 'dipToBlack', 800, at)];
+    return line;
+  };
+
   // A dip shows the clip after the cut held at its start, or the one before it going on: only the
   // time of the play drawn may differ.
   const untimed = (shown: Shown): Shown =>
@@ -489,10 +581,7 @@ describe.each(['freeze', 'classic'] as const)('every moment of a %s failure effe
   it.each(['start', 'center', 'end'] as const)(
     'comes in through a dip to black at the %s of the cut as in the export',
     (align) => {
-      const line = failed();
-      const track = line.video[2]!;
-      const at = { edge: 'join', left: 'main', right: 'fail', align } as const;
-      track.transitions = [transition('dip', 'dipToBlack', 800, at)];
+      const line = dippedIn(align);
       const { draw, clock, failing } = player(line);
       for (let time = FAIL_AT - 1000; time < FAIL_AT; time += 50) {
         const clip = clock(time)!.clip!.id;
