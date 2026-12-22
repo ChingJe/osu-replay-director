@@ -249,7 +249,7 @@ describe('project files', () => {
     await writeFile(file, newer);
     expect(await handlers['projects.get']({ id: ID })).toEqual({ status: 'newer' });
     await expect(
-      handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true }),
+      handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: false }),
     ).rejects.toThrow('made by a newer version');
     expect(await readFile(file, 'utf-8')).toBe(newer);
     await writeFile(file, text.replace(`"id":"${ID}"`, `"id":"${idOf(4)}"`));
