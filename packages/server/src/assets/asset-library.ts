@@ -21,14 +21,15 @@ import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { ASSET_TYPES, IMAGE_LIMITS, assetTypeOfBytes, isLinkKey } from '@ord/core';
 import type { AssetChannels, AssetInfo, AssetType, KeptAsset, LayoutPresetAsset } from '@ord/core';
-import { atomicTemporaryTarget, writeFileAtomic } from '../fs/atomic-write.ts';
+import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import { isTrashLock } from '../fs/file-locks.ts';
 import { hashFile } from '../fs/file-hash.ts';
 import type { TrashItem } from '../fs/trash.ts';
 import { AssetFiles, TEMPORARY_PREFIX } from './asset-files.ts';
-import { AssetNames, NAMES_FILE } from './asset-names.ts';
+import { AssetNames } from './asset-names.ts';
+import { removeTemporaries } from './asset-temporaries.ts';
 import { keptByGrace, keptInUse } from './asset-grace.ts';
 import { copyHashed, readHead, readLimited, throwIfAborted, untilAborted } from './file-io.ts';
 import type { AddOptions } from './file-io.ts';
@@ -36,7 +37,7 @@ import type { AssetImport } from './asset-files.ts';
 import { checkAudioFile } from './audio-check.ts';
 import { checkImage } from './image-check.ts';
 import { whyNotCleaned } from '../media/list-health.ts';
-import { LinkRegistry, MEDIA_FILE } from '../media/link-registry.ts';
+import { LinkRegistry } from '../media/link-registry.ts';
 import type { FileRecord, LinkRecord } from '../media/link-registry.ts';
 import { checkMediaFile, inProcessChecks } from './media-check.ts';
 import type { MediaChecks } from './media-check.ts';
@@ -61,6 +62,17 @@ const MISSING_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 /** How old a temporary file must be to be taken as one a crash left behind, ms. */
 const STALE_TEMPORARY_MS = 24 * 60 * 60 * 1000;
 
+const UNREAD_USES = 'What uses the files could not be read, so any file may be in use.';
+
+/** What is in use, as read once (see {@link AssetLibraryOptions.usesChanged}). */
+interface Uses {
+  readonly used: ReadonlySet<string>;
+  /** Why any file may be in use; null when that can be told. */
+  readonly unsure: string | null;
+  /** What `#usesVersion` gave before the reading. */
+  readonly version: string | null;
+}
+
 export interface AssetLibraryOptions {
   /** The asset folder (the library's, which can move). */
   folder(): string;
@@ -69,6 +81,11 @@ export interface AssetLibraryOptions {
    * cannot tell (then nothing is removed).
    */
   inUse(): Promise<Iterable<string>>;
+  /**
+   * A number that is another one after each write to what `inUse` reads; without it a removal
+   * reads that anew before each file.
+   */
+  usesChanged?(): number;
   /**
    * The hashes of the files something is reading right now (a running export): such a file is
    * not moved to the trash. None when it is not given.
@@ -502,16 +519,34 @@ export class AssetLibrary {
     return this.exclusive(async () => {
       const now = this.#now();
       const chosen = only === null ? null : new Set(only);
-      const unused = (await this.#judge(keep, now)).unused.filter(
-        (asset) => chosen === null || chosen.has(asset.sha256),
-      );
-      await this.#removeTemporaries(now, STALE_TEMPORARY_MS);
-      if (unused.length === 0 && (await this.whyNotCleaned()) !== null) return { removed: 0 };
+      const kept: KeptAsset[] = [];
+      const keepOne = (why: KeptAsset): void => {
+        if (chosen?.has(why.sha256) === true) kept.push(why);
+      };
+      const judged = await this.#judge(keep, now);
+      judged.kept.forEach(keepOne);
+      const unused = judged.unused.filter((asset) => chosen === null || chosen.has(asset.sha256));
+      await removeTemporaries(this.#options.folder(), now, STALE_TEMPORARY_MS);
+      let { uses } = judged;
       const gone = new Set<string>();
       const failed: { sha256: string; inUse: boolean }[] = [];
+      const links: string[] = [];
       for (const asset of unused) {
+        // The files before took a while, and the application was not stopped meanwhile.
+        uses = await this.#usesNow(keep, uses).catch((error: unknown) => {
+          this.#options.warn?.('What uses the files could not be read.', error);
+          return { ...uses, unsure: UNREAD_USES, version: null };
+        });
+        const why = await this.#whyKept(asset, uses, now);
+        if (why !== null) {
+          keepOne(why);
+          continue;
+        }
         // A linked file is only forgotten: the original is never touched.
-        if (asset.linked === true) continue;
+        if (asset.linked === true) {
+          links.push(asset.sha256);
+          continue;
+        }
         try {
           await this.#moveToTrash(asset.sha256, this.files.file(asset), trash);
           gone.add(asset.sha256);
@@ -521,18 +556,31 @@ export class AssetLibrary {
           this.#options.warn?.('An unused file could not be moved to the trash.', error);
         }
       }
-      const links = await this.links.removeUnused(
-        unused.filter((asset) => asset.linked === true).map((asset) => asset.sha256),
+      const linksLeft = await this.#removeLinks(links);
+      const linksGone = links.length - linksLeft.length;
+      await this.#forgetMissing(null, gone).catch((error: unknown) =>
+        this.#options.warn?.('Old records of the asset folder were not forgotten.', error),
       );
-      // The names and records of files that left the folder before go too; those of the files moved
-      // now stay for a restore.
-      await this.#forgetMissing(null, gone);
       return {
-        removed: gone.size + links,
-        ...(links === 0 ? {} : { links }),
+        removed: gone.size + linksGone,
+        ...(linksGone === 0 ? {} : { links: linksGone }),
         ...(failed.length === 0 ? {} : { failed }),
+        ...(linksLeft.length === 0 ? {} : { linksLeft }),
+        ...(kept.length === 0 ? {} : { kept }),
       };
     });
+  }
+
+  /** Removes the links `keys`; resolves to those that are still there. */
+  async #removeLinks(keys: readonly string[]): Promise<string[]> {
+    try {
+      await this.links.removeUnused(keys);
+      return [];
+    } catch (error) {
+      this.#options.warn?.('The unused links could not be removed.', error);
+      const links = await this.links.links().catch(() => null);
+      return keys.filter((key) => links?.has(key) ?? true);
+    }
   }
 
   /**
@@ -663,7 +711,32 @@ export class AssetLibrary {
   async #judge(
     keep: Iterable<string>,
     now: number,
-  ): Promise<{ unused: AssetInfo[]; kept: KeptAsset[] }> {
+  ): Promise<{ unused: AssetInfo[]; kept: KeptAsset[]; uses: Uses }> {
+    const uses = await this.#readUses(keep);
+    const unused: AssetInfo[] = [];
+    const kept: KeptAsset[] = [];
+    for (const asset of await this.list()) {
+      const why = await this.#whyKept(asset, uses, now);
+      if (why === null) unused.push(asset);
+      else kept.push(why);
+    }
+    return { unused, kept, uses };
+  }
+
+  #usesVersion(): string | null {
+    const changed = this.#options.usesChanged?.();
+    return changed === undefined ? null : `${changed} ${this.links.changes}`;
+  }
+
+  /** `last` while nothing was written since it was read, else what is in use now. */
+  async #usesNow(keep: Iterable<string>, last: Uses): Promise<Uses> {
+    const same = last.version !== null && last.version === this.#usesVersion();
+    return same ? last : this.#readUses(keep);
+  }
+
+  async #readUses(keep: Iterable<string>): Promise<Uses> {
+    // Before the reading: a write during it is then met by the next look.
+    const version = this.#usesVersion();
     const used = new Set([...keep, ...(await this.#options.inUse())]);
     // Before the check: a list that is damaged between the two is then not taken for an empty one.
     const links = await this.links.links().catch(() => null);
@@ -674,33 +747,23 @@ export class AssetLibrary {
         if (link.copy !== null) used.add(link.copy);
       }
     }
-    const unused: AssetInfo[] = [];
-    const kept: KeptAsset[] = [];
-    for (const asset of await this.list()) {
-      if (used.has(asset.sha256)) {
-        kept.push(keptInUse(asset.sha256));
-        continue;
-      }
-      if (unsure !== null) {
-        kept.push(keptInUse(asset.sha256, unsure));
-        continue;
-      }
-      let sinceMs: number;
-      try {
-        sinceMs =
-          asset.linked === true
-            ? Date.parse((await this.links.link(asset.sha256))?.linkedAt ?? '')
-            : (await stat(this.files.file(asset))).mtimeMs;
-      } catch {
-        // Not readable now: kept rather than removed.
-        kept.push(keptInUse(asset.sha256));
-        continue;
-      }
-      const why = keptByGrace(asset.sha256, sinceMs, now);
-      if (why === null) unused.push(asset);
-      else kept.push(why);
+    return { used, unsure, version };
+  }
+
+  /** Why `asset` stays by `uses`; null when nothing uses it and it is old enough to go. */
+  async #whyKept(asset: AssetInfo, uses: Uses, now: number): Promise<KeptAsset | null> {
+    if (uses.used.has(asset.sha256)) return keptInUse(asset.sha256);
+    if (uses.unsure !== null) return keptInUse(asset.sha256, uses.unsure);
+    try {
+      const sinceMs =
+        asset.linked === true
+          ? Date.parse((await this.links.link(asset.sha256))?.linkedAt ?? '')
+          : (await stat(this.files.file(asset))).mtimeMs;
+      return keptByGrace(asset.sha256, sinceMs, now);
+    } catch {
+      // Not readable now: kept rather than removed.
+      return keptInUse(asset.sha256);
     }
-    return { unused, kept };
   }
 
   /**
@@ -708,7 +771,7 @@ export class AssetLibrary {
    * {@link removeUnused} does).
    */
   removeStaleTemporaries(maxAgeMs: number = STALE_TEMPORARY_MS): Promise<void> {
-    return this.exclusive(() => this.#removeTemporaries(this.#now(), maxAgeMs));
+    return this.exclusive(() => removeTemporaries(this.#options.folder(), this.#now(), maxAgeMs));
   }
 
   /**
@@ -717,37 +780,10 @@ export class AssetLibrary {
    * be a little ahead of the process's.
    */
   removeAllTemporaries(): Promise<void> {
-    return this.exclusive(() => this.#removeTemporaries(null, 0));
+    return this.exclusive(() => removeTemporaries(this.#options.folder(), null, 0));
   }
 
   #now(): number {
     return this.#options.now?.() ?? Date.now();
-  }
-
-  /** Removes imports' and atomic writes' temporary files at least `maxAgeMs` old (any age when `now` is null). */
-  async #removeTemporaries(now: number | null, maxAgeMs: number): Promise<void> {
-    const folder = this.#options.folder();
-    let entries: string[];
-    try {
-      entries = await readdir(folder);
-    } catch {
-      return;
-    }
-    for (const entry of entries) {
-      const target = atomicTemporaryTarget(entry);
-      const temporary =
-        entry.startsWith(TEMPORARY_PREFIX) ||
-        (target !== null &&
-          (target === NAMES_FILE || target === MEDIA_FILE || assetOfName(target) !== null));
-      if (!temporary) continue;
-      const file = path.join(folder, entry);
-      try {
-        const info = await stat(file);
-        if (info.isFile() && (now === null || info.mtimeMs <= now - maxAgeMs))
-          await rm(file, { force: true });
-      } catch {
-        // Gone meanwhile.
-      }
-    }
   }
 }

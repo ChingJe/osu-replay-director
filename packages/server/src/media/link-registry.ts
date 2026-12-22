@@ -306,6 +306,7 @@ export class LinkRegistry {
   /** Changes of the file, one after another. */
   #writes: Promise<unknown> = Promise.resolve();
   #reads = 0;
+  #changes = 0;
   #cache: { mtimeMs: number; size: number; loaded: Loaded } | null = null;
   /** The states looked up lately, by key. */
   readonly #looks = new Map<string, { at: number; look: LinkLook }>();
@@ -338,6 +339,11 @@ export class LinkRegistry {
   /** How many times the file was read from the disk (the registry keeps what it read while the file stays as it is). */
   get reads(): number {
     return this.#reads;
+  }
+
+  /** How many times this process has written the file. */
+  get changes(): number {
+    return this.#changes;
   }
 
   /**
@@ -412,6 +418,7 @@ export class LinkRegistry {
         2,
       )}\n`;
       await writeFileAtomic(this.#file(), text);
+      this.#changes++;
       const info = await stat(this.#file());
       this.#cache = {
         mtimeMs: info.mtimeMs,

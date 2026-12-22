@@ -129,6 +129,10 @@ export interface AssetChannels {
       links?: number;
       /** The files that could not be moved to the trash, which stay; absent for none. */
       failed?: { sha256: string; inUse: boolean }[];
+      /** The links that could not be removed; absent for none. */
+      linksLeft?: string[];
+      /** Those of `only` that stay as something uses them now; absent for none. */
+      kept?: KeptAsset[];
     };
   };
   /**

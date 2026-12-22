@@ -406,6 +406,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     folder: mediaIndexDir(cacheDir),
     ensure: (key) => mediaIndexer.ensure(key),
   };
+  // Counts the writes to what may name a file of the asset folder.
+  let usesChanged = 0;
   const exports = await ExportQueue.open({
     file: settingsFile('exportQueue'),
     defaultFolder: options.defaultVideoFolder,
@@ -414,7 +416,10 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     overlapsOsu: (folder) => local.osuFolders.overlap(folder),
     libraryMoving: () => libraryLocation.moving,
     ffmpeg: () => ffmpeg.status(),
-    onChange: (state) => emit('export.changed', state),
+    onChange: (state) => {
+      usesChanged++;
+      emit('export.changed', state);
+    },
     onProgress: (id, progress) => emit('export.progress', { id, progress }),
     wake: () => emit('exportWorker.wake', {}),
     warn: (message, error) => log.warn(message, error),
@@ -441,6 +446,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     portableFile: () => path.join(libraryLocation.path, PORTABLE_SETTINGS_FILE),
     refuseWrites: () => libraryLocation.refuseWrites(['root']),
     machineFile: settingsFile('machineSettings'),
+    onWritten: () => usesChanged++,
     warn: (message, error) => log.warn(message, error),
   });
   const updates = createUpdateService({
@@ -467,6 +473,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       index: (file, key, keep) =>
         keep ? mediaIndexer.ensure(key, file) : mediaIndexer.verify(file),
     },
+    usesChanged: () => usesChanged,
     inUse: async () => [
       ...(await layoutPresets.assetHashes()),
       ...(await projects.assetHashes()),
@@ -533,7 +540,10 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       return resolution.ok ? resolution.filePath : null;
     },
     appVersion: options.appVersion,
-    onChange: () => emit('projects.changed', {}),
+    onChange: () => {
+      usesChanged++;
+      emit('projects.changed', {});
+    },
     warn: (message, error) => log.warn(message, error),
   });
   const stylePacks = new StylePackService({
@@ -566,7 +576,10 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     refuseWrites: (places) => libraryLocation.refuseWrites(places),
     skins: () => library.listSkins(),
     ffmpegReady: async () => (await ffmpeg.status()).found,
-    onChange: () => emit('layoutPresets.changed', {}),
+    onChange: () => {
+      usesChanged++;
+      emit('layoutPresets.changed', {});
+    },
     warn: (message, error) => log.warn(message, error),
   });
 
