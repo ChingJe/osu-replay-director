@@ -272,7 +272,7 @@ describe('dispatcher', () => {
     ]) {
       expect(await dispatch(channel, {})).toEqual({
         ok: false,
-        error: { code: 'BAD_REQUEST', message: 'Unknown channel.' },
+        error: { code: 'INVALID_CALL', message: 'Unknown channel.' },
       });
     }
     expect(spy).not.toHaveBeenCalled();
@@ -660,7 +660,7 @@ describe('library operation and pp channels', () => {
     ] as const) {
       expect(await dispatch(channel, request), JSON.stringify(request)).toMatchObject({
         ok: false,
-        error: { code: 'BAD_REQUEST' },
+        error: { code: 'INVALID_CALL' },
       });
     }
     expect(spy).not.toHaveBeenCalled();

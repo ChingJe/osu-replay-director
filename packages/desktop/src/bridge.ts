@@ -32,8 +32,8 @@ const MAX_TOKEN_LENGTH = 100;
 
 const DROP_ONLY: ReadonlySet<unknown> = new Set(DROP_CHANNELS);
 
-function badRequest(message: string): Promise<IpcResult<never>> {
-  return Promise.resolve({ ok: false, error: { code: 'BAD_REQUEST', message } });
+function invalidCall(message: string): Promise<IpcResult<never>> {
+  return Promise.resolve({ ok: false, error: { code: 'INVALID_CALL', message } });
 }
 
 /**
@@ -56,10 +56,10 @@ export function createBridge(
     invoke: (channel, request) =>
       // Paths of dropped files come only from the `drop…` functions below.
       DROP_ONLY.has(channel)
-        ? badRequest(`${channel} is only called for dropped files.`)
+        ? invalidCall(`${channel} is only called for dropped files.`)
         : (ipc.invoke(INVOKE_CHANNEL, channel, request) as ReturnType<OrdBridge['invoke']>),
     dropFiles(files) {
-      if (!Array.isArray(files)) return badRequest('The dropped files must be a list.');
+      if (!Array.isArray(files)) return invalidCall('The dropped files must be a list.');
       const paths = files.map(pathOf).filter((path) => path !== '');
       if (paths.length === 0) return Promise.resolve({ ok: true, value: [] });
       return ipc.invoke(DROP_CHANNEL, 'library.dropFiles', { paths }) as ReturnType<
@@ -67,7 +67,7 @@ export function createBridge(
       >;
     },
     dropMediaFiles(files, prefs) {
-      if (!Array.isArray(files)) return badRequest('The dropped files must be a list.');
+      if (!Array.isArray(files)) return invalidCall('The dropped files must be a list.');
       const paths = files.map(pathOf).filter((path) => path !== '');
       if (paths.length === 0) return Promise.resolve({ ok: true, value: [] });
       return ipc.invoke(DROP_CHANNEL, 'media.dropFiles', { paths, prefs }) as ReturnType<
@@ -76,14 +76,14 @@ export function createBridge(
     },
     dropLayoutPresetFile(file) {
       const path = pathOf(file);
-      if (path === '') return badRequest('That file is not on this computer.');
+      if (path === '') return invalidCall('That file is not on this computer.');
       return ipc.invoke(DROP_CHANNEL, 'layoutPresets.dropFile', { path }) as ReturnType<
         OrdBridge['dropLayoutPresetFile']
       >;
     },
     dropProjectFile(file) {
       const path = pathOf(file);
-      if (path === '') return badRequest('That file is not on this computer.');
+      if (path === '') return invalidCall('That file is not on this computer.');
       return ipc.invoke(DROP_CHANNEL, 'projects.dropFile', { path }) as ReturnType<
         OrdBridge['dropProjectFile']
       >;

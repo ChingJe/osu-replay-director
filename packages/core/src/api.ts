@@ -112,6 +112,8 @@ export const API_ERROR_CODES = [
    */
   'SOURCE_UNAVAILABLE',
   'BAD_REQUEST',
+  /** The page made a call that is not one (an unknown channel, a request of another shape). */
+  'INVALID_CALL',
   'INTERNAL',
   /** Asked to delete or change an item of a local osu! installation or a built-in skin. */
   'READ_ONLY',
@@ -135,6 +137,8 @@ export const API_ERROR_CODES = [
   'HELPER_UNAVAILABLE',
   /** A file could not be written (permission denied, a read-only folder, a failing drive). */
   'WRITE_FAILED',
+  /** A folder is not there or does not answer (a drive that is not connected, say). */
+  'FOLDER_UNREACHABLE',
   /** The osu! API is not set up (no client id and secret stored). */
   'API_NOT_CONFIGURED',
   /** The osu! website refused the client id and secret (or the token they gave). */

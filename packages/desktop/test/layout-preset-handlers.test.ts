@@ -248,7 +248,7 @@ describe('layout preset requests', () => {
     for (const [channel, request] of invalid) {
       expect(await dispatch(channel, request), channel).toEqual({
         ok: false,
-        error: { code: 'BAD_REQUEST', message: `Invalid request for ${channel}.` },
+        error: { code: 'INVALID_CALL', message: `Invalid request for ${channel}.` },
       });
     }
   });

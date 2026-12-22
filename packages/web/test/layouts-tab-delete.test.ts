@@ -157,7 +157,7 @@ describe('deleting a layout preset', () => {
   it('tells a failed delete as one, and offers no files', async () => {
     const { tab, toast } = setup({ unusedAnswers: [unused('a')], deleteFails: true });
     await tab.remove(stored);
-    expect(messages(toast)).toEqual(['The request was malformed.']);
+    expect(messages(toast)).toEqual(['The layout preset cannot be deleted.']);
     expect(toast.mock.calls[0]![1]).toBe('error');
     expect(asks.unused).not.toHaveBeenCalled();
   });
@@ -167,9 +167,7 @@ describe('deleting a layout preset', () => {
     await tab.remove(stored);
     const [done, trouble] = messages(toast);
     expect(done).toBe('Deleted Mine');
-    expect(trouble).toBe(
-      'Mine was deleted, but its files could not be checked: The request was malformed.',
-    );
+    expect(trouble).toBe('Mine was deleted, but its files could not be checked: disk full');
     expect(asks.unused).not.toHaveBeenCalled();
   });
 

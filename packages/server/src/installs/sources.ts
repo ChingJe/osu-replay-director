@@ -390,7 +390,8 @@ export class LocalSources implements LocalFileResolver {
   async beatmapSetManifest(source: LocalSource, id: string): Promise<BeatmapSetManifest> {
     await this.start();
     const manifest = await this.available(source).beatmapSetManifest(id);
-    if (manifest === null) throw new OrdError('NOT_FOUND', 'Beatmap set not found.');
+    if (manifest === null)
+      throw new OrdError('NOT_FOUND', 'This beatmap is not in your osu! folder any more.');
     return manifest;
   }
 
@@ -398,7 +399,8 @@ export class LocalSources implements LocalFileResolver {
   async skinManifest(source: LocalSource, id: string): Promise<SkinManifest> {
     await this.start();
     const manifest = await this.available(source).skinManifest(id);
-    if (manifest === null) throw new OrdError('NOT_FOUND', 'Skin not found.');
+    if (manifest === null)
+      throw new OrdError('NOT_FOUND', 'This skin is not in your osu! folder any more.');
     return manifest;
   }
 
@@ -409,7 +411,8 @@ export class LocalSources implements LocalFileResolver {
   async itemPath(source: LocalSource, kind: LibraryKind, id: string): Promise<string> {
     await this.start();
     const found = this.available(source).itemPath(kind, id);
-    if (found === null) throw new OrdError('NOT_FOUND', 'Not found.');
+    if (found === null)
+      throw new OrdError('NOT_FOUND', 'That is not in your osu! folder any more.');
     return found;
   }
 

@@ -23,7 +23,7 @@ function importedPath(items: ImportedItems, item: LibraryItemKey): string {
     throw new OrdError('READ_ONLY', 'Only imported items can be deleted.');
   }
   const found = ref?.source === 'imported' ? importedItemPath(items, item.kind, ref.id) : null;
-  if (found === null) throw new OrdError('NOT_FOUND', 'Not found.');
+  if (found === null) throw new OrdError('NOT_FOUND', 'That is not in the library any more.');
   return found;
 }
 

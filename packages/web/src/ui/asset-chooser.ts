@@ -10,7 +10,7 @@ import { assetName, assetType, rememberAsset } from '../assets/asset-catalogue.t
 import { audioProblem, isAudioType } from '../assets/audio-files.ts';
 import { videoProblem, videoThumbnail } from '../assets/video-files.ts';
 import { el } from '../dom.ts';
-import { IpcCallError, call } from '../ipc.ts';
+import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import type { ToastKind } from '../messages.ts';
 import { LaterEdit } from '../project/later-edit.ts';
@@ -54,11 +54,7 @@ export function libraryFileChooser(
         }
         return ready === 'here' ? picked.sha256 : null;
       } catch (error) {
-        // A picture refused or not readable: the main process says why (never with a path).
-        const told =
-          error instanceof IpcCallError &&
-          (error.code === 'UNSUPPORTED_TYPE' || error.code === 'NOT_FOUND');
-        toast(told ? error.message : describeError(error), 'error');
+        toast(describeError(error), 'error');
         return null;
       }
     },

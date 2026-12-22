@@ -262,7 +262,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
         ? dispatch(channel, request)
         : Promise.resolve({
             ok: false,
-            error: { code: 'BAD_REQUEST', message: 'Not a worker channel.' },
+            error: { code: 'INVALID_CALL', message: 'Not a worker channel.' },
           });
   }
   return { started, dispatch, files };

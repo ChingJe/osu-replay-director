@@ -118,7 +118,7 @@ describe('settings channels', () => {
       { d: new Date() },
     ]) {
       const result = await dispatch('settings.writePortable', { settings });
-      expect(result.ok ? 'ok' : result.error.code).toBe('BAD_REQUEST');
+      expect(result.ok ? 'ok' : result.error.code).toBe('INVALID_CALL');
     }
     expect((await dispatch('settings.writePortable', { settings: { a: [1, 'b', null] } })).ok).toBe(
       true,

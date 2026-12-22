@@ -2,7 +2,7 @@
  * Routes `window.ord.invoke` calls to their handlers. The renderer is not
  * trusted: the channel must be one of the contract's channels and the request
  * must have exactly the expected shape, otherwise the call fails with
- * `BAD_REQUEST` without reaching any handler.
+ * `INVALID_CALL` without reaching any handler.
  */
 import { isIpcChannel } from '@ord/core';
 import type { IpcChannel, IpcError, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
@@ -62,12 +62,12 @@ export function createDispatcher(
 ): Dispatch {
   return async (channel, request) => {
     if (!isIpcChannel(channel)) {
-      return { ok: false, error: { code: 'BAD_REQUEST', message: 'Unknown channel.' } };
+      return { ok: false, error: { code: 'INVALID_CALL', message: 'Unknown channel.' } };
     }
     if (!isValidRequest(channel, request)) {
       return {
         ok: false,
-        error: { code: 'BAD_REQUEST', message: `Invalid request for ${channel}.` },
+        error: { code: 'INVALID_CALL', message: `Invalid request for ${channel}.` },
       };
     }
     try {
