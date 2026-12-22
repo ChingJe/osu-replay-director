@@ -16,7 +16,6 @@ import { SEEN_AT_TIMES } from './appearance.ts';
 import { elementCategory } from './element-look.ts';
 import { restingTransform } from './element-tracks.ts';
 import type {
-  AudioClip,
   AudioTrack,
   EditTimeline,
   ElementClip,
