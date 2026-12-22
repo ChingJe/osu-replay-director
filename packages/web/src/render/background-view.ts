@@ -33,7 +33,7 @@ export const BLUR_QUALITY = 4;
 
 export class BackgroundView {
   /** Holds the picture and the dimming; the caller puts it on its stage. */
-  readonly display = new Container();
+  readonly display = new Container({ label: 'background' });
   private readonly texture: Texture | null;
   private readonly picture: Sprite | null;
   private readonly dimming = new Graphics();

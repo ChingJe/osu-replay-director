@@ -395,7 +395,7 @@ describe('the HUD with added elements', () => {
       visible: true,
       box: { x: 100, y: 200, width: 400, height: 100 },
     });
-    const holders = hud.container.children.slice(-3);
+    const holders = hud.stack.over.children.slice(-3);
     // Drawn at the box's size: a placement without any scaling at 1080p.
     for (const holder of holders) expect(holder.scale.x).toBeCloseTo(1, 9);
     expect(holders[0]!.position.x).toBeCloseTo(100, 9);
@@ -429,7 +429,7 @@ describe('the clock of the pictures in the preview', () => {
       await nextTurn();
       await media.prepare(needs(ANIMATION_HASH, [at]));
       hud.update(state, time, clock(time));
-      const [sprite] = sprites(hud.container.children.at(-1) as Container);
+      const [sprite] = sprites(hud.stack.over.children.at(-1) as Container);
       return label(sprite!) ?? '';
     };
     expect(await shownAt(STATE, 10_000, 120)).toBe('frame 1');
@@ -461,8 +461,8 @@ describe("the first frame of an export's pictures", () => {
     await nextTurn();
     // One draw, none before it.
     hud.update({ ...STATE, videoTime: 0 }, 0);
-    const [still] = sprites(hud.container.children.at(-2) as Container);
-    const [walker] = sprites(hud.container.children.at(-1) as Container);
+    const [still] = sprites(hud.stack.over.children.at(-2) as Container);
+    const [walker] = sprites(hud.stack.over.children.at(-1) as Container);
     expect(still!.visible && label(still!)).toBe('still');
     expect(walker!.visible && label(walker!)).toBe('frame 0');
     hud.destroy();
@@ -472,17 +472,14 @@ describe("the first frame of an export's pictures", () => {
 
 describe('the skin the HUD gives its parts', () => {
   /** The `skinId` each update gave the parts of a HUD of one picture element. */
-  function given(
-    look: Partial<Parameters<typeof videoLook>[1]>,
-    when: (hud: Hud) => void,
-  ): (string | undefined)[] {
+  function given(when: (hud: Hud) => void): (string | undefined)[] {
     const seen: (string | undefined)[] = [];
     const spy = vi.spyOn(PackElement.prototype, 'update').mockImplementation((state) => {
       seen.push(state.skinId);
     });
     try {
       const all = [added('custom-2', 'image', 'builtin:image.plain', { file: '' })];
-      const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, videoLook(all, look));
+      const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, videoLook(all));
       hud.layout(FULL_HD);
       when(hud);
       hud.destroy();
@@ -492,31 +489,8 @@ describe('the skin the HUD gives its parts', () => {
     return seen;
   }
 
-  it('is the skin of the look at the video time the frame is at, and none without one', () => {
-    const skinAt = (video: number | null): string => `at ${video}`;
-    expect(given({ skinAt }, (hud) => hud.update(STATE, 100, 200))).toEqual(['at 200']);
-    // An export's own video time is the one asked for.
-    expect(given({ skinAt }, (hud) => hud.update({ ...STATE, videoTime: 7 }, 100, 200))).toEqual([
-      'at 7',
-    ]);
-    expect(given({}, (hud) => hud.update(STATE, 100, 200))).toEqual([undefined]);
-    // No video time (nothing plays then): the look says what it draws, here the first skin's.
-    expect(
-      given({ skinAt: (video) => (video === null ? 'first' : 'x') }, (hud) =>
-        hud.update(STATE, 100),
-      ),
-    ).toEqual(['first']);
-    // A look that has no skin to give leaves the text's own name.
-    expect(given({ skinAt: () => null }, (hud) => hud.update(STATE, 100))).toEqual([undefined]);
-  });
-
-  it('follows a look given by retarget', () => {
-    const seen = given({ skinAt: () => 'a' }, (hud) => {
-      hud.update(STATE, 100);
-      const all = [added('custom-2', 'image', 'builtin:image.plain', { file: '' })];
-      expect(hud.retarget(videoLook(all, { skinAt: () => 'b' }))).toBe(true);
-      hud.update(STATE, 100);
-    });
-    expect(seen).toEqual(['a', 'b']);
+  it('is the skin the frame is drawn with, and none without one', () => {
+    expect(given((hud) => hud.update(STATE, 100, 200, 'builtin:flat'))).toEqual(['builtin:flat']);
+    expect(given((hud) => hud.update(STATE, 100, 200))).toEqual([undefined]);
   });
 });

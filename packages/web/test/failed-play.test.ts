@@ -108,7 +108,7 @@ interface Picture {
   playfield: LayoutRect | null;
   skin: string;
   play: PlayRoute['look'];
-  background: PlayRoute['background'];
+  background: { dim: number; blur: number };
 }
 
 const SETTINGS_THEME = { ...CLASSIC_THEME };
@@ -233,7 +233,7 @@ function rig({
     play: {} as never,
     hostEnvironment: {} as never,
     timeline: () => project,
-    playAt: (at) => timing.play(at),
+    lookAt: (at) => timing.look(at),
     skins: async () => null,
     onProblem: () => {},
     onSkins: () => {},

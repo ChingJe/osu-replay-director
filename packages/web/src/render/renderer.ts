@@ -26,19 +26,26 @@
  *
  * Scene graph, bottom to top (the layer order of osu! stable):
  *
- *   background image, dim
- *   HUD elements the layout puts behind the playfield (none by default)
+ *   backgrounds, HUD elements and dips to black of the play's track and lower ones, by track
  *   playfield (osu! pixels): follow points, judgement sprites, hit objects,
  *     slider balls and follow circles, approach circles
  *   spinners (virtual 640x480 pixels)
  *   the Flashlight mod's darkness (frame pixels)
- *   HUD elements (placed in the output frame by the layout, in its order)
  *   cursor trail, cursor (frame pixels)
+ *   the failure effect (the player's), which may change all of the above
+ *   the same of the higher tracks
  */
 
-import { Container, type RenderTexture, type Texture, type WebGLRenderer } from 'pixi.js';
+import {
+  AlphaFilter,
+  Container,
+  type RenderTexture,
+  type Texture,
+  type WebGLRenderer,
+} from 'pixi.js';
 import type { Anchor, HitObject, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
-import { BackgroundView } from './background-view.ts';
+import { Backdrop } from './backdrop.ts';
+import type { BackgroundShown } from './backdrop.ts';
 import { createObjectLayers, createRenderContext } from './context.ts';
 import type { RenderContext } from './context.ts';
 import { cursorSizeFor } from './cursor.ts';
@@ -61,15 +68,33 @@ import type { ShotIndex } from './shots.ts';
 import { createSkinSource } from './skin-source.ts';
 import { SliderBodyFactory } from './slider-body.ts';
 import { ThroughSkins } from './through-skin.ts';
+import { TrackStack } from './track-stack.ts';
 import type {
   LookOptions,
   Moment,
   RenderFrame,
   RendererConfig,
+  SceneShown,
   SkinSource,
   StageLook,
   VideoLook,
 } from './types.ts';
+
+const FULL_BACKGROUND: BackgroundShown = {
+  track: -1,
+  placement: {
+    rect: null,
+    position: [0, 0],
+    scale: 1,
+    rotation: 0,
+    opacity: 1,
+    crop: [0, 0, 0, 0],
+  },
+  opacity: 1,
+  dim: 0,
+  blur: 0,
+  colour: null,
+};
 
 export class GameRenderer {
   /** The canvas, already appended to the container given at creation. */
@@ -91,16 +116,23 @@ export class GameRenderer {
   private readonly context: RenderContext;
   private readonly objects: readonly HitObject[];
 
+  /** What a failure effect may change: the play and what is behind it. */
   private readonly stage = new Container();
+  /** What lies over the play and a failure effect. */
+  private readonly front = new Container();
   /**
    * What is drawn: the stage, as a child, so that its own opacity and filters (which the
    * export's failure effect changes) apply; those of the container a render starts from do not.
    */
   private readonly root: Container;
-  /** The background under the play; null when the time line draws it (`RendererConfig.drawBackground`). */
-  private readonly backgroundView: BackgroundView | null;
+  private readonly tracks = new TrackStack();
+  /** Null when the time line draws the backgrounds (`RendererConfig.drawBackground`). */
+  private readonly backdrop: Backdrop | null;
   private overlay: Container | null = null;
-  private readonly playfield = new Container();
+  /** The whole play, drawn as one picture where it is translucent. */
+  private readonly play = new Container();
+  private playFade: AlphaFilter | null = null;
+  private readonly playfield = new Container({ label: 'play' });
   private readonly spinnerLayer = new Container();
   private readonly flashlight = new FlashlightOverlay();
   /** See {@link GameRenderer.stageLook}. */
@@ -116,7 +148,6 @@ export class GameRenderer {
   /** The cursor and the shakes of each shot (see `drawTo`). */
   private readonly shots: RendererShots;
   private dimAmount: number;
-  private blurAmount = 0;
   /** The frames whose play another renderer (of another skin) draws. */
   private readonly through: ThroughSkins;
   /** The circle size the play is drawn with, for the automatic cursor size. */
@@ -129,13 +160,11 @@ export class GameRenderer {
   private layout: Layout;
   /** The layout the video's own playfield element gives (what the elements' boxes are worked out in). */
   private base: Layout;
-  private video: Pick<VideoLook, 'clock' | 'playfield'>;
+  private video: Pick<VideoLook, 'clock' | 'playfield' | 'scene' | 'skinAt'>;
   private shownTime = 0;
   private shown: Moment | null = null;
   /** How the frame was last fitted in its container (see `resize`). */
   private fit = { resolution: 1, scale: 1 };
-  /** How the frame is shown in the container, from the last `resize`. */
-
   private readonly views: ObjectViews;
   private readonly onContextLost: () => void;
   /**
@@ -171,7 +200,9 @@ export class GameRenderer {
     backgroundTexture: Texture | null,
   ) {
     const { beatmap, skin } = config;
-    this.root = new Container({ children: [this.stage] });
+    this.stage.addChild(this.tracks.under, this.play);
+    this.front.addChild(this.tracks.over);
+    this.root = new Container({ children: [this.stage, this.front] });
     this.host = config.container;
     this.renderer = renderer;
     this.ownsRenderer = config.sharedRenderer === undefined;
@@ -200,14 +231,11 @@ export class GameRenderer {
     if (backgroundTexture) renderer.texture.initSource(backgroundTexture.source);
 
     // Scene.
-    this.backgroundView =
-      config.drawBackground === false ? null : new BackgroundView(backgroundTexture);
-    if (this.backgroundView) this.stage.addChild(this.backgroundView.display);
+    this.backdrop =
+      config.drawBackground === false ? null : new Backdrop(this.tracks, backgroundTexture);
 
     const layers = createObjectLayers(this.playfield, this.spinnerLayer);
     this.spinnerLayer.sortableChildren = true;
-
-    this.stage.addChild(this.playfield, this.spinnerLayer);
 
     this.sliderBodies = new SliderBodyFactory(renderer);
     this.context = createRenderContext({
@@ -228,9 +256,7 @@ export class GameRenderer {
       pixelsPerUnit: 1,
     });
 
-    this.hud = new Hud(textures, skin.ini, config.hitWindows, video, this.background);
-    // The parts of tracks under the playfield's are behind it.
-    this.stage.addChildAt(this.hud.below, this.stage.getChildIndex(this.playfield));
+    this.hud = this.makeHud(video);
     this.circleSize = beatmap.difficulty.circleSize;
     this.shots = new RendererShots(
       textures,
@@ -238,13 +264,13 @@ export class GameRenderer {
       this.objects.length,
       this.cursorSize(config.options),
     );
-    this.stage.addChild(this.flashlight.container, this.hud.container, this.shots.layer);
     this.playLayers = [
       this.playfield,
       this.spinnerLayer,
       this.flashlight.container,
       this.shots.layer,
     ];
+    this.play.addChild(...this.playLayers);
 
     const difficulty = beatmap.difficulty;
     this.views = new ObjectViews(this.context, this.objects, {
@@ -265,14 +291,24 @@ export class GameRenderer {
       renderer,
       root: this.root,
       stage: this.stage,
-      playLayers: this.playLayers,
-      hudLayer: () => this.hud.container,
+      play: this.play,
+      front: this.front,
       overlay: () => this.overlay,
-      updateHud: (frame) => this.hud.update(frame.hud, frame.time, this.shown?.at),
+      updateHud: (frame) => this.updateHud(frame),
       drawPlayOver: (other, frame) => other.drawPlayOver(frame, this.layout, this.fit),
     });
 
     this.resize();
+  }
+
+  private makeHud(video: VideoLook): Hud {
+    const { textures, skinIni, hitWindows, background, tracks } = this;
+    return new Hud(textures, skinIni, hitWindows, video, background, tracks);
+  }
+
+  private updateHud(frame: RenderFrame): void {
+    const skinId = this.video.skinAt?.(this.shown) ?? null;
+    this.hud.update(frame.hud, frame.time, this.shown?.at, skinId);
   }
 
   /** The layout of the frame with the playfield in its own place (the time line moves it, see `VideoLook.playfield`). */
@@ -290,13 +326,10 @@ export class GameRenderer {
     this.layout = this.base = this.layoutOf();
     this.video = video;
     if (!this.hud.retarget(video)) {
-      const old = this.hud;
-      const hud = new Hud(this.textures, this.skinIni, this.hitWindows, video, this.background);
-      hud.setShown(old.container.visible);
-      this.stage.addChildAt(hud.below, this.stage.getChildIndex(old.below));
-      this.stage.addChildAt(hud.container, this.stage.getChildIndex(old.container));
-      old.destroy();
-      this.hud = hud;
+      const shown = this.hud.isShown;
+      this.hud.destroy();
+      this.hud = this.makeHud(video);
+      this.hud.setShown(shown);
     }
     this.resize();
   }
@@ -341,21 +374,36 @@ export class GameRenderer {
     if (this.ownsRenderer) this.renderer.resize(fit.width, fit.height, resolution);
     this.fit = { resolution, scale: fit.scale };
     this.stage.scale.set(fit.scale);
+    this.front.scale.set(fit.scale);
     this.placeLayout(resolution, fit.scale, resolutionChanged);
   }
 
-  /** Draws the beatmap's background (covering the frame, no blur) under the current dimming. */
-  private drawBackground(): void {
-    this.backgroundView?.update(
-      { width: this.layout.width, height: this.layout.height },
-      { blur: this.blurAmount, dim: this.dimAmount },
-    );
+  /** Null: the beatmap's background under the renderer's own dimming. */
+  private drawScene(scene: SceneShown | null): void {
+    if (scene !== null) this.tracks.splitAt(scene.track);
+    const { backgrounds, covers } = scene ?? {
+      backgrounds: [{ ...FULL_BACKGROUND, dim: this.dimAmount }],
+      covers: [],
+    };
+    this.backdrop?.show(backgrounds, covers, this.frame);
+  }
+
+  /** `opacity` of the whole play; 0 draws none. */
+  private fadePlay(opacity: number): void {
+    this.play.visible = opacity > 0;
+    if (this.playFade === null) {
+      if (opacity >= 1) return;
+      const inherit = { resolution: 'inherit', antialias: 'inherit' } as const;
+      this.playFade = new AlphaFilter({ alpha: opacity, ...inherit });
+      this.play.filters = [this.playFade];
+    }
+    this.playFade.alpha = opacity;
+    this.playFade.enabled = opacity < 1;
   }
 
   /** Puts the contents of the frame where `this.layout` says (the part of `resize` that follows the layout). */
   private placeLayout(resolution: number, fitScale: number, resolutionChanged: boolean): void {
     const layout = this.layout;
-    this.drawBackground();
     this.playfield.position.set(layout.playfieldX, layout.playfieldY);
     this.playfield.scale.set(layout.scale);
     this.spinnerLayer.position.set(layout.virtualX, layout.virtualY);
@@ -430,9 +478,10 @@ export class GameRenderer {
     if (this.destroyed || this.lost) return;
     this.shownTime = frame.time;
     this.shown = this.video.clock?.(frame.time) ?? null;
-    const route = this.through.routeAt(this.shown);
-    if (route !== null) this.setBackground(route.background.dim, route.background.blur);
-    const drawer = this.through.choose(route);
+    const scene = this.video.scene?.(this.shown) ?? null;
+    this.drawScene(scene);
+    const drawer = this.through.choose(this.through.routeAt(this.shown));
+    drawer.fadePlay(scene?.play ?? 1);
     this.followPlayfield();
     if (drawer === this) {
       this.prepare(frame);
@@ -465,21 +514,12 @@ export class GameRenderer {
 
   /**
    * Draws each live frame as `routing` says for its moment of the video: in the skin of the
-   * renderer it names (another one made for the environment), with the cursor and 300s and the
-   * background it gives. What it gives is read at every frame, so editing the project needs no
+   * renderer it names (another one made for the environment), with the cursor and 300s it gives.
+   * What it gives is read at every frame, so editing the project needs no
    * load. Null goes back to this renderer's own skin and `setLook`.
    */
   setPlayRouting(routing: ((moment: Moment | null) => PlayRoute | null) | null): void {
     this.through.setRouting(routing);
-  }
-
-  /** Dims the background by `dim` (0–1) and blurs it by `blur` (frame pixels), when that changed. */
-  private setBackground(dim: number, blur: number): void {
-    const dimAmount = Math.min(1, Math.max(0, dim));
-    if (dimAmount === this.dimAmount && blur === this.blurAmount) return;
-    this.dimAmount = dimAmount;
-    this.blurAmount = blur;
-    this.drawBackground();
   }
 
   /**
@@ -498,16 +538,8 @@ export class GameRenderer {
     if (!this.fixed) throw new Error('Only a fixed-size renderer draws into textures');
     this.shots.use(options.shot);
     this.prepare(frame, false);
-    const layers = [this.hud.below, this.hud.container];
-    const shown = this.hud.container.visible;
-    for (const layer of layers) {
-      layer.visible = false;
-    }
     if (target === null) this.renderer.render({ container: this.root, clear: options.clear });
     else this.renderer.render({ container: this.root, target, clear: options.clear });
-    for (const layer of layers) {
-      layer.visible = shown;
-    }
   }
 
   /** The HUD's elements drawn in another style than their own, or not drawn (`Hud.warnings`). */
@@ -550,7 +582,7 @@ export class GameRenderer {
   setOverlay(overlay: Container | null): void {
     if (this.overlay !== null && !this.overlay.destroyed) this.root.removeChild(this.overlay);
     this.overlay = overlay;
-    if (overlay !== null) this.root.addChild(overlay);
+    if (overlay !== null) this.root.addChildAt(overlay, this.root.getChildIndex(this.front));
   }
 
   /** The size of the picture, px: what an overlay is laid out in. */
@@ -578,7 +610,7 @@ export class GameRenderer {
     this.views.update(time, frame.objects, (index) => this.shots.shakes.at(index));
     this.views.syncFollowPoints(time);
     this.flashlight.update(frame.flashlight ?? null);
-    if (hud) this.hud.update(frame.hud, time, this.shown?.at);
+    if (hud) this.updateHud(frame);
     this.shots.cursor.update(frame.cursor, this.layout, now);
   }
 
@@ -589,7 +621,6 @@ export class GameRenderer {
   setLook(look: LookOptions): void {
     if (this.destroyed || this.lost) return;
     this.dimAmount = Math.min(1, Math.max(0, look.backgroundDim));
-    this.drawBackground();
     this.shots.setCursorSize(this.cursorSize(look));
   }
 
@@ -644,9 +675,9 @@ export class GameRenderer {
     this.flashlight.destroy();
     this.hud.destroy();
     this.shots.destroy();
+    this.backdrop?.destroy();
     this.root.destroy({ children: true });
-    // The view's display went with the root; what is not a child of it (a blur filter) goes here.
-    this.backgroundView?.destroy();
+    this.playFade?.destroy();
     this.sliderBodies.destroy();
     this.textures.destroy();
     if (this.backgroundTexture) destroyImageTexture(this.backgroundTexture);

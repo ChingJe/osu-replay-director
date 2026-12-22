@@ -11,7 +11,7 @@ import { assetsVersion } from '../../assets/asset-catalogue.ts';
 import { playfieldOf } from '../../geometry/layer-place.ts';
 import { pickTargets } from '../monitor/monitor-pick.ts';
 import type { PickTarget } from '../monitor/monitor-pick.ts';
-import type { Moment } from '../../render/types.ts';
+import type { PlayMoment } from '../../render/types.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 
 export interface PlanSourceConfig {
@@ -87,7 +87,7 @@ export class PlanSource {
     return this.planned(ms).plan;
   }
 
-  playfieldAt({ clip, at }: Moment): LayoutRect | null {
+  playfieldAt({ clip, at }: PlayMoment): LayoutRect | null {
     const placement = placementOf(clip, this.config.state.timeline.clockRate, at);
     return playfieldOf(placement, this.resolvedRects());
   }

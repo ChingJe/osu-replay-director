@@ -1,19 +1,18 @@
 /** The beatmap time of the player in the video: where the studio's playhead is, and what the player shows. */
 
-import { clipEnd, failureClip } from '@ord/core/edit';
+import { clipEnd, elementClipsOf, failureClip, playfieldClipsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldClip } from '@ord/core/edit';
-import type { Moment } from '../../render/types.ts';
+import type { Moment, PlayMoment } from '../../render/types.ts';
 import { enabledPlays } from './regions.ts';
 
 /** How long before the end of a clip its last picture is taken, ms: at the end the next clip shows. */
 const LAST_PICTURE_MS = 1;
 
 /**
- * The play that beatmap time `time` is shown in: the first enabled one that contains it, on the
- * lowest track that has one. The end of a play is part of it only when no play goes on from there.
+ * The play that beatmap time `time` is shown in: the first of `plays` that contains it. The end of
+ * a play is part of it only when no play goes on from there.
  */
-function playAt(timeline: Readonly<EditTimeline>, time: number): PlayfieldClip | undefined {
-  const plays = enabledPlays(timeline);
+function playAt(plays: readonly PlayfieldClip[], time: number): PlayfieldClip | undefined {
   return (
     plays.find((clip) => time >= clip.inPoint && time < clip.outPoint) ??
     plays.find((clip) => time === clip.outPoint)
@@ -21,8 +20,16 @@ function playAt(timeline: Readonly<EditTimeline>, time: number): PlayfieldClip |
 }
 
 export function videoTimeOfBeatmap(timeline: Readonly<EditTimeline>, time: number): number | null {
-  const clip = playAt(timeline, time);
-  return clip === undefined ? null : clip.start + (time - clip.inPoint) / timeline.clockRate;
+  const clip = playAt(enabledPlays(timeline), time);
+  return clip === undefined ? null : shownAt(timeline, clip, time);
+}
+
+function shownAt(
+  timeline: Readonly<EditTimeline>,
+  clip: Readonly<Pick<PlayfieldClip, 'start' | 'inPoint'>>,
+  time: number,
+): number {
+  return clip.start + (time - clip.inPoint) / timeline.clockRate;
 }
 
 /**
@@ -34,13 +41,33 @@ export function momentShown(
   timeline: Readonly<EditTimeline>,
   time: number,
   failing: number | null,
-): Moment | null {
+): PlayMoment | null {
   const failure = failing === null ? null : failureClip(timeline);
-  const clip = failure ?? playAt(timeline, time);
+  const clip = failure ?? playAt(enabledPlays(timeline), time);
   if (clip === undefined) return null;
   const at =
     failure === null
       ? videoTimeOfBeatmap(timeline, time)!
       : failure.start + failing! * failure.duration;
   return { at: Math.min(at, clipEnd(clip, timeline.clockRate) - LAST_PICTURE_MS), clip };
+}
+
+/**
+ * The moment of the video at beatmap time `time` where no enabled play has it: that of the
+ * disabled play that would show it. A video that shows no play at all runs on as its first play
+ * clip, or else its elements, read the replay. Null: the video does not have it.
+ */
+export function momentWithoutPlay(timeline: Readonly<EditTimeline>, time: number): Moment | null {
+  const plays = playfieldClipsOf(timeline);
+  const clip = playAt(plays, time);
+  if (clip !== undefined) {
+    const end = clipEnd(clip, timeline.clockRate) - LAST_PICTURE_MS;
+    return { at: Math.min(shownAt(timeline, clip, time), end), clip: null };
+  }
+  if (enabledPlays(timeline).length > 0) return null;
+  const reader = elementClipsOf(timeline).find((each) => each.replay !== null);
+  const start = reader?.start ?? 0;
+  const inPoint = reader?.replay?.inPoint ?? timeline.playExtent.start;
+  const at = shownAt(timeline, plays[0] ?? { start, inPoint }, time);
+  return { at: Math.max(0, at), clip: null };
 }

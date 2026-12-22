@@ -53,7 +53,7 @@ import type { StudioChange, StudioState } from '../project/studio-state.ts';
 import type { StudioWorkspaces } from './workspace/workspaces.ts';
 import { buildStudio } from './build-studio.ts';
 import { sameVideo } from '../playback/video-look.ts';
-import type { ProjectVideo, VideoTiming } from '../playback/video-look.ts';
+import type { PlayerTiming, ProjectVideo } from '../playback/video-look.ts';
 import type { StudioConfig } from './control/config.ts';
 import type { Mixer } from './mixer/mixer-panel.ts';
 import type { StudioTimeline } from './timeline/timeline.ts';
@@ -121,8 +121,8 @@ export class Studio {
     workspaces: false,
   };
   private looping = false;
-  /** What the player's renderer reads of the time line (see `studioTiming`). */
-  readonly timing: VideoTiming;
+  /** What the player's renderer reads of the time line (see `playerTiming`). */
+  readonly timing: PlayerTiming;
   /** The project the video was last drawn from. */
   private drawn: ProjectVideo | null = null;
   private frame = 0;

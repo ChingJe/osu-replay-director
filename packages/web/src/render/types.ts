@@ -39,6 +39,7 @@ import type {
 } from '@ord/core/edit';
 import type { ComboView } from './anim/combo-view.ts';
 import type { Filter, WebGLRenderer } from 'pixi.js';
+import type { BackgroundShown, CoverShown } from './backdrop.ts';
 import type { SkinTextures } from './skin-textures.ts';
 import type { SkinResolver } from '../skin/types.ts';
 import type { MissMarkKind } from './anim/slider-miss-mark.ts';
@@ -455,12 +456,11 @@ export interface SkinSource {
 /**
  * A look as the player's HUD stacks it: one part for each look on each track (clips of one look on
  * different tracks stand at different places in the stack). `look` is the look's key
- * (`lookKey`), `track` the track's place, `below`: the track is under the playfield's.
+ * (`lookKey`), `track` the track's place.
  */
 export interface StackedLook extends PartLook {
   readonly look: string;
   readonly track: number;
-  readonly below: boolean;
 }
 
 /**
@@ -495,14 +495,13 @@ export interface VideoLook {
    */
   readonly playfield?: PlayfieldAt;
   /**
-   * The id of the skin of the playfield clip drawn at the video time `at` (`HudState.skinId`).
-   * Absent, or null where none is known: a text writes the name of the video's first skin.
+   * The id of the skin of the play shown at a moment (`HudState.skinId`). Absent, or null where
+   * none is known: a text writes the name of the video's first skin.
    */
-  readonly skinAt?: SkinAt;
+  readonly skinAt?: (moment: Moment | null) => string | null;
+  /** What is around the play at a moment. Null, or no function: the renderer's own background. */
+  readonly scene?: SceneAt;
 }
-
-/** See `VideoLook.skinAt`. */
-export type SkinAt = (at: number | null) => string | null;
 
 /** See `VideoLook.playfield`. */
 export type PlayfieldAt = (moment: Moment | null) => LayoutRect | null;
@@ -510,8 +509,28 @@ export type PlayfieldAt = (moment: Moment | null) => LayoutRect | null;
 /** A moment of the video: its time, ms, and the clip whose play is shown (others may show then too). */
 export interface Moment {
   readonly at: number;
-  readonly clip: Readonly<PlayfieldClip | FailClip>;
+  /** Null: the video shows no play then. */
+  readonly clip: Readonly<PlayfieldClip | FailClip> | null;
 }
+
+/** A moment the video shows a play at. */
+export interface PlayMoment extends Moment {
+  readonly clip: NonNullable<Moment['clip']>;
+}
+
+/** What the player draws at a moment besides the elements and the playfield's place. */
+export interface SceneShown {
+  /** The track of the play shown: what is on a higher one lies over it and over a failure effect. */
+  readonly track: number;
+  /** The opacity of the play; 0 for none. */
+  readonly play: number;
+  /** Back to front. */
+  readonly backgrounds: readonly BackgroundShown[];
+  readonly covers: readonly CoverShown[];
+}
+
+/** See `VideoLook.scene`. */
+export type SceneAt = (moment: Moment | null) => SceneShown | null;
 
 /** An element clip as the time line shows it: its look, its placement and its opacity as drawn. */
 export interface ElementShown {

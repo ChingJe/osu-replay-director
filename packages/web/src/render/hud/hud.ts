@@ -3,8 +3,8 @@
  * renderer draws), each drawn in its style (`hud-styles.ts`) and placed where a clip of that look
  * puts it at the time shown (`placement.ts`): moved and scaled to its rectangle, turned, made
  * translucent. A look with no clip at the time shown is hidden; without a time line (the play is
- * not loaded yet) nothing but the playfield is drawn. Parts are stacked in the order of the time
- * line's tracks (those of tracks under the playfield's go behind it, `below`). The default look is
+ * not loaded yet) nothing but the playfield is drawn. Parts are stacked by the time line's tracks
+ * (`TrackStack`). The default look is
  * the skin's HUD, the skip button and the countdown, then the built-in info elements in their
  * boxes, as the default time line has them.
  *
@@ -22,10 +22,10 @@ import { ELEMENT_TYPE_INFO, referenceScale } from '@ord/core';
 import type { Anchor, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
 import type { Layout } from '../layout.ts';
 import type { SkinTextures } from '../skin-textures.ts';
+import { TrackStack } from '../track-stack.ts';
 import { placedBox } from '../../geometry/affine.ts';
 import { skinSourceOf } from './skin-source.ts';
 import type {
-  SkinAt,
   ElementShown,
   ElementsShown,
   HudState,
@@ -175,7 +175,6 @@ function structureOf(look: Readonly<VideoLook>): string {
 interface WaitingFront {
   readonly front: Container;
   readonly after: Container;
-  readonly stack: Container[];
 }
 
 /**
@@ -183,16 +182,12 @@ interface WaitingFront {
  * look may be drawn only where a clip of the time line shows it (`VideoLook.shown`).
  */
 export class Hud {
-  /** The parts in front of the playfield. */
-  readonly container = new Container();
-  /** The parts behind the playfield (of tracks under the playfield's). */
-  readonly below = new Container();
+  readonly stack: TrackStack;
   /** The looks drawn in another style than their own, or not drawn at all. */
   readonly warnings: readonly StyleWarning[];
   private readonly parts: readonly PlacedPart[];
   private readonly structure: string;
-  /** The skin drawn at a video time (replaced by `retarget`); null without. */
-  private skinAt: SkinAt | null;
+  private shown = true;
   /** What the time line shows at a video time (replaced by `retarget`); null without. */
   private timeline: ElementsShown | null;
   /** Where the parts were last laid out; null before the first `layout`. */
@@ -204,9 +199,10 @@ export class Hud {
     hitWindows: Readonly<HitWindows>,
     look: Readonly<VideoLook> = defaultVideoLook(),
     background: () => Texture | null = () => null,
+    stack = new TrackStack(),
   ) {
+    this.stack = stack;
     this.structure = structureOf(look);
-    this.skinAt = look.skinAt ?? null;
     this.timeline = look.shown ?? null;
     const own = { textures, ini };
     const context = {
@@ -217,15 +213,14 @@ export class Hud {
     };
     const warnings: StyleWarning[] = [];
     const parts: PlacedPart[] = [];
-    const below: Container[] = [];
-    const front: Container[] = [];
+    const stacked: Container[] = [];
     let waiting: WaitingFront[] = [];
     for (const clipLook of look.looks ?? []) {
       const resolved = resolveHudStyle(clipLook);
       if (resolved.warning !== null) warnings.push(resolved.warning);
       if (!('style' in resolved)) continue;
       const { style, options } = resolved;
-      const stack = 'below' in clipLook && clipLook.below ? below : front;
+      const track = 'track' in clipLook ? clipLook.track : 0;
       // Each element is drawn with its own theme, player values and rows, and the skin of its clip.
       const given = {
         ...context,
@@ -245,19 +240,22 @@ export class Hud {
         (part as FillingElement).resize(style.defaultBox.width, style.defaultBox.height);
       }
       part.setVisible(false);
-      const holder = new Container();
+      const holder = new Container({ label: `element ${clipLook.key}`, zIndex: track });
       holder.addChild(part.display);
       const holders = [holder];
       if (part.underlay !== undefined) {
-        const under = new Container();
+        const under = new Container({ zIndex: track });
         under.addChild(part.underlay);
         holders.unshift(under);
-        stack.push(under);
-        waiting.push({ front: holder, after: under, stack });
+        stacked.push(under);
+        waiting.push({ front: holder, after: under });
       } else {
-        stack.push(holder);
+        stacked.push(holder);
         if (resolved.id === SKIN_HEALTH_STYLE) {
-          stack.push(...waiting.map((entry) => entry.front));
+          for (const { front } of waiting) {
+            front.zIndex = track;
+            stacked.push(front);
+          }
           waiting = [];
         }
       }
@@ -272,10 +270,9 @@ export class Hud {
       });
     }
     for (const entry of waiting) {
-      entry.stack.splice(entry.stack.indexOf(entry.after) + 1, 0, entry.front);
+      stacked.splice(stacked.indexOf(entry.after) + 1, 0, entry.front);
     }
-    if (below.length > 0) this.below.addChild(...below);
-    if (front.length > 0) this.container.addChild(...front);
+    for (const node of stacked) stack.add(node, node.zIndex);
     for (const warning of warnings) console.warn(describeStyleWarning(warning));
     this.warnings = warnings;
     this.parts = parts;
@@ -288,7 +285,6 @@ export class Hud {
    */
   retarget(look: Readonly<VideoLook>): boolean {
     if (structureOf(look) !== this.structure) return false;
-    this.skinAt = look.skinAt ?? null;
     this.timeline = look.shown ?? null;
     // Worked out again by the next `update`.
     for (const placed of this.parts) placed.shown = null;
@@ -407,11 +403,18 @@ export class Hud {
     return placeAnchored(input, box, frame.skinScale);
   }
 
-  /** Shows the state at beatmap time `time`, `at` in the video unless the state says when. */
-  update(state: Readonly<HudState>, time: number, at: number | null = null): void {
+  /**
+   * Shows the state at beatmap time `time`, `at` in the video unless the state says when, with the
+   * play drawn in the skin `skinId` (null: not known).
+   */
+  update(
+    state: Readonly<HudState>,
+    time: number,
+    at: number | null = null,
+    skinId: string | null = null,
+  ): void {
     const moment = state.videoTime ?? at;
     this.follow(moment);
-    const skinId = this.skinAt?.(moment) ?? null;
     const timed: HudState = { ...state };
     if (moment !== null) timed.videoTime = moment;
     if (skinId !== null) timed.skinId = skinId;
@@ -452,13 +455,18 @@ export class Hud {
 
   /** Shows or hides the whole HUD (the "hide UI" toggle), leaving each part's own setting. */
   setShown(shown: boolean): void {
-    this.container.visible = shown;
-    this.below.visible = shown;
+    this.shown = shown;
+    for (const { holders } of this.parts) for (const holder of holders) holder.visible = shown;
+  }
+
+  get isShown(): boolean {
+    return this.shown;
   }
 
   destroy(): void {
-    for (const { part } of this.parts) part.destroy();
-    this.container.destroy({ children: true });
-    this.below.destroy({ children: true });
+    for (const { part, holders } of this.parts) {
+      part.destroy();
+      for (const holder of holders) holder.destroy({ children: true });
+    }
   }
 }

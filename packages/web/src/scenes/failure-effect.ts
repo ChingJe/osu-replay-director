@@ -122,7 +122,7 @@ interface Saved {
 type Filtered = StageLook['stage'];
 
 abstract class BaseEffect implements FailureEffect {
-  readonly display = new Container();
+  readonly display = new Container({ label: 'failure' });
   filterBelow: Filter | null = null;
   private readonly saved = new Map<LookTarget, Saved>();
   private picture: StageLook | null = null;

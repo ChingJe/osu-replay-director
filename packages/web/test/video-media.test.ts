@@ -458,7 +458,7 @@ describe('the video element', () => {
     // As an export does: the job's files are loaded before anything is drawn.
     const release = await media.load([{ sha256: HASH, type: 'mp4', name: 'clip.mp4' }]);
     hud.layout({ frame: computeLayout(1920, 1080), resolution: 1 });
-    const holder = hud.container.children.at(-1)!;
+    const holder = hud.stack.over.children.at(-1)!;
     const found: Sprite[] = [];
     const walk = (node: Container): void => {
       if (node instanceof Sprite) found.push(node);
@@ -512,7 +512,7 @@ describe('the video element', () => {
       if (node instanceof Sprite) found.push(node);
       for (const child of node.children) walk(child);
     };
-    walk(hud.container.children.at(-1)!);
+    walk(hud.stack.over.children.at(-1)!);
     await media.prepare(needs(HASH, [130, 5000]));
     hud.update({ ...STATE, videoTime: 5000 }, 0);
     expect(label(found[0]!.texture)).toBe('frame 3');
@@ -541,7 +541,7 @@ describe('the video element', () => {
     );
     const release = await media.load([{ sha256: HASH, type: 'mp4', name: 'clip.mp4' }]);
     hud.layout({ frame: computeLayout(1920, 1080), resolution: 1 });
-    const holder = hud.container.children.at(-1)!;
+    const holder = hud.stack.over.children.at(-1)!;
     const found: Sprite[] = [];
     const walk = (node: Container): void => {
       if (node instanceof Sprite) found.push(node);

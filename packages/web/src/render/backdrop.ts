@@ -1,0 +1,138 @@
+import { Container, Graphics, Matrix } from 'pixi.js';
+import type { Texture } from 'pixi.js';
+import type { Placement } from '@ord/core/edit';
+import { croppedBox, placementMap } from '../geometry/affine.ts';
+import { REFERENCE_FRAME, centreOf } from '../geometry/layer-place.ts';
+import { BackgroundView } from './background-view.ts';
+import type { BackgroundFrame } from './background-view.ts';
+import type { TrackStack } from './track-stack.ts';
+
+/** A background clip as the video shows it. */
+export interface BackgroundShown {
+  readonly track: number;
+  readonly placement: Readonly<Placement>;
+  readonly opacity: number;
+  readonly dim: number;
+  /** Pixels of the 1080 high reference frame. */
+  readonly blur: number;
+  /** What is drawn when the beatmap has no picture; null: nothing. */
+  readonly colour: string | null;
+}
+
+/** A dip to black: over what is on its track and below. */
+export interface CoverShown {
+  readonly track: number;
+  readonly black: number;
+}
+
+/** Between the tracks: a dip lies over its own track and under the next. */
+const OVER_TRACK = 0.5;
+
+class BackgroundSlot {
+  track: number | null = null;
+  readonly display: Container;
+  private readonly view: BackgroundView | null;
+  private readonly solid = new Graphics();
+  private readonly mask = new Graphics();
+  private readonly map = new Matrix();
+
+  constructor(texture: Texture | null) {
+    this.view = texture === null ? null : new BackgroundView(texture);
+    this.display = this.view?.display ?? new Container({ label: 'background' });
+    if (this.view === null) this.display.addChild(this.solid);
+  }
+
+  show(shown: BackgroundShown, frame: BackgroundFrame): void {
+    const perReference = frame.height / REFERENCE_FRAME.height;
+    const { placement, dim, blur, colour } = shown;
+    this.view?.update(frame, { dim, blur: blur * perReference });
+    if (this.view === null) {
+      this.solid.clear();
+      if (colour !== null) this.solid.rect(0, 0, frame.width, frame.height).fill(colour);
+    }
+    const { a, b, c, d, tx, ty } = placementMap(placement, centreOf(REFERENCE_FRAME), perReference);
+    this.display.setFromMatrix(this.map.set(a, b, c, d, tx, ty));
+    this.display.alpha = shown.opacity;
+    this.crop(croppedBox(REFERENCE_FRAME, placement.crop, perReference));
+  }
+
+  private crop(box: ReturnType<typeof croppedBox>): void {
+    if (box === null) {
+      if (this.mask.parent !== null) {
+        this.display.mask = null;
+        this.display.removeChild(this.mask);
+      }
+      return;
+    }
+    const { x, y, width, height } = box;
+    this.mask.clear().rect(x, y, Math.max(0, width), Math.max(0, height)).fill(0xffffff);
+    if (this.mask.parent !== null) return;
+    this.display.addChild(this.mask);
+    this.display.mask = this.mask;
+  }
+
+  destroy(): void {
+    this.crop(null);
+    this.mask.destroy();
+    if (this.view === null) this.display.destroy({ children: true });
+    else this.view.destroy();
+  }
+}
+
+/** What the player draws of the video besides the play and the elements, each at its track of `stack`. */
+export class Backdrop {
+  private readonly stack: TrackStack;
+  private readonly texture: Texture | null;
+  private readonly backgrounds: BackgroundSlot[] = [];
+  private readonly covers: { readonly display: Graphics; track: number | null }[] = [];
+
+  /** `texture` is the beatmap's picture, borrowed: whoever loaded it destroys it. */
+  constructor(stack: TrackStack, texture: Texture | null) {
+    this.stack = stack;
+    this.texture = texture;
+  }
+
+  /** `backgrounds` back to front. */
+  show(
+    backgrounds: readonly BackgroundShown[],
+    covers: readonly CoverShown[],
+    frame: BackgroundFrame,
+  ): void {
+    while (this.backgrounds.length < backgrounds.length) {
+      this.backgrounds.push(new BackgroundSlot(this.texture));
+    }
+    while (this.covers.length < covers.length) {
+      const display = new Graphics({ label: 'cover' });
+      display.rect(0, 0, frame.width, frame.height).fill(0x000000);
+      this.covers.push({ display, track: null });
+    }
+    this.place(this.backgrounds, backgrounds);
+    this.place(this.covers, covers, OVER_TRACK);
+    backgrounds.forEach((shown, i) => {
+      this.backgrounds[i]!.show(shown, frame);
+    });
+    covers.forEach(({ black }, i) => {
+      this.covers[i]!.display.alpha = Math.min(1, black);
+    });
+  }
+
+  /** Puts all of `slots` in again when one moved, so that those of one track keep their order. */
+  private place(
+    slots: readonly { readonly display: Container; track: number | null }[],
+    shown: readonly { readonly track: number }[],
+    over = 0,
+  ): void {
+    const moved = shown.some(({ track }, i) => slots[i]!.track !== track);
+    slots.forEach((slot, i) => {
+      const next = shown[i];
+      slot.display.visible = next !== undefined;
+      slot.track = next?.track ?? null;
+      if (next !== undefined && moved) this.stack.add(slot.display, next.track + over);
+    });
+  }
+
+  destroy(): void {
+    for (const slot of this.backgrounds) slot.destroy();
+    for (const { display } of this.covers) display.destroy();
+  }
+}

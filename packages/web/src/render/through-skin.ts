@@ -1,6 +1,6 @@
 /**
  * Drawing a frame with the play drawn by a renderer of another skin. The renderer that is shown
- * (the host) owns the WebGL context, the background and the HUD; each moment of the play may be
+ * (the host) owns the WebGL context, the backgrounds and the HUD; each moment of the play may be
  * drawn by another renderer that shares the context (one for each skin the video uses). This is
  * what the host keeps for that: how each live frame is routed (`setRouting`), who drew the last
  * frame, and the layered drawing of a frame whose play another renderer draws.
@@ -16,14 +16,14 @@ import type { Moment, RenderFrame, StageLook } from './types.ts';
 /** What the host lends for drawing a frame through another renderer. */
 export interface ThroughHost {
   readonly renderer: WebGLRenderer;
-  /** What is drawn: the stage and the failure effect's layers. */
+  /** What is drawn: the stage, the failure effect's layers and `front`. */
   readonly root: Container;
+  /** The play and what is behind it. */
   readonly stage: Container;
-  /** The layers of the play: the objects, the spinners, the flashlight's darkness, the cursor. */
-  readonly playLayers: readonly Container[];
-  /** The HUD's layer over the play. */
-  hudLayer(): Container;
-  /** The failure effect's layers, drawn over the play with the HUD; null without an effect. */
+  readonly play: Container;
+  /** What lies over the play and the failure effect. */
+  readonly front: Container;
+  /** The failure effect's layers, drawn over the play; null without an effect. */
   overlay(): Container | null;
   /** Brings the HUD up to `frame`. */
   updateHud(frame: RenderFrame): void;
@@ -42,9 +42,6 @@ export class ThroughSkins {
   private lastDrawer: GameRenderer | null = null;
   /** The renderers that drew a frame for the host, for `reset`. */
   private readonly drawers = new DrawerSet<GameRenderer>();
-  /** The stage's children and whether each showed, noted by `draw` (kept to be filled again each frame). */
-  private readonly children: Container[] = [];
-  private readonly shown: boolean[] = [];
 
   /** `self` is the host as a renderer: the one that draws when no other does. */
   constructor(self: GameRenderer, host: ThroughHost) {
@@ -94,42 +91,32 @@ export class ThroughSkins {
 
   /**
    * Draws the frame with the play drawn by `other` (a renderer of another skin sharing the host's
-   * WebGL context): the background and the HUD behind the playfield, the play, then the rest of
-   * the HUD over it, as the host's own frame is layered.
+   * WebGL context): what is behind the play, the play, then the failure effect and what is over
+   * it, as the host's own frame is layered.
    */
   draw(frame: RenderFrame, other: GameRenderer): void {
     this.drawers.add(other);
-    const { host, children, shown } = this;
-    const above = host.hudLayer();
+    const { host } = this;
+    const { stage, play, front } = host;
     host.updateHud(frame);
-    // Drawn for every frame: the lists are the same ones each time.
-    children.length = 0;
-    shown.length = 0;
-    for (const child of host.stage.children) {
-      children.push(child);
-      shown.push(child.visible);
-    }
-    // The failure effect's own layers (the tint, the stamp) go over the play, with the HUD.
     const overlay = host.overlay();
     const overlayShown = overlay?.visible ?? false;
+    const playShown = play.visible;
     try {
-      // The background and what lies behind the playfield.
-      for (let i = 0; i < children.length; i++) {
-        const child = children[i]!;
-        child.visible = shown[i]! && child !== above && !host.playLayers.includes(child);
-      }
+      play.visible = false;
+      front.visible = false;
       if (overlay !== null) overlay.visible = false;
       host.renderer.render(host.root);
       host.drawPlayOver(other, frame);
-      // The HUD over the play, as it is when it is not hidden.
-      for (let i = 0; i < children.length; i++)
-        children[i]!.visible = shown[i]! && children[i] === above;
+      stage.visible = false;
+      front.visible = true;
       if (overlay !== null) overlay.visible = overlayShown;
       host.renderer.render({ container: host.root, clear: false });
     } finally {
-      for (let i = 0; i < children.length; i++) children[i]!.visible = shown[i]!;
+      stage.visible = true;
+      play.visible = playShown;
+      front.visible = true;
       if (overlay !== null) overlay.visible = overlayShown;
-      children.length = 0;
     }
   }
 }

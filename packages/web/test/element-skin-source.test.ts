@@ -87,7 +87,6 @@ describe('the player’s HUD parts of the skin elements', () => {
     ...look,
     look: look.key,
     track: 0,
-    below: false,
   });
 
   it('are made with the skin of their environment too', () => {

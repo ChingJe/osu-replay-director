@@ -124,7 +124,7 @@ describe('the HUD', () => {
     const hud = new Hud(textures, skin.ini, windows, { ...look, shown: () => placed });
     hud.layout(frame);
     hud.update(state, 1000);
-    const holders = [...hud.below.children, ...hud.container.children];
+    const holders = [...hud.stack.under.children, ...hud.stack.over.children];
     const levels = [...new Set(holders.map((holder) => holder.y))].sort((a, b) => a - b);
     expect(levels).toHaveLength(
       new Set(looks.map((entry) => (entry as { look: string }).look)).size,

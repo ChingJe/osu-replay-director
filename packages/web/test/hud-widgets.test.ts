@@ -79,7 +79,7 @@ describe('the HUD widgets by default', () => {
     const hud = new Hud(textures, defaultSkinIni(), WINDOWS, soloLookOf(['keys']));
     hud.layout(FULL_HD);
     hud.update(STATE, 0);
-    const keys = hud.container.children[0]!;
+    const keys = hud.stack.over.children[0]!;
     expect([keys.x, keys.y, keys.scale.x]).toEqual([1832, 380, 1]);
     hud.layout({ frame: computeLayout(1280, 720), resolution: 2 });
     hud.update(STATE, 1);
@@ -105,7 +105,7 @@ describe('the HUD widgets by default', () => {
         { width: 460, height: 14 },
         ELEMENT_TYPE_INFO.health.sizing === 'uniform',
       );
-      const placed = hud.container.children.filter(
+      const placed = hud.stack.over.children.filter(
         (child) =>
           child.x === expected.x &&
           child.y === expected.y &&
