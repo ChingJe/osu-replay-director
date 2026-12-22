@@ -236,7 +236,7 @@ describe('locateFfmpeg', () => {
     });
     expect(calls.map((call) => [call.file, call.args.join(' '), call.timeoutMs])).toEqual([
       ['/opt/bin/ffmpeg', '-version', 5000],
-      ['/opt/bin/ffmpeg', '-hide_banner -encoders', 5000],
+      ['/opt/bin/ffmpeg', '-hide_banner -encoders', 15000],
       ['/opt/bin/ffmpeg', '-hide_banner -filters', 15000],
     ]);
   });
@@ -473,6 +473,38 @@ describe('createFfmpegService', () => {
     expect((await service.refresh()).found).toBe(false);
     expect((await service.status()).found).toBe(false);
     await expect(service.executable()).rejects.toMatchObject({ code: 'FFMPEG_UNAVAILABLE' });
+  });
+
+  it('asks again after an answer that came too late, instead of keeping it as a no', async () => {
+    const settingsFile = path.join(root, 'ffmpeg.json');
+    const chosen = path.join(root, 'slow-ffmpeg');
+    await writeFile(chosen, '');
+    await writeFile(settingsFile, JSON.stringify({ path: chosen }));
+    const { run, calls } = fakeRun({ [chosen]: { ...FFMPEG, working: ['h264_nvenc'] } });
+    // Held up by a virus scanner, say: killed after its time, which answers no code.
+    let slow = '-version';
+    const service = createFfmpegService({
+      settingsFile,
+      run: async (file, args, options) => {
+        const answer = await run(file, args, options);
+        return args.includes(slow) ? { code: null, stdout: '', stderr: '' } : answer;
+      },
+    });
+    expect((await service.status()).found).toBe(false);
+    slow = '-encoders';
+    expect(await service.status()).toMatchObject({ found: true, aac: false });
+    // Nor does a test of the encoders keep the list that did not come.
+    expect(await service.testEncoders()).toMatchObject({ aac: false });
+    slow = '-none';
+    const info = await service.status();
+    expect(info.aac).toBe(true);
+    expect(info.encoders.find((support) => support.encoder === 'libx264')?.state).toBe('available');
+    const runs = calls.length;
+    expect(await service.status()).toEqual(info);
+    expect(calls.length).toBe(runs);
+    // The lists have the same time to come in: a first run is slow for either.
+    const limit = (list: string) => calls.find((call) => call.args.includes(list))!.timeoutMs;
+    expect(limit('-encoders')).toBe(limit('-filters'));
   });
 
   it('rejects with FFMPEG_UNAVAILABLE when there is no working ffmpeg', async () => {
