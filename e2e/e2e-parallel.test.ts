@@ -109,6 +109,7 @@ describe('the arguments of a run with several workers', () => {
     expect(reportOf([])).toEqual([
       '--reporter=default',
       '--reporter=json',
+      `--reporter=${path.join(root, 'scripts', 'e2e-times-reporter.mjs')}`,
       `--outputFile.json=${path.join(outputDir, 'e2e-report.json')}`,
     ]);
     expect(reportOf(['e2e/hud.e2e.ts'], { lane: 'serial' }).at(-1)).toBe(

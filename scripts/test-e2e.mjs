@@ -12,7 +12,7 @@
 // `runWithWorkers`. On Linux each worker has a virtual display of its own; on Windows the windows
 // of the tests are shown without the focus and off the screens, so the workers share the desktop.
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { desktopDir, root, resolveFrom, run, runNpm, webDir } from './lib.mjs';
@@ -25,6 +25,7 @@ import {
   reportArgs,
   workersAsked,
 } from './e2e-workers.mjs';
+import { summaryLines } from './e2e-times.mjs';
 import { testHookBuilds } from './test-hooks-marker.mjs';
 
 /**
@@ -46,6 +47,33 @@ const DISPLAY_START_MS = 15_000;
  */
 const FIRST_DISPLAY = 200;
 const SPARE_DISPLAYS = 20;
+
+/** The parts of the run that have ended, for the summary (see `summaryLines`). */
+const parts = [];
+
+/** Runs `work`, which resolves to an exit code, as the part `name` of the run. */
+async function timed(name, work) {
+  const began = performance.now();
+  const code = await work();
+  parts.push({ name, ms: performance.now() - began });
+  return code;
+}
+
+/** Runs the tests (`start` with the environment given) as the part `name`, with the times of its files. */
+async function timedTests(name, workers, env, start) {
+  const file = path.join(root, 'out', `e2e-times-${process.pid}.json`);
+  rmSync(file, { force: true });
+  try {
+    const code = await timed(name, () => start({ ...env, ORD_E2E_TIMES_FILE: file }));
+    // Not written when the arguments name reporters of their own, or Vitest did not get that far.
+    if (existsSync(file)) {
+      Object.assign(parts.at(-1), { workers, files: JSON.parse(readFileSync(file, 'utf8')) });
+    }
+    return code;
+  } finally {
+    rmSync(file, { force: true });
+  }
+}
 
 /** Whether the kernel is WSL's (its version string names Microsoft). */
 function isWsl() {
@@ -224,10 +252,13 @@ async function runWithWorkers(workers, args, env, virtualDisplays) {
       console.log(
         `\n[test:e2e] ${pass.lane} lane: ${counts[index] ?? 'some'} file(s), ${pass.env.VITEST_MAX_WORKERS} worker(s)`,
       );
-      const code = await run(process.execPath, [...args, ...reportOf(pass.lane)], {
-        cwd: root,
-        env: { ...pass.env, ORD_E2E_LANE: pass.lane },
-      });
+      const code = await timedTests(
+        `${pass.lane} lane`,
+        Number(pass.env.VITEST_MAX_WORKERS),
+        { ...pass.env, ORD_E2E_LANE: pass.lane },
+        (passEnv) =>
+          run(process.execPath, [...args, ...reportOf(pass.lane)], { cwd: root, env: passEnv }),
+      );
       if (exitCode === 0) exitCode = code;
     }
     return exitCode;
@@ -239,10 +270,9 @@ async function runWithWorkers(workers, args, env, virtualDisplays) {
 
 // The renderer is built with its read-only test hook (`window.__ordTest`),
 // which the tests read the state of a playback from.
-const buildCode = await runNpm(['run', 'build'], {
-  cwd: root,
-  env: { ...process.env, ORD_TEST_HOOKS: '1' },
-});
+const buildCode = await timed('build', () =>
+  runNpm(['run', 'build'], { cwd: root, env: { ...process.env, ORD_TEST_HOOKS: '1' } }),
+);
 if (buildCode !== 0) {
   process.exitCode = buildCode;
 } else {
@@ -298,22 +328,23 @@ if (buildCode !== 0) {
       if (workers > 1) {
         process.exitCode = await runWithWorkers(workers, args, env, wantXvfb);
       } else if (wantXvfb) {
-        process.exitCode = await run(
-          'xvfb-run',
-          [
-            '--auto-servernum',
-            '--server-args=-screen 0 1920x1080x24',
-            process.execPath,
-            ...args,
-            ...reportOf(undefined),
-          ],
-          { cwd: root, env },
+        process.exitCode = await timedTests('tests', 1, env, (testEnv) =>
+          run(
+            'xvfb-run',
+            [
+              '--auto-servernum',
+              '--server-args=-screen 0 1920x1080x24',
+              process.execPath,
+              ...args,
+              ...reportOf(undefined),
+            ],
+            { cwd: root, env: testEnv },
+          ),
         );
       } else {
-        process.exitCode = await run(process.execPath, [...args, ...reportOf(undefined)], {
-          cwd: root,
-          env,
-        });
+        process.exitCode = await timedTests('tests', 1, env, (testEnv) =>
+          run(process.execPath, [...args, ...reportOf(undefined)], { cwd: root, env: testEnv }),
+        );
       }
     } catch (error) {
       console.error(error);
@@ -321,5 +352,7 @@ if (buildCode !== 0) {
     }
   }
 }
-const rebuildCode = await rebuildWithoutHook();
+const rebuildCode = await timed('build without the hook', rebuildWithoutHook);
 if (rebuildCode !== 0 && !process.exitCode) process.exitCode = rebuildCode;
+const fileTimes = JSON.parse(readFileSync(path.join(root, 'e2e', 'file-times.json'), 'utf8'));
+console.log(`\n[test:e2e] where the time went\n${summaryLines(parts, fileTimes).join('\n')}`);
