@@ -1,15 +1,9 @@
 import { LAYOUT_RECT_LIMITS, REFERENCE_FRAMES } from '../styles/reference-frame.ts';
 import type { LayoutRect } from '../styles/reference-frame.ts';
-import type { EditTimeline } from './edit-timeline.ts';
 
 const { horizontal, vertical } = REFERENCE_FRAMES;
 
 export const BACKDROP_TRACK = 'vertical-backdrop';
-
-/** Whether a horizontal picture was put in the middle of the vertical frame. */
-export function hasBackdrop(timeline: Readonly<Pick<EditTimeline, 'video'>>): boolean {
-  return timeline.video.some(({ id }) => id === BACKDROP_TRACK);
-}
 
 /** Vertical reference pixels per horizontal one. */
 export const SHRINK_SCALE = vertical.width / horizontal.width;

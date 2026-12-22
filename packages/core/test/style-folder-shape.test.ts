@@ -161,6 +161,6 @@ describe('the guide of a look folder', () => {
     expect(section).toContain('its frame is 1080 × 1920');
     expect(section).toContain('`"horizontalPicture": true`');
     expect(section).toContain('| `scale` |');
-    expect(section).toContain('until the person chooses Apply folder changes');
+    expect(section).toContain('until the person chooses Open again');
   });
 });
