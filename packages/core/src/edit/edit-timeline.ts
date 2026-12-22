@@ -240,7 +240,7 @@ export interface BackgroundClip extends ClipBase {
   duration: number;
   /** 0–1: how dark the picture is under black. */
   dim: number;
-  /** 0–100: the blur's strength in pixels of the 1080 high reference frame; 0 draws it sharp. */
+  /** 0–100: the blur's strength in pixels of the reference frame; 0 draws it sharp. */
   blur: number;
   /** `#rrggbb` filled over the frame, undimmed, when the beatmap has no picture; null: nothing. */
   colour: string | null;
