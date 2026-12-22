@@ -16,7 +16,7 @@ import type {
   SoundPick,
   TimelineEdit,
 } from '@ord/core/edit';
-import { knownAssets, mediaLengths } from '../../assets/asset-catalogue.ts';
+import { assetName, knownAssets, mediaLengths } from '../../assets/asset-catalogue.ts';
 import { audioProblem } from '../../assets/audio-files.ts';
 import { mediaShape } from '../../assets/media-shape.ts';
 import type { MediaShape } from '../../assets/media-shape.ts';
@@ -38,9 +38,6 @@ export interface PlaceOptions {
   /** The work the placing is part of, when that began before it (an import). */
   readonly work?: LaterEdit;
 }
-
-/** What is said of a file that was to go in a project that is not the open one any more. */
-export const OTHER_VERSION = 'It was not placed: another version was opened.';
 
 /** What putting a file on the time line came to. */
 export type PlaceResult =
@@ -305,7 +302,11 @@ export async function placeFiles(
 ): Promise<PlaceResult> {
   const work = options.work ?? new LaterEdit(state);
   const looked = await lookAtFiles(state, sha256s, options.pictureMs);
-  if ((await work.ready()) !== 'here') return refuse(OTHER_VERSION);
+  if ((await work.ready()) !== 'here') {
+    const files =
+      sha256s.length === 1 ? `${assetName(sha256s[0]!)} was` : `${sha256s.length} files were`;
+    return refuse(`${files} not placed: another version was opened.`);
+  }
   if (typeof looked === 'string') return refuse(looked);
   return commitFilesPlan(work, planFiles(state, looked, options));
 }

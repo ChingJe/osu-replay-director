@@ -9,7 +9,6 @@ import { MAX_VIDEO_MS } from '@ord/core/edit';
 import type { PlaceNotes } from '@ord/core/edit';
 import type { ToastKind } from '../../messages.ts';
 import { showToast } from '../../ui/toast.ts';
-import { OTHER_VERSION } from './place-file.ts';
 import { formatSeconds } from '../../ui/time-format.ts';
 
 /** What to say of a placing; null when there is nothing to say. */
@@ -43,7 +42,7 @@ export function placedMessage(
 export function showNotPlacedNotice(names: readonly string[]): void {
   const text =
     names.length === 1
-      ? `${names[0]!} was added to the library. ${OTHER_VERSION}`
+      ? `${names[0]!} was added to the library. It was not placed: another version was opened.`
       : `${names.length} files were added to the library. They were not placed: another version was opened.`;
   showToast(text, 'warning', { durationMs: 8000, inPage: true });
 }

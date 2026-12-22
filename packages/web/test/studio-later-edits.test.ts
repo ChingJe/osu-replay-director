@@ -60,6 +60,7 @@ const { LaterEdit } = await import('../src/project/later-edit.ts');
 const { putInProjectLater } = await import('../src/project/media-list.ts');
 const { placingOf } = await import('../src/studio/drop/dropped-files.ts');
 const { PendingPlacements } = await import('../src/studio/drop/pending-placements.ts');
+const { placeFile } = await import('../src/studio/library/place-file.ts');
 const { startImports } = await import('../src/studio/media/import/add-files.ts');
 const { libraryFileChooser } = await import('../src/ui/asset-chooser.ts');
 
@@ -215,6 +216,23 @@ describe('the place held for a file that arrived', () => {
     const { pending, placing } = dropped();
     placing.ended('t', failed);
     expect(heldNow(pending)).toEqual([]);
+  });
+});
+
+describe('a file of the library put on the timeline', () => {
+  it('is named when another version was opened while it was read', async () => {
+    const state = newState(project());
+    const placing = placeFile(state, PICTURE, {
+      playhead: 0,
+      drop: null,
+      params: {} as never,
+      pictureMs: 5000,
+    });
+    state.reset(project());
+    expect(await placing).toEqual({
+      ok: false,
+      problem: 'logo.png was not placed: another version was opened.',
+    });
   });
 });
 
