@@ -133,24 +133,36 @@ describe("Auto's options in the studio", () => {
     expect(await page.getAttribute('[data-studio="undo"]', 'data-tip')).toBe(steps);
   });
 
-  it('makes no step of a press on the thumb alone', async () => {
+  it('makes no step of a drag of the thumb that is let go where it began', async () => {
     const slider = page.locator('[data-option="waitActivity"]');
     await slider.scrollIntoViewIfNeeded();
-    const undo = await page.getAttribute('[data-studio="undo"]', 'data-tip');
     const was = await slider.inputValue();
+    const box = (await slider.boundingBox())!;
+    const y = box.y + box.height / 2;
+    const tipOf = (button: string) => page.getAttribute(`[data-studio="${button}"]`, 'data-tip');
+    // From the slider's start, which the way back reaches exactly.
+    await page.mouse.move(box.x + box.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x - 20, y, { steps: 4 });
+    await page.mouse.up();
+    await expect.poll(() => slider.inputValue()).toBe('0');
     await slider.press('ArrowRight');
     await page.click('[data-studio="undo"]');
-    await expect.poll(() => slider.inputValue()).toBe(was);
-    const redo = await page.getAttribute('[data-studio="redo"]', 'data-tip');
-    const box = (await slider.boundingBox())!;
-    const thumb = await slider.evaluate((node: HTMLInputElement) => Number(node.value) / 1000);
-    // The middle of the thumb, 14 px wide, goes from 7 px to as much before the other end.
-    await page.mouse.move(box.x + 7 + thumb * (box.width - 14), box.y + box.height / 2);
+    await expect.poll(() => slider.inputValue()).toBe('0');
+    const undo = await tipOf('undo');
+    const redo = await tipOf('redo');
+    // The thumb is 14 px wide.
+    await page.mouse.move(box.x + 7, y);
     await page.mouse.down();
-    expect(await slider.inputValue()).toBe(was);
+    await page.mouse.move(box.x + box.width / 2, y, { steps: 4 });
+    await expect.poll(() => slider.inputValue()).not.toBe('0');
+    await page.mouse.move(box.x - 20, y, { steps: 4 });
+    await expect.poll(() => slider.inputValue()).toBe('0');
     await page.mouse.up();
-    expect(await page.getAttribute('[data-studio="undo"]', 'data-tip')).toBe(undo);
-    expect(await page.getAttribute('[data-studio="redo"]', 'data-tip')).toBe(redo);
+    expect(await tipOf('undo')).toBe(undo);
+    expect(await tipOf('redo')).toBe(redo);
+    await page.click('[data-studio="undo"]');
+    await expect.poll(() => slider.inputValue()).toBe(was);
   });
 
   it('closes with the button and opens again', async () => {
