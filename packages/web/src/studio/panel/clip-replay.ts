@@ -31,11 +31,16 @@ import { button, infoRow, note, withTip } from './parts.ts';
 /** A clip whose user chooses between the play's result and the replay. */
 type Reader = ElementClip | SceneClip;
 
-const SOURCE_TIP = 'Result: the whole play. Replay: counts on with the play under the card.';
-const IN_STEP = 'Already in step with the play under the card';
+const tipsFor = (clip: 'card' | 'clip') => ({
+  source: `Result: the whole play. Replay: counts on with the play under the ${clip}.`,
+  inStep: `Already in step with the play under the ${clip}`,
+});
 const MATCH_TIP = 'Starts at the moment of the play that is under the start of the clip';
 const TAG_TIP = 'Says on the card that its numbers are the result of the whole play';
 const TAG_NOT_NOW = `${TAG_TIP}. Shows only when the card starts before the play is over`;
+
+const tipsOf = (clips: readonly Reader[]) =>
+  tipsFor(clips.every((clip) => clip.kind === 'scene') ? 'card' : 'clip');
 
 /** The value all of `values` have; undefined when they differ. */
 function shared<T>(values: readonly T[]): T | undefined {
@@ -149,7 +154,7 @@ function startRow(ctx: PanelContext, clips: readonly Reader[]): HTMLElement {
     'Starts at',
     el('div', { class: 'studio-replay-start' }, [
       startField(ctx, ids, shared(starts)),
-      withTip(match, inStep ? IN_STEP : MATCH_TIP),
+      withTip(match, inStep ? tipsOf(clips).inStep : MATCH_TIP),
     ]),
     'replayIn',
   );
@@ -202,7 +207,7 @@ export function sourceRows(
         patch: { source: to },
       }),
   });
-  const rows = [withTip(formRow('Source', select.element, 'source'), SOURCE_TIP)];
+  const rows = [withTip(formRow('Source', select.element, 'source'), tipsOf(readers).source)];
   const following = readers.filter((clip) => readsReplay(clip));
   if (following.length > 0) {
     rows.push(startRow(ctx, following));

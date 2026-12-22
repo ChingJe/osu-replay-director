@@ -183,6 +183,24 @@ describe('the source of a results card', () => {
   });
 });
 
+describe('the source of a HUD element', () => {
+  it('says nothing of a card in its tips', () => {
+    const state = newState(project());
+    const { id } = element(state, 'pp');
+    show(state, [id], 'replay');
+    const tips = () => {
+      rowsOf(state, () => [element(state, 'pp')]);
+      return [...document.body.querySelectorAll<HTMLElement>('[data-tip]')].map(
+        (item) => item.dataset.tip,
+      );
+    };
+    expect(tips()).toEqual([
+      'Result: the whole play. Replay: counts on with the play under the clip.',
+      'Already in step with the play under the clip',
+    ]);
+  });
+});
+
 describe('several clips', () => {
   const both = (state: StudioState) => [element(state, 'pp'), card(state)];
 
