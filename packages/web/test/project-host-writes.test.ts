@@ -167,3 +167,33 @@ describe('what is written of a drag', () => {
     expect(state.committed.loudness).toEqual(meanwhile === 'loudness' ? LOUDNESS : null);
   });
 });
+
+describe('a loudness measured for a draft that is saved as a version', () => {
+  const written = (calls: { channel: string }[]) =>
+    calls.filter((call) => call.channel === 'projects.save').length;
+
+  it('is in the file made, and not written again', async () => {
+    const { fake, projects, state } = await opened('no file');
+    state.setLoudness(LOUDNESS);
+    await projects.file.saveAs('Mine');
+    state.say('Saved');
+    await flushProjects();
+    expect(written(fake.calls)).toBe(1);
+    expect(fake.files.get(projects.id!)).toMatchObject({ loudness: LOUDNESS });
+  });
+
+  it('is written once the file is there when it came while that was made', async () => {
+    const { fake, projects, state } = await opened('no file');
+    let open = (): void => {};
+    fake.state.saveGate = new Promise((resolve) => (open = resolve));
+    const saving = projects.file.saveAs('Mine');
+    await vi.waitFor(() => expect(written(fake.calls)).toBe(1));
+    state.setLoudness(LOUDNESS);
+    fake.state.saveGate = null;
+    open();
+    await saving;
+    await flushProjects();
+    expect(fake.calls.at(-1)!.request.keepTime).toBe(true);
+    expect(fake.files.get(projects.id!)).toMatchObject({ loudness: LOUDNESS });
+  });
+});
