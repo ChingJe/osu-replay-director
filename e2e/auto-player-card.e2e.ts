@@ -58,7 +58,10 @@ async function picturesOfCards(app: LaunchedApp, withApi: boolean): Promise<Pict
         for (const card of cardClipsOf(project.timeline)) {
           // As the fresh project has it: nothing typed before is left on it.
           const { player, topPlays } = cards.find((fresh) => fresh.id === card.id)!;
-          Object.assign(card, { player, topPlays });
+          delete card.player;
+          delete card.topPlays;
+          if (player !== undefined) card.player = player;
+          if (topPlays !== undefined) card.topPlays = topPlays;
           if (typed === 'rank' && card.scene !== 'beatmapCard') card.player = RANK;
           if (typed === 'scores' && card.scene === 'results') card.topPlays = SCORES;
         }
