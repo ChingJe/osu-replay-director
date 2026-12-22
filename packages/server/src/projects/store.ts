@@ -37,7 +37,7 @@ import { removeAtomicTemporaries } from '../fs/temporaries.ts';
 import { OrdError } from '../errors.ts';
 import { filesystemFailure, unreachable } from '../fs/failures.ts';
 import { isTrashLock } from '../fs/file-locks.ts';
-import { scanHashesIfThere } from '../fs/hash-scan.ts';
+import { scanHashes } from '../fs/hash-scan.ts';
 import { isFolder } from '../fs/is-folder.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import type { TrashItem } from '../fs/trash.ts';
@@ -578,10 +578,20 @@ export class ProjectStore {
     });
   }
 
+  /** Adds the hashes `file` holds; none for a project deleted meanwhile. */
+  async #scan(file: string, hashes: Set<string>): Promise<void> {
+    try {
+      await scanHashes(file, hashes);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      await this.#requireLibrary(NOT_READ);
+    }
+  }
+
   /** The SHA-256 hashes the file of the project `id` holds; none when the file is gone. */
   async hashesOf(id: string): Promise<Set<string>> {
     const hashes = new Set<string>();
-    await scanHashesIfThere(this.#file(id), hashes);
+    await this.#scan(this.#file(id), hashes);
     return hashes;
   }
 
@@ -594,8 +604,7 @@ export class ProjectStore {
   async hashes(): Promise<Set<string>> {
     const hashes = new Set<string>();
     for (const name of (await this.#names()).filter((entry) => entry.endsWith('.json'))) {
-      // A project deleted meanwhile uses nothing.
-      await scanHashesIfThere(path.join(this.#folder(), name), hashes);
+      await this.#scan(path.join(this.#folder(), name), hashes);
     }
     return hashes;
   }

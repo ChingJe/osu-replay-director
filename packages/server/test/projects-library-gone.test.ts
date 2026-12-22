@@ -1,14 +1,34 @@
 /** The library folder goes away (its drive is taken out) while the projects are read or written. */
-import { mkdtemp, rename, rm } from 'node:fs/promises';
+import { renameSync, rmSync } from 'node:fs';
+import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { TINY_PNG, TINY_PNG_SHA256 } from '../../../test-support/layout-presets.ts';
+import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { ProjectService } from '../src/projects/service.ts';
 
 const injected = vi.hoisted(() => ({
   /** Runs once, just before the next look at a project file. */
   beforeStat: null as null | (() => Promise<void>),
+  /** Runs once, just before a project file is read for the files it names. */
+  beforeScan: null as null | (() => void),
 }));
+
+vi.mock('node:fs', async (original) => {
+  const actual = await original<typeof import('node:fs')>();
+  return {
+    ...actual,
+    createReadStream: (...args: Parameters<typeof actual.createReadStream>) => {
+      const run = injected.beforeScan;
+      if (run !== null && String(args[0]).endsWith('.json')) {
+        injected.beforeScan = null;
+        run();
+      }
+      return actual.createReadStream(...args);
+    },
+  };
+});
 
 vi.mock('node:fs/promises', async (original) => {
   const actual = await original<typeof import('node:fs/promises')>();
@@ -35,6 +55,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   injected.beforeStat = null;
+  injected.beforeScan = null;
   await rm(base, { recursive: true, force: true });
 });
 
@@ -50,11 +71,8 @@ const META = {
   createdAt: 1,
 };
 
-it.each([
-  ['listing', (projects: ProjectService) => projects.list()],
-  ['saving', (projects: ProjectService) => projects.save(ID, META, { edited: true }, false)],
-])('is told as that, not as a deleted project, when it goes during %s', async (_, act) => {
-  const projects = new ProjectService({
+const service = (): ProjectService =>
+  new ProjectService({
     assets: {} as never,
     library: {} as never,
     resolveFile: async () => null,
@@ -63,6 +81,12 @@ it.each([
     onChange: () => {},
     warn: () => {},
   });
+
+it.each([
+  ['listing', (projects: ProjectService) => projects.list()],
+  ['saving', (projects: ProjectService) => projects.save(ID, META, { edited: true }, false)],
+])('is told as that, not as a deleted project, when it goes during %s', async (_, act) => {
+  const projects = service();
   await projects.save(ID, META, {}, true);
   const away = path.join(base, 'away');
   injected.beforeStat = () => rename(library, away);
@@ -72,4 +96,28 @@ it.each([
   await rm(path.join(library, 'projects', `${ID}.json`));
   expect(await projects.list()).toEqual([]);
   await expect(projects.save(ID, META, {}, false)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+});
+
+it('keeps the files of the projects from being listed as unused', async () => {
+  const projects = service();
+  const assets = new AssetLibrary({
+    folder: () => path.join(base, 'assets'),
+    inUse: () => projects.assetHashes(),
+    // An hour later than the file was added, so that it is no longer "just added".
+    now: () => Date.now() + 60 * 60 * 1000,
+  });
+  const picture = path.join(base, 'picture.png');
+  await writeFile(picture, TINY_PNG);
+  await assets.addFile(picture, ['png']);
+  await projects.save(ID, META, { picture: TINY_PNG_SHA256 }, true);
+  const away = path.join(base, 'away');
+  for (const ask of [() => assets.unusedFiles([]), () => projects.fileUses()]) {
+    injected.beforeScan = () => renameSync(library, away);
+    await expect(ask()).rejects.toMatchObject({ code: 'FOLDER_UNREACHABLE' });
+    await rename(away, library);
+  }
+  expect((await assets.unusedFiles([])).files).toEqual([]);
+  // A project deleted at that moment uses nothing.
+  injected.beforeScan = () => rmSync(path.join(library, 'projects', `${ID}.json`));
+  expect((await assets.unusedFiles([])).files).toHaveLength(1);
 });
