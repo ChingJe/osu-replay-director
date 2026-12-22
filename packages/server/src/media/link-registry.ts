@@ -392,12 +392,12 @@ export class LinkRegistry {
   }
 
   /** Every key in the file when a newer version wrote it (what it says of them is not known); else null. */
-  async newerKeys(): Promise<ReadonlySet<string> | null> {
+  async #newerKeys(): Promise<ReadonlySet<string> | null> {
     return (await this.#load()).newerKeys;
   }
 
   async refuseNewer(): Promise<void> {
-    if ((await this.newerKeys()) !== null) throw new OrdError('NEWER_VERSION', NEWER_LIST);
+    if ((await this.#newerKeys()) !== null) throw new OrdError('NEWER_VERSION', NEWER_LIST);
   }
 
   /** Changes the registry as `change` says, one change at a time, and writes it. */
@@ -666,7 +666,7 @@ export class LinkRegistry {
   async #lookAt(key: string): Promise<LinkLook> {
     const record = await this.link(key);
     if (record === null) {
-      const newer = (await this.newerKeys()) !== null;
+      const newer = (await this.#newerKeys()) !== null;
       const note = newer ? NEWER_LIST : 'This file is not linked on this computer.';
       return { state: 'offline', note, displayPath: '' };
     }
