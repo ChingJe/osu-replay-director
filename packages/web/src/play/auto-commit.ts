@@ -1,7 +1,7 @@
 /**
  * Auto's cursor options changed, in the player or the studio: they are the project's, so each change is a step
  * of its history. Changes that follow each other, as a held arrow key on a slider sends them, are
- * one step, so that one undo takes them all back.
+ * one step, so that one undo takes them all back; the drag of a slider is always a step of its own.
  */
 
 import type { AppliedMod } from '@ord/core';
@@ -42,10 +42,15 @@ export class AutoCommit {
     else state?.preview({ auto });
   }
 
-  /** Makes `auto` the project's Auto play, as a step of its history or as part of the last one. */
+  /** Makes `auto` the project's Auto play, as a step of its history, or as part of the last one when no drag ends with it. */
   set(auto: AutoSettings): void {
     const state = this.state();
     if (state === null) return;
+    if (state.dragging) {
+      state.commit({ auto }, AUTO_STEP_LABEL);
+      this.last = null;
+      return;
+    }
     const at = this.now();
     const { last } = this;
     if (last !== null && state.undoStep === last.step && at - last.at < MERGE_MS) {

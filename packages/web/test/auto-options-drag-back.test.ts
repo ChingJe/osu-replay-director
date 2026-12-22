@@ -190,6 +190,27 @@ describe('a drag of a slider of the natural cursor’s options', () => {
     expect(state.undoLabel).toBeNull();
   });
 
+  it('is a step of its own beside another a moment before, where held keys make one', async () => {
+    const { state, press, to, key, undo, letGo } = await panel();
+    const drag = async (value: number): Promise<void> => {
+      await press();
+      await to(value);
+      await letGo();
+    };
+    await drag(600);
+    const first = state.committed.auto;
+    await drag(700);
+    const second = state.committed.auto;
+    await key(701);
+    await key(702);
+    await undo();
+    expect(state.committed.auto).toEqual(second);
+    await undo();
+    expect(state.committed.auto).toEqual(first);
+    await undo();
+    expect(state.committed.auto).toEqual(AUTO);
+  });
+
   it('keeps the step made just before it when Esc takes it back', async () => {
     const { state, press, to, key, letGo } = await panel();
     await key(600);
