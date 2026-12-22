@@ -8,16 +8,16 @@ import { clipEnd } from '../src/edit/clips.ts';
 import type { EditTimeline, VideoClip } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
 import { DEFAULT_SKIN_ID } from '../src/library/ids.ts';
-import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { FACTS, facts } from './edit-fixtures.ts';
 import { PROJECT_TRACKS } from './project-fixtures.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
+import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 
 function rules(change: (rules: TimelineRules) => void = () => {}): TimelineRules {
-  const copy = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
+  const copy = structuredClone(LONG_INTRO_RULES) as TimelineRules;
   change(copy);
   return copy;
 }

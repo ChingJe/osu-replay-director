@@ -56,7 +56,7 @@ export function sampleLayoutPreset(name = 'Sample look'): LayoutPreset {
         ...rules,
         intro: {
           ...rules.intro,
-          playerCard: { enabled: true, duration: 3000 },
+          playerCard: { enabled: true, duration: 2000 },
           beatmapCard: { enabled: false, duration: 4000 },
         },
       },

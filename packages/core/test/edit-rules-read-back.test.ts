@@ -18,11 +18,12 @@ import type { TimelineRules } from '../src/edit/rules.ts';
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { facts, FACTS, song } from './edit-fixtures.ts';
 import { CTX } from './edit-ops-fixtures.ts';
+import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 
 const FAILED = facts({ end: 31_000, failTime: 31_000 });
 
 function rules(change: (rules: TimelineRules) => void = () => {}): TimelineRules {
-  const value = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
+  const value = structuredClone(LONG_INTRO_RULES) as TimelineRules;
   change(value);
   return value;
 }

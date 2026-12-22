@@ -8,7 +8,6 @@ import type { EditTimeline, ElementClip, PlayfieldClip } from '../src/edit/edit-
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 import { SCENE_CLIP_LIMITS } from '../src/edit/limits.ts';
-import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import {
   FACTS,
@@ -23,13 +22,14 @@ import {
   timeline,
   videoTrack,
 } from './edit-fixtures.ts';
+import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 
 describe('fitTimelineToPlay', () => {
-  /** The default time line, with a track of its own on top for each of `extra` (element clips). */
+  /** A time line, with a track of its own on top for each of `extra` (element clips). */
   function built(play: Partial<PlayFacts['play']> = {}, extra: ElementClip[] = []): EditTimeline {
     const value = buildEditTimeline({
       cards: builtinSceneChoices(),
-      rules: DEFAULT_TIMELINE_RULES,
+      rules: LONG_INTRO_RULES,
       tracks: DEFAULT_PRESET_TRACKS,
       facts: facts(play),
     });

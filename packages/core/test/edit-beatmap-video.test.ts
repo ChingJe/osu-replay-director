@@ -13,13 +13,13 @@ import type { FileItem } from '../src/edit/file-media.ts';
 import type { ProjectMediaParams } from '../src/edit/project-media.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext } from '../src/edit/ops/timeline-edit.ts';
-import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { FACTS, facts } from './edit-fixtures.ts';
+import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 
 const FILE = 'f'.repeat(64);
 const PARAMS: ProjectMediaParams = {
   cards: builtinSceneChoices(),
-  rules: DEFAULT_TIMELINE_RULES,
+  rules: LONG_INTRO_RULES,
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
 };
 const CONTEXT: EditContext = {
@@ -39,7 +39,7 @@ const VIDEO: AssetRef = { sha256: FILE, type: 'mp4', name: 'video.mp4' };
 function project(play: Partial<(typeof FACTS)['play']> = {}): EditTimeline {
   return buildEditTimeline({
     cards: builtinSceneChoices(),
-    rules: DEFAULT_TIMELINE_RULES,
+    rules: LONG_INTRO_RULES,
     tracks: DEFAULT_PRESET_TRACKS,
     facts: facts(play),
   });
@@ -50,7 +50,6 @@ function playClip(timeline: EditTimeline) {
 }
 
 describe('the span of the beatmap video', () => {
-  // Default rules: two 5 s cards, so the play starts at video time 10,000, at beatmap time 1000.
   it('starts where the play maps the first frame, and lasts the file', () => {
     const timeline = project();
     expect(playClip(timeline).start).toBe(10_000);

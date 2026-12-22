@@ -7,16 +7,16 @@ import type { EditTimeline, StoryboardClip } from '../src/edit/edit-timeline.ts'
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
 import { MAX_SOURCE_MS } from '../src/edit/limits.ts';
 import { storyboardClip } from '../src/edit/media-clips.ts';
-import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { ProjectMediaParams } from '../src/edit/project-media.ts';
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { background, FACTS, facts, gameplay, timeline, videoTrack } from './edit-fixtures.ts';
 import { input, layersAt, ofKind } from './edit-plan-fixtures.ts';
 import { CTX, clipOf, ok, problemOf, refused } from './edit-ops-fixtures.ts';
+import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 
 const PARAMS: ProjectMediaParams = {
   cards: builtinSceneChoices(),
-  rules: DEFAULT_TIMELINE_RULES,
+  rules: LONG_INTRO_RULES,
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
 };
 const WITH_STORYBOARD = {
@@ -31,7 +31,7 @@ function storyboard(id: string, start: number, duration: number, inPoint = 0): S
 function project(): EditTimeline {
   return buildEditTimeline({
     cards: builtinSceneChoices(),
-    rules: DEFAULT_TIMELINE_RULES,
+    rules: LONG_INTRO_RULES,
     tracks: DEFAULT_PRESET_TRACKS,
     facts: FACTS,
   });
@@ -260,7 +260,7 @@ describe('placing the storyboard from Media', () => {
 });
 
 describe('the storyboard clip when the play is fitted again', () => {
-  /** The default time line with a storyboard that starts `lead` ms before the play, at the play's time. */
+  /** A time line with a storyboard that starts `lead` ms before the play, at the play's time. */
   function withStoryboard(lead: number): EditTimeline {
     const value = project();
     const play = value.video.flatMap((t) => t.clips).find((c) => c.kind === 'playfield')!;

@@ -6,13 +6,14 @@
 import { builtinSceneChoices } from '@ord/core';
 import { describe, expect, it, vi } from 'vitest';
 import type { AssetInfo, BeatmapSetManifest } from '@ord/core';
-import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES, elementClipsOf } from '@ord/core/edit';
+import { DEFAULT_BACKGROUNDS, elementClipsOf } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import type { PlaceOptions } from '../src/studio/media/beatmap-video.ts';
 import { newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 import { quietFor } from '../../../test-support/timing.ts';
+import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 
 const VIDEO = 'd'.repeat(64);
 const ASSET: AssetInfo = {
@@ -64,7 +65,7 @@ const { addBeatmapVideo, placeBeatmapVideo } = await import('../src/studio/media
 const { addBeatmapVideoToNewProject } = await import('../src/play/new-project-video.ts');
 
 const PARAMS = {
-  rules: DEFAULT_TIMELINE_RULES,
+  rules: LONG_INTRO_RULES,
   cards: builtinSceneChoices(),
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
 };
