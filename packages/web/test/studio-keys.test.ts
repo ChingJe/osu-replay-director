@@ -275,7 +275,12 @@ describe('where a beatmap time is in the video', () => {
     const timeline = newTimeline(undefined, facts);
     const split = applyEdit(
       timeline,
-      { op: 'split', clips: ['playfield-1'], at: videoTimeOfBeatmap(timeline, 3000)!, alone: false },
+      {
+        op: 'split',
+        clips: ['playfield-1'],
+        at: videoTimeOfBeatmap(timeline, 3000)!,
+        alone: false,
+      },
       { ...editContext(), frameMs: 20 },
     );
     if (!split.ok) throw new Error(split.reason);
