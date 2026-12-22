@@ -227,10 +227,12 @@ export class Compositor {
     this.plan = plan;
     const { layers } = plan;
     const clips = clipLayers(layers);
-    // A failure effect that takes the colour out of everything below it needs a texture to read
-    // the picture from, which the canvas is not: the frame is composed in one and copied over.
-    const frozen = clips.some((layer) => layer.kind === 'fail' && layer.style === 'freeze');
-    const target = output === null && frozen ? this.kit.texture('canvas') : output;
+    // A filter on everything drawn so far (a freeze's grey, the blur under a card) needs a texture
+    // to read it from, which the canvas is not: the frame is composed in one and copied over.
+    const filtered =
+      clips.some((layer) => layer.kind === 'fail' && layer.style === 'freeze') ||
+      layers.some((layer) => layer.kind === 'behind' && layer.blur > 0);
+    const target = output === null && filtered ? this.kit.texture('canvas') : output;
     // Every session the plan reads goes to its time once, whether a playfield or only a HUD
     // reads it (the layers of one session show the same time).
     this.shotsOfSession = new Map();
@@ -256,6 +258,11 @@ export class Compositor {
         // A dip to black: the whole frame so far goes towards black.
         this.ensureBase(target, canvas);
         this.drawBlack(layer.black, target);
+      } else if (layer.kind === 'behind') {
+        this.ensureBase(target, canvas);
+        for (const draw of waiting.splice(0)) draw();
+        if (target !== null) this.kit.blurBelow(target, layer.blur * this.perReference);
+        this.drawBlack(layer.dim, target);
       } else if (layer.kind === 'dissolve') {
         this.drawDissolve(layer, time, target, canvas);
       } else {

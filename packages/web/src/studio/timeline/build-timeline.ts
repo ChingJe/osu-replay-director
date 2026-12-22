@@ -28,6 +28,7 @@ import type { Drag, PointerHost } from './pointer.ts';
 import { PointerRouter } from './routing.ts';
 import { buildToolbar } from './toolbar.ts';
 import type { Toolbar } from './toolbar.ts';
+import { rulerMenu } from './video-ends.ts';
 import { WaveLayer } from './wave/wave-layer.ts';
 import { createWaveformStore } from './wave/wave-store.ts';
 import type { LaneMarks, ReorderMarks } from './view-model.ts';
@@ -228,6 +229,7 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
       select: () => hooks.setRazor(false),
       razor: () => hooks.setRazor(true),
       split: () => hooks.run({ type: 'split' }, false),
+      videoEnd: (which) => hooks.run({ type: 'videoEnd', which }, false),
       snap: () => hooks.setSnap(!hooks.snapping()),
       loop: () => config.loop.toggle(),
       link: () => toggleLink(state),
@@ -308,6 +310,8 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     },
     revealMedia: (sha256) => config.revealMedia(sha256),
     prepare: (id) => prepareOffer(state.timeline, id),
+    rulerMenu: (clientX) =>
+      rulerMenu({ ...config, playhead: hooks.playhead() }, hooks.timeAt(clientX)),
   };
   listenToTimeline(config, hooks, cleanup.signal, {
     grid,

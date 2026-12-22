@@ -1,6 +1,6 @@
 /**
  * The inspector's part for a card clip (an intro card or the results): its length against its
- * style's natural length, then the style section it shares with the HUD elements (the style
+ * style's natural length, what it does to the picture under it, then the style section it shares with the HUD elements (the style
  * picked from thumbnails, the style's options, the pack's info). The look is the clip's own: every
  * change is a `setLook` of the clips shown, one step of the studio's history, and shows on the
  * monitor, which draws the card while its clip is selected.
@@ -20,6 +20,7 @@ import { lookEdits, themeEdits } from './look-edits.ts';
 import { clipBoardDataRows } from './board-data.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { clipTopPlayRows } from './top-plays-list.ts';
+import { cardBehindRows } from './card-behind-rows.ts';
 import { hiddenModsRows } from './hidden-mods-rows.ts';
 import { modIconRows } from './mod-icon-rows.ts';
 import { styleSection } from './style-section.ts';
@@ -140,13 +141,14 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
   return rows;
 }
 
-/** The rows of the card clip `clip` in the inspector: its length, then its style. */
+/** The rows of the card clip `clip` in the inspector: its length, what is behind it, then its style. */
 export function sceneRows(
   ctx: PanelContext,
   clip: Extract<VideoClip, { kind: 'scene' }>,
 ): HTMLElement[] {
   return [
     lengthRow(clip),
+    ...cardBehindRows(ctx.state, [clip]),
     ...cardStyleRows(ctx, [clip]),
     ...clipTopPlayRows(ctx, [clip]),
     ...clipPlayerRows(ctx, [clip]),

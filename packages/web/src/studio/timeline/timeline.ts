@@ -17,7 +17,6 @@ import type { TimelineDrag } from '../../ui/timeline-drag.ts';
 import type { MarkersContent } from '../../playback/timeline-markers.ts';
 import { openContextMenu } from '../../ui/dropdown.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import { linkKeyUnlinks } from './actions.ts';
 import { runAction } from './run-action.ts';
 import { AXIS_PAD, TimeAxis, clampZoom, zoomRange } from './axis.ts';
 import { CutLines } from './cut-lines.ts';
@@ -38,7 +37,9 @@ import { blackRegions, multiPlayRegions, videoSpansOf, videoTimesOf } from './re
 import type { Span } from './regions.ts';
 import type { PointerRouter } from './routing.ts';
 import { buildTimeline } from './build-timeline.ts';
+import { updateLinkTool } from './toolbar.ts';
 import type { StudioTools, Toolbar } from './toolbar.ts';
+import { updateVideoEnds } from './video-ends.ts';
 import { drawnSpanOf, viewSpanOf } from './view-span.ts';
 import type { ScrollerWidth } from './scroller-width.ts';
 import type { WaveLayer } from './wave/wave-layer.ts';
@@ -650,7 +651,8 @@ export class StudioTimeline {
     );
     this.rendering = false;
     this.playheadView.place(scrollLeft);
-    this.updateTools();
+    updateLinkTool(this.buttons, this.config.state);
+    this.updateVideoEnds();
     this.updateZoomButtons();
     this.updateStatus();
     this.keys.refresh();
@@ -662,15 +664,6 @@ export class StudioTimeline {
         input.select();
       }
     }
-  }
-
-  private updateTools(): void {
-    const { selected } = this.config.state;
-    const clips = selected.clips;
-    // Ctrl+L unlinks only when every selected clip is linked, and links otherwise.
-    const linked = linkKeyUnlinks(this.config.state, clips);
-    const label = this.buttons.get('link')!.querySelector('span')!;
-    label.textContent = linked ? 'Unlink' : 'Link';
   }
 
   updateStatus(): void {
@@ -696,6 +689,11 @@ export class StudioTimeline {
     this.playheadView.move(ms, how);
     this.hoverTargets.clear();
     this.keys.refreshToggles();
+    this.updateVideoEnds();
+  }
+
+  private updateVideoEnds(): void {
+    updateVideoEnds(this.buttons, this.config.state, this.playhead, this.config.frameMs());
   }
 
   private get playhead(): number {
@@ -738,14 +736,13 @@ export class StudioTimeline {
     const waiting = clip === null ? null : this.menus.prepare(clip.dataset.clip!);
     if (waiting !== null) {
       event.preventDefault();
-      const { clientX, clientY, altKey } = event;
       void waiting.then(() => {
-        const items = menuFor(this.menus, target, altKey);
-        if (items !== null) openContextMenu(items, clientX, clientY, this.element);
+        const items = menuFor(this.menus, target, event);
+        if (items !== null) openContextMenu(items, event.clientX, event.clientY, this.element);
       });
       return;
     }
-    const items = key ? this.keys.menu(key) : menuFor(this.menus, target, event.altKey);
+    const items = key ? this.keys.menu(key) : menuFor(this.menus, target, event);
     if (items === null) return;
     event.preventDefault();
     openContextMenu(items, event.clientX, event.clientY, this.element);
@@ -775,6 +772,7 @@ export class StudioTimeline {
         view: this.view,
         playhead: this.playhead,
         frameMs: () => this.config.frameMs(),
+        seek: (ms) => this.config.seek(ms),
         setRazor: (on) => this.setRazor(on),
         toggleSnap: () => this.setSnap(!this.snap),
         zoom: (mode) => this.zoom(mode),

@@ -12,6 +12,7 @@ import type { Anchor, BoxOnStyleChange, LayoutRect } from '../../styles/referenc
 import type { OptionValue } from '../../styles/option-schema.ts';
 import type { FramedPicture, PlayerField, PlayerOverrides } from '../../styles/player-overrides.ts';
 import type { AddedRow, RowEdit, RowId } from '../../widgets/board-rows.ts';
+import type { CardBehind } from '../../scenes/card-behind.ts';
 import type { AddedTopPlay, TopPlayEdit } from '../../scenes/top-plays.ts';
 import type { StyleRegistry } from '../../styles/registry.ts';
 import type {
@@ -128,6 +129,8 @@ export type TimelineEdit =
    */
   | { op: 'splitAll'; at: number }
   | { op: 'delete' | 'rippleDelete'; clips: string[]; alone: boolean }
+  | { op: 'startVideoAt'; at: number }
+  | { op: 'endVideoAt'; at: number }
   | { op: 'closeGap'; track: string; at: number }
   | { op: 'nudge'; clips: string[]; frames: -1 | 1; alone: boolean }
   | { op: 'setEnabled'; clips: string[]; enabled: boolean; alone: boolean }
@@ -247,6 +250,7 @@ export type TimelineEdit =
    * of the play keeps what it has; refused when none does.
    */
   | { op: 'setHiddenMods'; clips: string[]; mods: string[]; hidden: boolean }
+  | { op: 'setBehind'; clips: string[]; patch: Partial<CardBehind> }
   /**
    * Set one player value (what the clip shows of the player instead of the data's) on the element
    * and card clips whose style shows it; the others are left as they are. Each clip's own.

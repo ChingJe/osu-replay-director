@@ -13,6 +13,7 @@ const host = (state: ReturnType<typeof newState>) => ({
   fileOf: () => null,
   revealMedia: () => {},
   prepare: () => null,
+  rulerMenu: () => [],
 });
 
 describe('the clip menu', () => {

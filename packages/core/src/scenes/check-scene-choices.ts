@@ -5,6 +5,7 @@
  */
 
 import { checkLibraryId } from '../library/check-library-id.ts';
+import { checkCardBehind } from './card-behind.ts';
 import { checkHiddenMods } from './hidden-mods.ts';
 import { fail, list, object, pattern, text } from '../field-checks.ts';
 import { SKIN_NAME_LENGTH } from '../skin-name-length.ts';
@@ -24,7 +25,8 @@ const MAX_LOOKS = 256;
  * another version) are dropped when the layout preset is applied. Without a `registry` only the
  * shape is checked (a project keeps what the user chose, whatever styles this version has).
  * A look may name the skin of its mod icons: by library id in a project, by name (`named`) in a
- * layout preset, and the mods it hides (`hiddenMods`).
+ * layout preset, the mods it hides (`hiddenMods`) and what a card does to the picture under it
+ * (`behind`).
  */
 export function checkStoredScenes(
   value: unknown,
@@ -42,11 +44,12 @@ export function checkStoredScenes(
         look,
         at,
         ['styleId', 'options', 'theme'],
-        [named ? 'skinName' : 'skinId', 'hiddenMods'],
+        [named ? 'skinName' : 'skinId', 'hiddenMods', 'behind'],
       );
       if (scene.skinName !== undefined) text(scene.skinName, `${at}.skinName`, SKIN_NAME_LENGTH, 1);
       if (scene.skinId !== undefined) checkLibraryId(scene.skinId, `${at}.skinId`);
       if (scene.hiddenMods !== undefined) checkHiddenMods(scene.hiddenMods, `${at}.hiddenMods`);
+      if (scene.behind !== undefined) checkCardBehind(scene.behind, `${at}.behind`);
       const styleId = pattern(scene.styleId, `${at}.styleId`, STYLE_ID, 'a style id');
       if (styleIdType(styleId) !== kind) fail(`${at}.styleId`, `a style of the ${kind} scene`);
       checkOptionShape(scene.options, `${at}.options`);

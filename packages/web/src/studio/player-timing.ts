@@ -37,7 +37,8 @@ interface LayerShown {
 
 function layersShown(plan: FramePlan): LayerShown[] {
   return plan.layers.flatMap((layer): LayerShown[] => {
-    if (layer.kind === 'cover') return [];
+    // The player draws no cards, so neither what a card does to the picture under it.
+    if (layer.kind === 'cover' || layer.kind === 'behind') return [];
     if (layer.kind !== 'dissolve') return [{ layer, opacity: layer.placement.opacity }];
     const { track, from, to, amount } = layer;
     const before = from.placement.opacity;

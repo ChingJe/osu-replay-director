@@ -20,6 +20,7 @@ import type { OptionValues } from '../styles/option-schema.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import type { BoardRows } from '../widgets/board-rows.ts';
+import type { CardBehind } from '../scenes/card-behind.ts';
 import type { TopPlays } from '../scenes/top-plays.ts';
 import type { StoryboardPart } from '../storyboard/parts.ts';
 import type { FailureStyle } from './play-facts.ts';
@@ -360,6 +361,8 @@ export interface SceneClip extends ClipBase {
    * order); absent: none are left out. The clip's own, like `skinId`, and part of its look.
    */
   hiddenMods?: string[];
+  /** Acts on the tracks below the card's, the whole frame of them; absent: nothing. */
+  behind?: CardBehind;
   /**
    * The best scores this card lists, as its user changed them (a results card only; see
    * `TopPlays`); absent: it lists the website's. They are the clip's own: no other card follows

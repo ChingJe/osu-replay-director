@@ -9,6 +9,7 @@ import type { CardRule } from '../edit/rules.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
+import { behindField } from '../scenes/card-behind.ts';
 import { hiddenModsOf } from '../scenes/hidden-mods.ts';
 import { resolveStoredOptions } from '../scenes/stored-options.ts';
 import { withoutKept } from '../styles/kept-options.ts';
@@ -140,6 +141,10 @@ export function layoutPresetChanges(
         }
         if (!sameData(hiddenModsOf(before.hiddenMods), hiddenModsOf(after.hiddenMods))) {
           changes.push({ part: 'scenes', label: `${label} hidden mods`, from: '', to: 'changed' });
+        }
+        if (!sameData(behindField(before.behind), behindField(after.behind))) {
+          const what = `${label} dimming and blur`;
+          changes.push({ part: 'scenes', label: what, from: '', to: 'changed' });
         }
       }
     }

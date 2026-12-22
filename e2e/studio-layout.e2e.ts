@@ -146,11 +146,13 @@ describe('the timeline’s toolbar', () => {
     await waitForStableLayout(page, ['[data-studio="timeline"]']);
     const bar = await size('.studio-tl__tools');
     expect(bar.height).toBeLessThan(36);
-    // The tools that always stay are there.
+    // The tools that always stay are there, and the last two to go.
     for (const name of [
       'select-tool',
       'razor-tool',
       'split',
+      'start-here',
+      'end-here',
       'snap',
       'zoom-out',
       'zoom-in',

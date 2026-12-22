@@ -39,6 +39,10 @@
 .tl-length {
   margin-left: var(--space-2);
 }
+.tl-tool[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
 .tl-tool[aria-pressed='true'] {
   border-color: var(--color-tool-on-edge);
   background: var(--color-tool-on);

@@ -16,6 +16,7 @@ import { elementClipFile } from '../element-look.ts';
 import { lookKey } from '../clip-look.ts';
 import type { ClipLayer, FramePlan, Layer, Placement, PlanInput } from '../frame-plan.ts';
 import { replayClipOrigin, replaySession, replayTime } from '../replay.ts';
+import { behindLayers } from './card-behind.ts';
 import { placementOf } from './placement.ts';
 import { selectFrame, windowsCache } from './select.ts';
 import type { FrameSelection, TrackPick } from './select.ts';
@@ -170,10 +171,16 @@ export function planOfSelection(
     }
   };
 
+  const drawn = (index: number, clip: VideoClip, mix = 1): Layer[] => {
+    const layer = clipLayer(index, clip);
+    layer.placement.opacity *= mix;
+    return [...behindLayers(index, [{ clip, layer, share: 1 }]), layer];
+  };
+
   /** The layers of a pick; the window's progress `u` is the subframe's. */
   const makeLayers = (pick: TrackPick): Layer[] => {
     const { index } = pick;
-    if (pick.kind === 'clip') return [clipLayer(index, pick.clip)];
+    if (pick.kind === 'clip') return drawn(index, pick.clip);
     const { window } = pick;
     const { transition } = window;
     const u = fraction(time - window.start, window.end - window.start);
@@ -181,25 +188,24 @@ export function planOfSelection(
       const { clip } = pick;
       if (transition.kind === 'crossDissolve') {
         const mix = transition.at.edge === 'start' ? ease(u) : 1 - ease(u);
-        const layer = clipLayer(index, clip);
-        layer.placement.opacity *= mix;
-        return [layer];
+        return drawn(index, clip, mix);
       }
       const black = transition.at.edge === 'start' ? 1 - ease(u) : ease(u);
-      return [clipLayer(index, clip), { kind: 'cover', track: index, black }];
+      return [...drawn(index, clip), { kind: 'cover', track: index, black }];
     }
     if (transition.kind === 'crossDissolve') {
+      const amount = ease(u);
+      const from = clipLayer(index, pick.from);
+      const to = clipLayer(index, pick.to);
       return [
-        {
-          kind: 'dissolve',
-          track: index,
-          from: clipLayer(index, pick.from),
-          to: clipLayer(index, pick.to),
-          amount: ease(u),
-        },
+        ...behindLayers(index, [
+          { clip: pick.from, layer: from, share: 1 - amount },
+          { clip: pick.to, layer: to, share: amount },
+        ]),
+        { kind: 'dissolve', track: index, from, to, amount },
       ];
     }
-    return [clipLayer(index, pick.shown), { kind: 'cover', track: index, black: fadeBlack(u) }];
+    return [...drawn(index, pick.shown), { kind: 'cover', track: index, black: fadeBlack(u) }];
   };
 
   const made: Layer[][] = [];

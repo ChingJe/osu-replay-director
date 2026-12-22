@@ -30,6 +30,7 @@ export type TimelineAction =
   | { readonly type: 'tool'; readonly tool: 'select' | 'razor' }
   | { readonly type: 'split' }
   | { readonly type: 'splitAll' }
+  | { readonly type: 'videoEnd'; readonly which: 'start' | 'end' }
   | { readonly type: 'delete'; readonly ripple: boolean }
   | { readonly type: 'toggleEnabled' }
   | { readonly type: 'nudge'; readonly frames: 1 | -1 }
@@ -116,6 +117,18 @@ const ROWS: readonly TimelineRow[] = [
     action: { type: 'splitAll' },
     premiere: [k('C+S+KeyK')],
     resolve: [],
+  },
+  {
+    id: 'studio.startVideoHere',
+    text: 'Start the video at the playhead',
+    action: { type: 'videoEnd', which: 'start' },
+    ...same(),
+  },
+  {
+    id: 'studio.endVideoHere',
+    text: 'End the video at the playhead (moves the Results card there)',
+    action: { type: 'videoEnd', which: 'end' },
+    ...same(),
   },
   {
     id: 'studio.delete',
