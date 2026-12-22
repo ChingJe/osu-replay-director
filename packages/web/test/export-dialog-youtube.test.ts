@@ -1,0 +1,126 @@
+/** "YouTube files" in the export dialog: what it says, warns of, sends and keeps. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ExportSettingsChoice } from '../src/prefs/export-prefs.ts';
+import { openExportDialog } from '../src/export-ui/export-dialog.ts';
+import { sampleExportJob } from '../../../test-support/export-job.ts';
+import { until } from '../../../test-support/timing.ts';
+import { FakeElement, installFakeDom } from './fake-dom.ts';
+
+const FILES = { files: { png: new Uint8Array([1]), text: 'Title' }, warning: null };
+
+let asked: [string, unknown][];
+let whole: boolean;
+let reads: boolean[];
+
+beforeEach(() => {
+  installFakeDom();
+  asked = [];
+  reads = [];
+  whole = true;
+  vi.stubGlobal('window', {
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    ord: {
+      on: () => () => {},
+      invoke: async (name: string, request: unknown) => {
+        asked.push([name, request]);
+        if (name === 'export.enqueue') return { ok: true, value: { fileName: 'Song.mp4' } };
+        return { ok: false, error: { code: 'NOT_FOUND', message: 'no' } };
+      },
+    },
+  });
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+function open(on: boolean) {
+  const kept: ExportSettingsChoice[] = [];
+  const maker = {
+    read: vi.fn(async (again: boolean) => {
+      reads.push(again);
+      return whole;
+    }),
+    make: vi.fn(async () => FILES),
+    dispose: vi.fn(),
+  };
+  const job = sampleExportJob();
+  job.output.fileNameTemplate = 'Song';
+  void openExportDialog(job, {
+    marks: { in: null, out: null, end: 1000 },
+    youtube: { on, maker },
+    remember: (choice) => kept.push(choice),
+    openMixer: () => {},
+    missing: () => ({ files: [] }) as never,
+    replace: async () => null,
+  });
+  return { kept, maker };
+}
+
+const one = (selector: string): FakeElement => FakeElement.body.querySelector(selector)!;
+const toggle = (): FakeElement => one('[data-switch="export-youtube-files"]');
+const preview = (): string => one('[data-export-preview]').textContent;
+const warning = (): FakeElement => one('[data-export-youtube-warning]');
+const queued = () => asked.find(([name]) => name === 'export.enqueue')?.[1] as object;
+
+describe('YouTube files in the export dialog', () => {
+  it('is off as the settings say, reads nothing, and adds nothing to the job', async () => {
+    const { kept, maker } = open(false);
+    expect(toggle().getAttribute('aria-checked')).toBe('false');
+    expect(preview()).toBe('Song.mp4');
+    one('[data-export-action="export"]').click();
+    await until(() => kept.length > 0);
+    expect(queued()).not.toHaveProperty('youtube');
+    expect(kept[0]!.youtubeFiles).toBe(false);
+    expect(maker.read).not.toHaveBeenCalled();
+    expect(maker.make).not.toHaveBeenCalled();
+    expect(maker.dispose).toHaveBeenCalled();
+  });
+
+  it('names the files, sends them with the job and is kept once exported', async () => {
+    const { kept } = open(false);
+    toggle().click();
+    expect(preview()).toBe('Song.mp4 + .png + .txt');
+    expect(kept).toEqual([]);
+    one('[data-export-action="export"]').click();
+    await until(() => kept.length > 0);
+    expect(queued()).toMatchObject({ youtube: FILES });
+    expect(kept[0]!.youtubeFiles).toBe(true);
+  });
+
+  it('is not kept when the dialog is cancelled', () => {
+    const { kept } = open(false);
+    toggle().click();
+    one('[data-export-action="cancel"]').click();
+    expect(kept).toEqual([]);
+    expect(queued()).toBeUndefined();
+  });
+
+  it('warns when the thumbnail’s data cannot be read, tries again, and exports all the same', async () => {
+    whole = false;
+    const { kept } = open(true);
+    await until(() => !warning().hidden);
+    expect(warning().textContent).toBe(
+      'The thumbnail’s data could not be read. The video is not affected; the thumbnail and the text will lack its values.Try again',
+    );
+    expect(one('[data-export-action="export"]').disabled).toBe(false);
+    toggle().click();
+    expect(warning().hidden).toBe(true);
+    toggle().click();
+    expect(warning().hidden).toBe(false);
+    const retry = one('[data-export-youtube-retry]');
+    retry.click();
+    expect(retry.textContent).toBe('Trying…');
+    await until(() => retry.textContent === 'Try again');
+    expect(warning().hidden).toBe(false);
+    whole = true;
+    retry.click();
+    await until(() => warning().hidden);
+    expect(reads.filter(Boolean).length).toBe(2);
+    whole = false;
+    one('[data-export-action="export"]').click();
+    await until(() => kept.length > 0);
+    expect(queued()).toHaveProperty('youtube');
+  });
+});

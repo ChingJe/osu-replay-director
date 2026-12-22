@@ -205,6 +205,9 @@ export class FakeElement {
       node,
     );
   }
+  before(node: FakeElement): void {
+    this.parent?.insertBefore(node, this);
+  }
   replaceChildren(...nodes: (FakeElement | string)[]): void {
     if (FakeElement.focused !== null && this.contains(FakeElement.focused))
       FakeElement.focused = null;

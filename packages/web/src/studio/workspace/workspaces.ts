@@ -23,6 +23,8 @@ export type StudioWorkspace = 'video' | 'thumbnail';
 export interface ThumbnailHost {
   /** The data of the project's own play, with the place on the board `query` names. */
   projectData(query: Readonly<BoardQuery>): Promise<SourceData>;
+  /** Data that was `partial` is made again when it is next asked for. */
+  retry(): void;
 }
 
 export interface StudioWorkspacesConfig {

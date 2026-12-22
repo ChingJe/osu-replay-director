@@ -16,7 +16,8 @@ The dialog starts from **Settings → Video export**, so you set the usual choic
 - A value you change here applies to this job, and choosing **Export** also saves it as the new
   default in **Settings → Video export**. Closing the dialog without exporting saves nothing.
 - What is saved: **Encoder** (with its codec and ffmpeg options), **Size**, **Frame rate**,
-  **Quality**, **Blend**, **Folder** and **File name**. **Range** applies to that job only.
+  **Quality**, **Blend**, **YouTube files**, **Folder** and **File name**. **Range** applies to that
+  job only.
 
 | Setting                 | What it does                                                                                                                      |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -28,6 +29,7 @@ The dialog starts from **Settings → Video export**, so you set the usual choic
 | **Blend** (motion blur) | Averages several frames into each frame. **Frames blended** sets how many, 2 to 16; rendering takes about that many times longer. |
 | **Shutter**             | With Blend: the part of each frame's time it covers, 10 % to 100 %. Smaller looks sharper, same cost.                             |
 | **Range**               | **Whole video**, or **In to Out** for the part marked in the studio.                                                              |
+| **YouTube files**       | Saves the thumbnail and a text beside the video. See [below](#thumbnail-and-text-beside-the-video).                               |
 | **Folder**              | Where the video is written. The default is a folder named `osu-replay-director` in your Videos folder.                            |
 | **File name**           | A template; click a token such as `{player}` or `{title}` to insert it.                                                           |
 
@@ -47,6 +49,19 @@ The dialog also shows:
 - a preview of the file name,
 - the video's length,
 - an estimate of the render time.
+
+### Thumbnail and text beside the video
+
+Turn on **YouTube files** (it is off to start with) to get everything an upload needs in one go. When
+the video is done, two more files are beside it, with the video's name: the
+[thumbnail](#thumbnail) as a 1280 × 720 PNG, and a text file with the
+[YouTube title](#youtube-title-and-description) on its first line, an empty line, and the
+description. If one of the three names is taken, all three get the same number, such as `(2)`.
+
+The thumbnail and the text are the ones the project has when you choose **Export**; editing the
+project afterwards does not change them. A cancelled or failed export leaves none of the files. When
+the thumbnail's data cannot be read, the dialog says so and **Try again** reads it once more; the
+video is not affected. The command line writes the video only.
 
 ### Hardware or software encoding
 

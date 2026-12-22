@@ -49,6 +49,8 @@ export class ThumbnailSources {
   private background: ImageBitmap | null = null;
   private avatar: ImageBitmap | null = null;
   private readonly assets = new Map<string, ImageBitmap>();
+  /** The files of the asset folder the thumbnail shows. */
+  private hashes: readonly string[] = [];
   /** The pictures the thumbnail shows now, by URL. */
   private wanted = new Set<string>();
   private readonly pending = new Set<Promise<unknown>>();
@@ -65,6 +67,18 @@ export class ThumbnailSources {
   /** Whether the data could not be read (`retry` reads it again). */
   get failed(): boolean {
     return this.shown.state === 'failed' && this.shown.key !== '';
+  }
+
+  /** Whether all the data and every picture is read (once `ready`). */
+  get complete(): boolean {
+    const { data } = this;
+    return (
+      data !== null &&
+      data.partial !== true &&
+      (data.backgroundUrl === null || this.background !== null) &&
+      (data.avatarUrl === null || this.avatar !== null) &&
+      this.hashes.every((sha256) => this.assets.has(sha256))
+    );
   }
 
   /** What the source is, in words, or that it is being read or failed to be. */
@@ -140,6 +154,7 @@ export class ThumbnailSources {
         ...jobAssetHashes({ thumb: design }, currentStyles()),
       ]),
     ];
+    this.hashes = hashes;
     const data = this.data;
     this.wanted = new Set(
       [data?.backgroundUrl ?? null, data?.avatarUrl ?? null, ...hashes.map(assetPictureUrl)].filter(

@@ -473,7 +473,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       '“Export…” at the right end of the top bar (or Ctrl+E) opens the export dialog for the play as the studio shows it. Choose the encoder, codec, size, frame rate and quality, the folder and the file name, then Export puts the video in the queue. “Save job file…” in the ⋯ menu at the top of the dialog writes the same job as a file for the command line.',
       'Built-in is usually the fastest (Opus audio). ffmpeg offers AAC, x264, HEVC and more options, and needs ffmpeg chosen in Settings (Video export).',
       'Range writes the whole video, or only the part between In and Out, the marks you set in the studio with I and O; it starts on the first frame at or after In. The video is exactly what the timeline shows; make a fade in or out with the fade handles of the clips or a transition.',
-      'The loudness is the project’s: the dialog shows what Mixer › Master sets, and a link opens the Mixer. Exports wait in the queue, where each one shows its progress.',
+      'The loudness is the project’s: the dialog shows what Mixer › Master sets, and a link opens the Mixer. YouTube files saves the project’s thumbnail and its YouTube title and description beside the video. Exports wait in the queue, where each one shows its progress.',
     ],
     keywords: [
       'export',

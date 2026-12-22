@@ -88,6 +88,7 @@ export interface StudioHost {
  */
 function thumbnailHost(host: StudioHost, scenes: PlayScenesCache): ThumbnailHost {
   return {
+    retry: () => scenes.retry(),
     async projectData(query) {
       const [played, skin] = await Promise.all([scenes.playScenes(), skinName(host.target.skinId)]);
       const { data, replay } = host.setup;
@@ -115,6 +116,7 @@ function thumbnailHost(host: StudioHost, scenes: PlayScenesCache): ThumbnailHost
         backgroundUrl:
           background === null ? null : beatmapSetFileUrlByName(data.manifest, background.filename),
         avatarUrl: null,
+        partial: true,
         label: `${player} — ${map}`,
       };
     },

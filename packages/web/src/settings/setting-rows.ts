@@ -639,6 +639,13 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     wide: true,
   },
   {
+    id: 'youtube-files',
+    category: 'video',
+    label: 'YouTube files',
+    keywords: 'youtube thumbnail title description text png upload beside video',
+    help: 'settings-youtube-files',
+  },
+  {
     id: 'taskbar-progress',
     category: 'video',
     group: 'Queue',

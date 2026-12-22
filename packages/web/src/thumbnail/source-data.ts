@@ -9,6 +9,14 @@ export interface SourceData {
   readonly backgroundUrl: string | null;
   /** The player's avatar; null draws their initials. */
   readonly avatarUrl: string | null;
+  /** Only what the beatmap and the replay's header say: the play's own data could not be made. */
+  readonly partial?: true;
   /** What the data is of, in words ("Sample Player — Song [Insane]"). */
   readonly label: string;
 }
+
+/** What a thumbnail shows before its data is read, or without it. */
+export const NO_FACTS: ThumbnailFacts = Object.freeze({
+  values: {},
+  status: { rank: null, topPlay: null, misses: null, sliderBreaks: null },
+});

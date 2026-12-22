@@ -50,7 +50,7 @@ import type { MonitorZoom } from './monitor/monitor-zoom.ts';
 import type { MonitorNudge } from './monitor/monitor-nudge.ts';
 import type { StudioKeys } from './control/keys.ts';
 import type { StudioChange, StudioState } from '../project/studio-state.ts';
-import type { StudioWorkspaces } from './workspace/workspaces.ts';
+import type { StudioWorkspaces, ThumbnailHost } from './workspace/workspaces.ts';
 import { buildStudio } from './build-studio.ts';
 import { sameVideo } from '../playback/video-look.ts';
 import type { ProjectVideo, VideoTiming } from '../playback/video-look.ts';
@@ -462,6 +462,11 @@ export class Studio {
    */
   cardPlaces(): CardPlaceJudge | undefined {
     return this.preview.cardPlaces();
+  }
+
+  /** Where the thumbnail's data comes from, for the files an export saves beside its video. */
+  get thumbnailHost(): ThumbnailHost {
+    return this.config.thumbnail;
   }
 
   /** Why the project cannot be exported now; null when it can. */
