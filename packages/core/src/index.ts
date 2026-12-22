@@ -4,6 +4,7 @@
 export * from './types.ts';
 export * from './beatmap/types.ts';
 export { BeatmapParseError, parseBeatmap } from './beatmap/parser.ts';
+export { BeatmapTooLargeError, MAX_SLIDER_POINTS } from './objects/slider-limit.ts';
 export { decodeStoryboard } from './storyboard/decode.ts';
 export { animationFramePath, storyboardFileName } from './storyboard/file-name.ts';
 export { hasEpilepsyWarning } from './storyboard/epilepsy-warning.ts';

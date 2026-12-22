@@ -26,6 +26,7 @@ import { computeCombos } from './combo.ts';
 import { PLAYFIELD_CENTRE, PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH } from './playfield.ts';
 import { resolveHitSound } from './samples.ts';
 import { computeSliderTiming, generateSliderEvents, tailJudgeTime } from './slider-events.ts';
+import { SliderPointCount } from './slider-limit.ts';
 import { createSliderPath, pathPositionAt } from './slider-path.ts';
 import type { SliderPath } from './slider-path.ts';
 import { applyStacking } from './stacking.ts';
@@ -139,6 +140,7 @@ interface Context {
   mirroredX: boolean;
   /** Objects are mirrored top to bottom (HR, lazer's Mirror). */
   mirroredY: boolean;
+  sliderPoints: SliderPointCount;
 }
 
 /**
@@ -193,6 +195,7 @@ function buildSlider(data: SliderData, context: Context): Mutable<Slider> {
   const position = placedPosition(data.x, data.y, context);
   const { mirroredX, mirroredY } = context;
   const path = buildSliderPath(data, beatmap.formatVersion, mirroredX, mirroredY);
+  context.sliderPoints.add(path.points.length);
 
   // A slider without length cannot repeat: stable generated such repeats but
   // never judged them, so they are dropped.
@@ -218,6 +221,7 @@ function buildSlider(data: SliderData, context: Context): Mutable<Slider> {
     path.length,
     slides,
   );
+  context.sliderPoints.add(descriptors.length);
   // Stable sort: events with equal times keep their generation order.
   const events: SliderEvent[] = descriptors
     .map((descriptor, order) => ({ descriptor, order }))
@@ -410,7 +414,8 @@ function mirroring(mods: readonly AppliedMod[]): { mirroredX: boolean; mirroredY
  * (see `difficultyWithMods`), and the mirroring of every object by HR (top
  * to bottom) and lazer's Mirror (see `mirroring`), before stacking, as
  * osu!lazer's `OsuModHardRock` and `OsuModMirror` do. The input is not
- * modified.
+ * modified. Throws `BeatmapTooLargeError` when its sliders have too many
+ * points to be held.
  */
 export function processBeatmap(beatmap: Beatmap, options: ProcessOptions = {}): ProcessedBeatmap {
   const mods = normalizeMods(options.mods ?? []);
@@ -428,6 +433,7 @@ export function processBeatmap(beatmap: Beatmap, options: ProcessOptions = {}): 
     timeOffset,
     coordinate: formatCoordinate(beatmap.formatVersion),
     ...mirroring(mods),
+    sliderPoints: new SliderPointCount(),
   };
 
   // Hand-edited files can list objects out of order. Array.prototype.sort is

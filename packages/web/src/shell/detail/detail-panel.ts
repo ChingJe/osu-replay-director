@@ -71,7 +71,7 @@ export class DetailPanel {
   private cursorSelect: Select<AutoCursorStyle> | null = null;
   /** The header's image, kept while the background stays the same. */
   private image: { src: string; element: HTMLImageElement } | null = null;
-  /** The selected difficulty's parsed file and numbers, once read (null when unreadable). */
+  /** The selected difficulty's parsed file and numbers, once read (null when unreadable or too large). */
   private loaded: { key: string; beatmap: Beatmap | null; stats: DifficultyStats | null } | null =
     null;
 
@@ -433,8 +433,9 @@ export class DetailPanel {
     void this.options.loader.load(match.set.id, difficulty.info.filename).then(
       (beatmap) => {
         if (this.loaded?.key !== key) return;
-        this.loaded = { key, beatmap, stats: beatmap === null ? null : difficultyStats(beatmap) };
-        this.fillStats(difficulty, this.loaded.stats);
+        const stats = beatmap === null ? null : difficultyStats(beatmap);
+        this.loaded = { key, beatmap: stats === null ? null : beatmap, stats };
+        this.fillStats(difficulty, stats);
         if (this.tab === 'auto') this.render(false);
       },
       () => {

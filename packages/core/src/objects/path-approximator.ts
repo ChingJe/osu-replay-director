@@ -6,6 +6,7 @@
  * osu! stable. The original works in single precision; this port uses doubles.
  */
 
+import { checkPathSize } from './slider-limit.ts';
 import type { Vec2 } from '../types.ts';
 
 const BEZIER_TOLERANCE = 0.25;
@@ -94,6 +95,7 @@ function flattenBezier(points: readonly Vec2[], output: Vec2[]): void {
     const parent = toFlatten.pop()!;
     if (bezierIsFlatEnough(parent)) {
       bezierApproximate(parent, output);
+      checkPathSize(output.length);
       continue;
     }
     const left: Vec2[] = new Array<Vec2>(count);
@@ -118,36 +120,39 @@ export function bezierToPiecewiseLinear(points: readonly Vec2[]): Vec2[] {
  * Cuts a B-spline into the bezier curves between its knots, by inserting each knot until it
  * splits the curve (Boehm's algorithm). `degree` is less than `controlPoints.length - 1`.
  */
-function bSplineToBeziers(controlPoints: readonly Vec2[], degree: number): Vec2[][] {
+function* bSplineToBeziers(controlPoints: readonly Vec2[], degree: number): Generator<Vec2[]> {
   const points = controlPoints.slice();
   const cuts = points.length - 1 - degree;
-  const beziers: Vec2[][] = [];
-  for (let i = 0; i < cuts; i++) {
-    const bezier = [points[i]!];
-    for (let j = 0; j < degree - 1; j++) {
-      bezier.push(points[i + 1]!);
-      for (let k = 1; k < degree - j; k++) {
-        const weight = Math.min(k, cuts - i);
-        const a = points[i + k]!;
-        const b = points[i + k + 1]!;
-        points[i + k] = {
-          x: (weight * a.x + b.x) / (weight + 1),
-          y: (weight * a.y + b.y) / (weight + 1),
-        };
-      }
-    }
+  for (let i = 0; i < cuts; i++) yield cutBezier(points, i, cuts, degree);
+  yield points.slice(cuts);
+}
+
+/** Cuts curve `i` of `cuts` off the front of the spline, whose `points` from `i` on it changes. */
+function cutBezier(points: Vec2[], i: number, cuts: number, degree: number): Vec2[] {
+  const bezier = [points[i]!];
+  for (let j = 0; j < degree - 1; j++) {
     bezier.push(points[i + 1]!);
-    beziers.push(bezier);
+    for (let k = 1; k < degree - j; k++) {
+      const weight = Math.min(k, cuts - i);
+      const a = points[i + k]!;
+      const b = points[i + k + 1]!;
+      points[i + k] = {
+        x: (weight * a.x + b.x) / (weight + 1),
+        y: (weight * a.y + b.y) / (weight + 1),
+      };
+    }
   }
-  beziers.push(points.slice(cuts));
-  return beziers;
+  bezier.push(points[i + 1]!);
+  return bezier;
 }
 
 /** Approximates a B-spline; with too few points for its degree it is a single bezier curve. */
 export function bSplineToPiecewiseLinear(points: readonly Vec2[], degree: number): Vec2[] {
   if (degree >= points.length - 1) return bezierToPiecewiseLinear(points);
   const output: Vec2[] = [];
-  for (const bezier of bSplineToBeziers(points, degree)) flattenBezier(bezier, output);
+  for (const bezier of bSplineToBeziers(points, degree)) {
+    flattenBezier(bezier, output);
+  }
   output.push(points.at(-1)!);
   return output;
 }
@@ -177,6 +182,7 @@ function catmullFindPoint(v1: Vec2, v2: Vec2, v3: Vec2, v4: Vec2, t: number): Ve
  * `(points.length - 1) * CATMULL_DETAIL * 2` vertices with interior duplicates.
  */
 export function catmullToPiecewiseLinear(points: readonly Vec2[]): Vec2[] {
+  checkPathSize((points.length - 1) * CATMULL_DETAIL * 2);
   const result: Vec2[] = [];
   for (let i = 0; i < points.length - 1; i++) {
     const v1 = i > 0 ? points[i - 1]! : points[i]!;

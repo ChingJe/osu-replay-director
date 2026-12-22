@@ -20,6 +20,7 @@ import {
   circularArcToPiecewiseLinear,
   isCollinear,
 } from './path-approximator.ts';
+import { checkPathSize } from './slider-limit.ts';
 
 export interface SliderPath {
   /** Polyline vertices relative to the slider's head position. Never empty. */
@@ -178,7 +179,7 @@ function calculateSubPath(vertices: readonly Vec2[], { type, degree }: CurveType
 }
 
 /**
- * Builds the path of a slider.
+ * Builds the path of a slider. Throws `BeatmapTooLargeError` for one that is too large by itself.
  *
  * @param segments The curve, its control points relative to the head; those of the first segment start with the head itself at (0, 0).
  * @param expectedLength Declared length in osu! pixels; null (or 0) to use the curve's own length.
@@ -210,6 +211,7 @@ export function createSliderPath(
       const skipFirst =
         points.length > 0 && sub.points.length > 0 && equal(points.at(-1)!, sub.points[0]!);
       for (let j = skipFirst ? 1 : 0; j < sub.points.length; j++) points.push(sub.points[j]!);
+      checkPathSize(points.length);
     }
     start = i;
   }
