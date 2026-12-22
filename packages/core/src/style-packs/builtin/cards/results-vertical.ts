@@ -8,7 +8,7 @@ import { ACCENT_PARAM, SECONDARY_TEXT } from '../shared.ts';
 import { cardPack } from './card-pack.ts';
 import { ACCENT, fitSize, inkOn, lengthOf, present } from './expr.ts';
 import { lookFigures } from './look-faces.ts';
-import { avatar, cardText, modChips, placed } from './parts/index.ts';
+import { avatar, cardText, label, modChips, placed } from './parts/index.ts';
 import type { PartContext } from './parts/index.ts';
 import { KIND_COLOUR } from './parts/judgements.ts';
 import type { CardTokens } from './token-types.ts';
@@ -23,6 +23,9 @@ const HALF = { width: 415, height: 150, lean: 30 } as const;
 const RING = { cy: 540, radius: 236, line: 14, from: 0.72 * Math.PI, sweep: 1.56 * Math.PI };
 const DISC = RING.radius - 18;
 const RING_POINTS = 60;
+
+/** Clear of the ring, whose line starts at 297. */
+const FINAL_TAG = { y: 226, height: 52, size: 32 } as const;
 
 const FAILED = 'play.failedAt != null';
 const RANKED = 'online.leaderboardRank != null and not play.auto';
@@ -81,6 +84,33 @@ function accuracyRing(fill: string): StyleNode {
       },
     ],
   };
+}
+
+/** Comes in with the ring under it. */
+function finalTag(context: PartContext): StyleNode {
+  const { y, height, size } = FINAL_TAG;
+  return placed(
+    'final-tag-at',
+    { x: LEFT, y, width: WIDTH, height },
+    [
+      label(context, {
+        id: 'final-tag',
+        value: "'Final result'",
+        size,
+        weight: 800,
+        height: height / size,
+        fill: 'theme.surfaceSolid',
+        ink: 'theme.text',
+        caption: true,
+        quiet: true,
+      }),
+    ],
+    {
+      visible: 'scene.finalTag',
+      motion: { opacity: context.motions.progress({ delay: 100, duration: 400 }) },
+      extra: { centerX: true },
+    },
+  );
 }
 
 function grade(context: PartContext): StyleNode[] {
@@ -592,6 +622,7 @@ export function verticalResultsCard(tokens: CardTokens): StylePackManifest {
     natural: 7000,
     centred: false,
     nodes: (context) => [
+      finalTag(context),
       ...grade(context),
       placed(
         'grade-mods',
