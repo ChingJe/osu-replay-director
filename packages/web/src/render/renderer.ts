@@ -116,10 +116,8 @@ export class GameRenderer {
   private readonly context: RenderContext;
   private readonly objects: readonly HitObject[];
 
-  /** What a failure effect may change: the play and what is behind it. */
   private readonly stage = new Container();
-  /** What lies over the play and a failure effect. */
-  private readonly front = new Container();
+  private readonly overEffect = new Container();
   /**
    * What is drawn: the stage, as a child, so that its own opacity and filters (which the
    * export's failure effect changes) apply; those of the container a render starts from do not.
@@ -129,7 +127,6 @@ export class GameRenderer {
   /** Null when the time line draws the backgrounds (`RendererConfig.drawBackground`). */
   private readonly backdrop: Backdrop | null;
   private overlay: Container | null = null;
-  /** The whole play, drawn as one picture where it is translucent. */
   private readonly play = new Container();
   private playFade: AlphaFilter | null = null;
   private readonly playfield = new Container({ label: 'play' });
@@ -201,8 +198,8 @@ export class GameRenderer {
   ) {
     const { beatmap, skin } = config;
     this.stage.addChild(this.tracks.under, this.play);
-    this.front.addChild(this.tracks.over);
-    this.root = new Container({ children: [this.stage, this.front] });
+    this.overEffect.addChild(this.tracks.over);
+    this.root = new Container({ children: [this.stage, this.overEffect] });
     this.host = config.container;
     this.renderer = renderer;
     this.ownsRenderer = config.sharedRenderer === undefined;
@@ -292,7 +289,7 @@ export class GameRenderer {
       root: this.root,
       stage: this.stage,
       play: this.play,
-      front: this.front,
+      overEffect: this.overEffect,
       overlay: () => this.overlay,
       updateHud: (frame) => this.updateHud(frame),
       drawPlayOver: (other, frame) => other.drawPlayOver(frame, this.layout, this.fit),
@@ -374,7 +371,7 @@ export class GameRenderer {
     if (this.ownsRenderer) this.renderer.resize(fit.width, fit.height, resolution);
     this.fit = { resolution, scale: fit.scale };
     this.stage.scale.set(fit.scale);
-    this.front.scale.set(fit.scale);
+    this.overEffect.scale.set(fit.scale);
     this.placeLayout(resolution, fit.scale, resolutionChanged);
   }
 
@@ -388,7 +385,6 @@ export class GameRenderer {
     this.backdrop?.show(backgrounds, covers, this.frame, this.fit.scale);
   }
 
-  /** `opacity` of the whole play; 0 draws none. */
   private fadePlay(opacity: number): void {
     this.play.visible = opacity > 0;
     if (this.playFade === null) {
@@ -582,7 +578,7 @@ export class GameRenderer {
   setOverlay(overlay: Container | null): void {
     if (this.overlay !== null && !this.overlay.destroyed) this.root.removeChild(this.overlay);
     this.overlay = overlay;
-    if (overlay !== null) this.root.addChildAt(overlay, this.root.getChildIndex(this.front));
+    if (overlay !== null) this.root.addChildAt(overlay, this.root.getChildIndex(this.overEffect));
   }
 
   /** The size of the picture, px: what an overlay is laid out in. */

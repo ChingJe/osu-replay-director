@@ -16,13 +16,11 @@ import type { Moment, RenderFrame, StageLook } from './types.ts';
 /** What the host lends for drawing a frame through another renderer. */
 export interface ThroughHost {
   readonly renderer: WebGLRenderer;
-  /** What is drawn: the stage, the failure effect's layers and `front`. */
+  /** What is drawn: the stage, the failure effect's layers and `overEffect`. */
   readonly root: Container;
-  /** The play and what is behind it. */
   readonly stage: Container;
   readonly play: Container;
-  /** What lies over the play and the failure effect. */
-  readonly front: Container;
+  readonly overEffect: Container;
   /** The failure effect's layers, drawn over the play; null without an effect. */
   overlay(): Container | null;
   /** Brings the HUD up to `frame`. */
@@ -97,25 +95,25 @@ export class ThroughSkins {
   draw(frame: RenderFrame, other: GameRenderer): void {
     this.drawers.add(other);
     const { host } = this;
-    const { stage, play, front } = host;
+    const { stage, play, overEffect } = host;
     host.updateHud(frame);
     const overlay = host.overlay();
     const overlayShown = overlay?.visible ?? false;
     const playShown = play.visible;
     try {
       play.visible = false;
-      front.visible = false;
+      overEffect.visible = false;
       if (overlay !== null) overlay.visible = false;
       host.renderer.render(host.root);
       host.drawPlayOver(other, frame);
       stage.visible = false;
-      front.visible = true;
+      overEffect.visible = true;
       if (overlay !== null) overlay.visible = overlayShown;
       host.renderer.render({ container: host.root, clear: false });
     } finally {
       stage.visible = true;
       play.visible = playShown;
-      front.visible = true;
+      overEffect.visible = true;
       if (overlay !== null) overlay.visible = overlayShown;
     }
   }

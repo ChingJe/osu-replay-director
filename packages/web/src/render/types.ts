@@ -514,23 +514,20 @@ export interface Moment {
   readonly clip: Readonly<PlayfieldClip | FailClip> | null;
 }
 
-/** A moment the video shows a play at. */
 export interface PlayMoment extends Moment {
   readonly clip: NonNullable<Moment['clip']>;
 }
 
-/** What the player draws at a moment besides the elements and the playfield's place. */
 export interface SceneShown {
   /** The track of the play shown: what is on a higher one lies over it and over a failure effect. */
   readonly track: number;
-  /** The opacity of the play; 0 for none. */
+  /** 0 for none. */
   readonly play: number;
   /** Back to front. */
   readonly backgrounds: readonly BackgroundShown[];
   readonly covers: readonly CoverShown[];
 }
 
-/** See `VideoLook.scene`. */
 export type SceneAt = (moment: Moment | null) => SceneShown | null;
 
 /** An element clip as the time line shows it: its look, its placement and its opacity as drawn. */

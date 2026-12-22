@@ -43,7 +43,7 @@ function scene(playShown = true) {
     root: {} as Container,
     stage,
     play,
-    front,
+    overEffect: front,
     overlay: () => overlay,
     updateHud: () => {},
     drawPlayOver: () => {
