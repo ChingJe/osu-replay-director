@@ -21,6 +21,7 @@ export type { Storyboard, StoryboardObject } from './storyboard/types.ts';
 export * from './skin/skin-files.ts';
 export * from './skin/mod-icons.ts';
 export * from './skin/skin-ini.ts';
+export { isLaterVersion, isNewerFile, madeByNewer } from './newer-version.ts';
 export { fileIndexKey, foldName, lookupFile, pathsToFileNames } from './file-names.ts';
 export {
   hasControlCharacters,
@@ -389,6 +390,7 @@ export type {
 } from './style-packs/run/values.ts';
 export { STYLE_PACK_LIMITS } from './styles/style-pack-limits.ts';
 export { copiedStyleName } from './style-packs/copy-name.ts';
+export { STYLE_PACK_FORMAT_VERSION } from './style-packs/types.ts';
 export { packStyleDefinition } from './style-packs/pack-style.ts';
 export { shownPictureReads } from './style-packs/picture-reads.ts';
 export { BUILTIN_PACKS } from './style-packs/builtin/index.ts';

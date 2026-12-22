@@ -7,6 +7,9 @@ import type { ExportProgress, ExportQueueItem, ExportState } from '@ord/core';
 import { createQueuePanel } from '../src/export-ui/queue-panel.ts';
 import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
 
+const showToast = vi.hoisted(() => vi.fn());
+vi.mock('../src/ui/toast.ts', () => ({ showToast }));
+
 const PROGRESS: ExportProgress = {
   phase: 'video',
   frame: 25,
@@ -32,6 +35,8 @@ function item(id: string, state: ExportState, more: object = {}): ExportQueueIte
 
 let tell: (name: string, payload: unknown) => void;
 let asked: [string, unknown][];
+/** What `export.queue` answers; null: nothing. */
+let answer: object | null;
 
 /** The panel, open, with `items` in the queue. */
 function openPanel(items: ExportQueueItem[]): void {
@@ -59,6 +64,7 @@ beforeEach(() => {
   installFakeDom();
   const listeners = new Map<string, (payload: unknown) => void>();
   asked = [];
+  answer = null;
   tell = (name, payload) => listeners.get(name)!(payload);
   vi.stubGlobal('window', {
     innerWidth: 1000,
@@ -70,6 +76,9 @@ beforeEach(() => {
       },
       invoke: (name: string, request: unknown) => {
         asked.push([name, request]);
+        if (name === 'export.queue' && answer !== null) {
+          return Promise.resolve({ ok: true, value: answer });
+        }
         return new Promise(() => {});
       },
     },
@@ -179,5 +188,18 @@ describe('the export queue panel', () => {
     });
     expect(allOf(rowOf('a'), 'li').map((line) => line.textContent)).toEqual(warnings);
     expect(rowOf('a').querySelector('[data-queue-note]')!.textContent).toContain('-15.2 LUFS');
+  });
+});
+
+describe('a queue a newer version wrote', () => {
+  it('is told, with the name it was kept under', async () => {
+    answer = { items: [], paused: false, newerQueueFile: 'export-queue.json.newer' };
+    createQueuePanel();
+    await vi.waitFor(() => expect(showToast).toHaveBeenCalled());
+    expect(showToast).toHaveBeenCalledWith(
+      'The export queue has exports made by a newer version of osu-replay-director. Update the app to make them; the list was kept as export-queue.json.newer.',
+      'warning',
+      { inPage: true, durationMs: 8000 },
+    );
   });
 });

@@ -44,6 +44,8 @@ export function page() {
   const state: {
     fail: boolean;
     damaged: boolean;
+    /** Every project read was made by a newer version. */
+    newer: boolean;
     failGet: boolean;
     failAside: boolean;
     asideGate: Promise<void> | null;
@@ -54,6 +56,7 @@ export function page() {
   } = {
     fail: false,
     damaged: false,
+    newer: false,
     failGet: false,
     failAside: false,
     asideGate: null,
@@ -137,6 +140,7 @@ export function page() {
         await state.getGate;
         if (state.failGet) return { ok: false, error: { code: 'INTERNAL', message: 'busy' } };
         if (state.damaged) return { ok: true, value: { status: 'damaged' } };
+        if (state.newer) return { ok: true, value: { status: 'newer' } };
         return files.has(request.id)
           ? {
               ok: true,

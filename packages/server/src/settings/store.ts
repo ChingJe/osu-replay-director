@@ -3,13 +3,14 @@
  * ones in `settings.json` of the library folder, and those of this computer in a file of the
  * application's settings folder. Both hold `{ format, version, kind, settings }`, the settings
  * being a plain JSON object the page defines. A file that cannot be read (damaged, larger than
- * a settings file may be, of another version) is set aside as `<name>.damaged`, so that the
- * settings after it can be written without losing what the user might want to recover.
+ * a settings file may be) is set aside as `<name>.damaged`, so that the settings after it can be
+ * written without losing what the user might want to recover. One a newer version made stays as it
+ * is: reading fails, and so does a write.
  */
 
 import { mkdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { MAX_SETTINGS_BYTES, SETTINGS_FORMAT } from '@ord/core';
+import { MAX_SETTINGS_BYTES, SETTINGS_FORMAT, isLaterVersion, madeByNewer } from '@ord/core';
 import type { SettingsObject, StoredSettings } from '@ord/core';
 import { keepCopy, setAside } from '../fs/aside.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
@@ -27,6 +28,8 @@ export const PORTABLE_SETTINGS_FILE = 'settings.json';
  * the values the user changed, not the defaults.
  */
 const SETTINGS_VERSION = 1;
+
+const NEWER_SETTINGS = madeByNewer('The settings file');
 
 export type SettingsKind = 'portable' | 'machine';
 
@@ -48,7 +51,7 @@ function settingsFileText(kind: SettingsKind, settings: SettingsObject): string 
 function parseSettingsFile(
   text: string,
   kind: SettingsKind,
-): { settings: SettingsObject } | { problem: string } {
+): { settings: SettingsObject } | { problem: string } | { newer: true } {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -58,10 +61,19 @@ function parseSettingsFile(
   if (!isRecord(parsed) || parsed.format !== SETTINGS_FORMAT) {
     return { problem: 'it is not a settings file' };
   }
+  if (isLaterVersion(parsed.version, SETTINGS_VERSION)) return { newer: true };
   if (parsed.version !== SETTINGS_VERSION) return { problem: 'it is of another version' };
   if (parsed.kind !== kind) return { problem: `it holds the ${parsed.kind} settings` };
   if (!isRecord(parsed.settings)) return { problem: 'it has no settings' };
   return { settings: parsed.settings };
+}
+
+/** Throws when a newer version wrote the file `file`, which is then not written over. */
+async function refuseNewer(file: string, kind: SettingsKind): Promise<void> {
+  const text = await readFile(file, 'utf-8').catch(() => null);
+  if (text !== null && 'newer' in parseSettingsFile(text, kind)) {
+    throw new OrdError('WRITE_FAILED', NEWER_SETTINGS);
+  }
 }
 
 /** `settings` as text within the limit; BAD_REQUEST when it is larger. */
@@ -108,6 +120,12 @@ export class SettingsStore {
       throw filesystemFailure(error, 'the settings were not read', 'read') ?? error;
     }
     const read = parseSettingsFile(text, kind);
+    if ('newer' in read) {
+      // Not set aside, and nothing is written over it: the newer version finds it as it was.
+      if (!peek) throw new OrdError('INVALID_ARCHIVE', NEWER_SETTINGS);
+      notices.push(NEWER_SETTINGS);
+      return null;
+    }
     if ('problem' in read) {
       return this.#setAside(kind, `${label} cannot be read`, notices, peek, read.problem);
     }
@@ -154,9 +172,11 @@ export class SettingsStore {
     await this.#writes.track(async () => {
       try {
         await mkdir(path.dirname(file), { recursive: true });
+        await refuseNewer(file, kind);
         if (this.#left.delete(kind)) await keepCopy(file).catch(() => {});
         await writeFileAtomic(file, text);
       } catch (error) {
+        if (error instanceof OrdError) throw error;
         throw filesystemFailure(error, 'the settings were not saved', 'write') ?? error;
       }
     });
@@ -215,6 +235,7 @@ export class SettingsStore {
       );
     }
     const read = parseSettingsFile(text, 'portable');
+    if ('newer' in read) throw new OrdError('INVALID_ARCHIVE', NEWER_SETTINGS);
     if ('problem' in read) {
       throw new OrdError('INVALID_ARCHIVE', `That is not a usable settings file: ${read.problem}.`);
     }

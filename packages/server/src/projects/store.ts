@@ -22,7 +22,9 @@ import {
   PROJECT_FORMAT,
   checkProjectMeta,
   foldName,
+  isLaterVersion,
   isProjectId,
+  madeByNewer,
   newProjectId,
   projectIdOfFile,
   versionNames,
@@ -44,7 +46,8 @@ import { checkedName } from './checks.ts';
  * The project file format's version, which every write stamps. Version 1 (what 0.1.0 to 0.2.2
  * wrote) is still read: the page upgrades its project to this version (`upgradeStoredProject`)
  * and writes it back, and the first write over a version 1 file keeps that file as
- * `<id>.json.v1-backup`. A file of another version is not read.
+ * `<id>.json.v1-backup`. A file of a newer version is not read, and
+ * stays as it is.
  */
 const PROJECT_VERSION = 2;
 
@@ -109,18 +112,35 @@ function parseHeaderLine(line: string): Header | null {
   }
 }
 
-/** The first line of the file `file`, parsed as a header; null when it cannot be. */
-async function readHeader(file: string): Promise<Header | null> {
+/** The start of a file as every version writes it, up to the version. */
+const FORMAT_START = new RegExp(`^\\{"format":"${PROJECT_FORMAT}","version":(\\d{1,9})[,}]`);
+
+/** The first line of the file `file`: a header, `newer` when a newer version wrote it, else null. */
+async function readFirstLine(file: string): Promise<Header | 'newer' | null> {
   const handle = await open(file, 'r');
   try {
     const buffer = Buffer.alloc(HEADER_BYTES);
     const { bytesRead } = await handle.read(buffer, 0, HEADER_BYTES, 0);
     const text = buffer.subarray(0, bytesRead).toString('utf-8');
+    if (isLaterVersion(Number(FORMAT_START.exec(text)?.[1]), PROJECT_VERSION)) return 'newer';
     const end = text.indexOf('\n');
     if (end < 0) return null;
     return parseHeaderLine(text.slice(0, end));
   } finally {
     await handle.close();
+  }
+}
+
+/** The header of the file `file`; null when it has none this version can read. */
+async function readHeader(file: string): Promise<Header | null> {
+  const first = await readFirstLine(file);
+  return first === 'newer' ? null : first;
+}
+
+/** Throws when a newer version wrote the file `file`: it is then neither changed nor moved. */
+async function refuseNewer(file: string): Promise<void> {
+  if ((await readFirstLine(file).catch(() => null)) === 'newer') {
+    throw new OrdError('WRITE_FAILED', madeByNewer('This project'));
   }
 }
 
@@ -172,11 +192,11 @@ export class ProjectStore {
       (await this.#ids()).map(async (id): Promise<ProjectSummary | null> => {
         const file = this.#file(id);
         let info: Stats | undefined;
-        let header: Header | null = null;
+        let header: Header | 'newer' | null = null;
         try {
           info = await stat(file);
           if (!info.isFile()) return null;
-          header = await readHeader(file);
+          header = await readFirstLine(file);
         } catch (error) {
           // Deleted meanwhile: it is not a project any more.
           if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
@@ -184,13 +204,14 @@ export class ProjectStore {
         }
         if (info === undefined) return null;
         // A header that names another project than the file's is not the file's own.
-        const own = header !== null && header.id === id ? header : null;
+        const own = header !== null && header !== 'newer' && header.id === id ? header : null;
         return {
           id,
           meta: own?.meta ?? null,
           modifiedAt: Math.floor(info.mtimeMs),
           bytes: info.size,
           damaged: own === null,
+          ...(header === 'newer' ? { newer: true as const } : {}),
         };
       }),
     );
@@ -211,6 +232,7 @@ export class ProjectStore {
       const info = await stat(file);
       if (!info.isFile()) return { status: 'missing' };
       modifiedAt = Math.floor(info.mtimeMs);
+      if ((await readFirstLine(file)) === 'newer') return { status: 'newer' };
       if (info.size > MAX_PROJECT_BYTES * 2) return 'it is too large';
       text = await readFile(file, 'utf-8');
     } catch (error) {
@@ -238,7 +260,7 @@ export class ProjectStore {
 
   /**
    * The project `id`; a file that cannot be read is set aside and answered as damaged, unless the
-   * reader only peeks (a window that must change nothing).
+   * reader only peeks (a window that must change nothing). The file of a newer version stays.
    */
   async get(id: string, peek = false): Promise<StoredProject> {
     const first = await this.#read(id);
@@ -269,6 +291,7 @@ export class ProjectStore {
    */
   async setAside(id: string): Promise<string | null> {
     return this.#serial(async () => {
+      await refuseNewer(this.#file(id));
       try {
         return path.basename(await setAside(this.#file(id)));
       } catch (error) {
@@ -325,6 +348,7 @@ export class ProjectStore {
       } else if (!exists) {
         throw new OrdError('NOT_FOUND', 'That project is not there any more.');
       } else {
+        await refuseNewer(this.#file(id));
         // A file whose header cannot be read is replaced as the page describes it.
         const own = await readHeader(this.#file(id)).catch(() => null);
         if (own?.id === id) {
@@ -403,6 +427,7 @@ export class ProjectStore {
     const end = text.indexOf('\n');
     const header = end < 0 ? null : parseHeaderLine(text.slice(0, end));
     if (header === null || header.id !== id) {
+      await refuseNewer(file);
       throw new OrdError('BAD_REQUEST', 'That project file cannot be read.');
     }
     return { meta: header.meta, version: header.version, rest: text.slice(end + 1), modifiedMs };

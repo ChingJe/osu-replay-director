@@ -131,7 +131,7 @@ describe('the layout preset store', () => {
     expect(listed.map((entry) => entry.id)).toEqual(['current']);
     expect(warnings.some((message) => message.includes('broken'))).toBe(true);
     expect(
-      warnings.some((message) => message.includes('old') && message.includes('another version')),
+      warnings.some((message) => message.includes('old') && message.includes('newer version')),
     ).toBe(true);
   });
 });
@@ -414,14 +414,15 @@ describe('.ordlayout files', () => {
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
   });
 
-  it('refuse a file of another format version, saying which', async () => {
+  it('refuse a file of a newer format version, saying so', async () => {
     const layoutPresets = service();
     for (const version of [LAYOUT_PRESET_FORMAT_VERSION + 1, LAYOUT_PRESET_FORMAT_VERSION + 2]) {
       const old = { ...sampleLayoutPreset(), version } as unknown as LayoutPreset;
       const file = await writeArchive(`v${version}.ordlayout`, layoutPresetArchive(old));
       await expect(layoutPresets.previewImport(file)).rejects.toMatchObject({
         code: 'INVALID_ARCHIVE',
-        message: `This is not a usable layout preset: This layout preset was made by another version (format ${version}); this version reads format ${LAYOUT_PRESET_FORMAT_VERSION}.`,
+        message:
+          'This layout preset was made by a newer version of osu-replay-director. Update the app to open it.',
       });
     }
     expect(await libraryFiles()).toEqual([]);
@@ -729,7 +730,7 @@ describe('a malicious or broken .ordlayout', () => {
       'a newer format version',
       () =>
         layoutPresetArchive({ ...sampleLayoutPreset(), version: LAYOUT_PRESET_FORMAT_VERSION + 1 }),
-      /another version \(format \d+\); this version reads format \d+/,
+      /made by a newer version of osu-replay-director/,
     ],
     [
       'not JSON',

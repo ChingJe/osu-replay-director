@@ -5,7 +5,7 @@
  * what changed meanwhile is written once it is over.
  */
 
-import { newProjectId, versionsOf } from '@ord/core';
+import { madeByNewer, newProjectId, versionsOf } from '@ord/core';
 import type { ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
 import type { PlayFacts, TimelineRules } from '@ord/core/edit';
 import { IpcCallError, call } from '../../ipc.ts';
@@ -21,6 +21,13 @@ import { openProject, projectOf } from '../../project/project.ts';
 import type { SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { tellMadeInstead } from './made-instead.ts';
+
+const NOT_SWITCHED = {
+  missing: 'That version no longer exists.',
+  damaged:
+    'That version could not be read, so it was set aside (its file was kept beside the others).',
+  newer: madeByNewer('This project'),
+} as const;
 
 const DRAGGING = 'Finish what is being dragged first';
 
@@ -205,11 +212,7 @@ export class VersionOps {
       await flushProjects();
       const stored = await loadStoredProject(id);
       if (stored.status !== 'ok') {
-        throw new Error(
-          stored.status === 'missing'
-            ? 'That version no longer exists.'
-            : 'That version could not be read, so it was set aside (its file was kept beside the others).',
-        );
+        throw new Error(NOT_SWITCHED[stored.status]);
       }
       const opened = openProject(this.h.scenes, stored.project);
       if (opened.kept === null) {

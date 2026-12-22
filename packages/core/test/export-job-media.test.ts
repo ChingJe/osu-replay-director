@@ -138,11 +138,14 @@ describe('parseExportJob', () => {
     expect(parseExportJob(job)).toEqual({ job });
   });
 
-  it('refuses a job of another format, saying which it is and which is read', () => {
+  it('refuses a job of another format, saying whether a newer or an earlier version made it', () => {
     expect(EXPORT_JOB_VERSION).toBe(2);
     for (const version of [0, 1, 3, 99]) {
       expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
-        error: `This job was made by another version of osu-replay-director (format ${version}); this version reads format ${EXPORT_JOB_VERSION}.${version < EXPORT_JOB_VERSION ? ' Make the job again with this version.' : ''}`,
+        error:
+          version > EXPORT_JOB_VERSION
+            ? 'This export was made by a newer version of osu-replay-director. Update the app to open it.'
+            : 'This export was made by an earlier version of osu-replay-director. Make it again from the studio.',
       });
     }
   });

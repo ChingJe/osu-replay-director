@@ -4,7 +4,7 @@
  */
 
 import type { ProjectPlay, ProjectSummary } from '@ord/core';
-import { foldName, playKeyOf, versionsOf } from '@ord/core';
+import { foldName, madeByNewer, playKeyOf, versionsOf } from '@ord/core';
 import type {
   IndexedDifficulty,
   IndexedReplay,
@@ -74,6 +74,12 @@ export function groupProjects(projects: readonly ProjectSummary[], search: strin
       .filter((project) => (project.damaged || project.meta === null) && kept.has(project.id))
       .sort((a, b) => b.modifiedAt - a.modifiedAt),
   };
+}
+
+export function whyUnreadable(project: Pick<ProjectSummary, 'newer'>): string {
+  return project.newer
+    ? madeByNewer('This project')
+    : 'This project file cannot be read. It may be damaged or made by a newer version of the app. Deleting it starts the play afresh.';
 }
 
 /** The play a project opens: its difficulty, its replay (null for Auto) and its id. */

@@ -8,13 +8,16 @@
 import { constants, copyFile, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 
-const asideNameOf = (file: string, n: number): string =>
-  n === 1 ? `${file}.damaged` : `${file}.damaged-${n}`;
+/** Why a file is kept beside its place: it cannot be read, or a newer version made it. */
+type AsideReason = 'damaged' | 'newer';
 
-export async function keepCopy(file: string): Promise<string> {
+const asideNameOf = (file: string, n: number, reason: AsideReason = 'damaged'): string =>
+  n === 1 ? `${file}.${reason}` : `${file}.${reason}-${n}`;
+
+export async function keepCopy(file: string, reason: AsideReason = 'damaged'): Promise<string> {
   const contents = await readFile(file);
   for (let n = 1; ; n++) {
-    const target = asideNameOf(file, n);
+    const target = asideNameOf(file, n, reason);
     const kept = await readFile(target).catch((error: NodeJS.ErrnoException) => {
       if (error.code === 'ENOENT') return null;
       throw error;

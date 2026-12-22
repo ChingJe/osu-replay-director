@@ -94,7 +94,7 @@ describe('settings channels', () => {
     expect(await readFile(`${file}.damaged-2`, 'utf-8')).toBe('second damage');
   });
 
-  it('refuse a file of the other kind, or of another version', async () => {
+  it('refuse a file of the other kind, or of a newer version', async () => {
     const { handlers } = setup();
     await handlers['settings.writeMachine']({ settings: { x: 1 } });
     const machine = path.join(root, 'app', 'machine-settings.json');
@@ -103,7 +103,7 @@ describe('settings channels', () => {
     expect((await handlers['settings.read']({})).notices).toHaveLength(1);
     await handlers['settings.writeMachine']({ settings: { x: 1 } });
     await writeFile(machine, text.replace('"version": 1', '"version": 2'));
-    expect((await handlers['settings.read']({})).machine).toBeNull();
+    await expect(handlers['settings.read']({})).rejects.toThrow(/made by a newer version/);
   });
 
   it('refuse settings that are not plain JSON or are too large', async () => {

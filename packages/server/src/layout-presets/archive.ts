@@ -28,6 +28,8 @@ import { rename } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_ASSETS,
+  LAYOUT_PRESET_FORMAT,
+  LAYOUT_PRESET_FORMAT_VERSION,
   LAYOUT_PRESET_JSON_NAME,
   LAYOUT_PRESET_LIMITS,
   archiveAssetsProblem,
@@ -46,6 +48,7 @@ import { readPackedAsset } from '../assets/packed-assets.ts';
 import { inProcessChecks } from '../assets/media-check.ts';
 import type { MediaChecks } from '../assets/media-check.ts';
 import { filesystemFailure } from '../fs/failures.ts';
+import { refuseNewerArchive } from '../fs/newer-archive.ts';
 import {
   ZipStream,
   createArchiveFile,
@@ -69,6 +72,14 @@ export type AssetTarget = (asset: LayoutPresetAsset, layoutPreset: LayoutPreset)
  * names) written as it is read (a file that must not exist yet); null to only check it.
  */
 export type StylePackTarget = (pack: LayoutPresetStylePack) => string | null;
+
+const PRESET_ENTRY = {
+  name: LAYOUT_PRESET_JSON_NAME,
+  limit: LAYOUT_PRESET_LIMITS.jsonBytes,
+  format: LAYOUT_PRESET_FORMAT,
+  version: LAYOUT_PRESET_FORMAT_VERSION,
+  what: 'This layout preset',
+};
 
 const MISSING = 'That layout preset file was not found.';
 
@@ -97,7 +108,10 @@ export async function readLayoutPresetArchive(
       refused,
     );
     const problem = archiveProblem(entries);
-    if (problem !== null) throw refused(problem);
+    if (problem !== null) {
+      await refuseNewerArchive(zip, byName, PRESET_ENTRY);
+      throw refused(problem);
+    }
     const json = await readEntryBytes(
       zip,
       byName.get(LAYOUT_PRESET_JSON_NAME)!,
@@ -111,6 +125,7 @@ export async function readLayoutPresetArchive(
       throw refused(`${LAYOUT_PRESET_JSON_NAME} is not UTF-8 text`);
     }
     const read = readLayoutPresetJson(text);
+    if ('error' in read && read.newer) throw new OrdError('INVALID_ARCHIVE', read.error);
     if ('error' in read) throw refused(shownName(read.error.replace(/\.$/, '')));
     const { layoutPreset } = read;
     const mismatch = archiveAssetsProblem(layoutPreset, entries);

@@ -114,6 +114,14 @@ export type PageEditContext = Omit<
   | 'fallbackSkin'
 >;
 
+/** Why a stored project was not opened, and what was done instead. */
+const NOT_OPENED = {
+  damaged:
+    'The saved project of this play could not be read (the file was kept beside it), so it starts afresh',
+  newer:
+    'This project was made by a newer version of osu-replay-director; update the app to open it. Its file stays as it is, and a new project was started',
+} as const;
+
 const identity = (t: number): number => t;
 
 /** What `attach` found of the project's time line. */
@@ -316,7 +324,6 @@ export class ProjectHost {
     this.follow.taken = versionNames(listed, this.play);
     const id = this.requested ?? latestVersion(listed, this.play)?.id ?? null;
     const stored = id === null ? ({ status: 'missing' } as const) : await loadStoredProject(id);
-    const damaged = stored.status === 'damaged';
     this.ident.storedAt = stored.status === 'ok' ? stored.modifiedAt : null;
     // A version that is not there (any more), or was set aside, leaves a draft: it gets an id of
     // its own when it is first written.
@@ -333,12 +340,8 @@ export class ProjectHost {
       opened = { ...opened, notice: null };
     }
     this.opened = await this.begin(
-      damaged
-        ? {
-            ...opened,
-            notice:
-              'The saved project of this play could not be read (the file was kept beside it), so it starts afresh',
-          }
+      stored.status === 'damaged' || stored.status === 'newer'
+        ? { ...opened, notice: NOT_OPENED[stored.status] }
         : opened,
     );
     this.begun = true;

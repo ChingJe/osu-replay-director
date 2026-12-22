@@ -663,15 +663,19 @@ describe('reading layout preset JSON', () => {
     expect(read(layoutPreset)).toEqual({ layoutPreset, upgraded: false });
   });
 
-  it('refuses a layout preset of any other version, saying which version it is', () => {
+  it('refuses a layout preset of a newer version, saying so', () => {
     for (const version of [3, 99]) {
       expect(read({ ...sampleLayoutPreset(), version })).toEqual({
-        error: `This layout preset was made by another version (format ${version}); this version reads format ${LAYOUT_PRESET_FORMAT_VERSION}.`,
+        error:
+          'This layout preset was made by a newer version of osu-replay-director. Update the app to open it.',
+        newer: true,
       });
     }
     // Whatever else it holds, a layout preset of another version is not read, not even to say what is wrong with it.
     expect(read({ ...sampleLayoutPreset(), version: 3, parts: { skin: 7 } })).toEqual({
-      error: `This layout preset was made by another version (format 3); this version reads format ${LAYOUT_PRESET_FORMAT_VERSION}.`,
+      error:
+        'This layout preset was made by a newer version of osu-replay-director. Update the app to open it.',
+      newer: true,
     });
   });
 

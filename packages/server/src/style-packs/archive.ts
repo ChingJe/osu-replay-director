@@ -20,10 +20,14 @@ import path from 'node:path';
 import {
   MAX_COMPRESSION_RATIO,
   STYLE_ENTRY_LIMITS,
+  STYLE_PACK_FORMAT_VERSION,
+  STYLE_PACK_JSON_NAME,
   STYLE_PACK_LIMITS,
+  isLaterVersion,
   shownName,
   styleArchiveProblem,
   styleEntryKind,
+  validateStylePack,
 } from '@ord/core';
 import type { StylePackError, ValidatedStylePack } from '@ord/core';
 import type yauzl from 'yauzl';
@@ -33,7 +37,15 @@ import { OrdError } from '../errors.ts';
 import { hashFile } from '../fs/file-hash.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import type { FileAccess } from '../fs/failures.ts';
-import { existingFile, openZip, readDirectory, streamEntry } from '../fs/zip.ts';
+import { isRecord } from '../fs/json-guards.ts';
+import {
+  existingFile,
+  openZip,
+  readDirectory,
+  readEntryBytes,
+  streamEntry,
+  utf8Strict,
+} from '../fs/zip.ts';
 import type { Streamed } from '../fs/zip.ts';
 
 /** What reading a `.ordstyle` file gave. */
@@ -119,6 +131,8 @@ async function readOpened(
   maxErrors: number,
 ): Promise<PackFilesChecked> {
   const { entries, byName } = await readDirectory(zip, STYLE_PACK_LIMITS.entries, refused);
+  const newer = await newerPack(zip, byName.get(STYLE_PACK_JSON_NAME));
+  if (newer !== null) return newer;
   const problem = styleArchiveProblem(entries);
   if (problem !== null) throw refused(problem);
 
@@ -153,6 +167,29 @@ async function readOpened(
     });
   }
   return checkPackFiles(files, maxErrors);
+}
+
+/**
+ * What a pack of a later format is refused with, before its files are held to the rules of this one;
+ * null for any other pack.
+ */
+async function newerPack(
+  zip: yauzl.ZipFile,
+  entry: yauzl.Entry | undefined,
+): Promise<PackFilesChecked | null> {
+  if (entry === undefined) return null;
+  let json: unknown;
+  try {
+    json = JSON.parse(
+      utf8Strict.decode(await readEntryBytes(zip, entry, STYLE_ENTRY_LIMITS.json, refused)),
+    );
+  } catch {
+    return null;
+  }
+  if (!isRecord(json) || !isLaterVersion(json.formatVersion, STYLE_PACK_FORMAT_VERSION))
+    return null;
+  const checked = validateStylePack(json, []);
+  return checked.ok ? null : checked;
 }
 
 async function openStaged(stage: string, name: string) {

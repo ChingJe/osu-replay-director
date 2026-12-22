@@ -71,6 +71,8 @@ export interface ProjectSummary {
   bytes: number;
   /** The file cannot be read as a project; it can only be deleted. */
   damaged: boolean;
+  /** It cannot be read because a newer version of the application made it. */
+  newer?: true;
 }
 
 /** A project as `projects.get` answers. */
@@ -78,6 +80,8 @@ export type StoredProject =
   | { status: 'missing' }
   /** The file could not be read; it was set aside, and the project starts afresh. */
   | { status: 'damaged' }
+  /** A newer version of the application made the file; it stays as it is. */
+  | { status: 'newer' }
   | {
       status: 'ok';
       project: unknown;
@@ -96,7 +100,8 @@ export interface ProjectChannels {
   /**
    * The project `id`. A file that cannot be read is set aside (kept as `.damaged`) and
    * answered as damaged, so that it affects no other project; with `peek` (the render window,
-   * which changes nothing) it is only answered as damaged and left where it is.
+   * which changes nothing) it is only answered as damaged and left where it is. A file a newer
+   * version made is always left where it is.
    */
   'projects.get': { request: { id: string; peek?: boolean }; response: StoredProject };
   /**

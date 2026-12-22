@@ -10,6 +10,7 @@ import type { ExportQueueItem, ExportQueueState } from '@ord/core';
 import { el, placeChildren } from '../dom.ts';
 import { call, onEvent } from '../ipc.ts';
 import { icon } from '../ui/icons.ts';
+import { showLongNotice } from '../ui/long-notice.ts';
 import { showToast } from '../ui/toast.ts';
 import { progressShare, runningItem, withProgress } from './queue-model.ts';
 import { createQueueRow, runOrToast } from './queue-row.ts';
@@ -222,6 +223,11 @@ export function createQueuePanel(): QueuePanel {
           `${dropped} export${dropped === 1 ? '' : 's'} made by an earlier version ${dropped === 1 ? 'was' : 'were'} not finished and ${dropped === 1 ? 'was' : 'were'} removed from the queue. Add ${dropped === 1 ? 'it' : 'them'} again from the studio.`,
           'warning',
           { durationMs: 12_000 },
+        );
+      }
+      if (initial.newerQueueFile !== undefined) {
+        showLongNotice(
+          `The export queue has exports made by a newer version of osu-replay-director. Update the app to make them; the list was kept as ${initial.newerQueueFile}.`,
         );
       }
       if (lifetime.signal.aborted || heard) return;

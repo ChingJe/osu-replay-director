@@ -24,7 +24,7 @@ import type {
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isFiniteNumber, isRecord, isString } from '../fs/json-guards.ts';
 
-const STORE_VERSION = 1;
+export const STORE_VERSION = 1;
 
 const STATES: readonly ExportState[] = [
   'queued',

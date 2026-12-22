@@ -972,6 +972,11 @@ describe('a project host', () => {
     state.damaged = true;
     await expect(projects.file.switchTo(ID_B)).rejects.toThrow(/could not be read/);
     state.damaged = false;
+    state.newer = true;
+    await expect(projects.file.switchTo(ID_B)).rejects.toThrow(
+      'This project was made by a newer version of osu-replay-director. Update the app to open it.',
+    );
+    state.newer = false;
     files.set(ID_B, { layout: 5 });
     await expect(projects.file.switchTo(ID_B)).rejects.toThrow(/could not be used/);
     expect(files.get(ID_B)).toEqual({ layout: 5 });
@@ -1333,6 +1338,14 @@ describe('a project host', () => {
     expect(attached.notes.join(' ')).toMatch(/could not be read/);
     // What could not be read is a draft: its changes make a version with an id of its own.
     expect(third.id).toBeNull();
+    state.damaged = false;
+    state.newer = true;
+    const fourth = host();
+    await fourth.ready();
+    expect(fourth.attach(FACTS, context, LOAD_LOOK).notes.join(' ')).toMatch(
+      /made by a newer version .* Its file stays as it is/,
+    );
+    expect(fourth.id).toBeNull();
   });
 
   it('leaves an unusable saved project in its file until an edit, then sets it aside first', async () => {
