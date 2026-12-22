@@ -512,7 +512,7 @@ export class LayoutsTab {
     );
   }
 
-  /** Whether the project whose look `work` is to save is still open; the user is told when another version is. */
+  /** Whether the project whose look `work` saves is still open; tells the user when another is. */
   private maySave({ status }: LaterEdit): boolean {
     if (status === 'other') {
       this.config.toast('Nothing was saved: another version was opened.', 'warning');

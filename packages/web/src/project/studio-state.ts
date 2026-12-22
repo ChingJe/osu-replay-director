@@ -104,7 +104,7 @@ export class StudioState {
   /** How many edits were refused and how many drags or edits ended: panels draw again on each. */
   private refusals = 0;
   private endings = 0;
-  /** The In and Out marks as last kept, and as a drag of one shows them (null while none is dragged). */
+  /** The In and Out marks as last kept, and as a drag of one shows them (null: none is dragged). */
   private marks: InOut;
   private draggedMarks: InOut | null = null;
   private stored: StoredLoudness | null;
@@ -199,7 +199,7 @@ export class StudioState {
     return this.context();
   }
 
-  /** The project with the marks `inOut` and the measured loudness it has now (they are no step of the history). */
+  /** The project with the marks `inOut` and the loudness it has now (no step of the history). */
   private withMarks(project: StudioProject, inOut: InOut): StudioProject {
     if (project.inOut === inOut && project.loudness === this.stored) return project;
     return { ...project, inOut, loudness: this.stored };
@@ -318,7 +318,7 @@ export class StudioState {
     this.notify('selection');
   }
 
-  /** Sets the In and Out marks (no step of the history); a drag of them that is shown is taken back. */
+  /** Sets the In and Out marks (no step of the history); a drag of them is taken back. */
   setInOut(marks: InOut): void {
     const shown = this.draggedMarks !== null;
     this.draggedMarks = null;
@@ -328,7 +328,7 @@ export class StudioState {
     } else if (shown) this.notify('selection');
   }
 
-  /** Shows the marks where a drag has them: `project` has them there, `committed` where they are kept. */
+  /** Shows the marks where a drag has them: in `project`, not in `committed`. */
   dragInOut(marks: InOut): void {
     if (sameMarks(marks, this.draggedMarks ?? this.marks)) return;
     this.draggedMarks = marks;

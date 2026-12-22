@@ -59,7 +59,7 @@ export interface OpenTrack {
   readonly windows: number;
   /** How long the file is, ms: where a looping clip starts over. */
   readonly durationMs: number;
-  /** The `PEAKS_PER_WINDOW` peaks of window `w`; null when it has no sound; throws when it cannot be read. */
+  /** The `PEAKS_PER_WINDOW` peaks of window `w`; null: no sound in it; throws when it cannot be read. */
   peaksOf(w: number): Promise<Float32Array | null>;
   close(): void;
 }
