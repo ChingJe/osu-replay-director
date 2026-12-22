@@ -63,6 +63,7 @@ import { SliderBodyFactory } from './slider-body.ts';
 import { ThroughSkins } from './through-skin.ts';
 import type {
   LookOptions,
+  Moment,
   RenderFrame,
   RendererConfig,
   SkinSource,
@@ -132,7 +133,7 @@ export class GameRenderer {
   private video: Pick<VideoLook, 'clock' | 'playfield'>;
   /** The beatmap time of the last live frame, and its moment of the video. */
   private shownTime = 0;
-  private shownAt: number | null = null;
+  private shown: Moment | null = null;
   /** How the frame was last fitted in its container (see `resize`). */
   private fit = { resolution: 1, scale: 1 };
   /** How the frame is shown in the container, from the last `resize`. */
@@ -269,7 +270,7 @@ export class GameRenderer {
       playLayers: this.playLayers,
       hudLayer: () => this.hud.container,
       overlay: () => this.overlay,
-      updateHud: (frame) => this.hud.update(frame.hud, frame.time, this.shownAt),
+      updateHud: (frame) => this.hud.update(frame.hud, frame.time, this.shown?.at),
       drawPlayOver: (other, frame) => other.drawPlayOver(frame, this.layout, this.fit),
     });
 
@@ -379,7 +380,7 @@ export class GameRenderer {
    */
   private followPlayfield(): void {
     if (this.video.playfield === undefined) return;
-    const rect = this.video.playfield(this.shownAt);
+    const rect = this.video.playfield(this.shown);
     const next =
       rect === null ? this.base : computeLayout(this.frame.width, this.frame.height, rect);
     if (sameLayout(next, this.layout)) return;
@@ -430,8 +431,8 @@ export class GameRenderer {
   render(frame: RenderFrame): void {
     if (this.destroyed || this.lost) return;
     this.shownTime = frame.time;
-    this.shownAt = this.video.clock?.(frame.time) ?? null;
-    const route = this.through.routeAt(this.shownAt);
+    this.shown = this.video.clock?.(frame.time) ?? null;
+    const route = this.through.routeAt(this.shown);
     if (route !== null) this.setBackground(route.background.dim, route.background.blur);
     const drawer = this.through.choose(route);
     this.followPlayfield();
@@ -470,7 +471,7 @@ export class GameRenderer {
    * background it gives. What it gives is read at every frame, so editing the project needs no
    * load. Null goes back to this renderer's own skin and `setLook`.
    */
-  setPlayRouting(routing: ((at: number | null) => PlayRoute | null) | null): void {
+  setPlayRouting(routing: ((moment: Moment | null) => PlayRoute | null) | null): void {
     this.through.setRouting(routing);
   }
 
@@ -606,7 +607,7 @@ export class GameRenderer {
     this.views.update(time, frame.objects, (index) => this.shots.shakes.at(index));
     this.views.syncFollowPoints(time);
     this.flashlight.update(frame.flashlight ?? null);
-    if (hud) this.hud.update(frame.hud, time, this.shownAt);
+    if (hud) this.hud.update(frame.hud, time, this.shown?.at);
     this.shots.cursor.update(frame.cursor, this.layout, now);
   }
 

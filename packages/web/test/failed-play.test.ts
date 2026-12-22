@@ -631,6 +631,26 @@ function failureInArcade(line: EditTimeline): void {
   clip.look = { ...clip.look!, skinId: 'builtin:arcade', cursorSize: 2 };
 }
 
+/** Joins two clips of the playfield's track by a cross dissolve of 600 ms. */
+function dissolve(line: EditTimeline, left: string, right: string, align: 'start' | 'end'): void {
+  const track = line.video.find(({ clips }) => clips.some((clip) => clip.id === left))!;
+  const at = { edge: 'join', left, right, align } as const;
+  track.transitions = [{ id: 'join', kind: 'crossDissolve', durationMs: 600, at }];
+}
+
+/** Puts the results card on the track of the failure, which dissolves into it before its end. */
+function intoResults(line: EditTimeline): void {
+  const cards = line.video.find(({ clips }) =>
+    clips.some((clip) => clip.kind === 'scene' && clip.scene === 'results'),
+  )!;
+  const card = cards.clips.find((clip) => clip.kind === 'scene' && clip.scene === 'results')!;
+  cards.clips = cards.clips.filter((clip) => clip !== card);
+  cards.transitions = cards.transitions.filter(({ at }) => !JSON.stringify(at).includes(card.id));
+  const { clip } = failureOf(line);
+  line.video.find(({ clips }) => clips.includes(clip))!.clips.push(card);
+  dissolve(line, clip.id, card.id, 'end');
+}
+
 const UNTOUCHED = { alpha: 1, sunk: false, filters: 0 };
 
 describe.each(['classic', 'freeze'] as const)('every moment of a failed replay, %s', (style) => {
@@ -661,6 +681,14 @@ describe.each(['classic', 'freeze'] as const)('every moment of a failed replay, 
         .flatMap((track) => track.clips)
         .find((each) => each.kind === 'element' && clipEnd(each, 1) === clip.start)!;
       (element as { duration: number }).duration += 5000;
+    },
+    'with the play dissolving into a failure in another skin': (line) => {
+      failureInArcade(line);
+      dissolve(line, playsOf(line)[0]!.id, failureOf(line).clip.id, 'start');
+    },
+    'with a failure in another skin dissolving into the results': (line) => {
+      failureInArcade(line);
+      intoResults(line);
     },
     'cut in two skins, the failure in a third': (line) => {
       for (const track of line.video) {

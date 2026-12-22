@@ -10,6 +10,7 @@ import { applyEdit, playfieldClipsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 import { PlayerPlays } from '../src/play/player-plays.ts';
 import type { GameRenderer } from '../src/render/renderer.ts';
+import type { Moment } from '../src/render/types.ts';
 import type { PlayRoute } from '../src/render/play-route.ts';
 import { editContext, loadProject, timingOf } from './project-fixtures.ts';
 
@@ -80,7 +81,7 @@ function intoFirst(timeline: EditTimeline, ms: number): number {
 }
 
 function routing(timeline: () => EditTimeline | null) {
-  let route: ((at: number | null) => PlayRoute | null) | null = null;
+  let route: ((moment: Moment | null) => PlayRoute | null) | null = null;
   const { timing } = timingOf(() => timeline()!);
   const host = {
     setPlayRouting: (next: typeof route) => {

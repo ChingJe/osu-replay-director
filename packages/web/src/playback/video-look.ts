@@ -10,6 +10,7 @@ import { currentStyles } from '../render/pack/installed-packs.ts';
 import type {
   StackedLook,
   ElementsShown,
+  Moment,
   PlayfieldAt,
   SkinAt,
   SkinSource,
@@ -37,12 +38,12 @@ export function sameVideo(before: ProjectVideo, after: ProjectVideo): boolean {
 /** What the player's renderer reads of the time line: the moment a frame shows, and what is drawn then. */
 export interface VideoTiming {
   /** `failing`: how far the failure effect is (0–1); null or absent while it does not show. */
-  readonly clock: (time: number, failing?: number | null) => number | null;
+  readonly clock: (time: number, failing?: number | null) => Moment | null;
   readonly shown: ElementsShown;
   readonly playfield: PlayfieldAt;
   readonly skinAt: SkinAt;
   /** Null before the play is loaded. */
-  readonly play: (at: number | null) => DrawnPlay | null;
+  readonly play: (moment: Moment | null) => DrawnPlay | null;
 }
 
 /** How the video draws the play at a moment, and the background behind it. */

@@ -18,7 +18,7 @@ import type { GameRenderer } from '../render/renderer.ts';
 import type { PlayRoute } from '../render/play-route.ts';
 import { mediaMemory } from '../render/media/media-memory.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
-import type { SkinSource } from '../render/types.ts';
+import type { Moment, SkinSource } from '../render/types.ts';
 
 /** The number the next player's owner name for the memory it reserves gets. */
 let nextOwner = 0;
@@ -73,15 +73,15 @@ export class PlayerPlays {
         input.onProblem(message);
       },
     });
-    host.setPlayRouting((at) => this.routeAt(at));
+    host.setPlayRouting((moment) => this.routeAt(moment));
   }
 
   /**
-   * How the moment `at` of the video is drawn. While the answer stays the same (the renderer, the
+   * How `moment` of the video is drawn. While the answer stays the same (the renderer, the
    * cursor and 300s, the background) the route made last is given again.
    */
-  private routeAt(at: number | null): PlayRoute | null {
-    const play = this.input.playAt(at);
+  private routeAt(moment: Moment | null): PlayRoute | null {
+    const play = this.input.playAt(moment);
     // Before there is a project nothing is routed: the renderer's own look stands.
     if (play === null) return null;
     const { look } = play;

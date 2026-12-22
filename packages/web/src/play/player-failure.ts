@@ -79,13 +79,12 @@ export class PlayerFailure implements FailPlan {
   ): void {
     const progress = this.progress ?? 0;
     const timeline = this.input.timeline();
-    const clip = timeline === null ? null : failureClip(timeline);
-    if (timeline === null || clip === null) {
+    const moment = timeline === null ? null : momentShown(timeline, this.time, progress);
+    if (timeline === null || moment?.clip.kind !== 'fail') {
       effect.update(picture, progress, frame);
       return;
     }
-    const at = momentShown(timeline, this.time, progress)!;
-    const placement = { ...placementOf(clip, timeline.clockRate, at), rotation: 0 };
+    const placement = { ...placementOf(moment.clip, timeline.clockRate, moment.at), rotation: 0 };
     effect.update(picture, progress, frame, placement.opacity);
     picture.play.y *= placement.scale;
     const centre = centreOf(boxOfPlay(placement.rect, this.input.boxes()));

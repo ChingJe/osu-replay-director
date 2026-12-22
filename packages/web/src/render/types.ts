@@ -30,7 +30,13 @@ import type {
   WidgetFrame,
   WidgetSources,
 } from '@ord/core';
-import type { ElementLook, Placement, SkinEnvironment } from '@ord/core/edit';
+import type {
+  ElementLook,
+  FailClip,
+  Placement,
+  PlayfieldClip,
+  SkinEnvironment,
+} from '@ord/core/edit';
 import type { ComboView } from './anim/combo-view.ts';
 import type { Filter, WebGLRenderer } from 'pixi.js';
 import type { SkinTextures } from './skin-textures.ts';
@@ -472,11 +478,11 @@ export interface VideoLook {
   /** Where the pictures of the elements the user adds come from; the window's by default. */
   readonly media?: AssetMedia;
   /**
-   * The moment of the video (ms) a live frame at beatmap time `time` shows, asked once a frame:
-   * the rest is read at it, and it is the elements' clock (`HudState.videoTime`; frames that carry
+   * The moment of the video a live frame at beatmap time `time` shows, asked once a frame: the
+   * rest is read at it, and it is the elements' clock (`HudState.videoTime`; frames that carry
    * their own, an export's, keep it). Null, or no clock: the video never shows it.
    */
-  readonly clock?: ElementClock;
+  readonly clock?: (time: number) => Moment | null;
   /**
    * What the time line shows of each element clip at the video time `at`: the clips there, each
    * as it places itself. The HUD draws a look where a clip of it is (a look with none there is
@@ -484,7 +490,7 @@ export interface VideoLook {
    */
   readonly shown?: ElementsShown;
   /**
-   * Where the time line puts the playfield at the video time `at` (a rectangle of the 1920x1080
+   * Where the clip of the moment `moment` puts the playfield then (a rectangle of the 1920x1080
    * reference frame, as a play clip's box is). Null, or no function: its own place.
    */
   readonly playfield?: PlayfieldAt;
@@ -499,10 +505,13 @@ export interface VideoLook {
 export type SkinAt = (at: number | null) => string | null;
 
 /** See `VideoLook.playfield`. */
-export type PlayfieldAt = (at: number | null) => LayoutRect | null;
+export type PlayfieldAt = (moment: Moment | null) => LayoutRect | null;
 
-/** See `VideoLook.clock`. */
-export type ElementClock = (time: number) => number | null;
+/** A moment of the video: its time, ms, and the clip whose play is shown (others may show then too). */
+export interface Moment {
+  readonly at: number;
+  readonly clip: Readonly<PlayfieldClip | FailClip>;
+}
 
 /** An element clip as the time line shows it: its look, its placement and its opacity as drawn. */
 export interface ElementShown {

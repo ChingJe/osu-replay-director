@@ -4,13 +4,14 @@
  */
 
 import type { LayoutRect } from '@ord/core';
-import { framePlanAt } from '@ord/core/edit';
+import { framePlanAt, placementOf } from '@ord/core/edit';
 import type { FramePlan, PlayFacts } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
-import { playfieldOfPlan } from '../../geometry/layer-place.ts';
+import { playfieldOf } from '../../geometry/layer-place.ts';
 import { pickTargets } from '../monitor/monitor-pick.ts';
 import type { PickTarget } from '../monitor/monitor-pick.ts';
+import type { Moment } from '../../render/types.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 
 export interface PlanSourceConfig {
@@ -86,10 +87,10 @@ export class PlanSource {
     return this.planned(ms).plan;
   }
 
-  /** Where the frame at video time `ms` puts the playfield (`playfieldOfPlan`); null where the playfield's own place stands. */
-  playfieldAt(ms: number): LayoutRect | null {
-    const plan = this.planned(ms).plan;
-    return plan === null ? null : playfieldOfPlan(plan, this.resolvedRects());
+  /** Where the clip of `moment` puts the playfield then (`playfieldOf`). */
+  playfieldAt({ clip, at }: Moment): LayoutRect | null {
+    const placement = placementOf(clip, this.config.state.timeline.clockRate, at);
+    return playfieldOf(placement, this.resolvedRects());
   }
 
   private make(ms: number): FramePlan | null {

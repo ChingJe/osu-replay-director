@@ -5,6 +5,7 @@
 
 import { clipEnd, failureClip } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldClip } from '@ord/core/edit';
+import type { Moment } from '../../render/types.ts';
 import { enabledPlays } from './regions.ts';
 
 /** How long before the end of a clip its last picture is taken, ms: at the end the next clip shows. */
@@ -37,7 +38,7 @@ export function momentShown(
   timeline: Readonly<EditTimeline>,
   time: number,
   failing: number | null,
-): number | null {
+): Moment | null {
   const failure = failing === null ? null : failureClip(timeline);
   const clip = failure ?? playAt(timeline, time);
   if (clip === undefined) return null;
@@ -45,5 +46,5 @@ export function momentShown(
     failure === null
       ? videoTimeOfBeatmap(timeline, time)!
       : failure.start + failing! * failure.duration;
-  return Math.min(at, clipEnd(clip, timeline.clockRate) - LAST_PICTURE_MS);
+  return { at: Math.min(at, clipEnd(clip, timeline.clockRate) - LAST_PICTURE_MS), clip };
 }

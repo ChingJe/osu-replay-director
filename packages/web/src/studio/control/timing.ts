@@ -3,9 +3,8 @@
  * moment of the video a frame is, and what the frame plan of that moment draws.
  */
 
-import type { LayoutRect } from '@ord/core';
-import { clipLayers, drawnPlayfieldLook, failureClip, primaryPlayfieldLook } from '@ord/core/edit';
-import type { EditTimeline, FramePlan, PlayfieldLook } from '@ord/core/edit';
+import { clipLayers, drawnPlayfieldLook, primaryPlayfieldLook } from '@ord/core/edit';
+import type { FramePlan } from '@ord/core/edit';
 import type { DrawnPlay, VideoTiming } from '../../playback/video-look.ts';
 import type { ElementShown } from '../../render/types.ts';
 import type { PlanSource } from '../preview/plan-source.ts';
@@ -19,17 +18,14 @@ export interface TimingSources {
   readonly plans: PlanSource;
 }
 
-/** How `plan` draws the play and its background; of a dissolve, the clip that shows more. */
-function playOfPlan(timeline: Readonly<EditTimeline>, plan: FramePlan | null): DrawnPlay {
-  let look: Readonly<PlayfieldLook> | undefined;
+/** The background of `plan`; of a dissolve, the one that shows more. */
+function backgroundOf(plan: FramePlan | null): DrawnPlay['background'] {
   let background: DrawnPlay['background'] = { dim: 1, blur: 0 };
   for (const layer of plan?.layers ?? []) {
     const clip = layer.kind !== 'dissolve' ? layer : layer.amount < 0.5 ? layer.from : layer.to;
-    if (clip.kind === 'play') look = clip.look;
-    else if (clip.kind === 'fail') look = failureClip(timeline)?.look;
-    else if (clip.kind === 'background') background = clip;
+    if (clip.kind === 'background') background = clip;
   }
-  return { look: look ?? primaryPlayfieldLook(timeline), background };
+  return background;
 }
 
 /** The timing of the video the studio edits. */
@@ -57,10 +53,13 @@ export function studioTiming({ state, plans }: TimingSources): VideoTiming {
       return shown;
     },
     // A beatmap time the video never shows is drawn as the start of its first play.
-    play: (at) => {
+    play: (moment) => {
       const { timeline } = state;
-      const moment = at ?? Math.min(...enabledPlays(timeline).map((clip) => clip.start));
-      return playOfPlan(timeline, Number.isFinite(moment) ? plans.at(moment) : null);
+      const at = moment?.at ?? Math.min(...enabledPlays(timeline).map((clip) => clip.start));
+      return {
+        look: moment?.clip.look ?? primaryPlayfieldLook(timeline),
+        background: backgroundOf(Number.isFinite(at) ? plans.at(at) : null),
+      };
     },
     // The skin of the `{skin}` of a text: the export's own rule.
     skinAt: (at) => {
@@ -68,6 +67,6 @@ export function studioTiming({ state, plans }: TimingSources): VideoTiming {
       return drawnPlayfieldLook(state.timeline, plan?.layers ?? []).skinId;
     },
     // Where the video puts the playfield then; null where the layout's place stands.
-    playfield: (at): LayoutRect | null => (at === null ? null : plans.playfieldAt(at)),
+    playfield: (moment) => (moment === null ? null : plans.playfieldAt(moment)),
   };
 }

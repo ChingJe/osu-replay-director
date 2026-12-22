@@ -1,10 +1,11 @@
 /**
- * Where the time line puts the playfield for the plain player: the front play layer of the frame
- * plan at the video time shown, moved and scaled by the same map the export draws it with (its
+ * Where the time line puts the playfield for the plain player: where the play clip shown has it at
+ * the video time shown, moved and scaled by the same map the export draws it with (its
  * position, scale and group, and the cuts between several plays), not the first play clip's box.
  */
 import { describe, expect, it } from 'vitest';
 import type { LayoutRect } from '@ord/core';
+import { clipEnd } from '@ord/core/edit';
 import { clipLooks, projectVideoLook } from '../src/playback/video-look.ts';
 import { PlanSource } from '../src/studio/preview/plan-source.ts';
 import type { StudioState } from '../src/project/studio-state.ts';
@@ -14,7 +15,8 @@ const PLAYFIELD: LayoutRect = { x: 384, y: 126, width: 1152, height: 864 };
 
 function setup(): {
   state: StudioState;
-  plans: PlanSource;
+  /** Where the play clip at video time `at` puts it then; null where there is none. */
+  playfieldAt(at: number): LayoutRect | null;
   clips: { id: string; start: number }[];
 } {
   const state = newState({
@@ -38,7 +40,13 @@ function setup(): {
     .flatMap((track) => track.clips)
     .filter((clip) => clip.kind === 'playfield')
     .map((clip) => ({ id: clip.id, start: clip.start }));
-  return { state, plans, clips };
+  const playfieldAt = (at: number): LayoutRect | null => {
+    const clip = state.timeline.video
+      .flatMap((track) => track.clips)
+      .find((each) => each.start <= at && each.kind === 'playfield' && at < clipEnd(each, 1));
+    return clip?.kind === 'playfield' ? plans.playfieldAt({ at, clip }) : null;
+  };
+  return { state, playfieldAt, clips };
 }
 
 function patchProperty(
@@ -53,20 +61,20 @@ function patchProperty(
 
 describe('where the plain player draws the playfield', () => {
   it('is the playfield’s own place while the play is at rest and has no box', () => {
-    const { plans, clips } = setup();
-    expect(plans.playfieldAt(clips[0]!.start + 1000)).toBeNull();
+    const { playfieldAt, clips } = setup();
+    expect(playfieldAt(clips[0]!.start + 1000)).toBeNull();
   });
 
   it('is the play clip’s scale and position about the playfield, not only its box', () => {
-    const { state, plans, clips } = setup();
+    const { state, playfieldAt, clips } = setup();
     const at = clips[0]!.start + 1000;
     patchProperty(state, clips[0]!.id, 'scale', 0.5);
     patchProperty(state, clips[0]!.id, 'position', [100, 50]);
-    expect(plans.playfieldAt(at)).toEqual({ x: 772, y: 392, width: 576, height: 432 });
+    expect(playfieldAt(at)).toEqual({ x: 772, y: 392, width: 576, height: 432 });
   });
 
   it('follows a cut: each play clip puts it by its own transform', () => {
-    const { state, plans, clips } = setup();
+    const { state, playfieldAt, clips } = setup();
     const first = clips[0]!;
     const start = first.start;
     const split = state.edit({ op: 'split', clips: [first.id], at: start + 4000, alone: true });
@@ -77,30 +85,25 @@ describe('where the plain player draws the playfield', () => {
     expect(plays.length).toBe(2);
     patchProperty(state, plays[0]!.id, 'scale', 0.5);
     patchProperty(state, plays[1]!.id, 'scale', 2);
-    const before = plans.playfieldAt(start + 1000)!;
-    const after = plans.playfieldAt(start + 6000)!;
+    const before = playfieldAt(start + 1000)!;
+    const after = playfieldAt(start + 6000)!;
     expect(before.width).toBe(576);
     expect(after.width).toBe(2304);
   });
 
   it('is the box a play clip has of its own, scaled about its centre', () => {
-    const { state, plans, clips } = setup();
+    const { state, playfieldAt, clips } = setup();
     patchProperty(state, clips[0]!.id, 'scale', 2);
     const clip = state.timeline.video.flatMap((t) => t.clips).find((c) => c.id === clips[0]!.id)!;
     if (clip.kind !== 'playfield') throw new Error('not a play');
     // The plan is not made yet, so the box set here is what it is made from.
     clip.transform.rect = { x: 100, y: 100, width: 400, height: 300 };
-    expect(plans.playfieldAt(clips[0]!.start + 1000)).toEqual({
+    expect(playfieldAt(clips[0]!.start + 1000)).toEqual({
       x: -100,
       y: -50,
       width: 800,
       height: 600,
     });
-  });
-
-  it('is null where the time line has no play', () => {
-    const { plans, clips } = setup();
-    expect(plans.playfieldAt(Math.max(0, clips[0]!.start - 1))).toBeNull();
   });
 });
 

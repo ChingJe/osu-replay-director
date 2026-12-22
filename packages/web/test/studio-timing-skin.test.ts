@@ -21,18 +21,21 @@ import { FACTS } from './project-fixtures.ts';
 const look = (skinId: string): PlayfieldLook => ({ ...DEFAULT_PLAYFIELD_LOOK, skinId });
 
 /** Two clips, `a` (Clean) and `b` (Flat), one after the other, optionally joined by a cross dissolve. */
-function setup(clips: ReturnType<typeof gameplay>[], withDissolve = false) {
+function setup(
+  clips: ReturnType<typeof gameplay>[],
+  dissolve: 'start' | 'center' | 'end' | null = null,
+) {
   const track = videoTrack(
     'main',
     clips,
-    withDissolve
+    dissolve !== null
       ? {
           transitions: [
             transition('x', 'crossDissolve', 400, {
               edge: 'join',
               left: 'a',
               right: 'b',
-              align: 'center',
+              align: dissolve,
             }),
           ],
         }
@@ -59,14 +62,17 @@ describe('the skin the player names while the studio is closed', () => {
   it('names the first appearance’s skin for a replay range shown twice, as the playfield is drawn', () => {
     // The replay's 1 s to 2 s: video 0 to 1 s in Clean, 1 s to 2 s in Flat.
     const { timing } = setup([clean(0, 1000, 2000), flat(1000, 1000, 2000)]);
-    const at = timing.clock(1500);
+    const { at } = timing.clock(1500)!;
     expect(at).toBeCloseTo(500);
     expect(timing.skinAt(at)).toBe('builtin:clean');
-    expect(timing.skinAt(timing.clock(1900))).toBe('builtin:clean');
+    expect(timing.skinAt(timing.clock(1900)!.at)).toBe('builtin:clean');
   });
 
   it('names what the export draws in a frame inside a cross dissolve', () => {
-    const { state, plans, timing } = setup([clean(0, 1000, 2000), flat(1000, 2000, 3000)], true);
+    const { state, plans, timing } = setup(
+      [clean(0, 1000, 2000), flat(1000, 2000, 3000)],
+      'center',
+    );
     // Window [800, 1200) of video time: the picture is the dissolve, which goes to Flat. The
     // clip span rule alone would name Clean before 1000.
     for (const video of [850, 950, 1050, 1150]) {
@@ -80,17 +86,37 @@ describe('the skin the player names while the studio is closed', () => {
 
   it('names the clip’s own skin outside a dissolve, and the first clip’s where none is drawn', () => {
     const { timing } = setup([clean(0, 1000, 2000), flat(1000, 2000, 3000)]);
-    expect(timing.skinAt(timing.clock(1500))).toBe('builtin:clean');
-    expect(timing.skinAt(timing.clock(2500))).toBe('builtin:flat');
+    expect(timing.skinAt(timing.clock(1500)!.at)).toBe('builtin:clean');
+    expect(timing.skinAt(timing.clock(2500)!.at)).toBe('builtin:flat');
     expect(timing.skinAt(null)).toBe('builtin:clean');
   });
 });
 
 describe('how the player draws the play at a moment of the video', () => {
-  it('is in the skin of the clip that shows more of a cross dissolve', () => {
-    const { timing } = setup([clean(0, 1000, 2000), flat(1000, 2000, 3000)], true);
-    expect(timing.play(950)!.look.skinId).toBe('builtin:clean');
-    expect(timing.play(1050)!.look.skinId).toBe('builtin:flat');
+  it.each(['start', 'center', 'end'] as const)(
+    'is in the skin of the clip that has the moment, wherever a dissolve lies on the cut (%s)',
+    (align) => {
+      const { timing } = setup([clean(0, 1000, 2000), flat(1000, 2000, 3000)], align);
+      for (const time of [1650, 1850, 1999]) {
+        expect(timing.play(timing.clock(time))!.look.skinId).toBe('builtin:clean');
+      }
+      for (const time of [2000, 2150, 2350]) {
+        expect(timing.play(timing.clock(time))!.look.skinId).toBe('builtin:flat');
+      }
+    },
+  );
+
+  it('is in the skin and the place of the play it follows while a small one shows above it', () => {
+    const { state, timing } = setup([clean(0, 1000, 2000)]);
+    const small = flat(200, 5000, 5500);
+    small.transform.rect = { x: 0, y: 0, width: 400, height: 300 };
+    state.timeline.video.push(videoTrack('above', [small]));
+    const main = timing.clock(1300);
+    expect(timing.play(main)!.look.skinId).toBe('builtin:clean');
+    expect(timing.playfield(main)).toBeNull();
+    const above = timing.clock(5100);
+    expect(timing.play(above)!.look.skinId).toBe('builtin:flat');
+    expect(timing.playfield(above)).toEqual(small.transform.rect);
   });
 
   it('is over the background clip there, and over black where there is none', () => {
@@ -98,8 +124,8 @@ describe('how the player draws the play at a moment of the video', () => {
     state.timeline.video.unshift(
       videoTrack('bg', [background('dark', 0, 1000, { dim: 0.2, blur: 4 })]),
     );
-    expect(timing.play(500)!.background).toMatchObject({ dim: 0.2, blur: 4 });
-    expect(timing.play(1500)!.background).toEqual({ dim: 1, blur: 0 });
+    expect(timing.play(timing.clock(1500))!.background).toMatchObject({ dim: 0.2, blur: 4 });
+    expect(timing.play(timing.clock(2500))!.background).toEqual({ dim: 1, blur: 0 });
   });
 
   it('is as the first play starts for a time the video never shows, also with no play at all', () => {

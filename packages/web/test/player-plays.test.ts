@@ -10,6 +10,7 @@ import { applyEdit, playfieldClipsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 import { PlayerPlays } from '../src/play/player-plays.ts';
 import type { GameRenderer } from '../src/render/renderer.ts';
+import type { Moment } from '../src/render/types.ts';
 import type { PlayRoute } from '../src/render/play-route.ts';
 import { fail } from '../../core/test/edit-fixtures.ts';
 import { editContext, loadProject, timingOf } from './project-fixtures.ts';
@@ -98,7 +99,7 @@ function plays(
   skins: ReadonlySet<string> | null = null,
   onProblem: (message: string) => void = () => {},
 ) {
-  let routing: ((at: number | null) => PlayRoute | null) | null = null;
+  let routing: ((moment: Moment | null) => PlayRoute | null) | null = null;
   const { timing } = timingOf(() => timeline()!);
   const host = {
     setPlayRouting: vi.fn((next: typeof routing) => {
@@ -289,7 +290,7 @@ describe('the player drawing the project', () => {
 
   it('routes nothing before there is a project', async () => {
     const { routing, made } = plays(() => null);
-    expect(routing()!(1000)).toBeNull();
+    expect(routing()!(null)).toBeNull();
     made.follow();
     await settle();
     expect(hoisted.ensured).toEqual([]);
