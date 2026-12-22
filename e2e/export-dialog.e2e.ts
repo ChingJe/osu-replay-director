@@ -246,9 +246,13 @@ describeWithFfmpeg('exporting with a file that is gone', () => {
     // The only file is replaced: the job is queued without asking again.
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
     const queue = await invoke(page, 'export.queue', {});
-    const queued: ExportJob = queuedJob(queue.items.at(-1)!);
+    const item = queue.items.at(-1)!;
+    const queued: ExportJob = queuedJob(item);
     expect(queued.look.assets.some((asset) => asset.name === 'banner.png')).toBe(true);
-    expect(queue.items.at(-1)!.state).not.toBe('failed');
+    expect(item.state).not.toBe('failed');
+    // Closing the application while a video is being made asks first.
+    await invoke(page, 'export.cancel', { id: item.id });
+    await exportEnd(page, item.id);
   });
 });
 
