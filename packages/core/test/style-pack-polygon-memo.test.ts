@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { FrameScope } from '../src/style-packs/run/frame-scope.ts';
 import { evaluateFrame } from '../src/style-packs/run/frame.ts';
-import type { PolygonFrame } from '../src/style-packs/run/frame-types.ts';
+import type { FrameNode, PolygonFrame } from '../src/style-packs/run/frame-types.ts';
 import { compilePack } from '../src/style-packs/run/program.ts';
 import type { PackProgram } from '../src/style-packs/run/program.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
@@ -33,7 +33,12 @@ interface Frame {
 }
 
 function drawerOf(program: PackProgram, scope: FrameScope) {
-  return (strains: unknown, position = 0, frame: Frame = {}): PolygonFrame => {
+  const draw = framesOf(program, scope);
+  return (...input: Parameters<typeof draw>): PolygonFrame => only(draw(...input), 'polygon');
+}
+
+function framesOf(program: PackProgram, scope: FrameScope) {
+  return (strains: unknown, position = 0, frame: Frame = {}): FrameNode[] => {
     scope.box = { width: frame.width ?? 100, height: 50 };
     scope.params = new Map(Object.entries(frame.params ?? {}));
     scope.theme = new Map(Object.entries(frame.theme ?? {}));
@@ -42,13 +47,12 @@ function drawerOf(program: PackProgram, scope: FrameScope) {
       ['strains.position', position],
     ]);
     scope.beginFrame();
-    const nodes = evaluateFrame(program, scope, MEASURER, {
+    return evaluateFrame(program, scope, MEASURER, {
       colour: colourOfHex('#ffffff')!,
       font: 'body',
       size: 16,
       weight: 400,
     });
-    return only(nodes, 'polygon');
   };
 }
 
@@ -120,6 +124,33 @@ describe('the points of a polygon drawn from a list', () => {
     expect([...early]).toEqual([10, 40, 15, 35]);
     expect(cut(STRAINS, 0.15).points).toBe(early);
     expect([...cut(STRAINS, 0.2).points]).toEqual([10, 40, 20, 30, 20, 30]);
+  });
+
+  it.each([
+    ['cut', { untilX: '(index + 1) * 10 + 5' }, [[15], [25], [30]]],
+    ['first point', { before: [['item.x * 1000', 0]] }, [[100], [200], [300]]],
+    ['last point', { after: [['index * count * 100', 0]] }, [[0], [300], [600]]],
+  ] as const)('are of its own copy in a repeat whose items give the %s', (part, reading, xs) => {
+    const program = compilePack(
+      packWith(
+        {
+          root: [
+            {
+              type: 'repeat',
+              each: 'strains',
+              max: 3,
+              item: { type: 'polygon', each: 'strains', ...FOLLOWS, ...reading },
+            },
+          ],
+        },
+        'strainGraph',
+      ),
+    );
+    const frame = framesOf(program, new FrameScope(program.vars));
+    for (const nodes of [frame(STRAINS), frame(STRAINS)]) {
+      const points = only(nodes, 'group').children.map((node) => (node as PolygonFrame).points);
+      expect(points.map((of) => [part === 'first point' ? of[0] : of.at(-2)])).toEqual(xs);
+    }
   });
 
   it('are worked out in every frame when they follow the clock', () => {

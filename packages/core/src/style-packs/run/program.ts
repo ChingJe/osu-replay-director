@@ -14,7 +14,7 @@ import { parseExpression, parseTemplate } from '../expression.ts';
 import type { Expr } from '../expression.ts';
 import { PARAMETER_REFERENCE, PARAMETRIC_KEYWORDS } from '../keyword-parameters.ts';
 import type { StyleNode, StylePackManifest } from '../types.ts';
-import { compileEasing, compileExpression, frameReads } from './compile.ts';
+import { compileEasing, compileExpression, polygonReads } from './compile.ts';
 import type { Easing } from './easing.ts';
 import type { EvalScope, Evaluator } from './scope.ts';
 
@@ -519,11 +519,13 @@ class Builder {
         ...((source.before ?? []) as unknown[]),
         ...((source.after ?? []) as unknown[]),
       ];
-      const written = [source.pointX, source.pointY, source.untilX, ...ends.flat()].filter(
-        (part) => typeof part === 'string',
-      );
+      const expressions = (parts: readonly unknown[]): Expr[] =>
+        parts.filter((part) => typeof part === 'string').map((part) => parseExpression(part));
       return {
-        reads: frameReads(written.map((part) => parseExpression(part))),
+        reads: polygonReads({
+          ofPoints: expressions([source.pointX, source.pointY]),
+          around: expressions([source.untilX, ...ends.flat()]),
+        }),
         fixed: null,
         each: this.expression(source.each),
         pointX: this.#evaluator(source.pointX as string | number),

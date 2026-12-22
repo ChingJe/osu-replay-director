@@ -100,19 +100,20 @@ export function compileExpression(expr: Expr): Evaluator {
   return isStatic(expr) ? constant(compiled(EMPTY_SCOPE)) : compiled;
 }
 
-/** Whether the name is of the item an expression is worked out for, not of the frame. */
 function isOfItem(name: string): boolean {
-  return name === 'index' || name === 'count' || name.startsWith('item.') || ENDS.includes(name);
+  return name === 'index' || name === 'count' || name.startsWith('item.');
 }
 
-/**
- * Everything `exprs` read of the frame, each once: while these have the same values, the
- * expressions give the same for the same item. Null when one follows the clock itself
- * (`since`, `transition`).
- */
-export function frameReads(exprs: readonly Expr[]): readonly Evaluator[] | null {
+/** Null when an expression follows the clock itself (`since`, `transition`). */
+export function polygonReads(exprs: {
+  /** `pointX` and `pointY`: `item`, `index` and `count` are of the polygon's own list. */
+  readonly ofPoints: readonly Expr[];
+  /** `untilX`, `before` and `after`: there they are of the `repeat` around the polygon. */
+  readonly around: readonly Expr[];
+}): readonly Evaluator[] | null {
   const reads = new Map<string, Evaluator>();
-  const collect = (expr: Expr): boolean => {
+  const collect = (expr: Expr, ofPoints: boolean): boolean => {
+    const inside = (part: Expr): boolean => collect(part, ofPoints);
     switch (expr.kind) {
       case 'num':
       case 'str':
@@ -121,22 +122,27 @@ export function frameReads(exprs: readonly Expr[]): readonly Evaluator[] | null 
       case 'null':
         return true;
       case 'name':
-        if (!isOfItem(expr.name)) reads.set(expr.name, compile(expr));
+        if (!ENDS.includes(expr.name) && !(ofPoints && isOfItem(expr.name))) {
+          reads.set(expr.name, compile(expr));
+        }
         return true;
       case 'var':
         reads.set(`--${expr.name}`, compile(expr));
         return true;
       case 'unary':
-        return collect(expr.arg);
+        return inside(expr.arg);
       case 'binary':
-        return collect(expr.left) && collect(expr.right);
+        return inside(expr.left) && inside(expr.right);
       case 'cond':
-        return collect(expr.test) && collect(expr.then) && collect(expr.otherwise);
+        return inside(expr.test) && inside(expr.then) && inside(expr.otherwise);
       case 'call':
-        return expr.name !== 'transition' && expr.name !== 'since' && expr.args.every(collect);
+        return expr.name !== 'transition' && expr.name !== 'since' && expr.args.every(inside);
     }
   };
-  return exprs.every(collect) ? [...reads.values()] : null;
+  const known =
+    exprs.ofPoints.every((expr) => collect(expr, true)) &&
+    exprs.around.every((expr) => collect(expr, false));
+  return known ? [...reads.values()] : null;
 }
 
 /** Whether `expr` gives the same value in every frame. */
