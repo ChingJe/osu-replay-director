@@ -10,10 +10,8 @@
  * differ the fingerprint is read: the same fingerprint (the file was copied away and back) is
  * `ok` again, a different one is `changed`; a file that cannot be found is `offline`.
  *
- * A `media.json` that is not JSON of a registry is read as an empty one; the first change renames
- * it aside (`media.json.damaged-<time>`) and writes a new one. When it cannot be set aside it is not
- * written over either. One that a newer version wrote stays as it is: it is read as an empty one too,
- * and every change is refused.
+ * A `media.json` that is damaged is set aside by the next change (`media.json.damaged-<time>`), and
+ * one of a newer version is never changed; `listDoubts` tells what they may have named.
  *
  * READ ONLY: nothing here ever writes, renames, touches or deletes the original. It is opened
  * only for reading (`r`); removing a link removes its registration and the caches made for it, never the

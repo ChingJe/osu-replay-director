@@ -1,9 +1,6 @@
 /**
- * The user's layout presets, one `<id>.json` each in the library's `layoutPresets` folder, in the
- * format of `layout-preset.json` in an `.ordlayout` file (so that reading has one path: migrated, then
- * checked strictly). A file that is not a readable layout preset is left where it is and not listed; one of a newer
- * version is told by `listNewer`.
- * Writes replace a file at once (never half written).
+ * The user's layout presets, one `<id>.json` each, in the format of `layout-preset.json` in an `.ordlayout`
+ * file. A file that cannot be read as one stays as it is: it is not listed (see `listNewer`) or written over.
  */
 
 import { randomBytes } from 'node:crypto';
