@@ -1,11 +1,11 @@
 /**
- * The application's own styles that are style packs: the same format a user's pack is written
- * in, in the `builtin` namespace. Each is checked when the program starts (`builtinPacks`).
+ * The application's own styles that are style packs, in the `builtin` namespace. Only the unit
+ * tests check them: checking them all takes too long for the start of every process.
  */
 
 import type { StyleNeed, StyleReads } from '../../styles/registry.ts';
 import type { StylePackManifest } from '../types.ts';
-import { validateStylePack } from '../validate.ts';
+import { packNeeds, packReads } from '../validate.ts';
 import { ACCURACY_CLASSIC } from './accuracy-classic.ts';
 import { ACCURACY_SMALL } from './accuracy-small.ts';
 import { BPM_CLASSIC } from './bpm-classic.ts';
@@ -42,12 +42,10 @@ import { CARD_MANIFESTS } from './cards/index.ts';
 import { LISTED_SET_MANIFESTS } from './sets/index.ts';
 import { THUMBNAIL_MANIFESTS } from './thumbnails/index.ts';
 
-/** A built-in pack: its manifest and what the application derives from it. */
+/** A built-in pack: its manifest and what the application derives from it when it is first asked for. */
 export interface BuiltinPack {
   readonly manifest: StylePackManifest;
-  /** What it needs, derived from the values it reads. */
   readonly needs: readonly StyleNeed[];
-  /** What it reads of the items of its lists, noted by the same check. */
   readonly reads: StyleReads;
 }
 
@@ -89,20 +87,13 @@ const MANIFESTS: readonly StylePackManifest[] = [
   ...THUMBNAIL_MANIFESTS,
 ];
 
-/** The built-in packs, checked as a user's pack is; throws on the first one that is unsound. */
-function checkedPacks(): readonly BuiltinPack[] {
-  return MANIFESTS.map((manifest) => {
-    const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });
-    if (!result.ok) {
-      const first = result.errors[0]!;
-      throw new Error(
-        `The built-in style ${manifest.id} is unsound: ${first.path} ${first.message}`,
-      );
-    }
-    const { manifest: checked, needs, reads } = result.pack;
-    return { manifest: checked, needs, reads };
-  });
-}
-
 /** The built-in packs, in the order the registry lists their styles: the one list of them. */
-export const BUILTIN_PACKS: readonly BuiltinPack[] = checkedPacks();
+export const BUILTIN_PACKS: readonly BuiltinPack[] = MANIFESTS.map((manifest) => ({
+  manifest,
+  get needs() {
+    return packNeeds(manifest);
+  },
+  get reads() {
+    return packReads(manifest);
+  },
+}));

@@ -428,13 +428,12 @@ export function validateStylePack(
     };
   }
   const manifest = json as unknown as StylePackManifest;
-  const reads = context.reads();
-  READS.set(manifest, reads);
+  const { needs, reads } = remember(manifest, context);
   return {
     ok: true,
     pack: {
       manifest,
-      needs: orderedNeeds(context.usage.needs),
+      needs,
       values: [...context.usage.values].sort(),
       events: [...context.usage.events].sort(),
       reads,
@@ -442,26 +441,41 @@ export function validateStylePack(
   };
 }
 
-/**
- * What each manifest reads, once found: a manifest the check gave, or one `packReads` was asked
- * about. A manifest is not changed once checked, and an entry goes when its manifest does.
- */
-const READS = new WeakMap<StylePackManifest, StyleReads>();
+/** What the check of a pack finds out about it. */
+type Findings = Pick<ValidatedStylePack, 'needs' | 'reads'>;
+
+/** What was found about each manifest. A manifest is not changed once checked, and an entry goes when its manifest does. */
+const FOUND = new WeakMap<StylePackManifest, Findings>();
+
+function remember(manifest: StylePackManifest, context: PackContext): Findings {
+  const findings = { needs: orderedNeeds(context.usage.needs), reads: context.reads() };
+  FOUND.set(manifest, findings);
+  return findings;
+}
 
 /**
- * What a sound pack reads of the items of its lists, from its `style.json` alone. A manifest
+ * What the application derives from a sound pack, from its `style.json` alone. A manifest
  * `validateStylePack` gave has it already; another (the one of an installed pack, read from where
- * it is kept) is checked again, as `validateStylePack` does, for what that check notes, once: the
- * styles of the same packs are made several times over (a job is checked, then drawn). The files
- * beside the manifest are not there to compare, and nothing an expression reads depends on them
- * or on whose pack it is.
+ * it is kept, or of a built-in one) is checked as `validateStylePack` does, for what that check
+ * notes, once: the styles of the same packs are made several times over (a job is checked, then
+ * drawn). The files beside the manifest are not there to compare, and nothing an expression reads
+ * depends on them or on whose pack it is.
  */
+function findingsOf(manifest: StylePackManifest): Findings {
+  return (
+    FOUND.get(manifest) ??
+    remember(manifest, checkedPack(manifest as unknown as Record<string, unknown>, [], {}))
+  );
+}
+
+/** What a sound pack reads of the items of its lists. */
 export function packReads(manifest: StylePackManifest): StyleReads {
-  const known = READS.get(manifest);
-  if (known !== undefined) return known;
-  const reads = checkedPack(manifest as unknown as Record<string, unknown>, [], {}).reads();
-  READS.set(manifest, reads);
-  return reads;
+  return findingsOf(manifest).reads;
+}
+
+/** What the application must load to draw a sound pack. */
+export function packNeeds(manifest: StylePackManifest): readonly StyleNeed[] {
+  return findingsOf(manifest).needs;
 }
 
 /**

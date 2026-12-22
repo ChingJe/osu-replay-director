@@ -9,7 +9,9 @@ import { LEADERBOARD_FILTER_OPTIONS } from './leaderboard-filter-options.ts';
 import type { OptionSpec } from '../styles/option-schema.ts';
 import { paramSpec } from './param-spec.ts';
 import { packPlayerFields } from './player-reads.ts';
-import type { StyleDefinition, StyleNeed, StyleReads } from '../styles/registry.ts';
+import type { PlayerField } from '../styles/player-overrides.ts';
+import type { StyleDefinition, StyleNeed } from '../styles/registry.ts';
+import type { BuiltinPack } from './builtin/index.ts';
 import type { StylePackManifest } from './types.ts';
 import { noteStylePack } from './theme-reads.ts';
 import { packReads } from './validate.ts';
@@ -78,22 +80,31 @@ export function packStyleDefinition(
 
 /**
  * The registry's style for a built-in pack: like an installed one, without an archive behind it.
- * `reads` is what the check of the pack at start noted, so it is not checked a second time.
+ * What has to be found in the pack is found when it is first asked for: every process makes the
+ * styles of all the packs when it starts, and uses few.
  */
-export function builtinPackStyle(
-  manifest: StylePackManifest,
-  needs: readonly StyleNeed[],
-  reads: StyleReads,
-): StyleDefinition {
-  const fonts = Object.keys(manifest.fonts ?? {});
+export function builtinPackStyle(pack: BuiltinPack): StyleDefinition {
+  const { manifest } = pack;
+  let options: OptionSpec[] | null = null;
+  let players: PlayerField[] | null = null;
   const style: StyleDefinition = {
     id: manifest.id,
     type: manifest.type,
     name: manifest.name,
-    options: styleOptions(manifest, fonts, needs),
-    needs,
-    ...playersOf(manifest),
-    reads,
+    get options() {
+      options ??= styleOptions(manifest, Object.keys(manifest.fonts ?? {}), pack.needs);
+      return options;
+    },
+    get needs() {
+      return pack.needs;
+    },
+    get players() {
+      players ??= packPlayerFields(manifest);
+      return players;
+    },
+    get reads() {
+      return pack.reads;
+    },
   };
   noteStylePack(style, manifest);
   return style;

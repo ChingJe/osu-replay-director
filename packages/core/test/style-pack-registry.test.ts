@@ -79,6 +79,14 @@ describe('a pack as a style of the registry', () => {
     ).toThrow(/twice/);
   });
 
+  it('refuses a pack whose options are unsound', () => {
+    const style = definition('combo-pop');
+    const options = [...style.options, style.options[0]!];
+    expect(() => registryWithPacks(BUILTIN_STYLES, [{ ...style, options }])).toThrow(
+      /is listed twice/,
+    );
+  });
+
   it('falls back to the default style when a pack is not installed', () => {
     const { style, warning } = resolveStyle(BUILTIN_STYLES, 'combo', 'example:combo.pop');
     expect(style?.id).toBe('builtin:combo.classic');

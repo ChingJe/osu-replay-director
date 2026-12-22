@@ -71,7 +71,7 @@ export interface StyleDefinition {
   needs: readonly StyleNeed[];
   /**
    * The player values the style reads (its name, its pictures, the figures of the profile), found
-   * in what it reads: the fields a clip drawn in it can override. Absent: it reads none.
+   * in what it reads: the fields a clip drawn in it can override. Absent or empty: it reads none.
    */
   players?: readonly PlayerField[];
   /**
@@ -113,7 +113,8 @@ export interface StyleRegistry {
 
 /**
  * A registry of `definitions`. Throws when one is malformed (an id not of the id form or not
- * naming its type, an id listed twice, an unsound option schema): a programming error.
+ * naming its type, an id listed twice): a programming error. The options are not looked at: those
+ * of a built-in style are worked out when they are first read, and the tests check them.
  */
 export function createStyleRegistry(definitions: readonly StyleDefinition[]): StyleRegistry {
   const byId = new Map<string, StyleDefinition>();
@@ -122,8 +123,6 @@ export function createStyleRegistry(definitions: readonly StyleDefinition[]): St
       throw new Error(`Style ${style.id} is not an id of a ${style.type} style`);
     }
     if (byId.has(style.id)) throw new Error(`Style ${style.id} is registered twice`);
-    const problem = schemaProblem(style.options);
-    if (problem !== null) throw new Error(`Style ${style.id}: ${problem}`);
     byId.set(style.id, style);
   }
   const styles = [...definitions];
@@ -137,13 +136,18 @@ export function createStyleRegistry(definitions: readonly StyleDefinition[]): St
 
 /**
  * `base` and the styles of installed packs in one registry, the packs after the application's
- * own styles. Throws like {@link createStyleRegistry}; a pack in the `builtin` namespace, or
- * with the id of another style, is a programming error here (the installer refuses them).
+ * own styles. Throws like {@link createStyleRegistry}, and for a pack whose options are unsound; a
+ * pack in the `builtin` namespace, or with the id of another style, is a programming error here
+ * (the installer refuses them).
  */
 export function registryWithPacks(
   base: StyleRegistry,
   packs: readonly StyleDefinition[],
 ): StyleRegistry {
+  for (const style of packs) {
+    const problem = schemaProblem(style.options);
+    if (problem !== null) throw new Error(`Style ${style.id}: ${problem}`);
+  }
   return createStyleRegistry([...base.styles, ...packs]);
 }
 

@@ -24,7 +24,8 @@ import {
   BOARD_SCORES_FROM_OPTION,
 } from '../src/style-packs/board-data-options.ts';
 import { LEADERBOARD_FILTER_OPTIONS } from '../src/style-packs/leaderboard-filter-options.ts';
-import { validateStylePack } from '../src/style-packs/validate.ts';
+import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
+import { schemaProblem } from '../src/styles/option-schema.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { CLASSIC, DIRECTOR, byId } from './builtin-pack-fixtures.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';
@@ -79,9 +80,16 @@ describe('the built-in style packs', () => {
     ]);
     for (const { manifest } of BUILTIN_PACKS) {
       const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });
-      expect(result.ok, manifest.id).toBe(true);
+      const lines = result.ok ? [] : result.errors.map(formatStylePackError);
+      expect(lines, manifest.id).toEqual([]);
       // A user's pack may not take the namespace.
       expect(validateStylePack(manifest, ['style.json']).ok, manifest.id).toBe(false);
+    }
+  });
+
+  it('have options that are sound', () => {
+    for (const style of BUILTIN_STYLES.styles) {
+      expect(schemaProblem(style.options), style.id).toBeNull();
     }
   });
 
