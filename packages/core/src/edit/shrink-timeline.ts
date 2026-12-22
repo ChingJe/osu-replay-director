@@ -19,13 +19,7 @@ import { EDIT_LIMITS } from './limits.ts';
 import { backgroundClip } from './media-clips.ts';
 import { timelineStructure } from './preset-tracks.ts';
 import { BACKDROP_TRACK, SHRUNK_FRAME, isShrunkFrame } from './shrink-frame.ts';
-import {
-  ADDED_TEXT_TRACKS,
-  addedTextClipId,
-  addedTexts,
-  isAddedText,
-  overGroup,
-} from './shrink-tracks.ts';
+import { ADDED_TEXT_TRACKS, addedTextClipId, addedTexts, isAddedText } from './shrink-tracks.ts';
 import {
   inVerticalStyle,
   shrunkCard,
@@ -162,6 +156,13 @@ function shrunkClip(clip: Readonly<VideoClip>, context: ShrinkContext): VideoCli
     case 'storyboard':
       return { ...clip, transform: shrunkPicture(clip.transform) };
   }
+}
+
+/** `at`, or the place over the group whose tracks are on both sides of it. */
+function overGroup(tracks: readonly VideoTrack[], at: number): number {
+  const group = tracks[at]?.group ?? null;
+  if (at === 0 || group === null || tracks[at - 1]!.group !== group) return at;
+  return tracks.findLastIndex((track) => track.group === group) + 1;
 }
 
 function addTexts(timeline: EditTimeline): void {

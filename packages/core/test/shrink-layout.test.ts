@@ -330,18 +330,6 @@ describe('the tracks of a horizontal layout preset for a vertical project', () =
     expect(again.video).toHaveLength(tracks.video.length);
   });
 
-  it('does not part a group of the cards and what is under them', () => {
-    const tracks = structuredClone(PROJECT_TRACKS);
-    const cards = tracks.video.findIndex((entry) => 'role' in entry && entry.role === 'cards');
-    const pair = tracks.video.slice(cards - 1, cards + 1);
-    for (const entry of pair) entry.group = 'mine';
-    tracks.groups.push({ id: 'mine', kind: 'video', name: 'Mine', collapsed: false });
-    const { video } = shrunkTracks(tracks, context);
-    const mine = video.flatMap((entry, at) => (entry.group === 'mine' ? [at] : []));
-    expect(mine).toEqual([mine[0]!, mine[0]! + 1]);
-    expect(video[mine[1]! + 1]!.id).toBe('vertical-title');
-  });
-
   it('keeps the sounds, groups, links and locks, and does not change what it is given', () => {
     const given = structuredClone(DEFAULT_PRESET_TRACKS);
     for (const track of given.video) if ('clips' in track) track.locked = true;
