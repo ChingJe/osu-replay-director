@@ -149,6 +149,8 @@ export function middle(): Record<string, Value> {
     stars: 9.61,
     'stars.text': '9.61',
     'stars.colour': colour('#4aa3df'),
+    'beatmap.title': 'Sample Song',
+    'beatmap.version': 'Insane',
     'beatmap.bpm': 285,
     'beat.bpm': 285,
     'beat.length': 210.5,

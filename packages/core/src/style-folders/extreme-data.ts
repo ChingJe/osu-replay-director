@@ -168,7 +168,11 @@ function variant(
     about,
     surfaces: options.surfaces ?? ALL_SURFACES,
     scene: data,
-    hud: hudValues,
+    hud: {
+      'beatmap.title': data.beatmap.title,
+      'beatmap.version': data.beatmap.version,
+      ...hudValues,
+    },
     thumbnail: sceneFacts(data, 'Sample skin', SAMPLE_NOW, null),
   };
 }
