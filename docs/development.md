@@ -415,7 +415,15 @@ without the focus and off the screens, so the workers share the desktop. A worke
 on Linux, the available physical memory on Windows) before it starts a file. The files that time
 real playback or sound, need the window's focus, or are the largest of the suite are listed with
 the reason in `e2e/serial-lane.json`; they run afterwards, one at a time. Without the variable
-the files run one at a time, as before. Every run also writes Vitest's JSON report, with the time of
+the files run one at a time, as before.
+
+The files a worker runs share one process, so a file puts back what it changes there: it closes its
+app and the programs it started, and restores the environment. A file that does not fails, with
+what it left behind. The files with a time in `e2e/file-times.json` start first, the longest before
+the others, so that a run with several workers does not end waiting for one long file. The times
+only order the files: a wrong or missing one makes a run slower, never wrong.
+
+Every run also writes Vitest's JSON report, with the time of
 each test, to `out/e2e-report.json` (`out/e2e-report-parallel.json` and `-serial.json` with several
 workers), or to the path in `ORD_E2E_REPORT`; the console output is the same.
 

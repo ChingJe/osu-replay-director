@@ -1,5 +1,6 @@
 import { configDefaults, defineConfig } from 'vitest/config';
 import { laneOf, serialLane } from './test-support/e2e-parallel.ts';
+import { LongestFirst } from './test-support/longest-first.ts';
 
 // A run with several workers (`ORD_E2E_WORKERS`, see `scripts/test-e2e.mjs`) takes the files in two
 // passes: the ones that may share the machine, then the ones that run alone.
@@ -21,6 +22,7 @@ export default defineConfig({
     // The files of a worker share one process and the modules it has loaded: loading them again
     // takes seconds a file. `e2e-worker-setup.ts` fails a file that leaves something in it.
     isolate: false,
+    sequence: { sequencer: LongestFirst },
     testTimeout: 120_000,
     hookTimeout: 120_000,
     // `expect.poll` waits for the app to have done something; on a busy machine that can take far
