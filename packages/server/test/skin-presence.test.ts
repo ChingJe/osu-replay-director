@@ -505,6 +505,18 @@ describe('a folder that lists no skin at all', () => {
     expect(await ask(`lazer:${LAZER_SKIN}`)).toEqual({ ...away, name: 'Lazer 2' });
   });
 
+  it('is still another one than the folder a skin was listed in', async () => {
+    const { sources, library, ask } = await run();
+    await sources.start();
+    await settled(sources);
+    const bare = await otherStable();
+    await rm(path.join(bare, 'Skins'), { recursive: true });
+    await mkdir(path.join(bare, 'Skins'));
+    await library.configureSource({ source: 'stable', mode: 'manual', path: bare });
+    await settled(sources);
+    expect(await ask('stable:Clean Skin')).toMatchObject({ reason: 'elsewhere', folder: stable });
+  });
+
   it('proves nothing of the library, however often it is read', async () => {
     const { library, ask } = await run();
     const skins = path.join(dataDir, 'skins');
