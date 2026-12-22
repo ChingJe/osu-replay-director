@@ -247,6 +247,14 @@ export function createQueuePanel(failures = queueFailures): QueuePanel {
           `The export queue has exports made by a newer version of osu-replay-director. Update the app to make them; the list was kept as ${initial.newerQueueFile}.`,
         );
       }
+      if (initial.unreadableJobs !== undefined) {
+        const { count, file } = initial.unreadableJobs;
+        const [exports, were, They] =
+          count === 1 ? ['export', 'was', 'It is'] : ['exports', 'were', 'They are'];
+        showLongNotice(
+          `${count} ${exports} in the queue could not be read and ${were} left out. ${They} kept in ${file} in the app’s settings folder.`,
+        );
+      }
       if (initial.unsaved === true) {
         showLongNotice(
           'The file of the export queue could not be used, so it was left as it is. What you export now is made, but the queue is not kept when the app closes. Close programs that may have the file open, then start the app again.',

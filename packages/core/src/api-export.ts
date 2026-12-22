@@ -139,6 +139,11 @@ export interface ExportQueueState {
    */
   newerQueueFile?: string;
   /**
+   * How many exports of the queue's file could not be read, and the name of the file beside it
+   * they were moved to. Only in the first answer to `export.queue`.
+   */
+  unreadableJobs?: { count: number; file: string };
+  /**
    * The queue is only in memory: its file cannot be read now, or what it holds could not be kept
    * beside it, so it is not written over.
    */

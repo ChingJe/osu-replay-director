@@ -163,6 +163,87 @@ describe('jobs a newer version queued', () => {
   });
 });
 
+describe('exports of the queue that cannot be read', () => {
+  const damaged = (id: string) => {
+    const entry = entryOf(id);
+    return { ...entry, item: { ...entry.item, queuedAt: 'yesterday' } };
+  };
+  const KEPT = 'queue.json.unreadable';
+  const entriesIn = async (name: string): Promise<unknown> =>
+    (JSON.parse(await readFile(path.join(root, name), 'utf8')) as { entries: unknown }).entries;
+
+  it('are kept as they are, told of once, and hold up no other export', async () => {
+    const odd = [damaged('odd'), 'no entry at all', null];
+    await writeFile(file, queueOf([odd[0], entryOf('own'), odd[1], odd[2]]));
+    const queue = await open();
+    expect(idsOf(queue)).toEqual(['own']);
+    expect(queue.read().unreadableJobs).toEqual({ count: 3, file: KEPT });
+    expect(queue.read()).not.toHaveProperty('unreadableJobs');
+    await queue.setPaused(false);
+    expect((await queue.next())?.id).toBe('own');
+    await queue.fail('own', 'Stopped.');
+    await queue.close();
+
+    expect(await entriesIn(KEPT)).toEqual(odd);
+    const again = await open();
+    expect(again.read()).not.toHaveProperty('unreadableJobs');
+    await again.enqueue(sampleExportJob());
+    expect(await entriesIn(KEPT)).toEqual(odd);
+  });
+
+  it('are kept apart from those of a newer version, each told of', async () => {
+    await writeFile(file, queueOf([damaged('odd'), entryOf('later', LATER), entryOf('own')]));
+    const state = (await open()).read();
+    expect(state).toMatchObject({
+      newerQueueFile: 'queue.json.newer',
+      unreadableJobs: { count: 1, file: KEPT },
+    });
+    expect(await idsIn('queue.json.newer')).toEqual(['later']);
+    expect(await idsIn(KEPT)).toEqual(['odd']);
+    expect(await idsIn('queue.json')).toEqual(['own']);
+  });
+
+  it('keep the thumbnail and the text that wait for them', async () => {
+    await writeFile(file, queueOf([damaged('odd'), entryOf('own')]));
+    const waiting = path.join(root, 'export-youtube');
+    await mkdir(waiting);
+    await writeFile(path.join(waiting, 'odd.png'), 'png');
+    await open();
+    await open();
+    expect(await readdir(waiting)).toEqual(['odd.png']);
+  });
+
+  it('come back, paused, to a version that reads them', async () => {
+    await writeFile(file, queueOf([damaged('odd'), entryOf('own')]));
+    await (await open()).setPaused(false);
+    await update(KEPT);
+    const queue = await open();
+    expect(idsOf(queue)).toEqual(['own', 'odd']);
+    expect(queue.state().paused).toBe(true);
+    expect(await readdir(root)).toEqual(['queue.json']);
+  });
+
+  it('are kept once when the app ends before the queue is written without them', async () => {
+    const before = queueOf([damaged('odd'), entryOf('own')]);
+    await writeFile(file, before);
+    await open();
+    await writeFile(file, before);
+    await open();
+    expect((await readdir(root)).sort()).toEqual(['queue.json', KEPT]);
+  });
+
+  it('stay in the file when they cannot be kept beside it', async () => {
+    const text = queueOf([damaged('odd'), entryOf('own')]);
+    await writeFile(file, text);
+    await mkdir(path.join(root, KEPT));
+    const queue = await open();
+    expect(idsOf(queue)).toEqual(['own']);
+    expect(queue.state().unsaved).toBe(true);
+    await queue.enqueue(sampleExportJob());
+    expect(await readFile(file, 'utf8')).toBe(text);
+  });
+});
+
 describe('a queue file that cannot be used', () => {
   it.skipIf(process.platform === 'win32')(
     'is not written over when it cannot be read now: the queue works in memory',

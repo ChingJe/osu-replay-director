@@ -43,7 +43,6 @@ import type {
   RawFrameFormat,
 } from '@ord/core';
 import { OrdError } from '../errors.ts';
-import { asideCopies } from '../fs/aside.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import { guardedCalls } from '../logging/guarded.ts';
 import type { Guarded } from '../logging/guarded.ts';
@@ -53,7 +52,7 @@ import { causeCode, jobLine, jobSummary, onlineSummary } from './job-log.ts';
 import { OutputFile, UnnamedVideoError } from './output-file.ts';
 import { saveProfile } from './profile.ts';
 import { leftoverFiles, removeQuietly, sizeOf } from './leftover-files.ts';
-import { openQueueFile } from './newer-queue.ts';
+import { keptCopies, openQueueFile } from './newer-queue.ts';
 import type { OpenedQueue } from './newer-queue.ts';
 import { settle, toQueueItem, writeQueue } from './queue-store.ts';
 import type { QueueEntry, StoredItem } from './queue-store.ts';
@@ -142,6 +141,8 @@ export class ExportQueue {
   private droppedOldJobs: number;
   /** The copy kept of the jobs a newer version made; told once (`read`). */
   private newerQueueFile: string | null;
+  /** What was kept of the queue that cannot be read; told once (`read`). */
+  private unreadableJobs: OpenedQueue['unreadableJobs'];
   /** Whether the file holds something that could not be kept beside it: it is not written over. */
   private readonly unsaved: boolean;
 
@@ -153,6 +154,7 @@ export class ExportQueue {
     this.guarded = guardedCalls((...args) => options.warn?.(...args));
     this.droppedOldJobs = stored.droppedOldJobs;
     this.newerQueueFile = stored.newerQueueFile;
+    this.unreadableJobs = stored.unreadableJobs;
     this.unsaved = stored.unsaved;
     this.youtube = new YoutubeStore(options.file);
   }
@@ -183,12 +185,13 @@ export class ExportQueue {
       interrupted ||
       queue.paused !== stored.paused ||
       stored.droppedOldJobs > 0 ||
-      stored.newerQueueFile !== null
+      stored.newerQueueFile !== null ||
+      stored.unreadableJobs !== null
     ) {
       await queue.keep();
     }
     // Jobs that are only in a file this version cannot read keep theirs.
-    if (!stored.unsaved && (await asideCopies(options.file, 'newer')).length === 0) {
+    if (!stored.unsaved && (await keptCopies(options.file)).length === 0) {
       const known = new Set(stored.entries.map((entry) => entry.item.id));
       await queue.youtube.drop((id) => !known.has(id));
     }
@@ -218,6 +221,7 @@ export class ExportQueue {
       paused: this.paused,
       ...(this.droppedOldJobs > 0 ? { droppedOldJobs: this.droppedOldJobs } : {}),
       ...(this.newerQueueFile === null ? {} : { newerQueueFile: this.newerQueueFile }),
+      ...(this.unreadableJobs === null ? {} : { unreadableJobs: this.unreadableJobs }),
       ...(this.unsaved ? { unsaved: true as const } : {}),
     };
   }
@@ -230,6 +234,7 @@ export class ExportQueue {
     const state = this.state();
     this.droppedOldJobs = 0;
     this.newerQueueFile = null;
+    this.unreadableJobs = null;
     return state;
   }
 

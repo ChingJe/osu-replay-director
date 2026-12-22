@@ -111,6 +111,19 @@ it.each([
   }
 });
 
+it('keeps the files of an export of the queue that it cannot make out', async () => {
+  const { item, ...rest } = entryOf('odd', EXPORT_JOB_VERSION, A);
+  const odd = { ...rest, item: { ...item, queuedAt: 'yesterday' } };
+  await writeFile(file(), queueOf([odd, entryOf('own', EXPORT_JOB_VERSION, null)]));
+  for (let run = 0; run < 2; run++) {
+    services = await rig.start();
+    expect(await jobsUsing(A, FREE)).toEqual([1, 0]);
+    await services.exports.setPaused(false);
+    await services.exports.setPaused(true);
+    await services.close();
+  }
+});
+
 it('lets a copy go that holds only exports of an earlier version', async () => {
   await writeFile(`${file()}.newer`, queueOf([entryOf('old', 1, A)]));
   services = await rig.start();

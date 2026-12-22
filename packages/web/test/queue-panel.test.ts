@@ -347,3 +347,20 @@ describe('a queue a newer version wrote', () => {
     );
   });
 });
+
+describe('a queue with exports that cannot be read', () => {
+  it.each([
+    [1, '1 export in the queue could not be read and was left out. It is kept'],
+    [2, '2 exports in the queue could not be read and were left out. They are kept'],
+  ])('says how many (%i) and where they are', async (count, start) => {
+    const unreadableJobs = { count, file: 'export-queue.json.unreadable' };
+    answer = async () => ({ ok: true, value: { items: [], paused: false, unreadableJobs } });
+    createQueuePanel(new QueueFailures());
+    await vi.waitFor(() => expect(showToast).toHaveBeenCalled());
+    expect(showToast).toHaveBeenCalledWith(
+      `${start} in export-queue.json.unreadable in the app’s settings folder.`,
+      'warning',
+      { inPage: true, durationMs: 8000 },
+    );
+  });
+});
