@@ -11,6 +11,7 @@ import type { FakeElement } from './fake-dom.ts';
 import { leaveHalfDone } from '../src/project/half-done.ts';
 import { newState, project } from './monitor-fixtures.ts';
 import { newTimeline } from './project-fixtures.ts';
+import type { ScrubConfig } from '../src/ui/number-scrub.ts';
 
 /** The pixel sizes of the stand-in pictures, by sha256. */
 const sizes = vi.hoisted(() => new Map<string, { w: number; h: number }>());
@@ -25,18 +26,14 @@ const fields = vi.hoisted(
       name: string;
       input: Record<string, unknown>;
       commit(value: number): void;
-      scrub: { live(value: number): void; cancel(): void };
+      scrub: ScrubConfig;
     }[],
 );
 vi.mock('../src/ui/options-form.ts', async (original) => {
   const actual = await original<typeof import('../src/ui/options-form.ts')>();
   return {
     ...actual,
-    numberField: (config: {
-      name: string;
-      onCommit(value: number): void;
-      scrub: { live(value: number): void; cancel(): void };
-    }) => {
+    numberField: (config: { name: string; onCommit(value: number): void; scrub: ScrubConfig }) => {
       const label = document.createElement('label');
       const input = document.createElement('input');
       label.append(input);
@@ -277,11 +274,12 @@ describe('Esc during a drag of the X number', () => {
     const image = allOf(root, 'img')[0]!;
     Object.assign(image, { naturalWidth: 400, naturalHeight: 200 });
     const x = fields.find((field) => field.name === 'player-x-avatar')!;
-    x.scrub.live(0);
+    const was = x.scrub.shown!();
+    x.scrub.live!(0);
     const before = image.style.left;
-    x.scrub.live(80);
+    x.scrub.live!(80);
     expect(image.style.left).not.toBe(before);
-    x.scrub.cancel();
+    x.scrub.cancel!(was);
     expect(image.style.left).toBe(before);
   });
 });

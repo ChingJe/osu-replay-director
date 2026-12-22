@@ -56,7 +56,6 @@ interface Press {
   moved: boolean;
   /** What a release without a move does. */
   readonly click: (() => void) | null;
-  /** Lets go of it as half done. */
   readonly release: () => void;
 }
 
@@ -544,8 +543,6 @@ export class MonitorInput {
   }
 
   dispose(): void {
-    this.keepZoom();
-    this.cancelPress();
     this.lifetime.abort();
     cancelAnimationFrame(this.hoverFrame);
   }

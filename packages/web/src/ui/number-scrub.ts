@@ -24,8 +24,10 @@ export interface ScrubConfig {
   live?(value: number): void;
   /** The drag ended on `value`: one step of the history. Without it the field's own commit runs. */
   end?(value: number): void;
+  /** What `live` writes over, for `cancel` to put back; without it, the drag's start value. */
+  shown?(): number;
   /** The drag was taken back (Esc): drops what `live` showed. */
-  cancel?(): void;
+  cancel?(was: number): void;
 }
 
 let scrubbing = false;
@@ -66,6 +68,7 @@ export function attachScrub(
     const typed = input.value;
     const read = config.read?.() ?? input.valueAsNumber;
     const startValue = read !== null && Number.isFinite(read) ? read : 0;
+    const was = config.shown?.() ?? startValue;
     const drag = new NumberDrag({
       start: startValue,
       perPixel: config.perPixel,
@@ -101,13 +104,10 @@ export function attachScrub(
     };
     const take = (): void => {
       putBack();
-      config.cancel?.();
-    };
-    const release = holdHalfDone({
-      drop: putBack,
       // A press that has not moved showed nothing, and `cancel` would end what others show.
-      leave: () => (began ? take() : putBack()),
-    });
+      if (began) config.cancel?.(was);
+    };
+    const release = holdHalfDone({ drop: putBack, leave: take });
 
     document.addEventListener(
       'pointermove',

@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { elementClipsOf } from '@ord/core/edit';
+import { leaveHalfDone } from '../src/project/half-done.ts';
 import { hitsAt } from '../src/studio/monitor/monitor-pick.ts';
 import type { PickSurface } from '../src/studio/monitor/monitor-pick.ts';
 import { MonitorInput } from '../src/studio/monitor/monitor-input.ts';
@@ -197,11 +198,11 @@ describe('a press on the monitor when what it was made for goes', () => {
     expect(frame.captures).toBe(2);
   });
 
-  it('takes the drag back when the monitor is taken down', () => {
-    const { state, input, press, drag } = monitorWithClip();
+  it('takes the drag back when the screen is taken down', () => {
+    const { state, press, drag } = monitorWithClip();
     press();
     drag();
-    input.dispose();
+    leaveHalfDone();
     expect(state.dragging).toBe(false);
     expect(state.undoLabel).toBeNull();
   });
@@ -282,10 +283,10 @@ describe('a zoom of a picture by the wheel that is not yet kept', () => {
     expect(scaleOf('cover')).toBeGreaterThan(1);
   });
 
-  it('is kept when the monitor is taken down', () => {
-    const { state, input, wheel, scaleOf } = zooming();
+  it('is kept when the screen is taken down', () => {
+    const { state, wheel, scaleOf } = zooming();
     wheel();
-    input.dispose();
+    leaveHalfDone();
     expect(state.dragging).toBe(false);
     expect(scaleOf()).toBeGreaterThan(1);
   });

@@ -1,7 +1,6 @@
 /**
- * A change that reaches the inspector while a field of it has the focus is drawn once the field
- * is left, on a stand-in document: the real inspector with a clip panel of one number field and
- * the width of the drawn box.
+ * A change that reaches the inspector while one of its fields has the focus is drawn once the field
+ * is left: the real inspector on a stand-in page, with a clip panel of one number field.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LayoutRect } from '@ord/core';

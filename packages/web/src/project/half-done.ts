@@ -9,7 +9,6 @@ export interface HalfDone {
 
 const held = new Set<HalfDone>();
 
-/** Holds `thing` until the function returned says it is done. */
 export function holdHalfDone(thing: HalfDone): () => void {
   held.add(thing);
   return () => void held.delete(thing);

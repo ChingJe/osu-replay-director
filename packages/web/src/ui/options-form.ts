@@ -138,12 +138,7 @@ export function rangeControl(config: {
   slider.addEventListener('change', () => config.commit(slider.valueAsNumber));
   // A drag across about 300 pixels covers the whole range; a value is kept on the slider's step.
   const decimals = Math.max(0, Math.ceil(-Math.log10(step * scale)) + 1);
-  /** Where the slider was when the drag of the number began; null while none shows anything. */
-  let before: number | null = null;
-  const commit = (shown: number): void => {
-    before = null;
-    config.commit(onStep(shown / scale, min, max, step));
-  };
+  const commit = (shown: number): void => config.commit(onStep(shown / scale, min, max, step));
   const field = numberField({
     value: config.mixed === true ? null : config.value * scale,
     name: config.name,
@@ -154,21 +149,19 @@ export function rangeControl(config: {
       min: min * scale,
       max: max * scale,
       decimals,
+      shown: () => slider.valueAsNumber,
       live: (next) => {
         const value = onStep(next / scale, min, max, step);
-        before ??= slider.valueAsNumber;
         slider.value = String(value);
         fill();
         config.live?.(value);
       },
       end: commit,
-      cancel: () => {
-        if (before === null) return;
-        slider.value = String(before);
+      cancel: (was) => {
+        slider.value = String(was);
         fill();
         if (config.cancel) config.cancel();
-        else config.live?.(before);
-        before = null;
+        else config.live?.(was);
       },
     },
     onCommit: commit,
