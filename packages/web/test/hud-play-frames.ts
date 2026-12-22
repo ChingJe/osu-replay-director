@@ -1,10 +1,10 @@
 /**
- * The frames of a play for the tests of the HUD: a small map of circles, a slider and a spinner
- * played by a sloppy Auto (misses, broken combos, lost health), with the HUD state of every frame
- * as the playback gives it and the numbers the information widgets would show.
+ * The frames of a play for the tests of the HUD, as the playback gives them: a small map of
+ * circles, a slider and a spinner played by a sloppy Auto (misses, broken combos, lost health).
  */
 import { autoKeyFrames, createGame, framesFromInputs, generateAutoInputs } from '@ord/core';
-import type { GameInput, ProcessedBeatmap, RuleSet, WidgetFrame } from '@ord/core';
+import type { GameInput, ProcessedBeatmap, RuleSet, WidgetSources } from '@ord/core';
+import { TEST_SAMPLE_SCENE_DATA, sampleScore } from '../../../test-support/sample-play.ts';
 import { PlaybackSession } from '../src/playback/session.ts';
 import { playStartTime } from '../src/playback/start-time.ts';
 import { ManualMusic, SILENT_HIT_SOUNDS } from '../src/export/manual-music.ts';
@@ -20,30 +20,88 @@ export interface Frame {
 
 /** A frame's state, a copy that later frames do not change (the history is shared: it is built once). */
 function snapshot(hud: HudState): HudState {
-  const { packPlay, packBeatmap, ...rest } = hud;
+  const { packPlay, packBeatmap, widgets, widgetSources, ...rest } = hud;
   const copy: HudState = structuredClone(rest);
+  if (widgets !== undefined) copy.widgets = widgets;
+  if (widgetSources !== undefined) copy.widgetSources = widgetSources;
   if (packPlay !== undefined) copy.packPlay = packPlay;
   if (packBeatmap !== undefined) copy.packBeatmap = packBeatmap;
   return copy;
 }
 
-/** What the information widgets would show at `time`: numbers that move on every frame. */
-function widgetsAt(time: number, hud: HudState): WidgetFrame {
+const PLAY_END = 14_000;
+/** The play passes Delta at 5400 ms, so that a row is on its way when `checkpoints` looks. */
+const RIVALS = [
+  { username: 'Alpha', pp: 400 },
+  { username: 'Bravo', pp: 290 },
+  { username: 'Charlie', pp: 225 },
+  { username: 'Delta', pp: 165 },
+];
+
+/** What is known of the play: every kind of data an element can show, with a live row that climbs. */
+function playSources(client: WidgetSources['client']): WidgetSources {
+  const moments = Array.from({ length: 33 }, (_, k) => 1000 + k * 400);
+  const scores = RIVALS.map(({ username, pp }, index) => ({
+    ...sampleScore(pp, { username, userId: index + 1 }),
+    totalScore: 900_000 - index * 100_000,
+    legacyTotalScore: 40_000 - index * 4500,
+  }));
+  const board = { scores, order: 'pp' as const };
+  const byScore = { scores, order: 'score' as const };
+  const calculatorVersion = 'sample';
   return {
-    time,
-    progress: {
-      fraction: Math.min(1, time / 14_000),
-      elapsedMs: time,
-      totalMs: 14_000,
-      intro: time < 0,
+    client,
+    mods: [
+      { acronym: 'HD' },
+      { acronym: 'DT' },
+      ...(client === 'stable' ? [{ acronym: 'CL' }] : []),
+    ],
+    clockRate: 1,
+    firstObjectTime: 1000,
+    lastObjectEnd: PLAY_END,
+    introStart: -1500,
+    bpm: [0, 4000, 8000].map((time, index) => ({ time, value: 150 + index * 10 })),
+    difficulty: {
+      starRating: 6,
+      maxCombo: 24,
+      ssPp: 450,
+      timedStars: moments.map((time) => ({ time, value: 4 + time / 7000 })),
+      strains: {
+        sectionMs: 400,
+        startTime: 1000,
+        skills: {
+          aim: Array.from({ length: 33 }, (_, k) => 2 + Math.sin(k / 3)),
+          speed: Array.from({ length: 33 }, (_, k) => 1.5 + Math.cos(k / 5)),
+        },
+      },
+      calculatorVersion,
     },
-    bpm: 150 + Math.floor(time / 4000),
-    stars: 4.5 + time / 100_000,
-    pp: { current: time / 50, fc: 310, ss: 330, fcNow: 320 - time / 400 },
-    health: hud.health,
-    grade: hud.accuracy > 0.9 ? 'S' : 'A',
-    strainPosition: Math.min(1, time / 14_000),
-    board: () => null,
+    performance: {
+      points: moments.map((time) => ({
+        time,
+        starRating: 4 + time / 7000,
+        pp: time / 32,
+        fcPp: 450 - time / 400,
+      })),
+      finalPp: 430,
+      fcPp: 440,
+      ssPp: 450,
+      calculatorVersion,
+    },
+    boards: (query) => (query.order === 'score' ? byScore : board),
+    player: TEST_SAMPLE_SCENE_DATA.player.online,
+    playerName: 'Sample Player',
+    avatars: [1, 3].map((userId) => ({ userId, sha256: String(userId).repeat(64) })),
+    playText: {
+      player: 'Sample Player',
+      artist: 'Sample Artist',
+      title: 'Sample Beatmap',
+      diff: 'Sample Difficulty',
+      mapper: 'Sample Mapper',
+      mods: 'HDDT',
+    },
+    markedFailTime: null,
+    sliderBreakTimes: [7300],
   };
 }
 
@@ -84,6 +142,7 @@ export function playedFrames(rules: RuleSet, stepMs: number, untilMs: number): F
     renderer,
     music,
     hitSounds: SILENT_HIT_SOUNDS,
+    widgets: { sources: playSources(rules.client) },
   });
   session.prepare(-1500);
   session.begin();
@@ -101,7 +160,7 @@ export function playedFrames(rules: RuleSet, stepMs: number, untilMs: number): F
             alpha: 1,
           }
         : null;
-    played.push({ time, hud: { ...hud, countdown, widgets: widgetsAt(time, hud) } });
+    played.push({ time, hud: { ...hud, countdown } });
   }
   return played;
 }

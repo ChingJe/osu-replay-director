@@ -3,7 +3,7 @@
  * before it (see `element-purity.test.ts` for why the export needs them to be the same).
  */
 import type { HudElement } from '../src/render/hud/element.ts';
-import { treeOf } from './display-tree.ts';
+import { drawsInk, treeOf } from './display-tree.ts';
 import type { Frame } from './hud-play-frames.ts';
 
 /** What an element shows: its display and its underlay, if it has one. */
@@ -16,35 +16,44 @@ export function update(part: HudElement, frame: Frame): void {
   part.update(frame.hud, frame.time);
 }
 
+export function drawsSomething(part: HudElement): boolean {
+  return drawsInk(part.display) || (part.underlay !== undefined && drawsInk(part.underlay));
+}
+
 /** What an element shows now, as text, for comparing. */
 export function shownText(part: HudElement): string {
   return JSON.stringify(shownBy(part));
 }
 
 /**
- * What differs at frame `at`: a fresh element updated there only, one updated at every frame up to
- * it, and one updated every `skip`th frame (a warm-up that skipped most of them). Empty when the
- * element is a function of the frame alone.
+ * What differs at the frames of the indexes `compared`, between a fresh element updated there
+ * only, one updated at every frame up to it, and one updated at every `skip`th frame and the
+ * compared ones (a warm-up that skipped most). Empty when the element is a function of the frame.
  */
 export function differencesAt(
   make: () => HudElement,
   frames: readonly Frame[],
-  at: number,
+  compared: readonly number[],
   skip = 37,
 ): string[] {
-  const fresh = make();
-  update(fresh, frames[at]!);
-  const expected = shownText(fresh);
   const everyFrame = make();
   const sparse = make();
-  for (let i = 0; i <= at; i++) {
-    update(everyFrame, frames[i]!);
-    if (i % skip === 0 || i === at) update(sparse, frames[i]!);
-  }
   const found: string[] = [];
-  if (shownText(everyFrame) !== expected) found.push('every frame');
-  if (shownText(sparse) !== expected) found.push(`every ${skip}th frame`);
-  for (const part of [fresh, everyFrame, sparse]) part.destroy();
+  for (let i = 0; i <= Math.max(...compared); i++) {
+    const frame = frames[i]!;
+    const compares = compared.includes(i);
+    update(everyFrame, frame);
+    if (compares || i % skip === 0) update(sparse, frame);
+    if (!compares) continue;
+    const fresh = make();
+    update(fresh, frame);
+    const expected = shownText(fresh);
+    fresh.destroy();
+    if (shownText(everyFrame) !== expected) found.push(`${frame.time} ms: after every frame`);
+    if (shownText(sparse) !== expected) found.push(`${frame.time} ms: after every ${skip}th frame`);
+  }
+  everyFrame.destroy();
+  sparse.destroy();
   return found;
 }
 

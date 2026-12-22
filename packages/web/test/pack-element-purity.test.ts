@@ -34,12 +34,14 @@ import { pictureKey } from '../src/render/media/pictures.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import { solidPng } from '../../../test-support/images.ts';
 import { useRecordingCanvases } from './recording-canvas.ts';
+import { failOnUndrawnPacks } from './undrawn-packs.ts';
 import { checkpoints, differencesAt, shownText, update } from './element-history.ts';
 import { playedFrames } from './hud-play-frames.ts';
 import type { Frame } from './hud-play-frames.ts';
 
 fakeTextMeasuring();
 useRecordingCanvases();
+failOnUndrawnPacks();
 
 const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
 const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 };
@@ -478,13 +480,8 @@ describe('a style pack that uses everything', () => {
   ] as const)(
     'shows the same after a fresh update as after the frames before it (%s)',
     (_, list) => {
-      const failures: string[] = [];
-      for (const at of [...checkpoints(list.length), 1, 7, 61, 120, 199]) {
-        const found = differencesAt(make, list, at);
-        if (found.length > 0)
-          failures.push(`at ${list[at]!.time} ms: differs after ${found.join(', ')}`);
-      }
-      expect(failures).toEqual([]);
+      const compared = [...checkpoints(list.length), 1, 7, 61, 120, 199];
+      expect(differencesAt(make, list, compared)).toEqual([]);
     },
   );
 });
