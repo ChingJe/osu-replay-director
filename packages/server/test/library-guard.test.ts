@@ -162,3 +162,34 @@ describe('a drive that does not answer', () => {
     },
   );
 });
+
+describe('a folder of the library that is a link to a drive that is not there', () => {
+  it('opens the default library with the notice, until the drive is back', async () => {
+    const usb = path.join(root, 'usb');
+    await mkdir(usb);
+    await makeLibrary(chosen);
+    await rename(path.join(chosen, 'songs'), path.join(usb, 'songs'));
+    await symlink(path.join(usb, 'songs'), path.join(chosen, 'songs'), 'junction');
+    await choose();
+    await rename(usb, path.join(root, 'unplugged'));
+    const { library, libraryLocation } = await start();
+    expect(await libraryLocation.location()).toMatchObject({
+      isDefault: true,
+      problem: { kind: 'missing', folder: path.join(chosen, 'songs') },
+    });
+    await expect(libraryLocation.openChosen()).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await rename(path.join(root, 'unplugged'), usb);
+    expect(await libraryLocation.openChosen()).toMatchObject({ path: chosen, problem: null });
+    expect(await library.listBeatmapSets()).toHaveLength(1);
+  });
+
+  it('says so when it is the default library, which nothing can stand in for', async () => {
+    const library = path.join(root, 'library');
+    await makeLibrary(library);
+    await rm(path.join(library, 'songs'), { recursive: true });
+    await symlink(path.join(root, 'usb', 'songs'), path.join(library, 'songs'), 'junction');
+    await expect(start()).rejects.toMatchObject({
+      message: expect.stringMatching(/songs is a link to a place that is not there/),
+    });
+  });
+});

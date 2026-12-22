@@ -17,6 +17,7 @@ import { dataPaths } from '../data-dir.ts';
 import { retryWhileLocked } from '../fs/file-locks.ts';
 import { caseInsensitiveAt } from '../installs/folder-overlap.ts';
 import { OrdError } from '../errors.ts';
+import { brokenLinkIn } from '../installs/library-places.ts';
 import type { LibraryInOsu } from '../installs/osu-folders.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { keepDamaged, readOwnJson } from '../fs/own-json.ts';
@@ -180,7 +181,8 @@ export interface LibraryDirOptions {
  * renamed back first, also in place of the empty folders a library makes when it opens.
  *
  * The folder the settings name is passed over for the default one, with the setting kept, when it
- * is not there (a drive that is not connected, say; it is not created), when it writes among osu!'s own files (`OsuFolders`). Nothing stands in for the default folder: with such a link in it this throws
+ * is not there (a drive that is not connected, say; it is not created), when a folder of it is a
+ * link to such a place, and when it writes among osu!'s own files (`OsuFolders`). Nothing stands in for the default folder: with such a link in it this throws
  * WRITE_FAILED. A settings file that is damaged or cannot be read is logged, and the default
  * folder is used.
  */
@@ -209,6 +211,10 @@ async function whyClosed(
   folder: string,
   { libraryInOsu }: LibraryDirOptions,
 ): Promise<string | null> {
+  const broken = await brokenLinkIn(folder);
+  if (broken !== null) {
+    return `The library folder ${broken} is a link to a place that is not there. Connect its drive, or replace the link with a folder, then start again.`;
+  }
   const lies = (await libraryInOsu?.(folder)) ?? null;
   if (lies?.kind === 'own') {
     return `The library folder ${lies.folder} leads into an osu! folder, which is never written to. Replace the link with a folder, then start again.`;

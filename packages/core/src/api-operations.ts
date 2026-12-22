@@ -56,7 +56,10 @@ export interface LibraryLocation {
 
 /** See {@link LibraryLocation.problem}. */
 export type LibraryProblem =
-  /** `folder`, the one chosen, was not there when the application started (its drive, say). */
+  /**
+   * `folder`, the one chosen or a folder of it that is a link, was not there when the application
+   * started (its drive, say).
+   */
   | { kind: 'missing'; folder: string }
   /** The settings file that names it is damaged; `file` is the copy of it that is kept. */
   | { kind: 'damaged'; file: string }

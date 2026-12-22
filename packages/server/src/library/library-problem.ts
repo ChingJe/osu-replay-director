@@ -6,6 +6,7 @@ import type { LibraryProblem } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import { isFolder } from '../fs/is-folder.ts';
 import { sameFolder } from '../installs/folder-overlap.ts';
+import { brokenLinkIn } from '../installs/library-places.ts';
 import type { LibraryInOsu } from '../installs/osu-folders.ts';
 import { readChoice } from './library-setting.ts';
 
@@ -77,6 +78,8 @@ export class LibraryProblems {
 
   /** Why the library chosen, whose folder `dir` is there, is not the one open. */
   async #whyNotOpen(dir: string): Promise<LibraryProblem> {
+    const broken = await brokenLinkIn(dir);
+    if (broken !== null) return { kind: 'missing', folder: broken };
     const lies = await this.#inOsu(dir);
     if (lies?.kind === 'own') return { kind: 'osuData', folder: lies.folder };
     return { kind: 'missing', folder: dir };
