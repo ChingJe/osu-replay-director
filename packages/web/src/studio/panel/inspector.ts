@@ -394,8 +394,14 @@ export class Inspector {
     list.scrollTop = keptScroll(before, key, scrolled);
     const picked = this.config.rowSelection.rowsFor(state.selected.clips);
     if (picked !== this.pickedRows) {
+      const last = picked.at(-1);
+      // A row taken off the selection leaves the list where it is.
+      const added = before !== key || this.pickedRows?.includes(last) !== true;
       this.pickedRows = picked;
-      list.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
+      if (added && last !== undefined) {
+        const row = [...list.children].find((line) => (line as HTMLElement).dataset.row === last);
+        row?.scrollIntoView({ block: 'nearest' });
+      }
     }
   }
 }

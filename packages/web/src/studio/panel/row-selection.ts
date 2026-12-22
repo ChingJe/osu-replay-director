@@ -59,7 +59,8 @@ export function nextSelection(
     const to = order.indexOf(id);
     if (from >= 0 && to >= 0) {
       const [low, high] = from < to ? [from, to] : [to, from];
-      return [...new Set([...selected, ...order.slice(low, high + 1)])];
+      const others = [...selected, ...order.slice(low, high + 1)].filter((one) => one !== id);
+      return [...new Set(others), id];
     }
   }
   return [id];
