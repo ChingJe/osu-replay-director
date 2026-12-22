@@ -129,6 +129,16 @@ describe('the export queue on the taskbar and the wake lock', () => {
     expect(app.since()).toEqual(['bar 0 paused']);
   });
 
+  it('show nothing of a queue that moves before the settings are known', async () => {
+    const app = await setup({
+      machine: { exportNotices: { taskbarProgress: false } },
+      queue: queue('a:running'),
+    });
+    expect(app.changed('a:running')).toEqual([]);
+    await app.begin();
+    expect(app.since()).toEqual(['awake prevent-app-suspension']);
+  });
+
   it('do as the settings say, at once', async () => {
     const off = { taskbarProgress: false, flashWhenFinished: false, keepAwake: false };
     const app = await setup({
