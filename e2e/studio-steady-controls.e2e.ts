@@ -74,6 +74,21 @@ describe('a message of the timeline', () => {
     expect(place.left).toBeGreaterThan(8);
   });
 
+  it('has room at every width of the window: the names of the buttons go first', async () => {
+    const widths: number[] = [];
+    for (let width = 1280; width <= 1920; width += 40) {
+      await page.setViewportSize({ width, height: 720 });
+      await waitForStableLayout(page, [STATUS]);
+      const { room, over } = await page.$eval(STATUS, (node) => ({
+        room: node.clientWidth,
+        over: node.parentElement!.scrollWidth - node.parentElement!.clientWidth,
+      }));
+      expect(over).toBeLessThanOrEqual(1);
+      widths.push(room);
+    }
+    expect(Math.min(...widths)).toBeGreaterThanOrEqual(200);
+  });
+
   it('is cut when it is long, with the whole of it in the tip', async () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     const long = `No room: ${'the playhead is not inside a selected clip '.repeat(6)}`;
@@ -187,7 +202,7 @@ describe('the top bar of the thumbnail workspace', () => {
     expect(before).toContain('auto-mods-button');
     await show('thumbnail');
     await page.waitForSelector('[data-workspace="thumbnail"]');
-    expect(await controls()).toEqual([]);
+    expect(await controls()).toEqual(['thumb-size', 'studio']);
     await saveShot(page, 'thumbnail-top-bar');
     await show('video');
     await page.waitForSelector('[data-workspace="video"]');
