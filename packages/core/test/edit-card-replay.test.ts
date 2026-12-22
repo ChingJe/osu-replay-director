@@ -217,6 +217,15 @@ describe('a card that reads the replay when the play changes', () => {
     expect(card(fitTimelineToPlay(opening, facts({ start: 11_000 }))).replay!.inPoint).toBe(11_000);
   });
 
+  it('is stretched with the play it lies over, like the other clips over it', () => {
+    const base = project([results('r', 20_000, { replay: { inPoint: 18_000 } })]);
+    base.video.push(videoTrack('texts', [element('t', 'text', 20_000, 5000)]));
+    const fast = fitTimelineToPlay(base, facts({ clockRate: 1.5 }));
+    expect(card(fast).duration).toBeCloseTo(5000 / 1.5, 6);
+    const text = clipOf(fast, 't') as ElementClip;
+    expect([card(fast).start, card(fast).duration]).toEqual([text.start, text.duration]);
+  });
+
   it('keeps the length of a card, and stays after the play it follows', () => {
     const base = project([results('r', 63_000, { replay: { inPoint: 61_000 } })]);
     const fast = fitTimelineToPlay(base, facts({ clockRate: 1.5, end: 65_000 }));

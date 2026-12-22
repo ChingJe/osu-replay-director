@@ -179,8 +179,9 @@ export function fitTimelineToPlay(
  *   that reads the replay starts where the map puts its start and lasts its range over the new
  *   rate; every other clip has its start and end mapped, so an edge inside a reading clip stays at
  *   the same beatmap time and a clip after the replay moves as a whole.
- * - A results card that reads the replay keeps the length of a card and starts reading at the same
- *   beatmap time, within the new extent; it never sets the map.
+ * - A results card that reads the replay has its edges mapped like any other clip that does not set
+ *   the map (after the play it keeps its length, over the play it is stretched with it) and
+ *   starts reading at the same beatmap time, within the new extent.
  * - A clip that would now overlap the one before it on its track starts where that one ends.
  * - A new rate also moves what lies inside the clips: the keys of a video clip's properties are
  *   mapped like the clip's edges (they stay at the same beatmap time, and strictly in order), and
