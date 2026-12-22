@@ -101,11 +101,11 @@ describe('a field whose text is no plain number', () => {
     const at = (type: string, clientX: number) =>
       Object.assign(new Event(type, { cancelable: true }), { button: 0, clientX, movementX: 0 });
     input.dispatchEvent(at('pointerdown', 10));
+    // The first move past the threshold starts the drag; what follows counts.
+    fakeDocument.dispatchEvent(at('pointermove', 20));
     fakeDocument.dispatchEvent(at('pointermove', 60));
     fakeDocument.dispatchEvent(at('pointerup', 60));
-    const [last] = live.mock.lastCall!;
-    expect(last).toBeGreaterThan(-60);
-    expect(last).toBeLessThanOrEqual(-55);
-    expect(end).toHaveBeenCalledExactlyOnceWith(last);
+    expect(live.mock.calls.map(([db]) => db)).toEqual([-60, -56]);
+    expect(end).toHaveBeenCalledExactlyOnceWith(-56);
   });
 });
