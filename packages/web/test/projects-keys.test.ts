@@ -1,0 +1,71 @@
+/** The keys of the library window with the focus in the Projects tab. */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { LibraryAction } from '../src/keys/shortcuts.ts';
+import { listenLibraryKeys } from '../src/shell/screen/library-input.ts';
+import { FakeElement } from './fake-dom.ts';
+import { openProjects } from './several-projects.ts';
+
+afterEach(() => vi.unstubAllGlobals());
+
+const ASKED = 'confirm-delete';
+
+/** The tab, with the window's key listener as the library screen starts it. */
+async function withKeys() {
+  const tab = await openProjects();
+  let listener: ((event: object) => void) | undefined;
+  vi.stubGlobal('Element', FakeElement);
+  Object.assign(window, {
+    addEventListener: (type: string, listen: (event: object) => void) => {
+      if (type === 'keydown') listener = listen;
+    },
+  });
+  const ran: LibraryAction[] = [];
+  listenLibraryKeys(
+    new FakeElement('input') as unknown as HTMLInputElement,
+    (action) => {
+      ran.push(action);
+      if (action === 'delete') tab.library.tab.deleteSelected();
+    },
+    new AbortController().signal,
+  );
+  /** Presses a key on what has the focus; what the window's listener ran for it. */
+  const press = (code: string, key = code): LibraryAction[] => {
+    const NONE = { ctrlKey: false, altKey: false, shiftKey: false, metaKey: false };
+    ran.length = 0;
+    listener!({ ...NONE, target: FakeElement.focused, code, key, preventDefault: () => {} });
+    return [...ran];
+  };
+  return { ...tab, pressed: press };
+}
+
+describe('the Delete key in the Projects tab', () => {
+  it('asks to delete the rows selected', async () => {
+    const tab = await withKeys();
+    tab.row('a1').focus();
+    tab.click(tab.row('a1'));
+    expect(tab.pressed('Delete')).toEqual(['delete']);
+    expect(tab.open(ASKED)).toBe(true);
+  });
+
+  it.each([
+    ['input[data-project-all]', ['a1', 'a2', 'a3', 'b1', 'x1']],
+    ['input[data-group-check]', ['a1', 'a2', 'a3']],
+  ])('deletes what the box %s has just ticked', async (selector, ticked) => {
+    const tab = await withKeys();
+    const box = tab.one(selector);
+    box.focus();
+    tab.click(box);
+    expect(FakeElement.focused).toBe(box);
+    expect(tab.pressed('Space', ' ')).toEqual([]);
+    expect(tab.pressed('Delete')).toEqual(['delete']);
+    expect(tab.named(ASKED)).toEqual(ticked);
+  });
+
+  it('stays with a field that is typed in', async () => {
+    const tab = await withKeys();
+    const field = new FakeElement('input');
+    FakeElement.body.append(field);
+    field.focus();
+    expect(tab.pressed('Delete')).toEqual([]);
+  });
+});

@@ -15,14 +15,15 @@ const camel = (name: string): string =>
   name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 const kebab = (name: string): string => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
-/** Whether `element` matches one compound selector (`button`, `.x`, `[data-a="b"]`, joined). */
+/** Whether `element` matches one compound selector (`button`, `.x`, `#x`, `[data-a="b"]`, joined). */
 function matchesCompound(element: FakeElement, compound: string): boolean {
   const excluded = [...compound.matchAll(/:not\(([^)]*)\)/g)].map((found) => found[1]!);
   if (excluded.some((inner) => matchesCompound(element, inner))) return false;
   const parts =
-    compound.replace(/:not\([^)]*\)/g, '').match(/(\.[\w-]+|\[[^\]]+\]|^[\w-]+|\*)/g) ?? [];
+    compound.replace(/:not\([^)]*\)/g, '').match(/([.#][\w-]+|\[[^\]]+\]|^[\w-]+|\*)/g) ?? [];
   return parts.every((part) => {
     if (part === '*') return true;
+    if (part.startsWith('#')) return element.getAttribute('id') === part.slice(1);
     if (part.startsWith('.')) return element.classList.contains(part.slice(1));
     if (part.startsWith('[')) {
       const [, name, value] = /^\[([\w-]+)(?:=["']?([^"'\]]*)["']?)?\]$/.exec(part)!;
