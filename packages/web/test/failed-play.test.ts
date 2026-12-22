@@ -45,10 +45,15 @@ vi.mock('../src/scenes/failure-effect.ts', () => ({
 
 const FAIL = 3000;
 const FAILED: PlayFacts = { ...FACTS, play: { ...FACTS.play, failTime: FAIL } };
+const DOUBLE_TIME: PlayFacts = { ...FACTS, play: { ...FAILED.play, clockRate: 1.5 } };
 const FRAME = 1000 / 60;
+/** From a start of the song to its first sound, ms. */
+const START_LEAD = 20;
 const PLAYFIELD: LayoutRect = { x: 320, y: 90, width: 1280, height: 900 };
 /** The song keeps each frame's speed until the next, so it is slowed a few frames sooner than on the exact curve. */
 const LENGTH_SLACK = 5 * FRAME;
+/** A stretched song takes a new speed at most every 40 ms, so it ends up to two and a half such steps sooner. */
+const STEPPED_SLACK = 100 + 1e-6;
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -66,8 +71,12 @@ function failureOf(line: EditTimeline): { clip: FailClip; sound: FailSound } {
 }
 
 /** The project of the failed play, its failure `durationMs` long. */
-function failedProject(style: FailClip['style'], durationMs = 1500): EditTimeline {
-  const line = newTimeline(undefined, FAILED);
+function failedProject(
+  style: FailClip['style'],
+  durationMs = 1500,
+  facts: PlayFacts = FAILED,
+): EditTimeline {
+  const line = newTimeline(undefined, facts);
   const { clip, sound } = failureOf(line);
   clip.style = style;
   clip.duration = durationMs;
@@ -80,6 +89,9 @@ interface RigOptions {
   readonly start?: number;
   readonly speed?: number;
   readonly audioOffsetMs?: number;
+  /** Frames drawn per second. */
+  readonly hz?: number;
+  readonly doubleTime?: boolean;
   /** The user pauses this long after the fail. */
   readonly pauseAfterMs?: number;
 }
@@ -89,8 +101,12 @@ function rig({
   start = 0,
   speed = 1,
   audioOffsetMs = 0,
+  hz = 60,
+  doubleTime = false,
   pauseAfterMs = Infinity,
 }: RigOptions) {
+  const facts = doubleTime ? DOUBLE_TIME : FAILED;
+  const frameMs = 1000 / hz;
   effects.length = 0;
   const context = new FakeContext();
   const music = new MusicPlayer(context, { now: context.now });
@@ -111,23 +127,23 @@ function rig({
     data: { skin: { ini: { general: {} } } } as never,
     skinId: 'builtin:clean',
     own: {} as never,
-    facts: FAILED,
-    frameMs: () => FRAME,
+    facts,
+    frameMs: () => frameMs,
     timeline: () => project,
     skins: async () => null,
     onProblem: () => {},
   });
   const failure = new PlayerFailure({
     time: FAIL,
-    clockRate: 1,
+    clockRate: facts.play.clockRate,
     timeline: () => project,
     withoutProject: () => ({ style: 'freeze', duration: 600, theme: 'settings' as never }),
   });
   const state = { timeline: project } as unknown as StudioState;
   const plans = new PlanSource({
     state,
-    facts: FAILED,
-    frameMs: () => FRAME,
+    facts,
+    frameMs: () => frameMs,
     boxes: () => new Map([['playfield', PLAYFIELD]]),
   });
   const timing = project === null ? null : studioTiming({ state, plans });
@@ -155,7 +171,7 @@ function rig({
     beatmap,
     frames,
     keyFrames: autoKeyFrames(frames),
-    createGame: () => createGame(beatmap, { mods: [] }),
+    createGame: () => createGame(beatmap, { mods: doubleTime ? [{ acronym: 'DT' }] : [] }),
     introStart: start,
     renderer,
     music,
@@ -192,16 +208,17 @@ function rig({
   controller.start();
   const ends = new Map<FakeSource, number>();
   const tick = (): void => {
-    context.advance(FRAME);
+    context.advance(frameMs);
     // A song that is stretched is rendered piece by piece on a timer.
-    vi.advanceTimersByTime(FRAME);
+    vi.advanceTimersByTime(frameMs);
     const run = callback;
     callback = null;
     run?.();
     for (const source of context.sources) {
-      if (source.stopped && !ends.has(source)) {
-        ends.set(source, source.stopAt ?? context.currentTime);
-      }
+      // A stop at once ends a source whose stop was scheduled for later.
+      if (!source.stopped) continue;
+      const end = source.stopAt ?? context.currentTime;
+      ends.set(source, Math.min(ends.get(source) ?? Infinity, end));
     }
   };
   const sounding = (at: number): FakeSource | undefined =>
@@ -210,10 +227,20 @@ function rig({
         source.started!.when <= at &&
         at < Math.min(ends.get(source) ?? Infinity, source.started!.when + source.buffer!.duration),
     );
-  /** Plays to the fail and through what follows until the play stops; a line for each frame after the fail. */
-  const playOut = () => {
+  /** How long nothing sounds between two context times, ms. */
+  const silence = (from: number, to: number): number => {
+    let ms = 0;
+    for (let at = from; at < to; at += 0.001) if (sounding(at) === undefined) ms++;
+    return ms;
+  };
+  /**
+   * Plays to the fail (`jump`: jumps onto it while playing) and through what follows until the
+   * play stops; a line for each frame after the fail.
+   */
+  const playOut = (reach: 'play' | 'jump' = 'play') => {
     controller.playFromStart();
-    while (session.time < FAIL) tick();
+    while (session.time < (reach === 'jump' ? 2000 : FAIL)) tick();
+    if (reach === 'jump') controller.run({ type: 'jump', ms: 5000 });
     const from = context.currentTime;
     const steps: { ms: number; rate: number; gain: number; drawn: number }[] = [];
     for (let left = 600; session.playing && left > 0; left--) {
@@ -227,8 +254,7 @@ function rig({
       if ((context.currentTime - from) * 1000 >= pauseAfterMs) controller.pause();
     }
     const to = context.currentTime;
-    let silentMs = 0;
-    for (let at = from; at < to; at += 0.001) if (sounding(at) === undefined) silentMs++;
+    const silentMs = silence(from + (reach === 'jump' ? START_LEAD / 1000 : 0), to);
     return { lengthMs: (to - from) * 1000, silentMs, steps, stoppedAt: drawn.at(-1)! };
   };
   return {
@@ -279,6 +305,24 @@ describe('a failed replay with a Classic failure effect in the project', () => {
     const slow = rig({ project: failedProject('classic'), speed: 0.5 }).playOut();
     expect(Math.abs(slow.lengthMs - 3000)).toBeLessThan(LENGTH_SLACK);
     expect(slow.silentMs).toBe(0);
+  });
+
+  describe.each([60, 144])('at %i frames a second', (hz) => {
+    describe.each([500, 800, 1500])('over %i ms', (durationMs) => {
+      it.each([
+        { name: 'at 1.5x', speed: 1.5 },
+        { name: 'at 2x', speed: 2 },
+        { name: 'with DT, which keeps the pitch', doubleTime: true },
+        { name: 'after a jump onto the fail', reach: 'jump' as const },
+      ])('the song never falls silent $name', ({ reach, ...options }) => {
+        const facts = options.doubleTime ? DOUBLE_TIME : FAILED;
+        const project = failedProject('classic', durationMs, facts);
+        const { silentMs, lengthMs } = rig({ project, hz, ...options }).playOut(reach);
+        expect(silentMs).toBe(0);
+        const wanted = durationMs / (options.speed ?? 1);
+        expect(Math.abs(lengthMs - wanted)).toBeLessThan(STEPPED_SLACK);
+      });
+    });
   });
 
   it('shows the effect and is silent when the project has no failure sound', () => {

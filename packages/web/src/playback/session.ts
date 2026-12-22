@@ -418,11 +418,11 @@ export class PlaybackSession {
       Math.round(wanted / SONG_SPEED_STEP) * SONG_SPEED_STEP,
     );
     if (stepped === this.songFactor) return;
+    const rate = this.rate * stepped;
+    const pitch = this.modsPitch * stepped;
+    if (music.crossfadeRate === undefined) music.setRate(rate, pitch);
+    else if (!music.crossfadeRate(rate, pitch)) return;
     this.songFactor = stepped;
-    // A stepped change is crossfaded: a restart would stop the song hard and leave a gap.
-    if (music.crossfadeRate === undefined)
-      music.setRate(this.rate * stepped, this.modsPitch * stepped);
-    else music.crossfadeRate(this.rate * stepped, this.modsPitch * stepped);
   }
 
   private applyRate(): void {

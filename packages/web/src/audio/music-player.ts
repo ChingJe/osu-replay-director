@@ -196,18 +196,19 @@ export class MusicPlayer {
    * Changes the speed and pitch like `setRate`, but the new rendering starts (`START_LEAD`
    * ahead, as every start does) while the old one keeps playing, and the two are crossfaded over
    * `CROSSFADE`: no hard stop and no gap. For a stretched song, whose rate cannot glide; a
-   * paused player just takes the rate.
+   * paused player just takes the rate. Returns false (nothing changed) until the last start has
+   * faded in: before that, letting go of the rendering it replaces would silence the song.
    */
-  crossfadeRate(rate: number, pitch: number = rate): void {
+  crossfadeRate(rate: number, pitch: number = rate): boolean {
     if (!this.playing) {
       this.setRate(rate, pitch);
-      return;
+      return true;
     }
     if (!(rate > 0) || !Number.isFinite(rate)) throw new RangeError(`Invalid rate: ${rate}`);
     if (!(pitch > 0) || !Number.isFinite(pitch)) throw new RangeError(`Invalid pitch: ${pitch}`);
-    // A fade that is still running is cut here: only the last one is kept.
-    this.releaseFading();
     const now = this.clock.now();
+    if (this.source !== null && now < this.sourceStart + CROSSFADE) return false;
+    this.releaseFading();
     this.position = this.trackTimeAt(now);
     const old = this.source;
     const oldFade = this.sourceFade;
@@ -222,7 +223,7 @@ export class MusicPlayer {
     } finally {
       this.fadingIn = false;
     }
-    if (old === null) return;
+    if (old === null) return true;
     const until = now + START_LEAD + CROSSFADE;
     if (oldFade !== null) {
       oldFade.gain.setValueAtTime(1, now + START_LEAD);
@@ -234,6 +235,7 @@ export class MusicPlayer {
       old.stop(until);
     }
     this.fading = { source: old, fade: oldFade };
+    return true;
   }
 
   /**

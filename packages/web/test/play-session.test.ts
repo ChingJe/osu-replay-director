@@ -50,10 +50,11 @@ class FakeMusic implements SessionMusic {
   }
   /** The (rate, pitch) of each crossfaded step, where the music can crossfade. */
   readonly crossfaded: [number, number][] = [];
-  crossfadeRate(rate: number, pitch: number): void {
+  crossfadeRate(rate: number, pitch: number): boolean {
     this.crossfaded.push([rate, pitch]);
     this.rate = rate;
     this.pitch = pitch;
+    return true;
   }
   /** The rates the session glided to; none where it restarts with `setRate`. */
   readonly glided: number[] = [];
