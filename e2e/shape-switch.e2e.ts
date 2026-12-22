@@ -19,8 +19,10 @@ import { addElement } from './studio-elements.ts';
 import { spacedBy, untilValue } from './timing.ts';
 import { expectWholeBar } from './top-bar.ts';
 
-const START = '.menu [data-item="vertical-start"]';
-const VERTICAL_ITEM = '.menu [data-item="vertical-version"]';
+/** Closed lists stay on the page: only the open menu is meant. */
+const MENU = '.menu.is-open';
+const START = `${MENU} [data-item="vertical-start"]`;
+const VERTICAL_ITEM = `${MENU} [data-item="vertical-version"]`;
 /** Versions are ordered by the time of their files, in whole milliseconds. */
 const DISTINCT_TIME_MS = 30;
 
@@ -55,7 +57,7 @@ async function openReplayMenu(): Promise<void> {
 async function verticalItemSays(label: string): Promise<void> {
   await untilValue(
     async () => {
-      if (await page.isVisible('.menu')) await page.keyboard.press('Escape');
+      if (await page.isVisible(MENU)) await page.keyboard.press('Escape');
       await openReplayMenu();
       return page.innerText(VERTICAL_ITEM);
     },
@@ -65,7 +67,7 @@ async function verticalItemSays(label: string): Promise<void> {
 
 async function openInStudio(): Promise<void> {
   await openReplayMenu();
-  await page.click('.menu [data-item="open-in-studio"]');
+  await page.click(`${MENU} [data-item="open-in-studio"]`);
 }
 
 const verticalIds = async (): Promise<string[]> =>
@@ -97,8 +99,8 @@ describe('a horizontal and a vertical version of a replay', () => {
     await page.click(side('vertical'));
     await page.waitForSelector(START);
     expect(await page.locator(START).last().innerText()).toContain('Shrink this layout');
-    await waitForStableLayout(page, ['.menu', START]);
-    const menu = await page.locator('.menu').evaluate((node) => {
+    await waitForStableLayout(page, [MENU, START]);
+    const menu = await page.locator(MENU).evaluate((node) => {
       const box = node.getBoundingClientRect();
       const middle = box.left + box.width / 2;
       return {
