@@ -41,6 +41,8 @@ export interface LabelSpec {
   readonly big?: boolean;
   /** The "Score" tag: in the looks that have no plates it is a plain muted caption. */
   readonly scoreTag?: boolean;
+  /** A side note: in the looks whose labels are drawn in the accent it is not. */
+  readonly quiet?: boolean;
   /** A plate of paper's second ink: `fill`, `off` px right and down of the plate (a block plate only). */
   readonly printedInk?: { readonly fill: string; readonly off: number };
 }
@@ -321,12 +323,13 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
         );
       }
       const { arm, stroke, pad, size, weight } = style.small;
+      const quiet = spec.quiet === true ? { colour: spec.ink } : {};
       return group(
         [
           strut(`${spec.id}-strut`, 0, height),
-          ...cornerBrackets(`${spec.id}-frame`, { arm, stroke, height }),
+          ...cornerBrackets(`${spec.id}-frame`, { arm, stroke, height, ...quiet }),
           {
-            ...labelText(context, spec, height, { colour: 'theme.accent' }),
+            ...labelText(context, spec, height, { colour: 'theme.accent', ...quiet }),
             x: pad,
             size,
             weight,

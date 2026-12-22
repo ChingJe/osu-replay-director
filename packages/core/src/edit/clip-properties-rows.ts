@@ -8,6 +8,7 @@
  * value the inspector greys is stored on the clip all the same.
  */
 
+import { readsFinalTag } from '../styles/final-tag-reads.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { DEFAULT_PICTURE_FRAME } from '../styles/picture-frame.ts';
 import { PLAYER_FIELDS } from '../styles/player-overrides.ts';
@@ -324,7 +325,10 @@ function replayProperties(): ClipProperty[] {
       id: 'finalTag',
       row: 'finalTag',
       owners: ['scene:results'],
-      applies: (clip) => !readsReplay(clip),
+      applies: (clip, styles) =>
+        clip.kind === 'scene' &&
+        !readsReplay(clip) &&
+        readsFinalTag(styles, { type: clip.scene, styleId: clip.styleId }),
       samples: (clip) => [(clip as SceneClip).finalTag !== true],
       edit: (target, value) => edit(target.clip.id, { finalTag: value as boolean }),
     },
