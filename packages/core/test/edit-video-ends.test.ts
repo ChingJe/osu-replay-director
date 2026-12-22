@@ -401,6 +401,22 @@ describe('starting the video', () => {
     expect(clipOf(made, 'g')).toMatchObject({ start: 3000, inPoint: 11_000 });
   });
 
+  it('treats a card in the middle of the play as any other clip', () => {
+    const value = project();
+    value.video.push(
+      videoTrack('middle', [
+        scene('before', 6000, 3000, { scene: 'playerCard' }),
+        scene('across', 11_000, 4000, { scene: 'beatmapCard' }),
+        scene('after', 20_000, 3000, { scene: 'playerCard' }),
+      ]),
+    );
+    const made = ok(value, start(13_000)).timeline;
+    expect(idsOf(made, 'middle')).toEqual(['across', 'after']);
+    expect(span(made, 'across')).toEqual([3000, 5000]);
+    expect(span(made, 'after')).toEqual([10_000, 13_000]);
+    expect(span(made, 'intro')).toEqual([0, 3000]);
+  });
+
   it('keeps the way into the play: its dissolve out of the card', () => {
     const value = cards();
     const play = clipOf(value, 'playfield-1')!;

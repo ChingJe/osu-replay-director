@@ -301,7 +301,8 @@ export function endVideoAt(draft: Draft, rawAt: number): Outcome {
 
 /**
  * Starts the video at `at`: takes the time from the start of the play to `at` out of every unlocked
- * track. The opening cards and what goes with them stay where they are, whole.
+ * track. The cards that start with the play or before it, and what goes with them, stay whole
+ * where they are.
  */
 export function startVideoAt(draft: Draft, rawAt: number): Outcome {
   const at = snap(draft, rawAt);
@@ -311,7 +312,7 @@ export function startVideoAt(draft: Draft, rawAt: number): Outcome {
   const kept = new Set<string>();
   for (const { clips } of draft.tl.video) {
     for (const clip of clips) {
-      if (clip.kind !== 'scene' || clip.scene === 'results' || clip.start >= at)
+      if (clip.kind !== 'scene' || clip.scene === 'results' || clip.start > start + TIME_EPSILON)
         continue;
       kept.add(clip.id);
       for (const id of companions(draft.tl, clip)) kept.add(id);
