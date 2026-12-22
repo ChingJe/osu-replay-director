@@ -185,7 +185,7 @@ describe.each([
   it('has nothing cleaned up, and says why', async () => {
     await writeFile(list(), text);
     await expectKept(
-      /^The list of media files \(media\.json\) is damaged\. Any file may be in use\.$/,
+      /^The list of media files, media\.json, is damaged, .* move it from the assets folder .* link those files again\.$/,
     );
     expect(await readFile(list(), 'utf8')).toBe(text);
   });

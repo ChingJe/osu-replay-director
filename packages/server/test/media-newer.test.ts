@@ -1,4 +1,4 @@
-import { mkdir, readFile, readdir, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, rm, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ImportDone } from '@ord/core';
@@ -142,6 +142,35 @@ it('tells why the use of a file is not known while the list is damaged, and afte
   expect(await usage()).toMatchObject([uses]);
   expect((await services!.assets.removeUnused([], discard)).removed).toBe(0);
 });
+
+it.each([
+  ['with one link that is not whole', { files: {}, links: { [LINK]: null } }],
+  ['cut short', null],
+])(
+  'a list %s stops the clean-up until it is moved away as the note says, and after a restart too',
+  async (_name, parts) => {
+    const text = registryOf({ version: 1 }, parts ?? {});
+    await writeFile(registry(), parts === null ? text.slice(0, -1) : text);
+    const [first, second] = ['c'.repeat(64), 'd'.repeat(64)];
+    await oldAsset(first);
+    const { assets } = await start();
+    expect((await assets.unusedFiles([])).kept).toMatchObject([
+      { note: expect.stringContaining('move it from the assets folder') as string },
+    ]);
+    expect(await assets.removeUnused([], discard)).toMatchObject({ removed: 0 });
+
+    await rename(registry(), path.join(assetFolder(), '..', 'media.json'));
+    expect(await assets.removeUnused([], discard)).toMatchObject({ removed: 1 });
+    const file = await video();
+    expect(await importOf(file, 'copy')).toMatchObject({ error: null });
+    expect(await importOf(file, 'link')).toMatchObject({ error: null });
+
+    await oldAsset(second);
+    const again = (await start()).assets;
+    expect((await again.list()).filter((asset) => asset.linked)).toHaveLength(1);
+    expect(await again.removeUnused([], discard)).toMatchObject({ removed: 1 });
+  },
+);
 
 it.each([
   ['no version', {}],

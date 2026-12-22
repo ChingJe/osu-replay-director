@@ -22,7 +22,7 @@ export async function whyNotCleaned(folder: string): Promise<string | null> {
   try {
     // The list first: one that is set aside meanwhile is then met under its other name.
     const problem = problemOf(await readFile(path.join(folder, MEDIA_FILE), 'utf8'));
-    if (problem !== null) return `${problem} Any file may be in use.`;
+    if (problem !== null) return problem;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') return unread(MEDIA_FILE);
   }
@@ -41,6 +41,8 @@ export async function whyNotCleaned(folder: string): Promise<string | null> {
 const unread = (what: string): string =>
   `The list of media files could not be read (${what}), so any file may be in use.`;
 
+const DAMAGED = `The list of media files, ${MEDIA_FILE}, is damaged, so any file may be in use. To remove unused files again, move it from the assets folder of the library to another folder: the files stay, but where they came from and the links to original files are forgotten, so link those files again.`;
+
 function problemOf(text: string): string | null {
   let value: unknown = null;
   try {
@@ -48,8 +50,10 @@ function problemOf(text: string): string | null {
   } catch {
     // Told as damaged below.
   }
-  if (isNewerFile(value, MEDIA_FORMAT, MEDIA_VERSION)) return NEWER_LIST;
-  return isSound(value) ? null : `The list of media files (${MEDIA_FILE}) is damaged.`;
+  if (isNewerFile(value, MEDIA_FORMAT, MEDIA_VERSION)) {
+    return `${NEWER_LIST} Any file may be in use.`;
+  }
+  return isSound(value) ? null : DAMAGED;
 }
 
 function isSound(value: unknown): boolean {
