@@ -430,7 +430,10 @@ export class LibraryLocationService {
         throw new OrdError('NOT_FOUND', 'The library folder is still not there.');
       }
       if (await anyLibraryFolder(dir, (folder) => this.#options.overlapsOsu(folder))) {
-        throw new OrdError('BAD_REQUEST', USE_PROBLEM_MESSAGES.overlapsOsu);
+        throw new OrdError(
+          'WRITE_FAILED',
+          'Your library folder, or a folder in it, is inside an osu! folder, where nothing is ever written, so it was not opened.',
+        );
       }
       this.#options.onSwitch(await this.#options.library.relocate(dir), 'use');
     }, this.#options.exportsBusy);

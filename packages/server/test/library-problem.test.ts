@@ -143,7 +143,11 @@ it('is not opened when a folder of it leads into osu!', async () => {
   await connectDrive();
   await rm(path.join(chosen, 'songs'), { recursive: true });
   await symlink(osu, path.join(chosen, 'songs'), 'junction');
-  await expect(location.openChosen()).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  // The page shows the sentence of this code.
+  await expect(location.openChosen()).rejects.toMatchObject({
+    code: 'WRITE_FAILED',
+    message: expect.stringContaining('inside an osu! folder'),
+  });
   expect(location.path).toBe(defaultDir);
   expect(await readdir(osu)).toEqual([]);
 });
