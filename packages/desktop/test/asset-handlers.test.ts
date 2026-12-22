@@ -65,6 +65,18 @@ describe('asset handlers', () => {
     );
   });
 
+  it('remove only the unused files the user was shown', async () => {
+    const { handlers, trashItem } = setup([]);
+    const [shown, other] = [
+      await handlers['assets.addPicture']({ png: solidPng(2, 2, [1, 1, 1, 255]), name: 'a.png' }),
+      await handlers['assets.addPicture']({ png: solidPng(2, 2, [2, 2, 2, 255]), name: 'b.png' }),
+    ];
+    const only = [shown.sha256];
+    expect(await handlers['assets.removeUnused']({ keep: [], only })).toEqual({ removed: 1 });
+    expect(trashItem.mock.calls).toEqual([[path.join(root, 'assets', `${shown.sha256}.png`)]]);
+    expect(other.sha256).not.toBe(shown.sha256);
+  });
+
   it('answer null when the dialog is cancelled', async () => {
     const { handlers } = setup([]);
     expect(await handlers['dialog.pickAsset']({ types: ['png'] })).toBeNull();
