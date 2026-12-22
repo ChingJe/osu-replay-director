@@ -15,13 +15,11 @@ export interface FrameParts extends PreviewSource {
 export interface FrameHost {
   readonly feed: Readonly<WidgetFeed> | null;
   sources(): WidgetSources | null;
-  /** Whether the playback was let go of. */
   gone(): boolean;
-  /** What the frame is drawn from now; null once `gone`. */
+  /** What the frame is drawn from now; null once the playback was let go of (`gone`). */
   read(): FrameParts | null;
   scenes(): Promise<PreviewScenes | null>;
   cardPlaces(): CardPlaceJudge | undefined;
-  /** Tells that the website's data is waited for. */
   waiting(): void;
 }
 
@@ -33,7 +31,6 @@ interface FrameConfig<Playback> {
   toast(message: string): void;
 }
 
-/** The host of a frame of the playback `config` has now. */
 export function frameHostOf<
   Playback extends { readonly session: Pick<PlaybackSession, 'widgetFeed' | 'widgetSources'> },
 >(

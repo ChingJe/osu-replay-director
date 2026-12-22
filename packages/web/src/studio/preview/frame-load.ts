@@ -1,13 +1,7 @@
 /** Loads what one frame of the video shows before it is drawn, as an export loads its job. */
 
 import { findOfflineMedia, offlineWarning, subframePlans } from '@ord/core';
-import type {
-  AssetRef,
-  CardPlaceJudge,
-  ExportOnline,
-  VideoSettings,
-  WidgetSources,
-} from '@ord/core';
+import type { AssetRef, ExportOnline, WidgetSources } from '@ord/core';
 import { FramePlanner, cardClipsOf, clipLayers, styledClipsOf, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
