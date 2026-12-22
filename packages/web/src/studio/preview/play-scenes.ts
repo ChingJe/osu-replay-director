@@ -189,6 +189,11 @@ export class PlayScenesCache {
     return loading;
   }
 
+  /** Data that could not be made is tried again when it is next asked for. */
+  retry(): void {
+    this.failed = null;
+  }
+
   destroy(): void {
     this.destroyed = true;
     this.abort.abort();

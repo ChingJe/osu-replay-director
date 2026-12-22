@@ -7,6 +7,14 @@
   display: grid;
   place-items: center;
 }
+.frame-picture {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
 .preview-holder[hidden] {
   display: none;
 }

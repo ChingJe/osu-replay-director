@@ -20,7 +20,7 @@ import { shownAvatar } from './shown-avatar.ts';
 import type { ThumbnailPictures, ThumbnailScene } from './render.ts';
 
 /** The pack of the thumbnail style `styleId`: a built-in one or an installed one. */
-function packOf(styleId: string): PackSource | undefined {
+export function thumbnailPackOf(styleId: string): PackSource | undefined {
   const pack = packSourceOf(styleId);
   return pack?.manifest.type === THUMBNAIL_TYPE ? pack : undefined;
 }
@@ -119,7 +119,7 @@ export function styleRequest(
 ): StillRequest | null {
   if (scene.design.styleHidden) return null;
   const { styleId, options } = resolvedStyle(scene);
-  const pack = packOf(styleId);
+  const pack = thumbnailPackOf(styleId);
   if (pack === undefined) return null;
   const values = valuesOf(scene);
   const live = liveTemplates(pack.manifest, options);

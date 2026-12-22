@@ -244,6 +244,10 @@ export const SHUTTER_HELP =
 export const MOTION_BLUR_HELP =
   'Blends several rendered frames into each frame of the video. Shutter is the share of the frame’s time they cover: smaller looks sharper, at the same cost.';
 
+/** The "?" beside YouTube files, in the export dialog and in the settings. */
+export const YOUTUBE_FILES_HELP =
+  'Saves two more files beside the video, with the video’s name: the thumbnail (PNG, 1280 × 720) and a text file with the YouTube title on its first line and the description below it. Both come from the project’s Thumbnail workspace. Nothing is uploaded.';
+
 /**
  * The line under the choice of encoder, in the export dialog and in the settings: which one is
  * usually faster, and what the other has to offer.

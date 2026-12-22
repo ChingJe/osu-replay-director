@@ -4,6 +4,7 @@ import type { BeatmapSetInfo, ExportQueueItem, ExportUnfinishedItem, ReplayInfo 
 import { fileNameValues } from '../src/export-ui/job-names.ts';
 import { formatBytes } from '../src/text-format.ts';
 import {
+  fileNameParts,
   formatDuration,
   itemDetail,
   loudnessNote,
@@ -82,6 +83,24 @@ describe('the queue panel’s words', () => {
     );
     expect(loudnessNote(item({ state: 'done' }))).toBeNull();
     expect(loudnessNote(item({ state: 'running', peakLimited }))).toBeNull();
+  });
+
+  it('say that the thumbnail and the text are there', () => {
+    const done = { state: 'done' as const, bytes: 1024 * 1024, youtubeFiles: 'both' as const };
+    expect(itemDetail(item(done))).toBe('Done · 1.0 MB · with thumbnail and text');
+    expect(itemDetail(item({ ...done, bytes: null }))).toBe('Done · with thumbnail and text');
+    expect(itemDetail(item({ ...done, youtubeFiles: 'text' }))).toBe('Done · 1.0 MB · with text');
+    expect(itemDetail(item({ state: 'queued', youtubeFiles: 'both' }))).toBe('Waiting');
+  });
+
+  it.each([
+    ['Ann - Song [Hard] 100.00%.mp4', 'Ann - Song [Hard] ', '100.00%.mp4'],
+    ['Ann - Song [Hard] (2).mp4', 'Ann - Song ', '[Hard] (2).mp4'],
+    ['Song.mp4', '', 'Song.mp4'],
+    [`${'W'.repeat(30)}.mp4`, 'W'.repeat(18), `${'W'.repeat(12)}.mp4`],
+    [`x ${'😀'.repeat(13)}.mp4`, 'x 😀', `${'😀'.repeat(12)}.mp4`],
+  ])('keep the end of the file name %s whole', (name, start, end) => {
+    expect(fileNameParts(name)).toEqual([start, end]);
   });
 
   it('describe each state', () => {

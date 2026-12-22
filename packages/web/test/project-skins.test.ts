@@ -197,6 +197,7 @@ async function exportJob(state: StudioState, without: ReadonlySet<string>): Prom
     state,
     without,
     openMixer: () => {},
+    youtubeFiles: {} as never,
     stillOpen: () => true,
   });
   return world.jobs.at(-1) as ExportJob;

@@ -36,6 +36,7 @@ export interface PropertiesConfig {
   finish(label: string): void;
   commit(id: string, change: Partial<ThumbnailElement>, label: string): void;
   act(action: ElementAction): void;
+  pictures(): readonly AssetRef[];
   /** Shows the open dialog for a picture of the asset folder; null when cancelled or refused. */
   pickPicture(): Promise<AssetRef | null>;
 }

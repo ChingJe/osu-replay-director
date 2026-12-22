@@ -21,6 +21,7 @@ import { showToast } from '../ui/toast.ts';
 import type { ExportDialogHost } from './export-dialog.ts';
 import { openExportDialog } from './export-dialog.ts';
 import { replaceMissingFile } from './replace-missing.ts';
+import type { YoutubeFilesMaker } from './youtube-row.ts';
 
 /**
  * The dialog's host for `state`'s project; `makeJob` makes the job from the project as it is
@@ -30,12 +31,14 @@ function exportDialogHost(
   state: StudioState,
   makeJob: () => ExportJob,
   remember: ExportDialogHost['remember'],
+  youtube: ExportDialogHost['youtube'],
   openMixer: () => void,
 ): ExportDialogHost {
   const files = libraryFileChooser((message, kind) => showToast(message, kind), state);
   return {
     marks: { ...state.committed.inOut, end: timelineEnd(state.committed.timeline) },
     remember,
+    youtube,
     openMixer,
     missing: (job) => findOfflineMedia(job, hasAsset),
     replace: (sha256) => replaceMissingFile(state, files, sha256, makeJob),
@@ -58,6 +61,7 @@ export interface ProjectExport {
   readonly state: StudioState;
   /** The skins that cannot be read, which the video is made without; the project keeps them. */
   readonly without: ReadonlySet<string>;
+  readonly youtubeFiles: YoutubeFilesMaker;
   /** Shows the studio's Mixer tab (the dialog's link to the master's loudness). */
   openMixer(): void;
   /** Whether the playback the export was asked of is still there (a job is made only then). */
@@ -88,6 +92,12 @@ export async function openProjectExport(input: ProjectExport): Promise<void> {
   };
   await openExportDialog(
     makeJob(),
-    exportDialogHost(input.state, makeJob, remember, () => input.openMixer()),
+    exportDialogHost(
+      input.state,
+      makeJob,
+      remember,
+      { on: input.prefs.export.youtubeFiles, maker: input.youtubeFiles },
+      () => input.openMixer(),
+    ),
   );
 }

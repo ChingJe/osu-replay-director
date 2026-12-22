@@ -43,6 +43,7 @@ export const LIBRARY_WRITES = {
   'pp.play': NOTHING,
   'assets.list': NOTHING,
   'dialog.pickAsset': ['assets'],
+  'assets.addPicture': ['assets'],
   'assets.removeUnused': ['assets'],
   'assets.unused': NOTHING,
   'assets.usage': IN_PASSING,

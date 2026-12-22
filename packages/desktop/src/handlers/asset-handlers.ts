@@ -70,6 +70,8 @@ export function createAssetHandlers(
       const [file] = await context.showOpenDialog(assetDialogOptions(types), 'add-asset');
       return file === undefined ? null : assets.addFile(file, types);
     },
+    'assets.addPicture': ({ png, name }) =>
+      assets.addPng(png instanceof Uint8Array ? png : new Uint8Array(png), name),
     'assets.removeUnused': async ({ keep, only }) => ({
       removed: await assets.removeUnused(keep, only),
     }),

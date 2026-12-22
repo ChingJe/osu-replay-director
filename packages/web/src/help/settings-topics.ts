@@ -3,6 +3,7 @@
  * order of the settings screen. Merged into `HELP_TOPICS`.
  */
 
+import { YOUTUBE_FILES_HELP } from '../messages.ts';
 import type { HelpTopic } from './topics.ts';
 
 const topic = (id: string, title: string, body: string[], keywords: string[]): HelpTopic => ({
@@ -375,6 +376,12 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
       'Characters that file names cannot hold are removed and very long names are shortened; the example under the box shows the result. A token that is misspelt stays as written.',
     ],
     ['file name', 'filename', 'template', 'token', 'player', 'title', 'mods'],
+  ),
+  topic(
+    'settings-youtube-files',
+    'YouTube files',
+    [YOUTUBE_FILES_HELP],
+    ['youtube', 'thumbnail', 'title', 'description', 'text file', 'png', 'export'],
   ),
   topic(
     'settings-taskbar-progress',

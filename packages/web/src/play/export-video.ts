@@ -13,6 +13,7 @@ import { askThrough } from '../playback/online-play.ts';
 import { projectBoardQueries } from '../playback/project-boards.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { scenePlayOf } from '../scenes/build-scene-data.ts';
+import { youtubeFilesOf } from '../thumbnail/youtube-files.ts';
 import { showToast } from '../ui/toast.ts';
 import type { PlayContext } from './playback-types.ts';
 
@@ -41,7 +42,7 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
       // worked out from the play's data, inside the same wait as the rest of the online data.
       const feed = asked.session?.widgetFeed ?? null;
       const hasCards = cardClipsOf(project.state!.committed.timeline).length > 0;
-      // The video's own boards: the thumbnail is no part of a job.
+      // The video's own boards: the thumbnail is no part of a job, and reads its own.
       const boardsNow = () =>
         projectBoardQueries(
           project.state!.committed.timeline,
@@ -89,6 +90,12 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         onPrefsChange: options.onPrefsChange,
         state: project.state!,
         without,
+        youtubeFiles: youtubeFilesOf({
+          design: () => project.state!.committed.thumbnail,
+          templates: () => project.state!.committed.youtube,
+          projectData: (query) => asked.loaded!.studio.thumbnailHost.projectData(query),
+          retry: () => asked.loaded!.studio.thumbnailHost.retry(),
+        }),
         openMixer: () => ctx.loaded?.studio.showMixer(),
         stillOpen: () => open() && asked.loaded !== null,
       });

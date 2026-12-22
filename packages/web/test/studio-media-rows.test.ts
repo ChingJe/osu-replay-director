@@ -3,14 +3,23 @@
  * listing them, each once, with how much of the project uses it.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { validateStylePack } from '@ord/core';
+import { newThumbnailDesign, validateStylePack } from '@ord/core';
 import type { AssetInfo, AssetRef, StylePackManifest } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { MAX_ASSETS } from '@ord/core';
 import { withMedia, withoutMedia } from '../src/project/media-list.ts';
-import { mediaKind, mediaRows, mediaUse, useText } from '../src/studio/media/media-rows.ts';
+import {
+  mediaKind,
+  mediaRows,
+  mediaUse,
+  projectPictures,
+  projectUseText,
+  useText,
+} from '../src/studio/media/media-rows.ts';
+import { rememberAsset } from '../src/assets/asset-catalogue.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
+import { addPicture } from '../src/thumbnail/design-edit.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { newTimeline, withElement } from './project-fixtures.ts';
 
@@ -205,5 +214,28 @@ describe('what kind a file is', () => {
       expect(mediaKind(type), type).toBe('Video');
     for (const type of ['png', 'jpeg', 'webp', 'gif'] as const)
       expect(mediaKind(type), type).toBe('Picture');
+  });
+});
+
+describe('the pictures of a project and its thumbnail', () => {
+  const frame = ref(SPARE, '1m02-345 Song.png');
+
+  it('says that the thumbnail uses a file', () => {
+    const { design } = addPicture(newThumbnailDesign(), frame)!;
+    const shown = { ...project([frame]), thumbnail: design };
+    expect(projectUseText(shown, SPARE)).toBe('Thumbnail');
+    expect(projectUseText({ ...shown, thumbnail: newThumbnailDesign() }, SPARE)).toBe(
+      'Not used yet',
+    );
+    const both = { ...shown, timeline: withElement(newTimeline(), 'image', SPARE).timeline };
+    expect(projectUseText(both, SPARE)).toBe('1 clip · Thumbnail');
+  });
+
+  it('offers a thumbnail the pictures the library has, and no videos', () => {
+    rememberAsset(LIBRARY.get(SPARE)!);
+    rememberAsset(LIBRARY.get(VIDEO)!);
+    expect(projectPictures(project([ref(VIDEO, 'bg-loop.mp4', 'mp4'), frame]))).toEqual([
+      ref(SPARE, 'spare.png'),
+    ]);
   });
 });

@@ -44,6 +44,17 @@ describe('the play’s scene data cache', () => {
     expect(config.load).toHaveBeenCalledTimes(1);
   });
 
+  it('tries data that could not be made again only when told to', async () => {
+    let made: PlayScenes | null = null;
+    const { scenes, config } = cache(async () => made);
+    expect(await scenes.playScenes()).toBeNull();
+    made = SCENES;
+    expect(await scenes.playScenes()).toBeNull();
+    expect(config.load).toHaveBeenCalledTimes(1);
+    scenes.retry();
+    expect(await scenes.playScenes()).toBe(SCENES);
+  });
+
   it('makes the data again when the leaderboard shown is another', async () => {
     let board = 'a';
     let made = 0;

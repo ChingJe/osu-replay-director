@@ -104,6 +104,7 @@ export class PreviewRenderer {
   private readonly games: PlayGames;
   /** The skin environments the renderers were last asked to have, to tell when they must change. */
   private environmentsKey = '';
+  private skins: Promise<void> = Promise.resolve();
   /** What the skins' memory is counted under (one owner for each renderer). */
   private readonly memoryOwner = `preview-skins-${nextOwner++}`;
   /** The playbacks, by the renderer's shot index: they outlive the renderer of a project. */
@@ -131,6 +132,7 @@ export class PreviewRenderer {
   private viewsReady = false;
   /** Whether the frame drawn last shows a card or the failure effect. */
   private showsScene = false;
+  private shownCards: readonly string[] = [];
   /** Called when a scene's view has been made, so that the frame is drawn again with it. */
   onViews: () => void = () => {};
   /** Called when a frame to draw shows a card or a failure effect and the scene data is not there yet. */
@@ -179,6 +181,27 @@ export class PreviewRenderer {
   /** Whether the scene data is taken and every view made from it is made and taken by the plan. */
   get scenesPrepared(): boolean {
     return this.currentScenes !== null && this.making.size === 0 && !this.viewsReady;
+  }
+
+  /** Settles once the skins and the card views the project is drawn with are made (or cannot be). */
+  async prepare(): Promise<void> {
+    this.apply();
+    await this.skins;
+    await Promise.all(this.making.values());
+  }
+
+  /** Whether the frame drawn last shows every card it has. */
+  get complete(): boolean {
+    if (!this.showsScene) return true;
+    return !this.waiting && this.shownCards.every((look) => this.shownViews.has(look));
+  }
+
+  async png(): Promise<Uint8Array> {
+    const blob = await new Promise<Blob | null>((resolve) =>
+      this.canvas.toBlob(resolve, 'image/png'),
+    );
+    if (blob === null) throw new Error('The picture could not be made.');
+    return new Uint8Array(await blob.arrayBuffer());
   }
 
   /** Whether the WebGL context was lost: nothing can be drawn with this renderer any more. */
@@ -304,7 +327,7 @@ export class PreviewRenderer {
     ]);
     if (key === this.environmentsKey) return;
     this.environmentsKey = key;
-    void this.games.ensure(drawn, elementsOnly).then((changed) => {
+    this.skins = this.games.ensure(drawn, elementsOnly).then((changed) => {
       if (this.disposed) return;
       // The textures of the skins besides the host's count against the studio's memory limit.
       mediaMemory.reserve(this.memoryOwner, this.games.extraBytes);
@@ -457,6 +480,7 @@ export class PreviewRenderer {
     const shown = clipLayers(plan.planAt((index * 1000) / this.input.fps).layers);
     const showsScene = shown.some((layer) => layer.kind === 'scene' || layer.kind === 'fail');
     this.showsScene = showsScene;
+    this.shownCards = shown.flatMap((layer) => (layer.kind === 'scene' ? [layer.look] : []));
     this.waitingForScenes = showsScene && (this.currentScenes === null || this.making.size > 0);
     if (showsScene && this.currentScenes === null) this.onNeedScenes();
     const exact = how.jump === 'restart' && !how.quick;

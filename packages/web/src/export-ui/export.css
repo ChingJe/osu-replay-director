@@ -95,6 +95,11 @@
   display: none;
 }
 
+.export-note .export-loudness__link {
+  display: block;
+  margin: var(--space-0-5) 0 0;
+}
+
 /* The toolbar button: a film icon inside the running export's progress ring. */
 .queue-button {
   position: relative;
@@ -245,10 +250,24 @@
 }
 
 .queue-item__title,
-.queue-item__file {
+.queue-item__file-start {
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.queue-item__file {
+  display: flex;
+}
+
+.queue-item__file-start {
+  white-space: pre;
+}
+
+.queue-item__file-end {
+  flex: none;
+  white-space: pre;
 }
 
 .queue-item__title {

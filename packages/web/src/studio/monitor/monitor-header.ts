@@ -7,6 +7,7 @@
 import type { FramePlan } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { shortcutLabel } from '../../keys/shortcuts.ts';
+import { icon } from '../../ui/icons.ts';
 import { Select } from '../../ui/select.ts';
 import { monitorBadges } from './monitor-badges.ts';
 import type { MonitorZoom } from './monitor-zoom.ts';
@@ -48,6 +49,12 @@ export function exactText(progress: number | null): string {
   return `Exact frame… ${Math.min(99, Math.floor(progress * 100))} %`;
 }
 
+export interface MonitorHeaderHost {
+  readonly zoom: MonitorZoom;
+  toggleSafeAreas(): boolean;
+  saveFrame(): void;
+}
+
 export class MonitorHeader {
   readonly element: HTMLElement;
   private readonly scene = el('b');
@@ -56,6 +63,10 @@ export class MonitorHeader {
   private readonly exact: HTMLElement;
   private readonly loudness: HTMLElement;
   private readonly badges: HTMLElement;
+  private readonly saveButton: HTMLButtonElement;
+  private frameReady = false;
+  private saving = false;
+  private saveMark: Element = icon('camera', 'sm');
   private readonly zoomMenu: Select<string>;
   private readonly sharp: HTMLElement;
   private readonly zoom: MonitorZoom;
@@ -63,12 +74,24 @@ export class MonitorHeader {
   private zoomShown = '';
   private playing = false;
 
-  /**
-   * `toggleSafeAreas` flips the safe areas on the picture and says whether they are shown now;
-   * `zoom` is the monitor's zoom, which the menu shows and sets.
-   */
-  constructor(toggleSafeAreas: () => boolean, zoom: MonitorZoom) {
+  constructor({ toggleSafeAreas, zoom, saveFrame }: MonitorHeaderHost) {
     this.zoom = zoom;
+    this.saveButton = el(
+      'button',
+      {
+        class: 'btn btn--ghost btn--sm studio-save-frame',
+        attrs: {
+          type: 'button',
+          'aria-label': 'Save frame',
+          'data-studio': 'save-frame',
+          'data-tip': 'Save frame: this frame as a picture, into Media',
+          'data-tip-shortcut': 'studio.saveFrame',
+        },
+      },
+      [this.saveMark, el('span', { text: 'Save frame' })],
+    );
+    this.saveButton.disabled = true;
+    this.saveButton.addEventListener('click', saveFrame);
     const safe = el('button', {
       class: 'btn btn--ghost btn--sm',
       text: 'Safe areas',
@@ -154,6 +177,7 @@ export class MonitorHeader {
       this.exact,
       this.loudness,
       this.badges,
+      this.saveButton,
       safe,
     ]);
   }
@@ -192,6 +216,19 @@ export class MonitorHeader {
     this.zoomShown = shown;
     this.zoomMenu.setOptions(options);
     this.zoomMenu.setValue(value);
+  }
+
+  setFrameReady(ready: boolean): void {
+    this.frameReady = ready;
+    this.saveButton.disabled = this.saving || !ready;
+  }
+
+  setSavingFrame(on: boolean): void {
+    this.saving = on;
+    this.setFrameReady(this.frameReady);
+    const mark = on ? el('span', { class: 'spinner' }) : icon('camera', 'sm');
+    this.saveMark.replaceWith(mark);
+    this.saveMark = mark;
   }
 
   /** Names the scene the picture shows. */

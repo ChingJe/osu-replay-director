@@ -100,6 +100,7 @@ const DEFAULT_ACCENT = CLASSIC_THEME.accent;
 export interface ExportPrefs {
   readonly video: VideoSettings;
   readonly output: OutputSettings;
+  readonly youtubeFiles: boolean;
   /**
    * The rules a new project's time line is laid out by (the cards, the failure, the music, the
    * mix). Only the fields the Settings page edits are kept in the settings file, see
@@ -113,6 +114,7 @@ export interface ExportPrefs {
 export const DEFAULT_EXPORT_PREFS: ExportPrefs = Object.freeze({
   video: DEFAULT_VIDEO_SETTINGS,
   output: Object.freeze({ folder: null, fileNameTemplate: DEFAULT_FILE_NAME_TEMPLATE }),
+  youtubeFiles: false,
   timeline: DEFAULT_TIMELINE_RULES,
   accent: DEFAULT_ACCENT,
 });
@@ -121,6 +123,7 @@ export const DEFAULT_EXPORT_PREFS: ExportPrefs = Object.freeze({
 export interface ExportSettingsChoice {
   readonly video: VideoSettings;
   readonly output: Pick<OutputSettings, 'folder' | 'fileNameTemplate'>;
+  readonly youtubeFiles: boolean;
 }
 
 /** `prefs` with the Video export settings the dialog was queued with; the rest is kept. */
@@ -128,7 +131,7 @@ export function withExportChoice<T extends { readonly export: ExportPrefs }>(
   prefs: T,
   choice: ExportSettingsChoice,
 ): T {
-  const { video, output } = choice;
+  const { video, output, youtubeFiles } = choice;
   return {
     ...prefs,
     export: {
@@ -139,6 +142,7 @@ export function withExportChoice<T extends { readonly export: ExportPrefs }>(
         folder: output.folder,
         fileNameTemplate: output.fileNameTemplate,
       },
+      youtubeFiles,
     },
   };
 }
@@ -281,6 +285,7 @@ export function parseExportPrefs(value: unknown): ExportPrefs {
   return {
     video: parseVideo(source.video),
     output: parseOutput(source.output),
+    youtubeFiles: flag(source.youtubeFiles, DEFAULT_EXPORT_PREFS.youtubeFiles),
     timeline: parseTimelineRules(source.timeline),
     accent: parseAccent(source.accent),
   };

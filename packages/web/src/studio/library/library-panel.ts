@@ -168,6 +168,10 @@ export class LibraryPanel {
     this.media.reveal(sha256);
   }
 
+  markArrived(sha256: string): void {
+    this.media.arrived.mark(sha256);
+  }
+
   /** Stops what the panel listens to. */
   destroy(): void {
     this.media.destroy();

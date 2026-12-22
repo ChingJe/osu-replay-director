@@ -78,6 +78,7 @@ import {
   qualityControl,
   resolutionControl,
   usesFfmpeg,
+  youtubeFilesControl,
 } from './video-rows.ts';
 import {
   mediaLinkControl,
@@ -188,6 +189,7 @@ export const BUILDERS: Readonly<
   loudness: { build: loudnessControl, off: ownRulesReason },
   'output-folder': { build: outputFolderControl },
   'file-name': { build: fileNameControl },
+  'youtube-files': { build: youtubeFilesControl },
   'taskbar-progress': {
     build: (ctx) => exportNoticeControl(ctx, 'taskbarProgress', 'Taskbar progress'),
   },

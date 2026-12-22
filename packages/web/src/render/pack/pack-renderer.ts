@@ -39,7 +39,7 @@ import type { DrawablePicture, ViewContext } from './pack-view.ts';
 const programs = new WeakMap<PackSource['manifest'], PackProgram>();
 
 /** The compiled program of a pack, made once per installed manifest. */
-function programOf(pack: Readonly<PackSource>): PackProgram {
+export function programOf(pack: Readonly<PackSource>): PackProgram {
   let program = programs.get(pack.manifest);
   if (program === undefined) {
     program = compilePack(pack.manifest);

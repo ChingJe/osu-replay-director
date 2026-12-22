@@ -5,7 +5,13 @@
  */
 
 import { THUMBNAIL_LIMITS, fitElement, newElement, newElementId } from '@ord/core';
-import type { AddableThumbnailType, ThumbnailDesign, ThumbnailElement } from '@ord/core';
+import type {
+  AddableThumbnailType,
+  AssetRef,
+  ImageElement,
+  ThumbnailDesign,
+  ThumbnailElement,
+} from '@ord/core';
 import type { Handle } from './handle.ts';
 import type { Box } from './paint.ts';
 
@@ -74,6 +80,28 @@ export function newName(design: Readonly<ThumbnailDesign>, kind: string): string
   let number = 1;
   while (taken.has(`${kind} ${number}`)) number++;
   return `${kind} ${number}`;
+}
+
+/** The size a frame of the video is put on a thumbnail at, reference pixels. */
+const FRAME_SIZE = { w: 480, h: 270 };
+
+/** The change that shows `picture`, a picture of the project, in `element`: a square one is made as wide as a frame. */
+export function withPicture(
+  element: Readonly<{ w: number; h: number }>,
+  picture: AssetRef,
+): Partial<ImageElement> {
+  return { source: picture, ...(element.w === element.h ? FRAME_SIZE : {}) };
+}
+
+export function addPicture(
+  design: Readonly<ThumbnailDesign>,
+  picture: AssetRef,
+): { design: ThumbnailDesign; id: string } | null {
+  const added = addElement(design, 'image', newName(design, 'Image'));
+  if (added === null) return null;
+  const box = { x: 760, y: 300, ...FRAME_SIZE };
+  const change: Partial<ImageElement> = { ...box, source: picture, shape: 'rounded', border: 6 };
+  return { design: updateElement(added.design, added.id, change), id: added.id };
 }
 
 /**

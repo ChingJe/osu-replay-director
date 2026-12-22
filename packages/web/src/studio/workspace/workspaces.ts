@@ -6,7 +6,7 @@
  * player's), and the studio goes back to the video's when it is closed.
  */
 
-import type { BoardQuery } from '@ord/core';
+import type { AssetRef, BoardQuery } from '@ord/core';
 import { el } from '../../dom.ts';
 import { PLAYER_SHORTCUTS, STUDIO_SHORTCUTS, matchShortcut } from '../../keys/shortcuts.ts';
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
@@ -16,6 +16,7 @@ import { ThumbnailWorkspace } from '../../thumbnail/thumbnail-workspace.ts';
 import { Segmented } from '../../ui/segmented.ts';
 import type { ToastKind } from '../../messages.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import { projectPictures } from '../media/media-rows.ts';
 
 export type StudioWorkspace = 'video' | 'thumbnail';
 
@@ -23,6 +24,8 @@ export type StudioWorkspace = 'video' | 'thumbnail';
 export interface ThumbnailHost {
   /** The data of the project's own play, with the place on the board `query` names. */
   projectData(query: Readonly<BoardQuery>): Promise<SourceData>;
+  /** Data that was `partial` is made again when it is next asked for. */
+  retry(): void;
 }
 
 export interface StudioWorkspacesConfig {
@@ -102,9 +105,15 @@ export class StudioWorkspaces {
       replayMods: () => config.replayMods(),
       projectData: (query) => config.thumbnail.projectData(query),
       layoutPresets: config.layoutPresets,
+      pictures: () => projectPictures(config.state.project),
       toast: (message, kind) => config.toast(message, kind),
     });
     return this.workspace;
+  }
+
+  addPicture(picture: AssetRef): void {
+    this.show('thumbnail');
+    this.made().addPicture(picture);
   }
 
   /** The project changed: the thumbnail's workspace, while it shows, is drawn again. */

@@ -83,6 +83,7 @@ export interface StudioHooks {
   runTimeline(action: TimelineAction, alone: boolean): void;
   saveAs(): void;
   renameProject(): void;
+  saveFrame(): void;
   refreshFiles(): Promise<void>;
   filesChanged(): void;
   seekVideo(ms: number): void;
@@ -598,10 +599,14 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     playPause: () => config.controller.playPause(),
     changed: () => hooks.place(),
   });
-  const monitorHead = new MonitorHeader(() => {
-    monitor.setSafeAreas(!monitor.safeAreas);
-    return monitor.safeAreas;
-  }, zoom);
+  const monitorHead = new MonitorHeader({
+    zoom,
+    toggleSafeAreas: () => {
+      monitor.setSafeAreas(!monitor.safeAreas);
+      return monitor.safeAreas;
+    },
+    saveFrame: () => hooks.saveFrame(),
+  });
 
   const workspaces = new StudioWorkspaces({
     screen: config.screen,
