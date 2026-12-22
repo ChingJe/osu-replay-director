@@ -301,7 +301,6 @@ export class AssetMedia {
   private readonly listeners = new Set<() => void>();
   private readonly cache: FrameCache;
   private readonly decoders: DecoderPool;
-  /** The pictures the latest frame asked for before an element drew them. */
   private asked: readonly Picture[] = [];
   /** The names of the files exports load, to name one that cannot be shown. */
   private readonly names = new Map<string, string>();
@@ -507,8 +506,8 @@ export class AssetMedia {
   }
 
   /**
-   * Waits until the files of `needs` are loaded. A video is known from when its element is made, a
-   * picture only once it is drawn: one nobody has yet is held here until the next frame.
+   * A video is known from when its element is made, a picture only once it is drawn: one that nobody
+   * has drawn yet is held here until the next frame.
    */
   private async loadNeeded(needs: readonly MediaNeed[]): Promise<void> {
     const files = [...new Set(needs.map(({ file }) => file))];

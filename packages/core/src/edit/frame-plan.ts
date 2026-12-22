@@ -80,9 +80,8 @@ export type Layer =
    */
   | { kind: 'cover'; track: number; black: number }
   /**
-   * What a card does to the picture under it: every layer drawn before this one (the tracks under
-   * the card's, whole) blurred by `blur` reference pixels, then darkened by `dim` (0–1). Drawn
-   * before the card's own layer; left out when both are 0.
+   * Blurs (`blur`, reference pixels) and then darkens (`dim`, 0–1) every layer before this one;
+   * left out when both are 0.
    */
   | { kind: 'behind'; track: number; dim: number; blur: number };
 

@@ -36,10 +36,7 @@ const tracksOf = (timeline: Readonly<EditTimeline>): readonly AnyTrack[] => [
 const shown = (track: Readonly<AnyTrack>, clip: Readonly<AnyClip>): boolean =>
   !clip.disabled && !(track.kind === 'video' && track.disabled);
 
-/**
- * The clips linked to `card` that belong to it: its song, the background under it, a text over it.
- * Not the play and its sound, and not a clip that starts outside the card.
- */
+/** What of the card's link goes with it: a play can be linked too, and stays. */
 function companions(timeline: Readonly<EditTimeline>, card: Carried['card']): Set<string> {
   const members = linkOf(timeline, card.id)?.clips ?? [];
   const end = card.start + card.duration;
@@ -58,10 +55,7 @@ function companions(timeline: Readonly<EditTimeline>, card: Carried['card']): Se
   );
 }
 
-/**
- * The results cards, the one the video ends with first: the one that starts last, of those shown
- * when there are any. One that is switched off on a locked track is none.
- */
+/** The one the video ends with first: the last to start, of those shown when there are any. */
 function resultsCards(timeline: Readonly<EditTimeline>): Carried[] {
   const found = timeline.video.flatMap((track) =>
     track.clips.flatMap((card): Carried[] => {
@@ -74,7 +68,6 @@ function resultsCards(timeline: Readonly<EditTimeline>): Carried[] {
   return found.sort((a, b) => Number(b.shown) - Number(a.shown) || b.card.start - a.card.start);
 }
 
-/** Where the last clip shown on an unlocked track ends, of those that start before `until`. */
 function unlockedEnd(timeline: Readonly<EditTimeline>, until = Infinity): number {
   const ends = tracksOf(timeline)
     .filter((track) => !track.locked)
@@ -91,7 +84,6 @@ function unlockedEnd(timeline: Readonly<EditTimeline>, until = Infinity): number
 const onEdge = (at: number, edge: number, frameMs: number): number =>
   Math.abs(at - edge) < frameMs / 2 ? edge : at;
 
-/** Whether a clip shows or plays the play: the play itself, its HUD, sound and background. */
 function belongsToPlay(clip: Readonly<AnyClip>, plays: readonly Span[]): boolean {
   switch (clip.kind) {
     case 'playfield':
@@ -121,10 +113,8 @@ interface EndPlan {
 }
 
 /**
- * The tracks end with the card when it lies over the play (`behind`), else where it starts; a
- * track that has a clip going with the card is cut where that clip starts (its song's: where the
- * card does). What belongs to the play or starts with one, and stopped with the video before,
- * stops with it again: a later end gives back what an earlier one took.
+ * The tracks end with the card when it lies over the play (`behind`), else where it starts, and one
+ * with a clip that goes with the card where that starts. Only what goes with the play grows again.
  */
 function endPlan(
   timeline: Readonly<EditTimeline>,
@@ -180,10 +170,7 @@ function endPlan(
   };
 }
 
-/**
- * Why the video cannot start (or end) at video time `at`; null when it can. `frameMs` is the
- * length of a frame: a time in the same frame as an edge is that edge.
- */
+/** Null when it can. A time in the same frame (`frameMs` long) as an edge is that edge. */
 export function videoEndsRefusal(
   timeline: Readonly<EditTimeline>,
   at: number,
@@ -227,7 +214,6 @@ function endsAlready(timeline: Readonly<EditTimeline>, plan: EndPlan): boolean {
   });
 }
 
-/** How long the picture takes to go at the end of the card: its transition there, or its fade. */
 function cardFadeOut(card: Carried): number {
   const { card: clip, track } = card;
   const transitions = track.kind === 'video' ? track.transitions : [];
@@ -299,11 +285,6 @@ export function endVideoAt(draft: Draft, rawAt: number): Outcome {
   return { label: 'End video here' };
 }
 
-/**
- * Starts the video at `at`: takes the time from the start of the play to `at` out of every unlocked
- * track. The cards that start with the play or before it, and what goes with them, stay whole
- * where they are.
- */
 export function startVideoAt(draft: Draft, rawAt: number): Outcome {
   const at = snap(draft, rawAt);
   const refusal = videoEndsRefusal(draft.tl, at, 'start', draft.ctx.frameMs);

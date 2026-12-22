@@ -1,5 +1,3 @@
-/** The song of the results card, laid after the play's own sound when the card is moved. */
-
 import { TIME_EPSILON, clipEnd, fitFades } from '../clips.ts';
 import type { AudioClip, EditTimeline, SceneClip } from '../edit-timeline.ts';
 import { MIN_CLIP_MS } from '../limits.ts';
@@ -14,13 +12,12 @@ const near = (a: number, b: number): boolean => Math.abs(a - b) <= TIME_EPSILON;
 const isPlaySound = (clip: Readonly<AnyClip>): clip is PlaySound =>
   clip.kind === 'gameplayAudio' && clip.part === 'play';
 
-/** Where the replay ends in a sound of the play, which is silent from there on; no bound for any other clip. */
+/** The play's sound is silent past the end of the replay; no bound for any other clip. */
 export function replayedEnd(clip: Readonly<AnyClip>, timeline: Readonly<EditTimeline>): number {
   if (!isPlaySound(clip)) return Infinity;
   return clip.start + (timeline.playExtent.end - clip.inPoint) / timeline.clockRate;
 }
 
-/** The sounds of the play that are heard, on every track. */
 function playSounds(timeline: Readonly<EditTimeline>): PlaySound[] {
   return timeline.audio
     .filter((track) => !track.muted)
@@ -28,7 +25,6 @@ function playSounds(timeline: Readonly<EditTimeline>): PlaySound[] {
     .filter((clip) => !clip.disabled);
 }
 
-/** Until when the play is heard over a card that covers `span`: the card's start when it is not. */
 function heardUntil(
   timeline: Readonly<EditTimeline>,
   span: { start: number; end: number },
@@ -41,7 +37,6 @@ function heardUntil(
     .reduce((latest, end) => Math.max(latest, end), span.start);
 }
 
-/** The time of the song the play is at, at video time `at`: read from the play's sound that reaches it. */
 function songTimeAt(timeline: Readonly<EditTimeline>, at: number): number | null {
   const rate = timeline.clockRate;
   const sound = playSounds(timeline).find(
@@ -51,11 +46,8 @@ function songTimeAt(timeline: Readonly<EditTimeline>, at: number): number | null
 }
 
 /**
- * Lays the songs among `carried` (already moved with `card`, which was at its place of
- * `draft.before` and now covers `now`): a song that began with the card, or where the play's sound
- * stopped, begins where the play's sound stops now. One that went on from the play's sound still
- * does. Where the play is heard to the end of the card the song is switched off; once it is not
- * any more, the song is back on.
+ * `card` is as in `draft.before` and covers `now` since; `carried` have moved with it. A song that
+ * began with the card, or where the play's sound stopped, begins where that stops now.
  */
 export function followSound(
   draft: Draft,

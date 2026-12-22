@@ -35,7 +35,6 @@ export interface MenuHost {
    * nothing needs waiting for, so the menu can open at once.
    */
   prepare(id: string): Promise<void> | null;
-  /** The menu of the ruler at `clientX`. */
   rulerMenu(clientX: number): DropdownItem[];
 }
 

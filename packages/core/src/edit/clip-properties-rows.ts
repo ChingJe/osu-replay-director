@@ -294,7 +294,6 @@ function topPlayProperties(shared: SharedSamples): ClipProperty[] {
   });
 }
 
-/** What a card does to the picture under it: how dark and how blurred it is, a row each. */
 function behindProperties(): ClipProperty[] {
   const samples = { dim: [0, 0.3], blur: [0, 12] };
   return (['dim', 'blur'] as const).map((field) => {

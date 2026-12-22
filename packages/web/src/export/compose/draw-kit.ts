@@ -30,7 +30,6 @@ export class DrawKit {
   /** The sprite and its holder that pass a target through a filter (`filterBelow`). */
   private readonly copier = new Sprite();
   private readonly copyHolder = new Container({ children: [this.copier] });
-  /** The filter of `blurBelow`, made on first use. */
   private blur: BlurFilter | null = null;
   private readonly textures = new Map<string, RenderTexture>();
   private floatWarned = false;
@@ -205,13 +204,10 @@ export class DrawKit {
     }
   }
 
-  /**
-   * Blurs what is in `target` by `strength` pixels (nothing at 0). Past the edges of the frame the
-   * filter reads the edge itself again, so that no dark border comes in from outside.
-   */
   blurBelow(target: RenderTexture, strength: number): void {
     if (strength <= 0) return;
     this.blur ??= new BlurFilter({ quality: BLUR_QUALITY });
+    // Else a dark border comes in from outside the frame.
     this.blur.repeatEdgePixels = true;
     this.blur.strength = strength;
     this.filterBelow(target, this.blur);

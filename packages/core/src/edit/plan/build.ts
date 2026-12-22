@@ -171,7 +171,6 @@ export function planOfSelection(
     }
   };
 
-  /** The layer of `clip`, over what a card does to the picture under it. */
   const drawn = (index: number, clip: VideoClip, mix = 1): Layer[] => {
     const layer = clipLayer(index, clip);
     layer.placement.opacity *= mix;

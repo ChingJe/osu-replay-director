@@ -1,9 +1,3 @@
-/**
- * The `Behind the card` section of card clips: how much the picture under a card is dimmed and
- * blurred while it shows. Each card has its own; a change is made to every card selected in one
- * step, and a field is empty and says `Mixed` when theirs differ.
- */
-
 import { BACKGROUND_LIMITS } from '@ord/core/edit';
 import type { SceneClip, TimelineEdit } from '@ord/core/edit';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -13,7 +7,6 @@ import { section, withTip } from './parts.ts';
 const SECTION_TIP =
   'Dims and blurs everything under the card while it shows. It comes and goes with the card.';
 
-/** The section of `cards`; nothing without one. */
 export function cardBehindRows(state: StudioState, cards: readonly SceneClip[]): HTMLElement[] {
   if (cards.length === 0) return [];
   const clips = cards.map((card) => card.id);
@@ -21,7 +14,6 @@ export function cardBehindRows(state: StudioState, cards: readonly SceneClip[]):
     name: 'dim' | 'blur',
     label: string,
     unit: string,
-    /** What one of the clip's own unit is in the field. */
     scale: number,
     perPixel: number,
   ): HTMLElement => {

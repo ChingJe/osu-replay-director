@@ -47,10 +47,6 @@ export function projectMediaParamsOf(
   };
 }
 
-/**
- * A card put in later dims and blurs the picture under it: as the card whose look it takes does,
- * else as its style starts the background under it.
- */
 function withBehind(
   looks: Readonly<Record<SceneKind, SceneChoice>>,
 ): Record<SceneKind, SceneChoice> {

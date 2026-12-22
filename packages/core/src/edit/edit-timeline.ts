@@ -358,10 +358,7 @@ export interface SceneClip extends ClipBase {
    * order); absent: none are left out. The clip's own, like `skinId`, and part of its look.
    */
   hiddenMods?: string[];
-  /**
-   * What this card does to the picture under it, the whole frame of the tracks below its own;
-   * absent: nothing. The clip's own: no other card follows it.
-   */
+  /** Acts on the tracks below the card's, the whole frame of them; absent: nothing. */
   behind?: CardBehind;
   /**
    * The best scores this card lists, as its user changed them (a results card only; see

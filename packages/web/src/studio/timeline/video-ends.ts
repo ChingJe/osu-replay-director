@@ -1,8 +1,3 @@
-/**
- * "Start video here" and "End video here": what the timeline's toolbar, the ruler's menu and the
- * keys call them, whether they can be done at a time, and doing them.
- */
-
 import { lockedPastEnd, videoEndsRefusal } from '@ord/core/edit';
 import type { VideoEnd } from '@ord/core/edit';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -13,13 +8,11 @@ import { onFrame } from './axis.ts';
 
 interface VideoEndCommand {
   readonly which: VideoEnd;
-  /** The toolbar's button (`data-studio`) and the menu's item (`data-item`). */
   readonly name: string;
   readonly button: string;
   readonly item: string;
   readonly icon: IconName;
   readonly tip: string;
-  /** The row of its key (none by default). */
   readonly shortcut: string;
 }
 
@@ -44,19 +37,14 @@ export const VIDEO_ENDS: Readonly<Record<VideoEnd, VideoEndCommand>> = {
   },
 };
 
-/** What the commands need of the timeline. */
 export interface VideoEndsHost {
   readonly state: StudioState;
   readonly playhead: number;
   frameMs(): number;
-  /** Moves the playhead to video time `ms`. */
   seek(ms: number): void;
 }
 
-/**
- * Starts or ends the video at the frame of video time `ms`. When the start is taken away the
- * playhead stays at its moment of the play, or goes to the first one left.
- */
+/** The playhead stays at its moment of the play, or goes to the first one left. */
 export function videoEndHere(host: VideoEndsHost, which: VideoEnd, ms: number): void {
   const { state, playhead } = host;
   const at = onFrame(ms, host.frameMs());
@@ -73,7 +61,6 @@ export function videoEndHere(host: VideoEndsHost, which: VideoEnd, ms: number): 
   }
 }
 
-/** The two buttons say why they do nothing with the playhead at video time `ms`. */
 export function updateVideoEnds(
   buttons: ReadonlyMap<string, HTMLButtonElement>,
   state: StudioState,
@@ -91,7 +78,6 @@ export function updateVideoEnds(
   }
 }
 
-/** The menu of the ruler at video time `ms`: the two commands, for that time. */
 export function rulerMenu(host: VideoEndsHost, ms: number): DropdownItem[] {
   const frameMs = host.frameMs();
   return Object.values(VIDEO_ENDS).map(({ which, name, item, icon }) => {

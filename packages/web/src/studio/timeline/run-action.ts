@@ -30,7 +30,6 @@ export interface ActionHost {
   /** The playhead, video ms. */
   readonly playhead: number;
   frameMs(): number;
-  /** Moves the playhead to video time `ms`. */
   seek(ms: number): void;
   setRazor(on: boolean): void;
   toggleSnap(): void;

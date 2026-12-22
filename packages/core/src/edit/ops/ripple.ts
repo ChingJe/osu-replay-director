@@ -74,9 +74,8 @@ function unionOf(
 }
 
 /**
- * Takes the time of `span` out of every unlocked track and closes it up; the clips in `kept` are
- * neither cut nor moved. `command` names the edit in a refusal. Gives the ids of the tracks that
- * changed.
+ * The clips in `kept` are neither cut nor moved. `command` names the edit in a refusal; gives the
+ * ids of the tracks that changed.
  */
 export function takeOut(
   draft: Draft,
