@@ -61,14 +61,48 @@ const sets = async () => (await library.listBeatmapSets()).map((set) => set.id);
 it('names the missing folder and keeps the choice, also after imports and tries', async () => {
   const location = await start();
   expect(location.path).toBe(defaultDir);
-  expect(await location.missingDir()).toBe(chosen);
+  expect(await location.problem()).toEqual({ kind: 'missing', folder: chosen });
+  expect((await location.location()).problem).toEqual({ kind: 'missing', folder: chosen });
   await importBytes(library, root, 'new.osz', makeZip([{ name: 'a.osu', data: sampleOsuFile() }]));
   await expect(location.openChosen()).rejects.toMatchObject({ code: 'NOT_FOUND' });
-  await expect(location.resetLocation()).resolves.toMatchObject({ path: defaultDir });
-  expect(await location.missingDir()).toBe(chosen);
+  expect(await location.problem()).toEqual({ kind: 'missing', folder: chosen });
   expect(await readFile(settingsFile, 'utf8')).toBe(settingsText);
   expect(await readdir(root)).not.toContain('drive');
   expect(switched).toEqual([]);
+});
+
+it.each(['', '{"version":1,"libr'])(
+  'is asked for again when the file that names it is damaged (%j)',
+  async (text) => {
+    await writeFile(settingsFile, text);
+    const kept = `${settingsFile}.damaged`;
+    // For as long as no library was chosen again, at every start, with one copy kept.
+    for (let i = 0; i < 2; i++) {
+      const location = await start();
+      expect(location.path).toBe(defaultDir);
+      expect(await location.problem()).toEqual({ kind: 'damaged', file: kept });
+      expect(await readFile(kept, 'utf8')).toBe(text);
+    }
+    await connectDrive();
+    const location = await start();
+    expect(await location.use(chosen)).toMatchObject({ path: chosen, problem: null });
+    const names = (await readdir(root)).filter((name) => name.startsWith('app-settings.json'));
+    expect(names.sort()).toEqual(['app-settings.json', 'app-settings.json.damaged']);
+  },
+);
+
+it('is opened by trying again when the file that names it could not be read', async () => {
+  await connectDrive();
+  // A folder in the file's place stands for a file that cannot be read.
+  await rm(settingsFile);
+  await mkdir(settingsFile);
+  const location = await start();
+  expect(location.path).toBe(defaultDir);
+  expect(await location.problem()).toEqual({ kind: 'unreadable', file: settingsFile });
+  await expect(location.openChosen()).rejects.not.toMatchObject({ code: 'NOT_FOUND' });
+  await rm(settingsFile, { recursive: true });
+  await writeFile(settingsFile, settingsText);
+  expect(await location.openChosen()).toMatchObject({ path: chosen, problem: null });
 });
 
 it('opens the chosen folder once it is there, without a restart and with nothing moved', async () => {
@@ -78,7 +112,7 @@ it('opens the chosen folder once it is there, without a restart and with nothing
   expect(await location.openChosen()).toMatchObject({ path: chosen, isDefault: false });
   expect(switched).toEqual([`use ${chosen}`]);
   expect(await sets()).toEqual(['imported:mine']);
-  expect(await location.missingDir()).toBeNull();
+  expect(await location.problem()).toBeNull();
   expect(await readFile(settingsFile, 'utf8')).toBe(settingsText);
   expect(await readdir(path.join(defaultDir, 'songs'))).toEqual(['new']);
 });
@@ -100,7 +134,7 @@ it('is back by itself at the next start with the drive connected', async () => {
   await connectDrive();
   const location = await start();
   expect(location.path).toBe(chosen);
-  expect(await location.missingDir()).toBeNull();
+  expect(await location.problem()).toBeNull();
   expect(await sets()).toEqual(['imported:mine']);
 });
 
@@ -113,10 +147,10 @@ it('is not opened under a running import or export', async () => {
 
 it('names nothing for the default folder or a fixed one', async () => {
   const fixed = await start({ fixed: true });
-  expect(await fixed.missingDir()).toBeNull();
+  expect(await fixed.problem()).toBeNull();
   await writeFile(settingsFile, JSON.stringify({ version: 1 }));
   const location = await start();
-  expect(await location.missingDir()).toBeNull();
+  expect(await location.problem()).toBeNull();
   await mkdir(chosen, { recursive: true });
-  await expect(location.openChosen()).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  expect(await location.openChosen()).toMatchObject({ path: defaultDir, problem: null });
 });

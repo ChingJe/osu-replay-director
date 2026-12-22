@@ -9,6 +9,8 @@
 
 import { mkdir, readdir, rename, rmdir } from 'node:fs/promises';
 import path from 'node:path';
+import type { LibraryProblem } from '@ord/core';
+import { keepCopy } from '../fs/aside.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isFolder } from '../fs/is-folder.ts';
 import { dataPaths } from '../data-dir.ts';
@@ -122,19 +124,36 @@ async function removeEmptySkeleton(dir: string): Promise<boolean> {
   }
 }
 
+/**
+ * The folder the settings file `file` names (null for the default one), or why that cannot be told.
+ * A damaged file stays in its place, so that every start finds it damaged until a library is
+ * chosen again, and a copy is kept beside it for then.
+ */
+export async function readChoice(
+  file: string,
+): Promise<{ dir: string | null } | { problem: LibraryProblem; error?: unknown }> {
+  try {
+    const read = await readOwnJson(file, parseSetting);
+    if (read.state === 'damaged') {
+      return { problem: { kind: 'damaged', file: await keepCopy(file).catch(() => file) } };
+    }
+    return { dir: read.state === 'ok' ? read.value.dir : null };
+  } catch (error) {
+    return { problem: { kind: 'unreadable', file }, error };
+  }
+}
+
 /** The folder the settings name, for the start, which goes on without it when they say nothing. */
 async function chosenDir({ settingsFile, warn }: LibraryDirOptions): Promise<string | null> {
+  const choice = await readChoice(settingsFile);
+  if ('dir' in choice) return choice.dir;
   const name = path.basename(settingsFile);
-  try {
-    const read = await readOwnJson(settingsFile, parseSetting);
-    if (read.state === 'ok') return read.value.dir;
-    if (read.state === 'damaged') {
-      warn(
-        `${name} is damaged, so where the library is kept is not known; the default folder is used.`,
-      );
-    }
-  } catch (error) {
-    warn(`${name} cannot be read, so the default library folder is used.`, error);
+  if (choice.problem.kind === 'damaged') {
+    warn(
+      `${name} is damaged, so where the library is kept is not known; the default folder is used.`,
+    );
+  } else {
+    warn(`${name} cannot be read, so the default library folder is used.`, choice.error);
   }
   return null;
 }

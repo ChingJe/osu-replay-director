@@ -45,7 +45,22 @@ export interface LibraryLocation {
   files: number;
   /** Their total size, bytes. */
   bytes: number;
+  /**
+   * Why the default library is open instead of the one the user chose; null when it is not. It
+   * lasts until `library.openChosen` opens that one, or another choice replaces it
+   * (`library.move`, `library.use`, `library.resetLocation`).
+   */
+  problem: LibraryProblem | null;
 }
+
+/** See {@link LibraryLocation.problem}. */
+export type LibraryProblem =
+  /** `folder`, the one chosen, was not there when the application started (its drive, say). */
+  | { kind: 'missing'; folder: string }
+  /** The settings file that names it is damaged; `file` is the copy of it that is kept. */
+  | { kind: 'damaged'; file: string }
+  /** The settings file that names it, `file`, cannot be read. */
+  | { kind: 'unreadable'; file: string };
 
 /**
  * Why a folder cannot become the library folder. The checks run in this order and the first

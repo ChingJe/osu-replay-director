@@ -12,6 +12,7 @@ import type {
   LibraryItemKey,
   LibraryKind,
   LibraryLocation,
+  LibraryProblem,
   LocalSourceStatus,
 } from '@ord/core';
 import { OrdError } from '@ord/server';
@@ -94,6 +95,7 @@ function setup(results: ImportResult[] = []) {
     fixed: false,
     files: 3,
     bytes: 30,
+    problem: null,
   };
   const libraryLocation = {
     path: '/data',
@@ -109,7 +111,7 @@ function setup(results: ImportResult[] = []) {
     })),
     move: vi.fn(async (target: string) => ({ ...location, path: target, isDefault: false })),
     resetLocation: vi.fn(async () => location),
-    missingDir: vi.fn(async (): Promise<string | null> => null),
+    problem: vi.fn(async (): Promise<LibraryProblem | null> => null),
     openChosen: vi.fn(async () => ({ ...location, path: '/drive', isDefault: false })),
     checkUse: vi.fn(async (target: string) => ({
       target,
@@ -334,7 +336,7 @@ describe('other channels', () => {
       version: '1.2.3',
       platform: 'linux',
       dataDir: '/data',
-      missingLibraryDir: null,
+      libraryProblem: null,
       cacheDir: '/cache',
     });
     expect(await handlers['dialog.openImportFiles']({})).toHaveLength(1);
@@ -659,8 +661,9 @@ describe('library files', () => {
 
   it('tells the page of a library folder that was not found, and opens it when asked', async () => {
     const { handlers, libraryLocation } = setup();
-    libraryLocation.missingDir.mockResolvedValue('/drive');
-    expect((await handlers['app.info']({})).missingLibraryDir).toBe('/drive');
+    const problem = { kind: 'missing', folder: '/drive' } as const;
+    libraryLocation.problem.mockResolvedValue(problem);
+    expect((await handlers['app.info']({})).libraryProblem).toEqual(problem);
     expect((await handlers['library.openChosen']({})).path).toBe('/drive');
     expect(libraryLocation.openChosen).toHaveBeenCalledOnce();
   });

@@ -1,16 +1,39 @@
 /**
  * Setting aside a file the application cannot use, so that what the user might want to recover is
  * never overwritten: it is renamed to `<name>.damaged`, or `<name>.damaged-2`, `-3`, ... when an
- * earlier file was set aside already.
+ * earlier file was set aside already. A file that is to stay in its place until it is written anew
+ * is copied to such a name instead ({@link keepCopy}).
  */
 
-import { readdir, rename, rm, stat } from 'node:fs/promises';
+import { constants, copyFile, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
+
+const asideNameOf = (file: string, n: number): string =>
+  n === 1 ? `${file}.damaged` : `${file}.damaged-${n}`;
+
+/**
+ * Copies `file` to the first free `.damaged` name, unless one of them holds the same already;
+ * resolves to the name of the copy.
+ */
+export async function keepCopy(file: string): Promise<string> {
+  const contents = await readFile(file);
+  for (let n = 1; ; n++) {
+    const target = asideNameOf(file, n);
+    const kept = await readFile(target).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    });
+    if (kept?.equals(contents) === true) return target;
+    if (kept !== null) continue;
+    await copyFile(file, target, constants.COPYFILE_EXCL);
+    return target;
+  }
+}
 
 /** Renames `file` to the first free `.damaged` name; resolves to that name. */
 export async function setAside(file: string): Promise<string> {
   for (let n = 1; ; n++) {
-    const target = n === 1 ? `${file}.damaged` : `${file}.damaged-${n}`;
+    const target = asideNameOf(file, n);
     const taken = await stat(target).then(
       () => true,
       () => false,

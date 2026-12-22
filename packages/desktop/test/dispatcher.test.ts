@@ -12,6 +12,7 @@ const location: LibraryLocation = {
   fixed: false,
   files: 0,
   bytes: 0,
+  problem: null,
 };
 const difficulty: DifficultyPerformance = {
   starRating: 1,
@@ -33,7 +34,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
       version: '1.0.0',
       platform: 'linux',
       dataDir: '/data',
-      missingLibraryDir: null,
+      libraryProblem: null,
       cacheDir: '/cache',
     }),
     'app.log': async () => null,
@@ -244,7 +245,7 @@ describe('dispatcher', () => {
         version: '1.0.0',
         platform: 'linux',
         dataDir: '/data',
-        missingLibraryDir: null,
+        libraryProblem: null,
         cacheDir: '/cache',
       },
     });

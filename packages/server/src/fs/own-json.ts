@@ -6,7 +6,7 @@
 
 import { readFile } from 'node:fs/promises';
 import { OrdError } from '../errors.ts';
-import { setAside } from './aside.ts';
+import { keepCopy } from './aside.ts';
 import { filesystemFailure } from './failures.ts';
 import { isLockError, retryWhileLocked } from './file-locks.ts';
 
@@ -49,7 +49,7 @@ export async function readOwnJson<T>(
 }
 
 /**
- * To be called before `file` is written: a damaged one is set aside (`setAside`), and this throws,
+ * To be called before `file` is written: a damaged one is copied (`keepCopy`), and this throws,
  * as {@link readOwnJson} does, when the file is there and cannot be read.
  */
 export async function keepDamaged(
@@ -57,5 +57,5 @@ export async function keepDamaged(
   parse: (value: unknown) => unknown,
   done?: string,
 ): Promise<void> {
-  if ((await readOwnJson(file, parse, done)).state === 'damaged') await setAside(file);
+  if ((await readOwnJson(file, parse, done)).state === 'damaged') await keepCopy(file);
 }

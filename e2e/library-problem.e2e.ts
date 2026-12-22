@@ -1,34 +1,33 @@
-// A library folder the user chose that is not there when the application starts (a drive that is
-// not connected): the default library opens with a notice that stays, the choice is kept, and
-// "Try again" opens the chosen folder once it is there, without a restart.
+// The library folder the user chose cannot be opened when the application starts (its drive is not
+// connected, or the file that names it is damaged): the default library opens with a notice that
+// stays and the choice is kept, until "Try again" opens the chosen folder without a restart.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import { makeFakeLibrary } from './fake-library.ts';
-import type { FakeLibrary } from './fake-library.ts';
 import { importFiles, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { saveShot } from './shots.ts';
 
-const NOTICE = '[data-notice="missing-library"]';
+const NOTICE = '[data-notice="library"]';
+const LOCATION = '[data-setting="library-location"]';
 
-let launched: LaunchedApp;
-let page: Page;
-let picked: FakeLibrary;
-let chosen: string;
-let settingsFile: string;
-let settingsText: string;
+let launched: LaunchedApp | undefined;
 
-beforeAll(async () => {
+afterEach(async () => {
+  await launched?.close();
+  launched = undefined;
+});
+
+/** Starts the app with `text` in the settings file that names the library. */
+async function launchWith(
+  text: (tempDir: string) => string,
+): Promise<{ page: Page; tempDir: string; settingsFile: string }> {
   launched = await launchApp(
     async ({ tempDir }) => {
-      picked = await makeFakeLibrary(path.join(tempDir, 'picked'), 1);
-      chosen = path.join(tempDir, 'drive', 'My library');
-      settingsFile = path.join(tempDir, 'user-data', 'app-settings.json');
-      settingsText = JSON.stringify({ version: 1, libraryDir: chosen });
-      await mkdir(path.dirname(settingsFile), { recursive: true });
-      await writeFile(settingsFile, settingsText);
+      await mkdir(path.join(tempDir, 'user-data'), { recursive: true });
+      await writeFile(path.join(tempDir, 'user-data', 'app-settings.json'), text(tempDir));
     },
     ({ tempDir }) => {
       const data = path.join(tempDir, 'xdg');
@@ -36,17 +35,21 @@ beforeAll(async () => {
       return { ORD_DATA_DIR: '', XDG_DATA_HOME: data, LOCALAPPDATA: data };
     },
   );
-  page = launched.page;
+  const { page, tempDir } = launched;
   await page.setViewportSize({ width: 1440, height: 900 });
-});
-
-afterAll(async () => {
-  await launched?.close();
-});
+  return { page, tempDir, settingsFile: path.join(tempDir, 'user-data', 'app-settings.json') };
+}
 
 it('says that the folder is missing until it is there again and opened', async () => {
+  const chosenIn = (tempDir: string) => path.join(tempDir, 'drive', 'My library');
+  const { page, tempDir, settingsFile } = await launchWith((dir) =>
+    JSON.stringify({ version: 1, libraryDir: chosenIn(dir) }),
+  );
+  const chosen = chosenIn(tempDir);
+  const settingsText = await readFile(settingsFile, 'utf8');
+  const picked = await makeFakeLibrary(path.join(tempDir, 'picked'), 1);
   await page.waitForSelector(`${NOTICE} [data-action="retry-library"]`);
-  expect(await page.textContent(`${NOTICE} [data-field="missing-folder"]`)).toBe(chosen);
+  expect(await page.textContent(`${NOTICE} [data-field="problem-path"]`)).toBe(chosen);
   expect(await page.textContent(NOTICE)).toContain('imports go there');
   const [notice, list] = await page.evaluate(
     (selector) =>
@@ -62,10 +65,10 @@ it('says that the folder is missing until it is there again and opened', async (
   // What is imported meanwhile is in the default library, and the notice stays.
   expect((await importFiles(page, [picked.sets[0]!.archive])).ok).toBe(true);
   await page.waitForSelector('#beatmap-sets[data-count="1"]', { timeout: 60_000 });
-  await saveShot(page, 'library-missing-folder');
+  await saveShot(page, 'library-problem-missing');
 
   await page.click(`${NOTICE} [data-action="library-location"]`);
-  await page.waitForSelector('[data-setting="library-location"] [data-field="library-facts"]');
+  await page.waitForSelector(`${LOCATION} [data-field="library-facts"]`);
   await page.click('[data-settings="close"]');
 
   await page.click(`${NOTICE} [data-action="retry-library"]`);
@@ -86,4 +89,15 @@ it('says that the folder is missing until it is there again and opened', async (
   const sets = await page.evaluate(() => window.ord!.invoke('library.listBeatmapSets', {}));
   expect(sets).toMatchObject({ ok: true, value: [] });
   expect(await readFile(settingsFile, 'utf8')).toBe(settingsText);
+});
+
+it('says that the file that names the folder is damaged', async () => {
+  const { page, settingsFile } = await launchWith(() => '{"version":1,"libr');
+  await page.waitForSelector(`${NOTICE} [data-library-problem="damaged"]`);
+  expect(await page.textContent(`${NOTICE} [data-field="problem-path"]`)).toBe(
+    `${settingsFile}.damaged`,
+  );
+  expect(await page.locator(`${NOTICE} [data-action="retry-library"]`).count()).toBe(0);
+  await page.click(`${NOTICE} [data-action="library-location"]`);
+  await page.waitForSelector(`${LOCATION} [data-field="library-facts"]`);
 });

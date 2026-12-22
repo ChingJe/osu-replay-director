@@ -4,7 +4,7 @@
  * selection (`library-selection.ts`). `mountLibrary` (`library-view.ts`) makes one.
  */
 
-import type { LibraryLocation, LocalSourceStatus } from '@ord/core';
+import type { LibraryLocation, LibraryProblem, LocalSourceStatus } from '@ord/core';
 import { audibleVolume } from '../../audio/volume.ts';
 import { currentMutes } from '../../audio/volume-sync.ts';
 import { el } from '../../dom.ts';
@@ -29,7 +29,7 @@ import { initialState, libraryPrefsOf, readingFirstTime, withScroll } from './li
 import type { ScreenState } from './library-state.ts';
 import { LibraryTabs } from './library-tabs.ts';
 import type { LibraryViewOptions } from './library-types.ts';
-import { missingLibraryNotice } from './missing-library.ts';
+import { libraryNotice } from './library-notice.ts';
 import { PreviewPlayer } from '../detail/preview-audio.ts';
 
 /** How long the prefs wait for more changes before they are saved, ms. */
@@ -59,8 +59,8 @@ export class LibraryScreen {
     return readingFirstTime(this.statuses);
   }
 
-  /** Holds the notice of a library folder that was not found, while there is one. */
-  readonly #missing = el('div', { attrs: { 'data-notice': 'missing-library' } });
+  /** Holds the notice that the chosen library is not the one open, while that is so. */
+  readonly #notice = el('div', { attrs: { 'data-notice': 'library' } });
   #saveTimer = 0;
   #stopListening: () => void = () => {};
   #stopProgress: () => void = () => {};
@@ -139,7 +139,7 @@ export class LibraryScreen {
       el('header', { class: 'library-top' }, [
         this.tabs.topBar.element,
         this.tabs.chips.element,
-        this.#missing,
+        this.#notice,
         this.tabs.sourcesBar.scanLine,
       ]),
       this.tabs.body,
@@ -260,10 +260,13 @@ export class LibraryScreen {
     this.data.moving = false;
     if (location !== null) {
       this.footer.querySelector('[data-field="dataDir"]')?.replaceChildren(location.path);
-      // Moved, the library is where the settings say.
-      this.#missing.replaceChildren();
+      this.#showProblem(location.problem);
     }
     this.data.refresh().catch((error) => this.reportError(error));
+  }
+
+  #showProblem(problem: LibraryProblem | null): void {
+    this.#notice.replaceChildren(...(problem === null ? [] : [libraryNotice(problem)]));
   }
 
   /** Takes prefs changed in the settings; the screen's own part (its tab, filter…) stays. */
@@ -299,9 +302,7 @@ export class LibraryScreen {
           el('span', { class: 'mono', text: info.dataDir, attrs: { 'data-field': 'dataDir' } }),
         );
         this.footer.dataset.state = 'ready';
-        if (info.missingLibraryDir !== null) {
-          this.#missing.replaceChildren(missingLibraryNotice(info.missingLibraryDir));
-        }
+        this.#showProblem(info.libraryProblem);
       },
       (error) => this.reportError(error),
     );

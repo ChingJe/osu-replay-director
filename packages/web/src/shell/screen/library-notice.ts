@@ -1,11 +1,13 @@
 /**
- * The notice of a library folder that was not there when the application started (a drive that is
- * not connected): the default library is open instead. It stays for as long as that is so, with
- * the folder's path, a way to try again and one to the library's location in the settings.
+ * The notice that the default library is open instead of the one the user chose (its drive is not
+ * connected, say). It stays for as long as that is so, with a way to try again and one to the
+ * library's location in the settings.
  */
 
+import type { LibraryProblem } from '@ord/core';
 import { el } from '../../dom.ts';
 import { IpcCallError, call } from '../../ipc.ts';
+import { libraryProblemWords } from '../../library/library-problem.ts';
 import { describeError } from '../../messages.ts';
 import { openSettings } from '../../settings/settings-screen.ts';
 import { note } from '../../settings/settings-context.ts';
@@ -23,8 +25,8 @@ function actionButton(label: string, action: string, run: () => void): HTMLButto
   return button;
 }
 
-/** The notice for the missing folder `folder`. */
-export function missingLibraryNotice(folder: string): HTMLElement {
+export function libraryNotice(problem: LibraryProblem): HTMLElement {
+  const words = libraryProblemWords(problem);
   const retry = actionButton('Try again', 'retry-library', () => {
     retry.disabled = true;
     switchLibrary(() => call('library.openChosen', {})).catch((error: unknown) => {
@@ -38,19 +40,18 @@ export function missingLibraryNotice(folder: string): HTMLElement {
   });
   const notice = note('warning', [
     icon('triangle-alert'),
-    el('div', { class: 'library-missing__text' }, [
+    el('div', { class: 'library-notice__text' }, [
       el('p', {}, [
-        el('b', { text: 'Library folder not found: ' }),
-        el('span', { class: 'mono', text: folder, attrs: { 'data-field': 'missing-folder' } }),
+        el('b', { text: `${words.lead} ` }),
+        el('span', { class: 'mono', text: words.path, attrs: { 'data-field': 'problem-path' } }),
       ]),
-      el('p', {
-        text: 'The default library is open for now, and imports go there. Connect the drive, then try again.',
-      }),
+      el('p', { text: words.advice }),
     ]),
-    retry,
+    ...(words.retry ? [retry] : []),
     actionButton('Library location…', 'library-location', () => openSettings('library')),
   ]);
-  notice.classList.add('library-missing');
+  notice.classList.add('library-notice');
   notice.setAttribute('role', 'status');
+  notice.setAttribute('data-library-problem', problem.kind);
   return notice;
 }

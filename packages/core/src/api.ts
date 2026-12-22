@@ -33,6 +33,7 @@ import type {
   DeleteResult,
   LibraryItemKey,
   LibraryLocation,
+  LibraryProblem,
   MoveProgress,
   OfferedMoveCheck,
   OfferedUseCheck,
@@ -76,11 +77,8 @@ export interface AppInfo {
   platform: string;
   /** The library folder (see docs/development.md for the per-platform default). */
   dataDir: string;
-  /**
-   * The library folder the user chose, when it was not there as the application started and the
-   * default one is open instead (see `library.openChosen`); null otherwise.
-   */
-  missingLibraryDir: string | null;
+  /** As `LibraryLocation.problem`. */
+  libraryProblem: LibraryProblem | null;
   /** The cache folder, absolute: what the app can make again (shown in the settings). */
   cacheDir: string;
 }
@@ -370,7 +368,7 @@ export interface IpcContract
   'library.use': { request: { token: string }; response: LibraryLocation };
   /**
    * Opens the library folder the user chose, which was not there when the application started
-   * (`AppInfo.missingLibraryDir`) and may be now. The choice and both folders stay as they are.
+   * (`AppInfo.libraryProblem`) and may be now. The choice and both folders stay as they are.
    * NOT_FOUND while it is still not there; LIBRARY_MOVING and IMPORT_RUNNING as `library.move`;
    * EXPORT_RUNNING while a job of the export queue runs (those that wait stay in the queue). The
    * renderer reloads its page afterwards, as for `library.use`.

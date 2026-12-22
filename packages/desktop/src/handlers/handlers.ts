@@ -109,7 +109,7 @@ export interface HandlerContext
     | 'resetLocation'
     | 'checkUse'
     | 'use'
-    | 'missingDir'
+    | 'problem'
     | 'openChosen'
   >;
   /** Moves a file or folder to the system's trash (Electron's `shell.trashItem`). */
@@ -127,7 +127,7 @@ export interface HandlerContext
   /** Whether this is a test build, which may write audio captures (`app.saveCapture`). */
   captureEnabled?: boolean;
   /** Answered by `app.info`. */
-  appInfo: Omit<AppInfo, 'missingLibraryDir'>;
+  appInfo: Omit<AppInfo, 'libraryProblem'>;
   /** Logs a problem that fails no request (on this machine only). */
   warn(message: string, error: unknown): void;
   /**
@@ -364,7 +364,7 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     'app.info': async () => ({
       ...context.appInfo,
       dataDir: libraryLocation.path,
-      missingLibraryDir: await libraryLocation.missingDir(),
+      libraryProblem: await libraryLocation.problem(),
     }),
     'app.log': async ({ level, message, detail }) => {
       // A page that fails in a loop must not keep the main process writing.

@@ -36,7 +36,14 @@ import {
   unlink,
 } from 'node:fs/promises';
 import path from 'node:path';
-import type { LibraryLocation, MoveCheck, MoveProblem, MoveProgress, UseCheck } from '@ord/core';
+import type {
+  LibraryLocation,
+  LibraryProblem,
+  MoveCheck,
+  MoveProblem,
+  MoveProgress,
+  UseCheck,
+} from '@ord/core';
 import type { DataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
 import { freeSpace, spaceMargin } from '../fs/free-space.ts';
@@ -51,6 +58,7 @@ import {
   asideName,
   isEmptySkeleton,
   RENAME_RETRY_DELAYS_MS,
+  readChoice,
   readLibrarySetting,
   readLibrarySettings,
   resolveLibraryDir,
@@ -208,6 +216,7 @@ export class LibraryLocationService {
       fixed,
       files: tree.files.length,
       bytes: tree.bytes,
+      problem: await this.problem(),
     };
   }
 
@@ -383,16 +392,20 @@ export class LibraryLocationService {
     });
   }
 
-  /**
-   * The folder the settings name, when the library is not open there because it was not there at
-   * the start (see {@link resolveLibraryDir}); null otherwise.
-   */
-  async missingDir(): Promise<string | null> {
+  /** Why the default library is open instead of the one the user chose; null when it is not. */
+  async problem(): Promise<LibraryProblem | null> {
     // While the library moves, the settings name the new folder before it is opened.
-    if (this.#options.fixed || this.#moving) return null;
-    const dir = await readLibrarySetting(this.#options.settingsFile).catch(() => null);
-    if (dir === null || (await this.#same(dir, this.path).catch(() => false))) return null;
-    return dir;
+    return this.#moving ? null : this.#problem();
+  }
+
+  async #problem(): Promise<LibraryProblem | null> {
+    const { defaultDir, fixed, settingsFile } = this.#options;
+    if (fixed || !(await this.#same(this.path, defaultDir).catch(() => false))) return null;
+    const choice = await readChoice(settingsFile);
+    if (!('dir' in choice)) return choice.problem;
+    const { dir } = choice;
+    if (dir === null || (await this.#same(dir, defaultDir).catch(() => false))) return null;
+    return { kind: 'missing', folder: dir };
   }
 
   /**
@@ -401,6 +414,9 @@ export class LibraryLocationService {
    */
   openChosen(): Promise<LibraryLocation> {
     return this.#change(async () => {
+      // Throws while the settings cannot be read.
+      await readLibrarySettings(this.#options.settingsFile);
+      if ((await this.#problem()) === null) return;
       const dir = await resolveLibraryDir(this.#options);
       if (await this.#same(dir, this.path)) {
         throw new OrdError('NOT_FOUND', 'The library folder is still not there.');
