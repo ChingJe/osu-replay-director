@@ -40,6 +40,20 @@ let dataDir: string;
 let indexFile: string;
 let opened: { sources: LocalSources; helper: HelperClient }[];
 
+const registeredExe = () => path.join(root, 'registered', 'osu!', 'osu!.exe');
+
+/** Two folders detection finds an installation in by itself, the one it prefers first. */
+async function automaticFolders(): Promise<[string, string]> {
+  const home = path.join(root, 'home');
+  const usual = autoStableFolder(home);
+  const folders: [string, string] =
+    process.platform === 'win32'
+      ? [path.dirname(registeredExe()), usual]
+      : [usual, path.join(home, '.osu')];
+  for (const folder of folders) await mkdir(path.dirname(folder), { recursive: true });
+  return folders;
+}
+
 beforeEach(async () => {
   root = await makeTempRoot();
   stable = path.join(root, 'osu!');
@@ -98,7 +112,7 @@ async function run(): Promise<{
       ...nodeDetectHost(),
       env: {},
       homedir: path.join(root, 'home'),
-      queryRegistry: async () => null,
+      queryRegistry: async () => `    (Default)    REG_SZ    "${registeredExe()}" "%1"`,
     },
   });
   opened.push({ sources, helper });
@@ -273,11 +287,9 @@ describe('the skins of an installation when another one is read', () => {
   });
 
   it('are not gone when detection takes the other one while the first is unplugged', async () => {
-    const home = path.join(root, 'home');
-    const usual = autoStableFolder(home);
-    await mkdir(path.dirname(usual), { recursive: true });
+    const [usual, second] = await automaticFolders();
     await rename(stable, usual);
-    await rename(await otherStable(), path.join(home, '.osu'));
+    await rename(await otherStable(), second);
     await writeLocalSourceSettings(path.join(root, 'settings', 'local-sources.json'), {
       stable: { mode: 'auto' },
       lazer: { mode: 'off' },
@@ -680,10 +692,9 @@ describe('looking for the folder of a stable skin that is away', () => {
   });
 
   it('does not take up an installation that never held the skin', async () => {
-    const home = path.join(root, 'home');
-    const usual = autoStableFolder(home);
+    const [usual, second] = await automaticFolders();
     await mkdir(path.join(usual, 'Songs'), { recursive: true });
-    await mkdir(path.join(home, '.osu', 'Songs'), { recursive: true });
+    await mkdir(path.join(second, 'Songs'), { recursive: true });
     const { sources, library } = await run();
     await sources.start();
     await settled(sources);
@@ -698,11 +709,9 @@ describe('looking for the folder of a stable skin that is away', () => {
   });
 
   it('goes back to the first installation when detection finds it again', async () => {
-    const home = path.join(root, 'home');
-    const usual = autoStableFolder(home);
-    await mkdir(path.dirname(usual), { recursive: true });
+    const [usual, second] = await automaticFolders();
     await rename(stable, usual);
-    await rename(await otherStable(), path.join(home, '.osu'));
+    await rename(await otherStable(), second);
     const { sources, library, ask } = await run();
     await library.configureSource({ source: 'stable', mode: 'auto' });
     await settled(sources);
