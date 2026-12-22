@@ -14,6 +14,7 @@ import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { LookFit } from '../src/project/look-fit.ts';
 import type { StudioProject } from '../src/project/project.ts';
+import { IpcCallError } from '../src/ipc.ts';
 import { StyleLinks } from '../src/project/style-links.ts';
 import type { ProjectMark } from '../src/project/style-links.ts';
 import { currentStyles, setInstalledPacks } from '../src/render/pack/installed-packs.ts';
@@ -555,6 +556,26 @@ describe('a look folder that changes its shape while a vertical project follows 
       link.emit(folder.state);
       await settle();
       expect(folder.applied!.number).toBe(1);
+      links.dispose();
+    });
+
+    it('is as safe when the main process has let go of the earlier version', async () => {
+      const { link, folder, state, links, emit, before } = await again();
+      const done = state.committed;
+      const { applied } = link.port;
+      link.port.applied = async (own, number, ...rest) => {
+        if (number === 1) throw new IpcCallError('BAD_REQUEST', 'That version is not listed.');
+        return applied!(own, number, ...rest);
+      };
+      state.undo();
+      await emit({ ...V, accent: '#998877' });
+      expect(state.committed).toBe(before);
+      expect(links.modified(LOOK_LINK)).toEqual({ ...QUIET, reshaped: true });
+      expect(folder.applied!.number).toBe(2);
+      state.redo();
+      expect(state.committed).toBe(done);
+      await settle();
+      expect(ppOf(state.committed).theme.accent).toBe('#998877');
       links.dispose();
     });
 

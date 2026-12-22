@@ -304,3 +304,17 @@ export function readLayoutFile(
   if (problems.length > 0) return { layout: null, problems };
   return { layout: copyData(json) as unknown as LayoutFile, problems: [] };
 }
+
+/** The frame a look is made for, and whether the play is a horizontal picture in a vertical one. */
+export type LookFrame = 'horizontal' | 'vertical' | 'verticalPicture';
+
+/** The frame of the text of a `layout.json`; horizontal for one that cannot be read (a damaged record). */
+export function frameOfLayout(text: string): LookFrame {
+  try {
+    const layout: unknown = JSON.parse(text);
+    if (!isPlainObject(layout) || layout.shape !== 'vertical') return 'horizontal';
+    return layout.horizontalPicture === true ? 'verticalPicture' : 'vertical';
+  } catch {
+    return 'horizontal';
+  }
+}

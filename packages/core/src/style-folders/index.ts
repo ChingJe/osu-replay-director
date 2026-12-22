@@ -6,8 +6,8 @@
  * imports this one.
  */
 
-export { readLayoutFile } from './layout-file.ts';
-export type { FolderStyleChoice, LayoutFile } from './layout-file.ts';
+export { frameOfLayout, readLayoutFile } from './layout-file.ts';
+export type { FolderStyleChoice, LayoutFile, LookFrame } from './layout-file.ts';
 /** @internal The tests write a layout.json by hand. */
 export { STYLE_FOLDER_FORMAT, STYLE_FOLDER_FORMAT_VERSION } from './layout-file.ts';
 export { checkFolderLayout, layoutWarnings } from './layout-check.ts';

@@ -13,8 +13,13 @@ import type {
 } from '@ord/core';
 import { holdsLook, placesOfTracks } from '@ord/core/edit';
 import type { LookFollowInput, PlaceVersions, PlacedClip } from '@ord/core/edit';
-import { folderRole, lookFolderToPreset, readLayoutFile } from '@ord/core/style-folders';
-import type { FolderStyle, LayoutFile } from '@ord/core/style-folders';
+import {
+  folderRole,
+  frameOfLayout,
+  lookFolderToPreset,
+  readLayoutFile,
+} from '@ord/core/style-folders';
+import type { FolderStyle, LayoutFile, LookFrame } from '@ord/core/style-folders';
 import { fittedParts, isShrunkFor, misfitOf } from './look-fit.ts';
 import type { FitInto, ShapedParts } from './look-fit.ts';
 import type { StudioState } from './studio-state.ts';
@@ -24,9 +29,6 @@ import { swapContext } from './style-swap.ts';
 
 /** The place of the thumbnail in a look folder. */
 const THUMBNAIL_PLACE = 'thumbnail';
-
-/** The frame a look is made for, and whether the play is a horizontal picture in a vertical one. */
-export type LookFrame = 'horizontal' | 'vertical' | 'verticalPicture';
 
 /** What a version of a look is, as far as putting it in a project needs. */
 export interface LookPlan {
@@ -114,9 +116,7 @@ const FRAMES = new WeakMap<object, LookFrame>();
 function frameOf(holder: object, text: string): LookFrame {
   let frame = FRAMES.get(holder);
   if (frame === undefined) {
-    const layout = layoutOf(text);
-    const vertical = layout?.horizontalPicture === true ? 'verticalPicture' : 'vertical';
-    frame = layout?.shape === 'vertical' ? vertical : 'horizontal';
+    frame = frameOfLayout(text);
     FRAMES.set(holder, frame);
   }
   return frame;

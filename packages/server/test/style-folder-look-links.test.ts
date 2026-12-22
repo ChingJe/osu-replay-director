@@ -781,14 +781,15 @@ describe('what the page applied last, after the program was closed', () => {
     expect(JSON.parse(text)).toMatchObject({ given: expect.arrayContaining(['thumbnail']) });
   });
 
-  it('takes a version applied before that is not listed any more, by its hash', async () => {
+  it('takes a version that another shape replaced and that is not listed any more, by its hash', async () => {
     await makeLook();
     service.follow(project, false);
     const first = await link(project);
     const { applied: old } = await service.applied(first.link, 1, []);
     await service.close();
     const file = path.join(folder(), 'layout.json');
-    await writeFile(file, `${await readFile(file, 'utf-8')}\n`);
+    const layout = JSON.parse(await readFile(file, 'utf-8')) as object;
+    await writeFile(file, JSON.stringify({ ...layout, shape: 'vertical' }));
     service = newService();
     service.follow(project, false);
     const again = await link(project);

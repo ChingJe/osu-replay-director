@@ -14,7 +14,7 @@ import type { LayoutPreset } from '../src/layout-presets/layout-preset.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { lookFolderToPreset, presetToLookFolder } from '../src/style-folders/layout-convert.ts';
-import { readLayoutFile } from '../src/style-folders/layout-file.ts';
+import { frameOfLayout, readLayoutFile } from '../src/style-folders/layout-file.ts';
 import type { LayoutFile } from '../src/style-folders/layout-file.ts';
 import { guideText } from '../src/style-folders/guide.ts';
 import { newFolder } from '../src/style-folders/new-folder.ts';
@@ -162,5 +162,17 @@ describe('the guide of a look folder', () => {
     expect(section).toContain('`"horizontalPicture": true`');
     expect(section).toContain('| `scale` |');
     expect(section).toContain('until the person chooses Open again');
+  });
+});
+
+describe('the frame of the text of a layout.json', () => {
+  it.each([
+    ['{}', 'horizontal'],
+    ['{"shape":"vertical"}', 'vertical'],
+    ['{"shape":"vertical","horizontalPicture":true}', 'verticalPicture'],
+    ['null', 'horizontal'],
+    ['{"shape":', 'horizontal'],
+  ])('of %s is %s', (text, frame) => {
+    expect(frameOfLayout(text)).toBe(frame);
   });
 });
