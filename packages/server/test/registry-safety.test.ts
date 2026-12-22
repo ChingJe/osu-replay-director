@@ -1,7 +1,7 @@
 /**
  * The record of linked files must never be lost to a failed read: a file that cannot be read
  * stops the change instead of being written over as if it were empty. A file that is not JSON, or
- * is of another version, is read as empty and set aside by the next change. Entries this version
+ * is of version 0, is read as empty and set aside by the next change. Entries this version
  * does not understand are kept.
  */
 
@@ -84,11 +84,11 @@ describe('a registry that cannot be read', () => {
     expect([...(await library().links.links()).keys()].sort()).toEqual([a.key, b.key].sort());
   });
 
-  it('reads a file of another version as empty, and the first change sets it aside', async () => {
+  it('reads a file of version 0 as empty, and the first change sets it aside', async () => {
     const file = path.join(folder, 'media.json');
     const other = JSON.stringify({
       format: 'osu-replay-director/media',
-      version: 2,
+      version: 0,
       files: {
         [SHA]: { origin: 'a.mov', converted: null, sounds: { mode: 'each' }, source: null },
       },
@@ -100,7 +100,7 @@ describe('a registry that cannot be read', () => {
     expect(await readFile(file, 'utf8')).toBe(other);
     const added = await assets.links.add(await original('a.mp4'), DETAILS);
     const aside = (await readdir(folder)).filter((name) =>
-      name.startsWith('media.json.version-2-'),
+      name.startsWith('media.json.version-0-'),
     );
     expect(aside).toHaveLength(1);
     expect(await readFile(path.join(folder, aside[0]!), 'utf8')).toBe(other);
@@ -262,11 +262,11 @@ describe.skipIf(!CAN_LOCK_FOLDER)('a registry that cannot be written', () => {
     expect(await readFile(file, 'utf8')).toBe('this is not a registry');
   });
 
-  it('does not write over a file of another version that cannot be set aside', async () => {
+  it('does not write over a file of version 0 that cannot be set aside', async () => {
     const file = path.join(folder, 'media.json');
     const other = JSON.stringify({
       format: 'osu-replay-director/media',
-      version: 2,
+      version: 0,
       files: {},
       links: {},
     });

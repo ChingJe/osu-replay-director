@@ -203,11 +203,8 @@ export class MediaService {
     };
   }
 
-  /** The registration of the linked file `key`; NOT_FOUND when it is not linked here. */
-  async #record(key: string): Promise<LinkRecord> {
-    const record = await this.#options.assets.links.link(key);
-    if (record === null) throw new OrdError('NOT_FOUND', 'That file is not linked.');
-    return record;
+  #record(key: string): Promise<LinkRecord> {
+    return this.#options.assets.links.known(key);
   }
 
   /** How the file `file` compares with the registered `record`: the same content, or only like it. */

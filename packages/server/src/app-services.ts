@@ -604,6 +604,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
             ...(await projects.unreadableUses()),
             ...(await layoutPresets.unreadableUses()),
             await settings.hashes(),
+            (await assets.links.newerKeys()) ?? new Set(),
           ],
           queuedJobs: () =>
             exports

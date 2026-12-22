@@ -154,8 +154,7 @@ export class AssetLibrary {
    */
   removeLink(key: string, trash: TrashItem): Promise<void> {
     return this.exclusive(async () => {
-      const record = await this.links.link(key);
-      if (record === null) throw new OrdError('NOT_FOUND', 'That file is not linked.');
+      const record = await this.links.known(key);
       const own = record.copy !== null && record.copyShared !== true ? record.copy : null;
       const file = own === null ? null : await this.#locate(own);
       if (own !== null && file !== null) {
@@ -535,7 +534,8 @@ export class AssetLibrary {
    * Forgets the names and file records of files that have been missing from the folder for 30 days
    * or more (the first time a file is seen missing is kept, so that restoring it from the system's
    * trash within that time still finds its name). Only records change, never a file. Does
-   * nothing when the folder cannot be read (a drive that is not there now).
+   * nothing when the folder cannot be read (a drive that is not there now), or a newer version
+   * wrote the records.
    */
   forgetLongMissing(): Promise<void> {
     return this.exclusive(() => this.#forgetMissing(MISSING_KEEP_MS));
@@ -552,6 +552,7 @@ export class AssetLibrary {
     } catch {
       return;
     }
+    if ((await this.links.newerKeys()) !== null) return;
     const held = new Set<string>();
     for (const entry of entries) {
       const asset = assetOfName(entry);
@@ -655,6 +656,7 @@ export class AssetLibrary {
     for (const link of (await this.links.links()).values()) {
       if (link.copy !== null) used.add(link.copy);
     }
+    for (const key of (await this.links.newerKeys()) ?? []) used.add(key);
     const unused: AssetInfo[] = [];
     const kept: KeptAsset[] = [];
     for (const asset of await this.list()) {
