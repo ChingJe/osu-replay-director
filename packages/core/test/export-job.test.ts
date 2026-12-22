@@ -153,9 +153,20 @@ describe('formatFileName', () => {
   });
 
   it('cuts long names without splitting a character', () => {
-    const long = formatFileName('😀'.repeat(300), values).name;
+    const long = formatFileName(`${'a'.repeat(179)}😀😀`, values).name;
     expect(Array.from(long)).toHaveLength(180);
-    expect(long.endsWith('😀')).toBe(true);
+    expect(long.endsWith('a😀')).toBe(true);
+  });
+
+  it('cuts a long name of other letters to what Linux allows a file, with room for the rest', () => {
+    for (const letter of ['é', '曲', '😀']) {
+      const { name } = formatFileName(letter.repeat(300), values);
+      expect(name).toBe(letter.repeat(Array.from(name).length));
+      expect(Buffer.byteLength(`${name} (10000).mp4.part`)).toBeLessThanOrEqual(255);
+      expect(Buffer.byteLength(`${name}${letter} (10000).mp4.part`)).toBeGreaterThan(255);
+    }
+    // A space the cut leaves at the end is trimmed, as at the other limit.
+    expect(formatFileName(`${'曲'.repeat(78)}abc 曲曲`, values).name).toBe(`${'曲'.repeat(78)}abc`);
   });
 });
 
