@@ -110,7 +110,7 @@ export class LocalSources implements LocalFileResolver {
   constructor(options: LocalSourcesOptions) {
     this.options = options;
     this.host = options.host ?? nodeDetectHost();
-    this.osuFolders = new OsuFolders(this.host, () => this.allFolders());
+    this.osuFolders = new OsuFolders(this.host, (asked) => this.allFolders(asked));
     const warn = options.warn ?? (() => {});
     this.warn = (message, error) => {
       try {
@@ -389,7 +389,7 @@ export class LocalSources implements LocalFileResolver {
    * The folders of every installation on the machine, and those read now. Throws while the
    * settings, which may name another one, cannot be read.
    */
-  private async allFolders(): Promise<string[]> {
+  private async allFolders(host: DetectHost): Promise<string[]> {
     await this.readSettings();
     const settings = this.settingsUnread
       ? await readLocalSourceSettings(this.options.settingsFile)
@@ -398,7 +398,7 @@ export class LocalSources implements LocalFileResolver {
       const entry = this.entries[source];
       return entry.path === null ? [] : entry.adapter.readFolders(entry.path);
     });
-    return [...read, ...(await allOsuFolders(settings, this.host))];
+    return [...read, ...(await allOsuFolders(settings, host))];
   }
 
   /** Serves `ord://stable/...` and `ord://lazer/...` (see `LocalFileResolver`). */

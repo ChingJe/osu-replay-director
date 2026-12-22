@@ -8,7 +8,12 @@ import { readdir, stat } from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
 import type { UseCheck, UseProblem } from '@ord/core';
 import { folderContains } from '../inside.ts';
-import { caseInsensitiveAt, overlapsAny, realPathOf } from '../installs/folder-overlap.ts';
+import {
+  caseInsensitiveAt,
+  overlapsAny,
+  realPathOf,
+  sameFolder,
+} from '../installs/folder-overlap.ts';
 import { libraryPlaces } from '../installs/library-places.ts';
 import { dataPaths } from '../data-dir.ts';
 import { isFolder } from '../fs/is-folder.ts';
@@ -57,8 +62,6 @@ export interface UseContext {
   cacheDir: string;
   /** Whether a folder overlaps an osu! folder (`OsuFolders`). */
   overlapsOsu(folder: string): Promise<boolean>;
-  /** Whether two paths are the same folder (links and case resolved). */
-  same(a: string, b: string): Promise<boolean>;
 }
 
 /** The check of `target` (absolute and normalised); the first problem is the one reported. */
@@ -66,7 +69,7 @@ export async function checkUse(target: string, context: UseContext): Promise<Use
   const holds = { songs: 0, skins: 0, replays: 0, projects: 0, layoutPresets: 0 };
   const answer = (problem: UseProblem | null): UseCheck => ({ target, problem, holds });
   if (context.fixed) return answer('fixed');
-  if (await context.same(target, context.libraryPath).catch(() => false)) return answer('same');
+  if (await sameFolder(target, context.libraryPath).catch(() => false)) return answer('same');
   const info = await stat(target).catch(() => null);
   if (info === null || !info.isDirectory()) return answer('notFolder');
   try {

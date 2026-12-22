@@ -77,8 +77,6 @@ export interface AppInfo {
   platform: string;
   /** The library folder (see docs/development.md for the per-platform default). */
   dataDir: string;
-  /** As `LibraryLocation.problem`. */
-  libraryProblem: LibraryProblem | null;
   /** The cache folder, absolute: what the app can make again (shown in the settings). */
   cacheDir: string;
 }
@@ -367,9 +365,14 @@ export interface IpcContract
    */
   'library.use': { request: { token: string }; response: LibraryLocation };
   /**
-   * Opens the library folder the user chose, which was not there when the application started
-   * (`AppInfo.libraryProblem`) and may be now. The choice and both folders stay as they are.
-   * NOT_FOUND while it is still not there; LIBRARY_MOVING and IMPORT_RUNNING as `library.move`;
+   * `LibraryLocation.problem` alone, without counting the library's files. It may take some
+   * seconds while a drive does not answer.
+   */
+  'library.problem': { request: EmptyRequest; response: LibraryProblem | null };
+  /**
+   * Looks at the library's problem (`library.problem`) again and opens the folder the next start
+   * would: the one the user chose, which may be there now. The choice and both folders stay as they are. NOT_FOUND while the one
+   * chosen is still not there, WRITE_FAILED while it still leads into osu!; LIBRARY_MOVING and IMPORT_RUNNING as `library.move`;
    * EXPORT_RUNNING while a job of the export queue runs (those that wait stay in the queue). The
    * renderer reloads its page afterwards, as for `library.use`.
    */
@@ -416,6 +419,7 @@ export const IPC_CHANNELS = [
   'library.resetLocation',
   'library.checkUse',
   'library.use',
+  'library.problem',
   'library.openChosen',
   'pp.difficulty',
   'pp.play',

@@ -177,36 +177,43 @@ export interface LibraryDirOptions {
  *
  * A folder the settings name (or the default one) that is missing while a move's renamed-aside
  * copy of it is beside it (the application ended while a failed move was being undone) is
- * renamed back first, also in place of the empty folders a library makes when it opens. A folder
- * the settings name that is not there otherwise (a drive that is not connected, say) is not
- * created: the default folder is used, until it is asked for again or the next start, and the
- * setting is kept; the same goes for one that keeps its data among osu!'s own (`OsuFolders`), which
- * is never written to. A default folder that does so cannot be opened (BAD_REQUEST). A settings file that is damaged or cannot be read is logged, and the default
+ * renamed back first, also in place of the empty folders a library makes when it opens.
+ *
+ * The folder the settings name is passed over for the default one, with the setting kept, when it
+ * is not there (a drive that is not connected, say; it is not created), when it writes among osu!'s own files (`OsuFolders`). Nothing stands in for the default folder: with such a link in it this throws
+ * WRITE_FAILED. A settings file that is damaged or cannot be read is logged, and the default
  * folder is used.
  */
 export async function resolveLibraryDir(options: LibraryDirOptions): Promise<string> {
   if (options.fixed) return options.defaultDir;
-  const { defaultDir, libraryInOsu, warn } = options;
-  const ownOf = async (folder: string): Promise<string | null> => {
-    const lies = (await libraryInOsu?.(folder)) ?? null;
-    return lies?.kind === 'own' ? lies.folder : null;
-  };
+  const { defaultDir, warn } = options;
   const chosen = await chosenDir(options);
-  if (chosen === null || chosen === defaultDir) {
-    await openable(defaultDir, warn);
-  } else if (!(await openable(chosen, warn))) {
-    warn('The library folder chosen in the settings is missing; the default one is used.');
-  } else if ((await ownOf(chosen)) === null) {
-    return chosen;
+  if (chosen !== null && chosen !== defaultDir) {
+    if (!(await openable(chosen, warn))) {
+      warn('The library folder chosen in the settings is missing; the default one is used.');
+    } else {
+      const why = await whyClosed(chosen, options);
+      if (why === null) return chosen;
+      warn(`The library chosen in the settings is not opened; the default one is used: ${why}`);
+    }
   } else {
-    warn('The library chosen in the settings leads into osu!; the default one is used.');
+    await openable(defaultDir, warn);
   }
-  const own = await ownOf(defaultDir);
-  if (own === null) return defaultDir;
-  throw new OrdError(
-    'BAD_REQUEST',
-    `The library folder ${own} leads into an osu! folder, which is never written to. Replace the link with a folder, then start again.`,
-  );
+  const why = await whyClosed(defaultDir, options);
+  if (why === null) return defaultDir;
+  throw new OrdError('WRITE_FAILED', why);
+}
+
+/** Why the library folder `folder` cannot be opened, for the user; null when it can. */
+async function whyClosed(
+  folder: string,
+  { libraryInOsu }: LibraryDirOptions,
+): Promise<string | null> {
+  const lies = (await libraryInOsu?.(folder)) ?? null;
+  if (lies?.kind === 'own') {
+    return `The library folder ${lies.folder} leads into an osu! folder, which is never written to. Replace the link with a folder, then start again.`;
+  }
+  return null;
 }
 
 /** Whether the library folder `folder` is there, renamed back first when a move left it aside. */

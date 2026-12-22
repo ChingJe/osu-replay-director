@@ -127,7 +127,7 @@ export interface HandlerContext
   /** Whether this is a test build, which may write audio captures (`app.saveCapture`). */
   captureEnabled?: boolean;
   /** Answered by `app.info`. */
-  appInfo: Omit<AppInfo, 'libraryProblem'>;
+  appInfo: AppInfo;
   /** Logs a problem that fails no request (on this machine only). */
   warn(message: string, error: unknown): void;
   /**
@@ -364,7 +364,6 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     'app.info': async () => ({
       ...context.appInfo,
       dataDir: libraryLocation.path,
-      libraryProblem: await libraryLocation.problem(),
     }),
     'app.log': async ({ level, message, detail }) => {
       // A page that fails in a loop must not keep the main process writing.
@@ -490,6 +489,7 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       return { ...check, token: useTargets.offer(check.target) };
     },
     'library.use': ({ token }) => libraryLocation.use(useTargets.path(token)),
+    'library.problem': () => libraryLocation.problem(),
     'library.openChosen': () => libraryLocation.openChosen(),
     'pp.difficulty': (request) => context.performance.difficulty(request),
     'pp.play': (request) => context.performance.play(request),

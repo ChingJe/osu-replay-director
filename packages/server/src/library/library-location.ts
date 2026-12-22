@@ -51,21 +51,26 @@ import { hashFile } from '../fs/file-hash.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import { isLockError, retryWhileLocked } from '../fs/file-locks.ts';
 import { folderContains } from '../inside.ts';
-import { caseInsensitiveAt, overlapsAny, realPathOf } from '../installs/folder-overlap.ts';
-import type { LibraryInOsu } from '../installs/osu-folders.ts';
+import {
+  caseInsensitiveAt,
+  overlapsAny,
+  realPathOf,
+  sameFolder,
+} from '../installs/folder-overlap.ts';
 import { isFolder } from '../fs/is-folder.ts';
 import type { LibraryService } from './library.ts';
 import {
   asideName,
   isEmptySkeleton,
   RENAME_RETRY_DELAYS_MS,
-  readChoice,
   readLibrarySetting,
   readLibrarySettings,
   resolveLibraryDir,
   writeLibrarySetting,
 } from './library-setting.ts';
 import type { LibrarySetting } from './library-setting.ts';
+import { LibraryProblems, stillError } from './library-problem.ts';
+import type { LibraryProblemsOptions } from './library-problem.ts';
 import { USE_PROBLEM_MESSAGES, checkUse } from './library-use.ts';
 import { isWritable, osuInTree, readTree, underFile } from './move-fs.ts';
 import type { Tree } from './move-fs.ts';
@@ -147,8 +152,8 @@ export interface LibraryLocationOptions {
   overlapsOsu(folder: string): Promise<boolean>;
   /** The osu! folder in a folder (`OsuFolders.foundIn`), beside those its files tell of. */
   osuFolderIn?(folder: string): Promise<string | null>;
-  /** How a library folder lies to osu! (`OsuFolders.libraryIn`); clear of it when absent. */
-  libraryInOsu?(folder: string): Promise<LibraryInOsu | null>;
+  /** See `LibraryProblemsOptions`. */
+  libraryInOsu?: LibraryProblemsOptions['libraryInOsu'];
   /**
    * The library opened the new folder `paths`: `move` when it is the same library in another
    * place (all its files went with it), `use` when it is another library that already was there.
@@ -178,14 +183,14 @@ export interface LibraryLocationOptions {
  */
 export class LibraryLocationService {
   readonly #options: LibraryLocationOptions;
+  readonly #problems: LibraryProblems;
   #moving = false;
-  /** The last answer of {@link #inOsu}. */
-  #lies: { folder: string; answer: Promise<LibraryInOsu | null> } | null = null;
   /** {@link removeLeftover} at work (a move waits for it). */
   #cleaning: Promise<void> = Promise.resolve();
 
   constructor(options: LibraryLocationOptions) {
     this.#options = options;
+    this.#problems = new LibraryProblems(options, () => this.path);
   }
 
   /** The library folder in use. */
@@ -228,7 +233,7 @@ export class LibraryLocationService {
     return {
       path: current,
       defaultPath: defaultDir,
-      isDefault: await this.#same(current, defaultDir),
+      isDefault: await sameFolder(current, defaultDir),
       fixed,
       files: tree.files.length,
       bytes: tree.bytes,
@@ -280,7 +285,7 @@ export class LibraryLocationService {
    * {@link LIBRARY_SUBFOLDER} inside it.
    */
   async #destinationIn(chosen: string): Promise<string> {
-    if (await this.#same(chosen, this.path).catch(() => false)) return chosen;
+    if (await sameFolder(chosen, this.path).catch(() => false)) return chosen;
     if (await this.#isEmptyTarget(chosen)) return chosen;
     let info: Awaited<ReturnType<typeof stat>>;
     try {
@@ -305,7 +310,7 @@ export class LibraryLocationService {
     }
     return (
       entries.length === 0 ||
-      ((await this.#same(target, this.#options.defaultDir)) && (await isEmptySkeleton(target)))
+      ((await sameFolder(target, this.#options.defaultDir)) && (await isEmptySkeleton(target)))
     );
   }
 
@@ -321,7 +326,7 @@ export class LibraryLocationService {
   /** See `library.resetLocation`. */
   async resetLocation(): Promise<LibraryLocation> {
     const { defaultDir, fixed, settingsFile } = this.#options;
-    if (fixed || !(await this.#same(this.path, defaultDir))) return this.#moveTo(defaultDir);
+    if (fixed || !(await sameFolder(this.path, defaultDir))) return this.#moveTo(defaultDir);
     const problem = await this.problem();
     if (problem === null || problem.kind === 'insideOsu') return this.location();
     // The default library is open already: only the choice that could not be followed goes, which
@@ -332,14 +337,6 @@ export class LibraryLocationService {
         await writeLibrarySetting(settingsFile, { dir: null, movedFrom });
       },
       () => false,
-    );
-  }
-
-  async #same(a: string, b: string): Promise<boolean> {
-    const [realA, realB] = await Promise.all([realPathOf(a), realPathOf(b)]);
-    const caseInsensitive = (await caseInsensitiveAt(realA)) || (await caseInsensitiveAt(realB));
-    return (
-      folderContains(realA, realB, caseInsensitive) && folderContains(realB, realA, caseInsensitive)
     );
   }
 
@@ -397,7 +394,6 @@ export class LibraryLocationService {
     checkUse(target, {
       ...this.#options,
       libraryPath: this.path,
-      same: (a, b) => this.#same(a, b),
     });
 
   /**
@@ -417,7 +413,7 @@ export class LibraryLocationService {
       }
       const { settingsFile } = this.#options;
       const previous = await readLibrarySettings(settingsFile);
-      const isDefault = await this.#same(check.target, this.#options.defaultDir);
+      const isDefault = await sameFolder(check.target, this.#options.defaultDir);
       // The default folder under another spelling is used under its own, as a move does.
       const dir = isDefault ? null : check.target;
       await writeLibrarySetting(settingsFile, { dir, movedFrom: previous.movedFrom });
@@ -436,35 +432,7 @@ export class LibraryLocationService {
   /** See `LibraryLocation.problem`. */
   async problem(): Promise<LibraryProblem | null> {
     // While the library moves, the settings name the new folder before it is opened.
-    return this.#moving ? null : this.#problem();
-  }
-
-  async #problem(): Promise<LibraryProblem | null> {
-    const { defaultDir, fixed, settingsFile } = this.#options;
-    if (fixed) return null;
-    if (await this.#same(this.path, defaultDir).catch(() => false)) {
-      const choice = await readChoice(settingsFile);
-      if (!('dir' in choice)) return choice.problem;
-      const { dir } = choice;
-      if (dir !== null && !(await this.#same(dir, defaultDir).catch(() => false))) {
-        const lies = await this.#inOsu(dir);
-        return lies?.kind === 'own'
-          ? { kind: 'osuData', folder: lies.folder }
-          : { kind: 'missing', folder: dir };
-      }
-    }
-    const lies = await this.#inOsu(this.path);
-    return lies === null ? null : { kind: 'insideOsu', folder: lies.folder };
-  }
-
-  /** `libraryInOsu` of `folder`, asked once between two changes of the library's place. */
-  #inOsu(folder: string): Promise<LibraryInOsu | null> {
-    if (this.#lies?.folder !== folder) {
-      const answer = this.#options.libraryInOsu?.(folder) ?? Promise.resolve(null);
-      this.#lies = { folder, answer };
-      answer.catch(() => (this.#lies = null));
-    }
-    return this.#lies.answer;
+    return this.#moving ? null : this.#problems.current();
   }
 
   /**
@@ -475,18 +443,10 @@ export class LibraryLocationService {
     return this.#change(async () => {
       // Throws while the settings cannot be read.
       await readLibrarySettings(this.#options.settingsFile);
-      const problem = await this.#problem();
+      const problem = await this.#problems.lookAgain();
       if (problem === null || problem.kind === 'insideOsu') return;
       const dir = await resolveLibraryDir(this.#options);
-      if (await this.#same(dir, this.path)) {
-        if (problem.kind !== 'osuData') {
-          throw new OrdError('NOT_FOUND', 'The library folder is still not there.');
-        }
-        throw new OrdError(
-          'WRITE_FAILED',
-          `${problem.folder} still leads into osu!’s own files, so your library was not opened.`,
-        );
-      }
+      if (await sameFolder(dir, this.path)) throw stillError(problem);
       this.#options.onSwitch(await this.#options.library.relocate(dir), 'use');
     }, this.#options.exportsBusy);
   }
@@ -499,7 +459,7 @@ export class LibraryLocationService {
       if (check.problem !== null) throw problemError(check.problem, check.place);
       // The default folder under another spelling (case, a link) is used under its own, which
       // the next start looks for (and finds a renamed-aside copy of) by name.
-      const isDefault = await this.#same(check.target, this.#options.defaultDir);
+      const isDefault = await sameFolder(check.target, this.#options.defaultDir);
       await this.#transfer(this.path, isDefault ? this.#options.defaultDir : check.target);
     });
   }
@@ -518,7 +478,6 @@ export class LibraryLocationService {
     }
     this.#refuseWhileInUse(exporting);
     this.#moving = true;
-    this.#lies = null;
     try {
       return await this.#options.library.exclusively(async () => {
         await this.#cleaning;
@@ -527,14 +486,13 @@ export class LibraryLocationService {
         const resume = await this.#options.pauseBackground?.();
         try {
           await task();
-          return await this.#location(await this.#problem());
+          return await this.#location(await this.#problems.lookAgain());
         } finally {
           resume?.();
         }
       });
     } finally {
       this.#moving = false;
-      this.#lies = null;
       this.#options.onSettled?.();
     }
   }
@@ -593,7 +551,7 @@ export class LibraryLocationService {
       throw moveError(error);
     }
 
-    const isDefault = await this.#same(to, this.#options.defaultDir);
+    const isDefault = await sameFolder(to, this.#options.defaultDir);
     const aside = asideName(from, randomUUID().slice(0, 8));
     const next: LibrarySetting = { dir: isDefault ? null : to, movedFrom: aside };
     /** Whether the old folder was renamed to `aside`. */
@@ -771,7 +729,7 @@ export class LibraryLocationService {
     try {
       const setting = await readLibrarySettings(settingsFile);
       if (setting.movedFrom === null || this.#moving) return;
-      if (!(await this.#same(this.path, setting.dir ?? defaultDir))) return;
+      if (!(await sameFolder(this.path, setting.dir ?? defaultDir))) return;
       if (await isFolder(setting.movedFrom)) {
         warn(`Removing ${setting.movedFrom}, the old folder of an unfinished library move.`);
         await rm(setting.movedFrom, { recursive: true, force: true });

@@ -266,7 +266,7 @@ describe('a library that would write among the files of osu!', () => {
     const place = await link(defaultDir, 'songs', path.join(stable, 'Songs'));
     const before = await contents(stable);
     await expect(start()).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
+      code: 'WRITE_FAILED',
       message: expect.stringContaining(place),
     });
     expect(await contents(stable)).toEqual(before);

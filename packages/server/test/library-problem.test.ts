@@ -142,7 +142,9 @@ it('is not opened when it came back with a folder that leads into osu!', async (
   const folder = path.join(chosen, 'songs');
   const location = await start({
     libraryInOsu: async (library) =>
-      library === chosen && (await isAny([osu], folder)) ? { kind: 'own', folder } : null,
+      library === chosen && (await isAny([osu], folder))
+        ? { kind: 'own', folder, places: ['songs'] }
+        : null,
   });
   expect((await location.problem())?.kind).toBe('missing');
   await connectDrive();

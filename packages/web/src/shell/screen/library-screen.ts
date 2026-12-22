@@ -308,7 +308,12 @@ export class LibraryScreen {
           el('span', { class: 'mono', text: info.dataDir, attrs: { 'data-field': 'dataDir' } }),
         );
         this.footer.dataset.state = 'ready';
-        this.#showProblem(info.libraryProblem);
+      },
+      (error) => this.reportError(error),
+    );
+    call('library.problem', {}).then(
+      (problem) => {
+        if (!this.disposed) this.#showProblem(problem);
       },
       (error) => this.reportError(error),
     );

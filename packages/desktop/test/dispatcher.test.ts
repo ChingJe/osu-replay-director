@@ -34,7 +34,6 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
       version: '1.0.0',
       platform: 'linux',
       dataDir: '/data',
-      libraryProblem: null,
       cacheDir: '/cache',
     }),
     'app.log': async () => null,
@@ -90,6 +89,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
       holds: { songs: 0, skins: 0, replays: 0, projects: 0, layoutPresets: 0 },
     }),
     'library.use': async ({ token }) => ({ ...location, path: token, isDefault: false }),
+    'library.problem': async () => null,
     'library.openChosen': async () => location,
     'pp.difficulty': async () => difficulty,
     'pp.play': async ({ snapshots }) => ({
@@ -245,7 +245,6 @@ describe('dispatcher', () => {
         version: '1.0.0',
         platform: 'linux',
         dataDir: '/data',
-        libraryProblem: null,
         cacheDir: '/cache',
       },
     });
@@ -591,6 +590,7 @@ describe('library operation and pp channels', () => {
     ['library.checkMove', { folder: TOKEN }],
     ['library.move', { token: TOKEN }],
     ['library.resetLocation', {}],
+    ['library.problem', {}],
     ['library.openChosen', {}],
     ['pp.difficulty', { beatmap, mods: [] }],
     [

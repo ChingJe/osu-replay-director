@@ -336,7 +336,6 @@ describe('other channels', () => {
       version: '1.2.3',
       platform: 'linux',
       dataDir: '/data',
-      libraryProblem: null,
       cacheDir: '/cache',
     });
     expect(await handlers['dialog.openImportFiles']({})).toHaveLength(1);
@@ -663,9 +662,15 @@ describe('library files', () => {
     const { handlers, libraryLocation } = setup();
     const problem = { kind: 'missing', folder: '/drive' } as const;
     libraryLocation.problem.mockResolvedValue(problem);
-    expect((await handlers['app.info']({})).libraryProblem).toEqual(problem);
+    expect(await handlers['library.problem']({})).toEqual(problem);
     expect((await handlers['library.openChosen']({})).path).toBe('/drive');
     expect(libraryLocation.openChosen).toHaveBeenCalledOnce();
+  });
+
+  it('answers app.info while the problem of the library is still being looked for', async () => {
+    const { handlers, libraryLocation } = setup();
+    libraryLocation.problem.mockReturnValue(new Promise(() => {}));
+    expect((await handlers['app.info']({})).dataDir).toBe('/data');
   });
 
   it('moves only to a target library.checkMove answered, never to a picked folder as is', async () => {

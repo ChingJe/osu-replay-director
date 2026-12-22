@@ -165,3 +165,13 @@ export function isAny(folders: readonly string[], target: string): Promise<boole
       folderContains(other, folder, caseInsensitive),
   );
 }
+
+/** Whether `a` and `b` are the same folder. Throws, unlike {@link isAny}, when one cannot be looked into. */
+export async function sameFolder(a: string, b: string): Promise<boolean> {
+  if (a === b) return true;
+  const [realA, realB] = await Promise.all([realPathOf(a), realPathOf(b)]);
+  const caseInsensitive = (await caseInsensitiveAt(realA)) || (await caseInsensitiveAt(realB));
+  return (
+    folderContains(realA, realB, caseInsensitive) && folderContains(realB, realA, caseInsensitive)
+  );
+}

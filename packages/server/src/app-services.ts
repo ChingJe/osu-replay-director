@@ -258,15 +258,13 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       );
     }
   }
-  const libraryInOsu = async (folder: string) =>
-    // The application's own folder, with no link in it, is not looked for in osu!: finding the
-    // installations would hold up every start.
-    folder === options.dataDir && !(await leadsElsewhere(folder))
-      ? null
-      : local.osuFolders.libraryIn(folder);
+  const libraryInOsu = (folder: string) => local.osuFolders.libraryIn(folder);
   const paths = dataPaths(
     await resolveLibraryDir({
-      libraryInOsu,
+      // The application's own folder, with no link in it, is not looked for in osu! yet: finding
+      // the installations would hold up every start.
+      libraryInOsu: async (folder) =>
+        folder === options.dataDir && !(await leadsElsewhere(folder)) ? null : libraryInOsu(folder),
       settingsFile: appSettings,
       defaultDir: options.dataDir,
       fixed,

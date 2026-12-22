@@ -1,0 +1,164 @@
+/**
+ * The library and osu! as they are found at the start: settings that cannot be read, drives and
+ * links that lead nowhere. Everything the application does with them is
+ * wired as in the application (`createAppServices`).
+ */
+import { mkdir, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mediaWorkers } from '../../../test-support/media-workers.ts';
+import { makeFakeStableInstall } from '../../../test-support/stable-install.ts';
+import { createAppServices } from '../src/app-services.ts';
+import type { AppServices } from '../src/app-services.ts';
+import {
+  autoStableFolder,
+  importBytes,
+  makeTempRoot,
+  makeZip,
+  noKeychain,
+  openTestLibrary,
+  removeTempRoot,
+  sampleOsuFile,
+} from './helpers.ts';
+
+/** A drive or share under `dead` whose every question fails, or is never answered. */
+const drive = vi.hoisted(() => ({
+  dead: null as string | null,
+  code: 'UNKNOWN' as string | null,
+  asked: 0,
+}));
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>();
+  type Call = (target: unknown, ...rest: unknown[]) => Promise<unknown>;
+  const names = ['stat', 'lstat', 'realpath', 'readlink', 'readdir', 'readFile', 'mkdir'] as const;
+  const guarded = Object.fromEntries(
+    names.map((name) => {
+      const call: Call = (target, ...rest) => {
+        if (drive.dead === null || !String(target).startsWith(drive.dead)) {
+          return (actual[name] as unknown as Call)(target, ...rest);
+        }
+        drive.asked++;
+        const { code } = drive;
+        if (code === null) return new Promise(() => {});
+        return Promise.reject(Object.assign(new Error(code), { code }));
+      };
+      return [name, call];
+    }),
+  );
+  return { ...actual, ...guarded, default: { ...actual, ...guarded } };
+});
+
+let root: string;
+let home: string;
+/** The library chosen in the settings; the default one is `root/library`. */
+let chosen: string;
+let services: AppServices | undefined;
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+  home = path.join(root, 'home');
+  chosen = path.join(root, 'mine');
+  vi.stubEnv('HOME', home);
+  vi.stubEnv('USERPROFILE', home);
+  vi.stubEnv('LOCALAPPDATA', undefined);
+  vi.stubEnv('APPDATA', undefined);
+  vi.stubEnv('XDG_DATA_HOME', undefined);
+  await mkdir(path.join(root, 'settings'));
+});
+afterEach(async () => {
+  Object.assign(drive, { dead: null, code: 'UNKNOWN', asked: 0 });
+  await services?.close();
+  services = undefined;
+  vi.unstubAllEnvs();
+  await removeTempRoot(root);
+});
+
+const settingsFile = (name: string) => path.join(root, 'settings', name);
+const choose = () =>
+  writeFile(settingsFile('app-settings.json'), JSON.stringify({ version: 1, libraryDir: chosen }));
+
+async function start(): Promise<AppServices> {
+  services = await createAppServices({
+    dataDir: path.join(root, 'library'),
+    cacheDir: path.join(root, 'cache'),
+    settingsDir: path.join(root, 'settings'),
+    helperExecutable: null,
+    builtinSkins: path.join(root, 'builtin'),
+    pathOverrides: false,
+    appVersion: '0.0.0-test',
+    ...mediaWorkers(),
+    encryption: noKeychain,
+    defaultVideoFolder: path.join(root, 'Videos'),
+    fetch: async () => {
+      throw new Error('No network in tests.');
+    },
+    emit: () => {},
+    log: { info: () => {}, note: () => {}, warn: () => {}, error: () => {} },
+  });
+  return services;
+}
+
+const oneSet = makeZip([{ name: 'a.osu', data: sampleOsuFile() }]);
+const makeLibrary = async (folder: string) =>
+  importBytes((await openTestLibrary(folder)).library, root, 'mine.osz', oneSet);
+const namesIn = async (folder: string) => (await readdir(folder, { recursive: true })).sort();
+
+/** The chosen library, whose folder `name` is a link to `target`; the path of that folder. */
+async function linkedLibrary(name: string, target: string): Promise<string> {
+  await makeLibrary(chosen);
+  await choose();
+  const place = path.join(chosen, name);
+  await rm(place, { recursive: true, force: true });
+  await symlink(target, place, 'junction');
+  return place;
+}
+
+/** An osu! stable at `folder` that keeps its Songs on another disk; the path of those. */
+async function osuWithSongsElsewhere(folder: string): Promise<string> {
+  const { root: stable } = await makeFakeStableInstall(folder);
+  const songs = path.join(root, 'disk', 'Songs');
+  await mkdir(path.dirname(songs));
+  await rename(path.join(stable, 'Songs'), songs);
+  return songs;
+}
+
+describe('a drive that does not answer', () => {
+  it.each(['UNKNOWN', 'ENOENT'])(
+    'holds up nothing when the library is on it (%s)',
+    async (code) => {
+      chosen = path.join(root, 'nas', 'share', 'deep', 'folder', 'library');
+      await choose();
+      Object.assign(drive, { dead: path.join(root, 'nas'), code });
+      const { libraryLocation } = await start();
+      drive.asked = 0;
+      expect(await libraryLocation.problem()).toEqual({ kind: 'missing', folder: chosen });
+      // Whether the folder is there, and nothing about osu!.
+      expect(drive.asked).toBeLessThanOrEqual(2);
+    },
+  );
+
+  it(
+    'delays the start by no more than a limit when osu! is on it',
+    { timeout: 30_000 },
+    async () => {
+      await makeLibrary(chosen);
+      await choose();
+      const nas = path.join(root, 'nas');
+      const stable = {
+        mode: 'manual',
+        path: path.join(nas, 'osu!'),
+        songsPath: path.join(nas, 'S'),
+      };
+      await writeFile(
+        settingsFile('local-sources.json'),
+        JSON.stringify({ version: 1, stable, lazer: { mode: 'auto' } }),
+      );
+      Object.assign(drive, { dead: nas, code: null });
+      const { libraryLocation } = await start();
+      expect(libraryLocation.path).toBe(chosen);
+      expect(await libraryLocation.problem()).toBeNull();
+      // A few questions, not one after another for each folder of the library.
+      expect(drive.asked).toBeLessThanOrEqual(12);
+    },
+  );
+});

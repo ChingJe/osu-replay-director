@@ -47,8 +47,9 @@ export interface LibraryLocation {
   bytes: number;
   /**
    * What is wrong with where the library is: why the default one is open instead of the one the
-   * user chose, or that it is within osu!'s folder; null when nothing is. It lasts until `library.openChosen` opens that one, or another choice replaces it
-   * (`library.move`, `library.use`, `library.resetLocation`).
+   * user chose, or how the one open lies to osu!; null when nothing is. It lasts until
+   * `library.openChosen` finds it gone, or another choice replaces it (`library.move`,
+   * `library.use`, `library.resetLocation`).
    */
   problem: LibraryProblem | null;
 }
