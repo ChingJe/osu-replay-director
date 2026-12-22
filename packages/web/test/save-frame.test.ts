@@ -230,6 +230,15 @@ describe('saving a frame', () => {
     expect(told[0]!.message).not.toContain('Frame saved');
   });
 
+  it('says nothing of a failure that comes after the studio was left', async () => {
+    const { state, told, saving } = saver(async () => {
+      state.close();
+      throw new Error('gone');
+    });
+    await saving.save();
+    expect(told).toEqual([]);
+  });
+
   it('says nothing of a picture that comes after the studio was left', async () => {
     const { state, told, saving } = saver(async () => {
       state.close();
