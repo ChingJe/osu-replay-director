@@ -3,11 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FrameShape } from '@ord/core';
 import type { PlatformAreas } from '../src/geometry/platform-areas.ts';
 import { snapLines, frameLines } from '../src/geometry/snapping.ts';
+import { DEFAULT_STUDIO_LAYOUT } from '../src/prefs/studio-layout-prefs.ts';
+import { Monitor } from '../src/studio/monitor/monitor.ts';
 import { MonitorHeader } from '../src/studio/monitor/monitor-header.ts';
 import type { HeaderMarks } from '../src/studio/monitor/monitor-header.ts';
 import { MonitorView } from '../src/studio/monitor/monitor-view.ts';
 import type { MonitorZoom } from '../src/studio/monitor/monitor-zoom.ts';
+import { StudioLayout } from '../src/studio/workspace/panel-layout.ts';
 import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
+import { T, newState, project, targetsOf } from './monitor-fixtures.ts';
+import { FACTS, newTimeline } from './project-fixtures.ts';
 
 beforeEach(() => installFakeDom());
 afterEach(() => vi.unstubAllGlobals());
@@ -116,6 +121,87 @@ describe('the lines of a vertical frame', () => {
   it('are those of all the platforms while none is shown, as the horizontal ones hold unseen', () => {
     expect(frameLines('vertical', 'off')).toEqual(frameLines('vertical', 'all'));
     expect(frameLines('horizontal', 'off')).toEqual(frameLines('horizontal', 'shorts'));
+  });
+});
+
+describe('the platform chosen', () => {
+  beforeEach(() => {
+    vi.stubGlobal('window', {
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      clearTimeout: () => {},
+    });
+    vi.stubGlobal('Element', FakeElement);
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {}
+      },
+    );
+  });
+
+  it('is saved with the layout of the studio', () => {
+    const save = vi.fn();
+    const screen = document.createElement('div');
+    Object.assign(screen.style, { removeProperty: () => {}, setProperty: () => {} });
+    const layout = new StudioLayout({
+      screen,
+      initial: DEFAULT_STUDIO_LAYOUT,
+      save,
+    });
+    layout.setPlatformAreas('tiktok');
+    expect(layout.platformAreas).toBe('tiktok');
+    expect(save.mock.calls).toEqual([[{ ...DEFAULT_STUDIO_LAYOUT, platformAreas: 'tiktok' }]]);
+  });
+
+  it('gives a drag on the monitor its guides, from the next drag on', () => {
+    let platforms: PlatformAreas = 'shorts';
+    const timeline = newTimeline(undefined, FACTS);
+    timeline.shape = 'vertical';
+    const host = new FakeElement('div');
+    const studioMonitor = new Monitor({
+      view: host as never,
+      state: newState(project(timeline)),
+      targets: () => targetsOf(timeline),
+      surface: { alphaAt: () => 1, textLines: () => null },
+      playhead: () => T,
+      rows: { selection: {} as never, at: () => null },
+      platformAreas: () => platforms,
+    });
+    const frame = studioMonitor.layer.querySelector(
+      '[data-studio="monitor"]',
+    ) as unknown as FakeElement;
+    Object.assign(frame, { setPointerCapture: () => {}, hasPointerCapture: () => false });
+    const { left, top } = frame.getBoundingClientRect();
+    const fire = (type: string, x: number, y: number): void => {
+      const event = {
+        type,
+        target: frame,
+        button: 0,
+        buttons: 1,
+        pointerId: 1,
+        clientX: left + x,
+        clientY: top + y,
+        preventDefault: () => {},
+      };
+      for (const listener of frame.listeners.get(type) ?? []) listener(event as never);
+    };
+    /** Drags an element whose bottom edge is at y 900 to y 1602 and gives the level guides it shows. */
+    const guidesOfDrag = (): (string | undefined)[] => {
+      fire('pointerdown', 250, 850);
+      fire('pointermove', 250, 1552);
+      const shown = allOf(host, '.studio-guide--y').map(({ style }) => style.top);
+      expect(studioMonitor.cancel()).toBe(true);
+      return shown;
+    };
+    expect(guidesOfDrag()).toEqual([]);
+    platforms = 'tiktok';
+    expect(guidesOfDrag()).toEqual(['1600px']);
+    platforms = 'off';
+    expect(guidesOfDrag()).toEqual(['1600px']);
+    studioMonitor.dispose();
   });
 });
 
