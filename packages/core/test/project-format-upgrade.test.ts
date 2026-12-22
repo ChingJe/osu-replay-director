@@ -392,6 +392,8 @@ describe('upgrading a layout preset saved by 0.2.2', () => {
 describe('an export job written by 0.2.2', () => {
   it('is refused, with what to do about it', () => {
     const parsed = parseExportJob({ ...sampleExportJob(), version: 1 });
-    expect(parsed).toEqual({ error: expect.stringMatching(/earlier version.*Make it again from the studio/) });
+    expect(parsed).toEqual({
+      error: expect.stringMatching(/earlier version.*Make it again from the studio/),
+    });
   });
 });
