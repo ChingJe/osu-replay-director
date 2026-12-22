@@ -90,6 +90,17 @@ describe('the shape in layout.json', () => {
     }
   });
 
+  it('writes no scale for a horizontal layout preset, and lists the element', () => {
+    const preset = structuredClone(builtinAsLayoutPreset(BUILTIN_LAYOUT_PRESETS[0]!));
+    const clips = preset.parts.tracks!.video.flatMap((track) =>
+      'clips' in track ? track.clips : [],
+    );
+    clips[0]!.transform.scale.value = 0.5;
+    const { unheld } = backFrom(preset);
+    expect(JSON.stringify(presetToLookFolder(preset).layout)).not.toContain('"scale"');
+    expect(unheld).toEqual([expect.stringMatching(/^timing and keyframes of /)]);
+  });
+
   it.each(['horizontal', 'vertical'] as const)(
     'is not all there is to a %s layout preset without elements, which is said',
     (shape) => {
@@ -117,6 +128,13 @@ describe('the shape in layout.json', () => {
       (layout.elements as Record<string, object>)[type!] = { scale };
       return readLayoutFile({ ...layout, ...shape }).problems.map(({ path }) => path);
     };
+    const accepts = (scale: unknown, shape: object): boolean => {
+      const json = { ...layoutOf(), ...shape };
+      const [type] = Object.keys(json.elements as object);
+      return schemaAccepts(SCHEMA, SCHEMA, { ...json, elements: { [type!]: { scale } } });
+    };
+    expect(accepts(0.5625, { shape: 'vertical' })).toBe(true);
+    expect(accepts(0.5625, {})).toBe(false);
     const at = [expect.stringMatching(/^elements\.[a-zA-Z]+\.scale$/)];
     expect(problemsOf(0.5625, { shape: 'vertical' })).toEqual([]);
     expect(problemsOf(0.5625, {})).toEqual(at);
@@ -129,7 +147,9 @@ describe('the shape in layout.json', () => {
     { shape: 'vertical', horizontalPicture: false },
     { shape: 'vertical', horizontalPicture: 'yes' },
   ])('refuses %j by the name of the field', (fields) => {
-    expect(readLayoutFile({ ...layoutOf(), ...fields }).problems).toEqual([
+    const layout = { ...layoutOf(), ...fields };
+    expect(schemaAccepts(SCHEMA, SCHEMA, layout)).toBe(false);
+    expect(readLayoutFile(layout).problems).toEqual([
       { path: 'horizontalPicture', message: expect.stringMatching(/^must be /) },
     ]);
   });

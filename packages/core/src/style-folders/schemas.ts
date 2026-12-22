@@ -162,6 +162,14 @@ const LAYOUT_SCHEMA = {
     thumbnail: choice(),
   },
   dependentRequired: { horizontalPicture: ['shape'] },
+  anyOf: [
+    { required: ['shape'] },
+    {
+      properties: {
+        elements: { additionalProperties: { type: 'object', properties: { scale: false } } },
+      },
+    },
+  ],
 };
 
 /** `schema/style.schema.json`. */
