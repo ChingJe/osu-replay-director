@@ -80,7 +80,7 @@ describe('closing with exports or imports under way', () => {
   it('says that the waiting ones are lost when the queue is not kept', async () => {
     const { paragraphs } = await questionOf({ video: video('A'), waiting: 1, kept: false });
     expect(paragraphs[1]).toBe(
-      'Exports that are waiting are lost too, as the file of the queue could not be used.',
+      'Exports you added since the app was opened are lost too, as the file of the queue could not be used.',
     );
   });
 

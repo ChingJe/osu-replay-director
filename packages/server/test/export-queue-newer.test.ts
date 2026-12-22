@@ -39,12 +39,12 @@ const open = () =>
     warn: (message) => warnings.push(message),
   });
 
-function entryOf(id: string, version: number = EXPORT_JOB_VERSION) {
+function entryOf(id: string, version: number = EXPORT_JOB_VERSION, state = 'queued') {
   const item = {
     id,
     job: { ...sampleExportJob(), version },
     title: id,
-    state: 'queued',
+    state,
     progress: null,
     fileName: `${id}.mp4`,
     error: null,
@@ -103,6 +103,15 @@ describe('jobs a newer version queued', () => {
     expect(newer.state().paused).toBe(true);
     expect(await idsIn('queue.json')).toEqual(['own', 'later']);
     expect(await readdir(root)).toEqual(['queue.json']);
+  });
+
+  it('are known by a state this version does not have, too', async () => {
+    await writeFile(
+      file,
+      queueOf([entryOf('later', EXPORT_JOB_VERSION, 'uploading'), entryOf('own')]),
+    );
+    expect(idsOf(await open())).toEqual(['own']);
+    expect(await idsIn('queue.json.newer')).toEqual(['later']);
   });
 
   it('are kept with the whole file when its version is later', async () => {

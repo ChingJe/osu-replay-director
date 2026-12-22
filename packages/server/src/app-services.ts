@@ -22,6 +22,7 @@ import { isFolder } from './fs/is-folder.ts';
 import { DirectoryListings } from './directory-listings.ts';
 import { OrdError } from './errors.ts';
 import { describeExportJob } from './export/describe-job.ts';
+import { keysInQueueFiles, queueFiles } from './export/newer-queue.ts';
 import { ExportQueue, isRunningItem } from './export/queue.ts';
 import { createFfmpegService } from './ffmpeg/detect.ts';
 import type { FfmpegService } from './ffmpeg/detect.ts';
@@ -424,15 +425,16 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   const storage = createStorageService({ paths: roots, apiCache, exports });
   // Pictures long unused, but those a job in the queue (waiting or running) draws.
   void pictures
-    .prune(async () =>
-      exports
+    .prune(async () => [
+      ...(await keysInQueueFiles(settingsFile('exportQueue'))),
+      ...exports
         .state()
         .items.filter(isUnfinishedItem)
         .flatMap((item) => [
           ...(item.job.online?.avatars ?? []).map((avatar) => avatar.sha256),
           ...(item.job.online?.pictures ?? []).map((picture) => picture.sha256),
         ]),
-    )
+    ])
     .catch((error: unknown) => log.warn('The pictures could not be tidied.', error));
   const settings = new SettingsStore({
     portableFile: () => path.join(libraryLocation.path, PORTABLE_SETTINGS_FILE),
@@ -468,6 +470,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       ...(await layoutPresets.assetHashes()),
       ...(await projects.assetHashes()),
       ...(await settings.hashes()),
+      ...(await keysInQueueFiles(settingsFile('exportQueue'))),
       // A finished item no longer keeps its job, so what it drew is not held for it.
       ...exports
         .state()
@@ -645,7 +648,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
         applied: appliedLooks,
         projectFile: (id) => path.join(library.projects, `${id}.json`),
         scanFolders: [library.projects, library.layoutPresets],
-        scanFiles: [settingsFile('exportQueue')],
+        scanFiles: () => queueFiles(settingsFile('exportQueue')),
         now: Date.now(),
         warn: (message, error) => log.warn(message, error),
       });

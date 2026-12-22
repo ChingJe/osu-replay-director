@@ -2,6 +2,7 @@ import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { asideCopies, keepCopy, setAside } from '../fs/aside.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
+import { scanHashesIfThere } from '../fs/hash-scan.ts';
 import { queueText, readQueue, writeQueue } from './queue-store.ts';
 import type { QueueEntry, QueueFile, StoredQueue } from './queue-store.ts';
 
@@ -13,6 +14,18 @@ export interface OpenedQueue extends StoredQueue {
   newerQueueFile: string | null;
   /** The file must not be written over: it holds what is kept nowhere else. */
   unsaved: boolean;
+}
+
+/** The files that hold exports still to be made: the queue's own, and the copies of `openQueueFile`. */
+export async function queueFiles(file: string): Promise<string[]> {
+  return [file, ...(await asideCopies(file, 'newer'))];
+}
+
+/** The keys of the library's files that these exports name; throws when one of them cannot be read. */
+export async function keysInQueueFiles(file: string): Promise<Set<string>> {
+  const keys = new Set<string>();
+  for (const one of await queueFiles(file)) await scanHashesIfThere(one, keys);
+  return keys;
 }
 
 /** Keeps beside `file` what this version cannot read of it: the copy's name when a newer one can. */

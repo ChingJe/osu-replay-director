@@ -133,7 +133,10 @@ function isLaterEntry(value: unknown): boolean {
     isRecord(value) &&
     isRecord(value.item) &&
     isRecord(value.item.job) &&
-    isLaterVersion(value.item.job.version, EXPORT_JOB_VERSION)
+    (isLaterVersion(value.item.job.version, EXPORT_JOB_VERSION) ||
+      (value.item.job.version === EXPORT_JOB_VERSION &&
+        isString(value.item.state) &&
+        !STATES.includes(value.item.state as ExportState)))
   );
 }
 

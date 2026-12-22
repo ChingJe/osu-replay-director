@@ -551,7 +551,7 @@ describe('what the page applied last', () => {
       applied,
       projectFile: (id: string) => path.join(projects, `${id}.json`),
       scanFolders: [projects],
-      scanFiles: [],
+      scanFiles: async () => [],
       warn: () => {},
     };
     const start = Date.now();
@@ -580,7 +580,7 @@ describe('what the page applied last', () => {
       applied,
       projectFile: (key: string) => path.join(projects, `${key}.json`),
       scanFolders: [projects],
-      scanFiles: [],
+      scanFiles: async () => [],
       warn: () => {},
     };
     const start = Date.now();
