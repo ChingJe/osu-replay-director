@@ -416,6 +416,7 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
           {
             type: 'group',
             id: 'mods-offline',
+            visible: 'var(--showMods)',
             x: BANNER_RIGHT - 600,
             y: 52,
             width: 600,
@@ -459,6 +460,13 @@ export function playerCard(tokens: CardTokens): StylePackManifest {
       'The player on a banner over badges, plays per month and facts; a title bar without the osu! API.',
     params: [
       ACCENT_PARAM,
+      {
+        key: 'showMods',
+        kind: 'boolean',
+        label: 'Show mods',
+        default: true,
+        help: 'The mods of the play, on the card without website data. NM when it has none.',
+      },
       {
         key: 'cover',
         kind: 'boolean',

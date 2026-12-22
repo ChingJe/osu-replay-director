@@ -22,6 +22,7 @@ import {
   gateMarkerPath,
   lanesToRun,
   listArgs,
+  reportArgs,
   workersAsked,
 } from './e2e-workers.mjs';
 import { testHookBuilds } from './test-hooks-marker.mjs';
@@ -160,6 +161,18 @@ function isReady(server) {
   });
 }
 
+/**
+ * The options that make Vitest write the report of the run's test times (see `reportArgs`);
+ * `lane` names the pass of a run with several workers.
+ */
+function reportOf(lane) {
+  return reportArgs(process.argv.slice(2), {
+    outputDir: path.join(root, 'out'),
+    reportPath: process.env.ORD_E2E_REPORT,
+    lane,
+  });
+}
+
 /** How many test files `lane` has for these arguments (null when Vitest could not say). */
 function filesInLane(lane, args, env) {
   const [program, ...rest] = listArgs(args);
@@ -211,7 +224,7 @@ async function runWithWorkers(workers, args, env, virtualDisplays) {
       console.log(
         `\n[test:e2e] ${pass.lane} lane: ${counts[index] ?? 'some'} file(s), ${pass.env.VITEST_MAX_WORKERS} worker(s)`,
       );
-      const code = await run(process.execPath, args, {
+      const code = await run(process.execPath, [...args, ...reportOf(pass.lane)], {
         cwd: root,
         env: { ...pass.env, ORD_E2E_LANE: pass.lane },
       });
@@ -287,11 +300,20 @@ if (buildCode !== 0) {
       } else if (wantXvfb) {
         process.exitCode = await run(
           'xvfb-run',
-          ['--auto-servernum', '--server-args=-screen 0 1920x1080x24', process.execPath, ...args],
+          [
+            '--auto-servernum',
+            '--server-args=-screen 0 1920x1080x24',
+            process.execPath,
+            ...args,
+            ...reportOf(undefined),
+          ],
           { cwd: root, env },
         );
       } else {
-        process.exitCode = await run(process.execPath, args, { cwd: root, env });
+        process.exitCode = await run(process.execPath, [...args, ...reportOf(undefined)], {
+          cwd: root,
+          env,
+        });
       }
     } catch (error) {
       console.error(error);

@@ -18,7 +18,7 @@ import { makeZip } from '../test-support/archives.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { gameSoundClips } from '../test-support/game-sound-clips.ts';
 import { toneWav } from '../test-support/sounds.ts';
-import { exportEnd, renderWindowOf } from './export-run.ts';
+import { afterExportStart, exportEnd, renderWindowOf } from './export-run.ts';
 import { chooseClipSkin, waitForInspector } from './inspector.ts';
 import { answerImportDialog, invoke } from './launch.ts';
 import { untilValue } from './timing.ts';
@@ -339,10 +339,7 @@ async function exportMarks(): Promise<string> {
   await page.waitForSelector('dialog[data-dialog="export"][open]');
   await page.click('[data-segmented="export-range"] [data-value="marks"]');
   await page.click('#export-start');
-  const warned = await page
-    .waitForSelector('dialog[data-dialog="offline"][open]', { timeout: 5000 })
-    .catch(() => null);
-  if (warned !== null) await page.click('[data-offline-action="export"]');
+  await afterExportStart(page);
   await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
   const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
   const item = await exportEnd(page, queued.id);

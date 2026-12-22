@@ -80,8 +80,8 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `leaderboard.liveRank` | `number` | - | `online`, `performance`, `board` | Rank of the play on the leaderboard right now, among the first 50 or 100 scores the osu! API gave; no value where it is not known (below all of them, when the API had more). |
 | `leaderboard.order` | `text` | - | `online`, `performance`, `board` | How the leaderboard ranks: `pp` or `score` (by score when the scores or the play have no pp, whatever was asked); no value without a leaderboard. |
 | `play.hasModIcons` | `boolean` | - | - | True when the skin the clip chose has an icon for at least one of `play.modList` (not merely when a skin is chosen). Needs `formatVersion` 3. |
-| `play.modList` | `list` | - | - | The mods of the play, one item each. |
-| `play.mods` | `text` | - | - | The mods as acronyms (`HDDT`); `NM` for none. |
+| `play.modList` | `list` | - | - | The mods of the play, one item each; empty for a play without mods and when the clip hides every mod of the play. |
+| `play.mods` | `text` | - | - | The mods as acronyms (`HDDT`); `NM` for a play without mods; empty when the clip hides every mod of the play. |
 | `player.accuracy` | `number` | - | `online` | Ranked accuracy of the player, from the osu! API. |
 | `player.avatar` | `image` | - | `online` | The player’s avatar; no value without the osu! API. |
 | `player.country` | `text` | - | `online` | The player’s country code (`JP`), from the osu! API. |
@@ -442,7 +442,7 @@ its unit and signs (`x`, `pp`, `%`, `#`, `ms`, `px`, `h`): write `{play.pp.text}
 | `play.auto` | `boolean` | - | - | True when the play is Auto’s: no replay file, no player. A play of a player is never Auto, whatever its name. |
 | `player.cover` | `image` | - | `online` | The picture on top of the player’s profile (their own cover, or the preset they chose); no value without the osu! API, or when it could not be had. |
 | `player.badgeImages` | `list` | - | `online` | The pictures of the player’s badges, the first eight in the website’s order, one item each; badges whose picture could not be had are left out. `player.badges` counts all of them. |
-| `play.modBadges` | `list` | - | - | The mods of the play as a card writes them, one item each: Classic left out, and `NM` for a play with none. Unlike `play.modList`, never empty. |
+| `play.modBadges` | `list` | - | - | The mods of the play as a card writes them, one item each: Classic left out, and `NM` for a play without mods (unless the clip hides `NM`). Unlike `play.modList`, empty only when the clip hides every mod of the play. |
 | `player.monthlyPlays` | `list` | - | `online` | The player’s plays per month, oldest first; empty for fewer than two months. |
 | `player.monthlyPlays.ticks` | `list` | - | `online` | The ticks of the axis of `player.monthlyPlays`, from the bottom. |
 | `player.monthlyPlays.years` | `list` | - | `online` | The years the axis of `player.monthlyPlays` writes under it, each at its January. |

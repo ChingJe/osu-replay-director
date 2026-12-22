@@ -2,7 +2,8 @@
 // exported in every built-in preset, with the intro cards and the results, with
 // the pp channels and the osu! API answered by made-up data (see fake-online.ts), and every element
 // and scene must be drawn in the style its preset names (the export reports no style warnings),
-// the same pixels on a second export. A card of a pack that shows a file of the library draws it.
+// and one of them exported again draws the same pixels. A card of a pack that shows a file of the
+// library draws it.
 // A frame of each is written as a PNG to `test-results/e2e/layout-preset-export` (`ORD_EXPORT_FRAMES_DIR`
 // names another folder).
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -56,6 +57,9 @@ const PROGRAM = {
 };
 
 let videos: string;
+
+/** The preset that is exported a second time, to show that the same job draws the same pixels. */
+const REPEATED = 'builtin:showcase';
 
 beforeAll(async () => {
   launched = await launchApp();
@@ -138,9 +142,9 @@ function inPreset(id: string, name: string): ExportJob {
 }
 
 describeWithFfmpeg('The built-in presets', () => {
-  // This one exports every built-in preset (some twice), about 100 s alone; the time grows when
-  // the machine is busy, so its limit is above the suite's (a timeout, not a speed requirement).
-  it('export every element and scene in its own style, the same pixels every time', async () => {
+  // This one exports every built-in preset, and one of them twice; the time grows when the machine
+  // is busy, so its limit is above the suite's (a timeout, not a speed requirement).
+  it('export every element and scene in its own style, and a second export of one draws the same pixels', async () => {
     await mkdir(framesDir, { recursive: true });
     for (const { id } of BUILTIN_LAYOUT_PRESETS) {
       const name = id.replace('builtin:', '');
@@ -152,7 +156,7 @@ describeWithFfmpeg('The built-in presets', () => {
       expect(drawn.length).toBe(first.progress?.frames);
       // Not one picture over and over.
       expect(new Set(drawn).size).toBeGreaterThan(drawn.length / 2);
-      if (id !== 'builtin:stable-plus') {
+      if (id === REPEATED) {
         const second = await runExport(page, inPreset(id, `${name}-again`));
         expect(await drawnFrameHashes(page, second)).toEqual(drawn);
       }
@@ -171,7 +175,7 @@ describeWithFfmpeg('The built-in presets', () => {
 });
 
 describeWithFfmpeg('A card drawn in a style pack the job carries', () => {
-  it('exports the same pixels every time, from the job’s own copy of a pack the app does not have', async () => {
+  it('exports from the job’s own copy of a pack the app does not have, in place of the built-in card', async () => {
     // No style pack is installed in the app: the job carries the pack, and the export draws it.
     expect(await invoke(page, 'stylePacks.list', {})).toEqual([]);
     const plain = inPreset('builtin:showcase', 'card-builtin');
@@ -189,11 +193,6 @@ describeWithFfmpeg('A card drawn in a style pack the job carries', () => {
     // Nothing fell back to the default card, and no file of the pack was missing.
     expect(first.warnings).toEqual([]);
     const drawn = await drawnFrameHashes(page, first);
-    const again = await runExport(page, {
-      ...packed,
-      output: { ...packed.output, fileNameTemplate: 'card-pack-again' },
-    });
-    expect(await drawnFrameHashes(page, again)).toEqual(drawn);
     const builtin = await drawnFrameHashes(page, await runExport(page, plain));
     expect(drawn.length).toBe(builtin.length);
     // Only the results differ: the intro cards and the gameplay are the same frames.

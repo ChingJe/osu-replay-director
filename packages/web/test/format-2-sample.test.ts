@@ -146,8 +146,16 @@ describe('the format 2 sample layout preset', () => {
   });
 
   it('is written back as it was read: no key added or dropped', () => {
-    expect(preset).toEqual(JSON.parse(layoutText));
-    expect(`${JSON.stringify(preset, null, 2)}\n`).toBe(layoutText);
+    // The one thing read in: the beatmap card the sample stores without `Show mods` is read as off.
+    const read = structuredClone(preset) as unknown as {
+      parts: { scenes: { beatmapCard: { options: Record<string, unknown> }[] } };
+    };
+    for (const look of read.parts.scenes.beatmapCard) {
+      expect(look.options.showMods).toBe(false);
+      delete look.options.showMods;
+    }
+    expect(read).toEqual(JSON.parse(layoutText));
+    expect(`${JSON.stringify(read, null, 2)}\n`).toBe(layoutText);
   });
 
   it('starts a new project with no notice, the clips and cards with their skins', async () => {

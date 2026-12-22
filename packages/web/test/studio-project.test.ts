@@ -112,6 +112,7 @@ describe('the scenes of a project', () => {
       styleId: 'builtin:results.arc',
       options: {
         accent: 'accent',
+        showMods: true,
         topPlays: true,
         ppSource: true,
         credit: true,

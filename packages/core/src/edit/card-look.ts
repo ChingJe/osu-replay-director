@@ -19,11 +19,11 @@ export function cardClipsOf(timeline: Pick<EditTimeline, 'video'>): SceneClip[] 
   );
 }
 
-/** The key of a card's look (see `lookKey`): its scene, style, options and theme, the player values it shows, the best scores it lists and the skin of its mod icons. */
+/** The key of a card's look (see `lookKey`): its scene, style, options and theme, the player values it shows, the best scores it lists, the mods it hides and the skin of its mod icons. */
 export function cardLookKey(
   card: Readonly<
     Pick<SceneClip, 'scene' | 'styleId' | 'options' | 'theme'> &
-      Pick<StyledLook, 'player' | 'topPlays' | 'skinId'>
+      Pick<StyledLook, 'player' | 'topPlays' | 'skinId' | 'hiddenMods'>
   >,
 ): string {
   return lookKey({
@@ -34,6 +34,7 @@ export function cardLookKey(
     player: card.player,
     topPlays: card.topPlays,
     skinId: card.skinId,
+    hiddenMods: card.hiddenMods,
   });
 }
 
@@ -84,6 +85,7 @@ function lookOf(choice: Readonly<SceneChoice>): SceneChoice {
     options: copyData(choice.options),
     theme: copyData(choice.theme),
     ...(choice.skinId === undefined ? {} : { skinId: choice.skinId }),
+    ...(choice.hiddenMods === undefined ? {} : { hiddenMods: [...choice.hiddenMods] }),
   };
 }
 

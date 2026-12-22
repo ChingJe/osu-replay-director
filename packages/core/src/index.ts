@@ -269,6 +269,7 @@ export {
 export { NO_CARD_PLACES } from './export/job-boards.ts';
 export type { CardPlaceJudge } from './export/job-boards.ts';
 export { upgradeStoredProject } from './project-format/upgrade.ts';
+export { projectWithAddedOptions } from './stored-looks/added-options.ts';
 export { DEFAULT_AUTO_PLAY } from './auto/auto-play.ts';
 export type { AutoPlay } from './auto/auto-play.ts';
 export {
@@ -280,6 +281,8 @@ export type { LeaderboardSize } from './widgets/leaderboard-size.ts';
 export { fullBoardLimits, mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';
 export * from './scenes/scene-data.ts';
 export { sceneOnline } from './scenes/scene-online.ts';
+export { HIDEABLE_MODS, hiddenModsOf } from './scenes/hidden-mods.ts';
+export type { HideableMod } from './scenes/hidden-mods.ts';
 export { countryNameOf, playerValues, sceneDataForCard } from './scenes/player-values.ts';
 export type { CardChanges, PlayerPicture, PlayerValues } from './scenes/player-values.ts';
 export * from './scenes/top-plays.ts';

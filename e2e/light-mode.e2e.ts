@@ -25,6 +25,7 @@ import type { LaunchedApp } from './launch.ts';
 import { loadingPageHasLeft } from './launch.ts';
 import {
   comparePreviewWithExport,
+  tightRange,
   onFrameGrid,
   playStart,
   previewPixels,
@@ -384,7 +385,7 @@ describe('what the interface draws itself and what a video shows', () => {
     );
     const timeline = (await savedProject(page)).project.timeline;
     const from = onFrameGrid(playStart(timeline) + 1000);
-    const comparison = { span: 3000, scenarios: [{ name: 'play', at: 1000 }] };
+    const tight = tightRange(from, { span: 3000, scenarios: [{ name: 'play', at: 1000 }] });
     const shownFrame = {} as Record<'dark' | 'light', Buffer>;
     for (const mode of ['dark', 'light'] as const) {
       await chooseMode(page, mode);
@@ -395,11 +396,15 @@ describe('what the interface draws itself and what a video shows', () => {
         false,
         () => undefined,
         (project) => {
-          project.inOut = { in: from, out: from + comparison.span };
+          project.inOut = { in: tight.start, out: tight.start + tight.comparison.span };
         },
       );
       await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
-      const { unequal, identical } = await comparePreviewWithExport(page, from, comparison);
+      const { unequal, identical } = await comparePreviewWithExport(
+        page,
+        tight.start,
+        tight.comparison,
+      );
       expect(unequal, `the frames in ${mode}`).toEqual([]);
       expect(identical).toBe(1);
       expect(render.errors).toEqual([]);
