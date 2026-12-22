@@ -17,7 +17,7 @@ import { removeFailedWrite } from '../fs/zip.ts';
 import { writeLayoutPresetArchive } from '../layout-presets/archive.ts';
 import type { FolderProblem } from '../style-packs/folder.ts';
 import { MADE_BY, writeStyleArchive } from '../style-packs/write-archive.ts';
-import { removeLeftovers, temporaryFor } from './pack-temporary.ts';
+import { beginTemporary, endTemporary, removeLeftovers } from './pack-temporary.ts';
 import { checkStyleTarget } from './style-check.ts';
 
 export interface PackResult {
@@ -118,7 +118,7 @@ export async function packStyleFolder(
   }
   await removeLeftovers(file);
   const scratch = await mkdtemp(path.join(os.tmpdir(), 'ord-style-pack-'));
-  const temporary = temporaryFor(file);
+  const temporary = beginTemporary(file);
   try {
     if (kind === 'style') {
       const [pack] = [...folder.packs.values()];
@@ -156,6 +156,7 @@ export async function packStyleFolder(
     await removeFailedWrite(temporary, () => {});
     throw error;
   } finally {
+    endTemporary(temporary);
     await rm(scratch, { recursive: true, force: true });
   }
   return { file, kind, problems: [], styles: folder.packs.size, warnings: check.warnings ?? [] };
