@@ -2,7 +2,7 @@
  * A layout preset larger than a layout preset may be is refused before anything is written: the
  * library does not list such a file and an import refuses it, so writing it would lose it.
  */
-import { readdir } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LAYOUT_PRESET_LIMITS } from '@ord/core';
@@ -30,6 +30,54 @@ function tooLarge(): LayoutPreset {
 
 const REFUSAL =
   /^This layout preset is too large to (save|export) \(\d+\.\d MB; at most 24 MB\)\.$/;
+
+describe('a file of the library that cannot be read as a layout preset', () => {
+  const store = (): LayoutPresetStore =>
+    new LayoutPresetStore(
+      () => root,
+      () => {},
+    );
+  const file = (): string => path.join(root, 'mine.json');
+
+  it('is told of when it is over the size limit, and not written over', async () => {
+    const text = JSON.stringify({ ...tooLarge(), version: 3 });
+    await writeFile(file(), text);
+    const problem = expect.stringMatching(
+      /^This layout preset is too large to read \(\d+\.\d MB; at most 24 MB\)\.$/,
+    ) as string;
+    expect(await store().list()).toEqual([]);
+    expect(await store().listNewer()).toEqual([{ id: 'mine', name: null, problem }]);
+    await expect(store().save('mine', sampleLayoutPreset())).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message: problem,
+    });
+    expect((await readFile(file(), 'utf8')) === text).toBe(true);
+  });
+
+  it.each([
+    ['cut short', '{"format":'],
+    ['of no version', JSON.stringify({ ...sampleLayoutPreset(), version: undefined })],
+  ])('is not written over when it is %s', async (_name, text) => {
+    await writeFile(file(), text);
+    await expect(store().save('mine', sampleLayoutPreset())).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    expect(await readFile(file(), 'utf8')).toBe(text);
+  });
+
+  it('is not written over when the system does not give it', async () => {
+    await mkdir(file());
+    await expect(store().save('mine', sampleLayoutPreset())).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    expect((await stat(file())).isDirectory()).toBe(true);
+  });
+
+  it('does not stop a save under an id that has no file', async () => {
+    expect((await store().save('mine', sampleLayoutPreset())).id).toBe('mine');
+    expect((await store().save('mine', sampleLayoutPreset())).id).toBe('mine');
+  });
+});
 
 describe('a layout preset over the size limit', () => {
   it('is not saved, and nothing is written', async () => {

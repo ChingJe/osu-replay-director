@@ -51,6 +51,7 @@ it('says for each one that the app has to be updated, by its name or its file', 
   const value = [
     { id: 'a1', name: 'Channel look' },
     { id: 'b2', name: null },
+    { id: 'c3', name: null, problem: 'This layout preset is too large to read.' },
   ];
   answers['layoutPresets.listNewer'] = { ok: true, value };
   const nodes = await panel();
@@ -60,9 +61,10 @@ it('says for each one that the app has to be updated, by its name or its file', 
   expect(rows.map((row) => row.textContent)).toEqual([
     `Channel look${sentence}`,
     `b2.json${sentence}`,
+    'c3.jsonThis layout preset is too large to read.',
   ]);
   expect(rows.flatMap((row) => allOf(row, 'button'))).toEqual([]);
-  expect(found(nodes, '[data-bin="layouts-mine"]')[0]!.textContent).toContain('2');
+  expect(found(nodes, '[data-bin="layouts-mine"]')[0]!.textContent).toContain('3');
   expect(found(nodes, '.studio-empty')).toEqual([]);
 });
 

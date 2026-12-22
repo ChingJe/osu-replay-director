@@ -28,7 +28,7 @@ import type {
 } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
-import { layoutPresetText } from './preset-json.ts';
+import { layoutPresetText, tooLargeTo } from './preset-json.ts';
 import { scanHashesIfThere } from '../fs/hash-scan.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import type { TrashItem } from '../fs/trash.ts';
@@ -235,10 +235,15 @@ export class LayoutPresetStore {
     return read.filter((entry) => entry !== null).sort(byName);
   }
 
-  /** The files a newer version wrote, by id. */
+  /** The files a newer version wrote, and those too large to read, by id. */
   async listNewer(): Promise<NewerLayoutPreset[]> {
     const newer: NewerLayoutPreset[] = [];
     for (const id of (await this.#ids()).sort()) {
+      const problem = await this.#tooLarge(id);
+      if (problem !== null) {
+        newer.push({ id, name: null, problem });
+        continue;
+      }
       const value = (await this.#readRaw(id))?.value;
       if (!isNewer(value) || !isRecord(value)) continue;
       const name = isRecord(value.manifest) ? value.manifest.name : null;
@@ -278,6 +283,24 @@ export class LayoutPresetStore {
       if (!readable.has(id)) sets.push(await this.hashesOf(id));
     }
     return sets;
+  }
+
+  /** Why the file of `id` is too large to read; null when it is not. */
+  async #tooLarge(id: string): Promise<string | null> {
+    const info = await stat(this.#file(id)).catch(() => null);
+    return info?.isFile() === true && info.size > LAYOUT_PRESET_LIMITS.jsonBytes
+      ? tooLargeTo('read', info.size)
+      : null;
+  }
+
+  /** Refuses to replace a file that this version cannot read: what it holds is kept nowhere else. */
+  async #refuseUnreadable(id: string): Promise<void> {
+    await this.#refuseNewer(id);
+    const raw = await this.#readRaw(id);
+    if (raw !== null && !('error' in readLayoutPresetJson(raw.text))) return;
+    const tooLarge = await this.#tooLarge(id);
+    const unread = 'The file of this layout preset cannot be read; it is not written over.';
+    throw new OrdError('BAD_REQUEST', tooLarge ?? unread);
   }
 
   async #refuseNewer(id: string): Promise<void> {
@@ -332,7 +355,7 @@ export class LayoutPresetStore {
         `The library already has ${MAX_LAYOUT_PRESETS} layout presets; delete one first.`,
       );
     }
-    if (id !== null) await this.#refuseNewer(id);
+    if (id !== null && ids.includes(id)) await this.#refuseUnreadable(id);
     let target = id;
     while (target === null || (id === null && ids.includes(target))) {
       target = randomBytes(6).toString('hex');
