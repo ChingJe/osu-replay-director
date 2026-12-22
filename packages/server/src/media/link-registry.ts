@@ -31,7 +31,7 @@ import { sizeText } from './disk-space.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { isLink } from '../fs/reachable.ts';
 import { OrdError } from '../errors.ts';
-import { entryToWrite, readFileEntry, readLinkEntry } from './list-records.ts';
+import { damagedIn, entriesToWrite, readFileEntry, readLinkEntry } from './list-records.ts';
 import type { DamagedFields } from './list-records.ts';
 
 export const MEDIA_FORMAT = 'osu-replay-director/media';
@@ -293,15 +293,6 @@ function parseRecords(text: string): Loaded {
   return loaded;
 }
 
-function entriesToWrite(
-  records: Readonly<Record<string, object>>,
-  { damaged }: Unused,
-): Record<string, object> {
-  return Object.fromEntries(
-    Object.entries(records).map(([key, record]) => [key, entryToWrite(record, damaged.get(key))]),
-  );
-}
-
 export class LinkRegistry {
   readonly #options: LinkRegistryOptions;
   /** Changes of the file, one after another. */
@@ -401,18 +392,19 @@ export class LinkRegistry {
       const loaded = await this.#load();
       // A file that is not this version's registry is kept beside the one made anew (never silently lost).
       if (loaded.asideReason !== null) await this.#setAside(loaded.asideReason);
-      const { other } = loaded;
       // The change is made to a copy: the registry that is held is replaced only once the file is written.
       const data = structuredClone(loaded.data);
       const result = change(data);
+      const damaged = damagedIn(loaded.other.damaged, data.files, data.links);
+      const other = { ...loaded.other, damaged };
       await mkdir(this.#options.folder(), { recursive: true });
       const text = `${JSON.stringify(
         {
           format: MEDIA_FORMAT,
           version: MEDIA_VERSION,
           ...other.rest,
-          files: { ...other.files, ...entriesToWrite(data.files, other) },
-          links: { ...other.links, ...entriesToWrite(data.links, other) },
+          files: { ...other.files, ...entriesToWrite(data.files, damaged) },
+          links: { ...other.links, ...entriesToWrite(data.links, damaged) },
           ...(Object.keys(data.missingSince).length === 0
             ? {}
             : { missingSince: data.missingSince }),

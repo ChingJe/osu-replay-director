@@ -123,10 +123,27 @@ export function isWhole(entry: ReadEntry<unknown> | null): boolean {
 }
 
 /** `record` as it is written: a damaged field that was given no new value is written as it was in the file. */
-export function entryToWrite(record: object, damaged: DamagedFields = {}): object {
+function entryToWrite(record: object, damaged: DamagedFields = {}): object {
   const entry: Record<string, unknown> = { ...record };
   for (const [name, { inFile, used }] of Object.entries(damaged)) {
     if (isDeepStrictEqual(entry[name], used)) entry[name] = inFile;
   }
   return entry;
+}
+
+export function entriesToWrite(
+  records: Readonly<Record<string, object>>,
+  damaged: ReadonlyMap<string, DamagedFields>,
+): Record<string, object> {
+  return Object.fromEntries(
+    Object.entries(records).map(([key, record]) => [key, entryToWrite(record, damaged.get(key))]),
+  );
+}
+
+/** `damaged` without the entries that none of `lists` holds any more. */
+export function damagedIn(
+  damaged: ReadonlyMap<string, DamagedFields>,
+  ...lists: readonly Readonly<Record<string, object>>[]
+): Map<string, DamagedFields> {
+  return new Map([...damaged].filter(([key]) => lists.some((list) => key in list)));
 }

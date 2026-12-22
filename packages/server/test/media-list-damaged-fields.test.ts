@@ -171,6 +171,25 @@ describe('a field that is not whole', () => {
     expect((await written()).links[LINK]).toEqual(link({ copy: COPY, copyShared: false, mtimeMs }));
   });
 
+  it.each(FILE_FIELDS)(
+    'is forgotten with its record, so the file is recorded anew: %s, %j',
+    async (field, value) => {
+      const assets = library();
+      const { links } = assets;
+      await write({ [FILE]: file({ [field]: value }) }, {});
+      await links.forgetFiles([FILE]);
+      const anew = {
+        origin: '',
+        converted: null,
+        sounds: { tracks: [], mix: false },
+        source: null,
+      };
+      await links.recordFile(FILE, anew);
+      expect((await written()).files[FILE]).toEqual(anew);
+      expect(await assets.whyNotCleaned()).toBeNull();
+    },
+  );
+
   it('does not make the copy of a link its own to remove', async () => {
     await write({}, { [LINK]: link({ copy: COPY, copyShared: 'yes' }) });
     await library().removeLink(LINK, discard);
