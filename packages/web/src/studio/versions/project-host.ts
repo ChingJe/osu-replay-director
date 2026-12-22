@@ -558,7 +558,7 @@ export class ProjectHost {
         // A play with no project of its own yet has nothing in a file, and nothing to be told.
         if (this.ident.id !== null) {
           this.ident.unusable = {};
-          instead = 'timeline';
+          instead = byLook ? 'step' : 'timeline';
         }
       }
       // The refit is part of the step, so the file takes it too (no `asFitting`).

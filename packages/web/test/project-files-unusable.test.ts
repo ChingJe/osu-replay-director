@@ -181,7 +181,7 @@ describe('a version whose time line could not be used', () => {
     const slower = { ...FACTS, play: { ...FACTS.play, clockRate: 0.5 } };
     expect(projects.attach(slower, context, { ...LOAD_LOOK, skipIntro })).toMatchObject({
       origin: 'rebuilt',
-      instead: 'timeline',
+      instead: 'step',
     });
     await flushProjects();
     expect(calls.map((call) => call.channel)).toEqual(['projects.setAside', 'projects.save']);
