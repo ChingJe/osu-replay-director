@@ -86,7 +86,7 @@ export interface AppInfo {
 // ---------------------------------------------------------------------------
 
 export const CHOOSE_OSU_AGAIN =
-  'The file with your osu! folders was damaged, so it is not known which folders are osu!’s. Choose them again in the settings, under osu! folders, then try again.';
+  'The file with your osu! folders was damaged, so it is not known which folders are osu!’s. Choose both osu! stable and osu! lazer again in the settings, under osu! folders, also one you do not have, then try again.';
 
 export const API_ERROR_CODES = [
   'UNSUPPORTED_TYPE',
@@ -369,8 +369,8 @@ export interface IpcContract
    */
   'library.use': { request: { token: string }; response: LibraryLocation };
   /**
-   * May take seconds while a drive does not answer. With `again` everything is asked anew, so that
-   * a folder that no longer leads into osu! is written again; the open library stays open.
+   * May take seconds while a drive does not answer. With `again` the open library is looked at anew, so
+   * that a folder that no longer leads into osu! is written again; the open library stays open.
    */
   'library.problem': { request: { again?: boolean }; response: LibraryProblem | null };
   /**

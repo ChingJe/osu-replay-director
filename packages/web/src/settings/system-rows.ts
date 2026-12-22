@@ -120,9 +120,11 @@ function pickFolder(
     .catch((error: unknown) => ctx.report(error));
 }
 
-function chooseAgainNote(): HTMLElement {
+function chooseAgainNote(source: LocalSource): HTMLElement {
+  const songs =
+    source === 'stable' ? ' If you had chosen its Songs folder by hand, choose that one too.' : '';
   const element = note('warning', [
-    'The file with your choice was damaged. Choose here again how this osu! is found: until then the library cannot be moved or changed.',
+    `The file with your choice was damaged. Choose again how this osu! is found, also if you do not have it.${songs} Until both are chosen, the library cannot be moved, or another one chosen, and new video folders are refused.`,
   ]);
   element.setAttribute('data-field', 'choose-again');
   return element;
@@ -183,9 +185,10 @@ export function sourceControl(ctx: SettingsContext, source: LocalSource): HTMLEl
       pathText(status.path, 'No folder found in the usual places'),
     ]),
     el('div', { class: 'setting-actions' }, actions),
-    ...(status.chooseAgain ? [chooseAgainNote()] : []),
+    ...(status.chooseAgain ? [chooseAgainNote(source)] : []),
   ]);
-  if (source === 'stable' && (status.problem === 'songsMissing' || status.songsPath)) {
+  const songsShown = status.problem === 'songsMissing' || status.songsPath || status.chooseAgain;
+  if (source === 'stable' && songsShown) {
     const songs = actionButton('Choose…', 'change-songs', () => {
       if (status.path === null) return;
       // Without a folder, the installation's folder stays the one it reads now.

@@ -390,7 +390,7 @@ it('opens with a link to a folder in osu! that is not osu!’s, once that is con
 });
 
 describe('a damaged file of the osu! folders', () => {
-  const again = { code: 'WRITE_FAILED', message: expect.stringContaining('Choose them again') };
+  const again = { code: 'WRITE_FAILED', message: expect.stringContaining('again in the settings') };
   const file = () => rig.settingsFile('local-sources.json');
   beforeEach(async () => {
     await mkdir(path.dirname(file()), { recursive: true });
@@ -406,7 +406,7 @@ describe('a damaged file of the osu! folders', () => {
       await expect(libraryLocation.move(target)).rejects.toMatchObject(again);
       const use = await libraryLocation.checkUse(rig.chosen);
       expect(use).toMatchObject({ problem: 'chooseOsu' });
-      await expect(libraryLocation.use(rig.chosen)).rejects.toThrow('Choose them again');
+      await expect(libraryLocation.use(rig.chosen)).rejects.toThrow('again in the settings');
       await expect(local.osuFolders.refuseNewFolder()).rejects.toMatchObject(again);
     };
     const marked = async () =>
@@ -430,7 +430,7 @@ describe('a damaged file of the osu! folders', () => {
   it('keeps a cache folder from being taken that was not used before', async () => {
     const cacheDir = path.join(root, 'new cache');
     const fixed = { cacheDir, cacheDirFixed: true };
-    await expect(rig.start(fixed)).rejects.toThrow(/ORD_CACHE_DIR.*Choose them again/);
+    await expect(rig.start(fixed)).rejects.toThrow(/ORD_CACHE_DIR.*again in the settings/);
     await expect(readdir(cacheDir)).rejects.toThrow('ENOENT');
     await mkdir(path.join(cacheDir, 'local'), { recursive: true });
     services = await rig.start(fixed);
