@@ -1,40 +1,37 @@
 /**
  * What `mixMediaOf` does with a media file whose sound cannot be played: it says so (`problems`)
- * when this computer cannot decode the codec, and a window the decoder gives in another shape
+ * when the file cannot be read or this computer cannot decode it, and a window the decoder gives in another shape
  * fails the read as a `MediaSoundError` (a sentence for the user), not as silence.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MediaSoundError, mixMediaOf } from '../src/export/audio/media-sources.ts';
+import type { MediaDecodeCache } from '../src/export/audio/media-sources.ts';
 import type { MediaCue } from '../src/export/audio/mix-types.ts';
 import { newTimeline } from './project-fixtures.ts';
 
 const state = vi.hoisted(() => ({
+  /** Why the container file cannot be opened: an error, or that the library has none. */
+  opening: null as Error | 'missing' | null,
   problem: null as string | null,
   windowFails: false,
 }));
 
 vi.mock('../src/render/media/media-file.ts', () => ({
   MediaFile: {
-    open: async () => ({
-      header: {
-        video: null,
-        sounds: [
-          {
-            sampleRate: 48_000,
-            channels: 2,
-            outputFrames: 100_000,
-            primingFrames: 0,
-          },
-          {
-            sampleRate: 44_100,
-            channels: 1,
-            outputFrames: 88_200,
-            primingFrames: 0,
-          },
-        ],
-      },
-      close: () => {},
-    }),
+    open: async () => {
+      if (state.opening === 'missing') return null;
+      if (state.opening !== null) throw state.opening;
+      return {
+        header: {
+          video: null,
+          sounds: [
+            { sampleRate: 48_000, channels: 2, outputFrames: 100_000, primingFrames: 0 },
+            { sampleRate: 44_100, channels: 1, outputFrames: 88_200, primingFrames: 0 },
+          ],
+        },
+        close: () => {},
+      };
+    },
   },
 }));
 vi.mock('../src/render/media/sound-windows.ts', () => ({
@@ -54,6 +51,12 @@ vi.mock('../src/render/media/sound-windows.ts', () => ({
 }));
 
 const HASH = 'a'.repeat(64);
+
+afterEach(() => {
+  state.opening = null;
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 function job(clip: Record<string, unknown> = {}) {
   const timeline = newTimeline();
@@ -91,8 +94,53 @@ describe('the sound of a media file that cannot be played', () => {
     state.problem = 'This computer cannot decode the sound.';
     state.windowFails = false;
     const media = await mixMediaOf(job() as never, new Set());
-    expect(media.problems).toEqual(['This computer cannot decode the sound.']);
+    expect(media.problems).toEqual([
+      'The sound of "v.mp4" cannot be played: This computer cannot decode the sound.',
+    ]);
     expect(media.sounds.size).toBe(0);
+  });
+
+  it('is reported when the file cannot be read, and asked for again the next time', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    state.problem = null;
+    const cache: MediaDecodeCache = new Map();
+    for (const [opening, why] of [
+      [new Error('HTTP 500'), 'The file could not be read.'],
+      ['missing', 'The file is not in the library.'],
+    ] as const) {
+      state.opening = opening;
+      const media = await mixMediaOf(job() as never, new Set(), cache);
+      expect(media.problems).toEqual([`The sound of "v.mp4" cannot be played: ${why}`]);
+      expect(media.sounds.size).toBe(0);
+    }
+    state.opening = null;
+    const media = await mixMediaOf(job() as never, new Set(), cache);
+    expect(media.problems).toEqual([]);
+    expect(media.sounds.size).toBe(1);
+  });
+
+  it('is reported when a sound file cannot be read or decoded', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal(
+      'OfflineAudioContext',
+      class {
+        decodeAudioData = () => Promise.reject(new Error('Unable to decode audio data'));
+      },
+    );
+    for (const [hash, status, why] of [
+      ['b', 200, 'This computer cannot decode the sound file.'],
+      ['c', 500, 'The file could not be read.'],
+      ['d', 404, 'The file is not in the library.'],
+    ] as const) {
+      vi.stubGlobal('fetch', async () => new Response(new Uint8Array(8), { status }));
+      const asset = { sha256: hash.repeat(64), type: 'mp3', name: 'voice.mp3' };
+      const spoken = job({ source: { kind: 'asset', asset } });
+      const media = await mixMediaOf(spoken as never, new Set());
+      expect(media.problems).toEqual([`The sound of "voice.mp3" cannot be played: ${why}`]);
+      // A file known to be missing was told of before the export: it is left out without a word.
+      const known = await mixMediaOf(spoken as never, new Set([asset.sha256]));
+      expect(known.problems).toEqual([]);
+    }
   });
 
   it('fails the read of a window as a sentence for the user that names the file', async () => {

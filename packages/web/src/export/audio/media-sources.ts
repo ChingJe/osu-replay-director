@@ -5,9 +5,9 @@
  * the decoded sound. A container file (a video, and later MOV, MKV and M4A) is opened as a
  * `MediaFile` for its index: its duration (where a looping video wraps) comes from there, and its
  * first sound track is a `SparsePcm` that the mix fills with the windows it plays
- * (`ready`; `sound-windows.ts`), at the track's own rate and channels. A file without sound, or
- * whose sound cannot be decoded, is left out (silent), with a warning in the console; so is a
- * missing file.
+ * (`ready`; `sound-windows.ts`), at the track's own rate and channels. A file without sound is
+ * silent. One that cannot be read, or whose sound cannot be decoded, is left out too and named in
+ * `problems`: the preview tells of it, an export stops.
  */
 
 import { EXPORT_SAMPLE_RATE } from '@ord/core';
@@ -49,29 +49,32 @@ interface DecodedFile {
   windows: SoundWindows | null;
 }
 
-/** Reads the sound file `sha256`: its length and its sound at the export's sample rate. */
-async function decodeSoundFile(sha256: string): Promise<DecodedFile | null> {
+/** The answer of `read`, which reads a file of the library; rejects with a sentence for the user when there is none. */
+async function fromLibrary<T>(read: Promise<T | null>): Promise<T> {
+  let found: T | null;
   try {
-    const bytes = await assetBytes(sha256);
-    if (bytes === null) return null;
+    found = await read;
+  } catch (error) {
+    throw new Error('The file could not be read.', { cause: error });
+  }
+  if (found === null) throw new Error('The file is not in the library.');
+  return found;
+}
+
+/** Reads the sound file `sha256`: its length and its sound at the export's sample rate. */
+async function decodeSoundFile(sha256: string): Promise<DecodedFile> {
+  const bytes = await fromLibrary(assetBytes(sha256));
+  try {
     const { durationMs, sampleRate, channels } = await decodeSound(bytes, EXPORT_SAMPLE_RATE);
     return { durationMs, sound: { sampleRate, channels }, windows: null };
   } catch (error) {
-    console.warn(`The sound file ${sha256} cannot be decoded:`, error);
-    return null;
+    throw new Error('This computer cannot decode the sound file.', { cause: error });
   }
 }
 
 /** Opens the container file `sha256`: its duration and the windows of its sound track `stream`. */
-async function openContainer(sha256: string, stream: number): Promise<DecodedFile | null> {
-  let file: MediaFile | null;
-  try {
-    file = await MediaFile.open(sha256);
-  } catch (error) {
-    console.warn(`Could not read the file ${sha256}:`, error);
-    return null;
-  }
-  if (file === null) return null;
+async function openContainer(sha256: string, stream: number): Promise<DecodedFile> {
+  const file = await fromLibrary(MediaFile.open(sha256));
   const { video, sounds } = file.header;
   const track = sounds[stream];
   const durationMs =
@@ -86,7 +89,6 @@ async function openContainer(sha256: string, stream: number): Promise<DecodedFil
   }
   const problem = await soundProblem(track);
   if (problem !== null) {
-    console.warn(`The file ${sha256} has no sound that can be decoded: ${problem}`);
     file.close();
     return { durationMs, sound: null, windows: null, problem };
   }
@@ -224,19 +226,25 @@ export async function mixMediaOf(
   const files = new Map<string, { sample: string; durationMs: number }>();
   const sounds = new Map<string, MixSound>();
   const filling = new Map<string, DecodedFile & { readonly name: string }>();
-  const problems: string[] = [];
+  const problems = new Set<string>();
   for (const [key, { asset, stream }] of wanted) {
     const hash = asset.sha256;
-    let file = cache.get(key) ?? null;
-    if (file === null) {
-      file = isAudioType(asset.type)
-        ? await decodeSoundFile(hash)
-        : await openContainer(hash, stream);
-      // A file that could not be read is asked for again next time (it may be there by then).
-      if (file !== null) cache.set(key, file);
+    let file = cache.get(key);
+    if (file === undefined) {
+      try {
+        file = await (isAudioType(asset.type)
+          ? decodeSoundFile(hash)
+          : openContainer(hash, stream));
+      } catch (error) {
+        // Not kept: the file is asked for again next time (it may be there by then).
+        console.warn(`The sound of the file ${hash} is left out:`, error);
+        problems.add(notPlayed(asset.name, error));
+        continue;
+      }
+      cache.set(key, file);
     }
-    if (file?.problem != null && !problems.includes(file.problem)) problems.push(file.problem);
-    if (file?.sound == null) continue;
+    if (file.problem !== undefined) problems.add(notPlayed(asset.name, new Error(file.problem)));
+    if (file.sound === null) continue;
     sounds.set(assetUrl(hash, stream), file.sound);
     files.set(key, { sample: assetUrl(hash, stream), durationMs: file.durationMs });
     if (file.windows !== null) filling.set(assetUrl(hash, stream), { ...file, name: asset.name });
@@ -244,7 +252,7 @@ export async function mixMediaOf(
   return {
     files,
     sounds,
-    problems,
+    problems: [...problems],
     async ready(needs, listener, trim = true) {
       for (const [key, file] of filling) {
         const sound = file.sound as SparsePcm;
