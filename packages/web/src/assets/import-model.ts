@@ -21,6 +21,21 @@ export interface ImportChoice {
   quality: ConvertQuality;
   size: 'full' | 'half';
   sounds: SoundChoice;
+  /** What "Mix the checked tracks" says; only two tracks or more are mixed (see `chooseSounds`). */
+  mixWanted: boolean;
+}
+
+/** Brings the sound tracks `tracks` with the file, mixed when `mixWanted` and there are several. */
+export function chooseSounds(
+  choice: ImportChoice,
+  tracks: readonly number[],
+  mixWanted: boolean,
+): void {
+  choice.mixWanted = mixWanted;
+  choice.sounds = {
+    tracks: [...tracks].sort((a, b) => a - b),
+    mix: mixWanted && tracks.length >= 2,
+  };
 }
 
 /** The choices a file starts with: what the settings and the file's own facts suggest. */
@@ -30,6 +45,7 @@ export function initialChoice(inspection: MediaInspection): ImportChoice {
     quality: inspection.defaults.quality,
     size: 'full',
     sounds: inspection.defaults.sounds,
+    mixWanted: inspection.defaults.sounds.mix,
   };
 }
 
