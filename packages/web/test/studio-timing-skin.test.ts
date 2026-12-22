@@ -11,6 +11,7 @@ import type { StudioState } from '../src/project/studio-state.ts';
 import {
   background,
   gameplay,
+  scene,
   timeline,
   transition,
   videoTrack,
@@ -122,6 +123,16 @@ describe('how the player draws the play at a moment of the video', () => {
       expect.objectContaining({ dim: 0.2, blur: 4, opacity: 1 }),
     ]);
     expect(timing.scene(timing.clock(2500))!.backgrounds).toEqual([]);
+  });
+
+  it('is as bright and sharp under a card that dims and blurs what it is over', () => {
+    const { state, timing } = setup([clean(0, 1000, 2000)]);
+    state.timeline.video.unshift(videoTrack('under', [background('bg', 0, 1000, { dim: 0.4 })]));
+    const without = timing.scene(timing.clock(1500));
+    const card = scene('results', 0, 1000, { scene: 'results', behind: { dim: 0.6, blur: 30 } });
+    state.timeline.video.push(videoTrack('cards', [card]));
+    expect(timing.scene(timing.clock(1500))).toEqual(without);
+    expect(without!.backgrounds).toHaveLength(1);
   });
 
   it('is as the first play starts for a time the video never shows, also with no play at all', () => {
