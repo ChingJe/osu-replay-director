@@ -100,6 +100,12 @@ class Recorder {
   fill(): void {
     this.#paint('fill', this.fillStyle);
   }
+  fillRect(x: number, y: number, width: number, height: number): void {
+    const path = this.path;
+    this.path = [{ method: 'roundRect', args: [x, y, width, height, 0, 0, 0, 0].map(plain) }];
+    this.fill();
+    this.path = path;
+  }
   stroke(): void {
     this.#paint('stroke', this.strokeStyle);
   }

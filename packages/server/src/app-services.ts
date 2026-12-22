@@ -9,6 +9,7 @@
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
+  CHOOSE_OSU_AGAIN,
   API_REFRESH_SETTING,
   OSU_API_REQUESTS_PER_MINUTE,
   isLinkKey,
@@ -17,7 +18,9 @@ import {
 } from '@ord/core';
 import type { AssetUsage, IpcEventName, IpcEvents, LibraryKind } from '@ord/core';
 import { dataPaths, stylesDir } from './data-dir.ts';
+import { isFolder } from './fs/is-folder.ts';
 import { DirectoryListings } from './directory-listings.ts';
+import { OrdError } from './errors.ts';
 import { describeExportJob } from './export/describe-job.ts';
 import { ExportQueue, isRunningItem } from './export/queue.ts';
 import { createFfmpegService } from './ffmpeg/detect.ts';
@@ -32,10 +35,16 @@ import type { MediaIndexer } from './media/media-indexer.ts';
 import { PeaksStore, mediaPeaksDir } from './media/peaks-store.ts';
 import { nodeDetectHost } from './installs/detect.ts';
 import { lazerCacheDir } from './installs/lazer/lazer-scan.ts';
+import { LOCAL_SOURCES_FILE } from './installs/settings.ts';
+import { leadsElsewhere } from './installs/library-places.ts';
+import { CLEAR_OF_OSU } from './installs/osu-folders.ts';
 import { LocalSources } from './installs/sources.ts';
 import { openLibrary } from './library/library.ts';
 import { LibraryLocationService } from './library/library-location.ts';
-import { APP_SETTINGS_FILE, resolveLibraryDir } from './library/library-setting.ts';
+import { APP_SETTINGS_FILE } from './library/library-setting.ts';
+import { resolveLibraryDir } from './library/library-entry.ts';
+import type { EntryOptions } from './library/library-entry.ts';
+import { anyLibraryFolder } from './library/library-use.ts';
 import type { LibraryService } from './library/library.ts';
 import { resolveOrdUrl } from './ord-url.ts';
 import type { OrdRoots } from './ord-url.ts';
@@ -75,6 +84,7 @@ export interface AppServicesOptions {
   dataDirFixed?: boolean;
   /** The cache folder (`resolveCacheDir`): local installations' indexes, the API cache, export temp files. */
   cacheDir: string;
+  cacheDirFixed?: boolean;
   /** The application's settings folder (Electron's `userData`): local sources, ffmpeg, credentials, the queue. */
   settingsDir: string;
   /**
@@ -94,6 +104,7 @@ export interface AppServicesOptions {
   appVersion: string;
   /** The keychain (Electron's `safeStorage`). */
   encryption: Encryption;
+  askLinks?: EntryOptions['askLinks'];
   /** `<Videos>/osu-replay-director`. */
   defaultVideoFolder: string;
   /** The script of the worker thread that inspects media files (`media/inspect-worker.ts`, bundled). */
@@ -188,7 +199,7 @@ export interface AppServices {
 
 /** The files of the application's settings folder. */
 const SETTINGS_FILES = Object.freeze({
-  localSources: 'local-sources.json',
+  localSources: LOCAL_SOURCES_FILE,
   ffmpeg: 'ffmpeg.json',
   credentials: 'osu-api-credentials.json',
   exportQueue: 'export-queue.json',
@@ -236,17 +247,46 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     onStatus: (statuses) => emit('sources.changed', { statuses }),
     onProgress: (source, progress) => emit('library.scanProgress', { source, ...progress }),
     onChange: (kinds) => libraryChanged(kinds),
+    openLibrary: () => libraryLocation.path,
+    onFoldersChange: () => libraryLocation.osuFoldersChanged(),
   });
   const appSettings = path.join(settingsDir, APP_SETTINGS_FILE);
   const fixed = options.dataDirFixed ?? false;
-  const paths = dataPaths(
-    await resolveLibraryDir({
-      settingsFile: appSettings,
-      defaultDir: options.dataDir,
-      fixed,
-      warn: (message, error) => log.warn(message, error),
-    }),
-  );
+  const inOsu = (folder: string) => local.osuFolders.contain(folder);
+  for (const [named, inside, variable] of [
+    [fixed, () => anyLibraryFolder(options.dataDir, inOsu), 'ORD_DATA_DIR'],
+    [options.cacheDirFixed ?? false, () => inOsu(cacheDir), 'ORD_CACHE_DIR'],
+  ] as const) {
+    if (named && (await inside())) {
+      throw new OrdError(
+        'BAD_REQUEST',
+        `The folder ${variable} names is inside an osu! folder, which is never written to. Name another folder.`,
+      );
+    }
+  }
+  const newCache =
+    options.cacheDirFixed && !(await isFolder(path.dirname(lazerCacheDir(cacheDir))));
+  if (newCache && (await local.osuFolders.mustChooseAgain())) {
+    throw new OrdError(
+      'BAD_REQUEST',
+      `The folder ORD_CACHE_DIR names is not used yet. ${CHOOSE_OSU_AGAIN} Start the app without ORD_CACHE_DIR to do so.`,
+    );
+  }
+  const entry: EntryOptions = {
+    settingsFile: appSettings,
+    defaultDir: options.dataDir,
+    fixed,
+    // Looking for osu! would hold up every start with the application's own folder.
+    lookForOsu: async (places) =>
+      places[0]!.folder === options.dataDir && !leadsElsewhere(places)
+        ? CLEAR_OF_OSU
+        : local.osuFolders.look(places),
+    askLinks: options.askLinks,
+    tellWait: (wait) => options.emit('library.linkWait', { wait }),
+    memory: { confirmed: [], passedOver: null },
+    warn: (message, error) => log.warn(message, error),
+  };
+  const paths = dataPaths(await resolveLibraryDir(entry));
   // Updated in place when the library moves: `ord://`, pp and the storage usage read them.
   const roots: OrdRoots = {
     songs: paths.songs,
@@ -278,18 +318,23 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       builtinSkins: options.builtinSkins,
       onChange: () => listings.clear(),
       local,
+      refuseWrites: () => libraryLocation.refuseWrites(['songs', 'skins', 'replays', 'scratch']),
       logger: log,
     }),
     performance,
   );
   const libraryLocation = new LibraryLocationService({
+    ...entry,
     library,
-    settingsFile: appSettings,
-    defaultDir: options.dataDir,
-    fixed,
     cacheDir,
-    osuFolders: () => local.folders(),
+    overlapsOsu: (folder) => local.osuFolders.overlap(folder),
+    osuFolderIn: (folder) => local.osuFolders.foundIn(folder),
+    mustChooseOsu: () => local.osuFolders.mustChooseAgain(),
+    onProblem: (problem) => emit('library.problemChanged', { problem }),
     importRunning: () => imports.running > 0,
+    exportsUnfinished: () => exports.unfinished,
+    exportsBusy: () => exports.busy,
+    onSettled: () => exports.libraryReady(),
     onSwitch: (moved, kind) => {
       Object.assign(roots, {
         songs: moved.songs,
@@ -304,7 +349,6 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     },
     onProgress: (progress) => emit('library.moveProgress', progress),
     pauseBackground: () => performance.pause(),
-    warn: (message, error) => log.warn(message, error),
   });
 
   // One cache: what "Clear the API cache" deletes is what the client reads.
@@ -365,7 +409,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     defaultFolder: options.defaultVideoFolder,
     tempFolder: path.join(cacheDir, 'export-temp'),
     describe: (job) => describeExportJob(library, job, Date.now()),
-    osuFolders: () => local.folders(),
+    overlapsOsu: (folder) => local.osuFolders.overlap(folder),
+    libraryMoving: () => libraryLocation.moving,
     ffmpeg: () => ffmpeg.status(),
     onChange: (state) => emit('export.changed', state),
     onProgress: (id, progress) => emit('export.progress', { id, progress }),
@@ -391,6 +436,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     .catch((error: unknown) => log.warn('The pictures could not be tidied.', error));
   const settings = new SettingsStore({
     portableFile: () => path.join(libraryLocation.path, PORTABLE_SETTINGS_FILE),
+    refuseWrites: () => libraryLocation.refuseWrites(['root']),
     machineFile: settingsFile('machineSettings'),
     warn: (message, error) => log.warn(message, error),
   });
@@ -406,6 +452,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   // queued job uses them.
   const assets = new AssetLibrary({
     folder: () => roots.assets,
+    refuseWrites: () => libraryLocation.refuseWrites(['assets']),
+    warn: (message, error) => log.warn(message, error),
     // What was made for a linked file is no longer right when its link is removed or points elsewhere.
     forgetCaches: async (key) => {
       await Promise.all([mediaIndexer.forget(key), peaks.forget(key)]);
@@ -473,6 +521,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     );
   const projects = new ProjectService({
     libraryDir: () => libraryLocation.path,
+    refuseWrites: (places) => libraryLocation.refuseWrites(places),
     assets,
     library,
     resolveFile: async (url) => {
@@ -501,8 +550,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     applied: appliedLooks,
     appVersion: options.appVersion,
     emit: (state) => emit('styleFolders.changed', state),
-    // Nothing is kept in the library while it is being moved.
-    suspended: () => libraryLocation.moving,
+    refuseWrite: (folder) => local.osuFolders.refuse(folder),
+    suspended: async () => libraryLocation.moving || !libraryLocation.writable('styleDrafts'),
     warn: (message, error) => log.warn(message, error),
   });
   const layoutPresets = new LayoutPresetService({
@@ -510,6 +559,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     drafts,
     assets,
     libraryDir: () => libraryLocation.path,
+    refuseWrites: (places) => libraryLocation.refuseWrites(places),
     skins: () => library.listSkins(),
     ffmpegReady: async () => (await ffmpeg.status()).found,
     onChange: () => emit('layoutPresets.changed', {}),

@@ -67,5 +67,5 @@
     },
     { "name": "project", "folders": ["project"] }
   ],
-  "entries": ["index.ts"]
+  "entries": ["index.ts", "bridge-index.ts"]
 }

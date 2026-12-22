@@ -26,6 +26,7 @@ import type {
   PictureWrite,
 } from '@ord/core';
 import { pictureSizeOf } from '../assets/picture-size.ts';
+import { holdHalfDone } from '../project/half-done.ts';
 import { el } from '../dom.ts';
 import { numberField, rangeControl, shownNumber } from './options-form.ts';
 
@@ -160,7 +161,22 @@ export function framingEditor(config: FramingEditorConfig): HTMLElement | null {
   /** Writes the parts `part` to every target that has a chosen picture and has it otherwise. */
   const keep = (part: Partial<PictureFrame>): void => {
     const writes = reframed(pictures, part, true);
-    if (writes.length > 0) config.frames(writes);
+    if (writes.length === 0) return;
+    // The next write may come before the panel is drawn again, and must build on this one.
+    for (const write of writes) pictures[write.target] = write.picture;
+    config.frames(writes);
+  };
+
+  let wheel: { timer: ReturnType<typeof setTimeout>; release: () => void } | null = null;
+  const stopWheel = (): void => {
+    if (wheel === null) return;
+    clearTimeout(wheel.timer);
+    wheel.release();
+    wheel = null;
+  };
+  const keepZoom = (): void => {
+    stopWheel();
+    keep({ scale: frame.scale });
   };
 
   // Drag: the picture follows the pointer; the sides it moved along are kept when it is let go.
@@ -168,6 +184,8 @@ export function framingEditor(config: FramingEditorConfig): HTMLElement | null {
     if (event.button !== 0 || image.naturalWidth === 0) return;
     event.preventDefault();
     view.setPointerCapture(event.pointerId);
+    const zoomed = wheel !== null;
+    stopWheel();
     const from = { x: event.clientX, y: event.clientY, frame: { ...frame } };
     const pixels = view.getBoundingClientRect().width / reference.w;
     const move = (next: PointerEvent): void => {
@@ -185,11 +203,16 @@ export function framingEditor(config: FramingEditorConfig): HTMLElement | null {
       );
       place();
     };
-    const end = (): void => {
+    const stop = (): void => {
+      release();
       view.removeEventListener('pointermove', move);
       view.removeEventListener('pointerup', end);
       view.removeEventListener('pointercancel', end);
-      keep(changedFramePart(from.frame, frame));
+    };
+    const release = holdHalfDone({ drop: stop, leave: stop });
+    const end = (): void => {
+      stop();
+      keep({ ...(zoomed ? { scale: frame.scale } : {}), ...changedFramePart(from.frame, frame) });
     };
     view.addEventListener('pointermove', move);
     view.addEventListener('pointerup', end);
@@ -197,15 +220,17 @@ export function framingEditor(config: FramingEditorConfig): HTMLElement | null {
   });
 
   // The wheel zooms; the scale is kept once the wheel has been still.
-  let timer: ReturnType<typeof setTimeout> | null = null;
   view.addEventListener(
     'wheel',
     (event) => {
       event.preventDefault();
       frame.scale = zoomedPictureFrame(frame, event.deltaY).scale;
       place();
-      if (timer !== null) clearTimeout(timer);
-      timer = setTimeout(() => keep({ scale: frame.scale }), WHEEL_QUIET_MS);
+      stopWheel();
+      wheel = {
+        timer: setTimeout(keepZoom, WHEEL_QUIET_MS),
+        release: holdHalfDone({ drop: stopWheel, leave: keepZoom }),
+      };
     },
     { passive: false },
   );
@@ -283,11 +308,16 @@ function axisField(
       min: percent(min),
       max: percent(max),
       decimals: 0,
+      shown: () => frame[part],
       live: (next) => {
         frame[part] = clampedFramePart({ [part]: next / 100 })[part]!;
         place();
       },
       end: (next) => keep({ [part]: next / 100 }),
+      cancel: (was) => {
+        frame[part] = was;
+        place();
+      },
     },
     onCommit: (next) => {
       const clamped = clampedFramePart({ [part]: next / 100 })[part]!;

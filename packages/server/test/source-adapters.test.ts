@@ -25,10 +25,10 @@ const manualSongs: LocalSourceSettings = {
 };
 
 describe('StableAdapter', () => {
-  it('changes only the stable setting, with the fields its mode uses', () => {
+  it('changes only the stable setting, and keeps the folders named by hand in every mode', () => {
     const adapter = new StableAdapter(context(auto));
     expect(adapter.configured(manualSongs, { mode: 'auto', path: '' })).toEqual({
-      stable: { mode: 'auto' },
+      stable: { mode: 'auto', path: root, songsPath: songs },
       lazer: { mode: 'off' },
     });
     expect(adapter.configured(auto, { mode: 'manual', path: root, songsPath: songs })).toEqual({

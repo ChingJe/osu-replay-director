@@ -77,6 +77,25 @@ describe('StoryboardView', () => {
     expect(sprite!.blendMode).toBe('add');
   });
 
+  it.each([
+    ['256,256,256', 0, 0xffffff],
+    ['300,0,0', 0, 0xff0000],
+    ['0,300,0', 0, 0x00ff00],
+    ['0,0,300', 0, 0x0000ff],
+    ['-5,0,0', 0, 0x000000],
+    ['0,0,-1', 0, 0x000000],
+    // The dim takes from the colour as written, not from the end it stops at.
+    ['300,300,300', 0.5, 0x969696],
+  ])('stops the colour %s at the ends of its range under a dim of %s', (colour, dim, tint) => {
+    const view = viewOf([
+      'Sprite,Foreground,Centre,"a.png",320,240',
+      ' F,0,0,1000,1,1',
+      ` C,0,0,1000,${colour}`,
+    ]);
+    view.update(500, FRAME, 'narrow', dim);
+    expect(drawn(view)[0]!.tint).toBe(tint);
+  });
+
   it('draws the layers in order: background, pass, foreground', () => {
     const view = viewOf([
       'Sprite,Foreground,Centre,"a.png",1,1',

@@ -35,6 +35,7 @@ import type {
   StoredLayoutPreset,
 } from '@ord/core';
 import { dataPaths } from '../data-dir.ts';
+import type { DataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import type { TrashItem } from '../fs/trash.ts';
@@ -56,6 +57,7 @@ export interface LayoutPresetServiceOptions {
   drafts?: Pick<DraftStore, 'archiveFile'>;
   /** The library folder (it can move): layout presets go in `layoutPresets`, their files in `assets`. */
   libraryDir(): string;
+  refuseWrites?(places: readonly (keyof DataPaths)[]): Promise<void>;
   /** The library's skins (a layout preset names its skin). */
   skins(): Promise<SkinInfo[]>;
   /** Whether ffmpeg is set up. */
@@ -124,6 +126,7 @@ export class LayoutPresetService {
     this.#store = new LayoutPresetStore(
       () => dataPaths(options.libraryDir()).layoutPresets,
       (message, error) => options.warn(message, error),
+      () => options.refuseWrites?.(['layoutPresets']) ?? Promise.resolve(),
     );
     this.#assets =
       options.assets ??

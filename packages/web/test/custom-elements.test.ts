@@ -23,6 +23,9 @@ import type { HudState } from '../src/render/types.ts';
 import { added, videoLook } from './hud-look.ts';
 import { nextTurn } from '../../../test-support/timing.ts';
 import { needs } from './media-needs.ts';
+import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
+
+fakeTextMeasuring();
 
 const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 };
 const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
@@ -409,23 +412,23 @@ describe('the HUD with added elements', () => {
 });
 
 describe('the clock of the pictures in the preview', () => {
-  it("shows the frame of the look's clock, and an export's own video time first", async () => {
+  it("shows the frame of the moment of the video given, and an export's own video time first", async () => {
     const media = new AssetMedia(fakeDecoder());
     const base = [
       added('custom-1', 'image', 'builtin:image.plain', { file: ANIMATION_HASH, fit: 'fill' }),
     ];
     // A clock as across a cut: beatmap time 10,000 is element time 120 (the second frame).
     const clock = (time: number): number | null => (time >= 10_000 ? time - 9_880 : null);
-    const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, videoLook(base, { media, clock }));
+    const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, videoLook(base, { media }));
     hud.layout(FULL_HD);
     await nextTurn();
     /** The frame shown at beatmap time `time`, the frame of element time `at` decoded first. */
     const shownAt = async (state: HudState, time: number, at: number): Promise<string> => {
       // The first update asks for the picture (an export holds it before its first frame).
-      hud.update(state, time);
+      hud.update(state, time, clock(time));
       await nextTurn();
       await media.prepare(needs(ANIMATION_HASH, [at]));
-      hud.update(state, time);
+      hud.update(state, time, clock(time));
       const [sprite] = sprites(hud.container.children.at(-1) as Container);
       return label(sprite!) ?? '';
     };
@@ -435,9 +438,6 @@ describe('the clock of the pictures in the preview', () => {
     expect(await shownAt(STATE, 50, 50)).toBe('frame 0');
     // An export's frame carries its own.
     expect(await shownAt({ ...STATE, videoTime: 420 }, 10_000, 420)).toBe('frame 0');
-    // A look without a clock (the retargeted one) falls back again: 10,000 is a whole loop.
-    expect(hud.retarget(videoLook(base, { media }))).toBe(true);
-    expect(await shownAt(STATE, 10_000, 10_000)).toBe('frame 0');
     hud.destroy();
   });
 });
@@ -493,32 +493,28 @@ describe('the skin the HUD gives its parts', () => {
   }
 
   it('is the skin of the look at the video time the frame is at, and none without one', () => {
-    const clock = (time: number): number => time * 2;
     const skinAt = (video: number | null): string => `at ${video}`;
-    expect(given({ clock, skinAt }, (hud) => hud.update(STATE, 100))).toEqual(['at 200']);
+    expect(given({ skinAt }, (hud) => hud.update(STATE, 100, 200))).toEqual(['at 200']);
     // An export's own video time is the one asked for.
-    expect(given({ clock, skinAt }, (hud) => hud.update({ ...STATE, videoTime: 7 }, 100))).toEqual([
+    expect(given({ skinAt }, (hud) => hud.update({ ...STATE, videoTime: 7 }, 100, 200))).toEqual([
       'at 7',
     ]);
-    expect(given({ clock }, (hud) => hud.update(STATE, 100))).toEqual([undefined]);
+    expect(given({}, (hud) => hud.update(STATE, 100, 200))).toEqual([undefined]);
     // No video time (nothing plays then): the look says what it draws, here the first skin's.
     expect(
-      given({ clock: () => null, skinAt: (video) => (video === null ? 'first' : 'x') }, (hud) =>
+      given({ skinAt: (video) => (video === null ? 'first' : 'x') }, (hud) =>
         hud.update(STATE, 100),
       ),
     ).toEqual(['first']);
     // A look that has no skin to give leaves the text's own name.
-    expect(
-      given({ clock: () => null, skinAt: () => null }, (hud) => hud.update(STATE, 100)),
-    ).toEqual([undefined]);
+    expect(given({ skinAt: () => null }, (hud) => hud.update(STATE, 100))).toEqual([undefined]);
   });
 
   it('follows a look given by retarget', () => {
-    const clock = (time: number): number => time;
-    const seen = given({ clock, skinAt: () => 'a' }, (hud) => {
+    const seen = given({ skinAt: () => 'a' }, (hud) => {
       hud.update(STATE, 100);
       const all = [added('custom-2', 'image', 'builtin:image.plain', { file: '' })];
-      expect(hud.retarget(videoLook(all, { clock, skinAt: () => 'b' }))).toBe(true);
+      expect(hud.retarget(videoLook(all, { skinAt: () => 'b' }))).toBe(true);
       hud.update(STATE, 100);
     });
     expect(seen).toEqual(['a', 'b']);

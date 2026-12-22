@@ -73,6 +73,7 @@ function makeEntry(adapter: SourceAdapter, changes: string[] = []): SourceEntry 
     settings: () => settings,
     closed: () => false,
     indexChanged: () => ['songs'],
+    folderChanged: () => {},
     emitStatus: () => {},
     emitChange: (kinds) => changes.push(kinds.join()),
     emitProgress: () => {},

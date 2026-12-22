@@ -3,8 +3,8 @@
  * holds (projects and settings it could not write yet). The page is asked and answers that it is
  * saved (`close`), that it is asking the user what to do (`asking`: it gets a long time to
  * decide) or that the user chose to stay (`stay`). A page that is not ready to be asked (still
- * loading), that does not answer in time, or whose renderer is gone (`abandon`) does not keep the
- * application open.
+ * loading), that does not answer in time, that does not respond (`stalled`) or whose renderer is
+ * gone (`abandon`) does not keep the application open.
  */
 
 export type CloseAnswer = 'ready' | 'close' | 'asking' | 'stay';
@@ -29,8 +29,9 @@ export interface CloseGuard {
   onClose(event: { preventDefault(): void }, close: () => void): void;
   /** The page's answer. */
   answer(answer: CloseAnswer): void;
-  /** The page is gone or unusable (its renderer ended, it stopped responding): go on. */
   abandon(): void;
+  /** False when it responds again. */
+  stalled(stalled: boolean): void;
   /** The page is loading again: it cannot be asked until it says it is ready. */
   loading(): void;
 }
@@ -38,6 +39,7 @@ export interface CloseGuard {
 export function createCloseGuard(options: CloseGuardOptions): CloseGuard {
   let allowed = false;
   let ready = false;
+  let stalled = false;
   let waiting: {
     promise: Promise<boolean>;
     settle: (goOn: boolean) => void;
@@ -54,7 +56,7 @@ export function createCloseGuard(options: CloseGuardOptions): CloseGuard {
   const request = (): Promise<boolean> => {
     if (allowed) return Promise.resolve(true);
     if (waiting !== null) return waiting.promise;
-    if (!ready) {
+    if (!ready || stalled) {
       allowed = true;
       return Promise.resolve(true);
     }
@@ -97,8 +99,13 @@ export function createCloseGuard(options: CloseGuardOptions): CloseGuard {
       ready = false;
       settle(true);
     },
+    stalled(now) {
+      stalled = now;
+      if (now) settle(true);
+    },
     loading() {
       ready = false;
+      stalled = false;
     },
   };
 }

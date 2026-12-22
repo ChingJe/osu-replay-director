@@ -376,7 +376,7 @@ describe('an element as the time line shows it', () => {
   };
 
   /** A HUD of the default looks over a time line that shows `at(time)`. */
-  function followed(at: (time: number) => ReadonlyMap<string, ElementShown> | null): Hud {
+  function followed(at: (time: number | null) => ReadonlyMap<string, ElementShown> | null): Hud {
     return hudOf(hudLookOf(timeline, { shown: at }));
   }
   const drawnOf = (hud: Hud, key: string) =>

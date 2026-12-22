@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createSliderPath, pathAngleAt, pathPositionAt } from '../src/objects/slider-path.ts';
 import type { SliderPath } from '../src/objects/slider-path.ts';
-import type { SliderCurveType } from '../src/beatmap/types.ts';
+import type { SliderCurveSegment, SliderCurveType } from '../src/beatmap/types.ts';
 import type { Vec2 } from '../src/types.ts';
 
 function v(x: number, y: number): Vec2 {
@@ -412,5 +412,54 @@ describe('pathAngleAt', () => {
   it('skips zero-length segments', () => {
     const withDuplicateEnd = singlePath('L', [v(0, 0), v(0, 80), v(0, 80)], null);
     expect(pathAngleAt(withDuplicateEnd, 1)).toBeCloseTo(Math.PI / 2, 10);
+  });
+
+  describe('at the ends of a path', () => {
+    const paths: [string, SliderCurveSegment[], number | null][] = [
+      ['an arc', [{ type: 'P', points: [v(0, 0), v(41, -13), v(57, 30)] }], null],
+      ['a trimmed arc', [{ type: 'P', points: [v(0, 0), v(-35, 22), v(-12, 61)] }], 70],
+      ['an extended arc', [{ type: 'P', points: [v(0, 0), v(23, 47), v(68, 39)] }], 130],
+      ['a bezier', [{ type: 'B', points: [v(0, 0), v(60, 80), v(140, -20)] }], null],
+      ['a line', [{ type: 'L', points: [v(0, 0), v(-70, 40)] }], 50],
+      [
+        'a line into an arc',
+        [
+          { type: 'L', points: [v(0, 0)] },
+          { type: 'P', points: [v(40, 0), v(81, -13), v(97, 30)] },
+        ],
+        null,
+      ],
+      [
+        'joined curves',
+        [
+          { type: 'P', points: [v(0, 0), v(41, -13)] },
+          { type: 'B', points: [v(57, 30), v(90, 70), v(130, 20)] },
+        ],
+        null,
+      ],
+    ];
+
+    /** The angle from the point at `progress` to the point just beyond it. */
+    function chordAngle(path: SliderPath, progress: number): number {
+      const from = pathPositionAt(path, progress);
+      const to = pathPositionAt(path, progress + 0.01 / path.length);
+      return Math.atan2(to.y - from.y, to.x - from.x);
+    }
+
+    it.each(paths)(
+      'follows %s as it leaves the head and reaches the end',
+      (_, segments, length) => {
+        const path = createSliderPath(segments, length, false);
+        expect(pathAngleAt(path, 0)).toBeCloseTo(chordAngle(path, 0), 6);
+        expect(pathAngleAt(path, 1)).toBeCloseTo(chordAngle(path, 1 - 0.01 / path.length), 6);
+      },
+    );
+  });
+
+  it.each([1e-4, 1e-7])('has a direction on a slider only %s px long', (length) => {
+    const arc = singlePath('P', [v(0, 0), v(41, -13), v(57, 30)], length);
+    const whole = singlePath('P', [v(0, 0), v(41, -13), v(57, 30)], null);
+    expect(pathAngleAt(arc, 0)).toBeCloseTo(pathAngleAt(whole, 0), 6);
+    expect(pathAngleAt(arc, 1)).toBeCloseTo(pathAngleAt(whole, 0), 6);
   });
 });

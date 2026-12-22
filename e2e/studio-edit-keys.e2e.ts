@@ -10,6 +10,7 @@ import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { savedTimeline } from './timeline-parts.ts';
+import { untilValue } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -60,6 +61,47 @@ describe('the arrows in the studio', () => {
     await timeIs(5 * FRAME);
     await page.keyboard.press('Shift+ArrowLeft');
     await timeIs(0);
+  });
+
+  const cursorSize = () => page.locator('[data-setting-slider="clip-cursor-size"]');
+  const size = async (): Promise<number> => Number(await cursorSize().inputValue());
+
+  it('stay with a slider reached by the keyboard', async () => {
+    await page.locator('[data-clip="playfield-1"]').first().click();
+    const slider = cursorSize();
+    const from = await time();
+    await untilValue(
+      async () => {
+        await slider.focus();
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Tab');
+        return slider.evaluate((input) => input.matches(':focus-visible'));
+      },
+      (reached) => reached,
+    );
+    await page.keyboard.press('ArrowRight');
+    // The panel was drawn again for the first step: the slider drawn in its place takes the second.
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(size).toBeCloseTo(1.1);
+    await timeIs(from);
+  });
+
+  it('step frames after a slider is dragged with the mouse', async () => {
+    await page.locator('[data-studio="inspector"]').click({ position: { x: 4, y: 4 } });
+    const slider = cursorSize();
+    const from = await time();
+    await slider.scrollIntoViewIfNeeded();
+    const box = (await slider.boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width * 0.5, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.8, y, { steps: 4 });
+    await page.mouse.up();
+    await expect.poll(size).toBeGreaterThan(1.4);
+    const dragged = await size();
+    await page.keyboard.press('ArrowRight');
+    await timeIs(from + FRAME);
+    expect(await size()).toBe(dragged);
   });
 });
 

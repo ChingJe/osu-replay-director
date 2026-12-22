@@ -1,0 +1,92 @@
+import type { LibraryLocation, LibraryProblem } from '@ord/core';
+
+export interface ProblemWords {
+  lead: string;
+  path: string;
+  advice: string;
+  retry: boolean;
+  settingsAdvice: string;
+}
+
+const STAY = 'To stay with the default library, choose Reset to default.';
+
+export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
+  switch (problem.kind) {
+    case 'missing':
+      return {
+        lead: 'Library folder not found:',
+        path: problem.folder,
+        advice:
+          'The default library is open for now, and imports go there. Connect the drive, then try again.',
+        retry: true,
+        settingsAdvice: STAY,
+      };
+    case 'damaged':
+      return {
+        lead: 'The file that names your library folder is damaged. A copy is kept:',
+        path: problem.file,
+        advice:
+          'The default library is open, and imports go there. If yours is elsewhere, choose it again with Use an existing library folder.',
+        retry: false,
+        settingsAdvice: STAY,
+      };
+    case 'unreadable':
+      return {
+        lead: 'The file that names your library folder cannot be read:',
+        path: problem.file,
+        advice:
+          'The default library is open for now, and imports go there. Close what uses the file, then try again.',
+        retry: true,
+        settingsAdvice: STAY,
+      };
+    case 'osuData':
+      return {
+        lead: 'Your library was not opened, because it would write among osu!’s own files:',
+        path: problem.folder,
+        advice:
+          'The default library is open for now, and imports go there. If this is a link, copy your files from there into a new folder, put that folder in place of the link, then try again. If not, choose another library folder.',
+        retry: true,
+        settingsAdvice: STAY,
+      };
+    case 'noAnswer':
+      return {
+        lead: 'Your library was not opened, because the place this folder of it leads to did not answer in time:',
+        path: problem.folder,
+        advice:
+          'The default library is open for now, and imports go there. Wait until the drive is ready, or connect it, then try again.',
+        retry: true,
+        settingsAdvice: STAY,
+      };
+    case 'unconfirmed':
+      return {
+        lead: 'Your library was not opened, because this folder of it is a link you have not confirmed:',
+        path: problem.folder,
+        advice:
+          'The default library is open for now, and imports go there. If the link leads to a folder that is only for this app, try again and answer Yes. If not, copy your files from there into a new folder, put that folder in place of the link, then try again.',
+        retry: true,
+        settingsAdvice: STAY,
+      };
+    case 'writesOsu':
+      return {
+        lead: 'This folder of your library is, or leads to, one of osu!’s own, so nothing is saved in it now:',
+        path: problem.folder,
+        advice:
+          'If it is a link, copy your files from there into a new folder, put that folder in place of the link, then try again. While the link is there, trying again opens the default library.',
+        retry: true,
+        settingsAdvice: 'Try again is on the library screen.',
+      };
+    case 'insideOsu':
+      return {
+        lead: 'Your library is inside an osu! folder:',
+        path: problem.folder,
+        advice: 'Move it to a folder outside osu!. The files of osu! itself stay as they are.',
+        retry: false,
+        settingsAdvice: 'Choose Change… to move it out.',
+      };
+  }
+}
+
+export function canReset({ fixed, isDefault, problem }: LibraryLocation): boolean {
+  const chosenOpen = problem?.kind === 'insideOsu' || problem?.kind === 'writesOsu';
+  return !fixed && (!isDefault || (problem !== null && !chosenOpen));
+}

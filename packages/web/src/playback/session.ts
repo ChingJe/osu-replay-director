@@ -418,17 +418,16 @@ export class PlaybackSession {
       Math.round(wanted / SONG_SPEED_STEP) * SONG_SPEED_STEP,
     );
     if (stepped === this.songFactor) return;
+    const rate = this.rate * stepped;
+    const pitch = this.modsPitch * stepped;
+    if (music.crossfadeRate === undefined) music.setRate(rate, pitch);
+    else if (!music.crossfadeRate(rate, pitch)) return;
     this.songFactor = stepped;
-    // A stepped change is crossfaded: a restart would stop the song hard and leave a gap.
-    if (music.crossfadeRate === undefined)
-      music.setRate(this.rate * stepped, this.modsPitch * stepped);
-    else music.crossfadeRate(this.rate * stepped, this.modsPitch * stepped);
   }
 
   private applyRate(): void {
     const { music } = this.options;
-    this.songFactor = 1;
-    music.setRate(this.rate, this.modsPitch);
+    music.setRate(this.rate * this.songFactor, this.modsPitch * this.songFactor);
     // The sounds ahead were scheduled for the old rate.
     if (music.isPlaying) this.cancelSoundsAfter(music.currentTime());
   }
@@ -444,6 +443,10 @@ export class PlaybackSession {
     this.cancelSoundsAfter(Number.NEGATIVE_INFINITY);
     this.stopRinging();
     music.pause();
+    if (this.songFactor !== 1) {
+      this.songFactor = 1;
+      this.applyRate();
+    }
     music.seek(time);
     this.engine = this.options.createGame();
     this.states = new PlayStates(this.beatmap, this.engine.rules.client);
@@ -548,11 +551,11 @@ export class PlaybackSession {
     this.renderer = renderer;
   }
 
-  /** One animation frame: process what happened since the last one and draw. */
-  update(): void {
+  /** One animation frame. The play is drawn at `latest` (beatmap ms) where the clock is past it. */
+  update(latest = Number.POSITIVE_INFINITY): void {
     const { music } = this.options;
     const now = music.currentTime();
-    const shown = this.shownTime(now);
+    const shown = Math.min(this.shownTime(now), latest);
     if (this.current === 'running' || this.current === 'completed') this.process(shown);
     if (music.isPlaying) this.scheduleSounds(now);
     music.setMix?.(this.options.musicLevelAt?.(now) ?? 1);

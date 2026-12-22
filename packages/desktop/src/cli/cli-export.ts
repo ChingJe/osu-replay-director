@@ -49,6 +49,7 @@ export interface CliExportContext {
     layoutPreset?: LayoutPreset,
     fps?: ExportJob['video']['fps'],
   ): Promise<unknown>;
+  refuseNewFolder?(): Promise<void>;
   /** Starts rendering (the render window); rejects when it cannot. */
   startRenderer(): Promise<void>;
   stdout(line: string): void;
@@ -343,6 +344,12 @@ export class CliExport {
   }
 
   private async readInputs(): Promise<ReadInput[]> {
+    if (this.overrides.out !== undefined) {
+      await this.context.refuseNewFolder?.().catch((error: unknown) => {
+        if (!(error instanceof OrdError)) throw error;
+        throw new InputError(CLI_EXIT_CODES.usage, `--out: ${error.message}`);
+      });
+    }
     const jobs: ReadInput[] = [];
     const look = await this.layoutPresetLook();
     for (const input of this.inputs) {

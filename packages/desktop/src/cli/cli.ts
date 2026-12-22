@@ -55,8 +55,8 @@ export const CLI_EXIT_CODES = Object.freeze({
   failed: 1,
   /**
    * Bad arguments or an invalid job file, or one naming a replay or skin that is not in the
-   * library, or a layout preset that cannot be read or names a skin the library lacks (nothing
-   * was exported).
+   * library, or a layout preset that cannot be read or names a skin the library lacks, or a library
+   * with links that nobody confirmed in the application yet (nothing was exported).
    */
   usage: 2,
   /** Cancelled with Ctrl+C. */
@@ -90,9 +90,9 @@ export type CliCommand =
   | { kind: 'error'; message: string };
 
 /**
- * The commands on a folder of styles. They read the folder and nothing of the application's: not
- * the library, not the settings, and they take no part in the one-instance rule, so they run
- * while the application is open.
+ * The commands on a folder of styles. They read the folder and nothing of the application's but
+ * where osu! is (which they never write into), and they take no part in the one-instance rule, so
+ * they run while the application is open.
  */
 export type StyleCommand =
   | { kind: 'style-check'; target: string; json: boolean }

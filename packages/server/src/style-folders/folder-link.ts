@@ -74,6 +74,7 @@ export class FolderLink implements LinkEnvironment<FolderPayload, Seen> {
   readonly #root: string;
   readonly #drafts: DraftStore;
   readonly #look: boolean;
+  readonly #refuseWrite: ((folder: string) => Promise<void>) | undefined;
   /** What is kept of each version listed, by its id. */
   readonly #kept = new Map<string, KeptVersion>();
   /** What is kept of each place of the versions kept, by its draft id: a place that did not change is not kept again. */
@@ -81,8 +82,14 @@ export class FolderLink implements LinkEnvironment<FolderPayload, Seen> {
   /** The versions made to be written and not listed yet: they are not let go of until the write ends. */
   readonly #unlisted = new Set<string>();
 
-  constructor(root: string, drafts: DraftStore, kind: 'style' | 'look' = 'style') {
+  constructor(
+    root: string,
+    drafts: DraftStore,
+    kind: 'style' | 'look' = 'style',
+    refuseWrite?: (folder: string) => Promise<void>,
+  ) {
     this.#root = root;
+    this.#refuseWrite = refuseWrite;
     this.#drafts = drafts;
     this.#look = kind === 'look';
   }
@@ -259,6 +266,7 @@ export class FolderLink implements LinkEnvironment<FolderPayload, Seen> {
     layoutOnly: boolean,
   ): Promise<WriteResult> {
     try {
+      await this.#refuseWrite?.(this.#root);
       const kept = this.#keptVersion(id);
       const outcome = !this.#look
         ? await writeVersionInto(this.#root, await this.filesOf(id), proof, { shouldStop })

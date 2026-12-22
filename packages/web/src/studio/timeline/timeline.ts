@@ -168,7 +168,7 @@ export class StudioTimeline {
       changed: () => this.render(),
       say: (message) => config.state.say(message),
     });
-    this.held = new HeldDrag(config.state, () => {
+    this.held = new HeldDrag(() => {
       this.scrubDrag.end();
       this.showGuide(null);
       this.afterDrag();

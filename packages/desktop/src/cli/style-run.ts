@@ -25,6 +25,7 @@ export interface StyleHost {
   devServer: URL | null;
   /** The application's version, written in the files `--style-pack` makes. */
   appVersion: string;
+  settingsDir: string;
   /** The scratch folder (removed before the process exits). */
   scratch: string;
   /** Removes the scratch folder; the commands use their own when this is absent (tests give one). */

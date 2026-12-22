@@ -9,7 +9,6 @@ import { DEFAULT_PLAYFIELD_SEED } from '../packages/core/src/edit/playfield-look
 import type { PlayfieldSeed } from '../packages/core/src/edit/playfield-look.ts';
 import { CLASSIC_THEME } from '../packages/core/src/theme/theme.ts';
 import { MIN_SEGMENT_MS } from '../packages/core/src/edit/play-facts.ts';
-import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import type { TimelineRules } from '../packages/core/src/edit/rules.ts';
 import { BUILTIN_STYLES } from '../packages/core/src/style-packs/builtin-styles.ts';
 import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
@@ -20,6 +19,7 @@ import type { EditTimeline, PlayfieldClip } from '../packages/core/src/edit/edit
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
 import { defaultPresetTracks } from '../packages/core/src/layout-presets/builtin-layout-presets.ts';
 import type { LayoutPresetTracks } from '../packages/core/src/edit/preset-tracks.ts';
+import { LONG_INTRO_RULES } from './long-intro-rules.ts';
 
 /** A kept part of the play, in beatmap time. */
 export interface KeptPart {
@@ -33,13 +33,13 @@ export interface TimelinePlan extends TimelineRules {
 }
 
 /**
- * The plan the tests start from: the default rules, except that the intro plays the song's
+ * The plan the tests start from: `LONG_INTRO_RULES`, except that the intro plays the song's
  * preview under the cards and a failed play ends in the freeze effect; the whole play is kept.
  */
 export const TEST_PLAN: Readonly<TimelinePlan> = Object.freeze({
-  ...DEFAULT_TIMELINE_RULES,
-  intro: Object.freeze({ ...DEFAULT_TIMELINE_RULES.intro, music: 'preview' as const }),
-  failure: Object.freeze({ ...DEFAULT_TIMELINE_RULES.failure, style: 'freeze' as const }),
+  ...LONG_INTRO_RULES,
+  intro: Object.freeze({ ...LONG_INTRO_RULES.intro, music: 'preview' as const }),
+  failure: Object.freeze({ ...LONG_INTRO_RULES.failure, style: 'freeze' as const }),
   keep: [] as KeptPart[],
 });
 

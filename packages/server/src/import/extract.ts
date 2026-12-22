@@ -5,6 +5,7 @@ import { pipeline } from 'node:stream/promises';
 import type yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
 import { MAX_COMPRESSION_RATIO, isSafeSegment } from '@ord/core';
+import { filesystemFailure } from '../fs/failures.ts';
 import { entryStream, listEntries, openZip } from '../fs/zip.ts';
 import type { ImportLimits } from '../model/limits.ts';
 
@@ -100,6 +101,8 @@ export function safeEntrySegments(entryName: string): string[] {
   return segments;
 }
 
+export const NOT_IMPORTED = 'nothing was imported';
+
 /**
  * File system error codes that an archive's own content can provoke while it
  * is being written out: an entry that is both a file and a directory, or a
@@ -118,12 +121,14 @@ const ARCHIVE_FAULT_CODES: ReadonlySet<string> = new Set([
  * error travels along as `cause` for the log.
  *
  * Only failures caused by the archive are reported as a broken archive. Other
- * file system errors (disk full, no permission, ...) are a problem of this
- * machine and are reported as `INTERNAL`, so the user is not told to blame a
- * perfectly good file.
+ * file system errors are a problem of this machine, so that the user is not
+ * told to blame a perfectly good file: a full drive and a refused permission
+ * are named (see {@link filesystemFailure}), the rest are `INTERNAL`.
  */
 export function toExtractError(err: unknown): OrdError {
   if (err instanceof OrdError) return err;
+  const failure = filesystemFailure(err, NOT_IMPORTED, 'both');
+  if (failure !== null) return failure;
   const errno = (err as NodeJS.ErrnoException | null)?.code;
   const isFileSystemError =
     typeof errno === 'string' && typeof (err as NodeJS.ErrnoException).syscall === 'string';

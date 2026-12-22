@@ -378,9 +378,7 @@ describe('the video’s level in the hit sounds of the playback screen', () => {
     });
     const { sounds } = make(line);
     expect(sounds.musicAt(middleOf(clip))).toBeCloseTo(10 ** (-6 / 20), 6);
-    expect(sounds.songSpeedAt(middleOf(clip))).toBe(1);
     const none = make(null);
     expect(none.sounds.musicAt(0)).toBeNull();
-    expect(none.sounds.songSpeedAt(0)).toBeNull();
   });
 });

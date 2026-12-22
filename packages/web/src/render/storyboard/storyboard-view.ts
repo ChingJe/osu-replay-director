@@ -12,6 +12,7 @@ import type { Texture } from 'pixi.js';
 import {
   LivingIndex,
   animationFramePath,
+  clampUnit,
   createSpriteState,
   drawnPartOf,
   layerShown,
@@ -39,6 +40,10 @@ interface DrawnLayer {
   readonly index: LivingIndex;
   readonly alive: StoryboardObject[];
 }
+
+// osu!lazer does not limit the colours of a storyboard (`LegacyStoryboardDecoder`): what it draws
+// stops at black and white. A tint cannot go past white, so it stops here.
+const tintByte = (value: number): number => Math.round(clampUnit(value) * 255);
 
 export class StoryboardView {
   /** The storyboard in the frame's pixels, from the frame's top left; the caller puts it on its stage. */
@@ -181,9 +186,9 @@ export class StoryboardView {
     sprite.rotation = (state.rotation * Math.PI) / 180;
     sprite.alpha = state.alpha;
     sprite.tint =
-      (Math.round(state.red * brightness * 255) << 16) |
-      (Math.round(state.green * brightness * 255) << 8) |
-      Math.round(state.blue * brightness * 255);
+      (tintByte(state.red * brightness) << 16) |
+      (tintByte(state.green * brightness) << 8) |
+      tintByte(state.blue * brightness);
     sprite.blendMode = state.additive ? 'add' : 'normal';
     return sprite;
   }

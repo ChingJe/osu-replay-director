@@ -123,7 +123,7 @@ export interface PictureStoreOptions {
   fetch: FetchLike;
   /** Logs problems (never a picture's bytes). */
   log?: (message: string) => void;
-  /** The clock of the per-minute limit (milliseconds); the system's by default. */
+  /** Ms from any start; must never go back, as the clock of the computer can. */
   now?: () => number;
   /** Waits for the per-minute limit (milliseconds); a timer by default. */
   sleep?: (ms: number) => Promise<void>;
@@ -159,7 +159,7 @@ export class PictureStore {
     this.cache = options.cache;
     this.fetch = options.fetch;
     this.log = options.log ?? (() => {});
-    this.now = options.now ?? Date.now;
+    this.now = options.now ?? (() => performance.now());
     this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     this.maxPerMinute = options.maxPerMinute ?? MAX_DOWNLOADS_PER_MINUTE;
     this.maxBytes = options.maxBytes ?? MAX_DOWNLOADED_BYTES;
@@ -324,10 +324,10 @@ export class PictureStore {
   /** Downloads, checks and keeps the picture at `url`; null when the host has none there. */
   private async fetchPicture(url: string): Promise<KeptPicture | null> {
     // One time limit for the picture, whatever redirects lead to it.
-    const deadline = Date.now() + PICTURE_TIMEOUT_MS;
+    const deadline = performance.now() + PICTURE_TIMEOUT_MS;
     let target = url;
     for (let hops = 0; ; hops++) {
-      const timeoutMs = Math.max(0, deadline - Date.now());
+      const timeoutMs = Math.max(0, deadline - performance.now());
       const response = await sendRequest(
         this.fetch,
         target,

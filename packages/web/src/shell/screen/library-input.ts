@@ -24,7 +24,7 @@ export function listenLibraryKeys(
     (event) => {
       if (event.defaultPrevented || event.isComposing) return;
       // Dialogs, menus and the manual keep their keys.
-      if (document.querySelector('dialog[open]') !== null) return;
+      if (dialogIsOpen()) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest('.menu, [data-manual="drawer"]')) return;
       if (event.ctrlKey && !event.altKey && event.code === 'KeyF') {
@@ -58,9 +58,13 @@ export function listenLibraryKeys(
   );
 }
 
+function dialogIsOpen(): boolean {
+  return document.querySelector('dialog[open]') !== null;
+}
+
 /**
  * Marks `screen` with `is-over` while files are dragged over the window, and calls `onFiles`
- * with the files dropped.
+ * with the files dropped. None are taken while a dialog is open.
  */
 export function listenFileDrops(
   screen: HTMLElement,
@@ -73,11 +77,18 @@ export function listenFileDrops(
     (event) => {
       if (!event.dataTransfer?.types.includes('Files')) return;
       depth++;
-      screen.classList.add('is-over');
+      if (!dialogIsOpen()) screen.classList.add('is-over');
     },
     { signal },
   );
-  window.addEventListener('dragover', (event) => event.preventDefault(), { signal });
+  window.addEventListener(
+    'dragover',
+    (event) => {
+      event.preventDefault();
+      if (dialogIsOpen() && event.dataTransfer) event.dataTransfer.dropEffect = 'none';
+    },
+    { signal },
+  );
   window.addEventListener(
     'dragleave',
     () => {
@@ -92,6 +103,7 @@ export function listenFileDrops(
       event.preventDefault();
       depth = 0;
       screen.classList.remove('is-over');
+      if (dialogIsOpen()) return;
       const files = [...(event.dataTransfer?.files ?? [])];
       if (files.length > 0) onFiles(files);
     },

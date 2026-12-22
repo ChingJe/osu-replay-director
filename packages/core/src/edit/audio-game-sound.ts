@@ -9,6 +9,7 @@
 import type { AudioSchedule, Level } from './audio-schedule.ts';
 import type { EditTimeline } from './edit-timeline.ts';
 import { levelGainAt } from './audio-levels.ts';
+import { failureProgress } from './fail-clock.ts';
 
 /** What the game sound is heard with: the skin whose samples play, and whether the beatmap folder's are left out. */
 export interface GameSound {
@@ -42,12 +43,6 @@ export interface GameSoundIndex {
    * heard (the song is still the clock there, only silent).
    */
   musicAt(time: number): number;
-  /**
-   * The factor (0..1) the song's clock runs at relative to its own speed at beatmap time `time`:
-   * below 1 only in the classic failure's wind-down, which slows the song (and its pitch) to a
-   * stop from the failure on. 1 everywhere else.
-   */
-  songSpeedAt(time: number): number;
 }
 
 /** The gains `GameSoundIndex.levelAt` writes. */
@@ -138,17 +133,13 @@ export function gameSoundIndex(
     return found;
   };
   /**
-   * Video ms into a failure item at beatmap time `time`, or null once it is over. The wind-down
-   * runs at `rate · (1 − τ/total)`, so the beatmap time `time − from` has gone by when
-   * `τ = total · (1 − √(1 − 2 (time − from) / (rate · total)))`; the freeze goes on at `rate`.
+   * Video ms into a failure item at beatmap time `time`, or null once it is over: the wind-down's
+   * clock slows to a stop (`failureProgress`), the freeze's goes on at `rate`.
    */
   const intoEnd = (each: (typeof ends)[number], time: number): number | null => {
     const { from, rate } = each.heard;
+    if (each.wind) return each.total * failureProgress('classic', time - from, each.total, rate);
     const gone = (time - from) / rate;
-    if (each.wind) {
-      const left = 1 - (2 * gone) / each.total;
-      return left <= 0 ? each.total : each.total * (1 - Math.sqrt(left));
-    }
     return gone < each.total ? gone : null;
   };
   const fail: Heard[] = [];
@@ -180,12 +171,6 @@ export function gameSoundIndex(
   return {
     all: [...play, ...fail].map((each) => each.sound),
     at: (time, part) => find(time, part)?.sound ?? null,
-    songSpeedAt(time) {
-      const each = find(time, 'play') === null ? ending(time) : null;
-      if (each === null || !each.wind) return 1;
-      const inside = intoEnd(each, time);
-      return inside === null ? 1 : 1 - inside / each.total;
-    },
     musicAt(time) {
       const found = find(time, 'play');
       if (found === null) {

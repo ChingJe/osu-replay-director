@@ -67,8 +67,4 @@ export class MonitorNudge {
   cancel(): boolean {
     return this.run.cancel();
   }
-
-  dispose(): void {
-    this.run.dispose();
-  }
 }

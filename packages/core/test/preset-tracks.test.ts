@@ -6,7 +6,6 @@ import type { AssetRef } from '../src/asset-refs.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
-import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import { checkLayoutPresetTracks } from '../src/layout-presets/check-layout-preset-tracks.ts';
@@ -14,6 +13,7 @@ import { anchorsOf, resolveAnchors, timelineStructure } from '../src/edit/preset
 import type { LayoutPresetTracks, TimelineStructure } from '../src/edit/preset-tracks.ts';
 import { facts, transform } from './edit-fixtures.ts';
 import type { Damaged } from './edit-fixtures.ts';
+import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 
 const FRAME = 1000 / 60;
 
@@ -21,7 +21,7 @@ function built(
   play: Partial<PlayFacts['play']> = {},
   change: (rules: TimelineRules) => void = () => {},
 ): EditTimeline {
-  const rules = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
+  const rules = structuredClone(LONG_INTRO_RULES) as TimelineRules;
   change(rules);
   return buildEditTimeline({
     cards: builtinSceneChoices(),

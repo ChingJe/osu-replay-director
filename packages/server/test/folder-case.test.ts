@@ -1,10 +1,7 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  defaultCaseInsensitive,
-  folderContains,
-  foldersOverlap,
-} from '../src/installs/folder-overlap.ts';
+import { folderContains } from '../src/inside.ts';
+import { defaultCaseInsensitive, foldersOverlap } from '../src/installs/folder-overlap.ts';
 
 const win = path.win32;
 

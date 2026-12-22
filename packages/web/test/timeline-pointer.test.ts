@@ -147,7 +147,7 @@ describe('a drag under way when another version is opened', () => {
       const { host, state } = setUp();
       state.setInOut(FLAGS);
       const dropped = vi.fn();
-      const held = new HeldDrag(state, dropped);
+      const held = new HeldDrag(dropped);
       const { drag, x } = begin(host);
       held.set(drag);
       for (const dx of moves) held.current?.move(at(x + dx));
@@ -167,7 +167,7 @@ describe('a drag under way when another version is opened', () => {
 
   it('goes on when the same version is only read again', () => {
     const { host, state } = setUp();
-    const held = new HeldDrag(state, vi.fn());
+    const held = new HeldDrag(vi.fn());
     held.set(move(host).drag);
     state.reset(state.committed, true);
     expect(held.current).not.toBeNull();
@@ -178,7 +178,7 @@ describe('a drag under way when another version is opened', () => {
     state.setInOut(FLAGS);
     const before = state.committed;
     const dropped = vi.fn();
-    const held = new HeldDrag(state, dropped);
+    const held = new HeldDrag(dropped);
     const { drag, x } = begin(host);
     held.set(drag);
     for (const dx of moves) held.current?.move(at(x + dx));

@@ -1,5 +1,5 @@
 import type { FollowFrame } from './follow.ts';
-import type { EvalScope, Evaluator, MoveTables } from './scope.ts';
+import type { EvalScope, Evaluator, MoveTables, PointsMemos } from './scope.ts';
 import type { PackPlayData } from './play-data.ts';
 import type { Item, Value } from './values.ts';
 
@@ -23,6 +23,7 @@ export class FrameScope implements EvalScope {
   follow: FollowFrame | null = null;
   ends: EvalScope['ends'] = null;
   readonly moveTables: MoveTables = new Map();
+  readonly pointsMemos: PointsMemos = new Map();
   readonly #vars: ReadonlyMap<string, Evaluator>;
   readonly #cache = new Map<string, Value>();
   readonly #working = new Set<string>();

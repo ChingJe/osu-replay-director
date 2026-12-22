@@ -1,4 +1,13 @@
-import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -39,6 +48,14 @@ describe('the folder the preview writes into', () => {
     expect(await readFile(path.join(out, 'a', 'start.png'), 'utf8')).toBe('new');
   });
 
+  it('knows a folder whose name starts with two dots as one inside the style', async () => {
+    const inside = path.join(target, '..pictures');
+    await expect(writePictures(inside, target, [pic('whole.png')])).rejects.toBeInstanceOf(
+      OutputRefused,
+    );
+    expect(await readdir(target)).toEqual([]);
+  });
+
   it('refuses a folder that holds files it did not make, and leaves them', async () => {
     const out = path.join(root, 'mine');
     await mkdir(out);
@@ -61,6 +78,14 @@ describe('the folder the preview writes into', () => {
       OutputRefused,
     );
     expect(await readFile(victim, 'utf8')).toBe('victim');
+    await rm(path.join(out, 'whole.png'));
+    const list = path.join(out, '.ord-style-preview.json');
+    const elsewhere = path.join(root, 'list.json');
+    await rename(list, elsewhere);
+    const before = await readFile(elsewhere, 'utf8');
+    await symlink(elsewhere, list);
+    await writePictures(out, target, [pic('other.png')]);
+    expect(await readFile(elsewhere, 'utf8')).toBe(before);
     const linked = path.join(root, 'linked');
     await symlink(out, linked);
     await expect(writePictures(linked, target, [pic('x.png')])).rejects.toBeInstanceOf(

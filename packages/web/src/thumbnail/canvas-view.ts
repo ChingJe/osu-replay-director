@@ -18,6 +18,7 @@ import {
 } from '@ord/core';
 import type { BadgeElement, PictureFrame, TextElement, ThumbnailElement } from '@ord/core';
 import { el } from '../dom.ts';
+import { holdHalfDone } from '../project/half-done.ts';
 import type { Handle } from './handle.ts';
 import { snapMove } from '../geometry/snapping.ts';
 import type { Guide, SnapLines } from '../geometry/snapping.ts';
@@ -58,6 +59,8 @@ export interface CanvasConfig {
   /** What the box over the whole canvas says when the style's row is selected (hidden: null). */
   styleTag(): string | null;
   select(id: string | null): void;
+  /** A press began: whatever is shown and not yet kept is kept before it shows its own. */
+  pressed(): void;
   /** Shows `change` of the element `id` as an edit in progress (from the design as committed). */
   preview(id: string, change: Partial<ThumbnailElement>): void;
   /** Ends the edit in progress as one step called `label`. */
@@ -94,6 +97,7 @@ interface Drag {
   readonly label: string;
   /** Where the pointer went down, CSS pixels; null once it moved far enough to drag. */
   still: { readonly x: number; readonly y: number } | null;
+  readonly release: () => void;
 }
 
 /** A point turned by `degrees` about `centre`. */
@@ -126,7 +130,11 @@ export class ThumbnailCanvas {
   private scale = 0.5;
   private drag: Drag | null = null;
   /** A zoom by the wheel that is not yet kept as a step of the history. */
-  private zooming: { frame: PictureFrame; timer: ReturnType<typeof setTimeout> } | null = null;
+  private zooming: {
+    frame: PictureFrame;
+    timer: ReturnType<typeof setTimeout>;
+    release: () => void;
+  } | null = null;
   /** The element whose text is typed in place, with the field; null otherwise. */
   /** The text being typed in place, and what it was (as written, with its tokens). */
   private typing: {
@@ -178,6 +186,8 @@ export class ThumbnailCanvas {
     this.layer.addEventListener('pointermove', (event) => this.move(event), listen);
     this.layer.addEventListener('pointerup', (event) => this.up(event), listen);
     this.layer.addEventListener('pointercancel', () => this.cancel(), listen);
+    // A button-up that never comes would leave the drag, and every later press is ignored during one.
+    this.layer.addEventListener('lostpointercapture', () => this.cancelDrag(), listen);
     this.layer.addEventListener('wheel', (event) => this.wheel(event), {
       ...listen,
       passive: false,
@@ -375,7 +385,11 @@ export class ThumbnailCanvas {
   }
 
   private down(event: PointerEvent): void {
-    if (event.button !== 0 || event.target === this.typing?.field || this.exportPreview) return;
+    // One press at a time: another finger or pen does not start a second drag over the first.
+    if (event.button !== 0 || this.drag !== null) return;
+    if (event.target === this.typing?.field || this.exportPreview) return;
+    this.keepZoom();
+    this.config.pressed();
     if (this.typing !== null) this.endTyping(true);
     this.layer.focus({ preventScroll: true });
     const point = this.point(event);
@@ -408,6 +422,7 @@ export class ThumbnailCanvas {
           ? 'Framing of the avatar'
           : `${kind === 'move' ? 'Move' : 'Resize'} ${element.name}`,
       still: { x: event.clientX, y: event.clientY },
+      release: holdHalfDone({ drop: () => this.endDrag(), leave: () => this.cancelDrag() }),
     };
   }
 
@@ -486,8 +501,7 @@ export class ThumbnailCanvas {
   private up(event: PointerEvent): void {
     const drag = this.drag;
     if (drag === null || event.pointerId !== drag.pointerId) return;
-    this.drag = null;
-    this.showGuides([]);
+    this.endDrag();
     if (drag.still === null) this.config.finish(drag.label);
   }
 
@@ -501,18 +515,29 @@ export class ThumbnailCanvas {
     const frame = zoomedPictureFrame(this.zooming?.frame ?? framing.frame, event.deltaY);
     if (this.zooming !== null) clearTimeout(this.zooming.timer);
     this.config.previewFraming(frame);
-    const timer = setTimeout(() => {
-      this.zooming = null;
-      this.config.finish('Zoom of the avatar');
-    }, WHEEL_QUIET_MS);
-    this.zooming = { frame, timer };
+    const timer = setTimeout(() => this.keepZoom(), WHEEL_QUIET_MS);
+    const release =
+      this.zooming?.release ??
+      holdHalfDone({ drop: () => this.forgetZoom(), leave: () => this.keepZoom() });
+    this.zooming = { frame, timer, release };
+  }
+
+  private keepZoom(): void {
+    if (this.forgetZoom()) this.config.finish('Zoom of the avatar');
+  }
+
+  private forgetZoom(): boolean {
+    const zoom = this.zooming;
+    if (zoom === null) return false;
+    this.zooming = null;
+    clearTimeout(zoom.timer);
+    zoom.release();
+    return true;
   }
 
   /** Takes back a drag or the text being typed (Esc); returns whether there was one. */
   cancel(): boolean {
-    if (this.zooming !== null) {
-      clearTimeout(this.zooming.timer);
-      this.zooming = null;
+    if (this.forgetZoom()) {
       this.config.cancel();
       return true;
     }
@@ -520,14 +545,26 @@ export class ThumbnailCanvas {
       this.endTyping(false);
       return true;
     }
-    const drag = this.drag;
+    return this.cancelDrag();
+  }
+
+  private cancelDrag(): boolean {
+    const drag = this.endDrag();
     if (drag === null) return false;
+    if (drag.still === null) this.config.cancel();
+    return true;
+  }
+
+  /** Ends the press with nothing written and nothing taken back; returns it. */
+  private endDrag(): Drag | null {
+    const drag = this.drag;
+    if (drag === null) return null;
     this.drag = null;
+    drag.release();
     this.showGuides([]);
     if (this.layer.hasPointerCapture(drag.pointerId))
       this.layer.releasePointerCapture(drag.pointerId);
-    this.config.cancel();
-    return true;
+    return drag;
   }
 
   get dragging(): boolean {

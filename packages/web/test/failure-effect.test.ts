@@ -9,6 +9,17 @@ import { slowedTime } from '@ord/core/edit';
 import { createFailureEffect, freezeMatrix } from '../src/scenes/failure-effect.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 
+const notes = vi.hoisted(() => [] as string[]);
+// The letters of the stamp need a canvas that measures text.
+vi.mock('../src/scenes/failure-stamp.ts', async (original) => ({
+  ...(await original<typeof import('../src/scenes/failure-stamp.ts')>()),
+  drawStamp: () => new Container(),
+  drawStampNote: (text: string) => {
+    notes.push(text);
+    return new Container();
+  },
+}));
+
 const FRAME = { width: 1920, height: 1080 };
 const OPTIONS = {
   data: sampleSceneData({ online: false, failed: true }),
@@ -42,6 +53,27 @@ describe('failure effects', () => {
     const effect = createFailureEffect('freeze', OPTIONS);
     for (const progress of [0, 0.3, 1])
       expect(effect.gameplayTime(12_345, progress, 1500, 1.5)).toBe(12_345);
+    effect.destroy();
+  });
+
+  it('draws the picture and the effect at the opacity of its clip, and puts the play back', () => {
+    for (const style of ['classic', 'freeze'] as const) {
+      const effect = createFailureEffect(style, OPTIONS);
+      const look = { stage: new Container(), play: new Container() };
+      for (const opacity of [0.5, 0.25]) effect.update(look, 0, FRAME, opacity);
+      expect(look.play.alpha).toBeCloseTo(0.25);
+      expect(effect.display.alpha).toBeCloseTo(0.25);
+      effect.destroy();
+      expect(look.play.alpha).toBe(1);
+    }
+  });
+
+  it('writes where a play failed from its fail alone, as from a scene’s data', () => {
+    notes.length = 0;
+    const failed = { atMs: 83_000, fraction: 0.429 };
+    const effect = createFailureEffect('freeze', { ...OPTIONS, data: { play: { failed } } });
+    effect.update({ stage: new Container(), play: new Container() }, 1, FRAME);
+    expect(notes).toEqual(['Failed at 1:23 · 42% of the map']);
     effect.destroy();
   });
 

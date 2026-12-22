@@ -4,6 +4,8 @@
  * exit. The log is flushed first: `app.exit` ends the process without the usual `will-quit`.
  */
 
+import { LinksUnconfirmed, OrdError } from '@ord/server';
+
 /** The title of the message box. */
 const START_FAILURE_TITLE = 'osu-replay-director could not start';
 
@@ -13,7 +15,7 @@ export interface StartFailureDeps {
   closeServices(): Promise<void>;
   /** Tells the person (a modal message box); null where there is nobody to tell (the command line, tests). */
   showError: ((title: string, message: string) => void) | null;
-  exit(code: number): void;
+  exit(outcome: 'ok' | 'failed' | 'usage'): void;
 }
 
 /** What went wrong as a line for the person: the error's own message when it has one. */
@@ -22,9 +24,9 @@ function startFailureMessage(error: unknown): string {
   return message === '' ? 'An unknown error stopped the start.' : message;
 }
 
-/** Records `error`, ends the services, shows the message box if there is one, and exits with 1. */
 export async function failStart(error: unknown, deps: StartFailureDeps): Promise<void> {
-  deps.log.error('Failed to start', error);
+  const personQuit = error instanceof OrdError && error.code === 'CANCELLED';
+  if (!personQuit) deps.log.error('Failed to start', error);
   try {
     await deps.closeServices();
   } catch {
@@ -32,8 +34,8 @@ export async function failStart(error: unknown, deps: StartFailureDeps): Promise
   }
   try {
     deps.log.flush();
-    deps.showError?.(START_FAILURE_TITLE, startFailureMessage(error));
+    if (!personQuit) deps.showError?.(START_FAILURE_TITLE, startFailureMessage(error));
   } finally {
-    deps.exit(1);
+    deps.exit(personQuit ? 'ok' : error instanceof LinksUnconfirmed ? 'usage' : 'failed');
   }
 }

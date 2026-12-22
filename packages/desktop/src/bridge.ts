@@ -4,7 +4,7 @@
  * `ipcRenderer` itself, and never Electron's event objects, which would give
  * it a way to send arbitrary IPC messages.
  */
-import { DROP_CHANNELS, isIpcEventName } from '@ord/core';
+import { DROP_CHANNELS, isIpcEventName } from '@ord/core/bridge';
 import type { DomFile, IpcEventName, IpcEvents, IpcResult, OrdBridge } from '@ord/core';
 import { DROP_CHANNEL, EVENT_CHANNEL, FRAME_PORT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
 

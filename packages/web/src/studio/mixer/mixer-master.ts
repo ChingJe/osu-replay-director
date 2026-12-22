@@ -83,6 +83,7 @@ export class MasterStrip {
       disabled: () => this.master().normalize,
       live,
       end,
+      cancel: () => void state.cancel(),
       reset: () => {
         state.edit({ op: 'setMaster', patch: { volumeDb: 0 } });
       },

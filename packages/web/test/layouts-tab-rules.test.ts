@@ -179,7 +179,7 @@ const RULES: Readonly<Record<string, TimelineRules>> = {
   }),
   'every card off': rules((r) => {
     r.intro.playerCard = { enabled: false, duration: 2000 };
-    r.intro.beatmapCard = { enabled: false, duration: 3000 };
+    r.intro.beatmapCard = { enabled: false, duration: 4000 };
     r.outro.results = { enabled: false, duration: 12_000 };
     r.transitions.results = { in: null, out: null };
   }),
@@ -357,7 +357,7 @@ describe('saving the look as a new layout preset', () => {
   /** What a project of a play that passed cannot say: no intro card, no failure effect. */
   const rule = rules((r) => {
     r.intro.playerCard = { enabled: false, duration: 7000 };
-    r.intro.beatmapCard = { enabled: false, duration: 3000 };
+    r.intro.beatmapCard = { enabled: false, duration: 4000 };
     r.intro.music = 'preview';
     r.failure = { style: 'freeze', effectMs: 2000, out: null };
   });
@@ -384,8 +384,8 @@ describe('saving the look as a new layout preset', () => {
     const { tab } = setup(await startedFrom(mine, FACTS), [], FACTS, prefs);
     const now = (await offered(tab)).timeline!;
     expect(now.intro).toEqual({
-      playerCard: { enabled: false, duration: 5000 },
-      beatmapCard: { enabled: false, duration: 5000 },
+      playerCard: { enabled: false, duration: DEFAULT_TIMELINE_RULES.intro.playerCard.duration },
+      beatmapCard: { enabled: false, duration: DEFAULT_TIMELINE_RULES.intro.beatmapCard.duration },
       music: 'preview',
     });
     expect(now.failure).toEqual(DEFAULT_TIMELINE_RULES.failure);
@@ -398,7 +398,10 @@ describe('saving the look as a new layout preset', () => {
     const { tab } = setup(project, [stored(null)], FACTS, prefs);
     const now = (await offered(tab)).timeline!;
     expect(now.intro.music).toBe('preview');
-    expect(now.intro.playerCard).toEqual({ enabled: false, duration: 5000 });
+    expect(now.intro.playerCard).toEqual({
+      enabled: false,
+      duration: DEFAULT_TIMELINE_RULES.intro.playerCard.duration,
+    });
     expect(now.failure).toEqual(DEFAULT_TIMELINE_RULES.failure);
   });
 });
@@ -445,6 +448,7 @@ describe('the Modified box', () => {
 
 describe('switching an intro card off or taking it away', () => {
   const dips = rules((r) => {
+    r.intro.beatmapCard.duration = 5000;
     r.transitions.intro = {
       in: { kind: 'dipToBlack', durationMs: 700 },
       out: { kind: 'dipToBlack', durationMs: 800 },

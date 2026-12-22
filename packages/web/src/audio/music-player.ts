@@ -79,6 +79,8 @@ export class MusicPlayer {
   private buffer: AudioBufferLike | null = null;
   /** The audio scheduled for the current anchor: one source, or a stream of rendered pieces. */
   private source: AudioBufferSourceLike | StreamedMusic | null = null;
+  /** Context time (s) `source` is first heard at. */
+  private sourceStart = 0;
   /** The node a time-stretched stream plays through, so that it can be faded: null for a plain source. */
   private sourceFade: GainNodeLike | null = null;
   /** Set while a crossfade starts the next source: fades it in from nothing. */
@@ -166,7 +168,7 @@ export class MusicPlayer {
   /**
    * Changes the speed (and with it the pitch) to `rate` without restarting the audio: the playing
    * source's own rate is changed and the clock re-anchored where it is, so a slow-down can glide
-   * (a restart is a hard stop and a gap). Possible while playing a source that is not
+   * (a restart is a hard stop and a gap). Possible while a source is heard that is not
    * time-stretched; returns false (nothing changed) otherwise, and the caller uses `setRate`.
    */
   glideRate(rate: number): boolean {
@@ -180,6 +182,8 @@ export class MusicPlayer {
       return false;
     if (!(rate > 0) || !Number.isFinite(rate)) throw new RangeError(`Invalid rate: ${rate}`);
     const now = this.clock.now();
+    // The start of a source still to come was worked out for the old rate, and cannot be moved.
+    if (now < this.sourceStart) return false;
     this.position = this.trackTimeAt(now);
     this.anchor = now;
     this.playbackRate = rate;
@@ -192,18 +196,19 @@ export class MusicPlayer {
    * Changes the speed and pitch like `setRate`, but the new rendering starts (`START_LEAD`
    * ahead, as every start does) while the old one keeps playing, and the two are crossfaded over
    * `CROSSFADE`: no hard stop and no gap. For a stretched song, whose rate cannot glide; a
-   * paused player just takes the rate.
+   * paused player just takes the rate. Returns false (nothing changed) until the last start has
+   * faded in: before that, letting go of the rendering it replaces would silence the song.
    */
-  crossfadeRate(rate: number, pitch: number = rate): void {
+  crossfadeRate(rate: number, pitch: number = rate): boolean {
     if (!this.playing) {
       this.setRate(rate, pitch);
-      return;
+      return true;
     }
     if (!(rate > 0) || !Number.isFinite(rate)) throw new RangeError(`Invalid rate: ${rate}`);
     if (!(pitch > 0) || !Number.isFinite(pitch)) throw new RangeError(`Invalid pitch: ${pitch}`);
-    // A fade that is still running is cut here: only the last one is kept.
-    this.releaseFading();
     const now = this.clock.now();
+    if (this.source !== null && now < this.sourceStart + CROSSFADE) return false;
+    this.releaseFading();
     this.position = this.trackTimeAt(now);
     const old = this.source;
     const oldFade = this.sourceFade;
@@ -218,7 +223,7 @@ export class MusicPlayer {
     } finally {
       this.fadingIn = false;
     }
-    if (old === null) return;
+    if (old === null) return true;
     const until = now + START_LEAD + CROSSFADE;
     if (oldFade !== null) {
       oldFade.gain.setValueAtTime(1, now + START_LEAD);
@@ -230,6 +235,7 @@ export class MusicPlayer {
       old.stop(until);
     }
     this.fading = { source: old, fade: oldFade };
+    return true;
   }
 
   /**
@@ -346,6 +352,7 @@ export class MusicPlayer {
     const when = Math.max(anchor + START_LEAD, trackStart);
     const bufferOffset = Math.max(0, (when - trackStart) * rate);
     if (bufferOffset >= buffer.duration) return;
+    this.sourceStart = when;
 
     // The label is only built in test builds.
     if (__ORD_TEST_HOOKS__) {

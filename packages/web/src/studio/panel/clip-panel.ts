@@ -46,6 +46,7 @@ import { groupRow, linkRows } from './clip-links.ts';
 import { fileRows, inPointRows } from './clip-media.ts';
 import type { Replacement } from './clip-media.ts';
 import type { EditOutcome } from '../../project/studio-state.ts';
+import { refuseLockedClips } from '../../project/locked-track.ts';
 import type { PanelContext } from './context.ts';
 import { elementSourceRows, playfieldSourceRows } from './clip-replay.ts';
 import { curveRows } from './curve-rows.ts';
@@ -90,8 +91,12 @@ function fileSection(ctx: PanelContext, place: ClipPlace, media: ClipMedia | nul
   if (media === null) return [];
   const { state } = ctx;
   const clip = place.clip;
-  const replaced = (timeline: EditTimeline | null): EditOutcome | null =>
-    timeline === null ? null : state.commit({ timeline }, 'Replace file of the clip');
+  const replaced = (timeline: EditTimeline | null): EditOutcome | null => {
+    if (timeline === null) return null;
+    const refused = refuseLockedClips(state.timeline, timeline, 'A track of these clips is locked');
+    if (refused !== null) return { ok: false, reason: refused };
+    return state.commit({ timeline }, 'Replace file of the clip');
+  };
   let replacement: Replacement | null = null;
   if (clip.kind === 'element') {
     const types = clipFileTypes(clip);

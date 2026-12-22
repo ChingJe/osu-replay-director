@@ -45,7 +45,33 @@ export interface LibraryLocation {
   files: number;
   /** Their total size, bytes. */
   bytes: number;
+  /**
+   * Null when nothing is wrong. Lasts until `library.openChosen` finds it gone, or another library
+   * is chosen (`library.move`, `library.use`, `library.resetLocation`).
+   */
+  problem: LibraryProblem | null;
 }
+
+/** A linked folder of the library whose drive the start waits for. */
+export interface LinkWait {
+  name: string;
+  /** Where the link leads. */
+  place: string;
+}
+
+export type LibraryProblem =
+  | { kind: 'missing'; folder: string }
+  /** `file` is the copy of the settings that is kept. */
+  | { kind: 'damaged'; file: string }
+  | { kind: 'unreadable'; file: string }
+  | { kind: 'osuData'; folder: string }
+  /** `folder` is a link to a place that did not answer in time. */
+  | { kind: 'noAnswer'; folder: string }
+  /** `folder` is a link out of the library, which the user did not confirm. */
+  | { kind: 'unconfirmed'; folder: string }
+  | { kind: 'insideOsu'; folder: string }
+  /** What would write into `folder` fails with WRITE_FAILED. */
+  | { kind: 'writesOsu'; folder: string };
 
 /**
  * Why a folder cannot become the library folder. The checks run in this order and the first
@@ -56,6 +82,8 @@ export interface LibraryLocation {
 export type MoveProblem =
   /** The location is fixed (`LibraryLocation.fixed`). */
   | 'fixed'
+  | 'linkedFolder'
+  | 'holdsOsu'
   /** The target is the current library folder. */
   | 'same'
   /** The target is inside the current library folder. */
@@ -64,6 +92,8 @@ export type MoveProblem =
   | 'containsLibrary'
   /** The target overlaps (is inside, or contains) a local osu! installation's folder. */
   | 'overlapsOsu'
+  /** The file that named the osu! folders was damaged: they have to be chosen again first. */
+  | 'chooseOsu'
   /** The target overlaps the application's cache folder. */
   | 'overlapsCache'
   /** The target exists and is a file, not a folder. */
@@ -87,6 +117,8 @@ export interface MoveCheck {
   target: string;
   /** Null when the move can start. */
   problem: MoveProblem | null;
+  /** Absolute; null for every problem but `linkedFolder` and `holdsOsu`. */
+  place: string | null;
   /** Files and bytes the move would copy (the library's current contents). */
   files: number;
   bytes: number;
@@ -117,6 +149,7 @@ export type UseProblem =
   | 'notLibrary'
   /** The folder overlaps (is inside, or contains) a local osu! installation's folder. */
   | 'overlapsOsu'
+  | 'chooseOsu'
   /** The folder overlaps the application's cache folder. */
   | 'overlapsCache'
   /** The folder is inside the current library folder, or contains it. */

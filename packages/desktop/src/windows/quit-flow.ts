@@ -10,15 +10,17 @@ import type { CloseGuard } from './close-guard.ts';
 /** The events of a window's page the guard watches. */
 export interface PageEvents {
   on(
-    event: 'did-start-loading' | 'render-process-gone' | 'unresponsive' | 'destroyed',
+    event:
+      'did-start-loading' | 'render-process-gone' | 'unresponsive' | 'responsive' | 'destroyed',
     listener: () => void,
   ): unknown;
 }
 
-/** Tells the guard when its page is loading again, or cannot answer any more. */
 export function watchPage(page: PageEvents, guard: CloseGuard): void {
   page.on('did-start-loading', () => guard.loading());
-  for (const gone of ['render-process-gone', 'unresponsive', 'destroyed'] as const) {
+  page.on('unresponsive', () => guard.stalled(true));
+  page.on('responsive', () => guard.stalled(false));
+  for (const gone of ['render-process-gone', 'destroyed'] as const) {
     page.on(gone, () => guard.abandon());
   }
 }

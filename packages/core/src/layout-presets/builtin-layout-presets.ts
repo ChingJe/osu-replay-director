@@ -75,6 +75,28 @@ function deepFreeze<T>(value: T): T {
 }
 
 /**
+ * A preset whose parts are made, and frozen, when they are first read: they need the options of
+ * every style the preset names, and every process loads this list.
+ */
+function preset(
+  id: string,
+  name: string,
+  description: string,
+  makeParts: () => BuiltinLayoutPreset['parts'],
+): Readonly<BuiltinLayoutPreset> {
+  let parts: BuiltinLayoutPreset['parts'] | null = null;
+  return Object.freeze({
+    id,
+    name,
+    description,
+    get parts() {
+      parts ??= deepFreeze(makeParts());
+      return parts;
+    },
+  });
+}
+
+/**
  * The three cards of a look of the cards (`LOOK_IDS`) drawn with `theme`, with every option at
  * its default: an option left out would be read as one a stored card lacks, which for some
  * options means the value the card had before it existed.
@@ -91,11 +113,11 @@ function cardScenes(look: LookId, theme: ComponentTheme): Required<LayoutPresetP
   };
 }
 
-const STABLE_PLUS: BuiltinLayoutPreset = {
-  id: 'builtin:stable-plus',
-  name: 'Stable+',
-  description: 'Looks like stable gameplay, plus a live pp counter.',
-  parts: {
+const STABLE_PLUS = preset(
+  'builtin:stable-plus',
+  'Stable+',
+  'Looks like stable gameplay, plus a live pp counter.',
+  () => ({
     tracks: builtinTracks(
       [
         element('skin-score', 'score', 'skin', null),
@@ -111,14 +133,14 @@ const STABLE_PLUS: BuiltinLayoutPreset = {
       CLASSIC_THEME,
     ),
     scenes: cardScenes('arc', CLASSIC_THEME),
-  },
-};
+  }),
+);
 
-const SHOWCASE: BuiltinLayoutPreset = {
-  id: 'builtin:showcase',
-  name: 'Showcase',
-  description: 'For showcase videos: a map info bar, strain graph and leaderboard, boxes below.',
-  parts: {
+const SHOWCASE = preset(
+  'builtin:showcase',
+  'Showcase',
+  'For showcase videos: a map info bar, strain graph and leaderboard, boxes below.',
+  () => ({
     tracks: builtinTracks(
       [
         ...GAME_PROMPTS,
@@ -141,8 +163,8 @@ const SHOWCASE: BuiltinLayoutPreset = {
       DIRECTOR_THEME,
     ),
     scenes: cardScenes('arc', DIRECTOR_THEME),
-  },
-};
+  }),
+);
 
 /**
  * What a set's layout preset gives a clip of a type beyond the pack's defaults: the Arc
@@ -187,40 +209,35 @@ function setThumbnail(look: LookId, theme: ComponentTheme): Required<LayoutPrese
  * The layout preset of a set: its packs in their boxes, the cards and the thumbnail of its look and
  * the theme the set comes with.
  */
-function setPreset(tokens: SetTokens): BuiltinLayoutPreset {
-  return {
-    id: `builtin:${tokens.id}`,
-    name: tokens.name,
-    description: tokens.description,
-    parts: {
-      tracks: builtinTracks(
-        [...GAME_PROMPTS, ...PRESET_ELEMENT_TYPES.map((type) => setElement(tokens, type))],
-        tokens.theme,
-      ),
-      scenes: cardScenes(tokens.id, tokens.theme),
-      thumb: setThumbnail(tokens.id, tokens.theme),
-    },
-  };
+function setPreset(tokens: SetTokens): Readonly<BuiltinLayoutPreset> {
+  return preset(`builtin:${tokens.id}`, tokens.name, tokens.description, () => ({
+    tracks: builtinTracks(
+      [...GAME_PROMPTS, ...PRESET_ELEMENT_TYPES.map((type) => setElement(tokens, type))],
+      tokens.theme,
+    ),
+    scenes: cardScenes(tokens.id, tokens.theme),
+    thumb: setThumbnail(tokens.id, tokens.theme),
+  }));
 }
 
 /** One preset for each set of styles, in the order of `SETS`. */
-const SET_PRESETS: readonly BuiltinLayoutPreset[] = SETS.map(setPreset);
+const SET_PRESETS = SETS.map(setPreset);
 
-const NO_HUD: BuiltinLayoutPreset = {
-  id: 'builtin:no-hud',
-  name: 'No HUD',
-  description: 'Clean gameplay for map showcases and edits: no score, combo or other overlays.',
-  parts: {
+const NO_HUD = preset(
+  'builtin:no-hud',
+  'No HUD',
+  'Clean gameplay for map showcases and edits: no score, combo or other overlays.',
+  () => ({
     tracks: builtinTracks([element('countdown', 'countdown', 'classic', null)], CLASSIC_THEME),
     scenes: cardScenes('arc', CLASSIC_THEME),
-  },
-};
+  }),
+);
 
 /**
  * The built-in presets, in the order the library lists them; frozen all the way down
  * (`applyBuiltinLayoutPreset` copies what it gives).
  */
-export const BUILTIN_LAYOUT_PRESETS: readonly Readonly<BuiltinLayoutPreset>[] = deepFreeze([
+export const BUILTIN_LAYOUT_PRESETS: readonly Readonly<BuiltinLayoutPreset>[] = Object.freeze([
   STABLE_PLUS,
   SHOWCASE,
   ...SET_PRESETS,

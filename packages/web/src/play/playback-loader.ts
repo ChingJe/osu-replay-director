@@ -23,11 +23,10 @@ import { projectVideoLook } from '../playback/video-look.ts';
 import { lookOfOptions } from './project-look.ts';
 import type { AutoSettings } from '../prefs/prefs.ts';
 import type { LoadLook } from '../project/load-look.ts';
-import { createFailureEffect } from '../scenes/failure-effect.ts';
 import { openSettings } from '../settings/settings-screen.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
-import type { FailPlan } from './playback-controller.ts';
+import { PlayerFailure } from './player-failure.ts';
 import { AutoModsVideo } from './auto-mods-video.ts';
 import { AutoOptions } from './auto-options.ts';
 import { pickerBaseOf } from '../playback/auto-mods-edit.ts';
@@ -243,10 +242,14 @@ export async function loadPlayback(
       ),
     onProblem: (message) => showToast(message, 'warning'),
   });
+  const failure =
+    facts.play.failTime === null
+      ? null
+      : playerFailure(ctx, facts.play.failTime, facts.play.clockRate);
   setup.routeHitSounds(
     (time, part) => sounds.at(time, part),
     (time) => sounds.musicAt(time),
-    (time) => sounds.songSpeedAt(time),
+    (time) => failure?.songSpeedAt(time) ?? null,
   );
   await sounds.follow();
   const loaded: Loaded = {
@@ -257,6 +260,7 @@ export async function loadPlayback(
     notices,
     bank,
     sounds,
+    failure,
     range,
     audioMissing,
     panel,
@@ -274,6 +278,7 @@ export async function loadPlayback(
       target,
       markers,
       frameMs: () => project.frameMs(),
+      timing: ctx.timing,
       skinOf: (environment) => ctx.skinOf(environment),
       prefs: () => ({ ...loadPrefs(), volume: ctx.volume }),
       setListenVolume: (listen) => {
@@ -363,7 +368,7 @@ export function showLoadedPlayback(
     skipTarget: skipTargetTime(setup.data.beatmap),
     panel: result.panel,
     autoSession: setup.autoSession,
-    ...failOf(result.facts.play.failTime),
+    ...(result.failure === null ? {} : { fail: result.failure }),
   });
   // The time line is there now: the renderer draws the video by it (the playfield, the
   // elements), which it was made without.
@@ -441,21 +446,17 @@ export function showLoadedPlayback(
   else setup.session.prepare(clampToTimeline(from, result.range));
 }
 
-/**
- * The fail of a replay that failed at `failTime` (beatmap ms; null for none), with the failure
- * effect of the settings (its style and length) as the video has it; the stamp of the freeze
- * style has no line under it, since the play's data is only worked out for the studio.
- */
-function failOf(failTime: number | null): { fail?: FailPlan } {
-  if (failTime === null) return {};
-  const prefs = loadPrefs();
-  const { style, effectMs } = prefs.export.timeline.failure;
-  const theme = classicThemeWithAccent(prefs.export.accent);
-  return {
-    fail: {
-      time: failTime,
-      effectMs,
-      createEffect: () => createFailureEffect(style, { data: null, theme }),
+function playerFailure(ctx: PlayContext, time: number, clockRate: number): PlayerFailure {
+  return new PlayerFailure({
+    time,
+    clockRate,
+    timeline: () => ctx.project.state?.timeline ?? null,
+    withoutProject: () => {
+      const { timeline, accent } = loadPrefs().export;
+      const { style, effectMs } = timeline.failure;
+      return { style, duration: effectMs, theme: classicThemeWithAccent(accent) };
     },
-  };
+    sources: () => ctx.controller.current?.session.widgetSources ?? null,
+    boxes: () => studioBoxes(ctx),
+  });
 }

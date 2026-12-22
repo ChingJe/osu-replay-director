@@ -56,7 +56,7 @@ export class StableAdapter implements SourceAdapter {
     const { mode, path: folder, songsPath } = change;
     const stable =
       mode !== 'manual'
-        ? { mode }
+        ? { ...settings.stable, mode }
         : songsPath
           ? { mode, path: folder, songsPath }
           : { mode, path: folder };

@@ -25,7 +25,6 @@ import type { SkinTextures } from '../skin-textures.ts';
 import { placedBox } from '../../geometry/affine.ts';
 import { skinSourceOf } from './skin-source.ts';
 import type {
-  ElementClock,
   SkinAt,
   ElementShown,
   ElementsShown,
@@ -192,11 +191,9 @@ export class Hud {
   readonly warnings: readonly StyleWarning[];
   private readonly parts: readonly PlacedPart[];
   private readonly structure: string;
-  /** The look's clock (replaced by `retarget`); null without one. */
-  private clock: ElementClock | null;
-  /** The skin drawn at a beatmap time (replaced by `retarget`); null without. */
+  /** The skin drawn at a video time (replaced by `retarget`); null without. */
   private skinAt: SkinAt | null;
-  /** What the time line shows of each clip at a beatmap time (replaced by `retarget`); null without. */
+  /** What the time line shows at a video time (replaced by `retarget`); null without. */
   private timeline: ElementsShown | null;
   /** Where the parts were last laid out; null before the first `layout`. */
   private frameLayout: FrameLayout | null = null;
@@ -209,7 +206,6 @@ export class Hud {
     background: () => Texture | null = () => null,
   ) {
     this.structure = structureOf(look);
-    this.clock = look.clock ?? null;
     this.skinAt = look.skinAt ?? null;
     this.timeline = look.shown ?? null;
     const own = { textures, ini };
@@ -286,13 +282,12 @@ export class Hud {
   }
 
   /**
-   * Takes the clock and the time line of `look` when it differs from the HUD's own look in
+   * Takes the time line of `look` when it differs from the HUD's own look in
    * nothing else (a clip moved, resized or turned in the editor, trimmed or split), so that the
    * parts are kept; returns whether it did. The places apply from the next `update`.
    */
   retarget(look: Readonly<VideoLook>): boolean {
     if (structureOf(look) !== this.structure) return false;
-    this.clock = look.clock ?? null;
     this.skinAt = look.skinAt ?? null;
     this.timeline = look.shown ?? null;
     // Worked out again by the next `update`.
@@ -412,21 +407,14 @@ export class Hud {
     return placeAnchored(input, box, frame.skinScale);
   }
 
-  /** Shows the state at beatmap time `time`. */
-  update(state: Readonly<HudState>, time: number): void {
-    this.follow(time);
-    const clocked = state.videoTime === undefined ? (this.clock?.(time) ?? null) : null;
-    // The video time the frame is at: the skin is the one drawn there (`VideoLook.skinAt`).
-    const at = state.videoTime ?? clocked;
-    const skinId = this.skinAt?.(at) ?? null;
-    // One copy for both, as the clock alone made one before.
-    let timed: Readonly<HudState> = state;
-    if (clocked !== null || skinId !== null) {
-      const copy = { ...state };
-      if (clocked !== null) copy.videoTime = clocked;
-      if (skinId !== null) copy.skinId = skinId;
-      timed = copy;
-    }
+  /** Shows the state at beatmap time `time`, `at` in the video unless the state says when. */
+  update(state: Readonly<HudState>, time: number, at: number | null = null): void {
+    const moment = state.videoTime ?? at;
+    this.follow(moment);
+    const skinId = this.skinAt?.(moment) ?? null;
+    const timed: HudState = { ...state };
+    if (moment !== null) timed.videoTime = moment;
+    if (skinId !== null) timed.skinId = skinId;
     for (const placed of this.parts) {
       // A picture or video plays its file from where its own clip starts.
       const { fileClock } = placed;
@@ -435,15 +423,15 @@ export class Hud {
   }
 
   /**
-   * Brings the parts to what the time line shows of them at beatmap time `time` (see
+   * Brings the parts to what the time line shows of them at the video time `at` (see
    * `VideoLook.shown`): a look with no clip there hides, the others are placed as their clips
    * place them (of two clips of one look, the one in front). A part is placed again only when
    * what it shows changed. Crops are not drawn.
    */
-  private follow(time: number): void {
+  private follow(at: number | null): void {
     const frame = this.frameLayout;
     if (frame === null) return;
-    const clips = this.timeline?.(time) ?? null;
+    const clips = this.timeline?.(at) ?? null;
     // Of the clips that show one look the last (the one in front) is drawn.
     const byLook = new Map<string, ElementShown>();
     for (const clip of clips?.values() ?? []) byLook.set(`${clip.look}@${clip.track}`, clip);
