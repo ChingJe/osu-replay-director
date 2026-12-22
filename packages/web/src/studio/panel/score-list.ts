@@ -225,7 +225,6 @@ export function tickBox<R, V extends ListView<R>>(
   return box;
 }
 
-/** What a line of the list holds, its tick first, as the cells of a row of a grid. */
 export function rowCells(tick: HTMLInputElement, ...cells: HTMLElement[]): HTMLElement[] {
   const all = [el('span', { class: 'studio-rows__tick' }, [tick]), ...cells];
   for (const cell of all) cell.setAttribute('role', 'gridcell');

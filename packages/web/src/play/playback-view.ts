@@ -189,7 +189,6 @@ interface Looks {
   applyPrefs(next: Prefs): void;
   /** Auto's options were changed: the project's Auto play. */
   changeAuto(auto: AutoSettings): void;
-  /** A slider of Auto's options shows these while it moves; null: its drag was taken back. */
   dragAuto(auto: AutoSettings | null): void;
   /** Auto's mods were applied in the studio: the project's, as a step of its own. */
   changeAutoMods(auto: AutoSettings): void;

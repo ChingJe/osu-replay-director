@@ -34,7 +34,6 @@ export interface AutoOptionsConfig {
   readonly generator: AutoGenerator;
   /** The settings changed (to remember them). */
   onChange(settings: AutoSettings): void;
-  /** A slider of the panel shows these while it moves, before `onChange`; null: its drag was taken back. */
   onDrag(settings: AutoSettings | null): void;
   /** The studio's Mods picker applied other mods (settings with them): the project's, as a step of its own. */
   onMods(settings: AutoSettings): void;

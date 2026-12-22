@@ -89,7 +89,6 @@ export class FileFollow {
     this.letGo();
   }
 
-  /** The screen is taken down, or a file operation that went on after that has ended. */
   letGo(): void {
     if (this.stopWaiting === null || this.h.busy()) return;
     this.keepOrphan();
