@@ -4,9 +4,9 @@
  * `exportWorker.*` channels (see `ExportChannels` in `@ord/core` for what each does).
  *
  * - **Kept across restarts**: the items are saved (atomically) to `file` after every change but
- *   progress. On open, an item that was `running` or `cancelling` becomes `failed`
- *   ("Interrupted when the application closed.") and its partial files are deleted; if any item
- *   is still `queued`, the queue opens paused, so nothing starts by itself after a crash.
+ *   progress; a failed save is logged. On open, an item that was `running` or `cancelling` becomes
+ *   `failed` ("Interrupted when the application closed.") and its partial files are deleted; if
+ *   any item is still `queued`, the queue opens paused: nothing starts by itself after a crash.
  * - **Order**: finished items first (by finish time), the running one, then the queued ones in
  *   the user's order. `next` hands out the first queued item when nothing runs and the queue is
  *   not paused.
@@ -36,6 +36,7 @@ import type {
   RawFrameFormat,
 } from '@ord/core';
 import { OrdError } from '../errors.ts';
+import { filesystemFailure } from '../fs/failures.ts';
 import { overlapsAny } from '../installs/folder-overlap.ts';
 import { ActiveJob, audioFileOf, writeFailure } from './active-job.ts';
 import { jobLine, jobSummary, onlineSummary } from './job-log.ts';
@@ -168,7 +169,7 @@ export class ExportQueue {
     queue.droppedOldJobs = stored.droppedOldJobs ?? 0;
     // The dropped jobs are gone from the file at once, whether or not anything else changed.
     if (interrupted || queue.paused !== stored.paused || (stored.droppedOldJobs ?? 0) > 0) {
-      await queue.save();
+      await queue.keep();
     }
     return queue;
   }
@@ -218,11 +219,22 @@ export class ExportQueue {
         warnings: [],
         peakLimited: null,
       };
-      this.entries.push({ item, folder: null, partFile: null, audioFile: null });
+      const entry: QueueEntry = { item, folder: null, partFile: null, audioFile: null };
+      this.entries.push(entry);
+      try {
+        await this.save();
+      } catch (error) {
+        // The caller is told that the job is not queued: it must not be there all the same.
+        this.entries = this.entries.filter((other) => other !== entry);
+        throw (
+          filesystemFailure(error, 'the video was not queued', 'write') ??
+          new OrdError('INTERNAL', 'The video could not be queued.', error)
+        );
+      }
       this.log(item.id, `queued: ${jobSummary(job)}`);
       this.log(item.id, `online data: ${onlineSummary(job.online)}`);
       for (const note of notes) this.log(item.id, `note: ${note}`);
-      await this.changed();
+      this.options.onChange(this.state());
       if (!this.paused) this.options.wake();
       return toQueueItem(item);
     });
@@ -468,7 +480,7 @@ export class ExportQueue {
         entry.audioFile = null;
         changed = true;
       }
-      if (changed) await this.save();
+      if (changed) await this.keep();
     });
   }
 
@@ -481,7 +493,7 @@ export class ExportQueue {
         running.item.state = 'cancelling';
         await this.end(running, null);
       } else {
-        await this.save();
+        await this.keep();
       }
     });
   }
@@ -691,9 +703,22 @@ export class ExportQueue {
     return writeQueue(this.options.file, { entries: this.entries, paused: this.paused });
   }
 
+  /**
+   * Saves what has changed already: a file that cannot be written now must not stop a step half
+   * way (a job marked as running that nobody was given would never end). The next change saves
+   * the whole queue again.
+   */
+  private async keep(): Promise<void> {
+    try {
+      await this.save();
+    } catch (error) {
+      this.options.warn?.('The export queue could not be saved.', error);
+    }
+  }
+
   /** Saves and tells the page. */
   private async changed(): Promise<void> {
-    await this.save();
+    await this.keep();
     this.options.onChange(this.state());
   }
 }
