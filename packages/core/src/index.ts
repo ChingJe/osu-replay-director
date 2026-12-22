@@ -50,8 +50,11 @@ export { isProjectId, newProjectId, playKeyOf, projectIdOfFile } from './project
 export { checkProjectMeta, playsOfNewerMeta, projectNameProblem } from './project/meta.ts';
 export {
   freeVersionName,
-  latestVersion,
+  defaultVersion,
+  latestOfShape,
   savedByNewer,
+  shapeOfVersion,
+  verticalVersionName,
   namesOf,
   nextVersionName,
   versionNameProblem,
@@ -497,6 +500,7 @@ export {
   applyBuiltinLayoutPreset,
   builtinAsLayoutPreset,
 } from './layout-presets/builtin-layout-preset.ts';
+export type { BuiltinLayoutPreset } from './layout-presets/builtin-layout-preset.ts';
 export {
   BUILTIN_LAYOUT_PRESETS,
   builtinLayoutPresetById,

@@ -28,7 +28,7 @@ import {
 } from './library-parts.ts';
 import { formatLength } from '../screen/library-model.ts';
 import { formatReplayDate, playerLabel } from '../../library/replay-model.ts';
-import { replayMenuButton } from './replay-rows.ts';
+import { openReplayMenuOn, replayMenuButton } from './replay-rows.ts';
 import type { ReplayActions } from './replay-rows.ts';
 import { compactReplayBadges, replayBadges } from './source-badges.ts';
 import { VirtualList } from './virtual-list-view.ts';
@@ -202,6 +202,7 @@ export class ReplaysTab {
       const replay = this.shown.get(row);
       if (replay !== undefined && replay.difficulty !== null) this.options.onPlay(replay);
     });
+    openReplayMenuOn(row, this.options, () => this.shown.get(row));
     return row;
   }
 
@@ -336,7 +337,7 @@ export class ReplaysTab {
           type: 'button',
           'data-action': 'open-replay-in-studio',
           ...(replay.difficulty === null ? { disabled: '' } : {}),
-          'data-tip': 'Play it with the studio open, on the version you edited last',
+          'data-tip': 'Play it with the studio open, on the 16:9 version you edited last',
         },
       },
       [icon('film'), 'Open in studio'],

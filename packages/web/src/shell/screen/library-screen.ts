@@ -122,6 +122,8 @@ export class LibraryScreen {
         if (item.kind === 'songs') this.preview.stop();
       },
       openInStudio: (replay) => this.selection.openReplayInStudio(replay),
+      verticalVersion: (replay) => this.tabs.projects.verticalVersion(replay),
+      openVertical: (replay, id) => this.selection.openVerticalVersion(replay, id),
       onError: (error) => this.reportError(error),
     });
     this.detail = new LibraryDetail(this);

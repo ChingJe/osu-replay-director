@@ -1,4 +1,4 @@
-import { playKeyOf } from '@ord/core';
+import { playKeyOf, shapeOfVersion } from '@ord/core';
 import type { ProjectSummary } from '@ord/core';
 import { el } from '../../dom.ts';
 import { beatmapSetFileUrl } from '../../library/files.ts';
@@ -16,7 +16,7 @@ import { ListSelection } from '../../ui/list-selection.ts';
 import { isFolded, takeRevealed, toggleFolded, unfold } from './project-groups.ts';
 import { ProjectPictures } from './project-pictures.ts';
 import { pickBox, unreadableRow, versionRow } from './project-rows.ts';
-import { groupProjects, playOfProject } from './projects-model.ts';
+import { groupProjects, playOfProject, versionTag } from './projects-model.ts';
 import type { PlayGroup } from './projects-model.ts';
 
 export interface ProjectsTabOptions {
@@ -483,9 +483,9 @@ export class ProjectsTab {
   }
 
   private group(group: PlayGroup): HTMLElement {
-    const latest = group.versions[0]!;
-    const meta = latest.meta!;
-    const play = playOfProject(latest, this.options.index());
+    const { opens } = group;
+    const meta = opens.meta!;
+    const play = playOfProject(opens, this.options.index());
     const state = typeof play === 'string' ? play : 'ready';
     const folded = isFolded(group.key);
     const toggle = el(
@@ -508,13 +508,16 @@ export class ProjectsTab {
         attrs: {
           type: 'button',
           'data-action': 'open-latest',
-          'data-tip': 'Opens the version edited last',
+          'data-tip':
+            shapeOfVersion(opens) === 'horizontal'
+              ? 'Opens the 16:9 version edited last'
+              : 'Opens the 9:16 version edited last (there is no 16:9 version)',
         },
       },
       [icon('play', 'solid'), `Open · ${meta.name}`],
     );
     open.disabled = state !== 'ready';
-    open.addEventListener('click', () => this.options.onOpen(latest));
+    open.addEventListener('click', () => this.options.onOpen(opens));
     const versions = el('button', {
       class: 'btn btn--primary btn--sm project-group__more',
       attrs: { type: 'button', 'data-action': 'open-version-menu', 'aria-label': 'Open a version' },
@@ -548,7 +551,7 @@ export class ProjectsTab {
       [
         el('span', { attrs: { role: 'gridcell' } }, [toggle]),
         box,
-        this.art(latest, 'project-art project-art--group'),
+        this.art(opens, 'project-art project-art--group'),
         el('span', { class: 'project-group__title', attrs: { role: 'gridcell' } }, [
           el('b', { text: meta.title }),
           el('span', {
@@ -586,7 +589,8 @@ export class ProjectsTab {
       if (inControl(event)) return;
       if (event.ctrlKey && !event.shiftKey) tickGroup();
       else {
-        const id = event.shiftKey ? keys.at(-1)! : keys[0]!;
+        const plain = keys.includes(opens.id) ? opens.id : keys[0]!;
+        const id = event.shiftKey ? keys.at(-1)! : plain;
         this.selection.press(id, this.keys(), event);
         this.drawSelection();
         if (!event.shiftKey) this.options.onSelect(id);
@@ -614,21 +618,19 @@ export class ProjectsTab {
         el(
           'div',
           { class: 'project-group__rows', attrs: { role: 'presentation' } },
-          group.shown.map((version) =>
-            this.row(version, version === latest && group.versions.length > 1),
-          ),
+          group.shown.map((version) => this.row(version, versionTag(group, version))),
         ),
       ],
     );
     return section;
   }
 
-  private row(project: ProjectSummary, last: boolean): HTMLElement {
+  private row(project: ProjectSummary, tag: ReturnType<typeof versionTag>): HTMLElement {
     const play = playOfProject(project, this.options.index());
     const open = (): void => this.options.onOpen(project);
     const row = versionRow(project, {
       state: typeof play === 'string' ? play : 'ready',
-      last,
+      tag,
       art: this.art(project, 'project-art'),
       menu: this.options.menu(project),
       onOpen: open,

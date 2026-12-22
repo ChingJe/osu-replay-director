@@ -50,14 +50,14 @@ import { timelineWithStoryboard } from '../project/new-project-media.ts';
 import { timelineWithBeatmapVideo } from './job-beatmap-video.ts';
 import { listenToImports } from '../assets/import-jobs.ts';
 import {
-  projectFromParts,
   prefsFromParts,
   skinFromPartsOf,
   withSkinGiven,
 } from '../layout-presets/layout-preset-look.ts';
 import type { SkinGiven } from '../layout-presets/layout-preset-look.ts';
 import { PresetFitter } from '../layout-presets/fit-preset.ts';
-import { misfitOf, unreadSkinNotes } from '../project/look-fit.ts';
+import { withPreset } from '../layout-presets/preset-on-project.ts';
+import { misfitOf } from '../project/look-fit.ts';
 import { SkinBoxes, skinPicturesOf } from '../layout-presets/skin-boxes.ts';
 import { loadLookOf, projectOf } from '../project/project.ts';
 import type { Acceleration } from './encode/codecs.ts';
@@ -446,15 +446,9 @@ export async function startExportPage(): Promise<void> {
           currentStyles,
         );
         await fitter.prepare(layoutPreset, project.timeline, skins ?? []);
-        const fitted = fitter.partsFor(layoutPreset, project.timeline, skins ?? []);
-        if (fitted === null) throw new Error('The skins of the layout preset were not read.');
-        const { parts } = fitted;
-        notes.push(...unreadSkinNotes(fitted).map((note) => `Layout preset: ${note}.`));
-        project = {
-          ...project,
-          ...projectFromParts(parts, project, basePrefs, context, undefined, undefined, skins),
-        };
-        project = { ...project, timeline: fitter.withPictures(parts.tracks, project.timeline) };
+        const put = withPreset(layoutPreset, project, { fitter, skins, prefs: basePrefs, context });
+        notes.push(...put.unread.map((note) => `Layout preset: ${note}.`));
+        project = put.project;
       }
       // A new project gets the beatmap's storyboard as the studio's would.
       if (made.origin === 'new') {

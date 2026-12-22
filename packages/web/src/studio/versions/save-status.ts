@@ -133,8 +133,7 @@ export class SaveStatusChip {
       draft:
         'Nothing is written to disk yet. The project file is made the first time you change something, or when you press Ctrl+S.',
       saving: 'Writing the project.',
-      saved:
-        'The project is written to the library folder. Changes are saved a moment after you make them; Ctrl+S saves at once.',
+      saved: `${text}. The project is written to the library folder. Changes are saved a moment after you make them; Ctrl+S saves at once.`,
       failed: 'The project could not be written. Click to try again.',
     };
     this.chip.dataset.tip = tips[state.kind];
@@ -146,7 +145,7 @@ export class SaveStatusChip {
     }[state.kind] as 'pencil' | 'check' | 'triangle-alert' | null;
     this.chip.replaceChildren(
       ...(mark === null ? [el('i', { class: 'studio-save__spin' })] : [icon(mark, 'sm')]),
-      flashing ? el('b', { text }) : text,
+      el(flashing ? 'b' : 'span', { class: 'studio-save__text', text }),
     );
   }
 

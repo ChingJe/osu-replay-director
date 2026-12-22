@@ -1,12 +1,12 @@
 /**
  * The local replays of the selected difficulty, in the detail panel: best first, each with its
  * grade, player, mods, accuracy, combo, misses, pp (the column shows once pp values are known),
- * date and source, a play button and a menu (show in folder, delete).
+ * date and source, a play button and a menu, which a right-click opens too.
  */
 
 import { el } from '../../dom.ts';
 import type { IndexedReplay } from '../../library/library-index.ts';
-import { attachDropdown } from '../../ui/dropdown.ts';
+import { attachDropdown, openContextMenu } from '../../ui/dropdown.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import { icon } from '../../ui/icons.ts';
 import {
@@ -32,8 +32,22 @@ export function replayMenuButton(replay: IndexedReplay, actions: ReplayActions):
     attrs: { type: 'button', 'aria-label': 'Replay actions', 'data-action': 'replay-menu' },
   });
   button.append(icon('ellipsis'));
-  attachDropdown(button, actions.replayMenu(replay), `replay:${replay.id}`);
+  attachDropdown(button, () => actions.replayMenu(replay), `replay:${replay.id}`);
   return button;
+}
+
+/** Opens the menu of the replay `replayOf` gives (none: no menu) at a right-click on `row`. */
+export function openReplayMenuOn(
+  row: HTMLElement,
+  actions: ReplayActions,
+  replayOf: () => IndexedReplay | undefined,
+): void {
+  row.addEventListener('contextmenu', (event) => {
+    const replay = replayOf();
+    if (replay === undefined) return;
+    event.preventDefault();
+    openContextMenu(actions.replayMenu(replay), event.clientX, event.clientY);
+  });
 }
 
 export function replayRows(
@@ -102,6 +116,7 @@ export function replayRows(
       ],
     );
     row.addEventListener('dblclick', () => onPlay(replay));
+    openReplayMenuOn(row, actions, () => replay);
     return row;
   });
   return el('div', { class: withPp ? 'replay-rows has-pp' : 'replay-rows' }, [head, ...rows]);

@@ -4,8 +4,15 @@
  * (`ProjectHost`).
  */
 
-import { madeByNewer, newProjectId, versionsOf } from '@ord/core';
-import type { ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
+import {
+  madeByNewer,
+  namesOf,
+  newProjectId,
+  shapeOfVersion,
+  verticalVersionName,
+  versionsOf,
+} from '@ord/core';
+import type { FrameShape, ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
 import type { PlayFacts, TimelineRules } from '@ord/core/edit';
 import { IpcCallError, call } from '../../ipc.ts';
 import {
@@ -19,8 +26,10 @@ import {
 import { playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import { whyNotSaved } from '../../save-problems.ts';
 import { openProject, projectOf } from '../../project/project.ts';
-import type { SceneDefaults, StudioProject } from '../../project/project.ts';
+import type { OpenedProject, SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import { describeError } from '../../messages.ts';
+import type { Asked, VerticalStart, VerticalVersion } from './file-host.ts';
 import { tellMadeInstead } from './made-instead.ts';
 
 const NOT_SWITCHED = {
@@ -33,6 +42,7 @@ const NOT_SWITCHED = {
 const DRAGGING = 'Finish what is being dragged first';
 
 const MAX_ROUNDS = 5;
+const KEPT_CHANGING = 'The project kept changing; try again.';
 
 /** Which file the open project is, and what is known of it. */
 export interface FileIdentity {
@@ -62,6 +72,7 @@ export interface VersionOpsHost {
   /** The studio's state, and the facts of the play it is fitted to; null before the playback has loaded. */
   state(): StudioState | null;
   facts(): Readonly<PlayFacts> | null;
+  shape(): FrameShape;
   /** What the list shows of `project`. */
   metaOf(project: StudioProject): ProjectMeta;
   /** Has what no write has taken yet written, unless a Save as is under way. */
@@ -87,8 +98,10 @@ export class VersionOps {
    * when that is refused, so nothing is written until it is over.
    */
   private saving = false;
-  /** The switch asked for last: one that was asked for before does nothing once its version is read. */
-  private switching: object | null = null;
+  /** What was asked of the versions last: what was asked before it does nothing more. */
+  private asked: object | null = null;
+  /** The vertical version being made; the next one asked for waits, so that it finds this one. */
+  private creating: Promise<unknown> = Promise.resolve();
 
   constructor(host: VersionOpsHost) {
     this.h = host;
@@ -98,8 +111,14 @@ export class VersionOps {
     return this.saving;
   }
 
+  ask(): Asked {
+    const mine = {};
+    this.asked = mine;
+    return () => this.asked === mine;
+  }
+
   stay(): void {
-    this.switching = null;
+    this.asked = null;
   }
 
   /** The screen is taken down: a later one may open this version, so it is given what changed. */
@@ -117,7 +136,14 @@ export class VersionOps {
   async versions(): Promise<ProjectSummary[]> {
     const listed = await call('projects.list', {});
     this.h.seeListing(listed);
-    return versionsOf(listed, this.h.play);
+    return versionsOf(listed, this.h.play).map((version) => {
+      // A file whose first line lost the shape is listed as horizontal: the open project knows.
+      if (version.id !== this.h.ident.id || shapeOfVersion(version) === this.h.shape()) {
+        return version;
+      }
+      const { shape: _, ...rest } = version;
+      return this.h.shape() === 'vertical' ? { ...rest, shape: 'vertical' as const } : rest;
+    });
   }
 
   /**
@@ -130,6 +156,7 @@ export class VersionOps {
     const state = this.h.state();
     if (state === null) throw new Error('The project has not loaded yet');
     const { ident } = this.h;
+    this.stay();
     this.saving = true;
     const ended = beginFileOperation();
     try {
@@ -160,6 +187,7 @@ export class VersionOps {
   async rename(name: string): Promise<void> {
     const wanted = name.trim();
     const { ident } = this.h;
+    this.stay();
     // A write that makes the file is on its way: it carries the name it was asked with, which a
     // rename now would not change (the file keeps its name). It is waited for, then the file is
     // renamed. So is what waits for the file of a project that could not be used: edits of the one
@@ -192,6 +220,93 @@ export class VersionOps {
     }
   }
 
+  private ready(): StudioState {
+    const state = this.h.state();
+    if (state === null) throw new Error('The project has not loaded yet');
+    if (this.busy) throw new Error('The project is still being saved');
+    if (state.dragging) throw new Error(DRAGGING);
+    return state;
+  }
+
+  /** `opened` as the studio has it for the play loaded. */
+  private fitted(opened: OpenedProject): ReturnType<typeof projectOf> {
+    return projectOf(opened, this.h.rules(), this.h.facts()!, playerBackgroundDim());
+  }
+
+  private hasUnwritten(): boolean {
+    return writeStatusOf(this.h.ident.id).edited || this.h.orphaned();
+  }
+
+  /** Tries to write the edits of the open version; false when `goesOn` ended meanwhile. */
+  private async writeRound(round: number, goesOn: Asked): Promise<boolean> {
+    if (round > 0 && writeStatusOf(this.h.ident.id).failed) {
+      throw new Error(whyNotSaved('Fix that before opening another version.'));
+    }
+    if (round >= MAX_ROUNDS) throw new Error(KEPT_CHANGING);
+    await flushProjects();
+    return goesOn();
+  }
+
+  async createVertical(start: VerticalStart, asked?: Asked): Promise<VerticalVersion | null> {
+    this.ready();
+    const goesOn = asked ?? this.ask();
+    await this.creating;
+    if (!goesOn()) return null;
+    const making = this.makeVertical(start, goesOn);
+    this.creating = making.catch(() => undefined);
+    const made = await making;
+    if (made === null || !goesOn()) return made && { ...made, opened: false };
+    try {
+      return { ...made, opened: await this.switchTo(made.id, goesOn) };
+    } catch (error) {
+      if (!made.created) throw error;
+      throw new Error(
+        `Created “${made.name}”, but it could not be opened: ${describeError(error)}`,
+        { cause: error },
+      );
+    }
+  }
+
+  /** The vertical version of the play: the one it has, else a new one made by `start`. */
+  private async makeVertical(
+    start: VerticalStart,
+    goesOn: Asked,
+  ): Promise<{ id: string; name: string; created: boolean; notes: readonly string[] } | null> {
+    for (let round = 0; round < MAX_ROUNDS; round++) {
+      const state = this.ready();
+      await start.prepare(state.committed);
+      if (!goesOn()) return null;
+      for (let tries = 0; this.hasUnwritten(); tries++) {
+        if (!(await this.writeRound(tries, goesOn))) return null;
+      }
+      const listed = await this.versions();
+      if (!goesOn()) return null;
+      const there = listed.find((version) => shapeOfVersion(version) === 'vertical');
+      if (there !== undefined) {
+        return { id: there.id, name: there.meta!.name, created: false, notes: [] };
+      }
+      this.ready();
+      // An edit made meanwhile may need more to be read, or has to be written first.
+      const made = this.hasUnwritten() ? null : start.make(state.committed);
+      if (made === null) continue;
+      const { origin } = this.fitted(openProject(this.h.scenes, made.project));
+      if (origin !== 'kept' && origin !== 'fitted') {
+        throw new Error('The vertical version could not be made from this project.');
+      }
+      const id = newProjectId();
+      const name = verticalVersionName(this.h.metaOf(state.committed).name, namesOf(listed));
+      const meta = { ...this.h.metaOf(made.project), name, createdAt: Date.now() };
+      const ended = beginFileOperation();
+      try {
+        await createProjectNow(id, meta, made.project);
+      } finally {
+        ended();
+      }
+      return { id, name, created: true, notes: made.notes };
+    }
+    throw new Error(KEPT_CHANGING);
+  }
+
   /**
    * Opens the version `id` of the play in the studio, in place of the one open, whose changes are
    * saved as ever until then; the undo history starts again (the two are different files). The
@@ -199,15 +314,10 @@ export class VersionOps {
    * aside) or used (its file is left), or when this one cannot be written. False when the studio was
    * left, or something else asked of the versions, before it was open; a file set aside is told even then.
    */
-  async switchTo(id: string): Promise<boolean> {
-    const state = this.h.state();
-    if (state === null) throw new Error('The project has not loaded yet');
-    if (this.busy) throw new Error('The project is still being saved');
-    if (state.dragging) throw new Error(DRAGGING);
-    const mine = {};
-    this.switching = mine;
+  async switchTo(id: string, asked?: Asked): Promise<boolean> {
+    const state = this.ready();
+    const goesOn = asked ?? this.ask();
     if (id === this.h.ident.id) return true;
-    const goesOn = (): boolean => this.switching === mine;
     const { ident } = this.h;
     const stored = await loadStoredProject(id).catch((error: unknown) => {
       if (goesOn()) throw error;
@@ -222,24 +332,12 @@ export class VersionOps {
     }
     // Nothing is awaited between the last check and the change of the state: an edit made there
     // would be in no file.
-    for (let round = 0; ; round++) {
-      const { edited, failed } = writeStatusOf(ident.id);
-      if (!edited && !this.h.orphaned()) break;
-      if (round > 0 && failed) {
-        throw new Error(whyNotSaved('Fix that before opening another version.'));
-      }
-      if (round >= MAX_ROUNDS) throw new Error('The project kept changing; try again.');
-      await flushProjects();
-      if (!goesOn()) return false;
+    for (let round = 0; this.hasUnwritten(); round++) {
+      if (!(await this.writeRound(round, goesOn))) return false;
     }
     // A drag begun while the other version was read would go on in that version.
     if (state.dragging) throw new Error(DRAGGING);
-    const { project, origin } = projectOf(
-      opened,
-      this.h.rules(),
-      this.h.facts()!,
-      playerBackgroundDim(),
-    );
+    const { project, origin } = this.fitted(opened);
     this.h.asFitting(() => state.reset(project));
     ident.id = id;
     ident.name = stored.meta.name;

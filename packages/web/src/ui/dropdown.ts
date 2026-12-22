@@ -158,13 +158,13 @@ function showMenu(
 }
 
 /**
- * Makes `button` open a menu of `items` below it (above when there is more room there),
+ * Makes `button` open a menu of `items` (a function: as they are when it opens) below it (above when there is more room there),
  * right-aligned. `key` names what the menu is
  * for (an item's id), so that {@link keepingOpenMenu} can keep it open across a redraw.
  */
 export function attachDropdown(
   button: HTMLButtonElement,
-  items: readonly DropdownItem[],
+  items: readonly DropdownItem[] | (() => readonly DropdownItem[]),
   key?: string,
 ): void {
   if (key !== undefined) button.dataset.menuKey = key;
@@ -181,7 +181,7 @@ export function attachDropdown(
     const removal = new MutationObserver(() => {
       if (!button.isConnected) shown?.close();
     });
-    shown = showMenu(items, {
+    shown = showMenu(typeof items === 'function' ? items() : items, {
       owner: button,
       focusBack: button,
       place: (menu) => {

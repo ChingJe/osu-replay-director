@@ -31,7 +31,7 @@ afterAll(async () => {
  * characters and the beatmap skin's marker).
  */
 const PLAYER_LABEL_FROM = 960;
-const STUDIO_LABEL_FROM = 1630;
+const STUDIO_LABEL_FROM = 1660;
 /** A long skin name (24 characters), put in the Skin menu's value to measure its room. */
 const LONG_SKIN = 'Neon Pulse Remake (2024)';
 const MODS = {
