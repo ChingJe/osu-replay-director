@@ -349,7 +349,11 @@ function parseTimingPoint(line: string): TimingPoint | null {
   const parts = line.split(',');
   const time = parseNumber(parts[0], Number.NaN);
   const beatLength = parseNumber(parts[1], Number.NaN);
-  if (Number.isNaN(time) || Number.isNaN(beatLength)) return null;
+  const uninherited = parseInteger(parts[6], 1) !== 0;
+  if (Number.isNaN(time)) return null;
+  // Some beatmaps write NaN on a green line on purpose (see `TimingPoint.beatLength`).
+  if (Number.isNaN(beatLength) && (uninherited || !/^[+-]?nan$/i.test(parts[1]!.trim())))
+    return null;
   return {
     time,
     beatLength,
@@ -357,7 +361,7 @@ function parseTimingPoint(line: string): TimingPoint | null {
     sampleSet: toSampleSet(parseInteger(parts[3], 0)),
     sampleIndex: parseInteger(parts[4], 0),
     volume: parseInteger(parts[5], 100),
-    uninherited: parseInteger(parts[6], 1) !== 0,
+    uninherited,
     effects: parseInteger(parts[7], 0),
   };
 }

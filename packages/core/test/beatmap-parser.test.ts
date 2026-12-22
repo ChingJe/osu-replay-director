@@ -396,6 +396,17 @@ describe('parseBeatmap: synthetic input', () => {
     expect(beatmap.hitObjects.map((object) => [object.x, object.y])).toEqual([[-8, 12.5]]);
   });
 
+  it('keeps a green line whose beat length is NaN, but no red one', () => {
+    const beatmap = parseBeatmap(
+      minimal('[TimingPoints]\n0,500\n1000,NaN,4,1,0,40,0,1\n2000, nan ,4,1,0,40,0,0\n3000,NaN\n'),
+    );
+    expect(beatmap.timingPoints.map(({ time, beatLength }) => [time, beatLength])).toEqual([
+      [0, 500],
+      [1000, Number.NaN],
+      [2000, Number.NaN],
+    ]);
+  });
+
   it('fills defaults for short timing point lines from old formats', () => {
     const beatmap = parseBeatmap(
       minimal('[TimingPoints]\n1000,500\n2000,-50,3,2,5,40,0,1\nbroken\n'),

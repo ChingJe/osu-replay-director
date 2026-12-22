@@ -89,6 +89,27 @@ describe('createTimingLookup', () => {
     expect(lookup.sliderVelocityAt(2000)).toBe(0.1);
   });
 
+  it('has no slider ticks where a green line gives no number, at velocity 1', () => {
+    const lookup = createTimingLookup([
+      red(0, 500),
+      green(1000, Number.NaN, { volume: 30, effects: 1 }),
+      green(2000, -50),
+      green(3000, Number.NaN),
+      red(4000, 500),
+    ]);
+    expect([500, 1000, 2000, 3000, 4000].map((time) => lookup.sliderTicksAt(time))).toEqual([
+      true,
+      false,
+      true,
+      false,
+      true,
+    ]);
+    expect(lookup.sliderVelocityAt(1000)).toBe(1);
+    expect(lookup.samplePointAt(1000).volume).toBe(30);
+    expect(lookup.kiaiAt(1000)).toBe(true);
+    expect(lookup.timingPointAt(1000).beatLength).toBe(500);
+  });
+
   it('resets slider velocity to 1 at a red line', () => {
     const lookup = createTimingLookup([red(0, 500), green(1000, -50), red(2000, 400)]);
     expect(lookup.sliderVelocityAt(1999)).toBe(2);

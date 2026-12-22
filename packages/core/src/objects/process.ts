@@ -212,7 +212,7 @@ function buildSlider(data: SliderData, context: Context): Mutable<Slider> {
     time,
     spanDuration,
     velocity,
-    tickDistance,
+    timing.sliderTicksAt(time) ? tickDistance : Number.POSITIVE_INFINITY,
     path.length,
     slides,
   );

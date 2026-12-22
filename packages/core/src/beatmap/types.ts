@@ -89,7 +89,8 @@ export interface TimingPoint {
   time: number;
   /**
    * Uninherited points: milliseconds per beat.
-   * Inherited points: negative inverse slider velocity percentage (-100 = 1x).
+   * Inherited points: negative inverse slider velocity percentage (-100 = 1x), or NaN, which
+   * leaves the velocity at 1x and takes the ticks away from sliders.
    */
   beatLength: number;
   meter: number;
