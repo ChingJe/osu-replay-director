@@ -47,6 +47,7 @@ function stubAdapter(): {
     readFolders: (at) => [at],
     readCached: async () => ({ scannedAt: null, apply: () => {} }),
     cachedSkins: async () => new Map(),
+    skinThere: async () => false,
     scan: (request) => {
       started(request);
       return scanEnded;

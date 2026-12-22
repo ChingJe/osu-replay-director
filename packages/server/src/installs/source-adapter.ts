@@ -149,6 +149,8 @@ export interface SourceAdapter {
   readCached(root: string): Promise<IndexRead>;
   /** The skins of the last index cached, by id, whatever folder it was made of; none without one. */
   cachedSkins(): Promise<Map<string, RecordedSkin>>;
+  /** Whether the skin `id` can be seen in `root` with a look at its files, listed or not. */
+  skinThere(root: string, id: string): Promise<boolean>;
   /** Brings the index of `root` up to date (cancelling rejects). */
   scan(request: ScanRequest): Promise<ScanOutcome>;
   /** Before a rescan the user asked for. */

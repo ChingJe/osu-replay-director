@@ -1,6 +1,7 @@
 /** A local osu! stable installation as a source of the library (see `SourceAdapter`). */
 
 import path from 'node:path';
+import { isSafeSegment } from '@ord/core';
 import { isFolder } from '../../fs/is-folder.ts';
 import type { RecordedSkin } from '../../model/skin-record.ts';
 import { detectStable } from '../detect.ts';
@@ -105,6 +106,10 @@ export class StableAdapter implements SourceAdapter {
 
   cachedSkins(): Promise<Map<string, RecordedSkin>> {
     return cachedStableSkins(this.#context.cacheDir);
+  }
+
+  async skinThere(root: string, id: string): Promise<boolean> {
+    return isSafeSegment(id) && (await isFolder(path.join(root, 'Skins', id)));
   }
 
   async scan(request: ScanRequest): Promise<ScanOutcome> {

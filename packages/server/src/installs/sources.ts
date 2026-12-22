@@ -101,6 +101,11 @@ export class LocalSources implements LocalFileResolver {
   private readonly skins: Record<LocalSource, SkinRecord>;
   /** The folder of each installation that {@link findSkins} did not find where it was. */
   private readonly lost: Record<LocalSource, string | null> = { stable: null, lazer: null };
+  /** See {@link unlistedAppeared}. */
+  private readonly unlisted: Record<LocalSource, ReadonlySet<string>> = {
+    stable: new Set(),
+    lazer: new Set(),
+  };
   private settings: LocalSourceSettings = { stable: { mode: 'auto' }, lazer: { mode: 'auto' } };
   /** Listings for serving files, dropped whenever an index changes. */
   private readonly listings = new DirectoryListings();
@@ -364,21 +369,47 @@ export class LocalSources implements LocalFileResolver {
       await this.start();
       if (this.settings[source].mode === 'off') return;
       const entry = this.entries[source];
-      const folders = [...new Set(ids.flatMap((id) => this.skins[source].get(id)?.folders ?? []))];
+      const records = ids.map((id) => this.skins[source].get(id));
+      const folders = [...new Set(records.flatMap((skin) => skin?.folders ?? []))];
+      // A skin that is not on record may be wherever the installation is found now.
+      const anywhere = records.includes(null);
+      const mayHold = (folder: string): boolean => anywhere || folders.includes(folder);
       const kinds = await Promise.all(folders.map((folder) => this.host.kind(folder)));
-      const found = kinds.includes('directory')
-        ? await entry.adapter.detect().catch(() => null)
-        : null;
-      if (found !== entry.path && entry.path !== null && folders.includes(entry.path)) {
+      const found =
+        anywhere || kinds.includes('directory')
+          ? await entry.adapter.detect().catch(() => null)
+          : null;
+      if (found !== entry.path && entry.path !== null && mayHold(entry.path)) {
         this.lost[source] = entry.path;
       }
-      if (found === null || !folders.includes(found)) return;
-      const back = this.lost[source] === found;
-      if (found === entry.path && entry.readable() && !back) return;
+      if (found === null || !mayHold(found)) return;
+      if (found === entry.path && entry.readable()) {
+        const appeared = await this.unlistedAppeared(entry, found, ids);
+        if (!appeared && this.lost[source] !== found) return;
+      }
       this.lost[source] = null;
       if ((await entry.redetect()) && entry.readable()) entry.schedule(false);
       if (!this.closed) this.emitStatus();
     });
+  }
+
+  /**
+   * Whether one of the skins `ids` came to be in `folder` since the last look, without being in the
+   * index: each is told of once, as reading the folder may leave it out again.
+   */
+  private async unlistedAppeared(
+    entry: SourceEntry,
+    folder: string,
+    ids: readonly string[],
+  ): Promise<boolean> {
+    const before = this.unlisted[entry.source];
+    const now = new Set<string>();
+    for (const id of ids) {
+      if (await entry.items?.skinReachable(id)) continue;
+      if (await entry.adapter.skinThere(folder, id)) now.add(path.join(folder, id));
+    }
+    this.unlisted[entry.source] = now;
+    return [...now].some((skin) => !before.has(skin));
   }
 
   /**

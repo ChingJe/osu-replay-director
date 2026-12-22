@@ -291,8 +291,9 @@ export interface IpcContract
   'sources.check': { request: EmptyRequest; response: LocalSourceStatus[] };
   /**
    * Looks whether an osu! folder that one of the skins `ids`, which are away, was listed in can be
-   * found again, and reads that installation only then. The player calls it now and then while a
-   * skin of the project is away. An id of another source is passed over.
+   * found again (any osu! folder, for a skin never listed), or the skin's own folder in it, and
+   * reads that installation only then. The player calls it now and then while a skin of the
+   * project is away. An id of another source is passed over.
    */
   'sources.findSkins': { request: { ids: string[] }; response: null };
   /**

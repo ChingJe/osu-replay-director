@@ -145,6 +145,11 @@ export class LazerAdapter implements SourceAdapter {
     return cachedLazerSkins(this.cacheDir());
   }
 
+  /** Only reading lazer's database tells. */
+  async skinThere(): Promise<boolean> {
+    return false;
+  }
+
   async scan(request: ScanRequest): Promise<ScanOutcome> {
     const { warn } = this.#context;
     // A rescan reports every replay that cannot be read again. The scan

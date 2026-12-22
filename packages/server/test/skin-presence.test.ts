@@ -602,6 +602,71 @@ describe('looking for the folder of a stable skin that is away', () => {
     expect((await stat(index)).mtimeMs).toBe(written);
   });
 
+  it('finds a Skins folder that comes back alone, and reads once for it', async () => {
+    const { sources, library, ask } = await run();
+    await sources.start();
+    await settled(sources);
+    const skins = path.join(stable, 'Skins');
+    await rename(skins, `${skins}-unplugged`);
+    await library.checkSources();
+    await settled(sources);
+    const reads = countReads(sources);
+    const look = async () => {
+      await library.findSkins(['stable:Clean Skin', 'stable:../Songs']);
+      await settled(sources);
+    };
+    await look();
+    await mkdir(skins);
+    await look();
+    expect(reads()).toBe(0);
+    await rm(skins, { recursive: true });
+    await rename(`${skins}-unplugged`, skins);
+    await look();
+    await look();
+    expect(reads()).toBe(1);
+    expect(await ask('stable:Clean Skin')).toMatchObject({ state: 'here' });
+  });
+
+  it('reads only once for a skin that is there and is not listed all the same', async () => {
+    const { sources, library } = await run();
+    await sources.start();
+    await settled(sources);
+    const { adapter } = sources['entries'].stable;
+    const reads = countReads(sources);
+    adapter.skinThere = async () => true;
+    for (let n = 0; n < 3; n++) {
+      await library.findSkins(['stable:Never']);
+      await settled(sources);
+    }
+    expect(reads()).toBe(1);
+  });
+
+  it('finds a skin the record has no folder for, once its folder is there', async () => {
+    await rename(stable, `${stable}-unplugged`);
+    await rename(lazer, `${lazer}-unplugged`);
+    const { sources, library, ask } = await run();
+    await sources.start();
+    await settled(sources);
+    const reads = countReads(sources);
+    const wanted = ['stable:Clean Skin', `lazer:${LAZER_SKIN}`];
+    const look = async () => {
+      await library.findSkins(wanted);
+      await settled(sources);
+    };
+    await look();
+    expect(reads()).toBe(0);
+    await rename(`${stable}-unplugged`, stable);
+    await rename(`${lazer}-unplugged`, lazer);
+    await look();
+    expect(await ask(wanted[0]!)).toMatchObject({ state: 'here' });
+    expect(await ask(wanted[1]!)).toMatchObject({ state: 'here' });
+    // One that is nowhere starts no more reads.
+    wanted.push('stable:Never');
+    await look();
+    await look();
+    expect(reads()).toBe(1);
+  });
+
   it('does not take up an installation that never held the skin', async () => {
     const home = path.join(root, 'home');
     const usual = path.join(home, '.local', 'share', 'osu!');
