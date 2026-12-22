@@ -165,8 +165,11 @@ describe('saving as a new version when the file of this one is gone', () => {
 });
 
 describe('leaving the studio when the file of the version is gone', () => {
+  /** The new version may take the name of the deleted one, once the library is listed without it. */
   const SAVED = [
-    'The version you were editing was deleted. Your changes are saved as a new version.',
+    expect.stringMatching(
+      /^The version “Song” was deleted\. Your changes to it are saved as a new version, “Song( 2)?”\.$/,
+    ),
   ];
 
   it('keeps an edit that was not written yet, and says so', async () => {
@@ -223,6 +226,26 @@ describe('leaving the studio when the file of the version is gone', () => {
     await flushProjects();
     expect(await editsKept()).toEqual(['edited']);
     expect(toasts).toHaveLength(1);
+  });
+
+  it('writes it with the next write of any project, and says so once it is written', async () => {
+    edit('edited');
+    before = async (channel) => (channel === 'projects.save' ? 'WRITE_FAILED' : null);
+    host.dispose();
+    await flushProjects();
+    await rm(fileOf(ID_A));
+    host = newHost(ID_B);
+    await host.ready();
+    host.attach(FACTS, context, LOAD_LOOK);
+    const toldAtWrite: number[] = [];
+    before = async (channel) => {
+      if (channel === 'projects.save') toldAtWrite.push(toasts.length);
+      return null;
+    };
+    edit('edited b');
+    await vi.waitFor(() => expect(toasts).toEqual(SAVED), { timeout: 5000 });
+    expect(toldAtWrite).toEqual([0, 0, 0]);
+    expect(await editsKept()).toEqual(['edited']);
   });
 
   it('brings nothing back, and says nothing, when only a measure of the sound waited', async () => {

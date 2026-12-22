@@ -304,8 +304,21 @@ export async function settleProjects(): Promise<void> {
 /** The write that follows a change a moment after it: only what waits (what is kept in memory waits for the page to be left). */
 function autosave(): Promise<void> {
   timer = undefined;
-  writing = writing.then(writePending);
+  writing = writing.then(async () => {
+    await writePending();
+    if (keepSoon) await writeKept();
+  });
   return writing;
+}
+
+let keepSoon = false;
+
+/**
+ * While a write is under way: what projects hold in memory only is written right after it, though
+ * the page is not left.
+ */
+export function writeKeptSoon(): void {
+  keepSoon = true;
 }
 
 /** How many more times a flush writes after the hooks have asked for something to be written. */
@@ -318,6 +331,11 @@ const KEEP_ROUNDS = 2;
  */
 async function writeAndKeep(): Promise<void> {
   await writePending();
+  await writeKept();
+}
+
+async function writeKept(): Promise<void> {
+  keepSoon = false;
   for (let round = 0; round < KEEP_ROUNDS; round++) {
     const before = queued;
     for (const hook of beforeFlush) hook();
