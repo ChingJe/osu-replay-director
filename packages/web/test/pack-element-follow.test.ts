@@ -280,21 +280,15 @@ describe('a leaderboard pack that follows the play', () => {
   });
 
   it('shows the same after a fresh update as after the frames before it, in the middle of a swap too', () => {
-    const failures: string[] = [];
     // The swaps start at the points above and last 300 ms or more: frames inside and between them.
     const swaps = [1050, 1550, 2050, 2200, 2750, 4550, 4650, 6550, 6900, 9050, 9300];
-    for (const time of swaps) {
+    const swapping = swaps.map((time) => {
       const index = played.findIndex((frame) => frame.time === time);
       expect(index, `a frame at ${time} ms`).toBeGreaterThan(0);
-      const found = differencesAt(make, played, index);
-      if (found.length > 0) failures.push(`at ${time} ms: differs after ${found.join(', ')}`);
-    }
-    for (const index of checkpoints(played.length)) {
-      const found = differencesAt(make, played, index);
-      if (found.length > 0)
-        failures.push(`at ${played[index]!.time} ms: differs after ${found.join(', ')}`);
-    }
-    expect(failures).toEqual([]);
+      return index;
+    });
+    const compared = [...checkpoints(played), ...swapping];
+    expect(differencesAt(make, played, compared)).toEqual([]);
   });
 
   it('shows the same picture at a time after going back to it from later ones', () => {
