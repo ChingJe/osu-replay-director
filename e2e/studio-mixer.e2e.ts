@@ -297,15 +297,19 @@ async function measured(): Promise<{ lufs: number; gainDb: number }> {
   return { lufs: Number(found[1]), gainDb: Number(found[2]) };
 }
 
-/** Records what the line says every time the Loudness section changes (it is drawn anew when the target changes). */
+/** Records what the line goes on to say; a redraw with the same words is no change. */
 async function watchResult(): Promise<void> {
   await page.evaluate(
     ([section, result]) => {
       const seen: string[] = [];
       const node = document.querySelector(section!)!;
+      const words = () => document.querySelector(result!)?.textContent;
+      let last = words();
       new MutationObserver(() => {
-        const text = document.querySelector(result!)?.textContent;
-        if (text && text !== seen.at(-1)) seen.push(text);
+        const text = words();
+        if (!text || text === last) return;
+        last = text;
+        seen.push(text);
       }).observe(node, { childList: true, characterData: true, subtree: true });
       (window as unknown as { __loudnessSeen: string[] }).__loudnessSeen = seen;
     },

@@ -65,7 +65,7 @@ body[data-manual='open'] .playback {
     display: none;
   }
 }
-@container playback-top (width < 1630px) {
+@container playback-top (width < 1660px) {
   .playback[data-studio] .playback-export {
     width: var(--control-sm);
     padding: 0;
@@ -152,6 +152,63 @@ body[data-manual='open'] .playback {
 .playback-top .select[data-player='skin'] {
   flex: 0 1 auto;
   min-width: 112px;
+}
+
+/* The studio's bar is the fuller one: a notice takes no room in it, but lies over the controls
+   at its right while the bar has too little. */
+.playback[data-studio] .playback-top .toast-slot {
+  z-index: 1;
+  flex: 1 1 0;
+  justify-content: safe flex-end;
+  overflow: visible;
+}
+.playback[data-studio] .toast-slot .toast {
+  flex: none;
+  width: max-content;
+  /* 480 px are taken at its left at most while the open manual makes the bar this narrow. */
+  max-width: min(480px, 100cqw - 480px);
+}
+
+/* The thumbnail's Undo is at the right in the bar, and a notice under the pointer stays: there the
+   notice ends where the slot does, or starts at the bar's left end when it is longer. */
+.playback[data-studio][data-workspace='thumbnail'] .playback-top {
+  position: relative;
+}
+.playback[data-studio][data-workspace='thumbnail'] .toast-slot {
+  anchor-name: --toast-slot;
+}
+.playback[data-studio][data-workspace='thumbnail'] .toast-slot .toast {
+  position: absolute;
+  inset: 0 anchor(--toast-slot right) 0 0;
+  place-self: center end;
+  width: fit-content;
+  max-width: 480px;
+}
+
+/* What gives way in the studio's bar: the title, then the skin, then the mods. Each factor is so
+   much larger that the next one loses not even a part of a pixel before. */
+.playback[data-studio] .playback-title {
+  flex-shrink: 1e8;
+}
+.playback[data-studio] .playback-top .select[data-player='skin'] {
+  flex-shrink: 1e4;
+}
+@media (max-width: 1399px) {
+  .playback[data-studio] .playback-top .select[data-player='skin'] {
+    min-width: 68px;
+  }
+  .playback[data-studio] .select[data-player='skin'] .select__btn {
+    padding: 0 var(--space-2);
+  }
+  .playback[data-studio]
+    :is([data-player='skin'], [data-select='player-cursor'])
+    .select__btn
+    > .faint {
+    display: none;
+  }
+  .playback[data-studio] .select[data-player='skin'] .select__btn .val {
+    max-width: 6em;
+  }
 }
 
 /* The beatmap's skin is drawn: a notice left of the skin menu, in the attention colour. */

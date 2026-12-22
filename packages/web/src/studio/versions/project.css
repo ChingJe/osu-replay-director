@@ -56,9 +56,18 @@
     max-width: 150px;
   }
 }
+/* What gives way on the bar, in this order: its words are in the tips. */
+@media (max-width: 1499px) {
+  .playback[data-studio] .playback-top :is(.studio-toggle, [data-player='auto-options']) > span {
+    display: none;
+  }
+}
 @media (max-width: 1399px) {
+  .studio-status__word {
+    display: none;
+  }
   .studio-project__name {
-    max-width: 64px;
+    max-width: 120px;
   }
 }
 .studio-save {
@@ -98,6 +107,15 @@
 }
 .studio-save[data-state='flash'] .icon {
   color: var(--color-success);
+}
+@media (max-width: 1399px) {
+  .studio-save:is([data-state='saved'], [data-state='flash']) .studio-save__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 .studio-save[data-state='failed'] {
   border-color: color-mix(in srgb, var(--color-danger) 50%, transparent);
@@ -145,4 +163,36 @@
 }
 .version-menu__draft {
   font-style: italic;
+}
+
+/* Which shape of the play is open. */
+@media (max-width: 1399px) {
+  .studio-shape button {
+    padding: 0 4px;
+  }
+}
+.studio-shape button {
+  height: 20px;
+  padding: 0 7px;
+  font: var(--weight-medium) 11.5px / 1 var(--font-ui);
+}
+.studio-shape button[aria-pressed='true'] {
+  background: var(--color-surface-4);
+  color: var(--color-text);
+  box-shadow: var(--shadow-1);
+}
+.studio-shape button[aria-disabled='true'] {
+  opacity: 0.4;
+}
+.studio-shape[aria-busy='true'] {
+  cursor: progress;
+}
+
+/* The hint of a start is read whole beside its name. */
+.menu:has([data-item='vertical-start']) {
+  max-width: min(480px, calc(100vw - 16px));
+}
+.menu__item[data-item='vertical-start'] {
+  height: auto;
+  min-height: 28px;
 }

@@ -34,6 +34,10 @@ export interface ItemActionsOptions {
   beforeDelete(item: LibraryItemKey): void;
   /** Opens the replay's play with the studio open. */
   openInStudio(replay: IndexedReplay): void;
+  /** The vertical version the replay opens with; null when it has none, or it is not known yet. */
+  verticalVersion(replay: IndexedReplay): string | null;
+  /** Opens the vertical version `id` in the studio; null: asks there what a new one starts from. */
+  openVertical(replay: IndexedReplay, id: string | null): void;
   onError(error: unknown): void;
 }
 
@@ -52,8 +56,17 @@ export class ItemActions {
       disabled: replay.difficulty === null,
       run: () => this.options.openInStudio(replay),
     };
+    const id = this.options.verticalVersion(replay);
+    const vertical: DropdownItem = {
+      label: id === null ? 'Make vertical version…' : 'Open vertical version',
+      icon: 'film',
+      name: 'vertical-version',
+      disabled: replay.difficulty === null,
+      run: () => this.options.openVertical(replay, id),
+    };
     return [
       open,
+      vertical,
       ...this.menu({ kind: 'replays', id: replay.id }, 'Delete', () => this.deleteReplay(replay)),
     ];
   }

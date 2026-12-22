@@ -10,6 +10,7 @@ import type { CardPlaceJudge } from '@ord/core';
 import { lookKey, shapeOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { el } from '../dom.ts';
+import { call } from '../ipc.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
 import { icon } from '../ui/icons.ts';
@@ -27,7 +28,9 @@ import { IoControls } from './transport/io-controls.ts';
 import { followVolume } from '../audio/volume-sync.ts';
 import { ListenControl } from './transport/listen-control.ts';
 import { SaveStatusChip } from './versions/save-status.ts';
+import { ShapeSwitch } from './versions/shape-switch.ts';
 import { VersionMenu } from './versions/version-menu.ts';
+import { verticalStarts } from './versions/vertical-start.ts';
 import { Inspector } from './panel/inspector.ts';
 import { StudioPlayhead } from './control/playhead.ts';
 import { PlanSource } from './preview/plan-source.ts';
@@ -50,7 +53,8 @@ import type { StudioChange } from '../project/studio-state.ts';
 import { StudioWorkspaces } from './workspace/workspaces.ts';
 import { playerTiming } from './player-timing.ts';
 import type { PlayerTiming } from '../playback/video-look.ts';
-import { skinPicturesOf } from '../layout-presets/skin-boxes.ts';
+import { PresetFitter } from '../layout-presets/fit-preset.ts';
+import { SkinBoxes, skinPicturesOf } from '../layout-presets/skin-boxes.ts';
 import type { StudioConfig } from './control/config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
@@ -109,6 +113,7 @@ export interface StudioParts {
   readonly listen: ListenControl;
   readonly versionMenu: VersionMenu;
   readonly saved: SaveStatusChip;
+  readonly shape: ShapeSwitch;
   readonly plans: PlanSource;
   readonly timing: PlayerTiming;
   readonly playhead: StudioPlayhead;
@@ -131,6 +136,8 @@ export interface StudioParts {
   readonly lifetime: AbortController;
 }
 
+export const EDIT_TIP = 'Edit the video: its layout, elements and timeline';
+
 /** The button, in the player's bottom-right transport row, that opens and closes the studio. */
 function studioButton(toggle: () => void): HTMLButtonElement {
   const button = el(
@@ -141,7 +148,7 @@ function studioButton(toggle: () => void): HTMLButtonElement {
         type: 'button',
         'aria-pressed': 'false',
         'data-player': 'studio',
-        'data-tip': 'Edit the video: its layout, elements and timeline',
+        'data-tip': EDIT_TIP,
         'data-tip-shortcut': 'player.studio',
       },
     },
@@ -405,6 +412,18 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     showInProjects: () => config.showInProjects(),
   });
   const saved = new SaveStatusChip(config.file, (anchor) => versionMenu.toggle(anchor));
+  const skinPictures = skinPicturesOf(() => config.parts().data.manifest);
+  const shape = new ShapeSwitch({
+    file: config.file,
+    starts: verticalStarts({
+      fitter: new PresetFitter(new SkinBoxes(skinPictures), () => state.editContext().styles),
+      listSkins: () => call('library.listSkins', {}),
+      prefs: () => config.prefs(),
+      context: () => state.editContext(),
+    }),
+    toast: (message, kind) => config.toast(message, kind),
+  });
+  saved.element.append(shape.element);
 
   const plans = new PlanSource({
     state,
@@ -526,7 +545,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     applyPrefs: (next) => config.applyPrefs(next),
     toast: (message, kind) => config.toast(message, kind),
     statusChanged: () => hooks.updateStatus(),
-    skinPictures: skinPicturesOf(() => config.parts().data.manifest),
+    skinPictures,
   });
 
   const toolbar = createStudioTools(state, {
@@ -699,6 +718,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     listen,
     versionMenu,
     saved,
+    shape,
     plans,
     timing,
     playhead,

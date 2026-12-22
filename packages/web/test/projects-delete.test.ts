@@ -11,6 +11,7 @@ const ASKED = 'confirm-delete';
 describe('deleting the selected projects', () => {
   it('names each of them first, and deletes those and no other version', async () => {
     const tab = await openProjects();
+    const read = tab.called('projects.list').length;
     tab.settings.exporting = true;
     tab.click(tab.row('a1'));
     tab.click(tab.row('a3'), CTRL);
@@ -27,7 +28,7 @@ describe('deleting the selected projects', () => {
       expect.stringContaining('“Cut a1” and “Cut a3” moved to the trash.'),
     ]);
     // The list was read once for the two.
-    expect(tab.called('projects.list')).toHaveLength(2);
+    expect(tab.called('projects.list')).toHaveLength(read + 1);
     expect(tab.selected()).toEqual([]);
   });
 
@@ -158,11 +159,12 @@ describe('deleting the selected projects', () => {
       for (const [id, why] of failures) tab.failures.set(`projects.delete ${id}`, ['IN_USE', why]);
       tab.settings.confirmDelete = false;
       tab.click(tab.one('input[data-project-all]'));
+      const read = tab.called('projects.list').length;
       tab.library.tab.deleteSelected();
       tab.library.dispose();
       await tab.settled();
       expect(tab.called('projects.delete')).toHaveLength(5);
-      expect(tab.called('projects.list')).toHaveLength(1);
+      expect(tab.called('projects.list')).toHaveLength(read);
       expect(tab.open('projects-not-deleted')).toBe(false);
       return tab.toasts();
     };

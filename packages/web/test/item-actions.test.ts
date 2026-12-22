@@ -28,6 +28,8 @@ describe('deleting from the item menus', () => {
       findSet: () => undefined,
       beforeDelete: (item) => steps.push(`before ${item.kind} ${item.id}`),
       openInStudio: () => {},
+      verticalVersion: () => null,
+      openVertical: () => {},
       onError: () => {},
     });
     actions.deleteSet('imported:Some Set');
@@ -51,6 +53,8 @@ describe('a replay’s menu', () => {
       findSet: () => undefined,
       beforeDelete: () => {},
       openInStudio: (entry) => opened.push(entry.id),
+      verticalVersion: () => null,
+      openVertical: () => {},
       onError: () => {},
     });
     const [first] = actions.replayMenu(replay({}));
@@ -67,8 +71,34 @@ describe('a replay’s menu', () => {
       findSet: () => undefined,
       beforeDelete: () => {},
       openInStudio: () => {},
+      verticalVersion: () => null,
+      openVertical: () => {},
       onError: () => {},
     });
     expect(actions.replayMenu(replay(null))[0]?.disabled).toBe(true);
+  });
+
+  it('makes a vertical version, or opens the one the replay has when the menu opens', () => {
+    const asked: (string | null)[] = [];
+    let id: string | null = null;
+    const actions = new ItemActions({
+      confirmDelete: () => false,
+      stopConfirming: () => {},
+      findSet: () => undefined,
+      beforeDelete: () => {},
+      openInStudio: () => {},
+      verticalVersion: () => id,
+      openVertical: (_, version) => asked.push(version),
+      onError: () => {},
+    });
+    const item = (difficulty: object | null = {}) =>
+      actions.replayMenu(replay(difficulty)).find(({ name }) => name === 'vertical-version')!;
+    expect(item().label).toBe('Make vertical version…');
+    item().run({} as MouseEvent);
+    id = 'tall';
+    expect(item().label).toBe('Open vertical version');
+    item().run({} as MouseEvent);
+    expect(asked).toEqual([null, 'tall']);
+    expect(item(null).disabled).toBe(true);
   });
 });

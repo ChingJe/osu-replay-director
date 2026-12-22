@@ -2,7 +2,7 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { latestVersion } from '@ord/core';
+import { defaultVersion } from '@ord/core';
 import { OrdError, ProjectService } from '@ord/server';
 import { createDispatcher } from '../src/ipc/dispatcher.ts';
 import type { IpcHandlers } from '../src/ipc/dispatcher.ts';
@@ -469,17 +469,17 @@ describe('project files', () => {
     const old = new Date(Date.now() - 100_000);
     await utimes(path.join(root, 'projects', `${ID}.json`), old, old);
     const before = await handlers['projects.list']({});
-    expect(latestVersion(before, META.plays[0]!)?.id).toBe(idOf(2));
+    expect(defaultVersion(before, META.plays[0]!)?.id).toBe(idOf(2));
     const renamed = await handlers['projects.rename']({ id: ID, name: 'Edited name' });
     const after = await handlers['projects.list']({});
     expect(renamed.modifiedAt).toBe(before.find((entry) => entry.id === ID)!.modifiedAt);
     expect(after.map((entry) => [entry.id, entry.modifiedAt])).toEqual(
       before.map((entry) => [entry.id, entry.modifiedAt]),
     );
-    expect(latestVersion(after, META.plays[0]!)?.id).toBe(idOf(2));
+    expect(defaultVersion(after, META.plays[0]!)?.id).toBe(idOf(2));
     // A copy is made now, so it is the newest.
     const copy = await handlers['projects.duplicate']({ id: ID, name: 'A copy' });
-    expect(latestVersion(await handlers['projects.list']({}), META.plays[0]!)?.id).toBe(copy.id);
+    expect(defaultVersion(await handlers['projects.list']({}), META.plays[0]!)?.id).toBe(copy.id);
   });
 
   it('are not made the version a play opens with by a save that asks to keep the time', async () => {
@@ -510,7 +510,7 @@ describe('project files', () => {
     });
     const kept = await handlers['projects.list']({});
     expect(kept.find((entry) => entry.id === ID)!.modifiedAt).toBe(oldTime);
-    expect(latestVersion(kept, META.plays[0]!)?.id).toBe(idOf(2));
+    expect(defaultVersion(kept, META.plays[0]!)?.id).toBe(idOf(2));
     expect(await handlers['projects.get']({ id: ID })).toMatchObject({
       status: 'ok',
       project: { a: 2 },
@@ -519,7 +519,7 @@ describe('project files', () => {
     await handlers['projects.save']({ id: ID, meta: META, project: { a: 3 }, create: false });
     const edited = await handlers['projects.list']({});
     expect(edited.find((entry) => entry.id === ID)!.modifiedAt).toBeGreaterThan(oldTime);
-    expect(latestVersion(edited, META.plays[0]!)?.id).toBe(ID);
+    expect(defaultVersion(edited, META.plays[0]!)?.id).toBe(ID);
   });
 
   it('are not renamed to a name another version of the play has, a name that is none, or when absent', async () => {

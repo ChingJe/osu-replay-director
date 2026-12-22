@@ -4,7 +4,7 @@
  */
 
 import type { ProjectPlay, ProjectSummary } from '@ord/core';
-import { foldName, madeByNewer, playKeyOf, versionsOf } from '@ord/core';
+import { defaultVersion, foldName, madeByNewer, playKeyOf, versionsOf } from '@ord/core';
 import type {
   IndexedDifficulty,
   IndexedReplay,
@@ -32,8 +32,10 @@ export interface PlayGroup {
   /** `playKeyOf` the play: what the group is told by. */
   readonly key: string;
   readonly play: ProjectPlay;
-  /** All the play's readable versions, the one saved last first (it is the one the play opens). */
+  /** All the play's readable versions, the one saved last first. */
   readonly versions: readonly ProjectSummary[];
+  /** The version the play opens with (see `defaultVersion`). */
+  readonly opens: ProjectSummary;
   /** The versions the search keeps, in the same order; the group is listed when there are any. */
   readonly shown: readonly ProjectSummary[];
 }
@@ -62,7 +64,14 @@ export function groupProjects(projects: readonly ProjectSummary[], search: strin
     const versions = versionsOf(projects, play).filter(
       (project) => project.meta !== null && playKeyOf(project.meta.plays[0]!) === key,
     );
-    return { key, play, versions, shown: versions.filter((project) => kept.has(project.id)) };
+    const opens = defaultVersion(versions, play)!;
+    return {
+      key,
+      play,
+      versions,
+      opens,
+      shown: versions.filter((project) => kept.has(project.id)),
+    };
   });
   return {
     groups: groups
@@ -74,6 +83,19 @@ export function groupProjects(projects: readonly ProjectSummary[], search: strin
       .filter((project) => (project.damaged || project.meta === null) && kept.has(project.id))
       .sort((a, b) => b.modifiedAt - a.modifiedAt),
   };
+}
+
+/** What the row of `version` says of it among its play's versions; null for a play with one version. */
+export function versionTag(
+  group: Pick<PlayGroup, 'versions' | 'opens'>,
+  version: ProjectSummary,
+): { name: 'last-edited' | 'opens-by-default'; text: string } | null {
+  if (group.versions.length < 2) return null;
+  const opens = version === group.opens;
+  if (version === group.versions[0]) {
+    return { name: 'last-edited', text: opens ? 'Last edited · opens by default' : 'Last edited' };
+  }
+  return opens ? { name: 'opens-by-default', text: 'Opens by default' } : null;
 }
 
 export function whyUnreadable(project: Pick<ProjectSummary, 'newer'>): string {
