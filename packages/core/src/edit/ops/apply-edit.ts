@@ -31,6 +31,7 @@ import { addTopPlays, removeTopPlays, resetTopPlays, setTopPlays } from './set-t
 import { resetTransform, setAnchor, setSize } from './transform.ts';
 import { setClipSpeed } from './speed-clip.ts';
 import { splitAll, splitClips } from './split.ts';
+import { settleRounding } from './settle-rounding.ts';
 import { setStems } from './stems.ts';
 import type { EditContext, EditResult, TimelineEdit } from './timeline-edit.ts';
 import { addTrack, moveTracks, removeTrack, setGroup, setTrack } from './tracks.ts';
@@ -169,6 +170,7 @@ export function applyEdit(
   const draft = newDraft(timeline, context);
   try {
     const outcome = run(draft, edit);
+    settleRounding(draft);
     verifyTracks(draft);
     settleTimelineTransitions(draft.tl);
     const refusal = timelineRefusal(draft.tl, draft.ctx.styles);
