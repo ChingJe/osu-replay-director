@@ -11,7 +11,7 @@ import { MIN_SEGMENT_MS } from './play-facts.ts';
 function settleClip(clip: VideoClip | AudioClip, clockRate: number): void {
   if (clip.start < 0 && clip.start >= -TIME_EPSILON) clip.start = 0;
   if ('duration' in clip) {
-    const { min, max } = lengthLimits(clip, clockRate);
+    const { minVideoMs: min, maxVideoMs: max } = lengthLimits(clip, clockRate);
     if (clip.duration < min && clip.duration >= min - TIME_EPSILON) clip.duration = min;
     if (clip.duration > max && clip.duration <= max + TIME_EPSILON) clip.duration = max;
   } else if ('outPoint' in clip) {

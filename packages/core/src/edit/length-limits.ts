@@ -5,19 +5,19 @@ import { MIN_SEGMENT_MS } from './play-facts.ts';
 export function lengthLimits(
   clip: Readonly<VideoClip | AudioClip>,
   clockRate: number,
-): { min: number; max: number } {
+): { minVideoMs: number; maxVideoMs: number } {
   switch (clip.kind) {
     case 'playfield':
-      return { min: MIN_SEGMENT_MS / clockRate, max: Number.POSITIVE_INFINITY };
+      return { minVideoMs: MIN_SEGMENT_MS / clockRate, maxVideoMs: Number.POSITIVE_INFINITY };
     case 'gameplayAudio':
       return clip.part === 'play'
-        ? { min: MIN_SEGMENT_MS / clockRate, max: Number.POSITIVE_INFINITY }
-        : { min: FAIL_CLIP_LIMITS.min, max: FAIL_CLIP_LIMITS.max };
+        ? { minVideoMs: MIN_SEGMENT_MS / clockRate, maxVideoMs: Number.POSITIVE_INFINITY }
+        : { minVideoMs: FAIL_CLIP_LIMITS.min, maxVideoMs: FAIL_CLIP_LIMITS.max };
     case 'scene':
-      return { min: SCENE_CLIP_LIMITS.min, max: SCENE_CLIP_LIMITS.max };
+      return { minVideoMs: SCENE_CLIP_LIMITS.min, maxVideoMs: SCENE_CLIP_LIMITS.max };
     case 'fail':
-      return { min: FAIL_CLIP_LIMITS.min, max: FAIL_CLIP_LIMITS.max };
+      return { minVideoMs: FAIL_CLIP_LIMITS.min, maxVideoMs: FAIL_CLIP_LIMITS.max };
     default:
-      return { min: MIN_CLIP_MS, max: Number.POSITIVE_INFINITY };
+      return { minVideoMs: MIN_CLIP_MS, maxVideoMs: Number.POSITIVE_INFINITY };
   }
 }
