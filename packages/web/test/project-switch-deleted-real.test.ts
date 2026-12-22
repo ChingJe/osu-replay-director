@@ -318,6 +318,22 @@ describe('leaving the studio when the file of the version is gone', () => {
   });
 });
 
+describe('leaving the studio while a Save as is under way', () => {
+  it('writes the edits of the deleted version when the Save as is refused', async () => {
+    edit('edited');
+    await rm(fileOf(ID_A));
+    let saves = 0;
+    before = async (channel) => {
+      if (channel !== 'projects.save' || ++saves !== 2) return null;
+      host.dispose();
+      return 'WRITE_FAILED';
+    };
+    await expect(host.file.saveAs('Mine')).rejects.toThrow();
+    // Nothing asks for a flush after it.
+    await vi.waitFor(async () => expect(await editsKept()).toEqual(['edited']), { timeout: 5000 });
+  });
+});
+
 describe('closing the app when the file of the version is gone', () => {
   it('keeps the edits before it says that all is saved', async () => {
     edit('edited');
