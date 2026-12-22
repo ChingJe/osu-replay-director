@@ -180,7 +180,7 @@ describe('the hit sounds of the playback screen', () => {
     await sounds.follow();
     expect(loaded).toEqual(['builtin:flat']);
     expect(problems).toEqual([
-      'The skin “builtin:flat” could not be loaded; its game sound plays in another skin.',
+      'A skin of this video could not be loaded; its game sound plays in another skin.',
     ]);
   });
 });

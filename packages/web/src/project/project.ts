@@ -570,8 +570,9 @@ export function projectOf(
         timeline = build(defaultTracksOf(look));
         notes = [
           ...notes,
-          `The layout preset's tracks could not be laid on this play: ${error.message}`,
+          'The layout preset’s tracks do not fit this play, so the tracks of Default are used',
         ];
+        logToApp('warn', 'The tracks of a layout preset could not be laid on a play.', error);
       }
       notes = [...notes, ...layingNotes(laid)];
       return {
@@ -585,7 +586,9 @@ export function projectOf(
       };
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      throw new PlayLoadError(`The timeline of this play cannot be made: ${error.message}`);
+      const message =
+        'The timeline of this play could not be made. The logs folder (Settings → General) says more.';
+      throw new PlayLoadError(message, { cause: error });
     }
   };
   if (kept === null) {

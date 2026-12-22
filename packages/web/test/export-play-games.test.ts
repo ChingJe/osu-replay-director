@@ -222,8 +222,9 @@ describe('ensure', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await set.ensure([env('imported:bad')]);
     expect(problems).toHaveLength(1);
-    expect(problems[0]).toContain('imported:bad');
-    // The id comes with the message: the export says only that the skin could not be loaded.
+    expect(problems[0]).toBe(
+      'A skin of this video could not be loaded; its plays are drawn in another skin.',
+    );
     expect(skins).toEqual(['imported:bad']);
     expect(set.of(look('imported:bad'))).toBe(host);
     await set.ensure([env('imported:bad')]);

@@ -110,6 +110,8 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, Told>> = {
   CANCELLED: ['server', 'That was cancelled.'],
 };
 
+const UNEXPECTED = 'Something unexpected went wrong.';
+
 /** What a person reads of a failure the main process sent. */
 export function describeIpcError({ code, message }: IpcError): string {
   const [whose, general] = ERROR_MESSAGES[code];
@@ -121,7 +123,12 @@ export function describeError(error: unknown): string {
   if (error instanceof IpcCallError && error.code !== null) {
     return describeIpcError({ code: error.code, message: error.message });
   }
-  return error instanceof Error ? error.message : 'Something unexpected went wrong.';
+  return error instanceof Error ? error.message : UNEXPECTED;
+}
+
+/** Like {@link describeError} for what may be the program's own failure, whose words are for the log. */
+export function describeFailure(error: unknown): string {
+  return error instanceof IpcCallError ? describeError(error) : UNEXPECTED;
 }
 
 /** The base name of a path, for messages (either separator). */

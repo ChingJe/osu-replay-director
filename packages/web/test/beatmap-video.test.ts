@@ -5,7 +5,7 @@
  */
 import { builtinSceneChoices } from '@ord/core';
 import { describe, expect, it, vi } from 'vitest';
-import type { AssetInfo, BeatmapSetManifest } from '@ord/core';
+import type { AssetInfo, BeatmapSetManifest, IpcError } from '@ord/core';
 import { DEFAULT_BACKGROUNDS, elementClipsOf } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
@@ -27,6 +27,7 @@ const ASSET: AssetInfo = {
 
 const calls: { channel: string; request: unknown }[] = [];
 let inspection: Record<string, unknown> = {};
+let importError: IpcError | null = null;
 
 vi.mock('../src/ipc.ts', () => ({
   call: async (channel: string, request: unknown) => {
@@ -41,8 +42,11 @@ vi.mock('../src/assets/import-jobs.ts', () => ({
   // The job ends at once, with the video in the library.
   trackImport: (
     job: { name: string },
-    onEnd: (end: { job: unknown; asset: AssetInfo | null; error: null }) => void,
-  ) => queueMicrotask(() => onEnd({ job, asset: ASSET, error: null })),
+    onEnd: (end: { job: unknown; asset: AssetInfo | null; error: IpcError | null }) => void,
+  ) =>
+    queueMicrotask(() =>
+      onEnd({ job, asset: importError === null ? ASSET : null, error: importError }),
+    ),
 }));
 vi.mock('../src/assets/asset-catalogue.ts', () => ({
   mediaLengths: () => new Map(),
@@ -95,6 +99,8 @@ const MANIFEST: BeatmapSetManifest = {
     'video/l2.avi': 'Video/L2.avi',
     'video/l3.avi': 'Video/L3.avi',
     'video/l4.avi': 'Video/L4.avi',
+    'video/l5.avi': 'Video/L5.avi',
+    'video/l6.avi': 'Video/L6.avi',
   },
 };
 const parsedWith = (video: { filename: string; offset: number } | null) =>
@@ -384,9 +390,20 @@ describe('a new project', () => {
     expect(clipNames(blocked)).not.toContain('Beatmap video');
     expect(toasts[1]).toMatch(/ffmpeg is needed/);
     expect(calls.map((entry) => entry.channel)).toEqual(['media.inspectSetFile']);
+    inspection = { outcome: 'ready', linkable: true };
+    importError = { code: 'INTERNAL', message: 'EIO: i/o error, open /home/me/library/x' };
+    const failed = await run(true, { filename: 'video/l5.avi', offset: 0 }, toasts);
+    importError = { code: 'NEWER_VERSION', message: 'A newer version made this. Update the app.' };
+    await run(true, { filename: 'video/l6.avi', offset: 0 }, toasts);
+    importError = null;
+    expect(clipNames(failed)).not.toContain('Beatmap video');
+    expect(toasts.slice(2)).toEqual([
+      'The beatmap’s video could not be used: Something went wrong in the application.',
+      'The beatmap’s video could not be used: A newer version made this. Update the app.',
+    ]);
     // A beatmap without a video does nothing, however the setting is.
     const none = await run(true, null, toasts);
     expect(clipNames(none)).not.toContain('Beatmap video');
-    expect(toasts).toHaveLength(2);
+    expect(toasts).toHaveLength(4);
   });
 });

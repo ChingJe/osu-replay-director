@@ -16,6 +16,8 @@ import type { EditTimeline, GameSoundIndex, PlayFacts } from '@ord/core/edit';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
 import type { SampleBank } from '../audio/sample-bank.ts';
+import { skinNotLoaded } from '../library/skin-name.ts';
+import { logToApp } from '../page-log.ts';
 import { loadSoundSkin } from '../playback/load.ts';
 import type { PlayData } from '../playback/load.ts';
 import { playedSampleFolder } from '../playback/beatmap-overrides.ts';
@@ -197,13 +199,11 @@ export class PlayerSounds {
         spinnerFrequencyModulate: skin.ini.general.spinnerFrequencyModulate,
       });
     } catch (error) {
-      console.warn('A skin of the game sound could not be loaded:', error);
+      logToApp('warn', `The skin ${skinId} of the game sound could not be loaded.`, error);
       this.failed.add(key);
       if (!this.told.has(skinId)) {
         this.told.add(skinId);
-        this.input.onProblem(
-          `The skin “${skinId}” could not be loaded; its game sound plays in another skin.`,
-        );
+        this.input.onProblem(skinNotLoaded(skinId, 'its game sound plays in another skin'));
       }
     }
   }

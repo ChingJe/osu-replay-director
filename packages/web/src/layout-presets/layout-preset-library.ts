@@ -8,6 +8,7 @@ import { shapeOfLayoutPreset } from '@ord/core';
 import type { FrameShape, LayoutPreset, NewerLayoutPreset, StoredLayoutPreset } from '@ord/core';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { describeError } from '../messages.ts';
+import { logToApp } from '../page-log.ts';
 
 /** The prefix of a project's `layoutPresetId` that names a layout preset of the library. */
 const LAYOUT_PRESET_PREFIX = 'layoutPreset:';
@@ -116,7 +117,7 @@ export class LayoutPresetLibrary {
     try {
       bridge();
       const newer = call('layoutPresets.listNewer', {}).catch((error: unknown) => {
-        console.error('The layout presets of a newer version could not be listed:', error);
+        logToApp('warn', 'The layout presets of a newer version could not be listed.', error);
         return [];
       });
       this.layoutPresets = await call('layoutPresets.list', {});
@@ -124,7 +125,7 @@ export class LayoutPresetLibrary {
       this.problem = null;
       this.loaded = true;
     } catch (error) {
-      console.error('The layout presets could not be read:', error);
+      logToApp('error', 'The layout presets could not be read.', error);
       this.problem = describeError(error);
     }
     for (const listener of [...this.listeners]) {

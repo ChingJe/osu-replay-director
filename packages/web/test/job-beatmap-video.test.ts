@@ -66,7 +66,7 @@ vi.mock('../src/assets/import-jobs.ts', () => ({
       onEnd(
         ending === 'asset'
           ? { job, asset: ASSET, error: null }
-          : { job, asset: null, error: { message: 'the conversion failed' } },
+          : { job, asset: null, error: { code: 'BAD_REQUEST', message: 'The conversion failed.' } },
       ),
     );
   },
@@ -360,7 +360,7 @@ describe('a video that cannot be used', () => {
 
   it('is a conversion that failed', async () => {
     ending = 'error';
-    await expectLeftOut(start(freshClip()), /could not be used: the conversion failed/);
+    await expectLeftOut(start(freshClip()), /could not be used: The conversion failed\.$/);
   });
 
   it('is a video that lies outside the play', async () => {

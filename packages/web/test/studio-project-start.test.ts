@@ -5,7 +5,7 @@
  */
 import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BUILTIN_LAYOUT_PRESETS,
   BUILTIN_THEMES,
@@ -13,6 +13,7 @@ import {
   SCENE_KINDS,
   builtinSceneLooks,
   classicThemeWithAccent,
+  madeByNewer,
   newThumbnailDesign,
   thumbnailWithSetValues,
   layoutPresetOfShape,
@@ -25,6 +26,7 @@ import {
   layoutPresetTracksOf,
 } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
+import { IpcCallError } from '../src/ipc.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import {
@@ -48,7 +50,13 @@ import {
 } from './project-fixtures.ts';
 import type { ProjectMemory } from './project-fixtures.ts';
 
+const logged = vi.hoisted((): unknown[] => []);
+vi.mock('../src/page-log.ts', () => ({
+  logToApp: (_level: string, _message: string, detail: unknown) => void logged.push(detail),
+}));
+
 beforeEach(() => {
+  logged.length = 0;
   forgetLayoutPreset();
   setFollowsAppliedLayoutPreset(true);
 });
@@ -245,9 +253,42 @@ describe('the look of a new project', () => {
     rememberLayoutPreset(MINE);
     const failing: LayoutPresetSource = () => Promise.reject(new Error('disk on fire'));
     const made = await opened('replay:1', store, failing);
-    expect(made.notes).toHaveLength(1);
-    expect(made.notes[0]).toContain('could not be read (disk on fire)');
+    expect(made.notes).toEqual([
+      'The layout preset ‘Mine’ could not be read, so the new project starts from Default. Something unexpected went wrong.',
+    ]);
     expect(made.project.layoutPresetId).toBeNull();
+    expect(logged).toEqual([expect.objectContaining({ message: 'disk on fire' })]);
+  });
+
+  it('says in plain words that its tracks, or the play itself, make no timeline', async () => {
+    const preset = layoutPresetWith();
+    for (const track of preset.parts.tracks!.video) {
+      if ('clips' in track) for (const clip of track.clips) Object.assign(clip, { opacity: 99 });
+    }
+    rememberLayoutPreset(MINE);
+    const made = await opened('replay:1', projectMemory(), library(preset).source);
+    expect(made.notes).toEqual([
+      'The layout preset’s tracks do not fit this play, so the tracks of Default are used',
+    ]);
+    expect(logged).toEqual([expect.any(RangeError)]);
+    const short = { ...FACTS, play: { ...FACTS.play, end: FACTS.play.start } };
+    const { source } = library(null);
+    await expect(opened('replay:2', projectMemory(), source, short)).rejects.toMatchObject({
+      message:
+        'The timeline of this play could not be made. The logs folder (Settings → General) says more.',
+      cause: expect.any(RangeError),
+    });
+  });
+
+  it('says to update the app when a newer version wrote the layout preset', async () => {
+    rememberLayoutPreset(MINE);
+    const message = madeByNewer('This layout preset');
+    const newer: LayoutPresetSource = () =>
+      Promise.reject(new IpcCallError('NEWER_VERSION', message));
+    const made = await opened('replay:1', projectMemory(), newer);
+    expect(made.notes).toEqual([
+      `The layout preset ‘Mine’ could not be read, so the new project starts from Default. ${message}`,
+    ]);
   });
 
   it('is the default look, with a notice, when the one chosen is for vertical videos now', async () => {

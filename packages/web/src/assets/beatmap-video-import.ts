@@ -26,7 +26,8 @@ import type {
 import { hasAsset, rememberAsset } from './asset-catalogue.ts';
 import { call } from '../ipc.ts';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
-import { describeError } from '../messages.ts';
+import { describeFailure, describeIpcError } from '../messages.ts';
+import { logToApp } from '../page-log.ts';
 import { judgePrefsOf } from '../prefs/media-prefs.ts';
 import type { MediaPrefs } from '../prefs/media-prefs.ts';
 import { cancelImport, trackImport } from './import-jobs.ts';
@@ -145,7 +146,9 @@ async function importFile(
         },
         (end) => {
           if (end.asset === null) {
-            resolve({ ok: false, problem: end.error?.message ?? 'it could not be imported' });
+            const problem =
+              end.error === null ? 'it could not be imported' : describeIpcError(end.error);
+            resolve({ ok: false, problem });
             return;
           }
           rememberAsset(end.asset);
@@ -154,7 +157,8 @@ async function importFile(
       );
     });
   } catch (error) {
-    return { ok: false, problem: describeError(error) };
+    logToApp('error', 'A beatmap’s video could not be imported.', error);
+    return { ok: false, problem: describeFailure(error) };
   }
 }
 

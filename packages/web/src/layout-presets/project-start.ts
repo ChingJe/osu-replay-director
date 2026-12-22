@@ -33,6 +33,8 @@ import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
 import { themedBy, thumbnailOfParts } from './start-thumbnail.ts';
 import { defaultLook, layoutPresetLook, withStart } from '../project/project.ts';
 import { call } from '../ipc.ts';
+import { describeFailure } from '../messages.ts';
+import { logToApp } from '../page-log.ts';
 import { playfieldSeed } from '../prefs/gameplay-look.ts';
 import type { OpenedProject, SceneDefaults, Start } from '../project/project.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
@@ -143,11 +145,11 @@ async function startOf(
   try {
     layoutPreset = await source(layoutPresetId);
   } catch (error) {
-    const why = error instanceof Error ? error.message : 'unknown error';
+    logToApp('warn', 'The layout preset of new projects could not be read.', error);
     return {
       start: defaultStart(
         inputs,
-        `The layout preset ‘${label}’ could not be read (${why}); the new project starts from Default`,
+        `The layout preset ‘${label}’ could not be read, so the new project starts from Default. ${describeFailure(error)}`,
       ),
       gone: false,
     };

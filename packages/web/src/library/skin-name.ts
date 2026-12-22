@@ -43,6 +43,13 @@ export async function skinNames(): Promise<ReadonlyMap<string, string>> {
   return names;
 }
 
+/** What is told of a skin that could not be loaded; `instead` says what happens without it. */
+export function skinNotLoaded(skinId: string, instead: string): string {
+  const name = names.get(skinId) ?? '';
+  const skin = name === '' ? 'A skin of this video' : `The skin “${name}”`;
+  return `${skin} could not be loaded; ${instead}.`;
+}
+
 /** The name of the skin `skinId`; empty when the library does not list it or cannot be asked. */
 export async function skinName(skinId: string): Promise<string> {
   return (await skinNames()).get(skinId) ?? '';
