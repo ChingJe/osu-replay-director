@@ -43,18 +43,22 @@ function codecString(sound: Mp4Sound): string {
 }
 
 /**
- * The chunks of a PCM track: where each starts, how many sample table entries it holds. Needs a
- * table of one size for every entry (the size of a sample frame), which PCM tracks have.
+ * The chunks of a PCM track whose sample frames have `frameBytes` bytes: where each starts, how
+ * many sample table entries it holds, and the bytes of an entry. Needs a table of one size for
+ * every entry, which PCM tracks have. An entry is a sample frame; the size stated is not that of
+ * one in every file (QuickTime files with uncompressed sound may state 1), so it counts only when
+ * whole frames have it.
  */
 function pcmChunks(
   reader: VideoReader,
   stbl: Box,
+  frameBytes: number,
 ): { offsets: number[]; counts: number[]; entryBytes: number } {
   const stsz = required(reader, stbl, 'stsz');
   const fields = head(reader, stsz, 12);
-  const entryBytes = fields.getUint32(4);
+  const stated = fields.getUint32(4);
   const total = fields.getUint32(8);
-  if (entryBytes === 0) throw new VideoProblem('This PCM sound has no fixed sample size.');
+  if (stated === 0) throw new VideoProblem('This PCM sound has no fixed sample size.');
   const stco = child(reader, stbl, 'stco');
   const co64 = stco === null ? child(reader, stbl, 'co64') : null;
   const box = stco ?? co64;
@@ -81,7 +85,7 @@ function pcmChunks(
       left -= count;
     }
   }
-  return { offsets, counts, entryBytes };
+  return { offsets, counts, entryBytes: stated % frameBytes === 0 ? stated : frameBytes };
 }
 
 /** The index's sound tracks of the opened MP4 `movie`, in the order of the file. */
@@ -126,8 +130,8 @@ function soundSource(
   };
   if (sound.info.codec === 'pcm') {
     if (sound.pcm === null) return null;
-    const { offsets, counts, entryBytes } = pcmChunks(reader, info.stbl);
     const frameBytes = PCM_BYTES[sound.pcm.format] * channels;
+    const { offsets, counts, entryBytes } = pcmChunks(reader, info.stbl, frameBytes);
     const sizes = Uint32Array.from(counts, (count) => count * entryBytes);
     const starts = new Float64Array(sizes.length);
     let frames = 0;

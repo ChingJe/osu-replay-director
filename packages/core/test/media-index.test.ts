@@ -264,6 +264,28 @@ describe('the index of a file', () => {
     expect(sound.outputFrames).toBe(5880);
   });
 
+  it('keeps all of a PCM track whose sample table states another size than a frame has', () => {
+    // 16-bit stereo: 4 bytes a frame, whatever is said; an entry of whole frames is as long as said.
+    for (const [packetBytes, statedBytes, frames] of [
+      [4, 4, 500],
+      [4, 1, 500],
+      [4, 2, 500],
+      [16, 16, 2000],
+    ] as const) {
+      const file = makeMp4({
+        samples: [],
+        videoless: true,
+        sounds: [{ entry: 'sowt', channels: 2, packets: 500, packetBytes, statedBytes }],
+      });
+      const index = indexOf(file);
+      const [sound] = index.header.sounds;
+      const said = `${packetBytes} bytes, stated as ${statedBytes}`;
+      expect(sound!.outputFrames, said).toBe(frames);
+      const [page] = pagesOfIndex(index, sound!);
+      expect([...page!.sizes], said).toEqual([frames * 4]);
+    }
+  });
+
   it('has a page to look in even for a track with no frame', () => {
     expect(frameLocation({ pages: [], durationUs: 0 }, false, 123)).toMatchObject({ page: 0 });
   });
