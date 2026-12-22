@@ -35,6 +35,8 @@ export function stillError({ kind, ...what }: LibraryProblem): OrdError {
         'WRITE_FAILED',
         `It still cannot be told whether ${place} leads into osu!, so your library was not opened.`,
       );
+    case 'linkedOsu':
+      return new OrdError('WRITE_FAILED', `${place} still is a link into an osu! folder.`);
     default:
       return new OrdError('NOT_FOUND', 'The library folder is still not there.');
   }
@@ -78,7 +80,7 @@ export class LibraryProblems {
     }
     const lies = await this.#inOsu(open);
     if (lies?.kind !== 'inside') return null;
-    return { kind: 'insideOsu', folder: lies.folder };
+    return { kind: lies.folder === open ? 'insideOsu' : 'linkedOsu', folder: lies.folder };
   }
 
   /** Why the library chosen, whose folder `dir` is there, is not the one open. */

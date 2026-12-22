@@ -72,8 +72,10 @@ export type LibraryProblem =
    * osu! cannot be told: the settings of the osu! folders cannot be read.
    */
   | { kind: 'unknownOsu'; folder: string }
-  /** The library is open, but it, or a folder of it that is a link, `folder`, is in an osu! folder. */
-  | { kind: 'insideOsu'; folder: string };
+  /** The library that is open, `folder`, lies within an osu! folder. */
+  | { kind: 'insideOsu'; folder: string }
+  /** The library is open, and `folder`, one of its folders, is a link into an osu! folder. */
+  | { kind: 'linkedOsu'; folder: string };
 
 /**
  * Why a folder cannot become the library folder. The checks run in this order and the first

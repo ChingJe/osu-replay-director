@@ -445,6 +445,7 @@ export class LibraryLocationService {
       await readLibrarySettings(this.#options.settingsFile);
       const problem = await this.#problems.lookAgain();
       if (problem === null || problem.kind === 'insideOsu') return;
+      if (problem.kind === 'linkedOsu') throw stillError(problem);
       const dir = await resolveLibraryDir(this.#options);
       if (await sameFolder(dir, this.path)) throw stillError(problem);
       this.#options.onSwitch(await this.#options.library.relocate(dir), 'use');

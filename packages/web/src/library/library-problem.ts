@@ -63,6 +63,15 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
         retry: true,
         settingsAdvice: STAY,
       };
+    case 'linkedOsu':
+      return {
+        lead: 'A folder of your library is a link into an osu! folder:',
+        path: problem.folder,
+        advice:
+          'Replace the link with a folder of its own, then try again. The files of osu! itself stay as they are.',
+        retry: true,
+        settingsAdvice: 'Replace the link with a folder of its own.',
+      };
     case 'insideOsu':
       return {
         lead: 'Your library is inside an osu! folder:',
@@ -76,5 +85,7 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
 
 /** Whether "Reset to default" does something: moves the library, or gives up the one chosen. */
 export function canReset({ fixed, isDefault, problem }: LibraryLocation): boolean {
-  return !fixed && (!isDefault || (problem !== null && problem.kind !== 'insideOsu'));
+  // With these the library open is the one chosen.
+  const chosenOpen = ['insideOsu', 'linkedOsu'].includes(problem?.kind ?? '');
+  return !fixed && (!isDefault || (problem !== null && !chosenOpen));
 }

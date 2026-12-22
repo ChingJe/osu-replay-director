@@ -233,3 +233,18 @@ describe('a folder of the library that is a link to a drive that is not there', 
     });
   });
 });
+
+it('names a link into an osu! folder, which no move can help', async () => {
+  const { root: osu } = await makeFakeStableInstall(autoStableFolder(home));
+  await mkdir(path.join(osu, 'My media'));
+  const link = await linkedLibrary('assets', path.join(osu, 'My media'));
+  const { libraryLocation } = await start();
+  expect(await libraryLocation.problem()).toEqual({ kind: 'linkedOsu', folder: link });
+  await expect(libraryLocation.openChosen()).rejects.toMatchObject({
+    code: 'WRITE_FAILED',
+    message: expect.stringContaining(link),
+  });
+  await rm(link);
+  await mkdir(link);
+  expect(await libraryLocation.openChosen()).toMatchObject({ path: chosen, problem: null });
+});

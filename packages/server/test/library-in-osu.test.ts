@@ -163,7 +163,7 @@ it('opens a library with a link to a folder of its own inside osu!, naming the l
   await mkdir(path.join(osu, 'My media'));
   await symlink(path.join(osu, 'My media'), path.join(chosen, 'assets'), 'junction');
   const location = await start(chosen);
-  const problem = { kind: 'insideOsu', folder: path.join(chosen, 'assets') };
+  const problem = { kind: 'linkedOsu', folder: path.join(chosen, 'assets') };
   expect(await location.location()).toMatchObject({ path: chosen, problem });
 });
 
