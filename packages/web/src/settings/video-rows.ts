@@ -237,7 +237,7 @@ export function ffmpegControl(ctx: SettingsContext): HTMLElement {
     const usable = usableEncoders(info);
     const options = (usable.includes(chosen) ? usable : [chosen, ...usable]).map((value) => ({
       value,
-      label: `${ENCODER_LABELS[value]}${info.encoders.find((support) => support.encoder === value)?.state === 'untested' ? ' · not tried yet' : ''}`,
+      label: `${ENCODER_LABELS[value]}${info.encoders.find((support) => support.encoder === value)?.state === 'untested' ? ' · not tested' : ''}`,
     }));
     const select = new Select<FfmpegVideoEncoder>({
       label: 'FFmpeg encoder',
