@@ -1,14 +1,3 @@
-/**
- * The state of the studio, without its DOM: the project being edited with its undo history, the
- * edit in progress (a drag shows live and becomes one step of the history when it ends, or is
- * taken back with Esc), and what is selected (clips, tracks, a gap or a transition of the time
- * line). Everything that changes the project goes through here, so that
- * every edit can be undone and the views are told. Edits of the time line are `TimelineEdit`s
- * applied by `applyEdit`; a refused one leaves the project as it was and says why in the status
- * line. A time line made any other way is checked like an edit's before it becomes a step, so that
- * the project never holds one it could not be opened with again.
- */
-
 import { applyEdit, clipEnd, timelineRefusal } from '@ord/core/edit';
 import type {
   AudioClip,
@@ -143,12 +132,7 @@ export class StudioState {
     this.notify('project');
   }
 
-  /**
-   * Replaces the project of the current step with `project` (the same project fitted to a play
-   * that its last step changed), keeping the history: an undo goes back to the project as it was
-   * before the step, and a redo to the fitted one. `project` is one `projectOf` made or has the
-   * time line the state has: it is not checked.
-   */
+  /** `project` is not checked: it is one `projectOf` made, or has the time line the state has. */
   refit(project: StudioProject): void {
     this.draft = null;
     this.history.replaceCurrent(project);
@@ -212,7 +196,6 @@ export class StudioState {
     return this.project.timeline;
   }
 
-  /** The project as last committed (what is saved): nothing that is dragged is in it. */
   get committed(): StudioProject {
     return this.withMarks(this.history.current, this.marks);
   }
@@ -344,6 +327,7 @@ export class StudioState {
     this.setInOut(this.marks);
   }
 
+  /** Logged: a refusal here is a bug in what made the time line, or a limit it did not ask first. */
   private refusalOf(next: StudioProject, label: string): string | null {
     if (next.timeline === this.history.current.timeline) return null;
     const reason = timelineRefusal(next.timeline, this.context().styles);
@@ -373,13 +357,7 @@ export class StudioState {
     this.notify('project');
   }
 
-  /**
-   * Replaces every project the state holds (the current one, those an undo or a redo brings back,
-   * and the one a drag shows) with `change` of it: a change that is no step of the history, so an
-   * undo goes back to what the person did and not to what a program made of the project since.
-   * Marks and the selection stay. Nothing is told when `change` changes none of them. A project
-   * that `change` gives a time line it could not be opened with again stays as it was.
-   */
+  /** Not a step of the history: an undo must not bring back what a program made of the project. */
   rewrite(change: (project: StudioProject) => StudioProject): boolean {
     const before = this.projects;
     const sound = (project: StudioProject): StudioProject => {

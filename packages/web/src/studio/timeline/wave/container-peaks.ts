@@ -1,11 +1,3 @@
-/**
- * The waveform of a sound track of a media file (a video, and later MOV, MKV and M4A files), made
- * a window at a time (`sound-windows.ts`): a window's samples are reduced to `PEAKS_PER_WINDOW`
- * peaks and the peaks are kept in the cache folder (`media.savePeaks`; read back from
- * `ord://media-peaks/`), so that only the windows the timeline shows are decoded, and only once.
- * The peaks are those of the whole track on its clock, with 0 for the windows not made.
- */
-
 import { PEAKS_PER_WINDOW, PEAK_FRAMES, parsePeaksFile, windowPeaks } from '@ord/core';
 import type { PeaksFile } from '@ord/core';
 import { call } from '../../../ipc.ts';
@@ -126,14 +118,12 @@ export class TrackPeaks implements WaveParts {
   private readonly open: () => Promise<OpenTrack | null>;
   private readonly now: () => number;
   private track: Pick<OpenTrack, 'rate' | 'windows' | 'durationMs'> | null = null;
-  /** The peaks as they are given: another object each time windows were added. */
   private wave: WavePeaks | null = null;
   /** The windows made (1), also those that turned out to have no sound that can be decoded. */
   private made = new Uint8Array(0);
   private readonly unread = new Map<number, number>();
   /** When opening the file last failed; null when it did not. */
   private unopened: number | null = null;
-  /** By the windows to read (by the part itself before the track is known): asked for once. */
   private readonly asked = new Map<string, Asked>();
   private running = false;
   private silent = false;

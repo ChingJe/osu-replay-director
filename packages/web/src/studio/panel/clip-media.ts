@@ -33,7 +33,6 @@ let justReplaced: {
   clip: string;
   from: string;
   to: string;
-  /** The time line it was made in: the note is not drawn for that one. */
   before: unknown;
   /** The time line the note was first drawn for; null before it was drawn. */
   shownFor: unknown;

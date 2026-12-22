@@ -300,7 +300,6 @@ export function flagDrag(host: PointerHost, event: PointerEvent, which: 'in' | '
   const drag = afterThreshold(
     event,
     () => {
-      // The flag does not snap to where it is itself.
       const others = { ...state.committed.inOut, [which]: null };
       const cache = new SnapCache(targetsFor(host, new Set(), undefined, others));
       return (ev) => {

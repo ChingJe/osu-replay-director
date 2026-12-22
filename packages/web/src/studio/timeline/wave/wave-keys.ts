@@ -1,10 +1,3 @@
-/**
- * How the keys of the waveform store name a file of the asset folder: `asset:<key>` (a sound
- * file, whole) or `asset:<key>:<track>` (a sound track of a container), followed by what is
- * measured. The store drops what it kept for a file by this name when the file's content
- * changes.
- */
-
 export function assetWaveName(key: string, track: number | null = null): string {
   return track === null ? `asset:${key}` : `asset:${key}:${track}`;
 }

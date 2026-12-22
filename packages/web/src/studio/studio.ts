@@ -61,7 +61,6 @@ import { sceneName } from './timeline/labels.ts';
 /** How often the inspector follows the playhead while it plays, ms. */
 const PANEL_INTERVAL_MS = 120;
 
-/** The studio a project is shown in: another one once the playback is loaded again. */
 const shownIn = new WeakMap<StudioState, Studio>();
 
 export class Studio {

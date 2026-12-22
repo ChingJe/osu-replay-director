@@ -34,12 +34,6 @@ export type RemovalAnswer =
       readonly status: 'confirmed';
       /** Who else is left with Media offline ("2 other projects"); null when none. */
       readonly affects: string | null;
-      /**
-       * Takes the files out of the library with `remove`, which tells of its own failures and
-       * gives the hashes of the files that went, then those files, and no others, out of the
-       * project as one step when the user ticked the box. Nothing is removed at all when the
-       * project would refuse that (a locked track).
-       */
       carryOut(remove: () => Promise<readonly string[]>): Promise<RemovalDone>;
     };
 

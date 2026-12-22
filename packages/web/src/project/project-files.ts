@@ -77,11 +77,7 @@ export interface WriteStatus {
 
 /** What happened to a project's file that the project must know. */
 export type ProjectFileEvent =
-  /**
-   * A write made (`created`) or replaced the file. `meta` is what the write carried: of a new
-   * file, its name may not be the one asked for (it was taken); a replaced file keeps its own.
-   * `setAside` is what the write was asked with (see `saveProject`).
-   */
+  /** `meta`'s name may not be the file's: a new file's was taken, or a replaced file kept its own. */
   | {
       readonly kind: 'written';
       readonly id: string;

@@ -20,14 +20,6 @@ import type { FileChooser } from './options-form.ts';
 const isVideoType = (type: AssetType | null): boolean =>
   type !== null && (VIDEO_TYPES as readonly string[]).includes(type);
 
-/**
- * How the editors' forms choose files: the main process's open dialog adds the file to the
- * library (`dialog.pickAsset`), which checks its structure; a video is then checked here too,
- * for a codec this computer decodes, and a sound file for a sound it decodes within the limits.
- * A file refused is told with `toast`. With `state`, the file is for the project open there: it is
- * given once the user's edit in progress has ended, and not at all when another version was opened
- * meanwhile (told too).
- */
 export function libraryFileChooser(
   toast: (message: string, kind?: ToastKind) => void,
   state?: StudioState,

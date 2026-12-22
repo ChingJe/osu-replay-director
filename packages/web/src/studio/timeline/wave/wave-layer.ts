@@ -43,7 +43,6 @@ export class WaveLayer {
     reuse = false,
   ): void {
     const env: WaveEnvironment = { songUrl: this.songUrl };
-    // The sounds that left the time line are forgotten, but not in the middle of a drag.
     if (!reuse) {
       const used = timeline.audio.flatMap((track) =>
         track.clips.flatMap((clip) => waveSourceOf(clip, env)?.key ?? []),

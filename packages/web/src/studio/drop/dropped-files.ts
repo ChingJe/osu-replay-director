@@ -126,13 +126,6 @@ function plansOf(
   }));
 }
 
-/**
- * Holds a place for each file while it imports, and places the files that arrived once every
- * import has ended. Files that failed or were cancelled leave nothing behind. Where the files go
- * (the playhead and the scene of the monitor too) is what it was when they were dropped. Nothing is
- * placed once the screen was left, or another version than the one of `work` was opened (the user
- * is told).
- */
 export function placingOf(
   host: DroppedFilesHost,
   where: Extract<DropWhere, { kind: 'timeline' | 'monitor' }>,

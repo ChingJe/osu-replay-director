@@ -29,7 +29,6 @@ export interface WaveSource {
   readonly parts?: { readonly shown: ShownRange; open(): WaveParts };
 }
 
-/** The part of a file's time a clip shows: from its in point for its length, wrapping when it loops. */
 export interface ShownRange {
   readonly inPoint: number;
   readonly duration: number;

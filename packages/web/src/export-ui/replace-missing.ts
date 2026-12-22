@@ -10,12 +10,6 @@ import { replaceEverywhere, replacementTypesFor } from '../assets/replace-file.t
 import type { FileChooser } from '../ui/options-form.ts';
 import type { StudioState } from '../project/studio-state.ts';
 
-/**
- * Replaces the missing file `sha256` of `state`'s project, as that is once the file is chosen;
- * resolves to the job made by `rebuild` from the project now, or null when nothing was replaced
- * (the dialog was cancelled, nothing uses the file, or the change was refused). `files` is the
- * chooser of the same `state`: it gives no file when another version was opened meanwhile.
- */
 export async function replaceMissingFile(
   state: StudioState,
   files: FileChooser,

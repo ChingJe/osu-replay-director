@@ -289,11 +289,6 @@ export function planFiles(
   };
 }
 
-/**
- * Puts the files `sha256s` of the library on the time line as one step of the history (see
- * {@link planFiles}) and selects them, unless the user has done something else meanwhile. Nothing
- * is placed when the project is not open any more by the time the files are read.
- */
 export async function placeFiles(
   state: StudioState,
   sha256s: readonly string[],

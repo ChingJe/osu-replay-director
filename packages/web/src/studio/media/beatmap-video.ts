@@ -31,14 +31,6 @@ export interface PlaceOptions {
   readonly maxWaitMs?: number;
 }
 
-/**
- * Puts the imported video `asset` on the time line of the project as one step of the history: its
- * clip (the whole frame, covering it, dimmed as the background under the gameplay is) on the
- * beatmap video track, which starts where the first play clip puts the video's first frame (a time
- * line with its play cut into several pieces gets it by the first). Nothing is made when the
- * project `work` began for is not open any more, when a clip of the file is on the track already,
- * or when the video lies outside the play.
- */
 export async function placeBeatmapVideo(
   work: LaterEdit,
   asset: Readonly<AssetInfo>,
