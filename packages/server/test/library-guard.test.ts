@@ -234,6 +234,25 @@ describe('a folder of the library that is a link to a drive that is not there', 
   });
 });
 
+it('a library inside osu! can be chosen again when the file that named it is damaged', async () => {
+  const { root: osu } = await makeFakeStableInstall(autoStableFolder(home));
+  chosen = path.join(osu, 'Mine');
+  await makeLibrary(chosen);
+  await choose();
+  await writeFile(settingsFile('app-settings.json'), '');
+  const { libraryLocation } = await start();
+  expect((await libraryLocation.problem())?.kind).toBe('damaged');
+  expect((await libraryLocation.checkUse(chosen)).problem).toBeNull();
+  // Not one that writes among osu!'s own files.
+  expect((await libraryLocation.checkUse(path.join(osu, 'Songs'))).problem).not.toBeNull();
+  const problem = { kind: 'insideOsu', folder: chosen };
+  expect(await libraryLocation.use(chosen)).toMatchObject({ path: chosen, problem });
+  // With the file whole again, such a folder is refused as ever.
+  const other = path.join(osu, 'Other');
+  await makeLibrary(other);
+  expect((await libraryLocation.checkUse(other)).problem).toBe('overlapsOsu');
+});
+
 it('names a link into an osu! folder, which no move can help', async () => {
   const { root: osu } = await makeFakeStableInstall(autoStableFolder(home));
   await mkdir(path.join(osu, 'My media'));

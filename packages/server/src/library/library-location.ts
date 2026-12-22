@@ -63,6 +63,7 @@ import {
   asideName,
   isEmptySkeleton,
   RENAME_RETRY_DELAYS_MS,
+  readChoice,
   readLibrarySetting,
   readLibrarySettings,
   resolveLibraryDir,
@@ -394,7 +395,19 @@ export class LibraryLocationService {
     checkUse(target, {
       ...this.#options,
       libraryPath: this.path,
+      overlapsOsu: async (folder) =>
+        (await this.#options.overlapsOsu(folder)) && !(await this.#mayReturnTo(target)),
     });
+
+  /**
+   * Whether `target` may be the library that the settings, damaged now, named: one that an earlier
+   * version let be chosen inside an osu! folder would open, so it is not refused for that.
+   */
+  async #mayReturnTo(target: string): Promise<boolean> {
+    const choice = await readChoice(this.#options.settingsFile);
+    if ('dir' in choice || choice.problem.kind !== 'damaged') return false;
+    return (await this.#options.libraryInOsu?.(target))?.kind === 'inside';
+  }
 
   /**
    * See `library.use`: `target` is the folder `library.checkUse` answered with. Nothing is
