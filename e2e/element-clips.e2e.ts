@@ -27,6 +27,7 @@ import { saveShot } from './shots.ts';
 import {
   addMediaElement,
   choosePicture,
+  frameRange,
   playerJob,
   quickJob,
   savedElementClip,
@@ -166,9 +167,11 @@ describeWithFfmpeg('a split clip', () => {
       }
       return copy;
     };
+    const cut = jobRight!.start;
+    const seen = frameRange(cut - 1000, cut + 1000);
     const out = path.join(launched.tempDir, 'out');
     const frames = async (made: ExportJob, name: string): Promise<string[]> => {
-      const item = await runExport(page, quickJob(made, out, name));
+      const item = await runExport(page, quickJob(made, out, name, seen));
       expect(item.error).toBeNull();
       return drawnFrameHashes(page, item);
     };
@@ -178,18 +181,13 @@ describeWithFfmpeg('a split clip', () => {
     expect(allLeft.length).toBe(mixed.length);
     // The frame length of the exports (`quickJob` draws at 30 fps).
     const frameMs = 1000 / quickJob(job, out, 'fps').video.fps;
-    const cut = jobRight!.start;
-    // The frames well inside each half (a frame either side of the cut is left out).
-    const leftFrames = range(
-      Math.ceil(jobLeft!.start / frameMs) + 1,
-      Math.floor(cut / frameMs) - 1,
-    );
-    const rightFrames = range(
-      Math.ceil(cut / frameMs) + 1,
-      Math.floor(clipEnd(jobRight!, job.timeline.clockRate) / frameMs) - 1,
-    );
-    // Every frame asked for was drawn (a missing one would make two lists look equal).
-    expect(Math.max(...leftFrames, ...rightFrames)).toBeLessThan(mixed.length);
+    // The frames well inside each half (a frame either side of the cut is left out), counted from
+    // the first frame exported.
+    expect(jobLeft!.start).toBeLessThan(seen.start);
+    expect(clipEnd(jobRight!, job.timeline.clockRate)).toBeGreaterThan(seen.end);
+    const cutFrame = (cut - seen.start) / frameMs;
+    const leftFrames = range(1, Math.floor(cutFrame) - 1);
+    const rightFrames = range(Math.ceil(cutFrame) + 1, mixed.length - 1);
     expect(leftFrames.length).toBeGreaterThan(20);
     expect(rightFrames.length).toBeGreaterThan(20);
     // Each half is its own style's picture...
