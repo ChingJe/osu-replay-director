@@ -227,7 +227,10 @@ export class LibraryProjects {
     this.deleting = true;
     const deletion = await deleteEach(projects);
     this.deleting = false;
-    if (this.disposed) return;
+    if (this.disposed) {
+      tellDeleted(deletion, true);
+      return;
+    }
     // Taken out here too: the list cannot be read again when its drive went meanwhile.
     const gone = new Set([...deletion.moved, ...deletion.alreadyGone].map(({ id }) => id));
     this.projects = this.projects?.filter(({ id }) => !gone.has(id)) ?? null;
@@ -235,6 +238,6 @@ export class LibraryProjects {
       this.tab.show(this.projects, this.search);
       this.load();
     }
-    tellDeleted(deletion);
+    tellDeleted(deletion, false);
   }
 }

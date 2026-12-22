@@ -141,6 +141,35 @@ describe('deleting the selected projects', () => {
     expect(tab.toasts()[0]).not.toContain('2 projects');
   });
 
+  it('goes on after the library is left, and still tells what stayed', async () => {
+    const leaveWhileDeleting = async (failures: [string, string][]) => {
+      const tab = await openProjects();
+      for (const [id, why] of failures) tab.failures.set(`projects.delete ${id}`, ['IN_USE', why]);
+      tab.settings.confirmDelete = false;
+      tab.click(tab.one('input[data-project-all]'));
+      tab.library.tab.deleteSelected();
+      tab.library.dispose();
+      await tab.settled();
+      expect(tab.called('projects.delete')).toHaveLength(5);
+      expect(tab.called('projects.list')).toHaveLength(1);
+      expect(tab.open('projects-not-deleted')).toBe(false);
+      return tab.toasts();
+    };
+    expect(await leaveWhileDeleting([])).toEqual([]);
+    expect(await leaveWhileDeleting([['a2', 'It is open.']])).toEqual([
+      '“Cut a1” and 3 more moved to the trash. “Cut a2” was not deleted: It is open.',
+    ]);
+    expect(
+      await leaveWhileDeleting([
+        ['a1', 'It is open.'],
+        ['a2', 'It is open.'],
+        ['x1', 'No trash.'],
+      ]),
+    ).toEqual([
+      '“Cut a3” and “Cut b1” moved to the trash. “Cut a1” and 2 more were not deleted: It is open. No trash.',
+    ]);
+  });
+
   it('lists the ones that stay with the reason of each', async () => {
     const tab = await openProjects();
     tab.failures.set('projects.delete a1', ['IN_USE', 'Its file is open.']);

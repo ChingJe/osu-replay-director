@@ -363,6 +363,7 @@ export function installFakeDom(): void {
     querySelectorAll: (selector: string) => FakeElement.body.querySelectorAll(selector),
     createElement: (tag: string) => new FakeElement(tag),
     createElementNS: (_: string, tag: string) => new FakeElement(tag),
+    hasFocus: () => true,
     get activeElement() {
       return FakeElement.focused;
     },

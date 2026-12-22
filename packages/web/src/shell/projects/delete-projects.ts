@@ -83,7 +83,8 @@ export async function deleteEach(projects: readonly ProjectSummary[]): Promise<D
 
 const wasOrWere = ({ length }: readonly unknown[]): string => (length === 1 ? 'was' : 'were');
 
-export function tellDeleted({ moved, alreadyGone, stayed }: Deletion): void {
+/** `left`: the library is no longer shown, so nothing may open over the screen that is. */
+export function tellDeleted({ moved, alreadyGone, stayed }: Deletion, left: boolean): void {
   const gone = [
     moved.length === 0 ? '' : `${namesInShort(moved)} moved to the trash.`,
     alreadyGone.length === 0
@@ -93,12 +94,14 @@ export function tellDeleted({ moved, alreadyGone, stayed }: Deletion): void {
     .join(' ')
     .trim();
   if (stayed.length === 0) {
-    showToast(gone, moved.length === 0 ? 'info' : 'success');
+    if (!left) showToast(gone, moved.length === 0 ? 'info' : 'success');
     return;
   }
-  if (stayed.length === 1) {
-    const { project, why } = stayed[0]!;
-    showToast(`${gone} ${namesInShort([project])} was not deleted: ${why}`.trim(), 'error');
+  if (stayed.length === 1 || left) {
+    const names = namesInShort(stayed.map(({ project }) => project));
+    const reasons = [...new Set(stayed.map(({ why }) => why))].join(' ');
+    const text = `${gone} ${names} ${wasOrWere(stayed)} not deleted: ${reasons}`.trim();
+    showToast(text, 'error', left ? { inPage: true, onlyInFront: true } : {});
     return;
   }
   const { body, footer, close } = openDialog({
