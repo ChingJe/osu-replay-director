@@ -46,10 +46,13 @@ const MAX_SLIDES = 9000;
 
 /**
  * An object with a position, a control point or a length beyond this is dropped, osu! pixels.
- * osu!lazer's limit is 131,072 (`Parsing.MAX_COORDINATE_VALUE`), but real beatmaps have sliders
- * farther out.
+ * Lazer's is `Parsing.MAX_COORDINATE_VALUE` of osu!lazer; real beatmaps have sliders farther out,
+ * and what stable does with those is not known.
  */
-const MAX_DISTANCE = 1_000_000;
+const MAX_DISTANCE: Readonly<Record<RulesClient, number>> = {
+  stable: 1_000_000,
+  lazer: 131_072,
+};
 
 /** The largest number osu!lazer reads in a timing line (`Parsing.MAX_PARSE_VALUE`). */
 const LAZER_MAX_VALUE = 2_147_483_647;
@@ -97,7 +100,8 @@ function createEmptyBeatmap(formatVersion: number): Beatmap {
 
 /**
  * Parses the content of a `.osu` file. Throws {@link BeatmapParseError} when it has no format
- * header. With `client` `'lazer'`, the timing lines only osu!lazer refuses are left out.
+ * header. With `client` `'lazer'`, the timing lines and far objects only osu!lazer refuses are
+ * left out.
  */
 export function parseBeatmap(text: string, client: RulesClient = 'stable'): Beatmap {
   const lines = splitLines(text);
@@ -153,7 +157,7 @@ export function parseBeatmap(text: string, client: RulesClient = 'stable'): Beat
         parseColourLine(beatmap, comboColours, line);
         break;
       case 'HitObjects': {
-        const object = parseHitObject(line, MAX_DISTANCE);
+        const object = parseHitObject(line, MAX_DISTANCE[client]);
         if (object) beatmap.hitObjects.push(object);
         break;
       }

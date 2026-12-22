@@ -24,7 +24,7 @@ describe('the beatmap of a play', () => {
   it('is read as the client whose rules judge the play reads it', async () => {
     const osu = osuFile({
       timingPoints: ['0,500,4,1,0,100,1,0', '3000,-50,-1,1,0,100,0,0'],
-      hitObjects: ['0,0,4000,2,0,L|450:0,1,440'],
+      hitObjects: ['0,0,4000,2,0,L|450:0,1,440', '100,100,9000,2,0,L|131073:100,1,100'],
     });
     const manifest = { id: 'imported:1', files: { 'map.osu': 'map.osu' }, ini: parseSkinIni('') };
     vi.stubGlobal('window', {
@@ -39,8 +39,10 @@ describe('the beatmap of a play', () => {
       );
     // Of 440 px, with a tick every 280 px, or every 140 px without the green line.
     const stable = await load('stable');
+    expect(stable.beatmap.hitObjects).toHaveLength(2);
     expect(stable.beatmap.hitObjects[0]).toMatchObject({ tickDistance: 280 });
     const lazer = await load('lazer');
+    expect(lazer.beatmap.hitObjects).toHaveLength(1);
     expect(lazer.beatmap.hitObjects[0]).toMatchObject({ tickDistance: 140 });
   });
 });

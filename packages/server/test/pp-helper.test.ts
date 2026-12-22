@@ -146,6 +146,20 @@ describeWithHelper('pp methods of the real helper', () => {
         hitObjects: ['0,0,4000,2,0,L|450:0,1,440'],
       }),
     })),
+    {
+      name: "objects at and beyond lazer's limit of a coordinate",
+      text: osuFile({
+        hitObjects: [
+          '100,100,1000,2,0,L|131072:0,1,400',
+          '100,100,20000,2,0,L|131073:0,1,400',
+          '100,100,30000,2,0,B|100:0|0:-131073|200:0,1,400',
+          '100,100,40000,2,0,L|500:100,1,131073',
+          '131073,100,50000,1,0',
+          '100,-131073,60000,12,0,61000',
+          '-131072,100,70000,1,0',
+        ],
+      }),
+    },
   ])('agree with the application on the maximum combo of $name', async ({ text }) => {
     const { maxCombo } = await client.ppDifficulty({
       path: await write('map.osu', text),

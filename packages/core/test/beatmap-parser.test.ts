@@ -591,6 +591,24 @@ describe('parseBeatmap: synthetic input', () => {
     expect(beatmap.hitObjects.map((object) => object.time)).toEqual([1000, 8000]);
   });
 
+  it("leaves out what is beyond lazer's limit with lazer's rules only", () => {
+    const text = minimal(
+      [
+        '[HitObjects]',
+        '100,100,1000,2,0,B|-131072:0|0:131072,1,131072',
+        '100,100,2000,2,0,L|131073:0,1,100',
+        '100,100,3000,2,0,B|100:0|0:-131073|200:0,1,100',
+        '100,100,4000,2,0,L|200:100,1,131073',
+        '131073,100,5000,1,0',
+        '100,-131073,6000,12,0,7000',
+        '100,100,8000,1,0',
+      ].join('\n'),
+    );
+    const times = (beatmap: Beatmap) => beatmap.hitObjects.map((object) => object.time);
+    expect(times(parseBeatmap(text, 'lazer'))).toEqual([1000, 8000]);
+    expect(times(parseBeatmap(text, 'stable'))).toEqual([1000, 2000, 3000, 4000, 5000, 6000, 8000]);
+  });
+
   it('keeps the sounds and sets of the edges the file lists, and of no others', () => {
     const beatmap = parseBeatmap(
       minimal(
