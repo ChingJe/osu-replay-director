@@ -154,13 +154,31 @@ body[data-manual='open'] .playback {
   min-width: 112px;
 }
 
-/* The studio's bar is the fuller one: there a passing notice, and then the skin, give way before the mods do. */
+/* The studio's bar is the fuller one: a notice takes no room in it, but lies over the controls
+   at its right while the bar has too little. */
 .playback[data-studio] .playback-top .toast-slot {
-  flex-shrink: 100;
+  z-index: 1;
+  flex: 1 1 0;
+  justify-content: safe flex-end;
+  overflow: visible;
+}
+.playback[data-studio] .toast-slot .toast {
+  flex: none;
+  width: max-content;
+  /* 480 px are taken at its left at most while the open manual makes the bar this narrow. */
+  max-width: min(480px, 100cqw - 480px);
+}
+
+/* What gives way in the studio's bar: the title, then the skin, then the mods. Each factor is so
+   much larger that the next one loses not even a part of a pixel before. */
+.playback[data-studio] .playback-title {
+  flex-shrink: 1e8;
+}
+.playback[data-studio] .playback-top .select[data-player='skin'] {
+  flex-shrink: 1e4;
 }
 @media (max-width: 1399px) {
   .playback[data-studio] .playback-top .select[data-player='skin'] {
-    flex-shrink: 100;
     min-width: 68px;
   }
   .playback[data-studio] .select[data-player='skin'] .select__btn {
