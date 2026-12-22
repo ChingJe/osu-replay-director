@@ -72,6 +72,7 @@ import { describeError, jobNote } from './job-note.ts';
 import type { FrameRenderer } from './frame-renderer.ts';
 import { createProfiler } from './export-profile.ts';
 import { ProgressMeter } from './progress-meter.ts';
+import { reportWhile } from './report-while.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
 import {
   AudioRecorder,
@@ -152,12 +153,14 @@ async function runJob(work: ExportWork): Promise<void> {
   let encoder = null as ExportEncoder | null;
   let frameSender: FrameSender | null = null;
   let renderer = null as FrameRenderer | null;
+  let loading: Promise<LoadedExport> | null = null;
   let loaded: LoadedExport | null = null;
   // A cancel (seen by a progress report) also stops the encoder, which may be what is waited for.
   abort.signal.addEventListener('abort', () => encoder?.cancel(), { once: true });
   try {
     await report(true);
-    loaded = await loadExport(job);
+    loading = loadExport(job);
+    loaded = await reportWhile(loading, () => report(true));
     const ready = loaded;
     exposeExportHook(id, ready);
     note(
@@ -280,6 +283,9 @@ async function runJob(work: ExportWork): Promise<void> {
   } finally {
     frameSender?.close();
     renderer?.dispose();
+    // Cancelled while it loaded: the load is waited for here, so that what it loads is let go of
+    // and it is over before the next job's.
+    loaded ??= (await loading?.catch(() => null)) ?? null;
     loaded?.releasePictures();
     loaded?.play.play.data.storyboard?.textures.destroy();
   }
