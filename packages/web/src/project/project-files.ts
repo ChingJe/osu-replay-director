@@ -296,12 +296,13 @@ export function beginFileOperation(): () => void {
   };
 }
 
-/** {@link flushProjects}, and again after the file operations under way. */
+/** {@link flushProjects}, until no file operation is under way and nothing waits but what cannot be written. */
 export async function settleProjects(): Promise<void> {
-  await flushProjects();
-  if (operations.size === 0) return;
-  await Promise.all(operations);
-  await flushProjects();
+  for (;;) {
+    await flushProjects();
+    if (operations.size > 0) await Promise.all(operations);
+    else if (savesHeld() || [...pending.keys()].every((id) => failedIds.has(id))) return;
+  }
 }
 
 /** The write that follows a change a moment after it: what waits, and what is kept in memory only when {@link writeKeptSoon} asked for it. */
