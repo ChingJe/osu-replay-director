@@ -90,7 +90,7 @@ async function useFolder(
   if (draft === undefined) return;
   // The draft's pictures and fonts are loaded first, so that nothing is blank for a moment.
   const ready = await commands.links.prepare([draft]);
-  if (!commands.links.isHere(mark)) {
+  if (!(await commands.links.readyFor(mark))) {
     await commands.links.discard(state.link);
     return;
   }

@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PLACES } from '../../../test-support/look-follow-fixtures.ts';
 import type { VersionSpec } from '../../../test-support/look-follow-fixtures.ts';
-import { until } from '../../../test-support/timing.ts';
+import { quietFor, until } from '../../../test-support/timing.ts';
 import type { EditTimeline, ElementClip, VideoClip } from '@ord/core/edit';
 import { lockedChange, putLookIn } from '../src/layout-presets/look-put-in.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
@@ -158,6 +158,20 @@ describe('what a step that puts a look in leaves alone, or does not wait for', (
     expect(await answer).toBe('left');
     expect(state.committed).toBe(before);
     expect(other.stopped).toHaveLength(1);
+  });
+
+  it('waits for a drag that was begun while the drafts loaded', async () => {
+    const { other, state, put } = await open();
+    const answer = put();
+    state.preview({ layoutPresetId: 'dragged' });
+    await quietFor(250);
+    expect(state.dragging).toBe(true);
+    expect(other.told).toEqual([]);
+    state.finish('Drag');
+    expect(await answer).toBe('done');
+    expect(state.undoLabel).toBe('New style folder');
+    state.undo();
+    expect(comboOf(state.committed).styleId).not.toBe(other.draft('styles/combo', 1));
   });
 
   it('takes nothing away when the folder was made from the project as it is', async () => {

@@ -14,6 +14,7 @@ import type {
 } from '@ord/core';
 import { IpcCallError, call, onEvent } from '../ipc.ts';
 import { holdDrafts } from '../render/pack/installed-packs.ts';
+import { LaterEdit } from './later-edit.ts';
 import type { ToldVersion } from './look-plan.ts';
 import { LookModified } from './look-modified.ts';
 import type { LookDifferences } from './look-modified.ts';
@@ -263,6 +264,15 @@ export class StyleLinks {
     return (
       !this.disposed && mark.away === this.away && mark.whose === (this.state?.lineage ?? null)
     );
+  }
+
+  /**
+   * Waits until the user has no edit in progress (a step made meanwhile would end it), then says
+   * whether the project of `mark` is still open: it may be changed in the same turn.
+   */
+  async readyFor(mark: ProjectMark): Promise<boolean> {
+    if (this.state !== null && this.isHere(mark)) await new LaterEdit(this.state).ready();
+    return this.isHere(mark);
   }
 
   /**
