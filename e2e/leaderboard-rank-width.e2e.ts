@@ -33,7 +33,7 @@ const RANK_STYLES_OF_NO_LOOK = [
 ];
 
 /** The optional styles of a look's leaderboard: they draw the look's board, and its rank texts, as it is. */
-const RANK_STYLES_OF_VARIANTS = ['builtin:leaderboard.arc-chase'];
+const RANK_STYLES_OF_VARIANTS = LOOK_IDS.map((look) => `builtin:leaderboard.${look}-chase`);
 
 /** The themes the styles come with (see `theme/theme.ts`): the fonts and text settings of each. */
 const THEMES: readonly TextTheme[] = [
@@ -43,6 +43,9 @@ const THEMES: readonly TextTheme[] = [
   ['block', 'saira-semi-condensed', 'saira-semi-condensed', 'saira-semi-condensed', 0.12, true],
   ['hairline', 'newsreader', 'outfit', 'outfit', 0.2, true],
   ['arcade', 'nunito', 'nunito', 'nunito', 0.04, false],
+  ['riso', 'nunito', 'outfit', 'nunito', 0.14, true],
+  ['visor', 'jetbrains-mono', 'jetbrains-mono', 'jetbrains-mono', 0.16, true],
+  ['facet', 'outfit', 'outfit', 'outfit', 0.1, true],
 ].map(([name, display, body, numbers, letterSpacing, uppercase]) => ({
   name: name as string,
   fonts: { display, body, numbers } as TextTheme['fonts'],
