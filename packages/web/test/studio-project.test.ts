@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_BOARD_QUERY, boardQueryToOptions, CLASSIC_THEME } from '@ord/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_YOUTUBE_TEMPLATES,
   builtinSceneLooks,
@@ -35,6 +35,9 @@ import {
 } from './project-fixtures.ts';
 
 /** A layout preset id a stored project carries, which a project started afresh does not. */
+const logged = vi.hoisted(() => [] as unknown[][]);
+vi.mock('../src/page-log.ts', () => ({ logToApp: (...line: unknown[]) => logged.push(line) }));
+
 const MARKER = 'layoutPreset:9';
 
 const CENTRED = builtinSceneLooks();
@@ -346,12 +349,17 @@ describe('the stored projects', () => {
     expect(editTimelineProblem(timeline, { looks: 'stored', assets })).toContain('transitions');
     const store = projectMemory();
     saveProject('replay:1', file, store);
+    logged.length = 0;
     const { project, origin, notes } = projectOf(
       openProject('replay:1', CENTRED, store),
       DEFAULT_TIMELINE_RULES,
       FACTS,
       PLAYER_DIM,
     );
+    // Nothing is told on the page; the log says what is missing.
+    expect(logged).toEqual([
+      ['warn', expect.stringContaining('no place'), expect.stringContaining('image-1')],
+    ]);
     expect({ origin, notes }).toEqual({ origin: 'kept', notes: [] });
     const without = structuredClone(timeline);
     const pictures = without.video.find((track) =>

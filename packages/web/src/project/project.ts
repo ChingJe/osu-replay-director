@@ -438,7 +438,8 @@ function storedTimelineProblem(stored: EditTimeline): string | null {
 /**
  * The stored time line as it can be used: as it is when it passes, or without the rounding errors
  * of its times and the transitions its clips have no place for, when it passes so (removing a file
- * from the project could leave the transitions of the removed clips behind). Throws a `RangeError` with the problem of one that does not.
+ * from the project could leave the transitions of the removed clips behind). Transitions left out
+ * are only in the log. Throws a `RangeError` with the problem of one that does not pass.
  */
 function usableTimeline(stored: EditTimeline): EditTimeline {
   const problem = storedTimelineProblem(stored);
@@ -452,6 +453,15 @@ function usableTimeline(stored: EditTimeline): EditTimeline {
     throw error;
   }
   if (storedTimelineProblem(settled) !== null) throw new RangeError(problem);
+  const kept = new Set(settled.video.flatMap((track) => track.transitions.map(({ id }) => id)));
+  const dropped = stored.video.flatMap((t) => t.transitions).filter(({ id }) => !kept.has(id));
+  if (dropped.length > 0) {
+    logToApp(
+      'warn',
+      'Transitions with no place on the time line of a stored project were left out.',
+      JSON.stringify(dropped),
+    );
+  }
   return settled;
 }
 
