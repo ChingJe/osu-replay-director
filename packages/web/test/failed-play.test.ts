@@ -75,9 +75,17 @@ interface RigOptions {
   readonly start?: number;
   readonly speed?: number;
   readonly audioOffsetMs?: number;
+  /** The user pauses this long after the fail. */
+  readonly pauseAfterMs?: number;
 }
 
-function rig({ project, start = 0, speed = 1, audioOffsetMs = 0 }: RigOptions) {
+function rig({
+  project,
+  start = 0,
+  speed = 1,
+  audioOffsetMs = 0,
+  pauseAfterMs = Infinity,
+}: RigOptions) {
   effects.length = 0;
   const context = new FakeContext();
   const music = new MusicPlayer(context, { now: context.now });
@@ -195,6 +203,7 @@ function rig({ project, start = 0, speed = 1, audioOffsetMs = 0 }: RigOptions) {
         drawn: drawn.at(-1)!,
       });
       tick();
+      if ((context.currentTime - from) * 1000 >= pauseAfterMs) controller.pause();
     }
     const to = context.currentTime;
     let silentMs = 0;
@@ -303,5 +312,24 @@ describe('which failure effect a failed replay ends with', () => {
     const { lengthMs } = rig({ project: null }).playOut();
     expect(effects).toEqual([expect.objectContaining({ style: 'freeze', theme: 'settings' })]);
     expect(Math.abs(lengthMs - 600)).toBeLessThan(LENGTH_SLACK);
+  });
+});
+
+describe('Play after a pause in the middle of the failure effect', () => {
+  it('starts over with the song at its place, at its own speed', () => {
+    // From before the song's start, the wait for it shows a song scheduled at the slowed speed.
+    const { playOut, controller, tick, session, context } = rig({
+      project: failedProject('classic'),
+      start: -1000,
+      pauseAfterMs: 750,
+    });
+    playOut();
+    for (let frame = 0; frame < 5; frame++) tick();
+    controller.playPause();
+    while (session.time < 1000) tick();
+    const source = context.activeSources.at(-1)!;
+    const { when, offset } = source.started!;
+    expect(source.playbackRate.value).toBe(1);
+    expect((offset + context.currentTime - when) * 1000).toBeCloseTo(session.time, 6);
   });
 });

@@ -888,6 +888,18 @@ describe('the hit sounds of each moment', () => {
     expect(music.rate).toBeCloseTo(1 / 32, 6);
   });
 
+  it('gives the song its own speed back when it is moved, and keeps the slow-down through a new preview speed', () => {
+    const { session, run, music } = setup({ songSpeedAt: (time) => (time < 3000 ? 1 : 0.5) });
+    session.start(-1000);
+    run(3500);
+    expect(music.rate).toBeCloseTo(0.5, 6);
+    session.setPlaybackSpeed(2);
+    expect([music.rate, music.pitch]).toEqual([1, 0.5]);
+    session.pause();
+    session.start(-1000);
+    expect([music.rate, music.pitch]).toEqual([2, 1]);
+  });
+
   it('keeps the spin sound of the skin that chose it: the pitch rises only where its skin says', () => {
     const { first, second, hitSoundsAt } = twoPlayers(4000);
     const { session, run } = setup({ hitSoundsAt });

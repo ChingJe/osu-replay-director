@@ -427,8 +427,7 @@ export class PlaybackSession {
 
   private applyRate(): void {
     const { music } = this.options;
-    this.songFactor = 1;
-    music.setRate(this.rate, this.modsPitch);
+    music.setRate(this.rate * this.songFactor, this.modsPitch * this.songFactor);
     // The sounds ahead were scheduled for the old rate.
     if (music.isPlaying) this.cancelSoundsAfter(music.currentTime());
   }
@@ -444,6 +443,10 @@ export class PlaybackSession {
     this.cancelSoundsAfter(Number.NEGATIVE_INFINITY);
     this.stopRinging();
     music.pause();
+    if (this.songFactor !== 1) {
+      this.songFactor = 1;
+      this.applyRate();
+    }
     music.seek(time);
     this.engine = this.options.createGame();
     this.states = new PlayStates(this.beatmap, this.engine.rules.client);

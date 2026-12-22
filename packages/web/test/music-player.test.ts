@@ -563,6 +563,15 @@ describe('MusicPlayer', () => {
     expect(player.glideRate(0.5)).toBe(false);
   });
 
+  it('does not glide a song that is scheduled and not heard yet: its start was worked out for the old rate', () => {
+    player.start(-1000);
+    context.advance(500);
+    expect(player.glideRate(0.5)).toBe(false);
+    expect(context.sources[0]!.playbackRate.value).toBe(1);
+    context.advance(600);
+    expect(player.glideRate(0.5)).toBe(true);
+  });
+
   it('changes rate during playback without a jump in time', () => {
     player.start(1000);
     context.advance(1000);
