@@ -7,10 +7,13 @@ import type { StudioState } from '../src/project/studio-state.ts';
 import type { FramePicture } from '../src/studio/preview/frame-picture.ts';
 import type { ToastOptions } from '../src/ui/toast.ts';
 import { until } from '../../../test-support/timing.ts';
+import { installFakeDom } from './fake-dom.ts';
 import { newState, newTimeline } from './project-fixtures.ts';
 
 const calls: { png: Uint8Array; name: string }[] = [];
 let added = 0;
+let shown = true;
+let ready = true;
 let answer: (name: string) => Promise<AssetInfo>;
 vi.mock('../src/ipc.ts', async (original) => ({
   ...(await original<typeof import('../src/ipc.ts')>()),
@@ -52,8 +55,9 @@ function saver(picture: () => Promise<FramePicture | null> = async () => PICTURE
   const used: unknown[] = [];
   const saving = new FrameSaver({
     state,
+    shown: () => shown,
     title: () => 'Song',
-    draw: () => ({ ms: 62_345, picture: picture() }),
+    draw: () => (!ready ? null : { ms: 62_345, picture: picture() }),
     busy: (on) => log.push(on ? 'busy' : 'ready'),
     arrived: (sha256) => log.push(`arrived ${sha256.slice(-1)}`),
     use: (picture) => used.push(picture),
@@ -66,8 +70,14 @@ beforeEach(() => {
   calls.length = 0;
   added = 0;
   answer = async (name) => info(name);
+  shown = true;
+  ready = true;
+  installFakeDom();
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe('the name of a saved frame', () => {
   it.each([
@@ -104,6 +114,32 @@ describe('saving a frame', () => {
     expect(action.label).toBe('Use in thumbnail');
     action.run();
     expect(used).toEqual(state.project.media);
+  });
+
+  it('says that the preview is not ready yet', async () => {
+    ready = false;
+    const { told, log, saving } = saver();
+    await saving.save();
+    expect(told).toMatchObject([
+      { message: 'The preview is not ready yet. Save the frame in a moment.' },
+    ]);
+    expect(log).toEqual([]);
+  });
+
+  it('does nothing while the video is not shown, or behind a dialog', async () => {
+    const { told, saving } = saver();
+    shown = false;
+    await saving.save();
+    shown = true;
+    const dialog = document.createElement('dialog');
+    document.body.append(dialog);
+    dialog.showModal();
+    await saving.save();
+    expect(calls).toEqual([]);
+    expect(told).toEqual([]);
+    dialog.close();
+    await saving.save();
+    expect(calls).toHaveLength(1);
   });
 
   it('saves one frame at a time', async () => {

@@ -1,5 +1,3 @@
-/** "Save frame": the frame at the playhead as a picture, put in the project's media. */
-
 import { removeForbiddenCharacters } from '@ord/core';
 import type { AssetRef } from '@ord/core';
 import { assetName, rememberAsset } from '../../assets/asset-catalogue.ts';
@@ -41,18 +39,17 @@ export function frameName(ms: number, title: string, taken: readonly string[]): 
 
 export interface FrameSaverHost {
   readonly state: StudioState;
-  /** The song's title. */
+  /** Whether the studio shows the video. */
+  shown(): boolean;
   title(): string;
   /**
-   * Pauses, and draws the frame at the playhead (`ms`, video time) as a PNG, null when what it is
-   * drawn from was let go of; null when there is no picture yet.
+   * Pauses, and draws the frame at the playhead (`ms`, video time); null while the preview is not
+   * ready, and its picture when the preview was made again meanwhile.
    */
   draw(): { readonly ms: number; readonly picture: Promise<FramePicture | null> } | null;
-  /** A frame is being saved, or no longer. */
   busy(on: boolean): void;
-  /** The file `sha256` is about to be in the project's media. */
+  /** Called before the file is in the project's media. */
   arrived(sha256: string): void;
-  /** Puts `picture` on the project's thumbnail and shows it. */
   use(picture: AssetRef): void;
   toast(message: string, kind?: ToastKind, options?: ToastOptions): void;
 }
@@ -65,11 +62,14 @@ export class FrameSaver {
     this.host = host;
   }
 
-  /** Saves the frame at the playhead, unless one is being saved; never rejects. */
   async save(): Promise<void> {
-    if (this.saving) return;
+    if (this.saving || !this.host.shown()) return;
+    if (document.querySelector('dialog[open]') !== null) return;
     const drawn = this.host.draw();
-    if (drawn === null) return;
+    if (drawn === null) {
+      this.host.toast('The preview is not ready yet. Save the frame in a moment.');
+      return;
+    }
     this.saving = true;
     this.host.busy(true);
     const work = new LaterEdit(this.host.state);

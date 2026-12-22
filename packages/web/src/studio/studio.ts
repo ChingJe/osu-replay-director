@@ -147,7 +147,7 @@ export class Studio {
       runTimeline: (action, alone) => this.runTimeline(action, alone),
       saveAs: () => this.saveAs(),
       renameProject: () => this.renameProject(),
-      saveFrame: () => this.saveFrame(),
+      saveFrame: () => void this.frames.save(),
       refreshFiles: () => this.refreshFiles(),
       filesChanged: () => this.filesChanged(),
       seekVideo: (ms) => this.seekVideo(ms),
@@ -192,6 +192,7 @@ export class Studio {
     this.saveStatus = parts.saved.element;
     this.frames = new FrameSaver({
       state: config.state,
+      shown: () => this.open && !this.workspaces.thumbnail,
       title: () => config.parts().data.parsed.metadata.title,
       draw: () => this.preview.framePicture(),
       busy: (on) => this.monitorHead.setSavingFrame(on),
@@ -279,7 +280,6 @@ export class Studio {
     this.timeline.setView('mixer');
   }
 
-  /** Puts `picture` on the thumbnail and shows it there. */
   private useInThumbnail(picture: AssetRef): void {
     if (this.lifetime.signal.aborted) return;
     if (!this.open) this.toggle();
@@ -295,6 +295,7 @@ export class Studio {
   place(): void {
     // The picture is the preview's canvas once it is made, else the player's own.
     this.preview.fit();
+    this.monitorHead.setFrameReady(this.preview.ready);
     this.zoom.refresh();
     this.monitor.place(
       this.preview.ready ? this.preview.canvas : this.config.stage.querySelector('canvas'),
@@ -484,7 +485,6 @@ export class Studio {
     return this.preview.cardPlaces();
   }
 
-  /** Where the thumbnail's data comes from, for the files an export saves beside its video. */
   get thumbnailHost(): ThumbnailHost {
     return this.config.thumbnail;
   }
@@ -674,7 +674,7 @@ export class Studio {
       save: () => void this.config.file.save().then(() => this.saved.flash()),
       saveAs: () => this.saveAs(),
       renameProject: () => this.renameProject(),
-      saveFrame: () => this.saveFrame(),
+      saveFrame: () => void this.frames.save(),
     });
     if (!done) this.timeline.run(action, alone);
   }
@@ -687,12 +687,6 @@ export class Studio {
   /** Asks for a new name for the version (F2, the header's menu). */
   private renameProject(): void {
     void askRename(this.config.file, (message, kind) => this.config.toast(message, kind));
-  }
-
-  /** Saves the frame at the playhead into the project's media (Ctrl+Shift+E, the monitor's button). */
-  private saveFrame(): void {
-    if (!this.open || this.workspaces.thumbnail) return;
-    if (document.querySelector('dialog[open]') === null) void this.frames.save();
   }
 
   /** Plays the whole video from its start (P, and the toolbar's Preview). */

@@ -66,6 +66,8 @@ export class MonitorHeader {
   private readonly loudness: HTMLElement;
   private readonly badges: HTMLElement;
   private readonly saveButton: HTMLButtonElement;
+  private frameReady = false;
+  private saving = false;
   private saveMark: Element = icon('camera', 'sm');
   private readonly zoomMenu: Select<string>;
   private readonly sharp: HTMLElement;
@@ -90,6 +92,7 @@ export class MonitorHeader {
       },
       [this.saveMark, el('span', { text: 'Save frame' })],
     );
+    this.saveButton.disabled = true;
     this.saveButton.addEventListener('click', saveFrame);
     const safe = el('button', {
       class: 'btn btn--ghost btn--sm',
@@ -217,9 +220,15 @@ export class MonitorHeader {
     this.zoomMenu.setValue(value);
   }
 
-  /** Whether a frame is being saved: the button turns and waits. */
+  /** Whether there is a frame to save. */
+  setFrameReady(ready: boolean): void {
+    this.frameReady = ready;
+    this.saveButton.disabled = this.saving || !ready;
+  }
+
   setSavingFrame(on: boolean): void {
-    this.saveButton.disabled = on;
+    this.saving = on;
+    this.setFrameReady(this.frameReady);
     const mark = on ? el('span', { class: 'spinner' }) : icon('camera', 'sm');
     this.saveMark.replaceWith(mark);
     this.saveMark = mark;

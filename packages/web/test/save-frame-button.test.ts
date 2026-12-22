@@ -20,7 +20,7 @@ const zoom = {
 } as unknown as MonitorZoom;
 
 describe('the Save frame button', () => {
-  it('stands before Safe areas, and waits while a frame is saved', () => {
+  it('stands before Safe areas, and waits for the preview and while a frame is saved', () => {
     let saves = 0;
     const header = new MonitorHeader({
       zoom,
@@ -33,9 +33,13 @@ describe('the Save frame button', () => {
     const button = element.querySelector('[data-studio="save-frame"]')!;
     expect(button.getAttribute('data-tip')).toBe('Save frame: this frame as a picture, into Media');
     expect(button.getAttribute('data-tip-shortcut')).toBe('studio.saveFrame');
+    expect(button.disabled).toBe(true);
+    header.setFrameReady(true);
+    expect(button.disabled).toBe(false);
     button.click();
     expect(saves).toBe(1);
     header.setSavingFrame(true);
+    header.setFrameReady(true);
     expect(button.disabled).toBe(true);
     expect(button.querySelector('.spinner')).not.toBeNull();
     header.setSavingFrame(false);
@@ -58,7 +62,6 @@ describe('the player’s Ctrl+E', () => {
         observe(): void {}
       },
     );
-    Object.assign(document, { querySelector: () => null });
     const run = vi.fn();
     const exportVideo = vi.fn(async () => {});
     listenToWindow(

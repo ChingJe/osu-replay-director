@@ -342,6 +342,7 @@ export function installFakeDom(): void {
       documentListeners.push({ type, signal: options?.signal, listener });
     },
     body: FakeElement.body,
+    querySelector: (selector: string) => FakeElement.body.querySelector(selector),
     querySelectorAll: (selector: string) => FakeElement.body.querySelectorAll(selector),
     createElement: (tag: string) => new FakeElement(tag),
     createElementNS: (_: string, tag: string) => new FakeElement(tag),
