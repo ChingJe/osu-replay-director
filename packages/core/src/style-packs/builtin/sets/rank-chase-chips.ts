@@ -124,7 +124,10 @@ export function slabsChip(shape: ChaseSlabs, side: Side): StyleNode[] {
           fill: `${near} ? ${onText} : ${side.above} ? theme.accent : ${shape.farInk}`,
         }),
         {
-          ...chipText(shape, side, { id: 'chip-gap', colour: `${near} ? ${onText} : ${shape.farInk}` }),
+          ...chipText(shape, side, {
+            id: 'chip-gap',
+            colour: `${near} ? ${onText} : ${shape.farInk}`,
+          }),
           y: shape.drop,
         },
       ],
