@@ -1,4 +1,4 @@
-import { referenceScale } from '@ord/core';
+import { referenceFrameOf, referenceScale } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import { failureClip, failureProgress, placementOf } from '@ord/core/edit';
 import type { EditTimeline, FailClip } from '@ord/core/edit';
@@ -88,7 +88,7 @@ export class PlayerFailure implements FailPlan {
     const placement = { ...placementOf(moment.clip, timeline.clockRate, moment.at), rotation: 0 };
     effect.update(picture, progress, frame, placement.opacity);
     picture.play.y *= placement.scale;
-    const centre = centreOf(boxOfPlay(placement.rect, this.input.boxes()));
+    const centre = centreOf(boxOfPlay(placement.rect, this.input.boxes(), referenceFrameOf(frame)));
     const map = placementMap(placement, centre, referenceScale(frame));
     effect.display.position.set(map.tx, map.ty);
     effect.display.scale.set(placement.scale);

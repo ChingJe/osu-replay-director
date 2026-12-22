@@ -9,7 +9,7 @@
 import { MusicPlayer } from '../audio/music-player.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
 import { followVolume } from '../audio/volume-sync.ts';
-import { DEFAULT_SKIN_ID } from '@ord/core';
+import { DEFAULT_SKIN_ID, REFERENCE_FRAMES, referenceFrameOf } from '@ord/core';
 import type { AppliedMod } from '@ord/core';
 import type { SkinEnvironment } from '@ord/core/edit';
 import { sameLook } from '../project/load-look.ts';
@@ -337,7 +337,11 @@ function mountOnce(
         .then(() => (ctx.loaded?.studio.active ? settleLook() : syncLook()));
       return;
     }
-    if (!sameLook(looks.wantedLook(), loadedAs)) {
+    // The renderer keeps the frame it was made with: another version's can have another shape.
+    const drawn = controller.current?.renderer.frameLayout.frame;
+    const reshaped =
+      drawn !== undefined && referenceFrameOf(drawn) !== REFERENCE_FRAMES[project.shape];
+    if (reshaped || !sameLook(looks.wantedLook(), loadedAs)) {
       reload(ctx.here());
       return;
     }

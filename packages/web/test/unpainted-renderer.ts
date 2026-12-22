@@ -53,6 +53,7 @@ export class UnpaintedRenderers {
     if (game === undefined) {
       const config = {
         container: { clientWidth: 1280, clientHeight: 720 },
+        frame: { width: 1920, height: 1080 },
         sharedRenderer: this.webgl,
         beatmap: makeMap([]),
         hitWindows: { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 },

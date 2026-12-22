@@ -3,6 +3,7 @@
  * it loads and plays, and the few operations the parts ask of the screen.
  */
 
+import { REFERENCE_FRAMES } from '@ord/core';
 import type { ProjectPlay } from '@ord/core';
 import type { SkinEnvironment } from '@ord/core/edit';
 import type { SkinSource } from '../render/types.ts';
@@ -81,6 +82,7 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
     get rendererSettings(): PlayContext['rendererSettings'] {
       return {
         stage: chrome.stage,
+        frame: () => REFERENCE_FRAMES[project.shape],
         showHit300: parts.wanted().showHit300,
         look: () => ctx.look,
         video: () => projectVideoLook(project.video, ctx.timing, ctx.skinOf),

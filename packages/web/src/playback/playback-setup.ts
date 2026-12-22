@@ -35,6 +35,7 @@ import { SampleBank } from '../audio/sample-bank.ts';
 import { fadesEarly } from '../render/anim/circle.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { GameRenderer } from '../render/renderer.ts';
+import type { FrameSize } from '../render/layout.ts';
 import type { VideoLook } from '../render/types.ts';
 import type { TimelineRange } from './timeline-range.ts';
 import { autoFrames } from './auto-frames.ts';
@@ -63,6 +64,8 @@ export interface RendererSettings {
   /** The element the renderer's canvas goes into. */
   readonly stage: HTMLElement;
   readonly showHit300: boolean;
+  /** The frame everything is laid out in: the reference frame of the video's shape. */
+  frame(): FrameSize;
   /**
    * The Playback settings right now: background dim, cursor size, the preview's audio offset,
    * and whether the beatmap's hit sounds and colours are ignored.
@@ -95,6 +98,7 @@ export async function createPlaybackRenderer(
   const colours = playedBeatmapColours(data.parsed.colours, look);
   const renderer = await GameRenderer.create({
     container: settings.stage,
+    frame: settings.frame(),
     beatmap: data.beatmap,
     hitWindows: rules.hitWindows(data.beatmap.difficulty),
     skin: data.skin,

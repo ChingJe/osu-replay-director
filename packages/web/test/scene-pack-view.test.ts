@@ -333,6 +333,7 @@ describe('the place of the card in a frame', () => {
       [1080, 1080],
       [1000, 1600],
       [2560, 1080],
+      [1080, 1920],
       [800, 450],
     ]) {
       view.layout({ width: width!, height: height! });

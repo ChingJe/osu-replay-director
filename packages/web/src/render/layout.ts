@@ -1,11 +1,10 @@
 /**
  * Screen layout of the gameplay view.
  *
- * The renderer draws a fixed-size **output frame** (1920x1080 by default):
- * the picture a video of the play would show. Its contents are laid out in
- * frame pixels only, so the composition never depends on the window; for
- * the preview the whole frame is scaled uniformly to fit the space available
- * and centred (see `fitFrame`).
+ * The renderer draws a fixed-size **output frame**: the picture a video of
+ * the play would show. Its contents are laid out in frame pixels only, so the
+ * composition never depends on the window; for the preview the whole frame is
+ * scaled uniformly to fit the space available and centred (see `fitFrame`).
  *
  * Inside the frame, three more coordinate spaces are used:
  *
@@ -35,12 +34,6 @@ export interface FrameSize {
   readonly height: number;
 }
 
-/**
- * The default output frame: 16:9 at 1920x1080. Every element is positioned
- * in these pixels; a different output resolution only changes this size.
- */
-export const OUTPUT_FRAME: FrameSize = Object.freeze({ width: 1920, height: 1080 });
-
 /** Where the output frame is shown in the space available for it. */
 export interface FrameFit {
   /** Size of the shown frame in CSS pixels (whole pixels, same aspect within a pixel). */
@@ -56,7 +49,7 @@ export interface FrameFit {
  * of the area as bars (letterbox or pillarbox). The shown size is rounded down to
  * whole CSS pixels and never smaller than 1 x 1.
  */
-export function fitFrame(width: number, height: number, frame: FrameSize = OUTPUT_FRAME): FrameFit {
+export function fitFrame(width: number, height: number, frame: FrameSize): FrameFit {
   const availableWidth = Math.max(1, width);
   const availableHeight = Math.max(1, height);
   const aspect = frame.width / frame.height;

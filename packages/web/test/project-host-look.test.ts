@@ -353,3 +353,30 @@ describe('the look of a project host', () => {
     expect(made.boardQueries).toEqual(boardsOf(stored.thumbnail));
   });
 });
+
+describe('the shape of a project host', () => {
+  const project = () => JSON.parse(JSON.stringify(loadProject('k', builtinSceneLooks())));
+
+  it.each([
+    ['of a horizontal project', () => project(), 'horizontal'],
+    [
+      'of a vertical project',
+      () => ({ ...project(), timeline: { shape: 'vertical', ...project().timeline } }),
+      'vertical',
+    ],
+    [
+      'of a vertical project whose time line cannot be used',
+      () => ({ ...project(), timeline: { shape: 'vertical', video: [{ id: 'x' }] } }),
+      'vertical',
+    ],
+  ])('is that %s, before the playback loads and after', async (_name, stored, shape) => {
+    files.set(ID, stored());
+    const made = host((opened) => Promise.resolve(opened), ID);
+    expect(made.shape).toBe('horizontal');
+    await made.ready();
+    expect(made.shape).toBe(shape);
+    const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
+    made.attach(FACTS, context, LOAD_LOOK);
+    expect(made.shape).toBe(shape);
+  });
+});

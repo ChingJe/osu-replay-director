@@ -75,7 +75,7 @@ export {
 } from './playfield-look.ts';
 export type { PlayfieldSeed, SkinEnvironment } from './playfield-look.ts';
 export { editTimelineProblem } from './check-edit-timeline.ts';
-export { storedShapeOf } from './frame-shape.ts';
+export { frameOfTimeline, storedShapeOf } from './frame-shape.ts';
 export { TOO_MANY_SKINS, timelineRefusal } from './timeline-refusal.ts';
 export { DEFAULT_TIMELINE_RULES } from './rules.ts';
 export { BACKGROUND_LIMITS } from '../styles/background-limits.ts';

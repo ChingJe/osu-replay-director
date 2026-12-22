@@ -3,19 +3,12 @@
  * layer by and the studio's monitor picks it by, so that what is picked is what is drawn. A
  * play's picture and a failure effect are the whole frame, turned and scaled about the centre of
  * their clip's rectangle (the playfield's when it has none); a card about the frame's centre.
+ * Boxes are in the pixels of the video's reference frame.
  */
 
 import type { LayoutRect } from '@ord/core';
 import type { Placement } from '@ord/core/edit';
 import { isRest, placedBox } from './affine.ts';
-
-/** The frame in reference pixels: the box of what has none of its own (cards, a play's picture). */
-export const REFERENCE_FRAME: Readonly<LayoutRect> = Object.freeze({
-  x: 0,
-  y: 0,
-  width: 1920,
-  height: 1080,
-});
 
 /** A box's centre. */
 export function centreOf(box: Readonly<LayoutRect>): [number, number] {
@@ -24,13 +17,14 @@ export function centreOf(box: Readonly<LayoutRect>): [number, number] {
 
 /**
  * The box a play-like layer (a play, a failure effect) turns and scales about: its clip's
- * rectangle, else the playfield's, else the frame.
+ * rectangle, else the playfield's, else the whole `frame` (the reference frame).
  */
 export function boxOfPlay(
   rect: Readonly<LayoutRect> | null,
   resolvedRects: ReadonlyMap<string, LayoutRect>,
+  frame: Readonly<LayoutRect>,
 ): Readonly<LayoutRect> {
-  return rect ?? resolvedRects.get('playfield') ?? REFERENCE_FRAME;
+  return rect ?? resolvedRects.get('playfield') ?? frame;
 }
 
 /**

@@ -431,16 +431,16 @@ function planGameConfig(
   container: HTMLElement,
   play: Pick<PlayParts, 'data' | 'rules'>,
   look: PlayfieldLook,
-  size: { readonly width: number; readonly height: number } | undefined,
+  frame: { readonly width: number; readonly height: number },
+  fixedSize: boolean,
   skin: SkinResolver,
 ): RendererConfig {
   const { data, rules } = play;
   const colours = playedBeatmapColours(data.parsed.colours, look);
   return {
     container,
-    // Without a size the renderer is laid out in its container, as the player's is.
-    ...(size === undefined ? {} : { frame: { width: size.width, height: size.height } }),
-    fixedSize: size !== undefined,
+    frame: { width: frame.width, height: frame.height },
+    fixedSize,
     beatmap: data.beatmap,
     hitWindows: rules.hitWindows(data.beatmap.difficulty),
     skin,
@@ -473,9 +473,8 @@ function planGameConfig(
 export async function createPlanGame(input: PlanGameInput): Promise<GameRenderer> {
   await loadHudFont();
   // The renderer draws the plays only: the element clips are the compositor's (`ElementLayers`).
-  return GameRenderer.create(
-    planGameConfig(input.container, input.play, input.look, input.size, input.play.data.skin),
-  );
+  const { container, play, look, size } = input;
+  return GameRenderer.create(planGameConfig(container, play, look, size, true, play.data.skin));
 }
 
 /**
@@ -492,8 +491,11 @@ export async function createEnvironmentGame(
     readonly look: PlayfieldLook;
   },
 ): Promise<GameRenderer> {
+  const { container, play, look, size, skin } = input;
+  // Without a size the renderer fits the host's frame in its container, as the player's does.
+  const frame = size ?? host.frameLayout.frame;
   return GameRenderer.create({
-    ...planGameConfig(input.container, input.play, input.look, input.size, input.skin),
+    ...planGameConfig(container, play, look, frame, size !== undefined, skin),
     sharedRenderer: host.pixiRenderer,
     // The host has the picture; a shared renderer has no use for one.
     backgroundUrl: null,

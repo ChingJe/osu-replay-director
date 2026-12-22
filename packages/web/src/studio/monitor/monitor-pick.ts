@@ -1,15 +1,15 @@
 /**
  * What a click on the studio's monitor can pick, worked out from the frame plan of the playhead
- * and not from what the screen happens to show: the layers in their real draw order, each with the place its clip's transform gives it, and the shape that
- * counts as being on it. Pure, in the 1920x1080 reference frame, so that the same code serves
- * when the monitor draws the full composition.
+ * and not from what the screen happens to show: the layers in their real draw order, each with
+ * the place its clip's transform gives it, and the shape that counts as being on it. Pure, in the
+ * reference frame of the time line.
  *
  * What needs the picture's content (the opacity of a picture or video at a point, the lines of a
  * text) is asked of a {@link PickSurface}, which the renderer's side implements.
  */
 
 import type { LayoutRect } from '@ord/core';
-import { clipLayers } from '@ord/core/edit';
+import { clipLayers, frameOfTimeline } from '@ord/core/edit';
 import type {
   ClipLayer,
   EditTimeline,
@@ -20,7 +20,7 @@ import type {
 } from '@ord/core/edit';
 import { apply, invert, placementMap } from '../../geometry/affine.ts';
 import type { Affine } from '../../geometry/affine.ts';
-import { REFERENCE_FRAME, boxOfPlay, centreOf } from '../../geometry/layer-place.ts';
+import { boxOfPlay, centreOf } from '../../geometry/layer-place.ts';
 import { clipName, clipTag } from '../timeline/labels.ts';
 import { trackLabel } from '../timeline/model.ts';
 
@@ -166,25 +166,22 @@ export interface PickInput {
  */
 function boxOfLayer(
   layer: ClipLayer,
-  input: Pick<PickInput, 'resolvedRects'>,
+  input: Pick<PickInput, 'timeline' | 'resolvedRects'>,
 ): { box: LayoutRect; centre: [number, number]; opacity: number } | null {
   const { resolvedRects } = input;
+  const frame = frameOfTimeline(input.timeline);
   switch (layer.kind) {
     case 'play':
     case 'fail': {
       // The picture is the whole frame; its clip's rectangle (the playfield's by default) only
       // says what it turns and scales about.
-      const about = centreOf(boxOfPlay(layer.placement.rect, resolvedRects));
-      return { box: REFERENCE_FRAME, centre: about, opacity: layer.placement.opacity };
+      const about = centreOf(boxOfPlay(layer.placement.rect, resolvedRects, frame));
+      return { box: frame, centre: about, opacity: layer.placement.opacity };
     }
     case 'scene':
     case 'background':
     case 'storyboard':
-      return {
-        box: REFERENCE_FRAME,
-        centre: centreOf(REFERENCE_FRAME),
-        opacity: layer.placement.opacity,
-      };
+      return { box: frame, centre: centreOf(frame), opacity: layer.placement.opacity };
     case 'element': {
       const box = layer.placement.rect ?? resolvedRects.get(layer.look);
       if (box === undefined) return null;
