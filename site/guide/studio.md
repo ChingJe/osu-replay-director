@@ -106,10 +106,11 @@ clip, whose **Dim** you set in the inspector. A layout preset that has a skin pa
 gameplay look to every playfield clip and game sound clip once; the clips keep their own copies
 afterwards.
 
-A skin can be out of reach for a while: its osu! folder is off in **Settings → osu! folders**, or on a
-drive that is not plugged in. The studio then says so and uses the default skin (and text badges for
-**Mod icons**), while the project keeps your choice; the skin is shown again as soon as it can be read.
-**Export** asks first, as the video would be made without it. A skin that is no longer in the library
+A skin can be out of reach for a while: its osu! folder is off in **Settings → osu! folders**, on a
+drive that is not plugged in, or not the one that is read now (you chose another one there). The
+studio then says so and uses the default skin (and text badges for **Mod icons**), while the project
+keeps your choice; the skin is shown again as soon as it can be read. **Export** asks first when the
+video would be made without it. A skin that was deleted, from the library or from its osu! folder,
 is replaced with the default one, in one step you can undo.
 
 ## The monitor
