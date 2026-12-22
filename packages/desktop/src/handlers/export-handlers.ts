@@ -19,7 +19,6 @@ function queueableJob(value: unknown) {
 
 export interface ExportHandlerContext {
   exports: ExportQueue;
-  newerQueueFile?: string | null;
   storage: StorageService;
   /** Shows a file in the system's file manager. */
   showInFolder(file: string): void;
@@ -49,7 +48,6 @@ function bytesOf(data: ArrayBuffer | Uint8Array): Uint8Array {
 
 export function createExportHandlers(context: ExportHandlerContext): ExportHandlers {
   const { exports, storage, outputFolders } = context;
-  let newerQueueFile = context.newerQueueFile ?? null;
   /** Whether a job may write to `folder`: on this computer, or chosen by the user. */
   const usableFolder = async (folder: string) =>
     isLocalPath(folder) || (await outputFolders.has(folder));
@@ -74,11 +72,7 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
       return folder;
     },
     'export.checkOutputFolder': ({ folder }) => usableFolder(folder),
-    'export.queue': async () => {
-      const file = newerQueueFile;
-      newerQueueFile = null;
-      return file === null ? exports.read() : { ...exports.read(), newerQueueFile: file };
-    },
+    'export.queue': async () => exports.read(),
     'export.cancel': ({ id }) => exports.cancel(id),
     'export.remove': ({ ids }) => exports.remove(ids),
     'export.move': ({ id, index }) => exports.move(id, index),

@@ -191,6 +191,19 @@ describe('the export queue panel', () => {
   });
 });
 
+describe('a queue that cannot be saved', () => {
+  it('is told, with what to do', async () => {
+    answer = { items: [], paused: false, unsaved: true };
+    createQueuePanel();
+    await vi.waitFor(() => expect(showToast).toHaveBeenCalled());
+    expect(showToast).toHaveBeenCalledWith(
+      'The file of the export queue could not be used, so it was left as it is. What you export now is made, but the queue is not kept when the app closes. Close programs that may have the file open, then start the app again.',
+      'warning',
+      { inPage: true, durationMs: 8000 },
+    );
+  });
+});
+
 describe('a queue a newer version wrote', () => {
   it('is told, with the name it was kept under', async () => {
     answer = { items: [], paused: false, newerQueueFile: 'export-queue.json.newer' };

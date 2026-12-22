@@ -5,8 +5,6 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { ExportJob } from '@ord/core';
-import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { layoutPresetArchive } from '../../../test-support/layout-preset-archives.ts';
 import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import {
@@ -14,8 +12,6 @@ import {
   sampleProjectArchive,
 } from '../../../test-support/project-archives.ts';
 import { exampleManifest, stylePackZip } from '../../../test-support/style-packs.ts';
-import { keepNewerQueue } from '../src/export/newer-queue.ts';
-import { readQueue } from '../src/export/queue-store.ts';
 import { StylePackService } from '../src/index.ts';
 import { readLayoutPresetArchive } from '../src/layout-presets/archive.ts';
 import { LayoutPresetStore } from '../src/layout-presets/store.ts';
@@ -206,36 +202,5 @@ describe('the list of installed styles a newer version wrote', () => {
     });
     expect(await readFile(index, 'utf8')).toBe(newer);
     expect(await readdir(folder)).toEqual(names);
-  });
-});
-
-describe('the export queue a newer version wrote', () => {
-  const entryOf = (job: unknown) => ({ item: { id: 'a', job }, folder: null });
-  const newerJob = { ...sampleExportJob(), version: 3 } as unknown as ExportJob;
-
-  it.each([
-    ['of a later version', { version: 2, jobs: [] }],
-    ['with a job of a later version', { version: 1, paused: true, entries: [entryOf(newerJob)] }],
-  ])('is kept beside before it is written without them (%s)', async (_name, queue) => {
-    const text = JSON.stringify(queue);
-    const { file } = await put('app/export-queue.json', text);
-    expect((await readQueue(file)).entries).toEqual([]);
-    expect(await keepNewerQueue(file)).toBe('export-queue.json.newer');
-    await writeFile(file, JSON.stringify({ version: 1, paused: false, entries: [] }));
-    expect(await keepNewerQueue(file)).toBeNull();
-    expect(await readFile(`${file}.newer`, 'utf8')).toBe(text);
-    await writeFile(file, text.replace('"version":', '"more":1,"version":'));
-    expect(await keepNewerQueue(file)).toBe('export-queue.json.newer-2');
-    expect(await readFile(`${file}.newer`, 'utf8')).toBe(text);
-  });
-
-  it('is not copied when this version reads it, or when it is damaged or missing', async () => {
-    const queue = { version: 1, paused: false, entries: [entryOf(sampleExportJob())] };
-    const { file, untouched } = await put('app/export-queue.json', JSON.stringify(queue));
-    expect(await keepNewerQueue(file)).toBeNull();
-    await untouched();
-    await writeFile(file, '{"version": 2');
-    expect(await keepNewerQueue(file)).toBeNull();
-    expect(await keepNewerQueue(path.join(root, 'none.json'))).toBeNull();
   });
 });

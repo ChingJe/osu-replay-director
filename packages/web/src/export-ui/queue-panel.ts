@@ -230,6 +230,11 @@ export function createQueuePanel(): QueuePanel {
           `The export queue has exports made by a newer version of osu-replay-director. Update the app to make them; the list was kept as ${initial.newerQueueFile}.`,
         );
       }
+      if (initial.unsaved === true) {
+        showLongNotice(
+          'The file of the export queue could not be used, so it was left as it is. What you export now is made, but the queue is not kept when the app closes. Close programs that may have the file open, then start the app again.',
+        );
+      }
       if (lifetime.signal.aborted || heard) return;
       state = initial;
       render();

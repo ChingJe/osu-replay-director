@@ -39,9 +39,7 @@ let shown: string[];
 let notes: string[];
 
 async function setup(
-  extra: Partial<
-    Pick<HandlerContext, 'allowsNextJob' | 'newerQueueFile' | 'pickFolder' | 'refuseNewFolder'>
-  > = {},
+  extra: Partial<Pick<HandlerContext, 'allowsNextJob' | 'pickFolder' | 'refuseNewFolder'>> = {},
 ) {
   const exports = await ExportQueue.open({
     file: path.join(root, 'queue.json'),
@@ -297,16 +295,6 @@ describe('export handlers', () => {
       'cancelled',
       'queued',
     ]);
-  });
-
-  it('tell once of a queue that was kept because a newer version wrote it', async () => {
-    const { dispatch } = await setup({ newerQueueFile: 'queue.json.newer' });
-    const queue = { items: [], paused: false };
-    expect(await dispatch('export.queue', {})).toEqual({
-      ok: true,
-      value: { ...queue, newerQueueFile: 'queue.json.newer' },
-    });
-    expect(await dispatch('export.queue', {})).toEqual({ ok: true, value: queue });
   });
 
   it('measure and clear storage', async () => {

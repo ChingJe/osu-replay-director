@@ -7,6 +7,7 @@
  *   progress; a failed save is logged. On open, an item that was `running` or `cancelling` becomes
  *   `failed` ("Interrupted when the application closed.") and its partial files are deleted; if
  *   any item is still `queued`, the queue opens paused: nothing starts by itself after a crash.
+ *   What a newer version queued is kept beside the file until it can be read (`openQueueFile`).
  * - **Order**: finished items first (by finish time), the running one, then the queued ones in
  *   the user's order. `next` hands out the first queued item when nothing runs and the queue is
  *   not paused.
@@ -41,7 +42,9 @@ import { ActiveJob, audioFileOf, writeFailure } from './active-job.ts';
 import { jobLine, jobSummary, onlineSummary } from './job-log.ts';
 import { OutputFile, UnnamedVideoError } from './output-file.ts';
 import { writeProfileFiles } from './profile.ts';
-import { readQueue, settle, toQueueItem, writeQueue } from './queue-store.ts';
+import { openQueueFile } from './newer-queue.ts';
+import type { OpenedQueue } from './newer-queue.ts';
+import { settle, toQueueItem, writeQueue } from './queue-store.ts';
 import type { QueueEntry, StoredItem } from './queue-store.ts';
 
 /** Why a job that was rendering when the application closed failed. */
@@ -138,19 +141,26 @@ export class ExportQueue {
   private queueing = 0;
 
   /** Jobs of an earlier format that were dropped when the queue was opened; told once (`take`). */
-  private droppedOldJobs = 0;
+  private droppedOldJobs: number;
+  /** The copy kept of the jobs a newer version made; told once (`read`). */
+  private newerQueueFile: string | null;
+  /** Whether the file holds something that could not be kept beside it: it is not written over. */
+  private readonly unsaved: boolean;
 
-  private constructor(options: ExportQueueOptions, entries: QueueEntry[], paused: boolean) {
+  private constructor(options: ExportQueueOptions, stored: OpenedQueue, paused: boolean) {
     this.options = options;
     this.now = options.now ?? Date.now;
-    this.entries = entries;
+    this.entries = stored.entries;
     this.paused = paused;
+    this.droppedOldJobs = stored.droppedOldJobs;
+    this.newerQueueFile = stored.newerQueueFile;
+    this.unsaved = stored.unsaved;
   }
 
   /** Reads the saved queue (a missing or damaged file is an empty queue) and applies the rules above. */
   static async open(options: ExportQueueOptions): Promise<ExportQueue> {
     await mkdir(path.dirname(options.file), { recursive: true });
-    const stored = await readQueue(options.file);
+    const stored = await openQueueFile(options.file, (...args) => options.warn?.(...args));
     const now = (options.now ?? Date.now)();
     let interrupted = false;
     for (const entry of stored.entries) {
@@ -167,10 +177,14 @@ export class ExportQueue {
       if (await removeQuietly(entry.audioFile)) entry.audioFile = null;
     }
     const queued = stored.entries.some((entry) => entry.item.state === 'queued');
-    const queue = new ExportQueue(options, stored.entries, stored.paused || queued);
-    queue.droppedOldJobs = stored.droppedOldJobs ?? 0;
+    const queue = new ExportQueue(options, stored, stored.paused || queued);
     // The dropped jobs are gone from the file at once, whether or not anything else changed.
-    if (interrupted || queue.paused !== stored.paused || (stored.droppedOldJobs ?? 0) > 0) {
+    if (
+      interrupted ||
+      queue.paused !== stored.paused ||
+      stored.droppedOldJobs > 0 ||
+      stored.newerQueueFile !== null
+    ) {
       await queue.keep();
     }
     return queue;
@@ -198,6 +212,8 @@ export class ExportQueue {
       items: [...finished, ...running, ...queued].map((entry) => toQueueItem(entry.item)),
       paused: this.paused,
       ...(this.droppedOldJobs > 0 ? { droppedOldJobs: this.droppedOldJobs } : {}),
+      ...(this.newerQueueFile === null ? {} : { newerQueueFile: this.newerQueueFile }),
+      ...(this.unsaved ? { unsaved: true as const } : {}),
     };
   }
 
@@ -208,6 +224,7 @@ export class ExportQueue {
   read(): ExportQueueState {
     const state = this.state();
     this.droppedOldJobs = 0;
+    this.newerQueueFile = null;
     return state;
   }
 
@@ -742,8 +759,9 @@ export class ExportQueue {
     if (this.entries.some((entry) => entry.item.state === 'queued')) this.options.wake();
   }
 
-  private save(): Promise<void> {
-    return writeQueue(this.options.file, { entries: this.entries, paused: this.paused });
+  private async save(): Promise<void> {
+    if (this.unsaved) return;
+    await writeQueue(this.options.file, { entries: this.entries, paused: this.paused });
   }
 
   /**

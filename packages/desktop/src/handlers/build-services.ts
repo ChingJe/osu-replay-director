@@ -172,7 +172,6 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
     osuApi: started.osuApi,
     pictures: started.pictures,
     exports: started.exports,
-    newerQueueFile: started.newerQueueFile,
     storage: started.storage,
     layoutPresets: started.layoutPresets,
     stylePacks: started.stylePacks,

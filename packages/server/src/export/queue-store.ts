@@ -9,7 +9,7 @@
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { EXPORT_JOB_VERSION, MAX_EXPORT_WARNINGS, parseExportJob } from '@ord/core';
+import { EXPORT_JOB_VERSION, MAX_EXPORT_WARNINGS, isLaterVersion, parseExportJob } from '@ord/core';
 import { isFinishedItem } from '@ord/core';
 import type {
   ExportFinishedItem,
@@ -24,7 +24,7 @@ import type {
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isFiniteNumber, isRecord, isString } from '../fs/json-guards.ts';
 
-export const STORE_VERSION = 1;
+const STORE_VERSION = 1;
 
 const STATES: readonly ExportState[] = [
   'queued',
@@ -128,6 +128,15 @@ function isUnfinishedOldJob(value: unknown): boolean {
   );
 }
 
+function isLaterEntry(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    isRecord(value.item) &&
+    isRecord(value.item.job) &&
+    isLaterVersion(value.item.job.version, EXPORT_JOB_VERSION)
+  );
+}
+
 function readItem(value: unknown): StoredItem | null {
   if (!isRecord(value)) return null;
   const { id, job, title, state, fileName, error, queuedAt, startedAt, finishedAt, bytes } = value;
@@ -200,21 +209,46 @@ function readEntry(value: unknown): QueueEntry | null {
   return { item, folder, partFile: readPartFile(partFile), audioFile };
 }
 
-/** The saved queue; empty when the file is missing or unreadable. */
-export async function readQueue(file: string): Promise<StoredQueue> {
+/** A queue file as it was read; its queue is empty unless it is `read`. */
+export interface QueueFile extends StoredQueue {
+  /** `later`: a newer version wrote it. `unread`: it is there, and cannot be read now. */
+  state: 'read' | 'missing' | 'later' | 'damaged' | 'unread';
+  /** The entries of a `read` file whose jobs a newer version made, as they are in it. */
+  laterEntries: unknown[];
+  droppedOldJobs: number;
+  error?: unknown;
+}
+
+export async function readQueue(file: string): Promise<QueueFile> {
+  const nothing = { entries: [], paused: false, droppedOldJobs: 0, laterEntries: [] };
+  let text: string;
+  try {
+    text = await readFile(file, 'utf8');
+  } catch (error) {
+    const missing = (error as NodeJS.ErrnoException).code === 'ENOENT';
+    return missing ? { ...nothing, state: 'missing' } : { ...nothing, state: 'unread', error };
+  }
   let data: unknown;
   try {
-    data = JSON.parse(await readFile(file, 'utf8'));
+    data = JSON.parse(text);
   } catch {
-    return { entries: [], paused: false, droppedOldJobs: 0 };
+    return { ...nothing, state: 'damaged' };
+  }
+  if (isRecord(data) && isLaterVersion(data.version, STORE_VERSION)) {
+    return { ...nothing, state: 'later' };
   }
   if (!isRecord(data) || data.version !== STORE_VERSION || !Array.isArray(data.entries)) {
-    return { entries: [], paused: false, droppedOldJobs: 0 };
+    return { ...nothing, state: 'damaged' };
   }
   const entries: QueueEntry[] = [];
+  const laterEntries: unknown[] = [];
   const ids = new Set<string>();
   let droppedOldJobs = 0;
   for (const value of data.entries) {
+    if (isLaterEntry(value)) {
+      laterEntries.push(value);
+      continue;
+    }
     // A job of an earlier format is not converted: it is dropped, and the user is told how many
     // of those had still to be made.
     if (isRecord(value) && isUnfinishedOldJob(value.item)) droppedOldJobs++;
@@ -223,12 +257,13 @@ export async function readQueue(file: string): Promise<StoredQueue> {
     ids.add(entry.item.id);
     entries.push(entry);
   }
-  return { entries, paused: data.paused === true, droppedOldJobs };
+  return { state: 'read', entries, paused: data.paused === true, droppedOldJobs, laterEntries };
+}
+
+export function queueText(entries: readonly unknown[], paused: boolean): string {
+  return `${JSON.stringify({ version: STORE_VERSION, paused, entries })}\n`;
 }
 
 export function writeQueue(file: string, queue: StoredQueue): Promise<void> {
-  return writeFileAtomic(
-    file,
-    `${JSON.stringify({ version: STORE_VERSION, paused: queue.paused, entries: queue.entries })}\n`,
-  );
+  return writeFileAtomic(file, queueText(queue.entries, queue.paused));
 }

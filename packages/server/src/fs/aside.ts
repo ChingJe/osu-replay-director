@@ -7,6 +7,7 @@
 
 import { constants, copyFile, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { writeFileAtomic } from './atomic-write.ts';
 
 /** Why a file is kept beside its place: it cannot be read, or a newer version made it. */
 type AsideReason = 'damaged' | 'newer';
@@ -14,8 +15,13 @@ type AsideReason = 'damaged' | 'newer';
 const asideNameOf = (file: string, n: number, reason: AsideReason = 'damaged'): string =>
   n === 1 ? `${file}.${reason}` : `${file}.${reason}-${n}`;
 
-export async function keepCopy(file: string, reason: AsideReason = 'damaged'): Promise<string> {
-  const contents = await readFile(file);
+/** `part`: what to keep in place of the whole file. */
+export async function keepCopy(
+  file: string,
+  reason: AsideReason = 'damaged',
+  part?: string,
+): Promise<string> {
+  const contents = part === undefined ? await readFile(file) : Buffer.from(part);
   for (let n = 1; ; n++) {
     const target = asideNameOf(file, n, reason);
     const kept = await readFile(target).catch((error: NodeJS.ErrnoException) => {
@@ -24,7 +30,8 @@ export async function keepCopy(file: string, reason: AsideReason = 'damaged'): P
     });
     if (kept?.equals(contents) === true) return target;
     if (kept !== null) continue;
-    await copyFile(file, target, constants.COPYFILE_EXCL);
+    if (part === undefined) await copyFile(file, target, constants.COPYFILE_EXCL);
+    else await writeFileAtomic(target, part);
     return target;
   }
 }
@@ -44,9 +51,20 @@ export async function setAside(file: string): Promise<string> {
   }
 }
 
-/** How a set-aside copy of `file` is named: `.damaged` or `.damaged-<n>`; null for any other name. */
-function asideNumber(name: string, base: string): number | null {
-  const prefix = `${base}.damaged`;
+/** The copies of `file` kept for `reason`, in the order they were made. */
+export async function asideCopies(file: string, reason: AsideReason): Promise<string[]> {
+  const folder = path.dirname(file);
+  const base = path.basename(file);
+  return (await readdir(folder))
+    .map((name) => ({ name, n: asideNumber(name, base, reason) ?? 0 }))
+    .filter(({ n }) => n > 0)
+    .sort((a, b) => a.n - b.n)
+    .map(({ name }) => path.join(folder, name));
+}
+
+/** How a copy of `file` kept for `reason` is numbered (`.damaged` is 1); null for any other name. */
+function asideNumber(name: string, base: string, reason: AsideReason = 'damaged'): number | null {
+  const prefix = `${base}.${reason}`;
   if (name === prefix) return 1;
   if (!name.startsWith(`${prefix}-`)) return null;
   const suffix = name.slice(prefix.length + 1);

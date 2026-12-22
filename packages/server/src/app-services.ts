@@ -22,7 +22,6 @@ import { isFolder } from './fs/is-folder.ts';
 import { DirectoryListings } from './directory-listings.ts';
 import { OrdError } from './errors.ts';
 import { describeExportJob } from './export/describe-job.ts';
-import { keepNewerQueue } from './export/newer-queue.ts';
 import { ExportQueue, isRunningItem } from './export/queue.ts';
 import { createFfmpegService } from './ffmpeg/detect.ts';
 import type { FfmpegService } from './ffmpeg/detect.ts';
@@ -161,8 +160,6 @@ export interface AppServices {
   /** What importing a file would do, and how the files the library points to are now (`media.*`). */
   mediaFiles: MediaService;
   exports: ExportQueue;
-  /** The copy kept of a queue a newer version wrote (its name); null when there was none. */
-  newerQueueFile: string | null;
   /** The osu! API's answers on disk; the one instance the API client and `storage` share. */
   apiCache: ApiCache;
   /** What the application stores on disk, and its clean-ups (`storage.*`). */
@@ -407,7 +404,6 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     folder: mediaIndexDir(cacheDir),
     ensure: (key) => mediaIndexer.ensure(key),
   };
-  const newerQueueFile = await keepNewerQueue(settingsFile('exportQueue'));
   const exports = await ExportQueue.open({
     file: settingsFile('exportQueue'),
     defaultFolder: options.defaultVideoFolder,
@@ -587,7 +583,6 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     imports,
     mediaFiles,
     exports,
-    newerQueueFile,
     apiCache,
     storage,
     layoutPresets,
