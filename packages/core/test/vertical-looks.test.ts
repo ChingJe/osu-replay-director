@@ -407,6 +407,9 @@ describe('the vertical results card', () => {
     const auto = texts(frame(AUTO));
     expect(auto['pp-unit']).toBe('SS pp');
     expect(auto).not.toHaveProperty('place');
+    // The website's data can be there: the beatmap has a leaderboard, and Auto is not on it.
+    const { online } = ONLINE;
+    expect(texts(frame({ ...AUTO, online }))).not.toHaveProperty('place');
   });
 
   it('writes a dash and no unit for a pp that is not known', () => {

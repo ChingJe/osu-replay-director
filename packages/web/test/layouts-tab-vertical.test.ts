@@ -30,6 +30,7 @@ import {
   setFollowsAppliedLayoutPreset,
 } from '../src/prefs/prefs-store.ts';
 import type { StudioProject } from '../src/project/project.ts';
+import { styleDefaultBox } from '../src/render/hud/hud-styles.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import { LayoutsTab } from '../src/studio/layout-presets/layouts-tab.ts';
 import type { ToastOptions } from '../src/ui/toast.ts';
@@ -333,6 +334,23 @@ describe('a horizontal layout preset in a vertical project', () => {
       }
     },
   );
+
+  it('adds its text clear of the elements in a vertical style, which have no box of their own', async () => {
+    const { id, name } = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.name === 'Arc')!;
+    const { state, tab } = open('vertical');
+    tab.applyBuiltin(id, name);
+    await vi.waitFor(() => expect(state.committed.layoutPresetId).toBe(id));
+    const clips = elementClipsOf(state.committed.timeline);
+    const text = clips.find(({ type }) => type === 'text')!.transform.rect!;
+    const own = clips.filter((clip) => clip.styleId.endsWith('-vertical'));
+    expect(own.length).toBeGreaterThan(0);
+    for (const clip of own) {
+      expect(clip.transform.rect, clip.type).toBeNull();
+      const box = styleDefaultBox(clip, 'vertical')!;
+      const apart = box.y + box.height <= text.y || text.y + text.height <= box.y;
+      expect(apart, clip.type).toBe(true);
+    }
+  });
 
   it('keeps an added text that the user wrote other words in', async () => {
     const [arc, block] = ['Arc', 'Block'].map((name) =>
