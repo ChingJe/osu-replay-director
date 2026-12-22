@@ -6,6 +6,7 @@
  */
 
 import { copyData } from '../field-checks.ts';
+import { behindField } from '../scenes/card-behind.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneChoice } from '../style-packs/scene-styles.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
@@ -57,6 +58,7 @@ export function sceneClip(
     ...(look.hiddenMods === undefined || look.hiddenMods.length === 0
       ? {}
       : { hiddenMods: [...look.hiddenMods] }),
+    ...behindField(look.behind),
     duration,
     inPoint: 0,
     transform: restingTransform(),

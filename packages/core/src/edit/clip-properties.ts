@@ -47,7 +47,7 @@ import { STORYBOARD_FRAMES } from './edit-timeline.ts';
 import { BACKGROUND_LIMITS } from '../styles/background-limits.ts';
 import { FAIL_CLIP_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import type { TimelineEdit, TransformProperty } from './ops/timeline-edit.ts';
-import { playerProperties, rowProperties, topPlayProperties } from './clip-properties-rows.ts';
+import { shownProperties } from './clip-properties-rows.ts';
 import { themeProperties } from './clip-properties-theme.ts';
 
 /**
@@ -785,13 +785,10 @@ function optionProperties(styles: StyleRegistry): ClipProperty[] {
  * values and one for each option key that a style of the registry has.
  */
 export function clipProperties(styles: StyleRegistry): ClipProperty[] {
-  const shared = { styledOwners: STYLED_OWNERS, sampleFile: SAMPLE_FILE };
   return [
     ...fixedProperties(),
     ...themeProperties(STYLED_OWNERS),
-    ...playerProperties(shared),
-    ...rowProperties(shared),
-    ...topPlayProperties(shared),
+    ...shownProperties({ styledOwners: STYLED_OWNERS, sampleFile: SAMPLE_FILE }),
     ...optionProperties(styles),
   ];
 }

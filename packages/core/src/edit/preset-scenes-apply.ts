@@ -4,6 +4,7 @@
  */
 
 import { copyData } from '../field-checks.ts';
+import { behindField } from '../scenes/card-behind.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneChoice } from '../style-packs/scene-styles.ts';
@@ -56,6 +57,8 @@ export function presetScenesLookOf(
       else card.skinId = choice.skinId;
       if (choice.hiddenMods === undefined || choice.hiddenMods.length === 0) delete card.hiddenMods;
       else card.hiddenMods = [...choice.hiddenMods];
+      delete card.behind;
+      Object.assign(card, behindField(choice.behind));
       changed.set(card.id, card);
       const twin = pictures?.clips.find((clip) => clip.id === twins.get(card.id));
       if (twin?.kind !== 'background') continue;

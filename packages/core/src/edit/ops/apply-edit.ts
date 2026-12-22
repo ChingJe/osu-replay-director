@@ -21,6 +21,7 @@ import { monitorDrag } from './monitor-drag.ts';
 import { setLinkFades, setMaster } from './mix.ts';
 import type { Outcome } from './outcome.ts';
 import { closeGap, rippleDelete } from './ripple.ts';
+import { setBehind } from './set-behind.ts';
 import { setClip } from './set-clip.ts';
 import { setLook } from './set-look.ts';
 import { resetThemeItems, setThemeBase, setThemeItem } from './set-theme.ts';
@@ -107,6 +108,8 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return setModIcons(draft, edit);
     case 'setHiddenMods':
       return setHiddenMods(draft, edit);
+    case 'setBehind':
+      return setBehind(draft, edit);
     case 'setPlayer':
       return setPlayer(draft, edit);
     case 'setPlayerPictures':

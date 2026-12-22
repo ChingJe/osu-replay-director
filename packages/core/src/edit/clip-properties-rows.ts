@@ -1,12 +1,14 @@
 /**
  * The properties of the catalogue (see `clip-properties.ts`) that are values of the data a clip
  * shows: the player values of a clip whose style shows the player, the rows of a leaderboard and
- * the best scores of a results card (which are ticked, typed for and added). The values of a row
+ * the best scores of a results card (which are ticked, typed for and added), and what a card does to
+ * the picture under it. The values of a row
  * are listed from the list's own fields, so a value a row gains is in the catalogue without
  * another place being changed; whether a clip's style shows a value does not matter here, as a
  * value the inspector greys is stored on the clip all the same.
  */
 
+import { SCENE_KINDS } from '../scene-kinds.ts';
 import { DEFAULT_PICTURE_FRAME } from '../styles/picture-frame.ts';
 import { PLAYER_FIELDS } from '../styles/player-overrides.ts';
 import type { FramedPicture, PlayerField, PlayerOverrides } from '../styles/player-overrides.ts';
@@ -22,7 +24,7 @@ import type { TimelineEdit } from './ops/timeline-edit.ts';
 import { playerFieldsOf } from '../scenes/stored-options.ts';
 
 /** What the catalogue shares with these properties (a module cannot import its own importer's values). */
-export interface SharedSamples {
+interface SharedSamples {
   /** The owners of the clips that have a style. */
   readonly styledOwners: readonly PropertyOwner[];
   /** The hash of a file the samples name. */
@@ -68,7 +70,7 @@ function playerValueOf(clip: Readonly<AnyClip>, field: PlayerField): unknown {
 }
 
 /** One property for each player field: the clips whose style shows the value have it. */
-export function playerProperties(shared: SharedSamples): ClipProperty[] {
+function playerProperties(shared: SharedSamples): ClipProperty[] {
   const samples = playerSamples(shared.sampleFile);
   return PLAYER_FIELDS.map((field) => ({
     id: `player:${field}`,
@@ -222,7 +224,7 @@ const SAMPLE_ADDED_ROW: AddedRow = {
  * The properties of the rows of a leaderboard: whether a row is listed, the values typed for a
  * row, the rows added and the values typed for an added row.
  */
-export function rowProperties(shared: SharedSamples): ClipProperty[] {
+function rowProperties(shared: SharedSamples): ClipProperty[] {
   return listProperties({
     name: 'rows',
     owners: ['element:leaderboard'],
@@ -272,7 +274,7 @@ const SAMPLE_ADDED_PLAY: AddedTopPlay = {
  * The properties of the best scores of a results card: whether a score is listed, the values
  * typed for a score, the scores added and the values typed for an added score.
  */
-export function topPlayProperties(shared: SharedSamples): ClipProperty[] {
+function topPlayProperties(shared: SharedSamples): ClipProperty[] {
   return listProperties({
     name: 'topPlays',
     owners: ['scene:results'],
@@ -290,4 +292,35 @@ export function topPlayProperties(shared: SharedSamples): ClipProperty[] {
     }),
     add: (clip, play) => ({ op: 'addTopPlays', clips: [clip], play: play as AddedTopPlay }),
   });
+}
+
+/** What a card does to the picture under it: how dark and how blurred it is, a row each. */
+function behindProperties(): ClipProperty[] {
+  const samples = { dim: [0, 0.3], blur: [0, 12] };
+  return (['dim', 'blur'] as const).map((field) => {
+    const id = field === 'dim' ? 'behindDim' : 'behindBlur';
+    return {
+      id,
+      row: id,
+      owners: SCENE_KINDS.map((scene): PropertyOwner => `scene:${scene}`),
+      applies: () => true,
+      samples: (clip) =>
+        samples[field].filter((value) => value !== ((clip as SceneClip).behind?.[field] ?? 0)),
+      edit: (target, value) => ({
+        op: 'setBehind',
+        clips: [target.clip.id],
+        patch: { [field]: value as number },
+      }),
+    };
+  });
+}
+
+/** The properties of what the clips show (see the top of this file), in the catalogue's order. */
+export function shownProperties(shared: SharedSamples): ClipProperty[] {
+  return [
+    ...playerProperties(shared),
+    ...rowProperties(shared),
+    ...topPlayProperties(shared),
+    ...behindProperties(),
+  ];
 }

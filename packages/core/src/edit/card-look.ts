@@ -5,6 +5,7 @@
  */
 
 import { copyData } from '../field-checks.ts';
+import { behindField } from '../scenes/card-behind.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneChoice, SceneLooks } from '../style-packs/scene-styles.ts';
@@ -86,6 +87,7 @@ function lookOf(choice: Readonly<SceneChoice>): SceneChoice {
     theme: copyData(choice.theme),
     ...(choice.skinId === undefined ? {} : { skinId: choice.skinId }),
     ...(choice.hiddenMods === undefined ? {} : { hiddenMods: [...choice.hiddenMods] }),
+    ...behindField(choice.behind),
   };
 }
 
