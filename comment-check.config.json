@@ -90,7 +90,7 @@
     "packages/server/src/logging/log-file.ts": 18,
     "packages/server/src/media/convert-args.ts": 20,
     "packages/server/src/media/import-jobs.ts": 14,
-    "packages/server/src/media/link-registry.ts": 23,
+    "packages/server/src/media/link-registry.ts": 22,
     "packages/server/src/media/readable-facts.ts": 14,
     "packages/server/src/model/replays.ts": 15,
     "packages/server/src/ord-url.ts": 35,
