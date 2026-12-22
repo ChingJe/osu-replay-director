@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import os from 'node:os';
+import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { watchLeftovers } from '../test-support/worker-leftovers.ts';
 
@@ -45,7 +46,7 @@ describe('what a test file leaves in its worker', () => {
     await once(before, 'spawn');
     try {
       const watch = watchLeftovers();
-      const missing = spawn('ord-no-such-program', { windowsHide: true });
+      const missing = spawn(path.join(os.tmpdir(), 'ord-no-such-program'), { windowsHide: true });
       await once(missing, 'error');
       expect(await watch.finish(50)).toEqual([]);
     } finally {
