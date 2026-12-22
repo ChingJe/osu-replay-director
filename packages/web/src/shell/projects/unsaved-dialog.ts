@@ -31,8 +31,8 @@ export function askUnsaved(options: {
     });
     const problem = saveProblem();
     body.append(
-      el('p', { text: problem?.short ?? 'Some changes are not saved.' }),
-      el('p', { class: 'faint', text: problem?.detail ?? '' }),
+      el('p', { text: problem?.short ?? 'Your changes are still being saved.' }),
+      ...(problem === null ? [] : [el('p', { class: 'faint', text: problem.detail })]),
       el('p', { text: options.consequence }),
     );
     const stay = el('button', {
