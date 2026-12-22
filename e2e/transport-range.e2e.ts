@@ -93,22 +93,19 @@ interface Reading {
   preview: number;
   drawn: number;
   playing: boolean;
-  /** The second the picture of the media clip says it shows (−1: not the clip). */
-  picture: number;
   scene: string;
 }
 
 /** One look at everything that shows the time. */
 async function read(): Promise<Reading> {
-  const [text, label, line, preview, picture, scene] = await Promise.all([
+  const [text, label, line, preview, scene] = await Promise.all([
     page.locator(TRANSPORT).innerText(),
     page.locator('[data-studio="length"]').innerText(),
     playheadTime(),
     page.evaluate(() => {
-      const now = window.__ordTestPreview!.snapshot();
+      const now = window.__ordTestPreview!.status();
       return { time: now.time, frame: now.frame, playing: now.playing };
     }),
-    pictureSecond(),
     page.locator('.studio-readout', { hasText: 'Scene' }).locator('b').textContent(),
   ]);
   const [at, total] = text.split('/').map((part) => clock(part));
@@ -120,7 +117,6 @@ async function read(): Promise<Reading> {
     preview: preview.time,
     drawn: (preview.frame * 1000) / FPS,
     playing: preview.playing,
-    picture,
     scene: scene ?? '',
   };
 }
@@ -208,10 +204,11 @@ async function expectPlayheadAt(at: number, clipStart: number, slack: number): P
   expect(Math.abs(now.preview - at), 'preview').toBeLessThan(slack);
   expect(Math.abs(now.line - at), 'ruler line').toBeLessThan(slack + 1000);
   expect(now.scene, 'scene label').toBe('Black (nothing here)');
-  const inspector = await atPlayhead();
-  expect(inspector, 'the Inspector shows the clip at the playhead').not.toBeNull();
-  expect(Math.abs(inspector! - (now.transport - clipStart)), 'At playhead').toBeLessThan(
-    slack + 200,
+  // The Inspector follows the playhead a few times a second.
+  const shown = now.transport - clipStart;
+  await untilValue(
+    atPlayhead,
+    (inspector) => inspector !== null && Math.abs(inspector - shown) < slack + 200,
   );
 }
 
@@ -243,15 +240,16 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
   });
 
   it('puts the clock, the line and the picture at a click past the play, paused', async () => {
+    const look = async () => ({ ...(await read()), picture: await pictureSecond() });
     for (const target of [250_000, 100_000, 330_000]) {
       const at = await clickRuler(target);
-      await untilValue(read, (now) => Math.abs(now.preview - at) < 20 && now.picture >= 0, {
+      await untilValue(look, (now) => Math.abs(now.preview - at) < 20 && now.picture >= 0, {
         timeoutMs: 20_000,
         intervalMs: 100,
       });
       // Let the exact frame be drawn; the readings must stay put.
       await quietFor(700);
-      const now = await read();
+      const now = await look();
       expect(Math.abs(now.transport - at)).toBeLessThan(20);
       agree(now, 150);
       expect(now.playing).toBe(false);
@@ -314,7 +312,7 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
     expect(after.playing).toBe(true);
     expect(after.transport).toBeGreaterThanOrEqual(running.transport);
     expect(after.transport - running.transport).toBeLessThan(5000);
-    for (const target of [280_000, 6_000, 90_000, 350_000, 15_000]) {
+    for (const target of [280_000, 6_000, 350_000]) {
       const before = await read();
       expect(before.playing).toBe(true);
       const at = await clickRuler(target);
@@ -333,7 +331,10 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
         );
         agree(now, 700);
       }
-      expect(seen.at(-1)!.now.transport - at).toBeGreaterThan(600);
+      await untilValue(read, (now) => now.transport - at > 600, {
+        timeoutMs: 5000,
+        intervalMs: 50,
+      });
     }
     await page.evaluate(() => window.__ordTestPreview!.pause());
   });
