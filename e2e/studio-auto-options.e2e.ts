@@ -133,6 +133,26 @@ describe("Auto's options in the studio", () => {
     expect(await page.getAttribute('[data-studio="undo"]', 'data-tip')).toBe(steps);
   });
 
+  it('makes no step of a press on the thumb alone', async () => {
+    const slider = page.locator('[data-option="waitActivity"]');
+    await slider.scrollIntoViewIfNeeded();
+    const undo = await page.getAttribute('[data-studio="undo"]', 'data-tip');
+    const was = await slider.inputValue();
+    await slider.press('ArrowRight');
+    await page.click('[data-studio="undo"]');
+    await expect.poll(() => slider.inputValue()).toBe(was);
+    const redo = await page.getAttribute('[data-studio="redo"]', 'data-tip');
+    const box = (await slider.boundingBox())!;
+    const thumb = await slider.evaluate((node: HTMLInputElement) => Number(node.value) / 1000);
+    // The middle of the thumb, 14 px wide, goes from 7 px to as much before the other end.
+    await page.mouse.move(box.x + 7 + thumb * (box.width - 14), box.y + box.height / 2);
+    await page.mouse.down();
+    expect(await slider.inputValue()).toBe(was);
+    await page.mouse.up();
+    expect(await page.getAttribute('[data-studio="undo"]', 'data-tip')).toBe(undo);
+    expect(await page.getAttribute('[data-studio="redo"]', 'data-tip')).toBe(redo);
+  });
+
   it('closes with the button and opens again', async () => {
     // The panel is still open from the step before.
     expect(await page.getAttribute('.natural-panel-host', 'data-open')).not.toBeNull();
