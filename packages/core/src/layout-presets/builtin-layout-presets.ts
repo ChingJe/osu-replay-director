@@ -13,10 +13,9 @@
  * - **No HUD**: the playfield and the cursor alone, for map showcases and edits. The beatmap's
  *   countdown stays, as part of the map; the skip button, a prompt of the game, does not.
  *
- * Stable+, Showcase and Arc keep the skip button and the countdown. Showcase is
- * drawn in the director theme (flat plates, condensed type), Stable+ and No HUD in the classic
- * theme and each set in its own; the scenes of all of them are the cards of the Arc look, and
- * a set's are those of its own look, which follow the theme they are drawn in.
+ * All but No HUD keep the skip button and the countdown. Showcase is drawn in the director theme,
+ * Stable+ and No HUD in the classic theme and each set in its own; their scenes are the cards of
+ * the Arc look, and a set's are those of its own look.
  * A preset has no time line rules: its tracks have one clip for each element over the whole play,
  * and are laid out on the project's time line like any layout preset's tracks.
  *
