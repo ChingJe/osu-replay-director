@@ -7,13 +7,15 @@
  * resamples them); everything after that is our own, deterministic, code.
  */
 
-import { EXPORT_SAMPLE_RATE } from '@ord/core';
+import { EXPORT_SAMPLE_RATE, soundLength } from '@ord/core';
 import type { ExportJob, PeakLimitedLoudness } from '@ord/core';
 import { gameSoundSkinIds } from '@ord/core/edit';
 import { loadSoundSkin } from '../playback/load.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
+import { longSongText } from '../audio/long-song.ts';
 import { isInaudible, isSilentFile } from '../audio/silent-file.ts';
 import { fetchBytes } from '../fetch.ts';
+import { logToApp } from '../page-log.ts';
 import { ExportFailure } from './export-failure.ts';
 import { mixPlanOf, playSounds } from './audio/audio-plan.ts';
 import { MediaSoundError, closeMedia, mixMediaOf } from './audio/media-sources.ts';
@@ -41,11 +43,17 @@ function fileNameOf(url: string): string {
 /**
  * Decodes an audio file at the export's sample rate; null when it cannot be read. A file that
  * cannot be read or decoded (other than one that is silent on purpose, `isSilentFile`) is left
- * out of the video, and `problems` is told so, naming it.
+ * out of the video, and `problems` is told so, naming it. `read` is given the file's bytes before
+ * they are decoded.
  */
-export async function decode(url: string, problems?: string[]): Promise<Pcm | null> {
+export async function decode(
+  url: string,
+  problems?: string[],
+  read?: (bytes: Uint8Array) => void,
+): Promise<Pcm | null> {
   try {
     const bytes = await fetchBytes(url);
+    read?.(new Uint8Array(bytes));
     if (isSilentFile(bytes)) return null;
     const context = new OfflineAudioContext(2, 1, EXPORT_SAMPLE_RATE);
     const buffer = await context.decodeAudioData(bytes);
@@ -59,6 +67,20 @@ export async function decode(url: string, problems?: string[]): Promise<Pcm | nu
     problems?.push(`${fileNameOf(url)} could not be read as audio: it is left out of the video.`);
     return null;
   }
+}
+
+/**
+ * The beatmap's song, decoded. One that takes much memory is only told of in the log: no export is
+ * stopped by it, or asks.
+ *
+ * @internal Exported for its tests.
+ */
+export function decodeSong(url: string, problems?: string[]): Promise<Pcm | null> {
+  return decode(url, problems, (bytes) => {
+    const length = soundLength(bytes);
+    const text = length && longSongText(length, EXPORT_SAMPLE_RATE, 'while the video is made');
+    if (text) logToApp('warn', text);
+  });
 }
 
 /** The sample files `plans` play, each once. */
@@ -176,7 +198,7 @@ export async function exportAudio(
   );
   if (skinProblem !== null) throw new ExportFailure(skinProblem);
   const problems: string[] = [];
-  const music = data.audioUrl === null ? null : await decode(data.audioUrl, problems);
+  const music = data.audioUrl === null ? null : await decodeSong(data.audioUrl, problems);
   options.signal?.throwIfAborted();
   const missing = new Set(offline.names.keys());
   // The media files are open for the length of the mix.

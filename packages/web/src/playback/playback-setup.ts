@@ -29,7 +29,7 @@ import type {
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import type { PlaybackPrefs } from '../prefs/export-prefs.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
-import { loadAudioBuffer } from '../audio/music-player.ts';
+import { loadSong } from '../audio/long-song.ts';
 import type { MusicPlayer } from '../audio/music-player.ts';
 import { SampleBank } from '../audio/sample-bank.ts';
 import { fadesEarly } from '../render/anim/circle.ts';
@@ -230,7 +230,7 @@ export interface PlaybackSetupOptions {
   readonly audio: AudioContext;
   readonly master: AudioNode;
   readonly music: MusicPlayer;
-  /** Told what the user should know of the online data (a leaderboard that lists less than it should). */
+  /** Told what the user should know of the online data (a leaderboard that lists less than it should) and of a very long song. */
   readonly notice?: (message: string) => void;
 }
 
@@ -300,7 +300,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
       }),
       data.audioUrl === null
         ? Promise.resolve(null)
-        : loadAudioBuffer(audio, data.audioUrl).catch((error: unknown) => {
+        : loadSong(audio, data.audioUrl, options.notice).catch((error: unknown) => {
             console.error(error);
             throw new PlayLoadError('The audio file cannot be loaded or decoded.');
           }),
