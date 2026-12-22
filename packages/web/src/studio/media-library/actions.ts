@@ -8,7 +8,7 @@
  */
 
 import { knownAssets } from '../../assets/asset-catalogue.ts';
-import { trashAsset } from '../../assets/trash-asset.ts';
+import { notMovedText, trashAsset } from '../../assets/trash-asset.ts';
 import { formatBytes, plural } from '../../text-format.ts';
 import type { ToastKind } from '../../messages.ts';
 import { MEDIA_FULL, withMedia } from '../../project/media-list.ts';
@@ -121,8 +121,8 @@ async function deleteFiles(
     host,
     trashed.length === 0
       ? null
-      : `Moved ${plural(trashed.length, 'file')} (${formatBytes(bytes)}) to the trash${failures.length > 0 ? ` (${failures.length} could not be moved)` : ''}${skippedNote(skipped)}`,
-    [...failures.slice(0, 1), ...(problem === null ? [] : [problem])],
+      : `Moved ${plural(trashed.length, 'file')} (${formatBytes(bytes)}) to the trash${skippedNote(skipped)}`,
+    [notMovedText(failures), problem].filter((text) => text !== null),
   );
 }
 

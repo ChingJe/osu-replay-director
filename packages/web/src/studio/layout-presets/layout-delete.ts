@@ -13,6 +13,7 @@ import { newlyUnused, removeUnusedAssets, unusedAssets } from '../../project/ass
 import type { UnusedAsset } from '../../project/asset-keep.ts';
 import type { ToastKind } from '../../messages.ts';
 import { confirmUnused } from '../media-library/confirm.ts';
+import { removalText } from '../media-library/remove-unused.ts';
 
 /** Deletes `stored` after asking; `fail` is told when the delete itself failed. */
 export async function deleteLayoutPreset(
@@ -51,8 +52,9 @@ export async function deleteLayoutPreset(
     // listed to the user before they are removed.
     const freed = newlyUnused(before, await unusedAssets());
     if (freed.length > 0 && (await confirmUnused(freed))) {
-      const { problems } = await removeUnusedAssets(freed);
-      if (problems.length > 0) toast(problems.join(' '), 'error');
+      const removal = await removeUnusedAssets(freed);
+      if (removal.problem !== null) toast(removalText(removal), 'error');
+      else if (removal.used > 0) toast(removalText(removal));
     }
   } catch (error) {
     console.error(error);

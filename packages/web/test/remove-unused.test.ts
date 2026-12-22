@@ -55,7 +55,8 @@ const removal = (patch: Partial<UnusedRemoval>): UnusedRemoval => ({
   moved: 0,
   links: 0,
   stayed: new Set(),
-  problems: [],
+  used: 0,
+  problem: null,
   ...patch,
 });
 
@@ -93,12 +94,10 @@ it('says nothing when the user backs out', async () => {
 
 it('keeps in the list a file that could not go to the trash, and says so', async () => {
   page.files = [file('a'), file('b')];
-  page.removal = removal({ moved: 1, stayed: new Set(['b']), problems: ['Could not move “b”.'] });
+  page.removal = removal({ moved: 1, stayed: new Set(['b']), problem: 'Could not move “b”.' });
   await run();
   expect(page.forgotten).toEqual(['a']);
-  expect(said).toEqual([
-    ['Moved 1 unused file to the trash (1 could not be moved). Could not move “b”.', 'error'],
-  ]);
+  expect(said).toEqual([['Moved 1 unused file to the trash. Could not move “b”.', 'error']]);
 });
 
 it('tells a removal that failed as a whole', async () => {
@@ -113,7 +112,12 @@ it.each([
   [{ moved: 2 }, 'Moved 2 unused files to the trash'],
   [{ links: 1 }, 'Removed 1 link'],
   [{ moved: 1, links: 2 }, 'Moved 1 unused file to the trash · removed 2 links'],
-  [{ problems: ['Could not move “a”.'] }, 'Could not move “a”.'],
+  [{ used: 1 }, '1 file is in use now and stays'],
+  [
+    { moved: 1, links: 1, used: 2 },
+    'Moved 1 unused file to the trash · removed 1 link · 2 files are in use now and stay',
+  ],
+  [{ problem: 'Could not move “a”.' }, 'Could not move “a”.'],
   [{}, 'No unused file was left to remove.'],
 ])('tells what went: %o', (patch, text) => {
   expect(removalText(removal(patch))).toBe(text);

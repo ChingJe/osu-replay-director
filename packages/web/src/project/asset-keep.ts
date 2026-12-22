@@ -12,12 +12,13 @@
 import { assetKeysIn } from '@ord/core';
 import type { AssetChannels, AssetUsage, KeptAsset } from '@ord/core';
 import { call } from '../ipc.ts';
+import { plural } from '../text-format.ts';
 import { portableSettings } from '../prefs/prefs-store.ts';
 import { settleSaves } from './save-guard.ts';
 import { whyNotSaved } from '../save-problems.ts';
 import { pendingProjects } from './project-files.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
-import { notMoved } from '../assets/trash-asset.ts';
+import { notMoved, notMovedText } from '../assets/trash-asset.ts';
 
 /** What is open and refers to files, read again at every removal. */
 const open = new Set<() => unknown>();
@@ -124,10 +125,12 @@ export interface UnusedRemoval {
   readonly moved: number;
   /** How many links were removed. */
   readonly links: number;
-  /** Those that could not be moved, by hash. */
+  /** How many stayed as something uses them now. */
+  readonly used: number;
+  /** All that are still there, by hash. */
   readonly stayed: ReadonlySet<string>;
-  /** What to tell of each of them. */
-  readonly problems: readonly string[];
+  /** What to tell of those that should have gone; null when all of them went. */
+  readonly problem: string | null;
 }
 
 /** Removes those of `files` (as {@link unusedAssets} listed them) that nothing has come to use since. */
@@ -137,6 +140,8 @@ export async function removeUnusedAssets(files: readonly UnusedAsset[]): Promise
     removed,
     links = 0,
     failed = [],
+    linksLeft = [],
+    kept = [],
   } = await call('assets.removeUnused', {
     keep: [...pageAssetKeep()],
     only: files.map((file) => file.sha256),
@@ -146,7 +151,17 @@ export async function removeUnusedAssets(files: readonly UnusedAsset[]): Promise
   return {
     moved: removed - links,
     links,
-    stayed: new Set(failed.map((file) => file.sha256)),
-    problems: failed.map((file) => notMoved(names.get(file.sha256) ?? file.sha256, file.inUse)),
+    used: kept.filter((file) => file.note === undefined).length,
+    stayed: new Set([...failed, ...kept].map((file) => file.sha256).concat(linksLeft)),
+    problem:
+      [
+        notMovedText(
+          failed.map((file) => notMoved(names.get(file.sha256) ?? file.sha256, file.inUse)),
+        ),
+        linksLeft.length === 0 ? null : `${plural(linksLeft.length, 'link')} could not be removed.`,
+        kept.find((file) => file.note !== undefined)?.note ?? null,
+      ]
+        .filter((text) => text !== null)
+        .join(' ') || null,
   };
 }

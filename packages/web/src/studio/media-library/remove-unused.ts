@@ -31,7 +31,7 @@ export async function removeUnusedFiles(host: RemoveUnusedHost): Promise<void> {
     const removal = await removeUnusedAssets(files);
     for (const file of files) if (!removal.stayed.has(file.sha256)) forgetAsset(file.sha256);
     await refreshAssets();
-    host.say(removalText(removal), removal.problems.length === 0 ? 'success' : 'error');
+    host.say(removalText(removal), removal.problem === null ? 'success' : 'error');
     await host.readUsage();
   } catch (error) {
     host.say(describeError(error), 'error');
@@ -49,14 +49,18 @@ function nothingToRemove({ kept }: KeepJudgement): { text: string; kind?: ToastK
   };
 }
 
-/** `Moved 2 unused files to the trash · removed 1 link (1 could not be moved). Could not move …`. */
-export function removalText({ moved, links, problems }: UnusedRemoval): string {
+/** `Moved 2 unused files to the trash · removed 1 link · 1 file is in use now and stays. Could not move …`. */
+export function removalText({ moved, links, used, problem }: UnusedRemoval): string {
   const link = `removed ${plural(links, 'link')}`;
   const done = [
     ...(moved > 0 ? [`Moved ${plural(moved, 'unused file')} to the trash`] : []),
     ...(links > 0 ? [moved > 0 ? link : `R${link.slice(1)}`] : []),
+    ...(used > 0
+      ? [
+          `${plural(used, 'file')} ${used === 1 ? 'is' : 'are'} in use now and ${used === 1 ? 'stays' : 'stay'}`,
+        ]
+      : []),
   ].join(' · ');
-  const [first] = problems;
-  if (first === undefined) return done === '' ? 'No unused file was left to remove.' : done;
-  return done === '' ? first : `${done} (${problems.length} could not be moved). ${first}`;
+  if (problem === null) return done === '' ? 'No unused file was left to remove.' : done;
+  return done === '' ? problem : `${done}. ${problem}`;
 }

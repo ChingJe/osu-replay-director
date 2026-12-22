@@ -14,7 +14,8 @@ const state = {
   problem: null as string | null,
 };
 
-vi.mock('../src/assets/trash-asset.ts', () => ({
+vi.mock('../src/assets/trash-asset.ts', async (original) => ({
+  ...(await original<object>()),
   trashAsset: async (sha256: string) => {
     state.order.push(`trash ${sha256}`);
     if (state.failing.has(sha256)) return `Could not move ${sha256}`;
@@ -93,7 +94,7 @@ describe('library removal order', () => {
     state.failing.add('b');
     await runLibraryAction(host, 'delete', [file('a'), file('b')], 0);
     expect(state.removedFromProject).toEqual([['a']]);
-    expect(said.join('\n')).toContain('1 could not be moved');
+    expect(said.join('\n')).toContain('Could not move b');
   });
 
   it('removes links first too, and clips only for the links removed', async () => {
@@ -110,7 +111,7 @@ describe('library removal order', () => {
     await runLibraryAction(host, 'delete', [file('a'), file('b')], 0);
     await runLibraryAction(host, 'unlink', [file('a'), file('b')], 0);
     expect(state.removedFromProject).toEqual([[], []]);
-    expect(said.join('\n')).toContain('Could not move a');
+    expect(said[0]).toBe('2 files could not be moved. The first: Could not move a');
   });
 });
 
@@ -128,7 +129,7 @@ describe('what the window says of a removal, on its one line', () => {
   });
 
   it.each([
-    ['delete', 'Moved 1 file (10 bytes) to the trash (1 could not be moved). Could not move b'],
+    ['delete', 'Moved 1 file (10 bytes) to the trash. Could not move b'],
     ['unlink', 'Removed 1 link (1 could not be removed). Could not forget b.'],
   ] as const)('names a file that stayed and why (%s)', async (action, line) => {
     state.failing.add('b');

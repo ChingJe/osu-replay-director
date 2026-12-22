@@ -24,6 +24,13 @@ export function notMoved(name: string, inUse: boolean): string {
   return `Could not move “${name}” to the trash. It is kept.`;
 }
 
+/** One text of all the `problems` that kept files from going to the trash; null for none. */
+export function notMovedText(problems: readonly string[]): string | null {
+  const [first] = problems;
+  if (first === undefined || problems.length === 1) return first ?? null;
+  return `${problems.length} files could not be moved. The first: ${first}`;
+}
+
 /**
  * Moves the file `sha256` (named `name`) to the trash and updates the library; resolves to null
  * when it is moved, else to what to tell the user. Never rejects.
