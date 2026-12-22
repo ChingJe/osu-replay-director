@@ -8,7 +8,7 @@
 import type { AudioClip } from '@ord/core/edit';
 import { decodeSound, isAudioType } from '../../../assets/audio-files.ts';
 import { assetBytes } from '../../../render/media/asset-bytes.ts';
-import { containerPeaks } from './container-peaks.ts';
+import { TrackPeaks, openTrack } from './container-peaks.ts';
 import { assetWaveName } from './wave-keys.ts';
 import { WAVE_BIN_MS } from './peaks.ts';
 import type { WavePcm, WaveSource } from './wave-store.ts';
@@ -57,22 +57,17 @@ export function waveSourceOf(clip: Readonly<AudioClip>, env: WaveEnvironment): W
       if (!isAudioType(asset.type)) {
         // A container file: only the windows the clip shows are decoded, and the peaks are kept.
         // A mix of tracks shows the first one's waveform.
+        const { stream } = clip;
         const shown = {
-          stream: clip.stream,
           inPoint: clip.inPoint,
           // The file time the clip shows: its length at its speed.
           duration: clip.duration * clip.speed,
           loop: clip.loop,
         };
         return {
-          key: keyOf(
-            assetWaveName(
-              asset.sha256,
-              `${shown.stream}:${shown.inPoint}+${shown.duration}${shown.loop ? 'L' : ''}`,
-            ),
-          ),
+          key: keyOf(assetWaveName(asset.sha256, stream)),
           load: async () => null,
-          loadPeaks: () => containerPeaks(asset.sha256, shown),
+          parts: { shown, open: () => new TrackPeaks(() => openTrack(asset.sha256, stream)) },
         };
       }
       return {

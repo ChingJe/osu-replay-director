@@ -6,15 +6,17 @@
  */
 
 import { toBase64 } from '@ord/core';
-import { containerPeaks } from './container-peaks.ts';
+import { TrackPeaks, openTrack } from './container-peaks.ts';
 
 /** Exposes the hook. Does nothing outside test builds. */
 export function installPeaksHook(): void {
   if (!__ORD_TEST_HOOKS__) return;
   window.__ordTestPeaks = {
-    containerPeaks: async (sha256, shown) => {
-      const found = await containerPeaks(sha256, shown);
-      if (found === null) return null;
+    containerPeaks: async (sha256, { stream, ...shown }) => {
+      const track = new TrackPeaks(() => openTrack(sha256, stream));
+      await new Promise<void>((resolve) => track.ask(shown, resolve));
+      const found = track.ask(shown, () => {});
+      if (found === null || found === 'failed') return null;
       const bytes = new Uint8Array(
         found.peaks.buffer,
         found.peaks.byteOffset,

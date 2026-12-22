@@ -1,9 +1,14 @@
-import { describe, expect, it } from 'vitest';
-import { shownWindows } from '../src/studio/timeline/wave/container-peaks.ts';
+import { PEAKS_PER_WINDOW } from '@ord/core';
+import type { AudioClip, EditTimeline } from '@ord/core/edit';
+import { describe, expect, it, vi } from 'vitest';
+import { TrackPeaks, shownWindows } from '../src/studio/timeline/wave/container-peaks.ts';
 import { WaveformStore } from '../src/studio/timeline/wave/wave-store.ts';
-import type { WaveSource } from '../src/studio/timeline/wave/wave-store.ts';
+import type { OpenTrack } from '../src/studio/timeline/wave/container-peaks.ts';
+import { WaveLayer } from '../src/studio/timeline/wave/wave-layer.ts';
+import { waveSourceOf } from '../src/studio/timeline/wave/wave-sources.ts';
+import type { WaveAnswer, WavePeaks, WaveSource } from '../src/studio/timeline/wave/wave-store.ts';
 import { WINDOW_FRAMES } from '../src/render/media/sparse-pcm.ts';
-import { nextTurn } from '../../../test-support/timing.ts';
+import { nextTurn, until } from '../../../test-support/timing.ts';
 
 const RATE = 48_000;
 /** The length of a window, ms. */
@@ -37,38 +42,152 @@ describe('the windows a clip shows', () => {
   });
 });
 
-describe('the waveform store with peaks made another way', () => {
-  it('asks the source for its peaks and keeps them, not decoding anything whole', async () => {
+/** A track of an hour whose window `w` has peaks of `(w + 1) / 1000`; counts what is asked of it. */
+function fakeTrack(gate: () => Promise<void> = nextTurn) {
+  const seen = { opened: 0, closed: 0, decoded: [] as number[] };
+  const open = async (): Promise<OpenTrack> => {
+    seen.opened++;
+    return {
+      binMs: WINDOW_MS / PEAKS_PER_WINDOW,
+      rate: RATE,
+      windows: Math.ceil(3_600_000 / WINDOW_MS),
+      durationMs: 3_600_000,
+      async peaksOf(w) {
+        seen.decoded.push(w);
+        await gate();
+        return new Float32Array(PEAKS_PER_WINDOW).fill((w + 1) / 1000);
+      },
+      close: () => void seen.closed++,
+    };
+  };
+  return { seen, open };
+}
+
+describe('the waveforms of a container’s sound', () => {
+  const clipOf = (over: { inPoint?: number; duration?: number; stream?: number } = {}) =>
+    ({
+      kind: 'media',
+      source: { kind: 'asset', asset: { sha256: 'b'.repeat(64), type: 'mp4', name: 'a.mp4' } },
+      inPoint: 0,
+      duration: 60_000,
+      stream: 0,
+      loop: false,
+      speed: 1,
+      ...over,
+    }) as unknown as AudioClip;
+  /** The source of the clip, as the layer asks with it, on a stand-in for the file. */
+  const sourceOf = (clip: AudioClip, open: () => Promise<OpenTrack | null>): WaveSource => {
+    const source = waveSourceOf(clip, { songUrl: null })!;
+    return {
+      ...source,
+      parts: { shown: source.parts!.shown, open: () => new TrackPeaks(open) },
+    };
+  };
+  const peakAt = (answer: WaveAnswer, w: number): number =>
+    answer === null || answer === 'failed' ? Number.NaN : answer.peaks[w * PEAKS_PER_WINDOW]!;
+
+  it('are made once for a clip that is trimmed, and shown at every move of its edge', async () => {
     const store = new WaveformStore(() => null);
-    let asked = 0;
-    let loaded = 0;
-    const source: WaveSource = {
-      key: 'file',
-      load: async () => {
-        loaded++;
-        return null;
-      },
-      loadPeaks: async () => {
-        asked++;
-        return { binMs: 10.7, peaks: Float32Array.of(0.5, 1), durationMs: 21.4 };
-      },
-    };
-    let ready = 0;
-    expect(store.get(source, () => ready++)).toBeNull();
+    const { seen, open } = fakeTrack();
+    const ready = vi.fn();
+    expect(store.get(sourceOf(clipOf(), open), ready)).toBeNull();
+    await until(() => ready.mock.calls.length === 1);
+    const first = store.get(sourceOf(clipOf(), open), ready);
+    const windows = seen.decoded.length;
+    for (let i = 1; i <= 200; i++) {
+      const trimmed = clipOf({ duration: 60_000 - i * 100, inPoint: i * 10 });
+      expect(store.get(sourceOf(trimmed, open), ready)).toBe(first);
+    }
     await nextTurn();
-    expect(ready).toBe(1);
-    const answer = store.get(source, () => ready++);
-    expect(answer).toMatchObject({ binMs: 10.7 });
-    expect(asked).toBe(1);
-    expect(loaded).toBe(0);
-    // A source whose peaks cannot be made fails, and is not asked again.
-    const failing: WaveSource = {
-      key: 'none',
-      load: async () => null,
-      loadPeaks: async () => null,
-    };
-    store.get(failing, () => ready++);
-    await nextTurn();
-    expect(store.get(failing, () => ready++)).toBe('failed');
+    expect(seen).toMatchObject({ opened: 1, closed: 1 });
+    expect(seen.decoded).toHaveLength(windows);
+  });
+
+  it('show what there is while a longer clip gets the windows it is missing, each decoded once', async () => {
+    const store = new WaveformStore(() => null);
+    let release = (): void => {};
+    let held = false;
+    const { seen, open } = fakeTrack(() =>
+      held ? new Promise((resolve) => (release = resolve)) : nextTurn(),
+    );
+    const ready = vi.fn();
+    store.get(sourceOf(clipOf({ duration: 1000 }), open), ready);
+    await until(() => ready.mock.calls.length === 1);
+    held = true;
+    const longer = (ms: number) => sourceOf(clipOf({ duration: WINDOW_MS + ms }), open);
+    for (let ms = 1; ms < 50; ms++) {
+      const answer = store.get(longer(ms), ready);
+      expect(answer).toMatchObject({ partial: true });
+      expect(peakAt(answer, 0)).toBeCloseTo(0.001);
+      expect(peakAt(answer, 1)).toBe(0);
+    }
+    await until(() => seen.decoded.length === 2);
+    release();
+    await until(() => ready.mock.calls.length === 2);
+    const whole = store.get(longer(50), ready);
+    expect(whole).not.toHaveProperty('partial');
+    expect(peakAt(whole, 1)).toBeCloseTo(0.002);
+    expect(seen.decoded).toEqual([0, 1]);
+  });
+
+  it('are shared by the clips of a file, apart for its tracks, and forgotten when unused', async () => {
+    const store = new WaveformStore(() => null);
+    const { seen, open } = fakeTrack();
+    const ready = vi.fn();
+    const [a, b, other] = [
+      sourceOf(clipOf({ duration: 1000 }), open),
+      sourceOf(clipOf({ inPoint: 1_800_000, duration: 1000 }), open),
+      sourceOf(clipOf({ stream: 1, duration: 1000 }), open),
+    ];
+    expect(a.key).toBe(b.key);
+    expect(a.key).not.toBe(other.key);
+    for (const source of [a, b, other]) store.get(source, ready);
+    await until(() => ready.mock.calls.length === 3);
+    const kept = store.get(a, ready) as WavePeaks;
+    expect((store.get(b, ready) as WavePeaks).peaks).toBe(kept.peaks);
+    expect((store.get(other, ready) as WavePeaks).peaks).not.toBe(kept.peaks);
+    store.keepOnly(new Set([a.key]));
+    expect(store.get(b, ready)).not.toBeNull();
+    expect(store.get(other, ready)).toBeNull();
+    expect(seen.opened).toBe(3);
+  });
+
+  it('are forgotten when their clips leave the timeline, but not in the middle of a drag', () => {
+    const store = new WaveformStore(() => null);
+    const keepOnly = vi.spyOn(store, 'keepOnly');
+    const layer = new WaveLayer(store, { songUrl: null }, () => {});
+    const grid = { querySelectorAll: () => [] } as unknown as HTMLElement;
+    const line = (clips: AudioClip[]) => ({ audio: [{ clips }] }) as unknown as EditTimeline;
+    const span = { start: 0, end: 1000 };
+    layer.draw(grid, line([]), 1, span, true);
+    expect(keepOnly).not.toHaveBeenCalled();
+    const clips = [clipOf(), clipOf({ duration: 500 }), clipOf({ stream: 1 })];
+    layer.draw(grid, line(clips), 1, span);
+    expect(keepOnly.mock.lastCall![0].size).toBe(2);
+    layer.draw(grid, line([]), 1, span);
+    expect(keepOnly.mock.lastCall![0].size).toBe(0);
+  });
+
+  it('are none for a file without a sound that can be read, which is not asked again', async () => {
+    const store = new WaveformStore(() => null);
+    const open = vi.fn(async () => null);
+    const ready = vi.fn();
+    store.get(sourceOf(clipOf(), open), ready);
+    await until(() => ready.mock.calls.length === 1);
+    expect(store.get(sourceOf(clipOf({ duration: 500 }), open), ready)).toBe('failed');
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('stop being made when the content of the file changed or the store goes', async () => {
+    const store = new WaveformStore(() => null);
+    const { seen, open } = fakeTrack();
+    const ready = vi.fn();
+    store.get(sourceOf(clipOf({ duration: 3_000_000 }), open), ready);
+    await until(() => seen.decoded.length > 0);
+    const begun = seen.decoded.length;
+    store.dispose();
+    await until(() => seen.closed === 1);
+    expect(seen.decoded).toHaveLength(begun);
+    expect(ready).not.toHaveBeenCalled();
   });
 });

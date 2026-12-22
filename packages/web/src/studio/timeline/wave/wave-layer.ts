@@ -42,10 +42,17 @@ export class WaveLayer {
     span: Span,
     reuse = false,
   ): void {
+    const env: WaveEnvironment = { songUrl: this.songUrl };
+    // The sounds that left the time line are forgotten, but not in the middle of a drag.
+    if (!reuse) {
+      const used = timeline.audio.flatMap((track) =>
+        track.clips.flatMap((clip) => waveSourceOf(clip, env)?.key ?? []),
+      );
+      this.store.keepOnly(new Set(used));
+    }
     const canvases = grid.querySelectorAll<HTMLCanvasElement>('canvas.tl-wave');
     if (canvases.length === 0) return;
     const places = clipPlaces(timeline);
-    const env: WaveEnvironment = { songUrl: this.songUrl };
     for (const canvas of canvases) {
       const clip = places.get(canvas.dataset.waveClip!)?.clip as AudioClip | undefined;
       if (clip === undefined) continue;
@@ -118,6 +125,6 @@ export class WaveLayer {
     if (__ORD_TEST_HOOKS__) {
       canvas.dataset.waveDraws = String(Number(canvas.dataset.waveDraws ?? 0) + 1);
     }
-    canvas.dataset.wave = 'ready';
+    canvas.dataset.wave = answer.partial === true ? 'partial' : 'ready';
   }
 }

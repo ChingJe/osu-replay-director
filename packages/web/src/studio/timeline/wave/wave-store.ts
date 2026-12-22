@@ -23,10 +23,28 @@ export interface WaveSource {
   /** Decodes it; null when it cannot be (a missing or silent file). */
   load(): Promise<WavePcm | null>;
   /**
-   * The peaks made another way, when the sound is not decoded whole (a media file's, a window at
-   * a time): then `load` is not used. Null when the sound has none.
+   * For a sound that is not decoded whole (a media file's): the part of it that is shown, and what
+   * makes its peaks part by part. `load` is not used then.
    */
-  loadPeaks?(): Promise<WavePeaks | null>;
+  readonly parts?: { readonly shown: ShownRange; open(): WaveParts };
+}
+
+/** The part of a file's time a clip shows: from its in point for its length, wrapping when it loops. */
+export interface ShownRange {
+  readonly inPoint: number;
+  readonly duration: number;
+  readonly loop: boolean;
+}
+
+/** The peaks of a sound that are made a part at a time: one for each sound, whatever clips show it. */
+export interface WaveParts {
+  /**
+   * The peaks for `shown`: null while none of them are made, `partial` while some are missing;
+   * `onReady` is called when what was missing is there.
+   */
+  ask(shown: ShownRange, onReady: () => void): WaveAnswer;
+  /** Stops making them. */
+  close(): void;
 }
 
 /** The peaks of a sound. */
@@ -35,6 +53,8 @@ export interface WavePeaks {
   readonly peaks: Float32Array;
   /** How long the sound is, ms: where a looping clip starts over. */
   readonly durationMs: number;
+  /** Peaks of the part asked for are still being made: they are 0. */
+  readonly partial?: boolean;
 }
 
 /** What asking for a waveform answers: the peaks, `null` while they are made, `'failed'` for a sound with none. */
@@ -71,6 +91,7 @@ interface Job {
 export class WaveformStore {
   readonly stats: WaveStats = { computed: 0, hits: 0, workerJobs: 0 };
   private readonly kept = new Map<string, WavePeaks | 'failed' | 'pending'>();
+  private readonly inParts = new Map<string, WaveParts>();
   /** The reduction under way for each key: one whose key was forgotten meanwhile is not kept. */
   private readonly running = new Map<string, symbol>();
   private readonly stopListening: () => void;
@@ -90,6 +111,7 @@ export class WaveformStore {
 
   /** The waveform of `source`; `onReady` is called once when one that was not ready is. */
   get(source: WaveSource, onReady: () => void): WaveAnswer {
+    if (source.parts !== undefined) return this.getPart(source.key, source.parts, onReady);
     const kept = this.kept.get(source.key);
     if (kept === 'pending') return null;
     if (kept !== undefined) {
@@ -110,12 +132,40 @@ export class WaveformStore {
     return null;
   }
 
+  private getPart(
+    key: string,
+    { shown, open }: NonNullable<WaveSource['parts']>,
+    onReady: () => void,
+  ): WaveAnswer {
+    const parts = this.inParts.get(key) ?? open();
+    this.inParts.set(key, parts);
+    const answer = parts.ask(shown, () => {
+      if (this.disposed || this.inParts.get(key) !== parts) return;
+      this.stats.computed++;
+      onReady();
+    });
+    if (answer !== null && (answer === 'failed' || answer.partial !== true)) this.stats.hits++;
+    return answer;
+  }
+
+  /** Forgets every waveform but those of the sounds `keys` (what the time line has now). */
+  keepOnly(keys: ReadonlySet<string>): void {
+    for (const key of [...this.kept.keys(), ...this.inParts.keys()]) {
+      if (!keys.has(key)) this.forget(key);
+    }
+  }
+
+  private forget(key: string): void {
+    this.kept.delete(key);
+    this.running.delete(key);
+    this.inParts.get(key)?.close();
+    this.inParts.delete(key);
+  }
+
   /** Forgets the waveforms made of the asset `key` (and lets go of what is under way for it). */
   private forgetAsset(key: string): void {
-    for (const waveKey of [...this.kept.keys()]) {
-      if (!isWaveKeyOfAsset(waveKey, key)) continue;
-      this.kept.delete(waveKey);
-      this.running.delete(waveKey);
+    for (const waveKey of [...this.kept.keys(), ...this.inParts.keys()]) {
+      if (isWaveKeyOfAsset(waveKey, key)) this.forget(waveKey);
     }
   }
 
@@ -124,7 +174,7 @@ export class WaveformStore {
     this.disposed = true;
     this.stopListening();
     this.stop(false);
-    this.kept.clear();
+    this.keepOnly(new Set());
   }
 
   /**
@@ -152,17 +202,6 @@ export class WaveformStore {
   }
 
   private async make(source: WaveSource): Promise<WavePeaks | 'failed'> {
-    if (source.loadPeaks !== undefined) {
-      try {
-        const peaks = await source.loadPeaks();
-        if (this.disposed || peaks === null) return 'failed';
-        this.stats.computed++;
-        return peaks;
-      } catch (error) {
-        console.warn(`The waveform of ${source.key} cannot be made:`, error);
-        return 'failed';
-      }
-    }
     let pcm: WavePcm | null;
     try {
       pcm = await source.load();
