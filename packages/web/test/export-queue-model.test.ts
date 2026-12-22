@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isFinishedItem } from '@ord/core';
+import { isFinishedItem, progressShare } from '@ord/core';
 import type { BeatmapSetInfo, ExportQueueItem, ExportUnfinishedItem, ReplayInfo } from '@ord/core';
 import { fileNameValues } from '../src/export-ui/job-names.ts';
 import { formatBytes } from '../src/text-format.ts';
@@ -7,7 +7,6 @@ import {
   formatDuration,
   itemDetail,
   loudnessNote,
-  progressShare,
   progressText,
   runningItem,
   withProgress,

@@ -5,13 +5,13 @@
  * ones. It follows `export.changed` and `export.progress`.
  */
 
-import { hasUnnamedVideo, isFinishedItem } from '@ord/core';
+import { hasUnnamedVideo, isFinishedItem, progressShare } from '@ord/core';
 import type { ExportQueueItem, ExportQueueState } from '@ord/core';
 import { el, placeChildren } from '../dom.ts';
 import { call, onEvent } from '../ipc.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
-import { progressShare, runningItem, withProgress } from './queue-model.ts';
+import { runningItem, withProgress } from './queue-model.ts';
 import { createQueueRow, runOrToast } from './queue-row.ts';
 import type { QueueRow } from './queue-row.ts';
 

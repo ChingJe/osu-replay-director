@@ -4,7 +4,7 @@
  * press that spans an update is a click.
  */
 
-import { hasUnnamedVideo, isFinishedItem } from '@ord/core';
+import { hasUnnamedVideo, isFinishedItem, progressShare } from '@ord/core';
 import type { ExportQueueItem, IpcChannel, IpcRequest } from '@ord/core';
 import { el, placeChildren } from '../dom.ts';
 import { call } from '../ipc.ts';
@@ -12,7 +12,7 @@ import { describeError } from '../messages.ts';
 import { icon } from '../ui/icons.ts';
 import type { IconName } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
-import { STATE_LABELS, itemDetail, loudnessNote, progressShare } from './queue-model.ts';
+import { STATE_LABELS, itemDetail, loudnessNote } from './queue-model.ts';
 
 export interface QueueRow {
   readonly element: HTMLElement;
