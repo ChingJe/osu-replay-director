@@ -35,8 +35,7 @@ import type { AddOptions } from './file-io.ts';
 import type { AssetImport } from './asset-files.ts';
 import { checkAudioFile } from './audio-check.ts';
 import { checkImage } from './image-check.ts';
-import { listDoubts } from '../media/doubtful-lists.ts';
-import type { ListDoubts } from '../media/doubtful-lists.ts';
+import { whyNotCleaned } from '../media/list-health.ts';
 import { LinkRegistry, MEDIA_FILE } from '../media/link-registry.ts';
 import type { FileRecord, LinkRecord } from '../media/link-registry.ts';
 import { checkMediaFile, inProcessChecks } from './media-check.ts';
@@ -185,9 +184,9 @@ export class AssetLibrary {
     });
   }
 
-  /** What the lists of media files that cannot be used whole say of the files. */
-  listDoubts(): Promise<ListDoubts> {
-    return listDoubts(this.#options.folder());
+  /** Why any file may be in use, so that nothing is cleaned up (a sentence for the user); null when that can be told. */
+  whyNotCleaned(): Promise<string | null> {
+    return whyNotCleaned(this.#options.folder());
   }
 
   /** The file `key` (a SHA-256 or a link key) as `list` gives it; NOT_FOUND when the library has no such file. */
@@ -507,7 +506,7 @@ export class AssetLibrary {
         (asset) => chosen === null || chosen.has(asset.sha256),
       );
       await this.#removeTemporaries(now, STALE_TEMPORARY_MS);
-      if (unused.length === 0 && !(await this.listDoubts()).usable) return { removed: 0 };
+      if (unused.length === 0 && (await this.whyNotCleaned()) !== null) return { removed: 0 };
       const gone = new Set<string>();
       const failed: { sha256: string; inUse: boolean }[] = [];
       for (const asset of unused) {
@@ -540,8 +539,8 @@ export class AssetLibrary {
    * Forgets the names and file records of files that have been missing from the folder for 30 days
    * or more (the first time a file is seen missing is kept, so that restoring it from the system's
    * trash within that time still finds its name). Only records change, never a file. Does
-   * nothing when the folder cannot be read (a drive that is not there now), or a newer version
-   * wrote the records, or they are damaged.
+   * nothing when the folder cannot be read (a drive that is not there now), or the records cannot
+   * be relied on.
    */
   forgetLongMissing(): Promise<void> {
     return this.exclusive(() => this.#forgetMissing(MISSING_KEEP_MS));
@@ -561,7 +560,7 @@ export class AssetLibrary {
     } catch {
       return;
     }
-    if (!(await this.listDoubts()).usable) return;
+    if ((await this.whyNotCleaned()) !== null) return;
     const held = new Set<string>();
     for (const entry of entries) {
       const asset = assetOfName(entry);
@@ -666,11 +665,12 @@ export class AssetLibrary {
     now: number,
   ): Promise<{ unused: AssetInfo[]; kept: KeptAsset[] }> {
     const used = new Set([...keep, ...(await this.#options.inUse())]);
-    const { named, why: unsure } = await this.listDoubts();
-    for (const key of named) used.add(key);
-    // The copy a link reads is in use as long as the link is.
+    // Before the check: a list that is damaged between the two is then not taken for an empty one.
+    const links = await this.links.links().catch(() => null);
+    const unsure = await this.whyNotCleaned();
     if (unsure === null) {
-      for (const link of (await this.links.links()).values()) {
+      // The copy a link reads is in use as long as the link is.
+      for (const link of (links ?? (await this.links.links())).values()) {
         if (link.copy !== null) used.add(link.copy);
       }
     }

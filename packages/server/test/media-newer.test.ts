@@ -97,18 +97,20 @@ describe('the list of media files a newer version wrote', () => {
       await expect(assets.removeLink(LINK, trash)).rejects.toMatchObject(byNewer);
       expect(trash).not.toHaveBeenCalled();
       await assets.forgetLongMissing();
-      // The copy may be a link's, which this version cannot tell.
+      // Any of them may be a link's copy, which this version cannot tell.
       const { files, kept } = await assets.unusedFiles([]);
-      expect(files.map((asset) => asset.sha256)).toEqual(run === 0 ? [unused] : []);
-      expect(kept.map((asset) => asset.sha256)).toContain(copy);
-      expect(await services!.assetUsage([copy], false)).toMatchObject([{ unreadable: 1 }]);
-      expect((await assets.removeUnused([], discard)).removed).toBe(run === 0 ? 1 : 0);
+      expect(files.map((asset) => asset.sha256)).toEqual([]);
+      const note = `${SENTENCE} Any file may be in use.`;
+      expect(kept).toMatchObject([{ note }, { note }]);
+      expect(await services!.assetUsage([copy], false)).toMatchObject([{ note }]);
+      expect((await assets.removeUnused([], discard)).removed).toBe(0);
     }
     expect(await readFile(copyFile, 'utf8')).toBe('x');
-    await expect(readFile(unusedFile)).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(await readFile(unusedFile, 'utf8')).toBe('x');
     expect(await readFile(registry(), 'utf8')).toBe(newer);
     expect((await readdir(assetFolder())).sort()).toEqual([
       `${copy}.mp4`,
+      `${unused}.mp4`,
       'media.json',
       'names.json',
     ]);
@@ -134,7 +136,7 @@ it('tells why the use of a file is not known while the list is damaged, and afte
   await oldAsset(copy);
   await start();
   const usage = (): Promise<unknown> => services!.assetUsage([copy], false);
-  const uses = { unreadable: 1, note: expect.stringContaining('media.json') as string };
+  const uses = { note: expect.stringContaining('media.json') as string };
   expect(await usage()).toMatchObject([uses]);
   expect(await importOf(await video(), 'link')).toMatchObject({ error: null });
   expect(await usage()).toMatchObject([uses]);

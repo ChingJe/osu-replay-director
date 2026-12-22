@@ -11,7 +11,7 @@
  * `ok` again, a different one is `changed`; a file that cannot be found is `offline`.
  *
  * A `media.json` that is damaged is set aside by the next change (`media.json.damaged-<time>`), and
- * one of a newer version is never changed; `listDoubts` tells what they may have named.
+ * one of a newer version is never changed; while either is there, nothing is cleaned up (`list-health.ts`).
  *
  * READ ONLY: nothing here ever writes, renames, touches or deletes the original. It is opened
  * only for reading (`r`); removing a link removes its registration and the caches made for it, never the
@@ -24,15 +24,15 @@ import { realpath as realpathCallback } from 'node:fs';
 import { mkdir, open, readFile, rename, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { LINK_KEY, SHA256_HEX, assetKeysIn, isLaterVersion, madeByNewer } from '@ord/core';
+import { LINK_KEY, SHA256_HEX, isLaterVersion, madeByNewer } from '@ord/core';
 import type { AssetType, BeatmapVideoOrigin, LinkState, SoundChoice } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { sizeText } from './disk-space.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { OrdError } from '../errors.ts';
 
-const FORMAT = 'osu-replay-director/media';
-const VERSION = 1;
+export const MEDIA_FORMAT = 'osu-replay-director/media';
+export const MEDIA_VERSION = 1;
 /** The file of the registry in the asset folder. */
 export const MEDIA_FILE = 'media.json';
 /** How much of each end of a file its fingerprint reads, bytes. */
@@ -204,11 +204,11 @@ function isSoundChoice(value: unknown): boolean {
   );
 }
 
-function isFileRecord(value: unknown): value is FileRecord {
+export function isFileRecord(value: unknown): value is FileRecord {
   return isRecord(value) && typeof value.origin === 'string' && isSoundChoice(value.sounds);
 }
 
-function isLinkRecord(value: unknown): value is LinkRecord {
+export function isLinkRecord(value: unknown): value is LinkRecord {
   return (
     isRecord(value) &&
     typeof value.path === 'string' &&
@@ -233,11 +233,11 @@ interface Loaded {
    * for a usable file or none.
    */
   asideReason: string | null;
-  /** The keys in the text of a file that a newer version wrote; null for any other. */
-  newerKeys: ReadonlySet<string> | null;
+  /** A newer version wrote it: what is held here is empty, and nothing is changed. */
+  newer: boolean;
 }
 
-const NEWER_LIST = madeByNewer('The list of media files');
+export const NEWER_LIST = madeByNewer('The list of media files');
 
 /** The file cannot be read at all (not a missing one): it is neither read as an empty one nor written over. */
 function unusable(why: string, cause?: unknown): OrdError {
@@ -248,14 +248,11 @@ function unusable(why: string, cause?: unknown): OrdError {
  * Thrown for a file that is not a registry: not JSON at all (a write cut short, a damaged disk), or
  * without a version of one. It is set aside and started over.
  */
-export class NotThisRegistry extends Error {
+class NotThisRegistry extends Error {
   readonly reason: string;
-  /** Its text is that of a registry whose end is there: it names every file it ever named. */
-  readonly whole: boolean;
-  constructor(reason: string, whole: boolean) {
+  constructor(reason: string) {
     super(reason);
     this.reason = reason;
-    this.whole = whole;
   }
 }
 
@@ -264,39 +261,34 @@ function emptyLoaded(asideReason: string | null = null): Loaded {
     data: { files: {}, links: {}, missingSince: {} },
     other: { files: {}, links: {} },
     asideReason,
-    newerKeys: null,
+    newer: false,
   };
 }
 
-export function parseRecords(text: string): Loaded {
+function parseRecords(text: string): Loaded {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new NotThisRegistry('damaged', false);
+    throw new NotThisRegistry('damaged');
   }
-  if (!isRecord(parsed) || parsed.format !== FORMAT) throw new NotThisRegistry('damaged', false);
-  if (isLaterVersion(parsed.version, VERSION)) {
-    return { ...emptyLoaded(), newerKeys: new Set(assetKeysIn(text)) };
+  if (!isRecord(parsed) || parsed.format !== MEDIA_FORMAT) throw new NotThisRegistry('damaged');
+  if (isLaterVersion(parsed.version, MEDIA_VERSION)) {
+    return { ...emptyLoaded(), newer: true };
   }
-  if (parsed.version !== VERSION) {
-    throw new NotThisRegistry(parsed.version === 0 ? 'version-0' : 'damaged', true);
+  if (parsed.version !== MEDIA_VERSION) {
+    throw new NotThisRegistry(parsed.version === 0 ? 'version-0' : 'damaged');
   }
-  if ([parsed.files, parsed.links].some((part) => part !== undefined && !isRecord(part))) {
-    throw new NotThisRegistry('damaged', true);
-  }
+  // Read as none, they would be written over by the next change.
+  if (!isRecord(parsed.files) || !isRecord(parsed.links)) throw new NotThisRegistry('damaged');
   const loaded = emptyLoaded();
-  if (isRecord(parsed.files)) {
-    for (const [key, value] of Object.entries(parsed.files)) {
-      if (SHA256_HEX.test(key) && isFileRecord(value)) loaded.data.files[key] = value;
-      else loaded.other.files[key] = value;
-    }
+  for (const [key, value] of Object.entries(parsed.files)) {
+    if (SHA256_HEX.test(key) && isFileRecord(value)) loaded.data.files[key] = value;
+    else loaded.other.files[key] = value;
   }
-  if (isRecord(parsed.links)) {
-    for (const [key, value] of Object.entries(parsed.links)) {
-      if (LINK_KEY.test(key) && isLinkRecord(value)) loaded.data.links[key] = value;
-      else loaded.other.links[key] = value;
-    }
+  for (const [key, value] of Object.entries(parsed.links)) {
+    if (LINK_KEY.test(key) && isLinkRecord(value)) loaded.data.links[key] = value;
+    else loaded.other.links[key] = value;
   }
   // A stamp that is not a time is dropped: the file is then first seen missing again.
   if (isRecord(parsed.missingSince)) {
@@ -352,7 +344,7 @@ export class LinkRegistry {
    * What `media.json` holds. A file that is not there is an empty registry; any other failure
    * (the file is held by another program, the disk fails) throws: an unreadable registry is never
    * taken for an empty one, which a change would write over. A damaged file is read as empty
-   * and set aside by the next change; one of a newer version is read as empty too (`newerKeys`).
+   * and set aside by the next change; one of a newer version is read as empty too (`newer`).
    */
   async #load(): Promise<Loaded> {
     const file = this.#file();
@@ -389,13 +381,8 @@ export class LinkRegistry {
     return (await this.#load()).data;
   }
 
-  /** Every key in the file when a newer version wrote it (what it says of them is not known); else null. */
-  async #newerKeys(): Promise<ReadonlySet<string> | null> {
-    return (await this.#load()).newerKeys;
-  }
-
   async refuseNewer(): Promise<void> {
-    if ((await this.#newerKeys()) !== null) throw new OrdError('NEWER_VERSION', NEWER_LIST);
+    if ((await this.#load()).newer) throw new OrdError('NEWER_VERSION', NEWER_LIST);
   }
 
   /** Changes the registry as `change` says, one change at a time, and writes it. */
@@ -413,8 +400,8 @@ export class LinkRegistry {
       await mkdir(this.#options.folder(), { recursive: true });
       const text = `${JSON.stringify(
         {
-          format: FORMAT,
-          version: VERSION,
+          format: MEDIA_FORMAT,
+          version: MEDIA_VERSION,
           files: { ...other.files, ...data.files },
           links: { ...other.links, ...data.links },
           ...(Object.keys(data.missingSince).length === 0
@@ -664,7 +651,7 @@ export class LinkRegistry {
   async #lookAt(key: string): Promise<LinkLook> {
     const record = await this.link(key);
     if (record === null) {
-      const newer = (await this.#newerKeys()) !== null;
+      const { newer } = await this.#load();
       const note = newer ? NEWER_LIST : 'This file is not linked on this computer.';
       return { state: 'offline', note, displayPath: '' };
     }

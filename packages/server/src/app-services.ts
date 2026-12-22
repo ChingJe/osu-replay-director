@@ -604,9 +604,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
             ...(await projects.unreadableUses()),
             ...(await layoutPresets.unreadableUses()),
             await settings.hashes(),
-            (await assets.listDoubts()).named,
           ],
-          unsure: async () => (await assets.listDoubts()).why,
+          unsure: () => assets.whyNotCleaned(),
           queuedJobs: () =>
             exports
               .state()
