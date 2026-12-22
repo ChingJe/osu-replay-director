@@ -282,6 +282,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
         ? CLEAR_OF_OSU
         : local.osuFolders.look(places),
     askLinks: options.askLinks,
+    tellWait: (wait) => options.emit('library.linkWait', { wait }),
     memory: { confirmed: [], passedOver: null },
     warn: (message, error) => log.warn(message, error),
   };

@@ -9,6 +9,7 @@ import {
   BOOT_STEP_ID,
   finishBoot,
   finishBootAfterFirstFrame,
+  libraryStep,
   setBootStep,
 } from '../src/boot-screen.ts';
 import type { BootDocument, BootElement } from '../src/boot-screen.ts';
@@ -62,6 +63,19 @@ describe('setBootStep', () => {
     page.leave();
     expect(() => setBootStep(page.doc, BOOT_STEPS.library)).not.toThrow();
     expect(page.line.textContent).toBe('Loading the interface…');
+  });
+});
+
+describe('libraryStep', () => {
+  it('names the linked folder that is waited for, where it leads and for how long', () => {
+    const line = libraryStep({ name: 'songs', place: 'E:\\Beatmaps' });
+    expect(line).toBe(
+      'Waiting for “songs” in your library, which leads to E:\\Beatmaps. This takes up to 30 seconds…',
+    );
+  });
+
+  it('is the usual line again after the wait', () => {
+    expect(libraryStep(null)).toBe(BOOT_STEPS.library);
   });
 });
 

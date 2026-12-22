@@ -344,6 +344,8 @@ let cliExport: CliExport | null = null;
 let renderWindows: RenderWindowKeeper<BrowserWindow> | null = null;
 /** Who wants to know that a file is being brought into the library (the wait for a command line job's page). */
 const importSigns = new Set<() => void>();
+/** What the loading page was told last: a page that loads later is told again. */
+let linkWait: IpcEvents['library.linkWait'] = { wait: null };
 /** The pages the windows load. */
 const pages = appPages(devServer);
 
@@ -355,6 +357,7 @@ function sendEvent<E extends IpcEventName>(event: E, payload: IpcEvents[E]): voi
   if (event === 'media.importProgress' || event === 'media.importDone') {
     for (const listener of importSigns) listener();
   }
+  if (event === 'library.linkWait') linkWait = payload as typeof linkWait;
   if (cliExport) {
     if (event === 'export.changed') cliExport.changed(payload as IpcEvents['export.changed']);
     if (event === 'export.progress') {
@@ -433,6 +436,8 @@ function createWindow(): BrowserWindow {
   // Esc leaves it), whether F11 or the page itself changed it.
   window.on('enter-full-screen', () => sendEvent('window.fullScreenChanged', { on: true }));
   window.on('leave-full-screen', () => sendEvent('window.fullScreenChanged', { on: false }));
+
+  window.webContents.on('did-finish-load', () => sendEvent('library.linkWait', linkWait));
 
   // The keys the default menu gave (see app-menu.ts).
   window.webContents.on('before-input-event', (event, input) => {

@@ -239,7 +239,8 @@ temporary one.
 A folder in the library may be a link to another place. A link into osu!'s own
 folders is never opened; about any other place the app asks once whether it is
 only for the app, and keeps the answer as `linkedFolders` in `app-settings.json`.
-A start waits up to 30 seconds for the drive of a link to answer.
+A start waits up to 30 seconds for the drive of a link to answer, and says so
+after 3; a library with a link that does not answer is not opened.
 With `--export` and `ORD_DATA_DIR` nobody is asked: the start ends with a
 message until the question was answered in the app.
 

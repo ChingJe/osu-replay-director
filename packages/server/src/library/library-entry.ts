@@ -2,7 +2,7 @@ import path from 'node:path';
 import { OrdError } from '../errors.ts';
 import { isFolder } from '../fs/is-folder.ts';
 import { brokenLinkIn, libraryPlaces } from '../installs/library-places.ts';
-import type { LibraryPlace } from '../installs/library-places.ts';
+import type { LibraryPlace, TellWait } from '../installs/library-places.ts';
 import type { LibraryLook } from '../installs/osu-folders.ts';
 import {
   confirmPlaces,
@@ -29,6 +29,7 @@ export interface EntryOptions {
   lookForOsu?: ((places: readonly LibraryPlace[]) => Promise<LibraryLook>) | undefined;
   /** Absent where nobody can be asked. */
   askLinks?: ((question: LinkQuestion) => Promise<boolean>) | undefined;
+  tellWait?: TellWait | undefined;
   memory: EntryMemory;
   warn: (message: string, error?: unknown) => void;
 }
@@ -75,9 +76,9 @@ export function closedText(closed: Closed): string {
 /** Null when the library in `root` may be opened. Asks nobody. */
 export async function whyClosed(
   root: string,
-  { settingsFile, lookForOsu, memory }: EntryOptions,
+  { settingsFile, lookForOsu, tellWait, memory }: EntryOptions,
 ): Promise<Closed | null> {
-  const all = await libraryPlaces(root);
+  const all = await libraryPlaces(root, tellWait);
   const broken = brokenLinkIn(all);
   if (broken !== undefined) {
     return { kind: broken.state === 'missing' ? 'missing' : 'noAnswer', folder: broken.folder };

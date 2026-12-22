@@ -34,6 +34,7 @@ import type {
   LibraryItemKey,
   LibraryLocation,
   LibraryProblem,
+  LinkWait,
   MoveProgress,
   OfferedMoveCheck,
   OfferedUseCheck,
@@ -476,6 +477,7 @@ export interface IpcEvents
   /** The state of a local installation changed (a scan started, ended or failed; new settings). */
   'sources.changed': { statuses: LocalSourceStatus[] };
   'library.problemChanged': { problem: LibraryProblem | null };
+  'library.linkWait': { wait: LinkWait | null };
   /** Progress of `library.move` or `library.resetLocation`. */
   'library.moveProgress': MoveProgress;
   /** Progress of computing the library's star ratings and pp in the background. */
@@ -490,6 +492,7 @@ export const IPC_EVENTS = [
   'library.scanProgress',
   'sources.changed',
   'library.problemChanged',
+  'library.linkWait',
   'library.moveProgress',
   'library.ppProgress',
   'window.fullScreenChanged',

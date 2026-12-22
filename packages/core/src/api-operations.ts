@@ -52,6 +52,13 @@ export interface LibraryLocation {
   problem: LibraryProblem | null;
 }
 
+/** A linked folder of the library whose drive the start waits for. */
+export interface LinkWait {
+  name: string;
+  /** Where the link leads. */
+  place: string;
+}
+
 export type LibraryProblem =
   | { kind: 'missing'; folder: string }
   /** `file` is the copy of the settings that is kept. */

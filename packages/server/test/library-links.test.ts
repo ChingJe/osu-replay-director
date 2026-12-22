@@ -1,5 +1,6 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import type { LinkWait } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeFakeStableInstall } from '../../../test-support/stable-install.ts';
 import type { AppServices } from '../src/app-services.ts';
@@ -474,6 +475,43 @@ describe('a link to a drive that is slow to answer', () => {
     await timed(started, NEVER);
     expect(opened[0]!.libraryLocation.path).toBe(rig.defaultDir);
     expect([...drive.waiting].sort()).toEqual(links.sort());
+  });
+
+  describe('while the start waits for it', () => {
+    const linkWaits = async (
+      wakesAfterMs: number,
+    ): Promise<{ wait: LinkWait | null; at: number }[]> => {
+      const waits: { wait: LinkWait | null; at: number }[] = [];
+      let before = 0;
+      const open = async () => {
+        before = performance.now();
+        await start({
+          emit: (event, payload) => {
+            if (event !== 'library.linkWait') return;
+            const { wait } = payload as { wait: LinkWait | null };
+            waits.push({ wait, at: performance.now() - before });
+          },
+        });
+      };
+      await timed(open, wakesAfterMs);
+      return waits;
+    };
+
+    it('says so after 3 s, and no more once it answered', async () => {
+      await slowLink('songs', disk);
+      await rig.choose({ linkedFolders: [disk] });
+      const waits = await linkWaits(10_000);
+      expect(waits.map(({ wait }) => wait)).toEqual([{ name: 'songs', place: disk }, null]);
+      expect(waits[0]!.at).toBeGreaterThanOrEqual(3000);
+      expect(waits[0]!.at).toBeLessThan(4000);
+      expect(waits[1]!.at).toBeGreaterThanOrEqual(10_000);
+    });
+
+    it('says nothing about a drive that answers sooner', async () => {
+      await slowLink('songs', disk);
+      await rig.choose({ linkedFolders: [disk] });
+      expect(await linkWaits(2000)).toEqual([]);
+    });
   });
 });
 

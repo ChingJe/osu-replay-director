@@ -1,5 +1,6 @@
 import { lstat, readlink } from 'node:fs/promises';
 import path from 'node:path';
+import type { LinkWait } from '@ord/core';
 import { dataPaths } from '../data-dir.ts';
 import type { DataPaths } from '../data-dir.ts';
 import { isFolder } from '../fs/is-folder.ts';
@@ -8,6 +9,7 @@ import { realPathOf, realPathOrGiven } from './folder-overlap.ts';
 import { within } from './questions.ts';
 
 const LINK_LIMIT_MS = 30_000;
+const SLOW_MS = 3000;
 // Node has four file threads, and one that waits for a drive is taken: the last is for the files
 // of the library that opens instead.
 const MOST_ASKED = 3;
@@ -41,14 +43,35 @@ async function askLead(link: string, place: string): Promise<Lead> {
   }
 }
 
-async function leadOf(link: string): Promise<Lead> {
+export type TellWait = (wait: LinkWait | null) => void;
+
+/** Tells `tell` of the first of the links that are slow to answer, and null when none is left. */
+function slowLinks(tell: TellWait) {
+  const slow = new Set<LinkWait>();
+  const say = (): void => tell([...slow][0] ?? null);
+  return async <T>(wait: LinkWait, answer: Promise<T>): Promise<T> => {
+    const timer = setTimeout(() => {
+      slow.add(wait);
+      if (slow.size === 1) say();
+    }, SLOW_MS);
+    try {
+      return await answer;
+    } finally {
+      clearTimeout(timer);
+      if (slow.delete(wait)) say();
+    }
+  };
+}
+
+async function leadOf(link: string, watch: ReturnType<typeof slowLinks>): Promise<Lead> {
   const place = path.resolve(path.dirname(link), await readlink(link));
   let answer = asking.get(place);
   if (answer === undefined) {
     answer = askLead(link, place);
     asking.set(place, answer);
   }
-  return within(answer, LINK_LIMIT_MS, { real: place, state: 'noAnswer' });
+  const lead = within(answer, LINK_LIMIT_MS, { real: place, state: 'noAnswer' as const });
+  return watch({ name: path.basename(link), place }, lead);
 }
 
 function isLink(folder: string): Promise<boolean> {
@@ -59,13 +82,17 @@ function isLink(folder: string): Promise<boolean> {
 }
 
 /** The library itself first. */
-export async function libraryPlaces(root: string): Promise<LibraryPlace[]> {
+export async function libraryPlaces(
+  root: string,
+  tell: TellWait = () => {},
+): Promise<LibraryPlace[]> {
+  const watch = slowLinks(tell);
   const { root: _, ...folders } = dataPaths(root);
   const realRoot = await realPathOrGiven(root);
   const places = Object.entries(folders).map(async ([key, folder]): Promise<LibraryPlace> => {
     const name = key as keyof DataPaths;
     if (await isLink(folder)) {
-      const lead = await leadOf(folder);
+      const lead = await leadOf(folder, watch);
       return { name, folder, ...lead, outward: !folderContains(realRoot, lead.real, false) };
     }
     // A plain folder is not asked where it leads: some drives do not tell (RAM disks).
