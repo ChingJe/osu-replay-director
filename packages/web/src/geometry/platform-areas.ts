@@ -41,7 +41,6 @@ function coveredBy(platforms: Exclude<PlatformAreas, 'off'>): Edges {
   return { top: most('top'), bottom: most('bottom'), left: most('left'), right: most('right') };
 }
 
-/** The part of the vertical reference frame that `platforms` leave free. */
 export function freeRect(platforms: Exclude<PlatformAreas, 'off'>): LayoutRect {
   const { width, height } = REFERENCE_FRAMES.vertical;
   const { top, bottom, left, right } = coveredBy(platforms);

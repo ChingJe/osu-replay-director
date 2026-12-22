@@ -164,7 +164,6 @@ export function outputSize(
   return shape === 'vertical' ? { width: short, height: long } : { width: long, height: short };
 }
 
-/** The output sizes offered for a video of `shape`. */
 export function outputSizes(shape: FrameShape): { width: number; height: number }[] {
   return OUTPUT_RESOLUTIONS.map((size) => outputSize(size, shape));
 }

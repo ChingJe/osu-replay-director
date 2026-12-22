@@ -109,7 +109,6 @@ function safeBoxes(shape: FrameShape, platforms: PlatformAreas): HTMLElement[] {
 /** What the view asks of the video, whose project may be replaced by one of the other shape. */
 export interface MonitorVideo {
   shape(): FrameShape;
-  /** What the user chose to see over a vertical video. */
   platformAreas(): PlatformAreas;
 }
 

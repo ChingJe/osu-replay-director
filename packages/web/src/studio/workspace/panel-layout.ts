@@ -127,12 +127,10 @@ export class StudioLayout {
     this.set({ ...this.layout, markerKinds });
   }
 
-  /** Which platform's covered areas the monitor shows over a vertical video. */
   get platformAreas(): PlatformAreas {
     return this.layout.platformAreas;
   }
 
-  /** Remembers which platform's covered areas are shown, for this computer. */
   setPlatformAreas(platformAreas: PlatformAreas): void {
     this.set({ ...this.layout, platformAreas });
   }

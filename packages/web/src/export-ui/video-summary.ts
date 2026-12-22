@@ -39,7 +39,6 @@ function writtenMs({ timeline, output: { range } }: ExportJob): number {
 /** The longest Short, by https://support.google.com/youtube/answer/15424877. */
 const LONGEST_SHORT_SECONDS = 180;
 
-/** Whether the job writes a vertical video that is too long to be a Short. */
 export function tooLongForShort(job: ExportJob): boolean {
   if (shapeOf(job.timeline) !== 'vertical') return false;
   const { fps } = job.video;

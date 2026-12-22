@@ -59,7 +59,6 @@ const FIT_STEPS = ['studio-monhead--icons', 'studio-monhead--bare'] as const;
 export interface MonitorHeaderHost {
   readonly zoom: MonitorZoom;
   toggleSafeAreas(): boolean;
-  /** Which platform's covered areas are shown over a vertical video. */
   readonly platformAreas: { get(): PlatformAreas; set(platforms: PlatformAreas): void };
   saveFrame(): void;
 }

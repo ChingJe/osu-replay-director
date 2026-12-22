@@ -10,8 +10,9 @@ import { freeRect } from './platform-areas.ts';
 import type { PlatformAreas } from './platform-areas.ts';
 
 /**
- * The safe areas of broadcast video (drawn over a horizontal one), as fractions of the frame kept clear around them: titles
- * stay within the inner 90 % (title safe), anything that matters within 93 % (action safe).
+ * The safe areas of broadcast video (drawn over a horizontal one), as fractions of the frame kept
+ * clear around them: titles stay within the inner 90 % (title safe), anything that matters within
+ * 93 % (action safe).
  */
 export const SAFE_AREAS = Object.freeze([
   { name: 'Title safe', fraction: 0.9 },
