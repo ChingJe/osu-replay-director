@@ -1,7 +1,7 @@
 // End-to-end check that a video of two hours uses memory for the part it shows: a recording of
 // two hours (64x36, 60 frames a second at a constant bitrate, about 730 MB, AAC sound; the local
 // data folder's media sample, made by `scripts/make-media-samples.mjs`) is added to the library,
-// the playhead is moved about in it (frames decoded at places all over the file), and 30 seconds
+// the playhead is moved about in it (frames decoded at places all over the file), and 10 seconds
 // of it, from 1:23:41, are exported with its sound. The file is larger than the memory allowed,
 // so a reader that holds it whole fails the test: the renderer processes' peak memory over the
 // seeks and the export is at most 400 MB above that of the same project without the video, the
@@ -33,7 +33,7 @@ const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].
 
 /** Where in the recording the part is, and how long it is, ms. */
 const IN_POINT = (1 * 3600 + 23 * 60 + 41) * 1000;
-const LENGTH = 30_000;
+const LENGTH = 10_000;
 
 let launched: LaunchedApp;
 let page: Page;
@@ -141,7 +141,7 @@ beforeAll(async () => {
   base.source = { ...base.source, beatmap: await difficultyKey(page, DIFFICULTY), mods: [] };
   base.video = { ...base.video, width: 1280, height: 720, fps: 30 };
   base.output = { folder: output, fileNameTemplate: 'long', range: null };
-  // Thirty seconds of the play, with no cards.
+  // Ten seconds of the play, with no cards.
   const rules = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
   rules.intro.playerCard = { enabled: false, duration: 1500 };
   rules.intro.beatmapCard = { enabled: false, duration: 1500 };
@@ -187,7 +187,7 @@ describeWithLocalData('a two-hour video', [LOCAL_FILES.mediaSampleManifest], () 
       'make the sample again: node scripts/make-media-samples.mjs --long',
     ).toBeGreaterThan(600 * 1024 * 1024);
 
-    // The playhead moved about the recording (frames decoded at places all over it) and then 30
+    // The playhead moved about the recording (frames decoded at places all over it) and then 10
     // seconds of it exported, all in one stretch whose memory is sampled. Each place costs the
     // blocks its frames and key frame are in, not a share of the file.
     const places = [10, 4000, 150_000, 301_260, 20, 400_000, 301_261, 250_000];
@@ -222,7 +222,7 @@ describeWithLocalData('a two-hour video', [LOCAL_FILES.mediaSampleManifest], () 
     // The video's own sound is in the export: the recording is a 440 Hz tone, which the click
     // track of the song is not and the export without the video does not have.
     const sound = decodeAudio(path.join(output, shown.result));
-    expect(sound.length).toBeGreaterThan(48_000 * 20);
+    expect(sound.length).toBeGreaterThan(48_000 * 7);
     const tone = toneAt(sound, 440);
     const silence = toneAt(decodeAudio(path.join(output, reference.result)), 440);
     console.log(

@@ -67,18 +67,12 @@ describeWithLocalData(
   () => {
     let real: Real;
     let start = 0;
-    const effect: Comparison = {
+    const failure: Comparison = {
       span: 6000,
       ...glowTolerance(200),
       scenarios: [
         { name: 'failure effect', at: 1000 },
         { name: 'failure effect later', at: 2200 },
-      ],
-    };
-    const results: Comparison = {
-      span: 6000,
-      ...glowTolerance(200),
-      scenarios: [
         { name: 'failed results entering', at: 3000 },
         { name: 'failed results', at: 5000 },
       ],
@@ -91,7 +85,7 @@ describeWithLocalData(
         if (fail === undefined) throw new Error('The failed play has no failure effect');
         // The span begins a second before the effect.
         start = onFrameGrid(fail.start - 1000);
-        project.inOut = { in: start, out: start + effect.span };
+        project.inOut = { in: start, out: start + failure.span };
       });
     }, TIMEOUT);
 
@@ -101,23 +95,13 @@ describeWithLocalData(
 
     describeWithFfmpeg('the failed replay', () => {
       it(
-        'draws its failure effect in the preview as the export does',
+        'draws its failure effect and its results in the preview as the export does',
         async () => {
           const { page, render } = real;
           await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
-          const { unequal } = await comparePreviewWithExport(page, start, effect);
+          const { unequal } = await comparePreviewWithExport(page, start, failure);
           expect(unequal).toEqual([]);
           expect(render.errors).toEqual([]);
-        },
-        TIMEOUT,
-      );
-
-      it(
-        'draws the results of the failed play in the preview as the export does',
-        async () => {
-          const { page } = real;
-          const { unequal } = await comparePreviewWithExport(page, start, results);
-          expect(unequal).toEqual([]);
         },
         TIMEOUT,
       );
