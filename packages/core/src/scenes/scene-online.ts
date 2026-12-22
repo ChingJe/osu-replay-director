@@ -61,7 +61,9 @@ export interface SceneOnlineInput {
  * leaderboard, when the leaderboard has scores but none with a total for the play's client, and
  * below a leaderboard that came back full (unseen scores may rank above).
  */
-function placeOnLeaderboard(input: SceneOnlineInput): number | null {
+function placeOnLeaderboard(
+  input: Pick<SceneOnlineInput, 'player' | 'board' | 'pp' | 'score' | 'failed' | 'client'>,
+): number | null {
   const { board } = input;
   if (input.failed || input.score === null || board === null || input.player === null) {
     return null;
@@ -80,6 +82,19 @@ function placeOnLeaderboard(input: SceneOnlineInput): number | null {
   return rankOfPlace(livePlace(board, sources, value), livePlaceKnown(board, sources, value));
 }
 
+/** The place of a play on the card's board, and the mods it is among. */
+export function scenePlace(
+  input: Parameters<typeof placeOnLeaderboard>[0],
+): Pick<NonNullable<SceneData['online']>, 'leaderboardRank' | 'leaderboardFilter'> {
+  const place = placeOnLeaderboard(input);
+  const filter = input.board?.filter ?? '';
+  // The filter says what a place is among, so it goes with a place only.
+  return {
+    leaderboardRank: place,
+    leaderboardFilter: place === null || filter === '' ? null : filter,
+  };
+}
+
 /** Whether the website gives pp for plays of `beatmap`. */
 function givesPp(beatmap: OsuBeatmap): boolean {
   return beatmap.status === 'ranked' || beatmap.status === 'approved';
@@ -95,12 +110,7 @@ function givesPp(beatmap: OsuBeatmap): boolean {
  */
 export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
   if (input.player === null) return null;
-  const place = placeOnLeaderboard(input);
-  // The filter says what a place is among, so it goes with a place only.
-  const leaderboardFilter =
-    place === null || input.board?.filter === undefined || input.board.filter === ''
-      ? null
-      : input.board.filter;
+  const { leaderboardRank, leaderboardFilter } = scenePlace(input);
   const before = input.topPlays ?? [];
   const totalPpBefore = input.player.pp ?? null;
   const { beatmap } = input;
@@ -127,7 +137,7 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
     (same < 0 || uploaded || (before[same]?.pp ?? 0) < input.pp);
   if (!counts || input.pp === null) {
     return {
-      leaderboardRank: place,
+      leaderboardRank,
       leaderboardFilter,
       previousFirst: null,
       topPlays: [...before],
@@ -156,7 +166,7 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
       );
   }
   return {
-    leaderboardRank: place,
+    leaderboardRank,
     leaderboardFilter,
     previousFirst: null,
     topPlays,

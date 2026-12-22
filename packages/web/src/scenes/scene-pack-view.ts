@@ -17,8 +17,15 @@
 import { framedSitesOf, registerFramedSites } from '../render/pack/framed-sites.ts';
 import { Container } from 'pixi.js';
 import type { Texture } from 'pixi.js';
-import { sceneClock, scenePlayData, sceneTimingOf, sceneValues } from '@ord/core';
+import {
+  DEFAULT_BOARD_QUERY,
+  sceneClock,
+  scenePlayData,
+  sceneTimingOf,
+  sceneValues,
+} from '@ord/core';
 import type {
+  BoardQuery,
   ComponentTheme,
   FrameScope,
   ImageRef,
@@ -40,7 +47,8 @@ import { PackRenderer } from '../render/pack/pack-renderer.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
 import type { DrawablePicture } from '../render/pack/pack-view.ts';
 import { loadTexture } from './scene-images.ts';
-import type { SceneView } from './scene-view.ts';
+import { LiveValues } from './live-values.ts';
+import type { SceneShown, SceneView } from './scene-view.ts';
 import { cardLook } from './scene-timing.ts';
 
 /** The pictures a scene's pack can show: the player's avatar and the beatmap's background. */
@@ -66,6 +74,8 @@ export interface ScenePackViewInit {
   readonly siteKey?: string | undefined;
   /** The skin whose mod icons the card draws; absent: text badges. */
   readonly skinId?: string | undefined;
+  /** The board the card ranks the play among; absent: the global one. */
+  readonly board?: Readonly<BoardQuery> | undefined;
   /** The mods the card leaves out of what it reads of the play (`SceneClip.hiddenMods`). */
   readonly hiddenMods?: readonly string[] | undefined;
   /** Where the icons come from (the window's by default). */
@@ -122,7 +132,9 @@ export class ScenePackView implements SceneView {
   private readonly box: { readonly width: number; readonly height: number };
   private readonly renderer: PackRenderer;
   private readonly timing: ResolvedSceneTiming;
+  /** The values of the play's result. */
   private values: Map<string, Value>;
+  private readonly live: LiveValues;
   private readonly textures: Texture[];
   private readonly data: SceneData;
   private readonly images: ScenePictures;
@@ -154,6 +166,7 @@ export class ScenePackView implements SceneView {
     siteKey,
     skinId,
     hiddenMods,
+    board,
     modIcons,
   }: ScenePackViewInit) {
     this.media = media ?? windowAssetMedia();
@@ -180,7 +193,8 @@ export class ScenePackView implements SceneView {
     // The icons arriving draw again, also while paused (the values are made again with them).
     this.stopIcons =
       this.skinId === null ? null : this.modIcons.subscribe(() => this.media.announce());
-    this.values = this.valuesNow();
+    this.values = this.valuesNow(data);
+    this.live = new LiveValues(data, board ?? DEFAULT_BOARD_QUERY, (at) => this.valuesNow(at));
     this.box = { width: pack.manifest.box.width, height: pack.manifest.box.height };
     this.renderer.resize(this.box.width, this.box.height);
     if (siteKey !== undefined) {
@@ -217,11 +231,11 @@ export class ScenePackView implements SceneView {
   }
 
   /** The scene's values as they are now: with the icons of the skin, once it has loaded them. */
-  private valuesNow(): Map<string, Value> {
+  private valuesNow(data: SceneData): Map<string, Value> {
     const skin = this.skinId;
     this.iconsSeen = skin === null ? null : this.modIcons.hasIcons(skin);
     const values = sceneValues(
-      this.data,
+      data,
       skin === null ? null : this.modIcons.lookup(skin),
       this.hiddenMods,
     );
@@ -241,17 +255,24 @@ export class ScenePackView implements SceneView {
     this.renderer.layout(this.frameScale);
   }
 
-  update(sceneTime: number, duration: number): void {
+  update(
+    sceneTime: number,
+    duration: number,
+    { live, finalTag }: Readonly<SceneShown> = { live: null, finalTag: false },
+  ): void {
     // A skin's icons that were not loaded when the values were made are in them from the frame
     // after they are (and the values are made again only then).
     if (this.skinId !== null && this.modIcons.hasIcons(this.skinId) !== this.iconsSeen) {
-      this.values = this.valuesNow();
+      this.values = this.valuesNow(this.data);
+      this.live.reset();
     }
+    const values = (live === null ? null : this.live.at(live)) ?? this.values;
+    values.set('scene.finalTag', finalTag);
     const clock = sceneClock(this.timing, sceneTime, duration);
     const look = cardLook({ inMs: this.timing.in, outMs: this.timing.out }, sceneTime, duration);
     this.card.alpha = look.alpha;
     this.card.scale.set(this.frameScale * look.scale);
-    this.renderer.frame(sceneFill(this.values, clock), sceneTime);
+    this.renderer.frame(sceneFill(values, clock), sceneTime);
   }
 
   destroy(): void {

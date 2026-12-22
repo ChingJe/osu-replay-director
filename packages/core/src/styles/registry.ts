@@ -60,6 +60,8 @@ export interface StyleReads {
   topPlayMods: boolean;
   /** Whether it reads the mods of a leaderboard's rows (`leaderboard.rowMods`) anywhere. */
   rowMods: boolean;
+  /** Whether it reads `scene.finalTag` anywhere; absent: it does not. */
+  finalTag?: true;
 }
 
 export interface StyleDefinition {

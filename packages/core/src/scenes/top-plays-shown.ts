@@ -327,9 +327,20 @@ function placeAmong(rows: readonly ShownTopPlay[], pp: number): number | null {
  * What `data`'s card lists of the best scores and what this play adds. A card with nothing
  * changed (no best scores edited, no profile pp or pp gain typed) shows what the data worked out,
  * exactly; otherwise the list is the card's, this play goes among its scores by its pp, and the
- * pp gain is worked out from them (or is the one typed).
+ * pp gain is worked out from them (or is the one typed). A play that is not over takes no place
+ * and adds nothing yet.
  */
 export function shownTopPlays(data: SceneData): ShownTopPlays {
+  const shown = finishedTopPlays(data);
+  return data.unfinished === true ? { ...shown, index: null, gain: null, totalAfter: null } : shown;
+}
+
+/** Where this play stands among the best scores once it is over (`ShownTopPlays.index`). */
+export function topPlayPlace(data: SceneData): number | null {
+  return finishedTopPlays(data).index;
+}
+
+function finishedTopPlays(data: SceneData): ShownTopPlays {
   return shownTopPlaysFrom({
     online: data.online,
     own: data.topPlays,

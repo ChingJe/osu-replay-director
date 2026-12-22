@@ -15,6 +15,7 @@ import { packResources, preparePacks } from '../src/render/pack/pack-resources.t
 import type { PackSource } from '../src/render/pack/pack-resources.ts';
 import { ScenePackView, withoutMissingPictures } from '../src/scenes/scene-pack-view.ts';
 import type { ScenePackSource, ScenePictures } from '../src/scenes/scene-pack-view.ts';
+import type { HudState } from '../src/render/types.ts';
 import { cardLook, easeOut } from '../src/scenes/scene-timing.ts';
 import { useRecordingCanvases } from './recording-canvas.ts';
 
@@ -115,6 +116,50 @@ function rise(view: ScenePackView): number {
   const nodes = card(view).children[0]!.children[0]!.children;
   return nodes[nodes.length - 1]!.alpha;
 }
+
+describe('a pack of the first format version in a card that counts on with the replay', () => {
+  const hudAt = (score: number): Readonly<HudState> =>
+    ({
+      score,
+      accuracy: 0.9,
+      combo: 12,
+      maxCombo: 34,
+      judgements: { count300: 9, count100: 1, count50: 0, countMiss: 0 },
+      widgets: { time: 0, grade: 'A', pp: { current: 12, fcNow: 34 } },
+      widgetSources: {
+        markedFailTime: null,
+        sliderBreakTimes: [],
+        player: null,
+        boards: () => null,
+      },
+    }) as unknown as HudState;
+  const scoreOf = (view: ScenePackView): string => texts(view.display)[4]!.split(' ').at(-2)!;
+
+  it('writes the score of the moment, and its result again for a clip that shows that', async () => {
+    const { view } = await open({ natural: 4000 });
+    view.update(2000, 4000);
+    const result = scoreOf(view);
+    for (const score of [1234, 1234, 5678]) {
+      view.update(2000, 4000, { live: hudAt(score), finalTag: false });
+      expect(scoreOf(view)).toBe(score.toLocaleString('en-US'));
+    }
+    view.update(2000, 4000, { live: null, finalTag: true });
+    expect(scoreOf(view)).toBe(result);
+    view.update(2000, 4000, { live: hudAt(1234), finalTag: false });
+    expect(scoreOf(view)).toBe('1,234');
+    view.destroy();
+  });
+
+  it('shows the result while the pp and the boards are not loaded', async () => {
+    const { view } = await open({ natural: 4000 });
+    view.update(2000, 4000);
+    const result = scoreOf(view);
+    const loading = { ...hudAt(1234), widgets: null } as Readonly<HudState>;
+    view.update(2000, 4000, { live: loading, finalTag: false });
+    expect(scoreOf(view)).toBe(result);
+    view.destroy();
+  });
+});
 
 describe('the clock of a scene drawn from a pack', () => {
   let pack: ScenePackSource | null = null;

@@ -25,7 +25,7 @@ import {
   topPlaysNow,
 } from '../../scenes/scene-charts.ts';
 import { shownMods } from '../../scenes/hidden-mods.ts';
-import { shownTopPlays } from '../../scenes/top-plays-shown.ts';
+import { shownTopPlays, topPlayPlace } from '../../scenes/top-plays-shown.ts';
 import type { ShownTopPlay } from '../../scenes/top-plays-shown.ts';
 import type { TopPlayRow } from '../../scenes/scene-charts.ts';
 import { playerValues, shownPlace, typedWebsiteValues } from '../../scenes/player-values.ts';
@@ -151,6 +151,9 @@ function topPlayLists(
   if (data.online === null && shown.rows.length === 0) return { rows: [], mods: [], first: 0 };
   const now = topPlaysNow(data);
   const index = shown.index;
+  // The rows in view are those around the place this play takes once it is over: their covers are
+  // had, and nothing but its own row comes in then.
+  const place = topPlayPlace(data);
   const scores = shown.rows.slice(0, STYLE_PACK_LIMITS.sceneTopPlays - 1);
   const entries: {
     row: TopPlayRow;
@@ -168,7 +171,7 @@ function topPlayLists(
     live: false,
     title: score.title,
     version: score.version,
-    cover: coverOf(data, score, topPlayHasCover(at, index, scores.length)),
+    cover: coverOf(data, score, topPlayHasCover(at, place, scores.length)),
   }));
   if (index !== null) {
     entries.push({
@@ -211,7 +214,61 @@ function topPlayLists(
       ...(hasModIcons ? { hasModIcons } : {}),
     };
   });
-  return { rows, mods, first: topPlayWindow(index, rows.length) };
+  const length = rows.length + (index === null && place !== null ? 1 : 0);
+  return { rows, mods, first: topPlayWindow(place, length) };
+}
+
+function setField(values: Map<string, Value>, data: SceneData, field: SceneField): void {
+  const text = sceneText(data, field);
+  values.set(field, SCENE_FIELD_TYPES[field] === 'text' ? text : NUMBERS[field]!(data));
+  values.set(`${field}.text`, text);
+}
+
+/** The fields that change while a play goes on. */
+const PLAY_FIELDS: readonly SceneField[] = [
+  'play.score',
+  'play.accuracy',
+  'play.maxCombo',
+  'play.grade',
+  'play.pp',
+  'play.fcPp',
+  'play.count300',
+  'play.count100',
+  'play.count50',
+  'play.countMiss',
+  'play.failedAt',
+  'play.failedFraction',
+  'online.leaderboardRank',
+  'online.leaderboardFilter',
+];
+
+/** What is worked out from the fields of `PLAY_FIELDS`. */
+function setPlayLists(values: Map<string, Value>, data: SceneData): void {
+  const judgements = judgementItems(data);
+  values.set('play.grade.colour', colourOfNumber(gradeColour(data.play.grade)));
+  values.set(
+    'play.judgements',
+    judgements.map(({ name, kind, count, text, share, countBefore, usedBefore }): Item => ({
+      name,
+      kind,
+      count,
+      text,
+      share,
+      countBefore,
+      usedBefore,
+    })),
+  );
+  values.set('play.judgements.total', judgementTotal(data));
+  values.set('play.judgements.used', judgements.filter((item) => item.count > 0).length);
+}
+
+/**
+ * Brings `values`, made by {@link sceneValues} of a play that is not over, to another moment of
+ * that play (`data`); everything that does not change during a play is left as it is.
+ */
+export function movePlayValues(values: Map<string, Value>, data: SceneData): void {
+  for (const field of PLAY_FIELDS) setField(values, data, field);
+  setPlayLists(values, data);
 }
 
 /**
@@ -225,11 +282,7 @@ export function sceneValues(
   hiddenMods: readonly string[] = [],
 ): Map<string, Value> {
   const values = new Map<string, Value>();
-  for (const field of SCENE_FIELDS) {
-    const text = sceneText(data, field);
-    values.set(field, SCENE_FIELD_TYPES[field] === 'text' ? text : NUMBERS[field]!(data));
-    values.set(`${field}.text`, text);
-  }
+  for (const field of SCENE_FIELDS) setField(values, data, field);
   const user = data.player.online;
   const first = data.online?.previousFirst ?? null;
   const stars = data.beatmap.stars;
@@ -294,7 +347,6 @@ export function sceneValues(
     'online.previousFirst.accuracy.text',
     first === null ? null : `${formatAccuracy(first.accuracy, play.client)}%`,
   );
-  set('play.grade.colour', colourOfNumber(gradeColour(play.grade)));
   set('beatmap.stars.colour', stars === null ? null : colourOfHex(starColor(stars)));
   set('beatmap.stars.textColour', stars === null ? null : colourOfHex(starTextColor(stars)));
   set(
@@ -341,21 +393,8 @@ export function sceneValues(
       .slice(0, STYLE_PACK_LIMITS.sceneTicks)
       .map(({ x, label }): Item => ({ x, label })),
   );
-  const judgements = judgementItems(data);
-  set(
-    'play.judgements',
-    judgements.map(({ name, kind, count, text, share, countBefore, usedBefore }): Item => ({
-      name,
-      kind,
-      count,
-      text,
-      share,
-      countBefore,
-      usedBefore,
-    })),
-  );
-  set('play.judgements.total', judgementTotal(data));
-  set('play.judgements.used', judgements.filter((item) => item.count > 0).length);
+  setPlayLists(values, data);
+  set('scene.finalTag', false);
   set('online.topPlays', topPlays.rows);
   set(
     'online.topPlays.first',

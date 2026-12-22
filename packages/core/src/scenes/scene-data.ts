@@ -167,6 +167,10 @@ export interface SceneData {
     countsAs?: { pp: number; supersededPp: number | null };
   } | null;
   /**
+   * `play` is a moment of the play, not its result (see `sceneDataAt`); absent: the result.
+   */
+  unfinished?: true;
+  /**
    * The best scores the card changed (its clip's own); absent: the card lists the website's.
    * Read through `shownTopPlays`.
    */
