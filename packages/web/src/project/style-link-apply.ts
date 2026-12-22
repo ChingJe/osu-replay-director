@@ -54,6 +54,8 @@ export interface ApplyHost {
   ): Promise<void>;
   /** The version of `link` the page told last that the main process may not hold yet; null when none. */
   told(link: string): ToldVersion | null;
+  /** Whether the look `link` is in the project at `step`, which it is not before the step that put it in. */
+  isIn(link: string, step: object): boolean;
   /** Tells the person something (a message in English). */
   tell(message: string): void;
   /** Runs `run` once after `ms` milliseconds; returns what cancels it. */
@@ -227,7 +229,7 @@ export class LinkApplier {
           return;
         }
         if (isReshaped(state, this.host.told(link))) {
-          // Left for the person to put in whole: until then no edit may draw it in the version shown.
+          // No edit may draw what the project holds of the folder in the version shown.
           this.applied.delete(link);
           return;
         }
@@ -304,7 +306,7 @@ export class LinkApplier {
   keepUp(): void {
     const state = this.host.state();
     if (state === null || this.applied.size === 0) return;
-    const swaps = this.swapsFor(state.lineage);
+    const swaps = this.swapsFor(state);
     if (staysBehind(state.project, swaps)) this.rewrite(state, state.lineage);
   }
 
@@ -329,18 +331,18 @@ export class LinkApplier {
     return outcome;
   }
 
-  /** The swaps made for the project `whose` names: what was made for another is never applied. */
-  private swapsFor(whose: object): StyleVersionSwap[] {
-    return [...this.applied.values()]
-      .filter((entry) => entry.whose === whose)
-      .flatMap((entry) => entry.swaps);
+  /** The swaps made for the project `state` holds: what was made for another is never applied. */
+  private swapsFor({ lineage, step }: StudioState): StyleVersionSwap[] {
+    return [...this.applied]
+      .filter(([link, { whose }]) => whose === lineage && this.host.isIn(link, step))
+      .flatMap(([, { swaps }]) => swaps);
   }
 
   private change(
     whose: object,
     target: StudioState,
     outcome: Rewritten,
-  ): (project: StudioProject) => StudioProject {
+  ): (project: StudioProject, step: object) => StudioProject {
     const current = target.committed;
     const entries = [...this.applied].filter(([, entry]) => entry.whose === whose);
     const swaps = entries
@@ -361,10 +363,10 @@ export class LinkApplier {
             },
           ],
     );
-    return (project) => {
+    return (project, step) => {
       let next = styles(project);
       for (const { link, input } of inputs) {
-        if (outcome.failed.has(link)) continue;
+        if (outcome.failed.has(link) || !this.host.isIn(link, step)) continue;
         try {
           const followed = followLook(next, input);
           if (

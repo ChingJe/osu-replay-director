@@ -20,7 +20,7 @@ import { LaterEdit, mayApply } from '../../project/later-edit.ts';
 import { holdsLink, lookMisfit } from '../../project/look-plan.ts';
 import { refreshStylePacks } from '../../project/pack-list.ts';
 import { linksOf } from '../../project/style-links.ts';
-import type { StyleLinks } from '../../project/style-links.ts';
+import type { ProjectMark, StyleLinks } from '../../project/style-links.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
@@ -104,7 +104,6 @@ export class LookFolders {
   /** `Open style folder…`: a folder that holds a whole look; one the project has not applied before is put in it as one step. */
   private async open(links: StyleLinks): Promise<void> {
     const mark = links.here();
-    let linked: string | null = null;
     try {
       const answer = await call('styleFolders.open', { type: 'look' });
       if (answer.status === 'cancelled') return;
@@ -120,32 +119,42 @@ export class LookFolders {
         await links.discard(answer.state.link);
         return;
       }
-      // A link the project had already is not one to give up when this goes wrong.
-      if (!links.states().some((known) => known.link === answer.state.link)) {
-        linked = answer.state.link;
-      }
+      await this.use(links, answer.state, mark);
+    } catch (error) {
+      showToast(describeError(error), 'error');
+    }
+  }
+
+  /** Follows `folder` in the project, putting the whole look in first unless what the project holds of it follows by itself. */
+  private async use(links: StyleLinks, folder: StyleFolderState, mark: ProjectMark): Promise<void> {
+    // A link the project had already is not one to give up when this goes wrong.
+    const known = links.states().some(({ link }) => link === folder.link);
+    const linked = known ? null : folder.link;
+    try {
       const { state } = this.config;
-      const misfit = lookMisfit(answer.state, state.committed.timeline);
+      const misfit = lookMisfit(folder, state.committed.timeline);
       if (misfit !== null) {
         if (linked !== null) await links.discard(linked);
         showToast(misfit, 'error');
         return;
       }
       // Asked before the link is adopted: what the project holds of the folder now.
-      const holds = holdsLink(state.committed, answer.state);
-      links.adopt(answer.state);
+      const follows =
+        folder.applied !== null && holdsLink(state.committed, folder) && links.follows(folder);
+      links.adopt(folder);
       // A folder the project took a version of before, and still holds something of, is followed
-      // by the usual merge; any other (new to the project, or another look put in meanwhile) is
-      // put in whole.
-      if (answer.state.applied !== null && holds) return;
+      // by the usual merge; any other (new to the project, another look put in meanwhile, or one
+      // that changed its shape) is put in whole.
+      if (follows) return;
       await putLookIn({
         links,
         state,
-        folder: answer.state,
+        folder,
         label: 'Open style folder',
         mark,
+        followed: known,
         prefs: this.config.prefs(),
-        shrunk: (notes) => tellFolderShrunk(state, answer.state.name, notes),
+        shrunk: (notes) => tellFolderShrunk(state, folder.name, notes),
       });
     } catch (error) {
       // As it was before: no link.
@@ -166,9 +175,9 @@ export class LookFolders {
           state: config.state,
           parts: config.parts,
           appVersion: config.appVersion,
-          prefs: config.prefs,
           saveAsNew: config.saveAsNew,
           refreshLayoutPresets: () => config.layoutPresets.refresh(),
+          openAgain: (shown) => this.use(links, shown, links.here()),
           install: (shown) => this.install(links, shown),
           stop: (shown) => this.stop(links, shown),
         },

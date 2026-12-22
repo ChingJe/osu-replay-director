@@ -11,7 +11,7 @@ import type {
   LayoutPresetParts,
   StyleFolderState,
 } from '@ord/core';
-import { holdsLook, placesOfTracks, shapeOf, hasBackdrop } from '@ord/core/edit';
+import { holdsLook, placesOfTracks } from '@ord/core/edit';
 import type { LookFollowInput, PlaceVersions, PlacedClip } from '@ord/core/edit';
 import { folderRole, lookFolderToPreset, readLayoutFile } from '@ord/core/style-folders';
 import type { FolderStyle, LayoutFile } from '@ord/core/style-folders';
@@ -124,12 +124,6 @@ export function isReshaped(state: StyleFolderState, told: ToldVersion | null): b
   if (told !== null && !isEchoed(state.applied, told)) return told.frame !== shownFrame(state);
   const { applied } = state;
   return applied !== null && frameOf(applied, applied.layout) !== shownFrame(state);
-}
-
-/** Whether the picture behind the elements is that of another frame (the step that changed it was undone, say). */
-export function hasOtherPicture(state: StyleFolderState, timeline: FitInto['timeline']): boolean {
-  if (shapeOf(timeline) === 'horizontal') return false;
-  return hasBackdrop(timeline) !== (shownFrame(state) !== 'vertical');
 }
 
 /**

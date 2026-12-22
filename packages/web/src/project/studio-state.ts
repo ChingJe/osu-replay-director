@@ -163,6 +163,11 @@ export class StudioState {
     return this.history.step;
   }
 
+  /** Whether `at` (the step it is at now, when not said) is `step` or was made after it. */
+  isSince(step: object, at?: object): boolean {
+    return this.history.isSince(step, at);
+  }
+
   /**
    * Replaces the project of `step` by `fit` of it, wherever that step is in the history (a step
    * that is not the current one: it was undone while the play it changed loaded). Nothing is shown
@@ -360,10 +365,10 @@ export class StudioState {
   }
 
   /** Not a step of the history: an undo must not bring back what a program made of the project. */
-  rewrite(change: (project: StudioProject) => StudioProject): boolean {
+  rewrite(change: (project: StudioProject, step: object) => StudioProject): boolean {
     const before = this.projects;
-    const sound = (project: StudioProject): StudioProject => {
-      const next = change(project);
+    const sound = (project: StudioProject, step: object): StudioProject => {
+      const next = change(project, step);
       if (next.timeline === project.timeline) return next;
       const reason = timelineRefusal(next.timeline, this.context().styles);
       if (reason === null) return next;
@@ -371,7 +376,8 @@ export class StudioState {
       return project;
     };
     this.history.mapAll(sound);
-    if (this.draft !== null) this.draft = { ...this.draft, project: sound(this.draft.project) };
+    if (this.draft !== null)
+      this.draft = { ...this.draft, project: sound(this.draft.project, this.step) };
     const after = this.projects;
     if (after.every((project, index) => project === before[index])) return false;
     this.dropMissingSelection();

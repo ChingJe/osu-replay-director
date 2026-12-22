@@ -11,12 +11,11 @@ import type { LayoutPresetParts, StyleFolderState } from '@ord/core';
 import { shapeOf } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
-import { applyFolder } from '../../layout-presets/look-steps.ts';
+import { applyFolderChanges } from '../../layout-presets/look-steps.ts';
 import { lookPartsOf } from '../../layout-presets/look-put-in.ts';
 import { newLayoutPreset } from '../../layout-presets/layout-preset-look.ts';
 import { shapeOfShown } from '../../project/look-plan.ts';
 import type { StyleLinks } from '../../project/style-links.ts';
-import type { Prefs } from '../../prefs/prefs.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { confirmDialog } from '../../ui/confirm-dialog.ts';
 import { attachDropdown } from '../../ui/dropdown.ts';
@@ -24,7 +23,6 @@ import { showToast } from '../../ui/toast.ts';
 import { button } from '../panel/parts.ts';
 import { CHANGED_AGAIN } from '../style/style-folder-rows.ts';
 import { announceFolder, guardedButton, keepFocus } from '../style/style-folder-attention.ts';
-import { tellFolderShrunk } from './layouts-apply.ts';
 import {
   arrow,
   attempt,
@@ -42,20 +40,20 @@ export interface LookRowInput {
   /** The look as the project has it now (read when the person saves it). */
   readonly parts: () => Promise<LayoutPresetParts>;
   readonly appVersion: () => string;
-  readonly prefs: () => Prefs;
   /** Reads the person's own layout presets again (after one was made). */
   readonly refreshLayoutPresets: () => Promise<void>;
   /** Saves the look as one of the person's own layout presets, which they name. */
   readonly saveAsNew: () => Promise<void>;
+  /** `Open again`: puts the whole look in, as `Open style folder…` does with a new one. */
+  readonly openAgain: (folder: StyleFolderState) => Promise<void>;
   /** `Install…`: installs the styles of the version shown, then the project draws them. */
   readonly install: (folder: StyleFolderState) => Promise<void>;
   /** `Stop watching`: stops the link; the keyboard goes to the next row. */
   readonly stop: (folder: StyleFolderState) => Promise<void>;
 }
 
-/** @internal */
-export const RESHAPED_NOTE =
-  'The shape of this look changed, so the project stays as it is. Apply folder changes puts the whole look in again.';
+const RESHAPED_NOTE =
+  'The shape of this look changed, so the project does not follow it. Open again replaces the layout of the project with that of the folder.';
 
 /** Most lines the row names (an element, card or the thumbnail each); the rest are counted. */
 const MAX_LINES = 3;
@@ -165,17 +163,10 @@ export function lookRow(input: LookRowInput, folder: StyleFolderState): HTMLElem
       : []),
   ]);
   const { reshaped } = differences;
-  const apply = guardedButton(folder.link, 'Apply folder changes', 'folder-apply', () =>
-    attempt(() =>
-      applyFolder({
-        links,
-        state,
-        folder,
-        prefs: input.prefs(),
-        shrunk: (notes) => tellFolderShrunk(state, folder.name, notes),
-      }),
-    ),
-  );
+  const apply = button('Apply folder changes', 'folder-apply', () => {
+    const refused = applyFolderChanges(links, state, folder);
+    if (refused !== null) showToast(refused, 'error');
+  });
   const changes = el(
     'div',
     { class: 'studio-folder__modified', attrs: { 'data-studio': 'folder-modified' } },
@@ -214,9 +205,16 @@ export function lookRow(input: LookRowInput, folder: StyleFolderState): HTMLElem
         : []),
       problemRows(folder),
       el('div', { class: 'studio-actions' }, [
-        ...(modified || reshaped ? [apply] : []),
+        ...(reshaped
+          ? [
+              guardedButton(folder.link, 'Open again', 'folder-open-again', () =>
+                input.openAgain(folder),
+              ),
+            ]
+          : []),
         ...(modified
           ? [
+              apply,
               guardedButton(folder.link, 'Save to layout preset', 'folder-save-layout', () =>
                 attempt(() => saveLayout(input, folder)),
               ),

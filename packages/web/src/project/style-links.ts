@@ -11,6 +11,7 @@ import { IpcCallError, call, onEvent } from '../ipc.ts';
 import { holdDrafts } from '../render/pack/installed-packs.ts';
 import { LaterEdit } from './later-edit.ts';
 import type { LookFit } from './look-fit.ts';
+import { isReshaped } from './look-plan.ts';
 import type { LookPlan, ToldVersion } from './look-plan.ts';
 import { LookModified } from './look-modified.ts';
 import type { LookDifferences } from './look-modified.ts';
@@ -104,6 +105,8 @@ export class StyleLinks {
   private failures = 0;
   /** The version each link was told to have in the project last, until the project is left. */
   private readonly last = new Map<string, ToldVersion>();
+  /** The step that put a look in another shape in the project: the steps before it are not the link's. */
+  private readonly since = new Map<string, { whose: object; step: object }>();
   /** The number of the latest `markApplied` call of each link. */
   private readonly calls = new Map<string, number>();
   /** What the main process could not be told of what was applied, by link: told again when a state of the link comes. */
@@ -143,6 +146,7 @@ export class StyleLinks {
       fit: () => this.fitter,
       applied: (link, number, given, look) => this.markApplied(link, number, given, look),
       told: (link) => this.last.get(link) ?? null,
+      isIn: (link, step) => this.isIn(link, step),
       tell: (message) => this.tell(message),
       after,
     });
@@ -177,9 +181,28 @@ export class StyleLinks {
    */
   modified(link: string): LookDifferences {
     const held = this.known.get(link);
-    return held === undefined
+    return held === undefined || !this.isIn(link)
       ? NO_DIFFERENCES
       : this.differences.of(this.state, held, this.last.get(link) ?? null);
+  }
+
+  private isIn(link: string, step?: object): boolean {
+    const since = this.since.get(link);
+    const { state } = this;
+    if (since === undefined || state === null || since.whose !== state.lineage) return true;
+    return state.isSince(since.step, step);
+  }
+
+  /** Whether the project takes the version `folder` shows by itself: not one in another shape than it has. */
+  follows(folder: StyleFolderState): boolean {
+    return this.isIn(folder.link) && !isReshaped(folder, this.last.get(folder.link) ?? null);
+  }
+
+  /** The last step put the whole look `link` in a project that did not follow it. */
+  startedNow(link: string): void {
+    if (this.state !== null) {
+      this.since.set(link, { whose: this.state.lineage, step: this.state.step });
+    }
   }
 
   /** Calls `listener` when a state of a link changed or a link was added or ended; returns what stops it. */
@@ -394,6 +417,7 @@ export class StyleLinks {
     this.owed.clear();
     this.calls.clear();
     this.last.clear();
+    this.since.clear();
     this.known.clear();
     this.differences.forget();
     this.applier.forget();
@@ -405,6 +429,7 @@ export class StyleLinks {
     this.owed.delete(link);
     this.calls.delete(link);
     this.last.delete(link);
+    this.since.delete(link);
     this.known.drop(link);
     this.differences.forget(link);
     this.applier.forget(link);

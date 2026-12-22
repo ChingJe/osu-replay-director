@@ -29,7 +29,7 @@ export interface LookDifferences {
   readonly items: readonly string[];
   /** What differs, one line for each element, card or the thumbnail, by the studio's names (`Combo: position and size`). */
   readonly lines: readonly string[];
-  /** The version shown is for another frame than the one in the project, which therefore does not follow it. */
+  /** The version shown is in another shape than the one in the project, which does not take it. */
   readonly reshaped: boolean;
 }
 
@@ -107,8 +107,8 @@ export class LookModified {
     last: ToldVersion | null,
   ): LookDifferences | null {
     const project = state.committed;
-    if (lookMisfit(link, project.timeline) !== null) return NONE;
     if (isReshaped(link, last)) return holdsLink(project, link) ? RESHAPED : NONE;
+    if (lookMisfit(link, project.timeline) !== null) return NONE;
     const into = { timeline: project.timeline, fit: this.fit() };
     const plan = lookPlanOf(link, installedPack, into);
     if (plan === 'unfitted') {

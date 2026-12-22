@@ -172,7 +172,7 @@ export async function putLookIn(input: {
   mark: ProjectMark;
   prefs: Prefs;
   cancelled?: () => boolean;
-  /** The project follows the folder already: the link stays when the step is not made. */
+  /** The project had the link already: it stays when the step is not made. */
   followed?: boolean;
   keep?: ReadonlyMap<string, string>;
   /** Told after the step when a horizontal look was made smaller, with what could not be. */
@@ -225,8 +225,10 @@ export async function putLookIn(input: {
   const { timeline } = state.committed;
   const refused = lockedChange(timeline, next.timeline);
   if (refused !== null) throw new Error(refused);
+  const follows = links.follows(latest);
   const made = state.commit(changeOf(next), label);
   if (!made.ok) throw new Error(made.reason);
+  if (!follows) links.startedNow(latest.link);
   if (isShrunkFor(shapeOfShown(latest), timeline)) input.shrunk?.(unreadSkinNotes(plan));
   await links.markApplied(latest.link, plan.number, placesGivenBy(plan), plan);
   return 'done';
