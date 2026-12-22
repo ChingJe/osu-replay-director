@@ -8,6 +8,9 @@ import { settlesWithin, until } from './timing.ts';
 /** Node says every program it starts here (https://nodejs.org/api/diagnostics_channel.html#child-process). */
 const STARTED = 'child_process';
 
+/** How long a program that was killed may take to be gone. */
+const KILLED_MS = 5000;
+
 const runs = (child: ChildProcess): boolean =>
   child.pid !== undefined && child.exitCode === null && child.signalCode === null;
 
@@ -29,11 +32,18 @@ export interface Watch {
   finish(graceMs?: number): Promise<string[]>;
 }
 
-let endEarlier = (): void => {};
+let unfinished: Watch | null = null;
 
-/** Watches this process from now on. It ends an earlier watch: a skipped file never finishes its own. */
+/**
+ * Finishes the watch of the file before when that file could not: the hooks of a file that is
+ * skipped, or whose import fails, never run.
+ */
+export async function finishEarlierWatch(): Promise<string[]> {
+  return (await unfinished?.finish()) ?? [];
+}
+
+/** Watches this process from now on. */
 export function watchLeftovers(): Watch {
-  endEarlier();
   const env = { ...process.env };
   const folder = process.cwd();
   const started = new Set<ChildProcess>();
@@ -41,20 +51,23 @@ export function watchLeftovers(): Watch {
     started.add((message as { process: ChildProcess }).process);
   };
   subscribe(STARTED, note);
-  endEarlier = () => unsubscribe(STARTED, note);
-  return {
+  const watch: Watch = {
     async finish(graceMs = 5000) {
-      endEarlier();
+      if (unfinished === watch) unfinished = null;
+      unsubscribe(STARTED, note);
       const found: string[] = [];
       const running = (): ChildProcess[] => [...started].filter(runs);
-      await settlesWithin(
-        until(() => running().length === 0, { timeoutMs: graceMs }),
-        graceMs,
-      );
+      const ended = (ms: number) =>
+        settlesWithin(
+          until(() => running().length === 0, { timeoutMs: ms }),
+          ms,
+        );
+      await ended(graceMs);
       for (const child of running()) {
         found.push(named(child));
         child.kill('SIGKILL');
       }
+      await ended(KILLED_MS);
       for (const name of changedNames(env, process.env)) {
         found.push(`the environment variable ${name}`);
         if (env[name] === undefined) delete process.env[name];
@@ -67,4 +80,6 @@ export function watchLeftovers(): Watch {
       return found;
     },
   };
+  unfinished = watch;
+  return watch;
 }
