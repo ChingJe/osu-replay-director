@@ -78,6 +78,7 @@ import {
 } from './files/boot-background.ts';
 import type { BootBackground } from './files/boot-background.ts';
 import { openFolder } from './files/open-folder.ts';
+import { playVideo } from './files/play-video.ts';
 import { trashItem } from './files/trash.ts';
 import { defaultVideoFolder } from './files/video-folder.ts';
 import { EVENT_CHANNEL, FRAME_PORT_CHANNEL } from './shared.ts';
@@ -682,6 +683,7 @@ async function startServices(): Promise<AppServices> {
       return result.canceled ? null : (result.filePaths[0] ?? null);
     },
     showInFolder: (file) => shell.showItemInFolder(file),
+    playVideo: (file) => playVideo(file, (p) => shell.openPath(p)),
     isFullScreen: () => mainWindow?.isFullScreen() ?? false,
     setFullScreen: (on) => mainWindow?.setFullScreen(on),
     answerClose: (answer) => closeGuard.answer(answer),
