@@ -10,7 +10,7 @@
  * packets before (AAC's overlap, Opus' and Vorbis' windows, MP3's bit reservoir) is there, and
  * what comes out before the window is dropped. The codec's own delay (`primingFrames`) is not
  * part of the sound, and a track that the file starts before time 0 is cut there; one that the
- * file starts after it has silence before it.
+ * file starts after it has silence before it, and so has a hole the file leaves between two packets.
  *
  * The decoder is WebCodecs' `AudioDecoder`; PCM is converted here. The samples are planar
  * floats at the track's own rate, with the channels the file has.
@@ -328,36 +328,38 @@ export class SoundWindows {
     const { track } = this;
     const layout = track.pcm!;
     const frameBytes = PCM_WIDTH[layout.format] * track.channels;
-    const parts: Float32Array[][] = [];
-    let n = n0;
-    let packet = await packetOf(this.file, this.index, n0);
-    while (n < n1 && packet < track.packets) {
-      const page = await this.file.soundPage(this.index, this.pageOf(packet));
-      const i = packet - page.first;
+    const out = silence(track.channels, n1 - n0);
+    const packet = await packetOf(this.file, this.index, n0);
+    for (let at = packet; at < track.packets; at++) {
+      const page = await this.file.soundPage(this.index, this.pageOf(at));
+      const i = at - page.first;
       const first = page.times[i]!;
-      const frames = Math.floor(page.sizes[i]! / frameBytes);
-      const from = Math.max(n, first);
-      const to = Math.min(n1, first + frames);
-      if (to > from) {
-        const bytes = await this.file.read(
-          page.offsets[i]! + (from - first) * frameBytes,
-          (to - from) * frameBytes,
-        );
-        parts.push(pcmSamples(bytes, layout, track.channels));
-        n = to;
+      if (first >= n1) break;
+      const from = Math.max(n0, first);
+      const to = Math.min(n1, first + Math.floor(page.sizes[i]! / frameBytes));
+      if (to <= from) continue;
+      const bytes = await this.file.read(
+        page.offsets[i]! + (from - first) * frameBytes,
+        (to - from) * frameBytes,
+      );
+      for (const [c, samples] of pcmSamples(bytes, layout, track.channels).entries()) {
+        out[c]!.set(samples, from - n0);
       }
-      packet++;
     }
-    return join(parts, track.channels);
+    return out;
   }
 
-  /** The packet that many bytes of packets before `packet` begin at (`packet` itself for none). */
-  private async packetBefore(packet: number, bytes: number): Promise<number> {
+  /** The packet that packets with `amount` of `what` before `packet` begin at (`packet` itself for none). */
+  private async packetBefore(
+    packet: number,
+    amount: number,
+    what: 'sizes' | 'samples',
+  ): Promise<number> {
     let found = packet;
-    for (let have = 0; found > 0 && have < bytes;) {
+    for (let have = 0; found > 0 && have < amount;) {
       found--;
       const page = await this.file.soundPage(this.index, this.pageOf(found));
-      have += page.sizes[found - page.first]!;
+      have += page[what][found - page.first]!;
     }
     return found;
   }
@@ -367,13 +369,23 @@ export class SoundWindows {
     return Math.max(0, partitionPoint(pages.length, (index) => pages[index]!.first <= packet) - 1);
   }
 
-  /** The decoded samples `n0` to `n1` of the track, by decoding from a few packets before. */
+  /** The packet to start the decoder at for the sample `n` (see {@link prerollOf}). */
+  private async startOf(n: number): Promise<number> {
+    const preroll = prerollOf(this.track);
+    let packet = await packetOf(this.file, this.index, n);
+    packet = await this.packetBefore(packet, preroll.frames, 'samples');
+    packet = await this.packetBefore(packet, preroll.bytes, 'sizes');
+    return Math.max(0, packet - preroll.packets);
+  }
+
+  /**
+   * The samples `n0` to `n1` of the track, by decoding from a few packets before. A decoder gives
+   * the samples of its packets one after the other, whatever their times: each packet's are put
+   * where the index says it starts, which leaves the holes silent, and the later of two packets
+   * that overlap is the one heard.
+   */
   private async codec(n0: number, n1: number): Promise<Float32Array[]> {
     const { track } = this;
-    const preroll = prerollOf(track);
-    let packet = await packetOf(this.file, this.index, Math.max(0, n0 - preroll.frames));
-    packet = await this.packetBefore(packet, preroll.bytes);
-    packet = Math.max(0, packet - preroll.packets);
     const blocks: Float32Array[][] = [];
     let failure: unknown = null;
     const codec = this.make(
@@ -392,40 +404,34 @@ export class SoundWindows {
         failure ??= error;
       },
     );
-    let decodedFrom = -1;
-    let fedCount = 0;
-    // The stored number of a Vorbis packet is where its output ends, so the first packet at or
-    // after `n1` is the last one to feed: its output is the window's end. For every other codec
-    // it is where the output begins, and that packet is not needed.
-    const endsOutput = track.codec === 'vorbis';
+    // Where each packet fed starts on the track, and how many samples it gives.
+    const starts: number[] = [];
+    const samples: number[] = [];
     try {
-      for (let fed = packet; fed < track.packets;) {
+      for (let fed = await this.startOf(n0); fed < track.packets;) {
         const page = await this.file.soundPage(this.index, this.pageOf(fed));
         const last = Math.min(page.first + page.count, track.packets);
         const lastIndex = last - 1 - page.first;
-        if (!endsOutput && page.times[fed - page.first]! >= n1) break;
+        if (page.times[fed - page.first]! >= n1) break;
         const low = page.offsets[fed - page.first]!;
         const high = page.offsets[lastIndex]! + page.sizes[lastIndex]!;
         if (high > low && high - low <= 16 * 1024 * 1024) await this.file.prepare(low, high - low);
         for (; fed < last; fed++) {
           const i = fed - page.first;
-          const reached = page.times[i]! >= n1;
-          if (reached && !endsOutput) {
+          const start = page.times[i]!;
+          if (start >= n1) {
             fed = track.packets;
             break;
           }
-          if (decodedFrom < 0) decodedFrom = page.times[i]!;
           if (failure !== null) throw failure;
           codec.decode({
-            timestamp: Math.round((page.times[i]! * 1e6) / track.sampleRate),
+            timestamp: Math.round((start * 1e6) / track.sampleRate),
             data: await this.file.read(page.offsets[i]!, page.sizes[i]!),
           });
-          fedCount++;
-          // A Vorbis decoder gives nothing for the packet it starts at: the one that ends the window is not the first fed.
-          if (reached && (!endsOutput || fedCount >= 2)) {
-            fed = track.packets;
-            break;
-          }
+          // A Vorbis decoder gives nothing for the packet it starts at.
+          const silent = track.codec === 'vorbis' && starts.length === 0;
+          starts.push(start);
+          samples.push(silent ? 0 : page.samples[i]!);
         }
       }
       await codec.flush();
@@ -433,18 +439,35 @@ export class SoundWindows {
     } finally {
       codec.close();
     }
-    if (decodedFrom < 0) return Array.from({ length: track.channels }, () => new Float32Array(0));
-    // The blocks are in order: the decoder's samples, counted from the first packet fed.
-    const all = join(blocks, blocks[0]?.length ?? track.channels);
-    const from = n0 - (decodedFrom + droppedByDecoder(track));
-    // Less than the window needs would play as silence; say so instead.
-    if ((all[0]?.length ?? 0) < from + (n1 - n0)) {
-      throw new Error(
-        `The sound decodes to ${all[0]?.length ?? 0} samples where the file says ${from + (n1 - n0)} are there.`,
-      );
+    const all = join(blocks, track.channels);
+    const out = silence(track.channels, n1 - n0);
+    // Where the packet's samples are among those the decoder gave.
+    let at = -droppedByDecoder(track);
+    for (const [i, start] of starts.entries()) {
+      const from = Math.max(n0, start, start - at);
+      const to = Math.min(n1, start + samples[i]!);
+      if (to > from) {
+        // Less than the window needs would play as silence; say so instead.
+        const given = all[0]?.length ?? 0;
+        const needed = at + (to - start);
+        if (given < needed) {
+          throw new Error(
+            `The sound decodes to ${given} samples where the file says ${needed} are there.`,
+          );
+        }
+        for (const [c, channel] of out.entries()) {
+          channel.set(all[c]!.subarray(at + (from - start), needed), from - n0);
+        }
+      }
+      at += samples[i]!;
     }
-    return all.map((samples) => samples.subarray(from, from + (n1 - n0)));
+    return out;
   }
+}
+
+/** `length` samples of silence in each of `channels` channels. */
+function silence(channels: number, length: number): Float32Array[] {
+  return Array.from({ length: channels }, () => new Float32Array(length));
 }
 
 /** Planar blocks joined, channel by channel. */

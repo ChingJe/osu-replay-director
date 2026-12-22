@@ -1,6 +1,7 @@
 /**
  * How large the converted file is, for each quality and size, told before the user chooses
- * (`estimatesFor`, about, never exact; the disk-space check uses it).
+ * (`estimatesFor`, about, never exact; the disk-space check uses it), or nothing when the size of
+ * the picture is not known.
  * The bits a pixel takes also set the bitrate of an encoder that has no quality setting of its own.
  */
 
@@ -27,8 +28,9 @@ function workOf(facts: MediaFacts): { pixels: number; fps: number } {
   };
 }
 
-/** How large converting `facts` makes the file, at each quality and size. */
+/** How large converting `facts` makes the file, at each quality and size; null when nothing is known of its picture. */
 export function estimatesFor(facts: MediaFacts) {
+  if (facts.video === null && facts.kind !== 'audio') return null;
   const seconds = (facts.durationMs ?? 0) / 1000;
   const { pixels, fps } = workOf(facts);
   const make = (quality: ConvertQuality, half: boolean) => {

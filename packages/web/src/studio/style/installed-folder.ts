@@ -9,10 +9,7 @@ import type { StyleLinks } from '../../project/style-links.ts';
 import { swapProjectStyles } from '../../project/style-swap.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 
-/**
- * Puts `pack` where the versions of `folder` are drawn, then stops watching the folder; throws,
- * still watching it, when the project refuses the change.
- */
+/** The folder is let go of last: a project that refuses the change goes on watching it. */
 export async function installedFolder(
   links: StyleLinks,
   state: StudioState,

@@ -45,7 +45,7 @@ export function problemAt(draft: Draft, clip: Readonly<AnyClip>, at: number): st
     return 'cannot be split: a failure effect is one piece';
   }
   const rate = draft.tl.clockRate;
-  const min = lengthLimits(clip, rate).min;
+  const min = lengthLimits(clip, rate).minVideoMs;
   if (at - clip.start < min - TIME_EPSILON || endOf(draft, clip) - at < min - TIME_EPSILON) {
     return `would leave a part shorter than ${seconds(min)}`;
   }

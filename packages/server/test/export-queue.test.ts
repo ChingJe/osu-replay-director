@@ -1,4 +1,4 @@
-import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
@@ -9,8 +9,9 @@ import type {
   FfmpegInfo,
   FileNameValues,
 } from '@ord/core';
-import { FFMPEG_VIDEO_ENCODERS, NO_FFMPEG_MEDIA } from '@ord/core';
+import { FFMPEG_VIDEO_ENCODERS, NO_FFMPEG_MEDIA, hasUnnamedVideo } from '@ord/core';
 import { OrdError } from '../src/errors.ts';
+import { OutputFile, UnnamedVideoError } from '../src/export/output-file.ts';
 import { INTERRUPTED_MESSAGE, ExportQueue } from '../src/export/queue.ts';
 import type { ExportQueueOptions } from '../src/export/queue.ts';
 import { queuedJob, sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
@@ -463,6 +464,134 @@ describe('ExportQueue: cancelling and failing', () => {
     expect(queue.state().items[0]).toMatchObject({ id: a.id, state: 'cancelled' });
     expect(await readdir(videos())).toEqual([]);
     await expect(queue.enqueue(jobNamed('b'))).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  });
+});
+
+describe('ExportQueue: a queue file that cannot be written', () => {
+  const settings = () => path.join(root, 'settings');
+  /** Puts a file where the folder of the queue file was, so that nothing can be written there. */
+  async function block(): Promise<void> {
+    await rename(settings(), `${settings()}-away`);
+    await writeFile(settings(), 'not a folder');
+  }
+  async function unblock(): Promise<void> {
+    await rm(settings());
+    await rename(`${settings()}-away`, settings());
+  }
+
+  it('does not keep a job from starting, being cancelled and making room for the next', async () => {
+    const queue = await openQueue();
+    const a = await queue.enqueue(jobNamed('a'));
+    const b = await queue.enqueue(jobNamed('b'));
+    await block();
+    expect((await queue.next())?.id).toBe(a.id);
+    expect(states(changes.at(-1)!)).toEqual(['running', 'queued']);
+    expect(warnings).toEqual(['The export queue could not be saved.']);
+    expect(states(await queue.cancel(a.id))).toEqual(['cancelling', 'queued']);
+    await queue.fail(a.id, 'The export was cancelled.');
+    expect(states(queue.state())).toEqual(['cancelled', 'queued']);
+    expect((await queue.next())?.id).toBe(b.id);
+    // The next change that can be written saves the whole queue.
+    await unblock();
+    await queue.fail(b.id, 'No GPU.');
+    expect(states((await openQueue()).state())).toEqual(['cancelled', 'failed']);
+  });
+
+  it('refuses a new job, and leaves none behind', async () => {
+    const queue = await openQueue();
+    const seen = changes.length;
+    await block();
+    const refused = queue.enqueue(jobNamed('a'));
+    await expect(refused).rejects.toBeInstanceOf(OrdError);
+    await expect(refused).rejects.toThrow('The video could not be queued.');
+    expect(queue.state().items).toEqual([]);
+    expect(changes).toHaveLength(seen);
+    expect(wakes).toBe(0);
+    await unblock();
+    await queue.enqueue(jobNamed('a'));
+    expect(states(queue.state())).toEqual(['queued']);
+  });
+
+  it('finishes the job whose video is there, tells of it and wakes the next', async () => {
+    const queue = await openQueue();
+    const a = await queue.enqueue(jobNamed('a'));
+    await queue.enqueue(jobNamed('b'));
+    await queue.next();
+    await queue.writeFile(a.id, 0, new Uint8Array(3));
+    const before = wakes;
+    await block();
+    await expect(queue.finish(a.id)).resolves.toMatchObject({ state: 'done', bytes: 3 });
+    expect(await readdir(videos())).toEqual(['a.mp4']);
+    expect(states(changes.at(-1)!)).toEqual(['done', 'queued']);
+    expect(wakes).toBe(before + 1);
+    await queue.close();
+    await unblock();
+  });
+});
+
+describe('ExportQueue: a complete video that cannot be renamed', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /** Job `a`, its video complete in the `.part` file and its renaming refused. */
+  async function unnamed() {
+    const queue = await openQueue();
+    const a = await queue.enqueue(jobNamed('a'));
+    await queue.next();
+    await queue.writeFile(a.id, 0, new Uint8Array(4));
+    const part = path.join(videos(), 'a.mp4.part');
+    vi.spyOn(OutputFile.prototype, 'finish').mockRejectedValueOnce(
+      new UnnamedVideoError('a.mp4', part, 4, new Error('refused')),
+    );
+    await expect(queue.finish(a.id)).rejects.toMatchObject({ code: 'WRITE_FAILED' });
+    return { queue, id: a.id };
+  }
+
+  it('fails the job, says where the video is and keeps it', async () => {
+    const { queue, id } = await unnamed();
+    const [item] = queue.state().items;
+    expect(item).toMatchObject({ id, state: 'failed' });
+    expect(item!.error).toContain('"a.mp4.part"');
+    expect(await readdir(videos())).toEqual(['a.mp4.part']);
+    expect(hasUnnamedVideo(item!)).toBe(true);
+  });
+
+  it('is no temporary file, also after a restart', async () => {
+    const { queue, id } = await unnamed();
+    expect(await queue.tempUsage()).toBe(0);
+    await queue.clearTemp();
+    await queue.close();
+    const reopened = await openQueue();
+    expect(hasUnnamedVideo(reopened.state().items[0]!)).toBe(true);
+    expect(await reopened.tempUsage()).toBe(0);
+    await reopened.clearTemp();
+    expect(await readdir(videos())).toEqual(['a.mp4.part']);
+    // The queue still knows it: it goes with its own row.
+    await reopened.remove([id]);
+    expect(await readdir(videos())).toEqual([]);
+  });
+
+  it('is not deleted with an earlier export whose video had the same temporary name', async () => {
+    const { queue, id } = await unnamed();
+    await rename(path.join(videos(), 'a.mp4.part'), path.join(videos(), 'mine.mp4'));
+    const second = await queue.enqueue(jobNamed('a'));
+    await queue.next();
+    vi.spyOn(OutputFile.prototype, 'finish').mockRejectedValueOnce(
+      new UnnamedVideoError('a.mp4', path.join(videos(), 'a.mp4.part'), 0, new Error('refused')),
+    );
+    await expect(queue.finish(second.id)).rejects.toMatchObject({ code: 'WRITE_FAILED' });
+    await queue.remove([id]);
+    expect((await readdir(videos())).sort()).toEqual(['a.mp4.part', 'mine.mp4']);
+  });
+
+  it('deletes the video with the job, unless the user has renamed it', async () => {
+    const { queue, id } = await unnamed();
+    await queue.remove([id]);
+    expect(await readdir(videos())).toEqual([]);
+
+    const again = await unnamed();
+    await rename(path.join(videos(), 'a.mp4.part'), path.join(videos(), 'mine.mp4'));
+    await again.queue.remove([again.id]);
+    expect(await readdir(videos())).toEqual(['mine.mp4']);
   });
 });
 

@@ -7,7 +7,7 @@
  */
 
 import { SampleSet } from '../types.ts';
-import type { Rgb, Vec2 } from '../types.ts';
+import type { Rgb } from '../types.ts';
 import {
   normalizePathSeparators,
   parseInteger,
@@ -21,7 +21,7 @@ import type {
   Beatmap,
   HitObjectData,
   HitSample,
-  SliderCurveType,
+  SliderCurveSegment,
   SliderEdgeSet,
   TimingPoint,
 } from './types.ts';
@@ -43,6 +43,16 @@ const TYPE_COLOUR_SKIP_SHIFT = 4;
 
 /** Upper bound on slider traversals; guards against absurd values in broken files. */
 const MAX_SLIDES = 9000;
+
+/**
+ * An object with a position, a control point or a length beyond this is dropped, osu! pixels.
+ * osu!lazer's limit is 131,072 (`Parsing.MAX_COORDINATE_VALUE`), but real beatmaps have sliders
+ * farther out.
+ */
+const MAX_DISTANCE = 1_000_000;
+
+/** An object with a B-spline of a higher degree is dropped; osu!lazer's editor writes 4. */
+const MAX_SPLINE_DEGREE = 32;
 
 const HEADER_PATTERN = /^osu file format v(\d+)/;
 
@@ -343,7 +353,11 @@ function parseTimingPoint(line: string): TimingPoint | null {
   const parts = line.split(',');
   const time = parseNumber(parts[0], Number.NaN);
   const beatLength = parseNumber(parts[1], Number.NaN);
-  if (Number.isNaN(time) || Number.isNaN(beatLength)) return null;
+  const uninherited = parseInteger(parts[6], 1) !== 0;
+  if (Number.isNaN(time)) return null;
+  // Some beatmaps write NaN on a green line on purpose (see `TimingPoint.beatLength`).
+  if (Number.isNaN(beatLength) && (uninherited || !/^[+-]?nan$/i.test(parts[1]!.trim())))
+    return null;
   return {
     time,
     beatLength,
@@ -351,7 +365,7 @@ function parseTimingPoint(line: string): TimingPoint | null {
     sampleSet: toSampleSet(parseInteger(parts[3], 0)),
     sampleIndex: parseInteger(parts[4], 0),
     volume: parseInteger(parts[5], 100),
-    uninherited: parseInteger(parts[6], 1) !== 0,
+    uninherited,
     effects: parseInteger(parts[7], 0),
   };
 }
@@ -384,22 +398,58 @@ function parseHitSample(value: string | undefined): HitSample {
   };
 }
 
-function parseCurve(value: string): { curveType: SliderCurveType; curvePoints: Vec2[] } | null {
-  const tokens = value.split('|');
-  const typeToken = tokens[0]!.trim().charAt(0).toUpperCase();
-  if (typeToken !== 'L' && typeToken !== 'P' && typeToken !== 'B' && typeToken !== 'C') {
-    return null;
-  }
-  const curvePoints: Vec2[] = [];
-  for (let i = 1; i < tokens.length; i++) {
-    const coords = tokens[i]!.split(':');
+function isTooFar(distance: number): boolean {
+  return Math.abs(distance) > MAX_DISTANCE;
+}
+
+/** The start of a curve segment (`L`, `B3`), without its points; null for anything else. */
+function parseCurveType(token: string): SliderCurveSegment | null {
+  const type = token.charAt(0).toUpperCase();
+  if (type !== 'L' && type !== 'P' && type !== 'B' && type !== 'C') return null;
+  const degree = type === 'B' ? parseInteger(token.slice(1), 0) : 0;
+  return { type, ...(degree > 0 && { degree }), points: [] };
+}
+
+/**
+ * `<type>|x:y|x:y|...`, where another type may follow part way, in every format as osu!lazer's
+ * `ConvertHitObjectParser` reads them. Stable takes the last type for the whole curve instead, by
+ * a comment in osu!lazer's `LegacyBeatmapExporter`. Null when the curve cannot be read.
+ */
+function parseCurve(value: string): SliderCurveSegment[] | null {
+  const [first, ...tokens] = value.split('|');
+  const head = parseCurveType(first!.trim());
+  if (head === null) return null;
+  const curve = [head];
+  for (const token of tokens) {
+    const segment = parseCurveType(token.trim());
+    if (segment !== null) {
+      curve.push(segment);
+      continue;
+    }
+    const coords = token.split(':');
     if (coords.length !== 2) continue;
     const x = parseNumber(coords[0], Number.NaN);
     const y = parseNumber(coords[1], Number.NaN);
     if (Number.isNaN(x) || Number.isNaN(y)) continue;
-    curvePoints.push({ x, y });
+    if (isTooFar(x) || isTooFar(y)) return null;
+    curve.at(-1)!.points.push({ x, y });
   }
-  return { curveType: typeToken, curvePoints };
+  if (curve.some(({ degree = 0 }) => degree > MAX_SPLINE_DEGREE)) return null;
+  // A later segment without a point has nowhere to start.
+  return curve.slice(1).some((segment) => segment.points.length === 0) ? null : curve;
+}
+
+/** The entries of a `|`-separated list for the edges of a slider; those after its last are cut. */
+function listOfEdges(value: string | undefined, slides: number): string[] {
+  return value ? value.split('|', slides + 1) : [];
+}
+
+function parseEdgeSet(value: string): SliderEdgeSet {
+  const [normalSet, additionSet] = value.split(':');
+  return {
+    normalSet: toSampleSet(parseInteger(normalSet, 0)),
+    additionSet: toSampleSet(parseInteger(additionSet, 0)),
+  };
 }
 
 function parseHitObject(line: string): HitObjectData | null {
@@ -411,6 +461,7 @@ function parseHitObject(line: string): HitObjectData | null {
   if (Number.isNaN(x) || Number.isNaN(y) || Number.isNaN(time) || Number.isNaN(type)) {
     return null;
   }
+  if (isTooFar(x) || isTooFar(y)) return null;
 
   const common = {
     x,
@@ -432,37 +483,20 @@ function parseHitObject(line: string): HitObjectData | null {
 
     const slides = Math.min(MAX_SLIDES, Math.max(1, parseInteger(parts[6], 1)));
     const length = Math.max(0, parseNumber(parts[7], 0));
+    if (isTooFar(length)) return null;
     const hitSample = parseHitSample(parts[10]);
-
-    const edgeSoundTokens = parts[8] ? parts[8].split('|') : [];
-    const edgeSetTokens = parts[9] ? parts[9].split('|') : [];
-    const edgeSounds: number[] = [];
-    const edgeSets: SliderEdgeSet[] = [];
-    for (let edge = 0; edge <= slides; edge++) {
-      edgeSounds.push(parseInteger(edgeSoundTokens[edge], common.hitSound));
-
-      const setToken = edgeSetTokens[edge];
-      if (setToken === undefined) {
-        edgeSets.push({ normalSet: hitSample.normalSet, additionSet: hitSample.additionSet });
-      } else {
-        const sets = setToken.split(':');
-        edgeSets.push({
-          normalSet: toSampleSet(parseInteger(sets[0], 0)),
-          additionSet: toSampleSet(parseInteger(sets[1], 0)),
-        });
-      }
-    }
 
     return {
       kind: 'slider',
       ...common,
       hitSample,
-      curveType: curve.curveType,
-      curvePoints: curve.curvePoints,
+      curve,
       slides,
       length,
-      edgeSounds,
-      edgeSets,
+      edgeSounds: listOfEdges(parts[8], slides).map((sound) =>
+        parseInteger(sound, common.hitSound),
+      ),
+      edgeSets: listOfEdges(parts[9], slides).map(parseEdgeSet),
     };
   }
 

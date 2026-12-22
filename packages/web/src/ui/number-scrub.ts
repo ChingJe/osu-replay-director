@@ -17,6 +17,8 @@ export interface ScrubConfig {
   readonly max?: number;
   /** Decimals the value keeps (2 by default). */
   readonly decimals?: number;
+  /** The value a drag starts from, for a field whose text is not a plain number (a level "-inf"). */
+  read?(): number;
   /** Shows `value` while the drag goes on (an edit in progress); without it only the field does. */
   live?(value: number): void;
   /** The drag ended on `value`: one step of the history. Without it the field's own commit runs. */
@@ -61,7 +63,7 @@ export function attachScrub(
     if (scrubbing) return;
     event.preventDefault();
     const typed = input.value;
-    const read = input.valueAsNumber;
+    const read = config.read?.() ?? input.valueAsNumber;
     const startValue = read !== null && Number.isFinite(read) ? read : 0;
     const drag = new NumberDrag({
       start: startValue,

@@ -301,13 +301,6 @@ export class LinkApplier {
       .flatMap((entry) => entry.swaps);
   }
 
-  /**
-   * The change of a project that puts every link of the project `whose` names in the version it
-   * shows: the styles of the folders of one style (and of the looks that have no plan), and for a
-   * look the styles with the values of its layout merged. What the merges found is added to
-   * `outcome`; a link whose merge throws, or gives a time line no project may have, is left out of
-   * the steps after it.
-   */
   private change(
     whose: object,
     target: StudioState,

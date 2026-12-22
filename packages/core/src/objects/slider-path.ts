@@ -8,10 +8,11 @@
 
 import { clamp, distance, partitionPoint } from '../math.ts';
 import type { Vec2 } from '../types.ts';
-import type { SliderCurveType } from '../beatmap/types.ts';
+import type { SliderCurveSegment } from '../beatmap/types.ts';
 import type { CircularArc } from './path-approximator.ts';
 import {
   CATMULL_DETAIL,
+  bSplineToPiecewiseLinear,
   bezierToPiecewiseLinear,
   catmullToPiecewiseLinear,
   circularArcPointCount,
@@ -19,6 +20,7 @@ import {
   circularArcToPiecewiseLinear,
   isCollinear,
 } from './path-approximator.ts';
+import { checkPathSize } from './slider-limit.ts';
 
 export interface SliderPath {
   /** Polyline vertices relative to the slider's head position. Never empty. */
@@ -40,10 +42,12 @@ export interface SliderPath {
   readonly arc?: CircularArc;
 }
 
-/** A control point; one with a type starts a new segment of that curve type. */
+type CurveType = Pick<SliderCurveSegment, 'type' | 'degree'>;
+
+/** A control point; one with a curve type starts a new stretch of that type. */
 interface PathControlPoint {
   position: Vec2;
-  type: SliderCurveType | null;
+  curve: CurveType | null;
 }
 
 /** Perfect-circle arcs needing this many vertices or more are drawn as beziers instead. */
@@ -57,40 +61,57 @@ function equal(a: Vec2, b: Vec2): boolean {
 }
 
 /**
- * Assigns segment types to control points the way stable interprets a slider:
- *
- * - a perfect curve needs exactly three points, otherwise it is a bezier; three
- *   collinear points make a straight line;
- * - two consecutive identical points end one segment and start the next (the
- *   duplicate is dropped), except for Catmull curves and for a duplicate at
- *   the very end of the list.
+ * The curve type of a segment that ends at `end` (the first point of the next segment; null for
+ * the last one). A perfect curve needs exactly three points, `end` included. In the formats of
+ * stable any other number makes a bezier, and three on one line a straight line; in lazer's own
+ * only more than three do, and `calculateSubPath` deals with the rest.
  */
-function toControlPoints(curveType: SliderCurveType, points: readonly Vec2[]): PathControlPoint[] {
-  let type = curveType;
-  if (type === 'P') {
-    if (points.length !== 3) type = 'B';
-    else if (isCollinear(points[0]!, points[1]!, points[2]!)) type = 'L';
-  }
+function curveTypeOf(
+  segment: SliderCurveSegment,
+  end: Vec2 | null,
+  lazerFormat: boolean,
+): CurveType {
+  if (segment.type !== 'P') return segment;
+  const points = end === null ? segment.points : [...segment.points, end];
+  if (lazerFormat) return points.length > 3 ? { type: 'B' } : segment;
+  if (points.length !== 3) return { type: 'B' };
+  return isCollinear(points[0]!, points[1]!, points[2]!) ? { type: 'L' } : segment;
+}
 
-  const vertices: PathControlPoint[] = points.map((position) => ({ position, type: null }));
-  if (vertices.length === 0) return vertices;
-  vertices[0]!.type = type;
-
+/**
+ * Marks where the stretches of one curve type begin: at the start of every segment, and inside a
+ * segment at two consecutive identical points (the duplicate is dropped), except for a duplicate
+ * at the very end of the segment and, in the formats of stable, in Catmull curves.
+ */
+function toControlPoints(
+  segments: readonly SliderCurveSegment[],
+  lazerFormat: boolean,
+): PathControlPoint[] {
   const result: PathControlPoint[] = [];
-  let startIndex = 0;
-  let endIndex = 0;
-  while (++endIndex < vertices.length) {
-    if (!equal(vertices[endIndex]!.position, vertices[endIndex - 1]!.position)) continue;
-    // Catmull sliders are a single segment; only a duplicate of the head is dropped.
-    if (type === 'C' && endIndex > 1) continue;
-    // A duplicate that ends the list stays part of the current segment.
-    if (endIndex === vertices.length - 1) continue;
+  segments.forEach((segment, index) => {
+    const curve = curveTypeOf(segment, segments[index + 1]?.points[0] ?? null, lazerFormat);
+    const vertices: PathControlPoint[] = segment.points.map((position) => ({
+      position,
+      curve: null,
+    }));
+    if (vertices.length === 0) return;
+    vertices[0]!.curve = curve;
 
-    vertices[endIndex - 1]!.type = type;
+    let startIndex = 0;
+    let endIndex = 0;
+    while (++endIndex < vertices.length) {
+      if (!equal(vertices[endIndex]!.position, vertices[endIndex - 1]!.position)) continue;
+      // Stable's Catmull sliders are a single stretch; only a duplicate of the head is dropped.
+      if (curve.type === 'C' && endIndex > 1 && !lazerFormat) continue;
+      // A duplicate that ends the segment stays part of the current stretch.
+      if (endIndex === vertices.length - 1) continue;
+
+      vertices[endIndex - 1]!.curve = curve;
+      for (let i = startIndex; i < endIndex; i++) result.push(vertices[i]!);
+      startIndex = endIndex + 1;
+    }
     for (let i = startIndex; i < endIndex; i++) result.push(vertices[i]!);
-    startIndex = endIndex + 1;
-  }
-  for (let i = startIndex; i < endIndex; i++) result.push(vertices[i]!);
+  });
   return result;
 }
 
@@ -134,7 +155,7 @@ function catmullSubPath(vertices: readonly Vec2[]): SubPath {
   return { points, optimisedLength };
 }
 
-function calculateSubPath(vertices: readonly Vec2[], type: SliderCurveType): SubPath {
+function calculateSubPath(vertices: readonly Vec2[], { type, degree }: CurveType): SubPath {
   switch (type) {
     case 'L':
       return { points: vertices.slice(), optimisedLength: 0 };
@@ -150,42 +171,47 @@ function calculateSubPath(vertices: readonly Vec2[], type: SliderCurveType): Sub
     case 'B':
       break;
   }
-  return { points: bezierToPiecewiseLinear(vertices), optimisedLength: 0 };
+  const points =
+    degree === undefined
+      ? bezierToPiecewiseLinear(vertices)
+      : bSplineToPiecewiseLinear(vertices, degree);
+  return { points, optimisedLength: 0 };
 }
 
 /**
- * Builds the path of a slider.
+ * Builds the path of a slider. Throws `BeatmapTooLargeError` for one that is too large by itself.
  *
- * @param curveType Curve type letter from the file.
- * @param controlPoints All control points relative to the head, starting with the head itself at (0, 0).
+ * @param segments The curve, its control points relative to the head; those of the first segment start with the head itself at (0, 0).
  * @param expectedLength Declared length in osu! pixels; null (or 0) to use the curve's own length.
+ * @param lazerFormat Whether the curve is from one of lazer's own formats (v128 on).
  */
 export function createSliderPath(
-  curveType: SliderCurveType,
-  controlPoints: readonly Vec2[],
+  segments: readonly SliderCurveSegment[],
   expectedLength: number | null,
+  lazerFormat: boolean,
 ): SliderPath {
-  const control = toControlPoints(curveType, controlPoints);
+  const control = toControlPoints(segments, lazerFormat);
   const points: Vec2[] = [];
   let optimisedLength = 0;
   const arcs: (CircularArc | undefined)[] = [];
 
   let start = 0;
   for (let i = 0; i < control.length; i++) {
-    if (control[i]!.type === null && i < control.length - 1) continue;
+    if (control[i]!.curve === null && i < control.length - 1) continue;
 
     const vertices = control.slice(start, i + 1).map((point) => point.position);
-    const type = control[start]!.type ?? 'L';
+    const curve = control[start]!.curve ?? { type: 'L' };
     if (vertices.length === 1) {
       points.push(vertices[0]!);
     } else if (vertices.length > 1) {
-      const sub = calculateSubPath(vertices, type);
+      const sub = calculateSubPath(vertices, curve);
       arcs.push(sub.arc);
       optimisedLength += sub.optimisedLength;
       // The segment starts where the previous one ended; do not repeat that vertex.
       const skipFirst =
         points.length > 0 && sub.points.length > 0 && equal(points.at(-1)!, sub.points[0]!);
       for (let j = skipFirst ? 1 : 0; j < sub.points.length; j++) points.push(sub.points[j]!);
+      checkPathSize(points.length);
     }
     start = i;
   }

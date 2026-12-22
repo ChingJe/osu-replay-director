@@ -6,6 +6,7 @@ using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Osu;
 using osu.Game.Rulesets.Osu.Mods;
 using osu.Game.Rulesets.Scoring;
+using OrdHelper.Methods;
 using OrdHelper.Performance;
 using OrdHelper.Protocol;
 
@@ -142,6 +143,37 @@ public sealed class PpTests : IDisposable
             [HelperErrorCode.NotFound, HelperErrorCode.InvalidBeatmap, HelperErrorCode.InvalidBeatmap, HelperErrorCode.InvalidBeatmap, HelperErrorCode.BadRequest],
             codes);
         Assert.True(items[5].GetProperty("ok").GetBoolean());
+    }
+
+    [Fact]
+    public void FailsAnItemThatTakesLongerThanOneMayTake()
+    {
+        var path = Write("jumps.osu", SyntheticBeatmaps.Jumps(groups: 3));
+        var limit = PpBatch.ItemTimeLimit;
+        PpBatch.ItemTimeLimit = TimeSpan.Zero;
+        try
+        {
+            var item = Result("pp.stars", new { beatmaps = new[] { new { path, mods = NoMods } } }).GetProperty("results")[0];
+            Assert.False(item.GetProperty("ok").GetBoolean());
+            Assert.Equal(HelperErrorCode.TimeLimit, ErrorCode(item));
+        }
+        finally
+        {
+            PpBatch.ItemTimeLimit = limit;
+        }
+    }
+
+    [Fact]
+    public void FailsAnItemThereIsNotEnoughMemoryForWithoutFailingTheOthers()
+    {
+        var context = new RequestContext(1, new HelperState(), new MessageWriter(Stream.Null), CancellationToken.None);
+        var results = PpBatch.Run<int, string>(
+            [1, 2, 3],
+            context,
+            "stars",
+            (item, _) => item == 2 ? throw new OutOfMemoryException() : "computed",
+            error => error.Code);
+        Assert.Equal(new[] { "computed", HelperErrorCode.OutOfMemory, "computed" }, results);
     }
 
     [Fact]

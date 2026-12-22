@@ -83,15 +83,21 @@ export async function mixSources(
   return digests;
 }
 
+/**
+ * Counted up whenever the same plan and files begin to sound otherwise (how a file is decoded or
+ * its packets are placed): projects keep the key with the loudness measured.
+ */
+const MIX_VERSION = 2;
+
 /** The name of the song among the files a mix plays from. */
 const SONG = 'song';
 
-/** The hex SHA-256 of the plan, as the plan's JSON text says it, with the digests of the files it plays from. */
+/** The hex SHA-256 of the plan, as the plan's JSON text says it, with the digests of the files it plays from and the version of the mixing. */
 export async function mixKey(
   plan: MixPlan,
   sources: ReadonlyMap<string, string> = new Map(),
 ): Promise<string> {
   const files = [...sources].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  const bytes = new TextEncoder().encode(JSON.stringify([plan, files]));
+  const bytes = new TextEncoder().encode(JSON.stringify([plan, files, MIX_VERSION]));
   return hex(await crypto.subtle.digest('SHA-256', bytes));
 }

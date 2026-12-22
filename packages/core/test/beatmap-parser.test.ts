@@ -84,11 +84,11 @@ describeWithLocalData(
         for (const object of beatmap.hitObjects) {
           expect(Number.isFinite(object.x) && Number.isFinite(object.y)).toBe(true);
           if (object.kind === 'slider') {
-            expect(object.curvePoints.length).toBeGreaterThan(0);
+            expect(object.curve[0]!.points.length).toBeGreaterThan(0);
             expect(object.slides).toBeGreaterThanOrEqual(1);
             expect(object.length).toBeGreaterThan(0);
-            expect(object.edgeSounds).toHaveLength(object.slides + 1);
-            expect(object.edgeSets).toHaveLength(object.slides + 1);
+            expect(object.edgeSounds.length).toBeLessThanOrEqual(object.slides + 1);
+            expect(object.edgeSets.length).toBeLessThanOrEqual(object.slides + 1);
           } else if (object.kind === 'spinner') {
             expect(object.endTime).toBeGreaterThan(object.time);
           }
@@ -157,8 +157,7 @@ describeWithLocalData(
         comboColourSkip: 0,
         hitSound: 0,
         hitSample: { normalSet: 0, additionSet: 0, index: 0, volume: 0, filename: '' },
-        curveType: 'L',
-        curvePoints: [{ x: 127, y: 246 }],
+        curve: [{ type: 'L', points: [{ x: 127, y: 246 }] }],
         slides: 1,
         length: 130,
         edgeSounds: [HitSoundFlags.Whistle | HitSoundFlags.Finish, HitSoundFlags.Clap],
@@ -182,10 +181,14 @@ describeWithLocalData(
 
       // 168,218,13783,2,0,P|191:167|185:146,2,65,2|2|0,0:0|0:2|0:0,0:0:0:0:
       const repeating = normal.hitObjects[2] as SliderData;
-      expect(repeating.curveType).toBe('P');
-      expect(repeating.curvePoints).toEqual([
-        { x: 191, y: 167 },
-        { x: 185, y: 146 },
+      expect(repeating.curve).toEqual([
+        {
+          type: 'P',
+          points: [
+            { x: 191, y: 167 },
+            { x: 185, y: 146 },
+          ],
+        },
       ]);
       expect(repeating.slides).toBe(2);
       expect(repeating.edgeSounds).toEqual([2, 2, 0]);
@@ -393,6 +396,17 @@ describe('parseBeatmap: synthetic input', () => {
     expect(beatmap.hitObjects.map((object) => [object.x, object.y])).toEqual([[-8, 12.5]]);
   });
 
+  it('keeps a green line whose beat length is NaN, but no red one', () => {
+    const beatmap = parseBeatmap(
+      minimal('[TimingPoints]\n0,500\n1000,NaN,4,1,0,40,0,1\n2000, nan ,4,1,0,40,0,0\n3000,NaN\n'),
+    );
+    expect(beatmap.timingPoints.map(({ time, beatLength }) => [time, beatLength])).toEqual([
+      [0, 500],
+      [1000, Number.NaN],
+      [2000, Number.NaN],
+    ]);
+  });
+
   it('fills defaults for short timing point lines from old formats', () => {
     const beatmap = parseBeatmap(
       minimal('[TimingPoints]\n1000,500\n2000,-50,3,2,5,40,0,1\nbroken\n'),
@@ -489,21 +503,20 @@ describe('parseBeatmap: synthetic input', () => {
         comboColourSkip: 0,
         hitSound: 0,
         hitSample: { normalSet: 0, additionSet: 0, index: 0, volume: 0, filename: '' },
-        curveType: 'B',
-        curvePoints: [
-          { x: 10, y: 10 },
-          { x: 10, y: 10 },
-          { x: 20, y: 0 },
+        curve: [
+          {
+            type: 'B',
+            points: [
+              { x: 10, y: 10 },
+              { x: 10, y: 10 },
+              { x: 20, y: 0 },
+            ],
+          },
         ],
         slides: 3,
         length: 80.5,
-        edgeSounds: [0, 0, 0, 0],
-        edgeSets: [
-          { normalSet: 0, additionSet: 0 },
-          { normalSet: 0, additionSet: 0 },
-          { normalSet: 0, additionSet: 0 },
-          { normalSet: 0, additionSet: 0 },
-        ],
+        edgeSounds: [],
+        edgeSets: [],
       },
       {
         kind: 'circle',
@@ -518,16 +531,41 @@ describe('parseBeatmap: synthetic input', () => {
     ]);
   });
 
-  it('falls back to the slider own sound and sets for edges the file omits', () => {
+  it('drops an object placed absurdly far away, and reads the rest', () => {
     const beatmap = parseBeatmap(
-      minimal('[HitObjects]\n0,0,1000,2,2,L|100:0,2,100,8,3:1,2:3:0:0:\n'),
+      minimal(
+        [
+          '[HitObjects]',
+          // The far points of real beatmaps stay well inside the limit.
+          '100,100,1000,2,0,B|-160000:0|0:160000,1,320000',
+          '100,100,2000,2,0,L|1000001:0,1,100',
+          '100,100,3000,2,0,L|0:-1000001,1,100',
+          '100,100,4000,2,0,L|200:100,1,1000001',
+          '1000001,100,5000,1,0',
+          '100,-1000001,6000,12,0,7000',
+          '100,100,8000,1,0',
+        ].join('\n'),
+      ),
     );
-    const slider = beatmap.hitObjects[0] as SliderData;
-    expect(slider.edgeSounds).toEqual([8, 2, 2]);
-    expect(slider.edgeSets).toEqual([
-      { normalSet: SampleSet.Drum, additionSet: SampleSet.Normal },
-      { normalSet: SampleSet.Soft, additionSet: SampleSet.Drum },
-      { normalSet: SampleSet.Soft, additionSet: SampleSet.Drum },
-    ]);
+    expect(beatmap.hitObjects.map((object) => object.time)).toEqual([1000, 8000]);
+  });
+
+  it('keeps the sounds and sets of the edges the file lists, and of no others', () => {
+    const beatmap = parseBeatmap(
+      minimal(
+        [
+          '[HitObjects]',
+          '0,0,1000,2,2,L|100:0,5,100,8||x,3:1,2:3:0:0:',
+          '0,0,2000,2,2,L|100:0,1,100,1|2|4|8,1:1|2:2|3:3,0:0:0:0:',
+        ].join('\n'),
+      ),
+    );
+    const [long, short] = beatmap.hitObjects as SliderData[];
+    // What cannot be read is the slider's own sound.
+    expect(long!.edgeSounds).toEqual([8, 2, 2]);
+    expect(long!.edgeSets).toEqual([{ normalSet: SampleSet.Drum, additionSet: SampleSet.Normal }]);
+    // A slider without repeats has two edges.
+    expect(short!.edgeSounds).toEqual([1, 2]);
+    expect(short!.edgeSets).toHaveLength(2);
   });
 });

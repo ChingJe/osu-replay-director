@@ -169,6 +169,28 @@ describe('describeExportJob', () => {
       ),
     ).rejects.toMatchObject(notFound('skin'));
   });
+
+  it('rejects a job whose game sound or skin element has a skin that is missing, unless it is off', async () => {
+    const job = await importPlay();
+    const sound = (copy: ExportJob) =>
+      copy.timeline.audio.flatMap((track) =>
+        track.clips.filter((clip) => clip.kind === 'gameplayAudio'),
+      )[0]!;
+    const missing = { code: 'NOT_FOUND', missing: 'skin' };
+    const gone = structuredClone(job);
+    sound(gone).skinId = 'imported:none';
+    await expect(describeExportJob(services.library, gone, 0)).rejects.toMatchObject(missing);
+    // What is not mixed needs no samples.
+    sound(gone).disabled = true;
+    await expect(describeExportJob(services.library, gone, 0)).resolves.toBeDefined();
+
+    const drawn = structuredClone(job);
+    const element = drawn.timeline.video
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'element' && clip.skinId !== undefined);
+    (element as { skinId: string }).skinId = 'imported:none';
+    await expect(describeExportJob(services.library, drawn, 0)).rejects.toMatchObject(missing);
+  });
 });
 
 describe('createAppServices', () => {

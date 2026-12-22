@@ -1,12 +1,3 @@
-/**
- * Time line rules and a time line that exists: `timelineRulesOf` reads the rules a time line
- * comes to, for keeping them in a layout preset (`withCardsWithinRules`), and
- * `withFailureStyleAndMix` gives a time line what the rules of a layout preset applied to it carry:
- * the failure effect's style and the mix.
- * Nothing else of the rules reaches a time line that exists: the cards' lengths, switches,
- * transitions and music are what the user cut, and stay.
- */
-
 import { copyData } from '../field-checks.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { TIME_EPSILON, clipEnd } from './clips.ts';
@@ -172,10 +163,7 @@ export function timelineRulesOf(
   return rules;
 }
 
-/**
- * `rules` with no card longer than rules keep (`CARD_RULE_LIMITS`; a card on a time line can be
- * as long as the video), and the kinds of the cards that were, in the order of a video.
- */
+/** A card on the time line may be longer than a layout preset can keep. */
 export function withCardsWithinRules(rules: Readonly<TimelineRules>): {
   rules: TimelineRules;
   shortened: SceneKind[];

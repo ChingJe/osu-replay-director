@@ -11,6 +11,7 @@ import { formatBytes } from '../../../text-format.ts';
 import { icon } from '../../../ui/icons.ts';
 import { Segmented } from '../../../ui/segmented.ts';
 import {
+  chooseSounds,
   importable,
   isLibraryFile,
   oneLine,
@@ -108,7 +109,7 @@ function soundColumn(
     ],
     value: mode,
     onChange: (value) => {
-      choice.sounds = { tracks: value === 'none' ? [] : all, mix: value === 'mixed' };
+      chooseSounds(choice, value === 'none' ? [] : all, value === 'mixed');
       change();
     },
   });

@@ -39,6 +39,8 @@ export interface AudioConfig {
   sampleRate: number | null;
   /** The channel count of the configuration; null when it says to read it from the stream. */
   channels: number | null;
+  /** The samples of a frame at the core's rate: 1024, or 960 when the configuration says so. */
+  frameSamples: 1024 | 960;
   /**
    * Whether the configuration signals SBR in an extension after an LC configuration (backward
    * compatible HE-AAC signalling); `objectType` is then still the core's.
@@ -71,30 +73,39 @@ export function parseAudioConfig(config: Uint8Array): AudioConfig | null {
     }
     const channels =
       channelConfig >= 1 && channelConfig <= 7 ? AAC_CHANNELS[channelConfig - 1]! : null;
-    return { objectType, sampleRate, channels, signalsSbr: signalsSbr(bits, objectType) };
+    return { objectType, sampleRate, channels, ...plainConfig(bits, objectType) };
   } catch {
     return null;
   }
 }
 
 /**
- * Whether the rest of an `AudioSpecificConfig` (after the object type, rate and channels) holds
- * the SBR extension of ISO/IEC 14496-3 (sync extension 0x2b7, object type 5, SBR flag set), for
- * the plain AAC object types whose configuration is a frame length flag, a core coder flag and an
- * extension flag. Anything else (a configuration that does not say) is not taken to signal it.
+ * What the rest of an `AudioSpecificConfig` (after the object type, rate and channels) says for
+ * the plain AAC object types, whose configuration is a frame length flag, a core coder flag and an
+ * extension flag: the samples of a frame, and whether it holds the SBR extension of ISO/IEC
+ * 14496-3 (sync extension 0x2b7, object type 5, SBR flag set). Anything else (a configuration that
+ * does not say) is taken to have the usual frames and not to signal it.
  */
-function signalsSbr(bits: BitReader, objectType: number): boolean {
-  if (![1, 2, 3, 4, 6, 7].includes(objectType)) return false;
+function plainConfig(
+  bits: BitReader,
+  objectType: number,
+): Pick<AudioConfig, 'frameSamples' | 'signalsSbr'> {
+  const found: Pick<AudioConfig, 'frameSamples' | 'signalsSbr'> = {
+    frameSamples: 1024,
+    signalsSbr: false,
+  };
+  if (![1, 2, 3, 4, 6, 7].includes(objectType)) return found;
   try {
-    bits.u(1);
+    if (bits.u(1) === 1) found.frameSamples = 960;
     if (bits.u(1) === 1) bits.u(14);
     bits.u(1);
-    if (bits.u(11) !== 0x2b7) return false;
+    if (bits.u(11) !== 0x2b7) return found;
     const type = bits.u(5);
-    return type === 5 && bits.u(1) === 1;
+    found.signalsSbr = type === 5 && bits.u(1) === 1;
   } catch {
-    return false;
+    // The configuration ends here.
   }
+  return found;
 }
 
 /**

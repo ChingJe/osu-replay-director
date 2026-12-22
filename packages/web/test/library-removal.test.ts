@@ -14,6 +14,7 @@ vi.mock('../src/project/asset-keep.ts', () => ({
     return { usage: usages[Math.min(reads, usages.length) - 1] ?? [], held: new Set<string>() };
   },
 }));
+let refusal: string | null = null;
 const committed: (readonly { sha256: string }[])[] = [];
 vi.mock('../src/studio/media/media-remove.ts', () => ({
   projectWithoutAll: () => ({
@@ -22,6 +23,7 @@ vi.mock('../src/studio/media/media-remove.ts', () => ({
     uses: { clips: 1, elements: 0 },
     layoutChanged: false,
   }),
+  removalRefusal: () => refusal,
   commitRemoval: (_state: unknown, files: readonly { sha256: string }[]) => {
     committed.push(files);
     return null;
@@ -66,6 +68,7 @@ beforeEach(() => {
   dialogs.length = 0;
   reads = 0;
   committed.length = 0;
+  refusal = null;
   onDialog = () => {};
 });
 
@@ -123,7 +126,60 @@ describe('askRemoval', () => {
     const answer = await askRemoval('unlink', [FILE], project as never);
     expect(seen).toEqual([false, true]);
     if (answer.status !== 'confirmed') throw new Error('not confirmed');
-    expect(answer.removeFromProject()).toBeNull();
+    expect(await answer.carryOut(async () => [KEY])).toEqual({ removed: [KEY], problem: null });
     expect(committed).toEqual([[FILE]]);
+  });
+});
+
+describe('a confirmed removal', () => {
+  const OTHER = { ...FILE, sha256: 'b'.repeat(64), name: 'intro.png' };
+  const confirmed = async (ticked = true) => {
+    usages.push([]);
+    onDialog = (box) => {
+      if (box !== null) box.checked = ticked;
+    };
+    const state = { committed: { media: [{}] }, lineage: {}, closed: false, dragging: false };
+    const project = { state, projectId: () => null };
+    const answer = await askRemoval('unlink', [FILE, OTHER], project as never);
+    if (answer.status !== 'confirmed') throw new Error('not confirmed');
+    return { state, answer };
+  };
+
+  it('takes only the files that left the library out of the project, after they did', async () => {
+    const { answer } = await confirmed();
+    const done = await answer.carryOut(async () => {
+      expect(committed).toEqual([]);
+      return [OTHER.sha256];
+    });
+    expect(done).toEqual({ removed: [OTHER.sha256], problem: null });
+    expect(committed).toEqual([[OTHER]]);
+  });
+
+  it('leaves the project alone when no file went, and when the box was not ticked', async () => {
+    const { answer } = await confirmed();
+    await answer.carryOut(async () => []);
+    const unticked = await confirmed(false);
+    await unticked.answer.carryOut(async () => [KEY]);
+    expect(committed).toEqual([]);
+  });
+
+  it('removes nothing from the library when the project would refuse it', async () => {
+    const { answer } = await confirmed();
+    refusal = 'Video 1 is locked';
+    const remove = vi.fn(async () => [KEY]);
+    expect(await answer.carryOut(remove)).toEqual({ removed: [], problem: 'Video 1 is locked' });
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it('does not change another version that was opened meanwhile', async () => {
+    const { answer, state } = await confirmed();
+    const done = await answer.carryOut(async () => {
+      state.lineage = {};
+      return [KEY];
+    });
+    expect(done.problem).toBe(
+      '“logo.png” was not removed from the project: another version was opened.',
+    );
+    expect(committed).toEqual([]);
   });
 });

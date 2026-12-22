@@ -180,14 +180,19 @@ export class ActiveJob {
     await this.encoder?.cancel();
   }
 
-  /** Stops everything and deletes the partial files; never rejects. */
-  async abort(): Promise<{ partLeft: boolean; audioLeft: boolean }> {
+  /**
+   * Stops everything and deletes the partial files, except the video's with `keepVideo`; never
+   * rejects. Resolves to which of the files are left.
+   */
+  async abort(keepVideo = false): Promise<{ partLeft: boolean; audioLeft: boolean }> {
     this.profile?.dispose();
     await this.encoder?.cancel().catch(() => {});
-    const partLeft = await this.output.abort().then(
-      () => false,
-      () => true,
-    );
+    const partLeft =
+      keepVideo ||
+      (await this.output.abort().then(
+        () => false,
+        () => true,
+      ));
     const audioLeft = await this.removeAudio().then(
       () => false,
       () => true,

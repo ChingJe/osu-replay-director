@@ -559,7 +559,7 @@ export class ThumbnailWorkspace {
           this.commit(next, label);
         },
         sourceValues: () => this.sources.data?.facts.values ?? null,
-        files: libraryFileChooser(this.config.toast),
+        files: libraryFileChooser(this.config.toast, state),
         toast: (message) => this.config.toast(message, 'error'),
         boardRows: () => this.config.styleRows.board(thumbnailBoardInput(this.styleHost())),
       });
@@ -622,7 +622,9 @@ export class ThumbnailWorkspace {
   }
 
   private async pickPicture(): Promise<AssetRef | null> {
-    const sha256 = await libraryFileChooser(this.config.toast).pick(PICTURE_TYPES);
+    const sha256 = await libraryFileChooser(this.config.toast, this.config.state).pick(
+      PICTURE_TYPES,
+    );
     if (sha256 === null) return null;
     const type = assetType(sha256);
     if (type !== 'png' && type !== 'jpeg' && type !== 'webp') {

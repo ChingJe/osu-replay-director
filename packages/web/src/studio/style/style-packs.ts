@@ -113,7 +113,7 @@ function showRefusal(preview: Extract<StylePackInstallPreview, { ok: false }>): 
  */
 export async function installFromToken(
   token: string,
-  onInstalled: (pack: InstalledStylePack) => void,
+  onInstalled: (pack: InstalledStylePack) => void | Promise<void>,
 ): Promise<void> {
   try {
     const preview = await call('stylePacks.previewInstall', { token });
@@ -145,7 +145,7 @@ export async function installFromToken(
           // The newest toast is the one that stays: a pack that is not for the place it was
           // imported from says so after the install.
           showToast(`Installed ${pack.manifest.id} ${pack.manifest.version}`);
-          onInstalled(pack);
+          await onInstalled(pack);
         })
         .catch((error: unknown) => {
           confirm.disabled = false;
@@ -169,7 +169,7 @@ export async function installFromToken(
  * {@link installFromToken}).
  */
 export async function importStylePack(
-  onInstalled: (pack: InstalledStylePack) => void,
+  onInstalled: (pack: InstalledStylePack) => void | Promise<void>,
 ): Promise<void> {
   try {
     const token = await call('stylePacks.pickFile', {});

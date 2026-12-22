@@ -86,6 +86,27 @@ describe('parsing ffmpeg -i', () => {
     });
   });
 
+  it('numbers the sounds as ffmpeg does, whatever the order and however often it lists them', () => {
+    const text = `Input #0, mpegts, from 'a.ts':
+  Duration: 00:00:02.01, start: 1.429089, bitrate: 1073 kb/s
+  Program 1
+  Stream #0:0[0x100]: Video: mpeg2video (Main), yuv420p, 160x90, 25 fps, 25 tbr, 90k tbn
+  Stream #0:2[0x102](eng): Audio: ac3, 48000 Hz, 5.1(side), fltp, 384 kb/s
+  Program 2
+  Stream #0:1[0x101]: Audio: mp2, 44100 Hz, mono, s16p, 384 kb/s
+  Stream #0:2[0x102](eng): Audio: ac3, 48000 Hz, 5.1(side), fltp, 384 kb/s
+`;
+    expect(parseProbe(text, 'a.ts')).toMatchObject({
+      readable: true,
+      read: {
+        sounds: [
+          { codec: 'mp2', channels: 1 },
+          { codec: 'ac3', channels: 6 },
+        ],
+      },
+    });
+  });
+
   it('gives its own reason, without the path, for a file it cannot read', () => {
     expect(parseProbe(BROKEN, FILE)).toEqual({
       readable: false,
@@ -334,6 +355,65 @@ describe('the judgement of a file the application cannot read', () => {
       }).refusal,
     ).toBe(NO_FFMPEG_TO_READ);
     expect(NO_FFMPEG_TO_READ).not.toMatch(/damaged\./);
+  });
+
+  describe('of a format the application only recognises', () => {
+    const recognised: MediaFacts = {
+      ...unknownFacts(),
+      kind: 'other',
+      container: 'flv',
+      problem: null,
+    };
+    const flv = (duration: string) => `Input #0, flv, from '/x/a.flv':
+  Duration: ${duration}, start: 0.000000, bitrate: N/A
+  Stream #0:0: Video: h264 (High), yuv420p, 1280x720, 30 fps, 30 tbr, 1k tbn
+  Stream #0:1: Audio: aac (LC), 48000 Hz, stereo, fltp
+`;
+
+    it('has the sound tracks ffmpeg finds, read as that format, all picked', async () => {
+      let seen: readonly string[] = [];
+      const facts = await readableFacts(recognised, '/x/a.flv', found(), {
+        run: async (_program, args) => {
+          seen = args;
+          return { code: 1, stdout: '', stderr: flv('00:01:00.00') };
+        },
+      });
+      expect(seen.slice(seen.indexOf('-f'), seen.indexOf('-i'))).toEqual(['-f', 'flv']);
+      expect(facts).toMatchObject({ kind: 'other', container: 'flv', durationMs: 60_000 });
+      const judged = judge(facts);
+      expect(judged).toMatchObject({ outcome: 'convert', defaults: { sounds: { tracks: [0] } } });
+      expect(judged.sounds).toMatchObject([{ codec: 'aac', channels: 2, sampleRate: 48_000 }]);
+    });
+
+    it('is converted with its sound when the file does not say how long it is', async () => {
+      const facts = await readableFacts(recognised, '/x/a.flv', found(), { run: run(flv('N/A')) });
+      expect(judge(facts)).toMatchObject({
+        outcome: 'convert',
+        durationMs: null,
+        defaults: { sounds: { tracks: [0], mix: false } },
+      });
+    });
+
+    it('is refused with the reason when ffmpeg cannot read it', async () => {
+      const facts = await readableFacts(recognised, FILE, found(), { run: run(BROKEN) });
+      expect(judge(facts).refusal).toBe(
+        'The file may be damaged or incomplete (ffmpeg says: Invalid data found when processing input).',
+      );
+    });
+
+    it('asks for ffmpeg when there is none', async () => {
+      const facts = await readableFacts(recognised, '/x/a.flv', found(null));
+      expect(facts).toBe(recognised);
+      expect(
+        judgeMedia(facts, {
+          ffmpeg: null,
+          bytes: 1,
+          local: true,
+          prefs: { linkMode: 'never', sounds: 'each', quality: 'balanced' },
+          pageUnsupported: { video: false, sounds: [] },
+        }),
+      ).toMatchObject({ outcome: 'blocked', blockedBy: 'noFfmpeg' });
+    });
   });
 
   it('does not ask ffmpeg about a file the application read', async () => {

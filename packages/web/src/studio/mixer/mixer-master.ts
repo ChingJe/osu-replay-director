@@ -72,24 +72,30 @@ export class MasterStrip {
   constructor(state: StudioState, source: LoudnessSource) {
     this.state = state;
     this.source = source;
+    const live = (db: number): void => {
+      state.previewEdit({ op: 'setMaster', patch: { volumeDb: db } });
+    };
+    const end = (): void => state.finish('Master volume');
     this.fader = new Fader({
       name: 'master',
       label: 'Master volume',
       value: () => spread([this.master().volumeDb]),
       disabled: () => this.master().normalize,
-      live: (db) => {
-        state.previewEdit({ op: 'setMaster', patch: { volumeDb: db } });
-      },
-      end: () => {
-        state.finish('Master volume');
-      },
+      live,
+      end,
       reset: () => {
         state.edit({ op: 'setMaster', patch: { volumeDb: 0 } });
       },
     });
     this.meter = new Meter('master', 'Level of the exported mix');
-    this.box = levelBox('mixer-master', 'Master volume in dB', (db) => {
-      state.edit({ op: 'setMaster', patch: { volumeDb: db } });
+    this.box = levelBox('mixer-master', 'Master volume in dB', {
+      value: () => this.master().volumeDb,
+      live,
+      end,
+      cancel: () => void state.cancel(),
+      set: (db) => {
+        state.edit({ op: 'setMaster', patch: { volumeDb: db } });
+      },
     });
     this.column = el('div', { class: 'mx-col', attrs: { 'data-mixer-note': 'master' } }, [
       el('div', { class: 'mx-fm' }, [this.fader.element, this.meter.element]),

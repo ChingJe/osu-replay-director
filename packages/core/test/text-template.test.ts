@@ -124,6 +124,7 @@ describe('file names through the registry', () => {
       name: '{P} 2026-10-29',
       unknownTokens: [],
       removedCharacters: false,
+      shortened: false,
     });
   });
 });

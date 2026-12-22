@@ -9,10 +9,10 @@ import {
   ZERO_LENGTH_EPSILON,
   buildSliderPath,
   clampedSettings,
-  formatCoordinate,
   formatTimeOffset,
 } from './process.ts';
 import { computeSliderTiming } from './slider-events.ts';
+import { SliderPointCount } from './slider-limit.ts';
 import { createTimingLookup } from './timing.ts';
 
 /**
@@ -24,11 +24,11 @@ import { createTimingLookup } from './timing.ts';
  * when it cannot be extended), so the declared length gives an upper bound of the slider's end.
  * Sliders are tried from the highest bound down, building the real path of each, until the best
  * end found reaches the next bound: normally that is the last slider alone. Sliders without a
- * declared length have no bound and are always built.
+ * declared length have no bound and are always built. Throws `BeatmapTooLargeError` when the
+ * paths built are too large together.
  */
 export function lastObjectEndTime(beatmap: Beatmap): number {
   const offset = formatTimeOffset(beatmap.formatVersion);
-  const coordinate = formatCoordinate(beatmap.formatVersion);
   const timing = createTimingLookup(beatmap.timingPoints, offset);
   const { sliderMultiplier, sliderTickRate } = clampedSettings(beatmap.difficulty);
 
@@ -58,10 +58,12 @@ export function lastObjectEndTime(beatmap: Beatmap): number {
   }
 
   sliders.sort((a, b) => b.bound - a.bound);
+  const sliderPoints = new SliderPointCount();
   for (const slider of sliders) {
     if (slider.bound <= end) break;
     const { data, time, velocity } = slider;
-    const path = buildSliderPath(data, coordinate, false, false);
+    const path = buildSliderPath(data, beatmap.formatVersion, false, false);
+    sliderPoints.add(path.points.length);
     const slides = path.length <= ZERO_LENGTH_EPSILON ? 1 : data.slides;
     end = Math.max(end, time + (slides * path.length) / velocity);
   }

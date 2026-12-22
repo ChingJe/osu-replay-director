@@ -10,6 +10,7 @@ export type Placed =
   /** A clip of this file is on the beatmap video track already. */
   | { readonly status: 'already' }
   | { readonly status: 'gone' }
+  | { readonly status: 'other' }
   | { readonly status: 'failed'; readonly problem: string };
 
 /** How adding the beatmap's video came out, from looking for the file on. */
@@ -37,6 +38,8 @@ export function describeAdded(added: Added): string | null {
       return `The beatmap’s video was not put on the timeline: ${added.problem}.`;
     case 'already':
       return 'The beatmap’s video is already on the timeline.';
+    case 'other':
+      return 'The beatmap’s video was added to the library. It was not placed: another version was opened.';
     case 'placed':
     case 'none':
     case 'gone':

@@ -252,10 +252,10 @@ describe('the pictures of the asset folder', () => {
     };
     const media = new AssetMedia(decoder);
     const gone = { userId: 3, sha256: 'c'.repeat(64) };
-    const { loaded, lost, release } = await media.loadAvatars([
-      { userId: 2, sha256: STILL_HASH },
-      gone,
-    ]);
+    const { loaded, lost, release } = await media.loadWebsite(
+      [{ userId: 2, sha256: STILL_HASH }, gone],
+      'profile picture',
+    );
     expect(asked).toEqual([pictureKey(STILL_HASH), pictureKey(gone.sha256)]);
     expect(media.use(pictureKey(STILL_HASH)).status).toBe('ready');
     expect(media.use(STILL_HASH)).not.toBe(media.use(pictureKey(STILL_HASH)));

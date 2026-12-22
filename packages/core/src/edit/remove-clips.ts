@@ -4,10 +4,6 @@ import { withoutClips } from './links.ts';
 import type { AudioClip, EditTimeline, VideoClip } from './edit-timeline.ts';
 import { settleTimelineTransitions } from './settle-transitions.ts';
 
-/**
- * Removes the clips `gone` (and the links and transitions that name them) from `timeline`, in
- * place; the tracks they leave empty go too, and so do the groups left without tracks.
- */
 export function removeClipsAndEmptyTracks(timeline: EditTimeline, gone: ReadonlySet<string>): void {
   if (gone.size === 0) return;
   timeline.links = withoutClips(timeline.links, gone);

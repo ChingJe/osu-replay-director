@@ -231,7 +231,6 @@ describe.each([
       data,
       prefs: () => prefs,
       layoutPresets: presets,
-      gone: () => false,
       toast: () => {},
     });
 
@@ -332,7 +331,6 @@ describe('a video that cannot be used', () => {
       data: given.data,
       prefs: () => given.prefs,
       layoutPresets: { find: () => null },
-      gone: () => false,
       toast: (message) => toasts.push(message),
     });
     expect(toasts).toEqual([note]);
@@ -348,7 +346,6 @@ describe('a video that cannot be used', () => {
       data: given.data,
       prefs: () => given.prefs,
       layoutPresets: { find: () => null },
-      gone: () => false,
       toast: (message) => toasts.push(message),
     });
     expect(toasts).toEqual([note]);

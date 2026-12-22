@@ -26,6 +26,7 @@ import { computeCombos } from './combo.ts';
 import { PLAYFIELD_CENTRE, PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH } from './playfield.ts';
 import { resolveHitSound } from './samples.ts';
 import { computeSliderTiming, generateSliderEvents, tailJudgeTime } from './slider-events.ts';
+import { SliderPointCount } from './slider-limit.ts';
 import { createSliderPath, pathPositionAt } from './slider-path.ts';
 import type { SliderPath } from './slider-path.ts';
 import { applyStacking } from './stacking.ts';
@@ -44,7 +45,7 @@ import type {
 const EARLY_VERSION_LIMIT = 5;
 const EARLY_VERSION_TIME_OFFSET = 24;
 
-/** Formats from this version on are written by lazer and keep fractional coordinates. */
+/** Formats from this version on are written by osu!lazer. */
 const FIRST_LAZER_VERSION = 128;
 
 /** The shift of every time in a beatmap of `formatVersion`. */
@@ -52,8 +53,11 @@ export function formatTimeOffset(formatVersion: number): number {
   return formatVersion < EARLY_VERSION_LIMIT ? EARLY_VERSION_TIME_OFFSET : 0;
 }
 
-/** Converts a coordinate from a file of `formatVersion` to the value stable works with. */
-export function formatCoordinate(formatVersion: number): (value: number) => number {
+/**
+ * Converts a coordinate from a file of `formatVersion` to the value stable works with: whole
+ * pixels, except that lazer's own formats keep the fraction.
+ */
+function formatCoordinate(formatVersion: number): (value: number) => number {
   return formatVersion >= FIRST_LAZER_VERSION ? (value) => value : Math.trunc;
 }
 
@@ -136,6 +140,7 @@ interface Context {
   mirroredX: boolean;
   /** Objects are mirrored top to bottom (HR, lazer's Mirror). */
   mirroredY: boolean;
+  sliderPoints: SliderPointCount;
 }
 
 /**
@@ -163,26 +168,34 @@ function placedPosition(x: number, y: number, context: Context): Vec2 {
  */
 export function buildSliderPath(
   data: SliderData,
-  coordinate: (value: number) => number,
+  formatVersion: number,
   mirroredX: boolean,
   mirroredY: boolean,
 ): SliderPath {
+  const coordinate = formatCoordinate(formatVersion);
   const headX = coordinate(clamp(data.x, 0, FILE_COORDINATE_LIMIT));
   const headY = coordinate(clamp(data.y, 0, FILE_COORDINATE_LIMIT));
-  const controlPoints: Vec2[] = [{ x: 0, y: 0 }];
-  for (const point of data.curvePoints) {
+  const relative = (point: Vec2): Vec2 => {
     const x = coordinate(point.x) - headX;
     const y = coordinate(point.y) - headY;
-    controlPoints.push({ x: mirroredX ? -x : x, y: mirroredY ? -y : y });
-  }
-  return createSliderPath(data.curveType, controlPoints, data.length > 0 ? data.length : null);
+    return { x: mirroredX ? -x : x, y: mirroredY ? -y : y };
+  };
+  const segments = data.curve.map((segment) => ({
+    ...segment,
+    points: segment.points.map(relative),
+  }));
+  segments[0]!.points.unshift({ x: 0, y: 0 });
+  const length = data.length > 0 ? data.length : null;
+  return createSliderPath(segments, length, formatVersion >= FIRST_LAZER_VERSION);
 }
 
 function buildSlider(data: SliderData, context: Context): Mutable<Slider> {
   const { beatmap, difficulty, timing } = context;
   const time = data.time + context.timeOffset;
   const position = placedPosition(data.x, data.y, context);
-  const path = buildSliderPath(data, context.coordinate, context.mirroredX, context.mirroredY);
+  const { mirroredX, mirroredY } = context;
+  const path = buildSliderPath(data, beatmap.formatVersion, mirroredX, mirroredY);
+  context.sliderPoints.add(path.points.length);
 
   // A slider without length cannot repeat: stable generated such repeats but
   // never judged them, so they are dropped.
@@ -204,10 +217,11 @@ function buildSlider(data: SliderData, context: Context): Mutable<Slider> {
     time,
     spanDuration,
     velocity,
-    tickDistance,
+    timing.sliderTicksAt(time) ? tickDistance : Number.POSITIVE_INFINITY,
     path.length,
     slides,
   );
+  context.sliderPoints.add(descriptors.length);
   // Stable sort: events with equal times keep their generation order.
   const events: SliderEvent[] = descriptors
     .map((descriptor, order) => ({ descriptor, order }))
@@ -281,14 +295,15 @@ function resolveSounds(object: Mutable<HitObject>, data: HitObjectData, context:
     beatmapSet,
   );
 
-  // A slider whose repeats were dropped keeps its first and last edge.
-  const lastEdge = data.edgeSounds.length - 1;
   const edgeSounds: HitSoundInfo[] = [];
   for (let edge = 0; edge <= object.slides; edge++) {
-    const source = edge === object.slides ? lastEdge : edge;
+    // A slider whose repeats were dropped keeps its first and last edge.
+    const source = edge === object.slides ? data.slides : edge;
+    const { normalSet, additionSet } = data.edgeSets[source] ?? data.hitSample;
+    const hitSound = data.edgeSounds[source] ?? data.hitSound;
     edgeSounds.push(
       resolveHitSound(
-        { hitSound: data.edgeSounds[source]!, ...data.edgeSets[source]!, ...sliderSample },
+        { hitSound, normalSet, additionSet, ...sliderSample },
         timing.samplePointAt(object.time + edge * object.spanDuration + SAMPLE_POINT_LENIENCY),
         beatmapSet,
       ),
@@ -399,7 +414,8 @@ function mirroring(mods: readonly AppliedMod[]): { mirroredX: boolean; mirroredY
  * (see `difficultyWithMods`), and the mirroring of every object by HR (top
  * to bottom) and lazer's Mirror (see `mirroring`), before stacking, as
  * osu!lazer's `OsuModHardRock` and `OsuModMirror` do. The input is not
- * modified.
+ * modified. Throws `BeatmapTooLargeError` when its sliders have too many
+ * points to be held.
  */
 export function processBeatmap(beatmap: Beatmap, options: ProcessOptions = {}): ProcessedBeatmap {
   const mods = normalizeMods(options.mods ?? []);
@@ -417,6 +433,7 @@ export function processBeatmap(beatmap: Beatmap, options: ProcessOptions = {}): 
     timeOffset,
     coordinate: formatCoordinate(beatmap.formatVersion),
     ...mirroring(mods),
+    sliderPoints: new SliderPointCount(),
   };
 
   // Hand-edited files can list objects out of order. Array.prototype.sort is

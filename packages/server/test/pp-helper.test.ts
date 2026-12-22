@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { parseBeatmap, processBeatmap } from '@ord/core';
 import type { ScoreStatistics } from '@ord/core';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { describeWithHelper, helperExecutable } from '../../../test-support/helper.ts';
@@ -73,6 +74,56 @@ describeWithHelper('pp methods of the real helper', () => {
     expect(missing).toMatchObject({ ok: false, error: { code: 'NOT_FOUND' } });
     expect(notStandard).toMatchObject({ ok: false, error: { code: 'INVALID_BEATMAP' } });
     expect(progress.at(-1)).toBe(4);
+  });
+
+  it.each([
+    {
+      name: 'green lines whose velocity is not a number',
+      text: osuFile({
+        timingPoints: [
+          '0,500,4,1,0,100,1,0',
+          '2000,NaN,4,1,0,100,0,1',
+          '5000,-50,4,1,0,100,0,0',
+          '8000,nan,4,1,0,100,0,0',
+          '11000,500,4,1,0,100,1,0',
+          '14000,500,4,1,0,100,1,0',
+          '14000,NaN,4,1,0,100,0,0',
+        ],
+        hitObjects: [1000, 2000, 5000, 8000, 11000, 14000].map(
+          (time) => `50,100,${time},2,0,L|450:100,2,400`,
+        ),
+      }),
+    },
+    {
+      name: 'curves of more than one type in a format of stable',
+      text: osuFile({
+        hitObjects: [
+          'L|B|300:0|300:300|0:300|0:10',
+          'B|100:0|200:100|300:0|L|300:200|100:200',
+          'P|75:145|170:75|L|300:145|410:20',
+          'B3|50:120|100:0|150:120|200:0|250:120|300:0',
+          'L|300:0|P',
+          'P|300:0|100:0',
+        ].map((curve, i) => `0,0,${1000 + i * 10_000},2,0,${curve},2`),
+      }),
+    },
+    {
+      name: 'curves of more than one type in format v128',
+      text: osuFile({
+        formatVersion: 128,
+        hitObjects: [
+          '0,0,1000,2,0,L|B|100:0|200:100|300:0,1',
+          '0,0,4000,2,0,P|75:145|P|170:75|300:145|410:20,2',
+          '0,0,9000,2,0,B3|50:120|100:0|150:120|200:0|250:120|300:0,1',
+        ],
+      }),
+    },
+  ])('agree with the application on the maximum combo of $name', async ({ text }) => {
+    const { maxCombo } = await client.ppDifficulty({
+      path: await write('map.osu', text),
+      mods: [],
+    });
+    expect(processBeatmap(parseBeatmap(text)).maxCombo).toBe(maxCombo);
   });
 
   it('compute a difficulty and a play over time', async () => {

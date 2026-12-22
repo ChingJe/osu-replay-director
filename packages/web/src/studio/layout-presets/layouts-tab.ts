@@ -67,6 +67,7 @@ import {
 } from '../../prefs/prefs-store.ts';
 import { layoutPresetFallbacks } from '../../project/project.ts';
 import type { StudioProject } from '../../project/project.ts';
+import { LaterEdit, mayApply } from '../../project/later-edit.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { startMark } from './start-mark.ts';
 import { modifiedBox, unavailableBox } from './layouts-modified.ts';
@@ -376,13 +377,7 @@ export class LayoutsTab {
     );
   }
 
-  /**
-   * Applies the parts of `parts`: those of the project (its Auto cursor and skin included) as one
-   * step of its history, the video export settings to the settings. Returns null, having changed
-   * nothing and told why, when the project cannot take them; else what the user is told besides:
-   * the skin the library lacks, if any, what could not be applied as the layout preset has it
-   * (clips that could not be placed), and what applying the tracks did (`said`: keyframes kept, tracks added and removed).
-   */
+  /** Null: nothing was changed, and the user was told why. */
   private applyParts(
     parts: LayoutPresetParts,
     layoutPresetId: string | null,
@@ -392,9 +387,7 @@ export class LayoutsTab {
     const prefs = this.config.prefs();
     const notes: string[] = [];
     const said: string[] = [];
-    // The skin goes into every playfield and game sound clip, in the same step as the rest of the
-    // look (each clip keeps its own copy afterwards). It goes in first: the tracks are checked with
-    // the skins the project has in the end.
+    // The skin goes in first: the tracks are checked with the skins the project has in the end.
     const skin = skinFromParts(parts, this.skins);
     const given = skin === null ? {} : withSkinGiven(state.project, skin.skin);
     let project: Partial<StudioProject>;
@@ -446,7 +439,9 @@ export class LayoutsTab {
   private applyDialog(stored: StoredLayoutPreset): void {
     openApplyDialog(stored, (parts) => {
       const chosen = layoutPresetWithParts(stored.layoutPreset, parts).parts;
-      void this.readSkins().then(() => {
+      const work = new LaterEdit(this.config.state);
+      void this.readSkins().then(async () => {
+        if (!(await mayApply(work, stored.layoutPreset.manifest.name, this.config.toast))) return;
         // Every part: the project is then made with it; some: it keeps the one it had.
         // The theme of a version 1 file is no part to choose: the parts the user can tick are these.
         const whole =
@@ -476,10 +471,16 @@ export class LayoutsTab {
     });
   }
 
-  /** Applies `stored`; `chosen` is false for Revert, which picks no layout preset. */
-  private async applyLayoutPreset(stored: StoredLayoutPreset, chosen = true): Promise<void> {
+  private async applyLayoutPreset(
+    stored: StoredLayoutPreset,
+    chosen = true,
+    imported: LaterEdit | null = null,
+  ): Promise<void> {
+    const work = imported ?? new LaterEdit(this.config.state);
     if (this.skins.length === 0) await this.readSkins();
     const name = stored.layoutPreset.manifest.name;
+    const done = imported === null ? undefined : 'imported';
+    if (!(await mayApply(work, name, this.config.toast, done))) return;
     const applied = this.applyParts(
       stored.layoutPreset.parts,
       layoutPresetKey(stored.id),
@@ -499,13 +500,21 @@ export class LayoutsTab {
     );
   }
 
-  /** Makes the project follow what was saved, as one step called `label` (see `followingSaved`). */
-  private followSaved(
+  private maySave({ status }: LaterEdit): boolean {
+    if (status === 'other') {
+      this.config.toast('Nothing was saved: another version was opened.', 'warning');
+    }
+    return status === 'here';
+  }
+
+  private async followSaved(
+    work: LaterEdit,
     parts: LayoutPresetParts,
     label: string,
     layoutPresetId: string | null,
-  ): void {
-    const { state } = this.config;
+  ): Promise<void> {
+    if ((await work.ready()) !== 'here') return;
+    const { state } = work;
     const change = followingSaved(state.project, parts, layoutPresetId, this.skins);
     if (change !== null) state.commit(change, label);
   }
@@ -513,8 +522,10 @@ export class LayoutsTab {
   private async saveAsNew(): Promise<void> {
     try {
       const { layoutPresets } = this.config;
+      const work = new LaterEdit(this.config.state);
       // The names of the skins come from the list: saved before it is read, the clips would lose them.
       await this.skinsRead;
+      if (!this.maySave(work)) return;
       const chosen = await chooseLookToSave({
         now: this.look.nowParts(),
         shortened: this.look.shortenedCards(),
@@ -548,7 +559,8 @@ export class LayoutsTab {
         layoutPreset,
       });
       await layoutPresets.refresh();
-      this.followSaved(
+      await this.followSaved(
+        work,
         layoutPreset.parts,
         `${replaced === null ? 'Save' : 'Replace'} layout preset ${name}`,
         layoutPresetKey(stored.id),
@@ -582,7 +594,9 @@ export class LayoutsTab {
    */
   private async saveTo(stored: StoredLayoutPreset): Promise<void> {
     try {
+      const work = new LaterEdit(this.config.state);
       await this.skinsRead;
+      if (!this.maySave(work)) return;
       const now = this.look.nowParts();
       const shortened =
         stored.layoutPreset.parts.timeline === undefined
@@ -595,7 +609,8 @@ export class LayoutsTab {
       );
       await call('layoutPresets.save', { id: stored.id, layoutPreset });
       await this.config.layoutPresets.refresh();
-      this.followSaved(layoutPreset.parts, `Save to ${stored.layoutPreset.manifest.name}`, null);
+      const label = `Save to ${stored.layoutPreset.manifest.name}`;
+      await this.followSaved(work, layoutPreset.parts, label, null);
       const told = shortened === null ? '' : `. ${shortened}`;
       this.config.toast(`Saved to ${stored.layoutPreset.manifest.name}${told}`, 'success');
     } catch (error) {
@@ -678,6 +693,7 @@ export class LayoutsTab {
   }
 
   private async runImport(token: string, sha256: string, choice: ImportChoice): Promise<void> {
+    const work = new LaterEdit(this.config.state);
     try {
       const { layoutPreset, stored } = await call('layoutPresets.import', {
         token,
@@ -691,6 +707,7 @@ export class LayoutsTab {
       await refreshStylePacks().catch((error: unknown) => console.error(error));
       await this.config.layoutPresets.refresh();
       if (stored === null) {
+        if (!(await mayApply(work, layoutPreset.manifest.name, this.config.toast))) return;
         const applied = this.applyParts(
           layoutPreset.parts,
           null,
@@ -703,7 +720,7 @@ export class LayoutsTab {
         );
         return;
       }
-      if (choice.apply) await this.applyLayoutPreset(stored);
+      if (choice.apply) await this.applyLayoutPreset(stored, true, work);
       else this.config.toast(`Imported ${stored.layoutPreset.manifest.name}`, 'success');
     } catch (error) {
       this.fail(error);
