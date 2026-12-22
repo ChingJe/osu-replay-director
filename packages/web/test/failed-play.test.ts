@@ -3,9 +3,15 @@
  * project's time line together. The song is followed on a fake audio context, where a source that
  * is stopped before it starts is never heard, as in a real one.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { autoKeyFrames, createGame, framesFromInputs, generateAutoInputs } from '@ord/core';
-import { clipEnd, framePlanAt, slowedTime } from '@ord/core/edit';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  CLASSIC_THEME,
+  autoKeyFrames,
+  createGame,
+  framesFromInputs,
+  generateAutoInputs,
+} from '@ord/core';
+import { clipEnd, clipLayers, framePlanAt, slowedTime } from '@ord/core/edit';
 import type {
   AudioClip,
   ClipLayer,
@@ -20,7 +26,9 @@ import { PlayerFailure } from '../src/play/player-failure.ts';
 import { PlayerSounds } from '../src/play/player-sounds.ts';
 import { MusicPlayer } from '../src/audio/music-player.ts';
 import { PlaybackSession } from '../src/playback/session.ts';
-import type { RenderFrame } from '../src/render/types.ts';
+import type { ElementsShown } from '../src/render/types.ts';
+import { Container } from 'pixi.js';
+import { UnpaintedRenderers } from './unpainted-renderer.ts';
 import { FakeContext, buffer } from './fake-audio.ts';
 import type { FakeSource } from './fake-audio.ts';
 import { CIRCLE, SLIDER, SPINNER, makeMap } from './play-helpers.ts';
@@ -45,33 +53,52 @@ const effects = vi.hoisted(
       destroyed: boolean;
     }[],
 );
-vi.mock('../src/scenes/failure-effect.ts', () => ({
-  createFailureEffect: (style: string, options: { theme: unknown; data: unknown }) => {
-    const place = { x: 0, y: 0, scale: 1 };
-    const effect = { style, ...options, progress: -1, opacity: 1, place, destroyed: false };
-    effects.push(effect);
-    return {
-      display: {
-        position: { set: (x: number, y: number) => void Object.assign(place, { x, y }) },
-        scale: { set: (scale: number) => void Object.assign(place, { scale }) },
-      },
-      gameplayTime: (at: number, progress: number, effectMs: number, rate: number) =>
-        style === 'classic' ? slowedTime(at, progress, effectMs, rate) : at,
-      update(_look: unknown, progress: number, _frame: unknown, opacity = 1) {
-        effect.progress = progress;
-        effect.opacity = opacity;
-      },
-      destroy() {
-        effect.destroyed = true;
-      },
-    };
-  },
+const renderers = vi.hoisted(() => ({ of: (_skin: string): unknown => null }));
+vi.mock('../src/scenes/failure-effect.ts', async (original) => {
+  const real = await original<typeof import('../src/scenes/failure-effect.ts')>();
+  return {
+    ...real,
+    createFailureEffect: (...[style, options]: Parameters<typeof real.createFailureEffect>) => {
+      const effect = real.createFailureEffect(style, options);
+      const { display } = effect;
+      const place = { x: 0, y: 0, scale: 1 };
+      const seen = { style, ...options, progress: -1, opacity: 1, place, destroyed: false };
+      effects.push(seen);
+      const update = effect.update.bind(effect);
+      const destroy = effect.destroy.bind(effect);
+      effect.update = (look, progress, frame, opacity = 1) => {
+        Object.assign(seen, { progress, opacity });
+        update(look, progress, frame, opacity);
+      };
+      const set = display.position.set.bind(display.position);
+      display.position.set = (x, y) => {
+        Object.assign(place, { x, y });
+        return set(x, y);
+      };
+      const scale = display.scale.set.bind(display.scale);
+      display.scale.set = (value) => {
+        Object.assign(place, { scale: value });
+        return scale(value);
+      };
+      effect.destroy = () => {
+        seen.destroyed = true;
+        destroy();
+      };
+      return effect;
+    },
+  };
+});
+// The letters of the stamp need a canvas that measures text.
+vi.mock('../src/scenes/failure-stamp.ts', () => ({
+  stampPalette: () => null,
+  stampNote: () => null,
+  drawStamp: () => new Container(),
 }));
 
 vi.mock('../src/window-full-screen.ts', () => ({ windowFullScreen: () => ({}) }));
 vi.mock('../src/export/play-games.ts', () => ({
   PlayGames: class {
-    of = (look: { skinId: string }) => ({ skin: look.skinId });
+    of = (look: { skinId: string }) => renderers.of(look.skinId);
   },
 }));
 
@@ -84,6 +111,7 @@ interface Picture {
   background: PlayRoute['background'];
 }
 
+const SETTINGS_THEME = { ...CLASSIC_THEME };
 const FAIL = 3000;
 const FAILED: PlayFacts = { ...FACTS, play: { ...FACTS.play, failTime: FAIL } };
 const DOUBLE_TIME: PlayFacts = { ...FACTS, play: { ...FAILED.play, clockRate: 1.5 } };
@@ -96,6 +124,13 @@ const LENGTH_SLACK = 5 * FRAME;
 /** A stretched song takes a new speed at most every 40 ms, so it ends up to two and a half such steps sooner. */
 const STEPPED_SLACK = 100 + 1e-6;
 
+// PixiJS asks a canvas for a WebGL context to learn the shader precision the first time a filter is
+// made; there is no page here, so it is given one that answers.
+beforeAll(() => {
+  const gl = { getShaderPrecisionFormat: () => ({ precision: 23 }), getExtension: () => null };
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => gl }) });
+});
+afterAll(() => vi.unstubAllGlobals());
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
@@ -178,7 +213,7 @@ function rig({
     time: FAIL,
     clockRate: facts.play.clockRate,
     timeline: () => project,
-    withoutProject: () => ({ style: 'freeze', duration: 600, theme: 'settings' as never }),
+    withoutProject: () => ({ style: 'freeze', duration: 600, theme: SETTINGS_THEME }),
     sources: () => ({
       markedFailTime: FAIL,
       firstObjectTime: 1000,
@@ -187,60 +222,55 @@ function rig({
     }),
     boxes: () => new Map([['playfield', PLAYFIELD]]),
   });
-  const shown = timingOf(() => project!, facts);
+  const video = timingOf(() => project!, facts);
   const player = createPlayContext({ options: {}, controller: {}, chrome: {} } as never);
-  player.loaded = { failure, studio: { timing: shown.timing } } as never;
+  if (project !== null) player.loaded = { failure, studio: { timing: video.timing } } as never;
   const { timing } = player;
-  let route: PlayRoute | null = null;
-  let routing: ((at: number | null) => PlayRoute | null) | null = null;
-  const host = {
-    setPlayRouting(next: typeof routing) {
-      routing = next;
-    },
-  };
-  new PlayerPlays(host as never, {
+  const games = new UnpaintedRenderers();
+  renderers.of = (skin) => games.of(skin);
+  const renderer = games.of('builtin:clean');
+  new PlayerPlays(renderer, {
     container: {} as never,
     play: {} as never,
     hostEnvironment: {} as never,
     timeline: () => project,
-    playAt: (at) => (project === null ? null : timing.play(at)),
+    playAt: (at) => timing.play(at),
     skins: async () => null,
     onProblem: () => {},
     onSkins: () => {},
   });
-  const drawn: number[] = [];
-  let hudShown = true;
-  /** What the project draws now, as the renderer is given it at the load and after each edit. */
-  const lookNow = () => projectVideoLook({ timeline: project }, timing);
-  let look = lookNow();
-  /** What the last frame has, as the player's renderer asks for it. */
-  let picture: Picture | null = null;
-  const renderer = {
-    render: ({ time }: RenderFrame) => {
-      drawn.push(time);
-      if (project === null) return;
-      const at = look.clock!(time);
-      route = routing!(at);
-      picture = {
-        elements: hudShown
-          ? Object.fromEntries(
-              [...(look.shown!(at) ?? [])].map(([id, { placement }]) => [id, placement]),
-            )
-          : {},
-        playfield: look.playfield!(at),
-        skin: (route!.game as unknown as { skin: string }).skin,
-        play: route!.look,
-        background: route!.background,
-      };
-    },
-    reset() {},
-    setHudShown(shown: boolean) {
-      hudShown = shown;
-    },
-    stageLook: { play: { y: 0 } },
-    frameSize: { width: 1280, height: 720 },
-    setOverlay() {},
+  /** What the renderer was last answered to what it asked. */
+  let elements: ReturnType<ElementsShown> = null;
+  let playfield: LayoutRect | null = null;
+  /** The renderer is given the look of the project, as at the load and after each edit; the parts of the HUD need textures. */
+  const redraw = (): void => {
+    const { looks: _, ...look } = projectVideoLook({ timeline: project }, timing);
+    renderer.setVideo({
+      ...look,
+      shown: (at) => (elements = look.shown!(at)),
+      playfield: (at) => (playfield = look.playfield!(at)),
+    });
   };
+  redraw();
+  const drawn: number[] = [];
+  const render = renderer.render.bind(renderer);
+  renderer.render = (frame) => {
+    drawn.push(frame.time);
+    render(frame);
+  };
+  let hudShown = true;
+  const setHudShown = renderer.setHudShown.bind(renderer);
+  renderer.setHudShown = (next) => {
+    hudShown = next;
+    setHudShown(next);
+  };
+  const picture = (): Picture => ({
+    elements: Object.fromEntries(
+      [...((hudShown && elements) || [])].map(([id, { placement }]) => [id, placement]),
+    ),
+    playfield,
+    ...games.drawn(),
+  });
   const session = new PlaybackSession({
     beatmap,
     frames,
@@ -270,7 +300,7 @@ function rig({
   });
   controller.attach({
     session,
-    renderer: renderer as never,
+    renderer,
     // The timeline ends a second after the last object, which may be before the effect does.
     range: { start, end: FAIL + 700 },
     skipTarget: null,
@@ -332,10 +362,8 @@ function rig({
     return { lengthMs: (to - from) * 1000, silentMs, steps, stoppedAt: drawn.at(-1)! };
   };
   return {
-    /** The project was edited: the renderer is given its look again. */
-    redraw() {
-      look = lookNow();
-    },
+    redraw,
+    games,
     context,
     music,
     session,
@@ -343,7 +371,7 @@ function rig({
     tick,
     playOut,
     hudShown: () => hudShown,
-    picture: () => picture,
+    picture,
   };
 }
 
@@ -435,7 +463,7 @@ describe('a failed replay with a Freeze failure effect in the project', () => {
       expect(Math.abs(near(steps, ms).gain - (1 - ms / 500))).toBeLessThan(0.06);
     }
     expect(near(steps, 550).gain).toBe(0);
-    expect(picture()!.elements).toEqual({});
+    expect(picture().elements).toEqual({});
   });
 });
 
@@ -479,7 +507,7 @@ describe('which failure effect a failed replay ends with', () => {
     };
     const { playOut, picture, controller, tick } = rig({ project });
     playOut();
-    expect(picture()!.playfield).toEqual({ x: 330, y: 410, width: 400, height: 300 });
+    expect(picture().playfield).toEqual({ x: 330, y: 410, width: 400, height: 300 });
     // The effect is scaled about the box's centre (500, 500) and moved, at 2/3 of a pixel per reference pixel.
     const { place, opacity: shown } = effects[0]!;
     expect(place.scale).toBe(0.5);
@@ -488,7 +516,7 @@ describe('which failure effect a failed replay ends with', () => {
     expect(shown).toBeCloseTo(0.4, 6);
     controller.seekTo(1000);
     tick();
-    expect(picture()!.playfield).toBeNull();
+    expect(picture().playfield).toBeNull();
   });
 
   it('says where the play failed and how much of the map it got through', () => {
@@ -506,7 +534,7 @@ describe('which failure effect a failed replay ends with', () => {
     const { playOut, picture, controller, tick } = rig({ project });
     controller.seekTo(FAIL - 1);
     tick();
-    const before = picture()!;
+    const before = picture();
     expect(Object.keys(before.elements).length).toBeGreaterThan(5);
     expect(before.playfield).toEqual(moved);
     playOut();
@@ -520,7 +548,7 @@ describe('which failure effect a failed replay ends with', () => {
 
   it('is the settings’ for a playback without a project', () => {
     const { lengthMs } = rig({ project: null }).playOut();
-    expect(effects).toEqual([expect.objectContaining({ style: 'freeze', theme: 'settings' })]);
+    expect(effects).toEqual([expect.objectContaining({ style: 'freeze', theme: SETTINGS_THEME })]);
     expect(Math.abs(lengthMs - 600)).toBeLessThan(LENGTH_SLACK);
   });
 });
@@ -550,11 +578,17 @@ const playsOf = (line: EditTimeline): PlayfieldClip[] =>
     .flatMap((track) => track.clips)
     .filter((clip): clip is PlayfieldClip => clip.kind === 'playfield');
 
-/** The export's frame plan of `line` at video time `at`, without transitions: the player has none. */
-function exported(line: EditTimeline, at: number): Picture & { opacity: number } {
+/**
+ * The export's frame plan of `line` at video time `at`, with the play as `clip` draws it, without
+ * the dissolve at the free end of a failure: it leads to a clip the player has not.
+ */
+function exported(line: EditTimeline, at: number, clip: string): Picture & { opacity: number } {
   const timeline = {
     ...line,
-    video: line.video.map((track) => ({ ...track, transitions: [] })),
+    video: line.video.map((track) => ({
+      ...track,
+      transitions: track.transitions.filter((each) => each.at.edge !== 'end'),
+    })),
   };
   const boxes = new Map([['playfield', PLAYFIELD]]);
   const { layers } = framePlanAt(
@@ -569,8 +603,11 @@ function exported(line: EditTimeline, at: number): Picture & { opacity: number }
     at,
     at,
   );
-  const clips = layers as ClipLayer[];
-  const play = clips.findLast((layer) => layer.kind === 'play' || layer.kind === 'fail')!;
+  const clips = clipLayers(layers);
+  const play = clips.find((layer) => layer.clipId === clip)! as Extract<
+    ClipLayer,
+    { kind: 'play' | 'fail' }
+  >;
   const background = clips.findLast((layer) => layer.kind === 'background')!;
   const look = play.kind === 'play' ? play.look : failureOf(line).clip.look!;
   const { cursorSize, automaticCursorSize, hideHit300 } = look;
@@ -588,6 +625,13 @@ function exported(line: EditTimeline, at: number): Picture & { opacity: number }
     opacity: play.placement.opacity,
   };
 }
+
+function failureInArcade(line: EditTimeline): void {
+  const { clip } = failureOf(line);
+  clip.look = { ...clip.look!, skinId: 'builtin:arcade', cursorSize: 2 };
+}
+
+const UNTOUCHED = { alpha: 1, sunk: false, filters: 0 };
 
 describe.each(['classic', 'freeze'] as const)('every moment of a failed replay, %s', (style) => {
   const VARIANTS: Record<string, (line: EditTimeline) => void> = {
@@ -629,50 +673,82 @@ describe.each(['classic', 'freeze'] as const)('every moment of a failed replay, 
         track.clips.splice(at + 1, 0, second);
         first.outPoint = 1000;
       }
-      const { clip } = failureOf(line);
-      clip.look = { ...clip.look!, skinId: 'builtin:arcade', cursorSize: 2 };
+      failureInArcade(line);
     },
   };
 
   it.each(Object.keys(VARIANTS))('is drawn as the export draws it: %s', (name) => {
     const project = failedProject(style);
-    const { picture, controller, tick, session, redraw } = rig({ project });
+    const { picture, controller, tick, session, redraw, games } = rig({ project });
     VARIANTS[name]!(project);
     redraw();
     const { clip } = failureOf(project);
     const play = playsOf(project).at(-1)!;
-    const lastOfPlay = clipEnd(play, 1) - 1;
-    const same = (at: number): void => {
-      const { opacity, ...rest } = exported(project, at);
+    const same = (at: number, shows = clip.id): void => {
+      const { opacity, ...rest } = exported(project, at, shows);
       expect(picture()).toEqual(rest);
-      if (at >= clip.start && !clip.disabled) expect(effects[0]!.opacity).toBeCloseTo(opacity, 9);
+      if (shows === clip.id) expect(effects.at(-1)!.opacity).toBeCloseTo(opacity, 9);
     };
+    const sameAsLastOfPlay = (): void => same(clipEnd(play, 1) - 1, play.id);
     const click = (time: number): void => {
       controller.seekTo(time);
       tick();
     };
 
     click(500);
-    same(playsOf(project)[0]!.start + 500 - playsOf(project)[0]!.inPoint);
+    const first = playsOf(project)[0]!;
+    same(first.start + 500 - first.inPoint, first.id);
     click(FAIL - 1);
-    same(lastOfPlay);
+    sameAsLastOfPlay();
     click(FAIL);
-    same(lastOfPlay);
+    sameAsLastOfPlay();
 
-    controller.playFromStart();
-    while (session.time < FAIL) tick();
-    if (clip.disabled) same(lastOfPlay);
-    else {
-      same(clip.start + effects[0]!.progress * clip.duration);
-      while (effects[0]!.progress < 0.5) tick();
-      same(clip.start + effects[0]!.progress * clip.duration);
-      while (session.playing) tick();
-      expect(effects[0]!.progress).toBe(1);
-      same(clip.start + clip.duration - 1);
+    for (let run = 0; run < 2; run++) {
+      controller.playFromStart();
+      while (session.time < FAIL) tick();
+      if (clip.disabled) sameAsLastOfPlay();
+      else {
+        const effect = effects.at(-1)!;
+        for (const progress of [0, 0.1, 0.5, 0.8]) {
+          while (effect.progress < progress) tick();
+          same(clip.start + effect.progress * clip.duration);
+        }
+        while (session.playing) tick();
+        expect(effect.progress).toBe(1);
+        same(clip.start + clip.duration - 1);
+      }
+      click(FAIL + 500);
+      sameAsLastOfPlay();
+      for (const skin of games.games.keys()) expect(games.stateOf(skin)).toEqual(UNTOUCHED);
     }
+  });
 
-    click(FAIL + 500);
-    same(lastOfPlay);
+  it('is changed in the failure’s own skin, and put back, also when that skin loads in the middle', () => {
+    const project = failedProject(style);
+    failureInArcade(project);
+    const { controller, tick, session, games, picture } = rig({ project });
+    games.loading.add('builtin:arcade');
+    const untilHalf = (): void => {
+      controller.playFromStart();
+      while (session.time < FAIL || effects.at(-1)!.progress < 0.5) tick();
+    };
+    untilHalf();
+    expect(picture().skin).toBe('builtin:clean');
+    games.loading.clear();
+    tick();
+    expect(picture().skin).toBe('builtin:arcade');
+    // The two are changed alike: the background behind the play is the player's own renderer's.
+    const changed = games.stateOf('builtin:arcade');
+    expect(changed).not.toEqual(UNTOUCHED);
+    expect(games.stateOf('builtin:clean')).toEqual(changed);
+    // And back: the skin is let go of in the middle.
+    games.loading.add('builtin:arcade');
+    tick();
+    expect(picture().skin).toBe('builtin:clean');
+    expect(games.stateOf('builtin:arcade')).toEqual(UNTOUCHED);
+    controller.seekTo(1000);
+    tick();
+    for (const skin of games.games.keys()) expect(games.stateOf(skin)).toEqual(UNTOUCHED);
   });
 });
 

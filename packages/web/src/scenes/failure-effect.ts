@@ -114,8 +114,8 @@ export function freezeMatrix(amount: number): ColorMatrix {
 interface Saved {
   y: number;
   alpha: number;
-  /** The filters the part had; null for none, undefined for a part that takes none. */
-  filters: readonly Filter[] | null | undefined;
+  /** The filters the part had; null for a part that takes none. */
+  filters: readonly Filter[] | null;
 }
 
 /** A part of the picture that takes filters (the whole stage). */
@@ -125,6 +125,7 @@ abstract class BaseEffect implements FailureEffect {
   readonly display = new Container();
   filterBelow: Filter | null = null;
   private readonly saved = new Map<LookTarget, Saved>();
+  private picture: StageLook | null = null;
   protected effectMs: number = DEFAULT_TIMELINE_RULES.failure.effectMs;
 
   gameplayTime(at: number, progress: number, effectMs: number, clockRate: number): number {
@@ -141,31 +142,37 @@ abstract class BaseEffect implements FailureEffect {
 
   abstract update(gameplay: StageLook, progress: number, frame: FrameSize, opacity?: number): void;
 
+  /** Changes `picture` from now on; the one before is put back first, as the two may share parts. */
+  protected use(picture: StageLook): void {
+    if (this.picture === picture) return;
+    this.restore();
+    this.picture = picture;
+  }
+
   /** How `part` was before the effect first touched it. */
   protected original(part: LookTarget | Filtered): Saved {
     let saved = this.saved.get(part);
     if (!saved) {
-      const filters = 'filters' in part ? part.filters : undefined;
-      saved = {
-        y: part.y,
-        alpha: part.alpha,
-        filters: filters === undefined ? undefined : filters ? [...filters] : null,
-      };
+      // A PixiJS container that never had a filter gives undefined, though its type says a list.
+      const filters = 'filters' in part ? [...(part.filters ?? [])] : null;
+      saved = { y: part.y, alpha: part.alpha, filters };
       this.saved.set(part, saved);
     }
     return saved;
   }
 
-  destroy(): void {
+  private restore(): void {
     for (const [part, saved] of this.saved) {
       if (part.destroyed) continue;
       part.y = saved.y;
       part.alpha = saved.alpha;
-      if (saved.filters !== undefined && 'filters' in part) {
-        part.filters = saved.filters ? [...saved.filters] : null;
-      }
+      if (saved.filters !== null && 'filters' in part) part.filters = [...saved.filters];
     }
     this.saved.clear();
+  }
+
+  destroy(): void {
+    this.restore();
     this.display.destroy({ children: true });
   }
 }
@@ -184,6 +191,7 @@ class ClassicEffect extends BaseEffect {
   }
 
   update(gameplay: StageLook, progress: number, frame: FrameSize, opacity = 1): void {
+    this.use(gameplay);
     const play = gameplay.play;
     const saved = this.original(play);
     const p = clampUnit(progress);
@@ -247,6 +255,7 @@ class FreezeEffect extends BaseEffect {
   }
 
   update(gameplay: StageLook, progress: number, frame: FrameSize, opacity = 1): void {
+    this.use(gameplay);
     const elapsed = clampUnit(progress) * this.effectMs;
     this.filter ??= new ColorMatrixFilter();
     this.filter.matrix = freezeMatrix(easeOut(clampUnit(elapsed / DESATURATE_MS)));
