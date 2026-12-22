@@ -139,7 +139,6 @@ function inkOfItsOwn(node: Container): boolean {
   return node.texture !== Texture.EMPTY && node.width > 0 && node.height > 0;
 }
 
-/** The parts of `node`, itself too, that put something on the screen (a mask does not). */
 function inked(node: Container): Container[] {
   if (!node.visible || !node.renderable || !node.includeInBuild || !(node.alpha > 0)) return [];
   const parts = node.children.flatMap((child) => inked(child as Container));

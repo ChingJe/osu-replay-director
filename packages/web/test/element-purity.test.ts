@@ -199,7 +199,6 @@ describe('the elements of the HUD', () => {
     await preparePacks(BUILTIN_PACKS.map(({ manifest }) => ({ sha256: null, manifest })));
   });
 
-  /** A frame an element of `type` shows on: the intro, or a combo below the highest so far. */
   const shownFrame = (play: readonly Frame[], type: string): Frame =>
     play.findLast(({ hud }) => {
       if (type === 'countdown') return hud.countdown !== null;

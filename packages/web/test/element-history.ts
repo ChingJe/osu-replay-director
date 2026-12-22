@@ -66,7 +66,6 @@ export function differencesAt(
   return found;
 }
 
-/** The first frame whose combo `changed` from that of the frame before it. */
 function firstChange(
   frames: readonly Frame[],
   changed: (combo: number, before: number) => boolean,
