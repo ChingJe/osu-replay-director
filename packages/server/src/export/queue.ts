@@ -40,7 +40,7 @@ import { filesystemFailure } from '../fs/failures.ts';
 import { overlapsAny } from '../installs/folder-overlap.ts';
 import { ActiveJob, audioFileOf, writeFailure } from './active-job.ts';
 import { jobLine, jobSummary, onlineSummary } from './job-log.ts';
-import { OutputFile } from './output-file.ts';
+import { OutputFile, UnnamedVideoError } from './output-file.ts';
 import { writeProfileFiles } from './profile.ts';
 import { readQueue, settle, toQueueItem, writeQueue } from './queue-store.ts';
 import type { QueueEntry, StoredItem } from './queue-store.ts';
@@ -553,7 +553,7 @@ export class ExportQueue {
         return new OrdError('CANCELLED', 'The export was cancelled.', error);
       }
       const failure = writeFailure(error);
-      await this.end(entry, failure.message);
+      await this.end(entry, failure.message, error instanceof UnnamedVideoError);
       return failure;
     });
   }
@@ -630,13 +630,13 @@ export class ExportQueue {
   }
 
   /**
-   * Ends running `entry`: deletes its partial files; `cancelled` when it was being cancelled,
-   * else `failed` with `message`.
+   * Ends running `entry`: deletes its partial files (`keepVideo`: not its video, which is
+   * complete); `cancelled` when it was being cancelled, else `failed` with `message`.
    */
-  private async end(entry: QueueEntry, message: string | null): Promise<void> {
+  private async end(entry: QueueEntry, message: string | null, keepVideo = false): Promise<void> {
     const active = this.active?.id === entry.item.id ? this.active : null;
     this.active = null;
-    const left = active ? await active.abort() : { partLeft: false, audioLeft: false };
+    const left = active ? await active.abort(keepVideo) : { partLeft: false, audioLeft: false };
     if (!left.partLeft) entry.partFile = null;
     if (!left.audioLeft) entry.audioFile = null;
     const cancelled = entry.item.state === 'cancelling';

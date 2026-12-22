@@ -2,14 +2,16 @@
  * The file an export writes. The video is written to `<name>.mp4.part` beside its final place and
  * renamed to `<name>.mp4` only when complete, so that a half-written file never looks finished
  * and an interrupted export leaves only a `.part` file (deleted with the job, or by "Clear
- * temporary files"). Names are unique: when `<name>.mp4` (or its `.part`) exists, ` (2)`,
- * ` (3)`, … is added before the extension; the `.part` file is created exclusively, so two
- * exports never pick the same name.
+ * temporary files"). A complete video whose renaming is refused stays in its `.part` file
+ * ({@link UnnamedVideoError}). Names are unique: when `<name>.mp4` (or its `.part`) exists,
+ * ` (2)`, ` (3)`, … is added before the extension; the `.part` file is created exclusively, so
+ * two exports never pick the same name.
  */
 
 import { lstat, mkdir, open, rename, rm, stat } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
 import path from 'node:path';
+import { OrdError } from '../errors.ts';
 import { isLockError, retryWhileLocked } from '../fs/file-locks.ts';
 
 const VIDEO_EXTENSION = '.mp4';
@@ -64,7 +66,20 @@ async function reserve(
   throw new Error(`No free file name for "${name}" in ${folder}.`);
 }
 
+/** The video is complete but could not be given its name `fileName`: it is in the file `partPath`. */
+export class UnnamedVideoError extends OrdError {
+  constructor(fileName: string, partPath: string, cause: unknown) {
+    super(
+      'WRITE_FAILED',
+      `The video is complete, but it could not be renamed to "${fileName}" (another program may have it open). It is in the folder for videos as "${path.basename(partPath)}": rename it to keep it, as it is deleted with this export or with the temporary files.`,
+      cause,
+    );
+  }
+}
+
 export class OutputFile {
+  /** The `.part` file's path, for ffmpeg to write to; the video is in it until it is finished. */
+  readonly partPath: string;
   private readonly folder: string;
   private readonly name: string;
   private base: string;
@@ -82,6 +97,7 @@ export class OutputFile {
     this.name = name;
     this.base = base;
     this.attempt = attempt;
+    this.partPath = this.finalPath + PART_EXTENSION;
   }
 
   /**
@@ -102,11 +118,6 @@ export class OutputFile {
   /** The final file's path (where `finish` puts the video). */
   get finalPath(): string {
     return path.join(this.folder, this.fileName);
-  }
-
-  /** The `.part` file's path, for ffmpeg to write to. */
-  get partPath(): string {
-    return path.join(this.folder, this.base + VIDEO_EXTENSION + PART_EXTENSION);
   }
 
   /** Writes `data` at byte `position` (the muxer may go back to patch sizes). */
@@ -135,12 +146,24 @@ export class OutputFile {
     if (opening !== null) await (await opening).truncate(0);
   }
 
-  /** Closes the file and renames it to its final name; resolves to its size in bytes. */
+  /**
+   * Closes the file and renames it to its final name; resolves to its size in bytes. Rejects with
+   * an {@link UnnamedVideoError} when only the renaming failed.
+   */
   async finish(): Promise<number> {
     if (this.ended) throw new Error('The output file is closed.');
     this.ended = true;
     await this.closeHandle();
-    const part = this.partPath;
+    const { size } = await stat(this.partPath);
+    try {
+      await this.rename();
+    } catch (error) {
+      throw new UnnamedVideoError(this.fileName, this.partPath, error);
+    }
+    return size;
+  }
+
+  private async rename(): Promise<void> {
     // A file of the final name may have appeared while the video was written (the user's own,
     // or another program's): never overwrite it, take the next free name instead.
     while (await exists(this.finalPath)) {
@@ -148,13 +171,12 @@ export class OutputFile {
       this.base = next.base;
       this.attempt = next.attempt;
       // Only the name was wanted; the video is the `.part` written so far.
-      await rm(this.partPath, { force: true });
+      await rm(this.finalPath + PART_EXTENSION, { force: true });
     }
-    await retryWhileLocked(() => rename(part, this.finalPath), {
+    await retryWhileLocked(() => rename(this.partPath, this.finalPath), {
       delaysMs: RENAME_RETRY_DELAYS_MS,
       isLocked: (error) => isLockError(error),
     });
-    return (await stat(this.finalPath)).size;
   }
 
   /** Closes and deletes the `.part` file; safe to call more than once. */

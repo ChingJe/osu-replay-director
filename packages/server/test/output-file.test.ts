@@ -1,13 +1,15 @@
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { OutputFile } from '../src/export/output-file.ts';
+import { OutputFile, UnnamedVideoError } from '../src/export/output-file.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 /** The files opened for writing (`r+`), whether each was closed, and a wait before opening. */
 const opened = vi.hoisted(() => ({
   handles: [] as Array<{ closed: boolean }>,
   wait: null as Promise<void> | null,
+  /** The error every rename fails with; null when they work. */
+  renameError: null as Error | null,
 }));
 
 vi.mock('node:fs/promises', async (importOriginal) => {
@@ -25,7 +27,11 @@ vi.mock('node:fs/promises', async (importOriginal) => {
     };
     return handle;
   };
-  return { ...actual, open, default: { ...actual, open } };
+  const rename: typeof actual.rename = async (from, to) => {
+    if (opened.renameError) throw opened.renameError;
+    await actual.rename(from, to);
+  };
+  return { ...actual, open, rename, default: { ...actual, open, rename } };
 });
 
 let root: string;
@@ -34,6 +40,7 @@ beforeEach(async () => {
   root = await makeTempRoot();
   opened.handles = [];
   opened.wait = null;
+  opened.renameError = null;
 });
 
 afterEach(async () => {
@@ -100,6 +107,25 @@ describe('OutputFile', () => {
     expect(file.fileName).toBe('clip (2).mp4');
     expect(await sorted(root)).toEqual(['clip (2).mp4', 'clip.mp4']);
     expect(await readFile(path.join(root, 'clip.mp4'), 'utf8')).toBe('the user’s own');
+  });
+
+  it('keeps a complete video that cannot be renamed, and says where it is', async () => {
+    const file = await OutputFile.create(root, 'clip');
+    await file.writeAt(0, new Uint8Array([5]));
+    // The name was taken meanwhile: the video is still in the .part file of the first name.
+    await writeFile(path.join(root, 'clip.mp4'), 'the user’s own');
+    opened.renameError = Object.assign(new Error('refused'), { code: 'EIO' });
+    const part = path.join(root, 'clip.mp4.part');
+    const error = await file.finish().catch((reason: unknown) => reason);
+    expect(error).toBeInstanceOf(UnnamedVideoError);
+    expect((error as Error).message).toContain('"clip (2).mp4"');
+    expect((error as Error).message).toContain('as "clip.mp4.part"');
+    expect(file.partPath).toBe(part);
+    expect(await sorted(root)).toEqual(['clip.mp4', 'clip.mp4.part']);
+    expect([...(await readFile(part))]).toEqual([5]);
+    // Given up after all, the file that was written goes.
+    await file.abort();
+    expect(await sorted(root)).toEqual(['clip.mp4']);
   });
 
   it('keeps a file ffmpeg wrote to the .part path', async () => {
