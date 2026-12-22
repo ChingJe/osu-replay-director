@@ -38,6 +38,8 @@ export type { PictureStore } from './osu-api/pictures.ts';
 export type { Decrypted, Encryption, KeychainInfo } from './osu-api/credentials.ts';
 export type { FfmpegService } from './ffmpeg/detect.ts';
 export { ExportQueue } from './export/queue.ts';
+export { guardedCalls } from './logging/guarded.ts';
+export type { Guarded } from './logging/guarded.ts';
 export { QueueAttention } from './export/queue-attention.ts';
 export type { QueueSignals } from './export/queue-attention.ts';
 export type { StorageService } from './storage-usage.ts';

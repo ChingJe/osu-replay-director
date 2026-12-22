@@ -345,7 +345,9 @@ if (testSystemTheme === 'dark' || testSystemTheme === 'light') {
 let cliExport: CliExport | null = null;
 /** The render window while the export queue has work; null when tests stand in for it. */
 let renderWindows: RenderWindowKeeper<BrowserWindow> | null = null;
-const exportSignals = new ExportSignals(powerSaveBlocker);
+const exportSignals = new ExportSignals(powerSaveBlocker, (text, error) =>
+  appLog.warn(text, error),
+);
 /** Who wants to know that a file is being brought into the library (the wait for a command line job's page). */
 const importSigns = new Set<() => void>();
 /** What the loading page was told last: a page that loads later is told again. */

@@ -1,5 +1,5 @@
 /** The export queue on the taskbar button and the wake lock, as calls of the window and the system. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ExportQueueState, ExportState, SettingsObject } from '@ord/core';
 import { ExportSignals } from '../src/windows/export-signals.ts';
 
@@ -17,27 +17,37 @@ async function setup(
     window?: 'front' | 'behind' | null;
     machine?: SettingsObject | null | 'unreadable';
     queue?: ExportQueueState;
+    /** The calls that throw, as they are written in `calls`. */
+    broken?: RegExp;
   } = {},
 ) {
-  const { window: place = 'behind', machine = null } = options;
+  const { window: place = 'behind', machine = null, broken = /^$/ } = options;
   const calls: string[] = [];
+  const warn = vi.fn((_message: string, _error: unknown) => {});
+  const call = (text: string): void => {
+    calls.push(text);
+    if (broken.test(text)) throw new Error(`no ${text}`);
+  };
   const listeners = new Map<string, () => void>();
   let destroyed = false;
   let locks = 0;
-  const signals = new ExportSignals({
-    start: (type) => {
-      calls.push(`awake ${type}`);
-      return ++locks;
+  const signals = new ExportSignals(
+    {
+      start: (type) => {
+        call(`awake ${type}`);
+        return ++locks;
+      },
+      stop: (id) => call(`asleep ${id}`),
     },
-    stop: (id) => calls.push(`asleep ${id}`),
-  });
+    warn,
+  );
   if (place !== null) {
     signals.setWindow({
       isDestroyed: () => destroyed,
       isFocused: () => place === 'front',
       on: (event, listener) => listeners.set(event, listener),
-      setProgressBar: (share, bar) => calls.push(`bar ${share} ${bar?.mode ?? ''}`.trim()),
-      flashFrame: (on) => calls.push(`flash ${on}`),
+      setProgressBar: (share, bar) => call(`bar ${share} ${bar?.mode ?? ''}`.trim()),
+      flashFrame: (on) => call(`flash ${on}`),
     });
   }
   let write: (settings: SettingsObject) => void = () => {};
@@ -60,6 +70,7 @@ async function setup(
     signals,
     begin,
     since,
+    warned: () => warn.mock.calls.map(([message]) => message),
     changed: (text: string, paused = false): string[] => {
       signals.heard('export.changed', queue(text, paused));
       return since();
@@ -173,5 +184,36 @@ describe('the export queue on the taskbar and the wake lock', () => {
     app.since();
     app.destroy();
     expect(app.changed('a:cancelled')).toEqual(['asleep 1']);
+  });
+
+  it('leave the queue alone when the taskbar, the flash and the wake lock fail, and log each once', async () => {
+    const app = await setup({ broken: /bar|flash|awake|asleep/ });
+    await app.begin();
+    expect(app.changed('a:queued b:queued')).toEqual(['bar 0 normal']);
+    expect(app.changed('a:running b:queued')).toEqual(['awake prevent-app-suspension']);
+    expect(app.changed('a:failed b:running')).toEqual([
+      'awake prevent-app-suspension',
+      'bar 0.5 error',
+      'flash true',
+    ]);
+    expect(app.front(true)).toEqual([
+      'awake prevent-app-suspension',
+      'bar 0.5 normal',
+      'flash false',
+    ]);
+    expect(app.warned()).toEqual([
+      'The progress on the taskbar button could not be shown.',
+      'The computer could not be kept from going to sleep.',
+      'The taskbar button could not be made to flash.',
+    ]);
+  });
+
+  it('let the computer sleep at the next change when that failed', async () => {
+    const app = await setup({ window: null, broken: /asleep/ });
+    await app.begin();
+    app.changed('a:running b:queued');
+    expect(app.changed('a:done b:queued', true)).toEqual(['asleep 1']);
+    expect(app.changed('a:done b:queued', true)).toEqual(['asleep 1']);
+    expect(app.warned()).toHaveLength(1);
   });
 });

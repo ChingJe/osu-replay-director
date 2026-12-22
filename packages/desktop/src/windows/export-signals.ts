@@ -1,8 +1,8 @@
 /** Puts what `QueueAttention` decides on the main window's taskbar button and the wake lock. */
 import { EXPORT_NOTICES_SETTING, parseExportNotices } from '@ord/core';
 import type { IpcEventName, IpcEvents } from '@ord/core';
-import { QueueAttention } from '@ord/server';
-import type { ExportQueue, QueueSignals, SettingsStore } from '@ord/server';
+import { QueueAttention, guardedCalls } from '@ord/server';
+import type { ExportQueue, Guarded, QueueSignals, SettingsStore } from '@ord/server';
 
 /** What is used of a `BrowserWindow`. */
 export interface TaskbarWindow {
@@ -24,6 +24,7 @@ const NOTHING: QueueSignals = { taskbar: null, flashes: 0, keepAwake: false };
 
 export class ExportSignals {
   readonly #wakeLock: WakeLock;
+  readonly #guarded: Guarded;
   readonly #attention = new QueueAttention(false);
   #window: TaskbarWindow | null = null;
   #lock: number | null = null;
@@ -31,8 +32,9 @@ export class ExportSignals {
   /** The settings and the queue are known; nothing is shown before. */
   #ready = false;
 
-  constructor(wakeLock: WakeLock) {
+  constructor(wakeLock: WakeLock, warn: (message: string, error: unknown) => void) {
     this.#wakeLock = wakeLock;
+    this.#guarded = guardedCalls(warn);
   }
 
   /** The command line has no window: it only keeps the computer awake. */
@@ -77,20 +79,29 @@ export class ExportSignals {
     const next = this.#attention.signals();
     const before = this.#shown;
     this.#shown = next;
-    if (next.keepAwake && this.#lock === null) {
-      this.#lock = this.#wakeLock.start('prevent-app-suspension');
-    } else if (!next.keepAwake && this.#lock !== null) {
-      this.#wakeLock.stop(this.#lock);
-      this.#lock = null;
-    }
+    this.#guarded('The computer could not be kept from going to sleep.', () => {
+      this.#keepAwake(next.keepAwake);
+    });
     const window = this.#window;
     if (window === null || window.isDestroyed()) return;
     const { taskbar, flashes } = next;
-    if (taskbar?.share !== before.taskbar?.share || taskbar?.mode !== before.taskbar?.mode) {
+    this.#guarded('The progress on the taskbar button could not be shown.', () => {
+      if (taskbar?.share === before.taskbar?.share && taskbar?.mode === before.taskbar?.mode)
+        return;
       if (taskbar === null) window.setProgressBar(-1);
       else window.setProgressBar(taskbar.share, { mode: taskbar.mode });
+    });
+    this.#guarded('The taskbar button could not be made to flash.', () => {
+      if (flashes > before.flashes) window.flashFrame(true);
+      else if (flashes === 0 && before.flashes > 0) window.flashFrame(false);
+    });
+  }
+
+  #keepAwake(on: boolean): void {
+    if (on && this.#lock === null) this.#lock = this.#wakeLock.start('prevent-app-suspension');
+    else if (!on && this.#lock !== null) {
+      this.#wakeLock.stop(this.#lock);
+      this.#lock = null;
     }
-    if (flashes > before.flashes) window.flashFrame(true);
-    else if (flashes === 0 && before.flashes > 0) window.flashFrame(false);
   }
 }

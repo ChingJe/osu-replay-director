@@ -333,6 +333,32 @@ describe('ExportQueue: queueing and rendering', () => {
   });
 });
 
+describe('ExportQueue: a listener that throws', () => {
+  it('stops no export, and is logged once', async () => {
+    const thrower = (): never => {
+      throw new Error('no window');
+    };
+    const queue = await ExportQueue.open({
+      ...options(),
+      onChange: thrower,
+      onProgress: thrower,
+    });
+    const first = await queue.enqueue(jobNamed('{title} 1'));
+    const second = await queue.enqueue(jobNamed('{title} 2'));
+    expect(wakes).toBe(2);
+    expect((await queue.next())?.id).toBe(first.id);
+    expect(queue.progress(first.id, PROGRESS)).toEqual({ cancelled: false });
+    expect(queue.progress(first.id, PROGRESS)).toEqual({ cancelled: false });
+    await queue.fail(first.id, 'The disk is full.');
+    expect(states(queue.state())).toEqual(['failed', 'queued']);
+    expect((await queue.next())?.id).toBe(second.id);
+    expect(warnings).toEqual([
+      'A change of the export queue could not be told.',
+      'The progress of an export could not be told.',
+    ]);
+  });
+});
+
 describe('ExportQueue: cancelling and failing', () => {
   it('sends and saves an item without its job once it has ended, and the others with it', async () => {
     const queue = await openQueue();
