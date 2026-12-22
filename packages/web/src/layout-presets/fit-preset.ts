@@ -1,6 +1,7 @@
 import { DEFAULT_SKIN_ID, sameData, skinByName } from '@ord/core';
 import type { LayoutPresetParts, LayoutRect, SkinInfo, StyleRegistry } from '@ord/core';
 import {
+  BACKDROP_TRACK,
   HORIZONTAL_PLAYFIELD,
   primaryPlayfieldLook,
   savedElementClips,
@@ -10,6 +11,7 @@ import {
   withHorizontalPicture,
   withSkinFallback,
   withSkinIds,
+  withoutAdded,
   withoutHorizontalPicture,
 } from '@ord/core/edit';
 import type {
@@ -84,17 +86,14 @@ export class PresetFitter {
     timeline: Readonly<EditTimeline>,
   ): Readonly<EditTimeline> {
     if (tracks === undefined || shapeOf(timeline) === 'horizontal') return timeline;
+    const given = tracks.video.map(({ id }) => id);
     const placed =
       tracks.horizontalPicture === true
         ? withHorizontalPicture(
-            timeline,
+            withoutAdded(timeline, new Set([...given, BACKDROP_TRACK])),
             this.context(() => null),
           )
-        : withoutHorizontalPicture(
-            timeline,
-            HORIZONTAL_PLAYFIELD,
-            new Set(tracks.video.map(({ id }) => id)),
-          );
+        : withoutHorizontalPicture(timeline, HORIZONTAL_PLAYFIELD, new Set(given));
     return sameData(placed, timeline) ? timeline : placed;
   }
 

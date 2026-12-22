@@ -311,6 +311,49 @@ describe('a horizontal layout preset in a vertical project', () => {
     expect(tab.status()).toEqual({ name, modified: false });
   });
 
+  it.each(BUILTIN_LAYOUT_PRESETS.map((preset) => [preset.name, preset] as const))(
+    'looks the same after %s as in a project that had none',
+    async (_name, before) => {
+      const apply = async ({ state, tab }: ReturnType<typeof open>, { id, name }: typeof before) => {
+        tab.applyBuiltin(id, name);
+        await vi.waitFor(() => expect(state.committed.layoutPresetId).toBe(id));
+      };
+      for (const after of BUILTIN_LAYOUT_PRESETS) {
+        const [fresh, used] = [open('vertical'), open('vertical')];
+        await apply(fresh, after);
+        await apply(used, before);
+        await apply(used, after);
+        const { timeline } = used.state.committed;
+        expect(timeline.video, after.name).toEqual(fresh.state.committed.timeline.video);
+        expect(timeline.links, after.name).toEqual(fresh.state.committed.timeline.links);
+        expect(used.tab.status(), after.name).toEqual({ name: after.name, modified: false });
+      }
+    },
+  );
+
+  it('keeps an added text that the user wrote other words in', async () => {
+    const [arc, block] = ['Arc', 'Block'].map(
+      (name) => BUILTIN_LAYOUT_PRESETS.find((preset) => preset.name === name)!,
+    );
+    const { state, tab } = open('vertical');
+    tab.applyBuiltin(block!.id, block!.name);
+    await vi.waitFor(() => expect(state.committed.layoutPresetId).toBe(block!.id));
+    const { timeline } = state.committed;
+    const video = timeline.video.map((track) => ({
+      ...track,
+      clips: track.clips.map((clip) =>
+        clip.id === 'vertical-player-text' && clip.kind === 'element'
+          ? { ...clip, options: { ...clip.options, text: 'Mine' } }
+          : clip,
+      ),
+    }));
+    state.commit({ timeline: { ...timeline, video } }, 'Mine');
+    tab.applyBuiltin(arc!.id, arc!.name);
+    await vi.waitFor(() => expect(state.committed.layoutPresetId).toBe(arc!.id));
+    const kept = state.committed.timeline.video.find(({ id }) => id === 'vertical-player');
+    expect(kept?.clips).toMatchObject([{ options: { text: 'Mine' } }]);
+  });
+
   it('is not saved over: the look is saved as a new, vertical one', async () => {
     const preset = boxed('1');
     const { tab, saves } = open('vertical', [preset]);

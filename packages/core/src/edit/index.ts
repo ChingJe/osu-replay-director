@@ -170,7 +170,7 @@ export {
 export type { StylePick, StyleVersionContext, StyleVersionSwap } from './style-versions.ts';
 export { followLook, holdsLook, placesOfTracks } from './look-follow.ts';
 export type { LookFollowInput, PlaceVersions, PlacedClip } from './look-follow.ts';
-export { HORIZONTAL_PLAYFIELD } from './shrink-frame.ts';
+export { BACKDROP_TRACK, HORIZONTAL_PLAYFIELD } from './shrink-frame.ts';
 export { shrunkTracks } from './shrink-tracks.ts';
 export { shrunkScenes } from './shrink-transform.ts';
 export type { ShrinkContext, ShrinkableElement } from './shrink-transform.ts';
@@ -178,5 +178,6 @@ export {
   /** @internal Not used by another package yet. */
   shrunkTimeline,
   withHorizontalPicture,
+  withoutAdded,
   withoutHorizontalPicture,
 } from './shrink-timeline.ts';

@@ -109,18 +109,30 @@ export function withHorizontalPicture(
   return result;
 }
 
+export function withoutAdded(
+  timeline: Readonly<EditTimeline>,
+  keep: ReadonlySet<string>,
+): EditTimeline {
+  const result = copyData(timeline) as EditTimeline;
+  const added = new Set(
+    result.video.filter(({ id }) => !keep.has(id)).flatMap((track) => addedClips(track)),
+  );
+  for (const track of result.video) track.clips = track.clips.filter(({ id }) => !added.has(id));
+  result.video = result.video.filter(
+    ({ id, clips }) => clips.length > 0 || !ADDED_TRACKS.includes(id) || keep.has(id),
+  );
+  result.links = withoutClips(result.links, added);
+  return result;
+}
+
 export function withoutHorizontalPicture(
   timeline: Readonly<EditTimeline>,
   playfield: Readonly<LayoutRect>,
   keep: ReadonlySet<string>,
 ): EditTimeline {
-  const result = copyData(timeline) as EditTimeline;
+  const result = withoutAdded(timeline, keep);
   const failure = shrunkPlay(restingTransform(), playfield);
-  const added = new Set(
-    result.video.filter(({ id }) => !keep.has(id)).flatMap((track) => addedClips(track)),
-  );
   for (const track of result.video) {
-    track.clips = track.clips.filter((clip) => !added.has(clip.id));
     for (const clip of track.clips) {
       const { transform } = clip;
       if (clip.kind === 'background' || clip.kind === 'storyboard') {
@@ -132,10 +144,6 @@ export function withoutHorizontalPicture(
       }
     }
   }
-  result.video = result.video.filter(
-    ({ id, clips }) => clips.length > 0 || !ADDED_TRACKS.includes(id) || keep.has(id),
-  );
-  result.links = withoutClips(result.links, added);
   return result;
 }
 
