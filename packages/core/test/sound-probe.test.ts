@@ -8,9 +8,11 @@ import {
 } from '../../../test-support/sounds.ts';
 import type { Conversion } from '../../../test-support/sounds.ts';
 import { assetTypeOfBytes } from '../src/asset-magic.ts';
-import { AUDIO_LIMITS, AudioProblem } from '../src/sound/audio-info.ts';
+import { AUDIO_LIMITS, AudioProblem, audioBytes } from '../src/sound/audio-info.ts';
 import type { AudioBytes } from '../src/sound/audio-info.ts';
-import { readAudio } from '../src/sound/probe.ts';
+import { readFlac } from '../src/sound/flac.ts';
+import { countedMp3Ms, readMp3 } from '../src/sound/mp3.ts';
+import { longSoundOf, readAudio } from '../src/sound/probe.ts';
 
 /** Why `bytes` are refused; fails when they are taken or anything but a refusal is thrown. */
 function problem(bytes: Uint8Array | AudioBytes): string {
@@ -192,5 +194,89 @@ describeWithFfmpeg('readAudio of converted sound files', () => {
       const bytes = convertSound(wav, to);
       expect(() => readAudio(bytes.subarray(0, 40))).toThrow(AudioProblem);
     }
+  });
+});
+
+describe('a sound file longer than a sound that is read whole', () => {
+  const HOUR = 3_600_000;
+  /** `count` frames of 72 ms at 8 kHz in mono: `index` 1 is 8 kb/s, 8 is 64 kb/s. */
+  const frames = (count: number, index: number): Uint8Array => {
+    const length = 72 * index;
+    const bytes = new Uint8Array(count * length);
+    for (let i = 0; i < count; i++) bytes.set([0xff, 0xe3, (index << 4) | 0x08, 0xc0], i * length);
+    return bytes;
+  };
+  /** What is found, and how often the thread was given back on the way. */
+  const look = async (bytes: Uint8Array) => {
+    let pauses = 0;
+    const found = await longSoundOf(bytes, async () => void pauses++);
+    return { found, pauses };
+  };
+  /** An Ogg file of `size` bytes whose last page says that the sound ends at sample `granule` (Vorbis, stereo, 48 kHz). */
+  const ogg = (size: number, granule: number): Uint8Array => {
+    const bytes = Buffer.alloc(size);
+    bytes.write('OggS', 0, 'latin1');
+    bytes[5] = 2;
+    bytes[26] = 1;
+    bytes[27] = 30;
+    bytes.write('\x01vorbis', 28, 'latin1');
+    bytes[39] = 2;
+    bytes.writeUInt32LE(48_000, 40);
+    bytes.write('OggS', size - 100, 'latin1');
+    bytes.writeBigInt64LE(BigInt(granule), size - 94);
+    return bytes;
+  };
+
+  it('is told with its length and channels, one that is not with nothing', async () => {
+    const long = toneWav(1.5 * HOUR, { sampleRate: 1000, channels: 2 });
+    expect(problem(long)).toContain('longer than');
+    expect((await look(long)).found).toEqual({ durationMs: 1.5 * HOUR, channels: 2 });
+    expect((await look(toneWav(HOUR, { sampleRate: 1000 }))).found).toBeNull();
+    expect((await look(Buffer.from('not a sound'))).found).toBeNull();
+    expect((await look(new Uint8Array())).found).toBeNull();
+  });
+
+  it('has the frames of an MP3 counted, a few thousand at a time', async () => {
+    const { found, pauses } = await look(frames(51_000, 1));
+    expect(found!.durationMs).toBeCloseTo(51_000 * 72, 3);
+    expect(pauses).toBe(6);
+    // Ten minutes that start with a frame of the lowest bit rate, which alone would make it 80.
+    const mixed = Buffer.concat([frames(1, 1), frames(8333, 8)]);
+    expect(readMp3(audioBytes(mixed)).durationMs).toBeGreaterThan(HOUR);
+    expect((await look(mixed)).found).toBeNull();
+  });
+
+  it('gives up on an MP3 with much in it that is no frame', async () => {
+    const start = frames(51_000, 1);
+    expect((await look(Buffer.concat([start, Buffer.alloc(1000)]))).found).not.toBeNull();
+    const file = Buffer.concat([start, Buffer.alloc(20_000_000)]);
+    let furthest = 0;
+    const read = (at: number, count: number): Uint8Array => {
+      furthest = Math.max(furthest, at);
+      return file.subarray(at, at + count);
+    };
+    expect(await countedMp3Ms({ length: file.length, read }, async () => {})).toBeNull();
+    expect(furthest).toBeLessThan(start.length + 70_000);
+  });
+
+  it('has the length of an Ogg only when its bytes can last that long', async () => {
+    const samples = 5400 * 48_000;
+    expect((await look(ogg(80_000_000, samples))).found).toEqual({
+      durationMs: 5_400_000,
+      channels: 2,
+    });
+    // 90 minutes in 1 MB, and a damaged position.
+    expect((await look(ogg(1_000_000, samples))).found).toBeNull();
+    expect((await look(ogg(80_000_000, 2 ** 53 - 1))).found).toBeNull();
+  });
+
+  it('has no length by a FLAC header, which a file cut in half keeps', async () => {
+    const flac = Buffer.alloc(100_000);
+    flac.set([...Buffer.from('fLaC'), 0x80, 0, 0, 34, 0x10, 0, 0x10, 0]);
+    // 48 kHz, two channels, 16 bits, and 90 minutes of samples.
+    flac.writeBigUInt64BE((48_000n << 44n) | (1n << 41n) | (15n << 36n) | 259_200_000n, 18);
+    flac.set([0xff, 0xf8], 42);
+    expect(readFlac(audioBytes(flac)).durationMs).toBe(5_400_000);
+    expect((await look(flac)).found).toBeNull();
   });
 });

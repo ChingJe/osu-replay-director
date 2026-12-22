@@ -29,7 +29,7 @@ import type {
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import type { PlaybackPrefs } from '../prefs/export-prefs.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
-import { loadAudioBuffer } from '../audio/music-player.ts';
+import { loadSong } from '../audio/long-song.ts';
 import type { MusicPlayer } from '../audio/music-player.ts';
 import { SampleBank } from '../audio/sample-bank.ts';
 import { fadesEarly } from '../render/anim/circle.ts';
@@ -232,6 +232,10 @@ export interface PlaybackSetupOptions {
   readonly music: MusicPlayer;
   /** Told what the user should know of the online data (a leaderboard that lists less than it should). */
   readonly notice?: (message: string) => void;
+  /** Told of a song so long that it takes much memory. */
+  readonly songNotice?: (message: string) => void;
+  /** Whether the studio is opened with the playback: it takes memory of its own for the song. */
+  readonly opensStudio?: boolean;
 }
 
 export interface PlaybackSetup {
@@ -300,10 +304,12 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
       }),
       data.audioUrl === null
         ? Promise.resolve(null)
-        : loadAudioBuffer(audio, data.audioUrl).catch((error: unknown) => {
-            console.error(error);
-            throw new PlayLoadError('The audio file cannot be loaded or decoded.');
-          }),
+        : loadSong(audio, data.audioUrl, options.opensStudio === true, options.songNotice).catch(
+            (error: unknown) => {
+              console.error(error);
+              throw new PlayLoadError('The audio file cannot be loaded or decoded.');
+            },
+          ),
       hitSounds.preload(data.beatmap),
     ]);
     if (missingSamples.length > 0) {
