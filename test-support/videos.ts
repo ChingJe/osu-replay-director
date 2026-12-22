@@ -633,6 +633,8 @@ export interface WebmSound {
   encrypted?: boolean;
   /** ns between two frames of a laced block. */
   defaultDuration?: number;
+  /** ns the track takes off the time of each of its blocks (`CodecDelay`). */
+  codecDelay?: number;
   /** Blocks: when (ms), and the sizes of the frames in it (several when laced). */
   blocks?: readonly {
     time: number;
@@ -717,6 +719,7 @@ export function makeWebm(options: WebmOptions): Uint8Array {
       ebml(0x86, [ascii(sound.codecId)]),
       ...(sound.codecPrivate === undefined ? [] : [ebml(0x63a2, [sound.codecPrivate])]),
       ...(sound.defaultDuration === undefined ? [] : [ebmlUint(0x23e383, sound.defaultDuration)]),
+      ...(sound.codecDelay === undefined ? [] : [ebmlUint(0x56aa, sound.codecDelay)]),
       ...(sound.encrypted
         ? [ebml(0x6d80, [ebml(0x6240, [ebmlUint(0x5033, 1), ebml(0x5035, [])])])]
         : []),

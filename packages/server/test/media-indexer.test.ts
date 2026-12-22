@@ -87,7 +87,8 @@ describe('media indexer', () => {
     const length = new DataView(good.buffer, good.byteOffset).getUint32(0, true);
     const header = Buffer.from(good.subarray(4, 4 + length))
       .toString()
-      .replace('"version":1', '"version":0');
+      .replace(/"version":(\d+)/, (_, version) => `"version":${Number(version) - 1}`);
+    expect(header).not.toBe(Buffer.from(good.subarray(4, 4 + length)).toString());
     const old = Buffer.from(header);
     const bytes = new Uint8Array(4 + old.length + (good.length - 4 - length));
     new DataView(bytes.buffer).setUint32(0, old.length, true);

@@ -1,8 +1,7 @@
 /**
  * The tracks of a Matroska or WebM file as the records of a media index: one pass over the
  * clusters gives the blocks of the video track and of every sound track that is read as it is,
- * as they are in the file (the times are the blocks' own, which already hold what the file's
- * writer put before the start of a sound that has a delay).
+ * as they are in the file.
  */
 
 import { toBase64 } from '../index-file/base64.ts';
@@ -105,7 +104,10 @@ function soundOf(
     sampleRate,
     scaleUs,
   );
-  const startUs = (frames.times[0] ?? 0) * scaleUs + (placed.later * 1e6) / sampleRate;
+  // RFC 9559, CodecDelay: what a track names is taken off the time of each of its blocks. The
+  // samples dropped as Opus' pre-skip are that delay already.
+  const delayUs = codec === 'opus' ? 0 : track.codecDelay / 1000;
+  const startUs = (frames.times[0] ?? 0) * scaleUs + (placed.later * 1e6) / sampleRate - delayUs;
   return {
     codec,
     codecString,
@@ -113,8 +115,6 @@ function soundOf(
     sampleRate,
     channels,
     primingFrames,
-    // The first block's time: what the file says plays then is the first sample kept, after the
-    // codec's delay (an Opus decoder's first samples are before it).
     startUs: Math.round(startUs),
     outputFrames: outputEnd(placed, Math.round((discardNs * sampleRate) / 1e9)),
     prerollUs,
