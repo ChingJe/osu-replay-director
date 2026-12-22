@@ -84,7 +84,7 @@ describeWithLocalData(
         for (const object of beatmap.hitObjects) {
           expect(Number.isFinite(object.x) && Number.isFinite(object.y)).toBe(true);
           if (object.kind === 'slider') {
-            expect(object.curvePoints.length).toBeGreaterThan(0);
+            expect(object.curve[0]!.points.length).toBeGreaterThan(0);
             expect(object.slides).toBeGreaterThanOrEqual(1);
             expect(object.length).toBeGreaterThan(0);
             expect(object.edgeSounds).toHaveLength(object.slides + 1);
@@ -157,8 +157,7 @@ describeWithLocalData(
         comboColourSkip: 0,
         hitSound: 0,
         hitSample: { normalSet: 0, additionSet: 0, index: 0, volume: 0, filename: '' },
-        curveType: 'L',
-        curvePoints: [{ x: 127, y: 246 }],
+        curve: [{ type: 'L', points: [{ x: 127, y: 246 }] }],
         slides: 1,
         length: 130,
         edgeSounds: [HitSoundFlags.Whistle | HitSoundFlags.Finish, HitSoundFlags.Clap],
@@ -182,10 +181,14 @@ describeWithLocalData(
 
       // 168,218,13783,2,0,P|191:167|185:146,2,65,2|2|0,0:0|0:2|0:0,0:0:0:0:
       const repeating = normal.hitObjects[2] as SliderData;
-      expect(repeating.curveType).toBe('P');
-      expect(repeating.curvePoints).toEqual([
-        { x: 191, y: 167 },
-        { x: 185, y: 146 },
+      expect(repeating.curve).toEqual([
+        {
+          type: 'P',
+          points: [
+            { x: 191, y: 167 },
+            { x: 185, y: 146 },
+          ],
+        },
       ]);
       expect(repeating.slides).toBe(2);
       expect(repeating.edgeSounds).toEqual([2, 2, 0]);
@@ -489,11 +492,15 @@ describe('parseBeatmap: synthetic input', () => {
         comboColourSkip: 0,
         hitSound: 0,
         hitSample: { normalSet: 0, additionSet: 0, index: 0, volume: 0, filename: '' },
-        curveType: 'B',
-        curvePoints: [
-          { x: 10, y: 10 },
-          { x: 10, y: 10 },
-          { x: 20, y: 0 },
+        curve: [
+          {
+            type: 'B',
+            points: [
+              { x: 10, y: 10 },
+              { x: 10, y: 10 },
+              { x: 20, y: 0 },
+            ],
+          },
         ],
         slides: 3,
         length: 80.5,

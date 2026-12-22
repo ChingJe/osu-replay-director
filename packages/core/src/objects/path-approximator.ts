@@ -82,14 +82,10 @@ function bezierApproximate(points: readonly Vec2[], output: Vec2[]): void {
 }
 
 /**
- * Approximates a single bezier curve of degree `points.length - 1` by
- * adaptively subdividing it until every piece is flat.
+ * Appends an approximation of a single bezier curve of degree `points.length - 1`, made by
+ * adaptively subdividing it until every piece is flat, without the curve's last point.
  */
-export function bezierToPiecewiseLinear(points: readonly Vec2[]): Vec2[] {
-  if (points.length === 0) return [];
-  if (points.length === 1) return [points[0]!];
-
-  const output: Vec2[] = [];
+function flattenBezier(points: readonly Vec2[], output: Vec2[]): void {
   const count = points.length;
   // Explicit stack instead of recursion: curves that still need subdividing.
   const toFlatten: Vec2[][] = [points.slice()];
@@ -107,8 +103,52 @@ export function bezierToPiecewiseLinear(points: readonly Vec2[]): Vec2[] {
     toFlatten.push(right);
     toFlatten.push(left);
   }
+}
 
-  output.push(points[count - 1]!);
+/** Approximates a single bezier curve of degree `points.length - 1`. */
+export function bezierToPiecewiseLinear(points: readonly Vec2[]): Vec2[] {
+  if (points.length < 2) return points.slice();
+  const output: Vec2[] = [];
+  flattenBezier(points, output);
+  output.push(points.at(-1)!);
+  return output;
+}
+
+/**
+ * Cuts a B-spline into the bezier curves between its knots, by inserting each knot until it
+ * splits the curve (Boehm's algorithm). `degree` is less than `controlPoints.length - 1`.
+ */
+function bSplineToBeziers(controlPoints: readonly Vec2[], degree: number): Vec2[][] {
+  const points = controlPoints.slice();
+  const cuts = points.length - 1 - degree;
+  const beziers: Vec2[][] = [];
+  for (let i = 0; i < cuts; i++) {
+    const bezier = [points[i]!];
+    for (let j = 0; j < degree - 1; j++) {
+      bezier.push(points[i + 1]!);
+      for (let k = 1; k < degree - j; k++) {
+        const weight = Math.min(k, cuts - i);
+        const a = points[i + k]!;
+        const b = points[i + k + 1]!;
+        points[i + k] = {
+          x: (weight * a.x + b.x) / (weight + 1),
+          y: (weight * a.y + b.y) / (weight + 1),
+        };
+      }
+    }
+    bezier.push(points[i + 1]!);
+    beziers.push(bezier);
+  }
+  beziers.push(points.slice(cuts));
+  return beziers;
+}
+
+/** Approximates a B-spline; with too few points for its degree it is a single bezier curve. */
+export function bSplineToPiecewiseLinear(points: readonly Vec2[], degree: number): Vec2[] {
+  if (degree >= points.length - 1) return bezierToPiecewiseLinear(points);
+  const output: Vec2[] = [];
+  for (const bezier of bSplineToBeziers(points, degree)) flattenBezier(bezier, output);
+  output.push(points.at(-1)!);
   return output;
 }
 

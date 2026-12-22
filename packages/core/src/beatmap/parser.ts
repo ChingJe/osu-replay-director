@@ -7,7 +7,7 @@
  */
 
 import { SampleSet } from '../types.ts';
-import type { Rgb, Vec2 } from '../types.ts';
+import type { Rgb } from '../types.ts';
 import {
   normalizePathSeparators,
   parseInteger,
@@ -21,7 +21,7 @@ import type {
   Beatmap,
   HitObjectData,
   HitSample,
-  SliderCurveType,
+  SliderCurveSegment,
   SliderEdgeSet,
   TimingPoint,
 } from './types.ts';
@@ -40,6 +40,9 @@ const TYPE_NEW_COMBO = 4;
 const TYPE_SPINNER = 8;
 const TYPE_COLOUR_SKIP_MASK = 0b0111_0000;
 const TYPE_COLOUR_SKIP_SHIFT = 4;
+
+/** Formats from this version on are written by osu!lazer. */
+export const FIRST_LAZER_VERSION = 128;
 
 /** Upper bound on slider traversals; guards against absurd values in broken files. */
 const MAX_SLIDES = 9000;
@@ -140,7 +143,7 @@ export function parseBeatmap(text: string): Beatmap {
         parseColourLine(beatmap, comboColours, line);
         break;
       case 'HitObjects': {
-        const object = parseHitObject(line);
+        const object = parseHitObject(line, formatVersion);
         if (object) beatmap.hitObjects.push(object);
         break;
       }
@@ -391,26 +394,47 @@ function isTooFar(distance: number): boolean {
   return Math.abs(distance) > MAX_DISTANCE;
 }
 
-function parseCurve(value: string): { curveType: SliderCurveType; curvePoints: Vec2[] } | null {
-  const tokens = value.split('|');
-  const typeToken = tokens[0]!.trim().charAt(0).toUpperCase();
-  if (typeToken !== 'L' && typeToken !== 'P' && typeToken !== 'B' && typeToken !== 'C') {
-    return null;
-  }
-  const curvePoints: Vec2[] = [];
-  for (let i = 1; i < tokens.length; i++) {
-    const coords = tokens[i]!.split(':');
+/**
+ * The start of a curve segment (`L`, `B3`), without its points; null for anything else. The
+ * degree counts only when `segmented` (see {@link parseCurve}).
+ */
+function parseCurveType(token: string, segmented: boolean): SliderCurveSegment | null {
+  const type = token.charAt(0).toUpperCase();
+  if (type !== 'L' && type !== 'P' && type !== 'B' && type !== 'C') return null;
+  const degree = segmented && type === 'B' ? parseInteger(token.slice(1), 0) : 0;
+  return { type, ...(degree > 0 && { degree }), points: [] };
+}
+
+/**
+ * `<type>|x:y|x:y|...`. From format v128 on the type may change part way and a bezier may have a
+ * degree, as osu!lazer's `ConvertHitObjectParser` reads them; in the formats before, the first
+ * type is that of the whole curve. Null when the curve cannot be read.
+ */
+function parseCurve(value: string, formatVersion: number): SliderCurveSegment[] | null {
+  const segmented = formatVersion >= FIRST_LAZER_VERSION;
+  const [first, ...tokens] = value.split('|');
+  const head = parseCurveType(first!.trim(), segmented);
+  if (head === null) return null;
+  const curve = [head];
+  for (const token of tokens) {
+    const segment = segmented ? parseCurveType(token.trim(), segmented) : null;
+    if (segment !== null) {
+      curve.push(segment);
+      continue;
+    }
+    const coords = token.split(':');
     if (coords.length !== 2) continue;
     const x = parseNumber(coords[0], Number.NaN);
     const y = parseNumber(coords[1], Number.NaN);
     if (Number.isNaN(x) || Number.isNaN(y)) continue;
     if (isTooFar(x) || isTooFar(y)) return null;
-    curvePoints.push({ x, y });
+    curve.at(-1)!.points.push({ x, y });
   }
-  return { curveType: typeToken, curvePoints };
+  // A later segment without a point has nowhere to start.
+  return curve.slice(1).some((segment) => segment.points.length === 0) ? null : curve;
 }
 
-function parseHitObject(line: string): HitObjectData | null {
+function parseHitObject(line: string, formatVersion: number): HitObjectData | null {
   const parts = line.split(',');
   const x = parseNumber(parts[0], Number.NaN);
   const y = parseNumber(parts[1], Number.NaN);
@@ -436,7 +460,7 @@ function parseHitObject(line: string): HitObjectData | null {
 
   if (type & TYPE_SLIDER) {
     if (parts[5] === undefined) return null;
-    const curve = parseCurve(parts[5]);
+    const curve = parseCurve(parts[5], formatVersion);
     if (!curve) return null;
 
     const slides = Math.min(MAX_SLIDES, Math.max(1, parseInteger(parts[6], 1)));
@@ -467,8 +491,7 @@ function parseHitObject(line: string): HitObjectData | null {
       kind: 'slider',
       ...common,
       hitSample,
-      curveType: curve.curveType,
-      curvePoints: curve.curvePoints,
+      curve,
       slides,
       length,
       edgeSounds,

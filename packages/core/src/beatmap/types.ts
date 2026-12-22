@@ -141,6 +141,18 @@ export interface SliderEdgeSet {
 
 export type SliderCurveType = 'L' | 'P' | 'B' | 'C';
 
+/** A stretch of a slider's curve that is of one type. */
+export interface SliderCurveSegment {
+  type: SliderCurveType;
+  /** The degree of a B-spline (`B3`); absent for a plain bezier and for the other types. */
+  degree?: number;
+  /**
+   * Control points exactly as listed in the file. The first segment starts at the head, which is
+   * not among them; each later one starts at its own first point, where the one before ends.
+   */
+  points: Vec2[];
+}
+
 interface HitObjectBase {
   /** Position in osu! pixels (playfield is 512x384). For sliders this is the head. */
   x: number;
@@ -162,9 +174,8 @@ export interface HitCircleData extends HitObjectBase {
 
 export interface SliderData extends HitObjectBase {
   kind: 'slider';
-  curveType: SliderCurveType;
-  /** Control points after the head position, exactly as listed in the file. */
-  curvePoints: Vec2[];
+  /** Never empty; more than one segment only from format v128 on. */
+  curve: SliderCurveSegment[];
   /** Number of traversals of the path: 1 = no repeat. Always >= 1. */
   slides: number;
   /** Visual length in osu! pixels. 0 means the file did not specify one. */

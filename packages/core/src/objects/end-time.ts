@@ -9,7 +9,6 @@ import {
   ZERO_LENGTH_EPSILON,
   buildSliderPath,
   clampedSettings,
-  formatCoordinate,
   formatTimeOffset,
 } from './process.ts';
 import { computeSliderTiming } from './slider-events.ts';
@@ -28,7 +27,6 @@ import { createTimingLookup } from './timing.ts';
  */
 export function lastObjectEndTime(beatmap: Beatmap): number {
   const offset = formatTimeOffset(beatmap.formatVersion);
-  const coordinate = formatCoordinate(beatmap.formatVersion);
   const timing = createTimingLookup(beatmap.timingPoints, offset);
   const { sliderMultiplier, sliderTickRate } = clampedSettings(beatmap.difficulty);
 
@@ -61,7 +59,7 @@ export function lastObjectEndTime(beatmap: Beatmap): number {
   for (const slider of sliders) {
     if (slider.bound <= end) break;
     const { data, time, velocity } = slider;
-    const path = buildSliderPath(data, coordinate, false, false);
+    const path = buildSliderPath(data, beatmap.formatVersion, false, false);
     const slides = path.length <= ZERO_LENGTH_EPSILON ? 1 : data.slides;
     end = Math.max(end, time + (slides * path.length) / velocity);
   }

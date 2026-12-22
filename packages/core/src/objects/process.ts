@@ -6,6 +6,7 @@
 
 import { clamp } from '../math.ts';
 import type { Vec2 } from '../types.ts';
+import { FIRST_LAZER_VERSION } from '../beatmap/parser.ts';
 import type { Beatmap, BeatmapDifficulty, HitObjectData, SliderData } from '../beatmap/types.ts';
 import {
   DIFFICULTY_ADJUST_SETTINGS,
@@ -44,15 +45,15 @@ import type {
 const EARLY_VERSION_LIMIT = 5;
 const EARLY_VERSION_TIME_OFFSET = 24;
 
-/** Formats from this version on are written by lazer and keep fractional coordinates. */
-const FIRST_LAZER_VERSION = 128;
-
 /** The shift of every time in a beatmap of `formatVersion`. */
 export function formatTimeOffset(formatVersion: number): number {
   return formatVersion < EARLY_VERSION_LIMIT ? EARLY_VERSION_TIME_OFFSET : 0;
 }
 
-/** Converts a coordinate from a file of `formatVersion` to the value stable works with. */
+/**
+ * Converts a coordinate from a file of `formatVersion` to the value stable works with: whole
+ * pixels, except that lazer's own formats keep the fraction.
+ */
 export function formatCoordinate(formatVersion: number): (value: number) => number {
   return formatVersion >= FIRST_LAZER_VERSION ? (value) => value : Math.trunc;
 }
@@ -163,26 +164,33 @@ function placedPosition(x: number, y: number, context: Context): Vec2 {
  */
 export function buildSliderPath(
   data: SliderData,
-  coordinate: (value: number) => number,
+  formatVersion: number,
   mirroredX: boolean,
   mirroredY: boolean,
 ): SliderPath {
+  const coordinate = formatCoordinate(formatVersion);
   const headX = coordinate(clamp(data.x, 0, FILE_COORDINATE_LIMIT));
   const headY = coordinate(clamp(data.y, 0, FILE_COORDINATE_LIMIT));
-  const controlPoints: Vec2[] = [{ x: 0, y: 0 }];
-  for (const point of data.curvePoints) {
+  const relative = (point: Vec2): Vec2 => {
     const x = coordinate(point.x) - headX;
     const y = coordinate(point.y) - headY;
-    controlPoints.push({ x: mirroredX ? -x : x, y: mirroredY ? -y : y });
-  }
-  return createSliderPath(data.curveType, controlPoints, data.length > 0 ? data.length : null);
+    return { x: mirroredX ? -x : x, y: mirroredY ? -y : y };
+  };
+  const segments = data.curve.map((segment) => ({
+    ...segment,
+    points: segment.points.map(relative),
+  }));
+  segments[0]!.points.unshift({ x: 0, y: 0 });
+  const length = data.length > 0 ? data.length : null;
+  return createSliderPath(segments, length, formatVersion >= FIRST_LAZER_VERSION);
 }
 
 function buildSlider(data: SliderData, context: Context): Mutable<Slider> {
   const { beatmap, difficulty, timing } = context;
   const time = data.time + context.timeOffset;
   const position = placedPosition(data.x, data.y, context);
-  const path = buildSliderPath(data, context.coordinate, context.mirroredX, context.mirroredY);
+  const { mirroredX, mirroredY } = context;
+  const path = buildSliderPath(data, beatmap.formatVersion, mirroredX, mirroredY);
 
   // A slider without length cannot repeat: stable generated such repeats but
   // never judged them, so they are dropped.
