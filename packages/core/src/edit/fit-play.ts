@@ -27,6 +27,7 @@ import type {
 } from './edit-timeline.ts';
 import { CLOCK_RATE_LIMITS, MAX_VIDEO_MS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from './limits.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
+import { settleTimelineRounding } from './settle-rounding.ts';
 import { settleTimelineTransitions } from './settle-transitions.ts';
 import type { PlayFacts } from './play-facts.ts';
 
@@ -268,6 +269,7 @@ export function fitTimelineToPlayWithMap(
 
   for (const track of tracks) settleTrack(track.clips as (VideoClip | AudioClip)[], rate);
   if (rates.from !== rates.to) retimeContents(before, after, map, rates);
+  settleTimelineRounding(after);
   settleTimelineTransitions(after);
   // A clip whose length changed (a play re-rated or cut to another extent) holds shorter fades.
   for (const track of tracks) {

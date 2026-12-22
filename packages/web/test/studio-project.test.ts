@@ -14,7 +14,12 @@ import {
   newThumbnailDesign,
 } from '@ord/core';
 import { resolveSceneChoice } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES, editTimelineProblem, timelineAssets } from '@ord/core/edit';
+import {
+  DEFAULT_TIMELINE_RULES,
+  editTimelineProblem,
+  timelineAssets,
+  elementClipsOf,
+} from '@ord/core/edit';
 import { currentStyles } from '../src/render/pack/installed-packs.ts';
 import { layoutPresetLook, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
@@ -26,6 +31,7 @@ import {
   projectMemory,
   saveProject,
   PLAYER_DIM,
+  withElement,
 } from './project-fixtures.ts';
 
 /** A layout preset id a stored project carries, which a project started afresh does not. */
@@ -358,6 +364,25 @@ describe('the stored projects', () => {
       { edge: 'start', clip: 'picture-3' },
     ]);
     expect(project.timeline).toEqual(without);
+  });
+
+  it('are kept when a clip is short of the least length by a rounding error', () => {
+    const store = projectMemory();
+    const project = loadProject('replay:1', CENTRED, projectMemory());
+    const { timeline } = withElement(project.timeline, 'text', null, 2000);
+    const text = elementClipsOf(timeline).find((clip) => clip.type === 'text')!;
+    // As a fit to a play at another speed left it.
+    text.duration = 99.99999999999999;
+    saveProject('replay:1', { ...project, timeline }, store);
+    const read = projectOf(
+      openProject('replay:1', CENTRED, store),
+      DEFAULT_TIMELINE_RULES,
+      FACTS,
+      PLAYER_DIM,
+    );
+    expect(read.origin).toBe('kept');
+    text.duration = 100;
+    expect(read.project.timeline).toEqual(timeline);
   });
 
   it('fit their time line to the play they are opened for', () => {

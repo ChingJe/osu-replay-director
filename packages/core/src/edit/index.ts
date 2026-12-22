@@ -124,6 +124,7 @@ export { slowedTime } from './fail-clock.ts';
 export { fitTimelineToPlay, fitTimelineToPlayWithMap } from './fit-play.ts';
 export { trackTransitions } from './transition-windows.ts';
 export type { TransitionWindow } from './transition-windows.ts';
+export { settleTimelineRounding } from './settle-rounding.ts';
 export { settleTimelineTransitions, transitionSlots } from './settle-transitions.ts';
 export { assetUses, removeAssetUses } from './remove-asset.ts';
 export type { AssetClipUse, AssetUses } from './remove-asset.ts';

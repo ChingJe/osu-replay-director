@@ -47,6 +47,7 @@ import {
   firstLooksOf,
   editTimelineProblem,
   fitTimelineToPlayWithMap,
+  settleTimelineRounding,
   settleTimelineTransitions,
   timelineAssets,
   timelineEnd,
@@ -435,15 +436,16 @@ function storedTimelineProblem(stored: EditTimeline): string | null {
 }
 
 /**
- * The stored time line as it can be used: as it is when it passes, or without the transitions its
- * clips have no place for, when it passes so (removing a file from the project could leave those
- * of the removed clips behind). Throws a `RangeError` with the problem of one that does not.
+ * The stored time line as it can be used: as it is when it passes, or without the rounding errors
+ * of its times and the transitions its clips have no place for, when it passes so (removing a file
+ * from the project could leave the transitions of the removed clips behind). Throws a `RangeError` with the problem of one that does not.
  */
 function usableTimeline(stored: EditTimeline): EditTimeline {
   const problem = storedTimelineProblem(stored);
   if (problem === null) return stored;
   const settled = structuredClone(stored);
   try {
+    settleTimelineRounding(settled);
     settleTimelineTransitions(settled);
   } catch (error) {
     if (error instanceof TypeError) throw new RangeError(problem);
