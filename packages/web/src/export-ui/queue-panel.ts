@@ -15,6 +15,8 @@ import type { QueueRow } from './queue-row.ts';
 export interface QueuePanel {
   /** The toolbar button (to place in the top bar). */
   readonly button: HTMLElement;
+  /** Whether a video is being made or waits to be. */
+  busy(): boolean;
   dispose(): void;
 }
 
@@ -259,6 +261,7 @@ export function createQueuePanel(failures = queueFailures): QueuePanel {
 
   return {
     button,
+    busy: () => state.items.some((item) => item.state === 'queued' || item.state === 'running'),
     dispose() {
       lifetime.abort();
       for (const stop of stops) stop();

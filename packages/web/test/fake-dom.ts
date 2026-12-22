@@ -240,13 +240,21 @@ export class FakeElement {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
   }
   removeEventListener(): void {}
-  /** Runs the listeners of `type` on this element, then up its parents; a disabled button does nothing for a click. */
-  dispatch(type: string): void {
-    if (type === 'click' && this.disabled) return;
+  /**
+   * Runs the listeners of `type` on this element, then up its parents, with `more` on the event; a
+   * disabled button does nothing for a click. Whether the event was cancelled.
+   */
+  dispatch(type: string, more: object = {}): boolean {
+    if (type === 'click' && this.disabled) return false;
     let stopped = false;
+    let cancelled = false;
     const event = {
       type,
       target: this,
+      ...more,
+      preventDefault: () => {
+        cancelled = true;
+      },
       stopPropagation: () => {
         stopped = true;
       },
@@ -254,6 +262,7 @@ export class FakeElement {
     for (let node: FakeElement | null = this; node !== null && !stopped; node = node.parent) {
       for (const listener of node.listeners.get(type) ?? []) listener(event);
     }
+    return cancelled;
   }
   dispatchEvent(event: { type: string }): void {
     this.dispatch(event.type);

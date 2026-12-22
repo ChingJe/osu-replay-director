@@ -1,0 +1,115 @@
+/** Which projects are selected on the Projects tab, by the mouse, the keys and what the list becomes. */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FakeElement } from './fake-dom.ts';
+import { LISTED, openProjects } from './several-projects.ts';
+
+afterEach(() => vi.unstubAllGlobals());
+
+const SHIFT = { shiftKey: true };
+const CTRL = { ctrlKey: true };
+
+describe('the rows of the Projects tab', () => {
+  it('are selected as in a file list: one, one more, and all up to one', async () => {
+    const tab = await openProjects();
+    tab.click(tab.row('a1'));
+    expect(tab.selected()).toEqual(['a1']);
+    tab.click(tab.row('a3'), CTRL);
+    expect(tab.selected()).toEqual(['a1', 'a3']);
+    expect(tab.count()).toBe('2 of 5 selected');
+    tab.click(tab.row('b1'), SHIFT);
+    expect(tab.selected()).toEqual(['a3', 'b1']);
+    tab.click(tab.row('a2').querySelector('input')!);
+    expect(tab.selected()).toEqual(['a2', 'a3', 'b1']);
+    expect(tab.marked()).toEqual(tab.selected());
+    tab.click(tab.one('[data-action="clear-selection"]'));
+    expect(tab.selected()).toEqual([]);
+    expect(tab.count()).toBe('5 versions · 2 replays');
+  });
+
+  it('are ticked by the box of their play and by the box above the list', async () => {
+    const tab = await openProjects();
+    const all = tab.one('input[data-project-all]') as FakeElement & Record<string, unknown>;
+    const group = tab.one('input[data-group-check]') as FakeElement & Record<string, unknown>;
+    tab.click(tab.row('a2'));
+    expect([group.checked, group.indeterminate]).toEqual([false, true]);
+    tab.click(group);
+    expect(tab.selected()).toEqual(['a1', 'a2', 'a3']);
+    expect([group.checked, all.indeterminate]).toEqual([true, true]);
+    tab.click(all);
+    expect(tab.selected()).toEqual(LISTED);
+    tab.click(all);
+    expect(tab.selected()).toEqual([]);
+  });
+
+  it('are selected by the keys, which go on from a row to the next', async () => {
+    const tab = await openProjects();
+    tab.click(tab.row('a1'));
+    tab.key(tab.row('a1'), 'ArrowDown');
+    expect(tab.selected()).toEqual(['a2']);
+    expect(FakeElement.focused).toBe(tab.row('a2'));
+    tab.key(tab.row('a2'), 'ArrowDown', SHIFT);
+    tab.key(tab.row('a3'), 'ArrowDown', SHIFT);
+    expect(tab.selected()).toEqual(['a2', 'a3', 'b1']);
+    tab.key(tab.row('b1'), 'ArrowUp', SHIFT);
+    expect(tab.selected()).toEqual(['a2', 'a3']);
+    tab.key(tab.row('a3'), 'ArrowDown', CTRL);
+    tab.key(tab.row('b1'), 'ArrowDown', CTRL);
+    expect(tab.selected()).toEqual(['a2', 'a3']);
+    tab.key(tab.row('x1'), ' ');
+    expect(tab.selected()).toEqual(['a2', 'a3', 'x1']);
+    expect(tab.key(tab.row('x1'), 'a', CTRL)).toBe(true);
+    expect(tab.selected()).toEqual(LISTED);
+    tab.key(tab.row('x1'), 'Escape');
+    expect(tab.selected()).toEqual([]);
+  });
+
+  it('change the song that is heard only when one is selected alone', async () => {
+    const tab = await openProjects();
+    tab.heard.length = 0;
+    tab.click(tab.row('a1'));
+    tab.click(tab.row('b1'), CTRL);
+    tab.click(tab.row('a2').querySelector('input')!);
+    expect(tab.library.heardProject()?.id).toBe('a1');
+    expect(tab.heard).toEqual(['a1']);
+    tab.key(tab.row('a2'), 'Escape');
+    expect(tab.library.heardProject()).toBeNull();
+  });
+});
+
+describe('what stays selected', () => {
+  it('is what the search keeps: a project it hides is not selected when it is back', async () => {
+    const tab = await openProjects();
+    tab.click(tab.one('input[data-project-all]'));
+    tab.library.setShown(true, 'song b');
+    expect(tab.selected()).toEqual(['b1']);
+    expect(tab.count()).toBe('1 of 1 selected');
+    tab.library.setShown(true, '');
+    expect(tab.selected()).toEqual(['b1']);
+    expect(tab.marked()).toEqual(['b1']);
+  });
+
+  it('counts the versions of a folded play, and says so on its box', async () => {
+    const tab = await openProjects();
+    tab.click(tab.row('a2'));
+    tab.one('[data-action="toggle-group"]').click();
+    expect(tab.selected()).toEqual(['a2']);
+    const group = tab.one('input[data-group-check]') as FakeElement & Record<string, unknown>;
+    expect(group.indeterminate).toBe(true);
+    expect(tab.count()).toBe('1 of 5 selected');
+    // The keys open the play again rather than going to rows that cannot be seen.
+    tab.key(tab.row('b1'), 'ArrowUp');
+    expect(tab.one('[data-play]').dataset.folded).toBe('false');
+    expect(tab.selected()).toEqual(['a3']);
+  });
+
+  it('is kept when the list is read again, without a project deleted elsewhere', async () => {
+    const tab = await openProjects();
+    tab.click(tab.row('a1'));
+    tab.click(tab.row('a2'), CTRL);
+    tab.click(tab.row('b1'), CTRL);
+    await tab.goneElsewhere('a2');
+    expect(tab.selected()).toEqual(['a1', 'b1']);
+    expect(tab.marked()).toEqual(['a1', 'b1']);
+    expect(tab.count()).toBe('2 of 4 selected');
+  });
+});

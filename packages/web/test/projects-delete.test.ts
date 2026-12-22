@@ -1,0 +1,85 @@
+/** Deleting the selected projects: which are asked about, which go, and what is said of those that stay. */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { openProjects } from './several-projects.ts';
+
+afterEach(() => vi.unstubAllGlobals());
+
+const CTRL = { ctrlKey: true };
+const ASKED = 'confirm-delete';
+
+describe('deleting the selected projects', () => {
+  it('names each of them first, and deletes those and no other version', async () => {
+    const tab = await openProjects();
+    tab.settings.exporting = true;
+    tab.click(tab.row('a1'));
+    tab.click(tab.row('a3'), CTRL);
+    tab.library.tab.deleteSelected();
+    const dialog = tab.one(`[data-dialog="${ASKED}"]`);
+    expect(dialog.textContent).toContain('Delete 2 projects?');
+    expect(dialog.textContent).toContain('The videos in the export queue are still made.');
+    expect(tab.named(ASKED)).toEqual(['a1', 'a3']);
+    expect(tab.called('projects.delete')).toEqual([]);
+    await tab.press(ASKED, 'confirm');
+    expect(tab.called('projects.delete')).toEqual(['a1', 'a3']);
+    expect(tab.kept()).toEqual(['a2', 'b1', 'x1']);
+    expect(tab.toasts()).toEqual([expect.stringContaining('Moved 2 projects to the trash.')]);
+    // The list was read once for the two.
+    expect(tab.called('projects.list')).toHaveLength(2);
+    expect(tab.selected()).toEqual([]);
+  });
+
+  it('deletes nothing when it is cancelled', async () => {
+    const tab = await openProjects();
+    tab.click(tab.one('input[data-project-all]'));
+    tab.library.tab.deleteSelected();
+    await tab.press(ASKED, 'cancel');
+    expect(tab.kept()).toHaveLength(5);
+    expect(tab.selected()).toHaveLength(5);
+  });
+
+  it('does not ask when the setting is off, which the dialog can turn off', async () => {
+    const tab = await openProjects();
+    tab.click(tab.row('b1'));
+    tab.library.tab.deleteSelected();
+    Object.assign(tab.one('[data-field="dont-ask"]'), { checked: true });
+    await tab.press(ASKED, 'confirm');
+    expect(tab.settings.confirmDelete).toBe(false);
+    tab.click(tab.row('x1'));
+    tab.library.tab.deleteSelected();
+    expect(tab.open(ASKED)).toBe(false);
+    await tab.settled();
+    expect(tab.kept()).toEqual(['a1', 'a2', 'a3']);
+  });
+
+  it('goes on past one that stays, says why, and keeps it selected', async () => {
+    const tab = await openProjects();
+    tab.failures.set('projects.delete a2', ['IN_USE', 'Its file is open.']);
+    tab.failures.set('projects.delete a3', ['NOT_FOUND', 'Deleted elsewhere.']);
+    tab.click(tab.one('input[data-group-check]'));
+    tab.library.tab.deleteSelected();
+    await tab.press(ASKED, 'confirm');
+    expect(tab.called('projects.delete')).toEqual(['a1', 'a2', 'a3']);
+    expect(tab.toasts()).toEqual([
+      expect.stringContaining(
+        'Moved 2 projects to the trash. “Cut a2” was not deleted: Its file is open.',
+      ),
+    ]);
+    expect(tab.selected()).toContain('a2');
+    expect(tab.selected()).not.toContain('a1');
+  });
+
+  it('lists the ones that stay with the reason of each', async () => {
+    const tab = await openProjects();
+    tab.failures.set('projects.delete a1', ['IN_USE', 'Its file is open.']);
+    tab.failures.set('projects.delete x1', ['WRITE_FAILED', 'No trash.']);
+    tab.click(tab.one('input[data-project-all]'));
+    tab.library.tab.deleteSelected();
+    await tab.press(ASKED, 'confirm');
+    expect(tab.named('projects-not-deleted')).toEqual(['a1', 'x1']);
+    const text = tab.one('[data-dialog="projects-not-deleted"]').textContent;
+    for (const part of ['Moved 3 projects', 'Cut a1', 'Its file is open.', 'x1.json', 'No trash.'])
+      expect(text).toContain(part);
+    expect(tab.kept()).toEqual(['a1', 'x1']);
+    expect(tab.selected()).toEqual(['a1', 'x1']);
+  });
+});

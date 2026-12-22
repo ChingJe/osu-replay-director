@@ -87,6 +87,11 @@ export class LibraryTabs {
       onSelect: () => lib.detail.followPreview(),
       play: (difficulty, replay, projectId) => lib.selection.play(difficulty, replay, projectId),
       onError: (error) => lib.reportError(error),
+      deleting: {
+        confirmDelete: () => lib.prefs.library.confirmDelete,
+        stopConfirming: () => lib.stopConfirming(),
+        exporting: () => this.queuePanel.busy(),
+      },
     });
     this.sourcesBar = new SourcesBar({
       onStatuses(next) {

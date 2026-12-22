@@ -108,13 +108,7 @@ export class LibraryScreen {
     this.preview.setEnabled(this.prefs.songSelect.musicPreview);
     this.actions = new ItemActions({
       confirmDelete: () => this.prefs.library.confirmDelete,
-      stopConfirming: () => {
-        this.prefs = {
-          ...this.prefs,
-          library: { ...this.prefs.library, confirmDelete: false },
-        };
-        this.savePrefs();
-      },
+      stopConfirming: () => this.stopConfirming(),
       findSet: (id) => this.data.index.sets.find((set) => set.id === id),
       // The preview plays a set's audio file: stopped first, it does not keep the file open (on
       // Windows that would keep the set from moving to the trash) or play on after the delete.
@@ -215,6 +209,12 @@ export class LibraryScreen {
     const answer = this.#asking.then(ask, ask);
     this.#asking = answer.catch(() => undefined);
     return answer;
+  }
+
+  /** Deleting asks no more ("Don't ask again"). */
+  stopConfirming(): void {
+    this.prefs = { ...this.prefs, library: { ...this.prefs.library, confirmDelete: false } };
+    this.savePrefs();
   }
 
   savePrefs(): void {

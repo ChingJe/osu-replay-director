@@ -87,6 +87,21 @@ export class ListSelection {
     this.#cursor = key;
   }
 
+  /** An arrow key went from the row `from` to the row `to`: Shift extends, Ctrl selects nothing. */
+  step(
+    from: string,
+    to: string,
+    keys: readonly string[],
+    { shiftKey, ctrlKey }: PressModifiers,
+  ): void {
+    if (shiftKey) {
+      if (!this.#extendsIn(keys)) this.#anchor = from;
+      this.#selected.clear();
+      this.#addRange(keys, to);
+    } else if (ctrlKey) this.#cursor = to;
+    else this.only(to);
+  }
+
   /** A press of the main button on the row `key`; `keys` are the rows shown, in order. */
   press(key: string, keys: readonly string[], { shiftKey, ctrlKey }: PressModifiers): void {
     if (shiftKey && this.#extendsIn(keys)) {

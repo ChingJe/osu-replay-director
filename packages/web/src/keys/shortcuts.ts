@@ -194,7 +194,7 @@ export const LIBRARY_SHORTCUTS: ShortcutTable<LibraryAction> = {
     {
       id: 'library.delete',
       bindings: [bind(key('Delete'), 'delete')],
-      text: 'Delete the selected imported replay or set',
+      text: 'Delete the selected imported replay or set, or the selected projects',
     },
   ],
 };

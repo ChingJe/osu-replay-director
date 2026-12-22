@@ -1,24 +1,27 @@
 /**
  * The projects tab: the library's projects grouped by the play they were made for, the play saved
- * last first. A play's header has its title, whose play it is, how many versions it has and a
- * split button that opens the version saved last (the arrow lists the others); under it, folded
- * or not, each version is a row with its name, when it was saved, its length and its media, and
- * opens in the studio. A row's menu works on the version (rename, a copy, export, delete into
- * the system's trash). Files that cannot be read are listed last, to be deleted.
+ * last first, with the files that cannot be read last. Rows are selected as in the media library
+ * window; the versions of a folded play stay selected, as its box in the header shows.
  */
 
+import { playKeyOf } from '@ord/core';
 import type { ProjectSummary } from '@ord/core';
 import { el } from '../../dom.ts';
 import { beatmapSetFileUrl } from '../../library/files.ts';
 import type { LibraryIndex } from '../../library/library-index.ts';
-import { formatReplayDate } from '../../library/replay-model.ts';
+import { shortcutLabel } from '../../keys/shortcuts.ts';
+import { plural } from '../../text-format.ts';
 import { ago } from '../../time-ago.ts';
 import { attachDropdown, keepingOpenMenu, openContextMenu } from '../../ui/dropdown.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import { icon } from '../../ui/icons.ts';
-import { formatLength } from '../screen/library-model.ts';
-import { isFolded, takeRevealed, toggleFolded } from './project-groups.ts';
+import type { IconName } from '../../ui/icons.ts';
+import { keepingFocus } from '../../ui/keep-focus.ts';
+import { rowKey } from '../../ui/list-keys.ts';
+import { ListSelection } from '../../ui/list-selection.ts';
+import { isFolded, takeRevealed, toggleFolded, unfold } from './project-groups.ts';
 import { ProjectPictures } from './project-pictures.ts';
+import { pickBox, unreadableRow, versionRow } from './project-rows.ts';
 import { groupProjects, playOfProject } from './projects-model.ts';
 import type { PlayGroup } from './projects-model.ts';
 
@@ -29,31 +32,60 @@ export interface ProjectsTabOptions {
   onOpen(project: ProjectSummary): void;
   /** The items of a project's menu (also its right-click menu). */
   menu(project: ProjectSummary): DropdownItem[];
-  /** A version row or a play's header was clicked: the project it stands for. */
-  onSelect(id: string): void;
+  /** One project was selected in place of all others; null: nothing is selected any more. */
+  onSelect(id: string | null): void;
+  onExport(projects: readonly ProjectSummary[]): void;
+  onDelete(projects: readonly ProjectSummary[]): void;
   /** The "Import project…" button. */
   onImport(): void;
 }
 
-/** "3 versions", "1 version". */
-function versionsText(count: number): string {
-  return `${count} version${count === 1 ? '' : 's'}`;
+const versionsText = (count: number): string => plural(count, 'version');
+
+function barButton(
+  action: string,
+  name: IconName | null,
+  label: string,
+  tip: string,
+  run: () => void,
+): HTMLButtonElement {
+  const button = el(
+    'button',
+    {
+      class: `btn btn--sm${name === null ? ' btn--ghost' : ''}`,
+      attrs: { type: 'button', 'data-action': action, 'data-tip': tip },
+    },
+    [name === null ? null : icon(name, 'sm'), label],
+  );
+  button.addEventListener('click', run);
+  return button;
 }
+
+const readable = (project: ProjectSummary): boolean => !project.damaged && project.meta !== null;
 
 export class ProjectsTab {
   readonly element: HTMLElement;
   private readonly options: ProjectsTabOptions;
   private readonly count: HTMLElement;
   private readonly list: HTMLElement;
+  private readonly all = pickBox('data-project-all', 'Select all projects shown', true);
+  private readonly bar: HTMLElement;
+  private readonly exportButton: HTMLButtonElement;
   private readonly pictures: ProjectPictures;
+  private readonly selection = new ListSelection();
   private projects: readonly ProjectSummary[] | null = null;
+  /** The projects listed, in the order of the rows; those of folded plays too. */
+  private listed: readonly ProjectSummary[] = [];
+  /** What the count says while nothing is selected. */
+  private listedText = '';
   private search = '';
-  /** The version selected (its beatmap's song is what the preview plays); null for none. */
-  selectedId: string | null = null;
 
   constructor(options: ProjectsTabOptions) {
     this.options = options;
-    this.count = el('span', { class: 'list-count', attrs: { id: 'project-count' } });
+    this.count = el('span', {
+      class: 'list-count',
+      attrs: { id: 'project-count', role: 'status' },
+    });
     const importButton = el(
       'button',
       {
@@ -67,14 +99,49 @@ export class ProjectsTab {
       [icon('upload'), 'Import project…'],
     );
     importButton.addEventListener('click', () => options.onImport());
+    this.exportButton = barButton('export-selected', 'upload', 'Export…', '', () =>
+      options.onExport(this.selected()),
+    );
+    this.bar = el(
+      'span',
+      {
+        class: 'picked-bar',
+        attrs: { role: 'toolbar', 'aria-label': 'Selected projects', hidden: '' },
+      },
+      [
+        this.exportButton,
+        barButton('delete-selected', 'trash-2', 'Delete…', 'To the system’s trash', () =>
+          this.deleteSelected(),
+        ),
+        barButton('clear-selection', null, 'Clear', 'Select nothing (Esc)', () =>
+          this.clearSelection(),
+        ),
+      ],
+    );
+    this.all.querySelector('input')!.addEventListener('click', () => {
+      this.selection.tickAll(this.keys());
+      this.drawSelection();
+    });
     this.list = el('div', {
       class: 'project-list',
-      attrs: { id: 'project-list', role: 'list', 'aria-label': 'Projects' },
+      attrs: {
+        id: 'project-list',
+        role: 'grid',
+        'aria-label': 'Projects',
+        'aria-multiselectable': 'true',
+        tabindex: '-1',
+      },
     });
+    this.list.addEventListener('click', (event) => {
+      if (event.target === this.list) this.clearSelection();
+    });
+    this.list.addEventListener('keydown', (event) => this.listKey(event));
     this.pictures = new ProjectPictures(this.list);
     this.element = el('div', { class: 'projects-col' }, [
       el('div', { class: 'list-head' }, [
+        this.all,
         this.count,
+        this.bar,
         el('span', { class: 'toolbar__spacer' }),
         importButton,
       ]),
@@ -82,22 +149,21 @@ export class ProjectsTab {
     ]);
   }
 
+  selected(): ProjectSummary[] {
+    return this.listed.filter((project) => this.selection.has(project.id));
+  }
+
+  /** Asks to delete what is selected; nothing when nothing is. */
+  deleteSelected(): void {
+    const projects = this.selected();
+    if (projects.length > 0) this.options.onDelete(projects);
+  }
+
   /** Shows `projects` (null while they are being read), those that the search box keeps. */
   show(projects: readonly ProjectSummary[] | null, search: string): void {
     this.projects = projects;
     this.search = search;
     this.render();
-  }
-
-  /** Marks `id` as the selected version. */
-  setSelection(id: string | null): void {
-    this.selectedId = id;
-    for (const row of this.list.querySelectorAll<HTMLElement>('[data-project]')) {
-      row.setAttribute('aria-selected', String(row.dataset.project === id));
-    }
-    for (const head of this.list.querySelectorAll<HTMLElement>('[data-head-of]')) {
-      head.setAttribute('aria-selected', String(head.dataset.headOf === id));
-    }
   }
 
   /** The library was listed again: the projects' beatmaps may be there now. */
@@ -115,19 +181,39 @@ export class ProjectsTab {
     this.pictures.stop();
   }
 
+  private keys(): string[] {
+    return this.listed.map((project) => project.id);
+  }
+
   private render(): void {
+    const hadFocus = this.element.contains(document.activeElement);
+    const at = this.keys().indexOf(this.selection.cursor ?? '');
+    keepingFocus(this.list, () => this.draw());
+    // Only what is listed stays selected: an action never reaches a project the user cannot find.
+    this.selection.keepShown(this.keys());
+    const near = this.listed[Math.min(at, this.listed.length - 1)];
+    if (at >= 0 && this.selection.cursor === null && near !== undefined)
+      this.selection.moveCursor(near.id);
+    this.drawSelection();
+    if (hadFocus && !this.element.contains(document.activeElement)) this.focusCursor();
+    this.scrollToRevealed();
+  }
+
+  private draw(): void {
     const all = this.projects;
     this.pictures.clear();
     this.list.dataset.state = all === null ? 'loading' : 'ready';
     if (all === null) {
-      this.count.textContent = '';
+      this.listed = [];
+      this.listedText = '';
       this.list.replaceChildren();
       return;
     }
     const { groups, unreadable } = groupProjects(all, this.search);
-    const rows = groups.reduce((sum, group) => sum + group.shown.length, unreadable.length);
+    this.listed = [...groups.flatMap((group) => group.shown), ...unreadable];
+    const rows = this.listed.length;
     const plays = `${groups.length} ${groups.length === 1 ? 'replay' : 'replays'}`;
-    this.count.textContent =
+    this.listedText =
       rows === all.length
         ? `${versionsText(all.length)} · ${plays}`
         : `${rows} of ${versionsText(all.length)}`;
@@ -142,14 +228,197 @@ export class ProjectsTab {
         ...(unreadable.length === 0 ? [] : [this.unreadable(unreadable)]),
       ),
     );
-    this.setSelection(this.selectedId);
+  }
+
+  private scrollToRevealed(): void {
+    if (this.projects === null) return;
     const key = takeRevealed();
-    if (key !== null) {
-      const target = [...this.list.querySelectorAll<HTMLElement>('[data-play]')].find(
-        (node) => node.dataset.play === key,
-      );
-      target?.scrollIntoView({ block: 'nearest' });
+    if (key === null) return;
+    const target = [...this.list.querySelectorAll<HTMLElement>('[data-play]')].find(
+      (node) => node.dataset.play === key,
+    );
+    target?.scrollIntoView({ block: 'nearest' });
+  }
+
+  /**
+   * Brings the boxes, the rows and the bar up to date. The rows are not drawn again: a
+   * double-click needs the row the first click landed on to still be there.
+   */
+  private drawSelection(): void {
+    const { selection } = this;
+    const first = selection.cursor ?? this.listed[0]?.id;
+    for (const row of this.rows()) {
+      const id = row.dataset.project!;
+      const on = selection.has(id);
+      row.setAttribute('aria-selected', String(on));
+      row.setAttribute('tabindex', id === first ? '0' : '-1');
+      row.querySelector<HTMLInputElement>('input[data-project-check]')!.checked = on;
     }
+    for (const box of this.list.querySelectorAll<HTMLInputElement>('input[data-group-check]')) {
+      const head = box.closest<HTMLElement>('[data-group]')!;
+      const state = selection.boxOf(this.keysOfGroup(head.dataset.group!));
+      Object.assign(box, state);
+      head.setAttribute('aria-selected', String(state.checked || state.indeterminate));
+    }
+    const all = this.all.querySelector('input')!;
+    all.disabled = this.listed.length === 0;
+    Object.assign(all, selection.boxOf(this.keys()));
+    const count = selection.size;
+    this.count.textContent =
+      count === 0 ? this.listedText : `${count} of ${this.listed.length} selected`;
+    if (count === 0 && this.bar.contains(document.activeElement)) this.focusCursor();
+    this.bar.hidden = count === 0;
+    const exportable = this.selected().filter(readable).length;
+    this.exportButton.disabled = exportable === 0;
+    this.exportButton.dataset.tip =
+      exportable < count
+        ? `Applies to ${exportable} of the ${count} selected`
+        : 'Each project as a .ordproject file, into one folder';
+  }
+
+  private clearSelection(): void {
+    this.selection.clear();
+    this.drawSelection();
+    this.options.onSelect(null);
+  }
+
+  private rows(): HTMLElement[] {
+    return [...this.list.querySelectorAll<HTMLElement>('[data-project]')];
+  }
+
+  /** The versions listed of the play `key`, in order. */
+  private keysOfGroup(key: string): string[] {
+    return this.listed
+      .filter((project) => readable(project) && playKeyOf(project.meta!.plays[0]!) === key)
+      .map((project) => project.id);
+  }
+
+  /** Gives the keyboard to the row the last click or key landed on; to the list when it is folded away. */
+  private focusCursor(): void {
+    const row = this.rows().find((entry) => entry.dataset.project === this.selection.cursor);
+    const folded = row?.closest<HTMLElement>('[data-folded="true"]') != null;
+    (row === undefined || folded ? this.list : row).focus({ preventScroll: true });
+  }
+
+  /** Unfolds the play whose version `row` is, so that the row can be seen and focused. */
+  private showRow(row: HTMLElement): void {
+    const section = row.closest<HTMLElement>('[data-folded="true"]');
+    if (section === null) return;
+    unfold(section.dataset.play!);
+    this.markFolded(section, false);
+  }
+
+  private markFolded(section: HTMLElement, folded: boolean): void {
+    section.dataset.folded = String(folded);
+    const toggle = section.querySelector('[data-action="toggle-group"]')!;
+    toggle.setAttribute('aria-expanded', String(!folded));
+    toggle.setAttribute('aria-label', folded ? 'Show the versions' : 'Hide the versions');
+  }
+
+  private listKey(event: KeyboardEvent): void {
+    if (event.altKey) return;
+    if (event.ctrlKey && event.key.toLowerCase() === 'a') {
+      this.selection.setAll(this.keys());
+      this.drawSelection();
+    } else if (event.key === 'Escape' && this.selection.size > 0) this.clearSelection();
+    else if (event.key === 'Backspace' && this.selection.size > 0) this.deleteSelected();
+    else if (event.target === this.list && /^Arrow(Up|Down)$/.test(event.key)) {
+      const row = this.rows().find((entry) => entry.dataset.project === this.selection.cursor);
+      if (row !== undefined) this.showRow(row);
+      this.focusCursor();
+    } else return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  /** Makes `row` select its project by the mouse and the keys, and open it when it can be. */
+  private wire(row: HTMLElement, project: ProjectSummary, open: () => void): void {
+    const { selection } = this;
+    const { id } = project;
+    const box = row.querySelector<HTMLElement>('.project-pick')!;
+    const inControl = (event: Event): boolean =>
+      (event.target as Element).closest('button, .project-pick') !== null;
+    box.querySelector('input')!.addEventListener('click', (event) => {
+      selection.tick(id, this.keys(), event.shiftKey);
+      this.drawSelection();
+      row.focus({ preventScroll: true });
+    });
+    row.addEventListener('focus', () => {
+      selection.moveCursor(id);
+      for (const entry of this.rows()) entry.setAttribute('tabindex', entry === row ? '0' : '-1');
+    });
+    row.addEventListener('click', (event) => {
+      if (inControl(event)) return;
+      const plain = !event.shiftKey && !event.ctrlKey;
+      selection.press(id, this.keys(), event);
+      this.drawSelection();
+      if (plain) this.options.onSelect(id);
+    });
+    row.addEventListener('dblclick', (event) => {
+      if (!inControl(event) && !event.ctrlKey && !event.shiftKey) open();
+    });
+    row.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      if (!selection.has(id)) this.options.onSelect(id);
+      selection.pressForMenu(id);
+      this.drawSelection();
+      const projects = this.selected();
+      openContextMenu(
+        projects.length === 1 ? this.options.menu(project) : this.menuOf(projects),
+        event.clientX,
+        event.clientY,
+        row,
+      );
+    });
+    row.addEventListener('keydown', (event) =>
+      rowKey(event, row, {
+        rows: () => this.rows(),
+        choose: () => {
+          if (event.key === 'Enter') {
+            if (!event.repeat) open();
+            return;
+          }
+          selection.toggle(id);
+          this.drawSelection();
+        },
+        arrive: (next) => {
+          const to = next.dataset.project!;
+          this.showRow(next);
+          selection.step(id, to, this.keys(), event);
+          this.drawSelection();
+          if (!event.shiftKey && !event.ctrlKey) this.options.onSelect(to);
+        },
+      }),
+    );
+  }
+
+  private menuOf(projects: readonly ProjectSummary[]): DropdownItem[] {
+    const exportable = projects.filter(readable).length;
+    return [
+      {
+        label: `Export ${plural(exportable, 'project')}…`,
+        icon: 'upload',
+        name: 'export-selected',
+        disabled: exportable === 0,
+        run: () => this.options.onExport(projects),
+      },
+      {
+        label: `Delete ${plural(projects.length, 'project')}…`,
+        icon: 'trash-2',
+        name: 'delete-selected',
+        danger: true,
+        separated: true,
+        note: shortcutLabel('library.delete'),
+        run: () => this.options.onDelete(projects),
+      },
+      {
+        label: 'Clear selection',
+        icon: 'x',
+        name: 'clear-selection',
+        note: 'Esc',
+        run: () => this.clearSelection(),
+      },
+    ];
   }
 
   private empty(filtered: boolean): HTMLElement {
@@ -214,6 +483,7 @@ export class ProjectsTab {
     });
     versions.append(icon('chevron-down'));
     versions.disabled = state !== 'ready';
+    const box = pickBox('data-group-check', `Select the versions of ${meta.title}`, true);
     const now = Date.now();
     attachDropdown(
       versions,
@@ -230,12 +500,13 @@ export class ProjectsTab {
       'div',
       {
         class: 'project-group__head',
-        attrs: { 'data-group': group.key, 'data-head-of': latest.id },
+        attrs: { role: 'row', 'data-group': group.key, 'data-focus-key': group.key },
       },
       [
-        toggle,
+        el('span', { attrs: { role: 'gridcell' } }, [toggle]),
+        box,
         this.art(latest, 'project-art project-art--group'),
-        el('span', { class: 'project-group__title' }, [
+        el('span', { class: 'project-group__title', attrs: { role: 'gridcell' } }, [
           el('b', { text: meta.title }),
           el('span', {
             class: 'faint',
@@ -248,21 +519,35 @@ export class ProjectsTab {
               'Beatmap missing',
             ])
           : null,
-        el('span', { class: 'project-group__split' }, [open, versions]),
+        el('span', { class: 'project-group__split', attrs: { role: 'gridcell' } }, [
+          open,
+          versions,
+        ]),
       ],
     );
-    head.addEventListener('click', (event) => {
-      if ((event.target as Element).closest('button') === null) this.options.onSelect(latest.id);
-    });
-    const fold = (): void => {
-      const now = toggleFolded(group.key);
-      section.dataset.folded = String(now);
-      toggle.setAttribute('aria-expanded', String(!now));
-      toggle.setAttribute('aria-label', now ? 'Show the versions' : 'Hide the versions');
+    const inControl = (event: Event): boolean =>
+      (event.target as Element).closest('button, .project-pick') !== null;
+    const keys = group.shown.map((version) => version.id);
+    const tickGroup = (): void => {
+      this.selection.tickAll(keys);
+      this.drawSelection();
     };
+    box.querySelector('input')!.addEventListener('click', tickGroup);
+    head.addEventListener('click', (event) => {
+      if (inControl(event)) return;
+      if (event.ctrlKey && !event.shiftKey) tickGroup();
+      else {
+        const id = event.shiftKey ? keys.at(-1)! : keys[0]!;
+        this.selection.press(id, this.keys(), event);
+        this.drawSelection();
+        if (!event.shiftKey) this.options.onSelect(id);
+      }
+      this.focusCursor();
+    });
+    const fold = (): void => this.markFolded(section, toggleFolded(group.key));
     toggle.addEventListener('click', fold);
     head.addEventListener('dblclick', (event) => {
-      if ((event.target as Element).closest('button') === null) fold();
+      if (!inControl(event)) fold();
     });
     const section = el(
       'div',
@@ -272,14 +557,14 @@ export class ProjectsTab {
           'data-play': group.key,
           'data-state': state,
           'data-folded': String(folded),
-          role: 'group',
+          role: 'rowgroup',
         },
       },
       [
         head,
         el(
           'div',
-          { class: 'project-group__rows' },
+          { class: 'project-group__rows', attrs: { role: 'presentation' } },
           group.shown.map((version) =>
             this.row(version, version === latest && group.versions.length > 1),
           ),
@@ -291,66 +576,15 @@ export class ProjectsTab {
 
   private row(project: ProjectSummary, last: boolean): HTMLElement {
     const play = playOfProject(project, this.options.index());
-    const meta = project.meta!;
-    const open = el(
-      'button',
-      { class: 'btn btn--sm', attrs: { type: 'button', 'data-action': 'open-project' } },
-      [icon('play', 'solid'), 'Open'],
-    );
-    const menuButton = el('button', {
-      class: 'icon-btn icon-btn--sm',
-      attrs: { type: 'button', 'aria-label': 'Version actions', 'data-action': 'project-menu' },
+    const open = (): void => this.options.onOpen(project);
+    const row = versionRow(project, {
+      state: typeof play === 'string' ? play : 'ready',
+      last,
+      art: this.art(project, 'project-art'),
+      menu: this.options.menu(project),
+      onOpen: open,
     });
-    menuButton.append(icon('ellipsis'));
-    attachDropdown(menuButton, this.options.menu(project), `project:${project.id}`);
-    open.addEventListener('click', () => this.options.onOpen(project));
-    open.disabled = typeof play === 'string';
-    const media = `${meta.mediaCount} media item${meta.mediaCount === 1 ? '' : 's'}`;
-    const row = el(
-      'div',
-      {
-        class: 'project-row',
-        attrs: {
-          role: 'listitem',
-          'data-project': project.id,
-          'data-state': typeof play === 'string' ? play : 'ready',
-        },
-      },
-      [
-        this.art(project, 'project-art'),
-        el('span', { class: 'project-row__title' }, [
-          el('span', { class: 'project-row__name' }, [
-            el('b', { text: meta.name }),
-            last
-              ? el('span', {
-                  class: 'tag',
-                  text: 'Last edited · opens by default',
-                  attrs: { 'data-tag': 'last-edited' },
-                })
-              : null,
-          ]),
-          el('span', { class: 'faint', text: media }),
-        ]),
-        el('span', {
-          class: 'project-row__date',
-          text: ago(project.modifiedAt, Date.now()),
-          attrs: { 'data-tip': formatReplayDate(project.modifiedAt) },
-        }),
-        el('span', { class: 'project-row__length', text: formatLength(meta.durationMs) }),
-        open,
-        menuButton,
-      ],
-    );
-    row.addEventListener('click', (event) => {
-      if ((event.target as Element).closest('button') === null) this.options.onSelect(project.id);
-    });
-    row.addEventListener('dblclick', () => {
-      if (typeof play !== 'string') this.options.onOpen(project);
-    });
-    row.addEventListener('contextmenu', (event) => {
-      event.preventDefault();
-      openContextMenu(this.options.menu(project), event.clientX, event.clientY, menuButton);
-    });
+    this.wire(row, project, open);
     return row;
   }
 
@@ -358,10 +592,13 @@ export class ProjectsTab {
   private unreadable(projects: readonly ProjectSummary[]): HTMLElement {
     return el(
       'div',
-      { class: 'project-group', attrs: { 'data-play': 'unreadable', role: 'group' } },
+      {
+        class: 'project-group project-group--unreadable',
+        attrs: { 'data-play': 'unreadable', role: 'rowgroup' },
+      },
       [
-        el('div', { class: 'project-group__head' }, [
-          el('span', { class: 'project-group__title' }, [
+        el('div', { class: 'project-group__head', attrs: { role: 'row' } }, [
+          el('span', { class: 'project-group__title', attrs: { role: 'gridcell' } }, [
             el('b', { text: 'Unreadable' }),
             el('span', {
               class: 'faint',
@@ -371,42 +608,11 @@ export class ProjectsTab {
         ]),
         el(
           'div',
-          { class: 'project-group__rows' },
+          { class: 'project-group__rows', attrs: { role: 'presentation' } },
           projects.map((project) => {
-            const menuButton = el('button', {
-              class: 'icon-btn icon-btn--sm',
-              attrs: {
-                type: 'button',
-                'aria-label': 'Version actions',
-                'data-action': 'project-menu',
-              },
-            });
-            menuButton.append(icon('ellipsis'));
-            attachDropdown(menuButton, this.options.menu(project), `project:${project.id}`);
-            return el(
-              'div',
-              {
-                class: 'project-row project-row--unreadable',
-                attrs: { role: 'listitem', 'data-project': project.id, 'data-state': 'damaged' },
-              },
-              [
-                el('span'),
-                el('span', { class: 'project-row__title' }, [
-                  el('b', { text: '(unreadable project)' }),
-                  el('span', { class: 'badge badge--danger' }, [
-                    icon('triangle-alert'),
-                    'Unreadable',
-                  ]),
-                ]),
-                el('span', {
-                  class: 'project-row__date',
-                  text: ago(project.modifiedAt, Date.now()),
-                }),
-                el('span'),
-                el('span'),
-                menuButton,
-              ],
-            );
+            const row = unreadableRow(project, this.options.menu(project));
+            this.wire(row, project, () => this.options.onOpen(project));
+            return row;
           }),
         ),
       ],
