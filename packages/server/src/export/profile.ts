@@ -87,7 +87,7 @@ export class MainProfile {
  * Writes `export-profile-<id>.txt` (the summary) and `.csv` (a row per frame) into `folder`;
  * resolves to the summary's text.
  */
-export async function writeProfileFiles(
+async function writeProfileFiles(
   folder: string,
   id: string,
   sides: { render: ProfileSide | null; main: ProfileSide | null },
@@ -97,4 +97,26 @@ export async function writeProfileFiles(
   await writeFile(path.join(folder, `export-profile-${id}.txt`), summary);
   await writeFile(path.join(folder, `export-profile-${id}.csv`), profileCsv(sides));
   return summary;
+}
+
+/** Measuring mode: writes the profile of the finished job; a failure only logs. */
+export async function saveProfile(
+  to: {
+    readonly profile?: { folder: string; info(message: string): void };
+    warn?(message: string, error: unknown): void;
+  },
+  id: string,
+  job: { readonly renderProfile: ProfileSide | null; finishProfile(): ProfileSide | null },
+): Promise<void> {
+  const { profile } = to;
+  if (!profile) return;
+  try {
+    const summary = await writeProfileFiles(profile.folder, id, {
+      render: job.renderProfile,
+      main: job.finishProfile(),
+    });
+    profile.info(`${summary}Written to ${profile.folder}.`);
+  } catch (error) {
+    to.warn?.('The export profile could not be written.', error);
+  }
 }

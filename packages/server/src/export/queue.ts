@@ -12,17 +12,24 @@
  *   not paused.
  * - **Files**: the name is settled when the job starts (`formatFileName` with the job's values,
  *   then `OutputFile.create` in the job's folder or `defaultFolder`); the ffmpeg path's audio goes
- *   to `tempFolder`. An ended job's files are deleted, but no complete video (`hasUnnamedVideo`).
+ *   to `tempFolder`, the job's `QueuedYoutube` beside `file` (`YoutubeStore`). An ended job's files
+ *   are deleted, but no complete video (`hasUnnamedVideo`).
  * - **Cancelling** a running job marks it `cancelling`; the render window learns it from its next
  *   `progress` call and ends with `fail`; ffmpeg is killed at once.
- * - **Errors** from the worker's writes (disk full, ffmpeg crashed) fail the job with a message
- *   for the user (no paths) and reject the worker's call with that error.
+ * - **Errors** from the worker's writes fail the job with a message for the user (no paths) and
+ *   reject the worker's call with that error.
  */
 
 import { randomUUID } from 'node:crypto';
 import { mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { formatFileName, hasUnnamedVideo, isFinishedItem } from '@ord/core';
+import {
+  MAX_EXPORT_WARNINGS,
+  YOUTUBE_FILE_EXTENSIONS,
+  formatFileName,
+  hasUnnamedVideo,
+  isFinishedItem,
+} from '@ord/core';
 import type {
   ExportJob,
   ExportProgress,
@@ -33,9 +40,11 @@ import type {
   FileNameValues,
   PeakLimitedLoudness,
   ProfileSide,
+  QueuedYoutube,
   RawFrameFormat,
 } from '@ord/core';
 import { OrdError } from '../errors.ts';
+import { asideCopies } from '../fs/aside.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import { guardedCalls } from '../logging/guarded.ts';
 import type { Guarded } from '../logging/guarded.ts';
@@ -43,12 +52,13 @@ import { ActiveJob, audioFileOf, writeFailure } from './active-job.ts';
 import { ffmpegExecutable } from './job-ffmpeg.ts';
 import { causeCode, jobLine, jobSummary, onlineSummary } from './job-log.ts';
 import { OutputFile, UnnamedVideoError } from './output-file.ts';
-import { writeProfileFiles } from './profile.ts';
+import { saveProfile } from './profile.ts';
 import { leftoverFiles, removeQuietly, sizeOf } from './leftover-files.ts';
 import { openQueueFile } from './newer-queue.ts';
 import type { OpenedQueue } from './newer-queue.ts';
 import { settle, toQueueItem, writeQueue } from './queue-store.ts';
 import type { QueueEntry, StoredItem } from './queue-store.ts';
+import { YoutubeStore } from './youtube-store.ts';
 
 /** Why a job that was rendering when the application closed failed. */
 export const INTERRUPTED_MESSAGE = 'Interrupted when the application closed.';
@@ -124,6 +134,7 @@ export class ExportQueue {
   /** Changes run one after another (each may wait for the disk). */
   private lock: Promise<unknown> = Promise.resolve();
   private closed = false;
+  private readonly youtube: YoutubeStore;
   private readonly guarded: Guarded;
 
   private queueing = 0;
@@ -144,6 +155,7 @@ export class ExportQueue {
     this.droppedOldJobs = stored.droppedOldJobs;
     this.newerQueueFile = stored.newerQueueFile;
     this.unsaved = stored.unsaved;
+    this.youtube = new YoutubeStore(options.file);
   }
 
   /** Reads the saved queue (a missing or damaged file is an empty queue) and applies the rules above. */
@@ -175,6 +187,11 @@ export class ExportQueue {
       stored.newerQueueFile !== null
     ) {
       await queue.keep();
+    }
+    // Jobs that are only in a file this version cannot read keep theirs.
+    if (!stored.unsaved && (await asideCopies(options.file, 'newer')).length === 0) {
+      const known = new Set(stored.entries.map((entry) => entry.item.id));
+      await queue.youtube.drop((id) => !known.has(id));
     }
     return queue;
   }
@@ -218,20 +235,28 @@ export class ExportQueue {
   }
 
   /** Queues `job`; `notes` (how it was made, if differently from what was asked) go in its log. */
-  async enqueue(job: ExportJob, notes: readonly string[] = []): Promise<ExportQueueItem> {
+  async enqueue(
+    job: ExportJob,
+    notes: readonly string[] = [],
+    youtube: QueuedYoutube | null = null,
+  ): Promise<ExportQueueItem> {
     // Checked and counted in one step, so that a move cannot begin while the job is being queued.
     if (this.options.libraryMoving?.() === true) {
       throw new OrdError('LIBRARY_MOVING', 'The library is being moved; try again afterwards.');
     }
     this.queueing++;
     try {
-      return await this.add(job, notes);
+      return await this.add(job, notes, youtube);
     } finally {
       this.queueing--;
     }
   }
 
-  private add(job: ExportJob, notes: readonly string[]): Promise<ExportQueueItem> {
+  private add(
+    job: ExportJob,
+    notes: readonly string[],
+    youtube: QueuedYoutube | null,
+  ): Promise<ExportQueueItem> {
     return this.change(async () => {
       this.checkOpen();
       await this.checkOutputFolder(job);
@@ -251,12 +276,21 @@ export class ExportQueue {
         bytes: null,
         warnings: [],
         peakLimited: null,
+        ...(youtube?.files ? { youtubeFiles: true as const } : {}),
       };
-      const entry: QueueEntry = { item, folder: null, partFile: null, audioFile: null };
+      const entry: QueueEntry = {
+        item,
+        folder: null,
+        partFile: null,
+        audioFile: null,
+        ...(youtube?.warning ? { youtubeWarning: youtube.warning } : {}),
+      };
       this.entries.push(entry);
       try {
+        if (youtube?.files) await this.youtube.keep(item.id, youtube.files);
         await this.save();
       } catch (error) {
+        await this.youtube.drop((id) => id === item.id);
         // The caller is told that the job is not queued: it must not be there all the same.
         this.entries = this.entries.filter((other) => other !== entry);
         throw (
@@ -462,7 +496,7 @@ export class ExportQueue {
     } catch (error) {
       throw await this.writeFailed(id, error);
     }
-    await this.writeProfile(id, active);
+    await saveProfile(this.options, id, active);
     return this.change(async () => {
       const entry = this.entry(id);
       if (this.active !== active || !isRunning(entry)) {
@@ -473,11 +507,14 @@ export class ExportQueue {
           ? new OrdError('CANCELLED', 'The export was cancelled.')
           : new OrdError('BAD_REQUEST', 'The export is not running.');
       }
+      const told = await this.youtube.putBeside(entry, active.output, (error) =>
+        this.options.warn?.('The files beside a video could not be written.', error),
+      );
       this.active = null;
       settle(entry.item, 'done');
       entry.item.fileName = active.output.fileName;
       entry.item.bytes = bytes;
-      entry.item.warnings = [...warnings];
+      entry.item.warnings = [...told, ...warnings].slice(0, MAX_EXPORT_WARNINGS);
       entry.item.peakLimited = peakLimited && { ...peakLimited };
       for (const warning of warnings) console.warn(`Export ${id}: ${warning}`);
       entry.item.finishedAt = this.now();
@@ -626,7 +663,8 @@ export class ExportQueue {
       const { fileNameValues } = await this.options.describe(job);
       const name = formatFileName(job.output.fileNameTemplate, fileNameValues).name;
       const folder = job.output.folder ?? this.options.defaultFolder;
-      const output = await OutputFile.create(folder, name);
+      const beside = entry.item.youtubeFiles ? Object.values(YOUTUBE_FILE_EXTENSIONS) : [];
+      const output = await OutputFile.create(folder, name, beside);
       const active = new ActiveJob(
         entry.item.id,
         job,
@@ -660,21 +698,6 @@ export class ExportQueue {
       fileName: entry.item.fileName,
       ...(this.options.profile ? { profile: true as const } : {}),
     };
-  }
-
-  /** Measuring mode: writes the profile of the finished job; a failure only logs. */
-  private async writeProfile(id: string, active: ActiveJob): Promise<void> {
-    const { profile } = this.options;
-    if (!profile) return;
-    try {
-      const summary = await writeProfileFiles(profile.folder, id, {
-        render: active.renderProfile,
-        main: active.finishProfile(),
-      });
-      profile.info(`${summary}Written to ${profile.folder}.`);
-    } catch (error) {
-      this.options.warn?.('The export profile could not be written.', error);
-    }
   }
 
   /**
@@ -747,6 +770,8 @@ export class ExportQueue {
     } catch (error) {
       this.options.warn?.('The export queue could not be saved.', error);
     }
+    const ended = new Set(this.entries.filter(isFinished).map((entry) => entry.item.id));
+    if (ended.size > 0) await this.youtube.drop((id) => ended.has(id));
   }
 
   private tell(): void {

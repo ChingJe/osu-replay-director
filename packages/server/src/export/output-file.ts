@@ -5,10 +5,11 @@
  * temporary files"). A complete video whose renaming is refused stays in its `.part` file until
  * its job is removed ({@link UnnamedVideoError}). Names are unique: when `<name>.mp4` (or its `.part`) exists,
  * ` (2)`, ` (3)`, … is added before the extension; the `.part` file is created exclusively, so
- * two exports never pick the same name.
+ * two exports never pick the same name. The files that go beside the video have its name too, so a
+ * name is free only when theirs are.
  */
 
-import { lstat, mkdir, open, rename, rm, stat } from 'node:fs/promises';
+import { constants, copyFile, lstat, mkdir, open, rename, rm, stat } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import { OrdError } from '../errors.ts';
@@ -21,6 +22,12 @@ const PART_EXTENSION = '.part';
 const MAX_NAME_ATTEMPTS = 10_000;
 /** Waits before retrying a rename refused because a file is in use (Windows: a scanner, an indexer). */
 const RENAME_RETRY_DELAYS_MS = [50, 100, 200, 400, 800, 1000, 1000];
+
+/** A file that goes beside the video under its name: its extension, and where it is until then. */
+export interface BesideFile {
+  readonly extension: string;
+  readonly file: string;
+}
 
 /** `name`, then `name (2)`, `name (3)`, … */
 function candidate(name: string, attempt: number): string {
@@ -37,24 +44,32 @@ async function exists(file: string): Promise<boolean> {
   }
 }
 
+async function anyExists(folder: string, base: string, extensions: readonly string[]) {
+  for (const extension of extensions) {
+    if (await exists(path.join(folder, base + extension))) return true;
+  }
+  return false;
+}
+
 function isAlreadyThere(error: unknown): boolean {
   return (error as NodeJS.ErrnoException).code === 'EEXIST';
 }
 
 /**
  * Creates the `.part` file of the first free numbered name at or after `firstAttempt`; resolves to
- * that name (without extension) and its attempt. A name is free when neither its video nor its
- * `.part` exists.
+ * that name (without extension) and its attempt. A name is free when its video, the video's
+ * `.part` and the files of `beside` (extensions) do not exist.
  */
 async function reserve(
   folder: string,
   name: string,
   firstAttempt: number,
+  beside: readonly string[],
 ): Promise<{ base: string; attempt: number }> {
   for (let attempt = firstAttempt; attempt < firstAttempt + MAX_NAME_ATTEMPTS; attempt++) {
     const base = candidate(name, attempt);
     const video = path.join(folder, base + VIDEO_EXTENSION);
-    if (await exists(video)) continue;
+    if (await anyExists(folder, base, [VIDEO_EXTENSION, ...beside])) continue;
     try {
       const handle = await open(video + PART_EXTENSION, 'wx');
       await handle.close();
@@ -86,6 +101,7 @@ export class OutputFile {
   readonly partPath: string;
   private readonly folder: string;
   private readonly name: string;
+  private readonly beside: readonly string[];
   private base: string;
   private attempt: number;
   /**
@@ -96,9 +112,16 @@ export class OutputFile {
   /** Set once finished or aborted: no more writes. */
   private ended = false;
 
-  private constructor(folder: string, name: string, base: string, attempt: number) {
+  private constructor(
+    folder: string,
+    name: string,
+    beside: readonly string[],
+    base: string,
+    attempt: number,
+  ) {
     this.folder = folder;
     this.name = name;
+    this.beside = beside;
     this.base = base;
     this.attempt = attempt;
     this.partPath = this.finalPath + PART_EXTENSION;
@@ -106,13 +129,18 @@ export class OutputFile {
 
   /**
    * Reserves a unique name in `folder` (absolute; created when missing) for `name` (already a
-   * valid file name, see `formatFileName`) and creates its `.part` file.
+   * valid file name, see `formatFileName`) and creates its `.part` file; `beside` are the extensions
+   * of the files that go beside the video.
    */
-  static async create(folder: string, name: string): Promise<OutputFile> {
+  static async create(
+    folder: string,
+    name: string,
+    beside: readonly string[] = [],
+  ): Promise<OutputFile> {
     try {
       await mkdir(folder, { recursive: true });
-      const { base, attempt } = await reserve(folder, name, 1);
-      return new OutputFile(folder, name, base, attempt);
+      const { base, attempt } = await reserve(folder, name, 1, beside);
+      return new OutputFile(folder, name, beside, base, attempt);
     } catch (error) {
       const place = 'The folder for videos';
       throw filesystemFailure(error, 'the video was not made', 'write', { place }) ?? error;
@@ -175,8 +203,8 @@ export class OutputFile {
   private async rename(): Promise<void> {
     // A file of the final name may have appeared while the video was written (the user's own,
     // or another program's): never overwrite it, take the next free name instead.
-    while (await exists(this.finalPath)) {
-      const next = await reserve(this.folder, this.name, this.attempt + 1);
+    while (await anyExists(this.folder, this.base, [VIDEO_EXTENSION, ...this.beside])) {
+      const next = await reserve(this.folder, this.name, this.attempt + 1, this.beside);
       this.base = next.base;
       this.attempt = next.attempt;
       // Only the name was wanted; the video is the `.part` written so far.
@@ -186,6 +214,21 @@ export class OutputFile {
       delaysMs: RENAME_RETRY_DELAYS_MS,
       isLocked: (error) => isLockError(error),
     });
+  }
+
+  /** Copies `files` beside the finished video, all or none. */
+  async putBeside(files: readonly BesideFile[]): Promise<void> {
+    const made: string[] = [];
+    try {
+      for (const { extension, file } of files) {
+        const target = path.join(this.folder, this.base + extension);
+        await copyFile(file, target, constants.COPYFILE_EXCL);
+        made.push(target);
+      }
+    } catch (error) {
+      for (const target of made) await rm(target, { force: true }).catch(() => {});
+      throw error;
+    }
   }
 
   /** Closes and deletes the `.part` file; safe to call more than once. */

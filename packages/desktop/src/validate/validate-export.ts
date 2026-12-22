@@ -10,6 +10,8 @@ import {
   MAX_EXPORT_WARNINGS,
   MAX_PROFILE_ENTRIES,
   MAX_PROFILE_FRAMES,
+  MAX_THUMBNAIL_BYTES,
+  MAX_YOUTUBE_TEXT,
   isPlainObject,
   parseExportJob,
 } from '@ord/core';
@@ -64,12 +66,28 @@ export function readQueueableJob(value: unknown): { job: ExportJob } | { error: 
     : { error: 'output.folder must be absolute.' };
 }
 
+/** A `QueuedYoutube`; the handler checks the picture. */
+function isQueuedYoutube(value: unknown): boolean {
+  if (!hasExactKeys(value, ['files', 'warning'])) return false;
+  const { files, warning } = value;
+  return (
+    (warning === null || isText(warning, MAX_MESSAGE_LENGTH)) &&
+    (files === null ||
+      (hasExactKeys(files, ['png', 'text']) &&
+        isBytes(files.png, MAX_THUMBNAIL_BYTES) &&
+        isText(files.text, MAX_YOUTUBE_TEXT)))
+  );
+}
+
 /**
- * `{ job }`: a valid job whose output folder, if any, is absolute and without NUL. Whether a
- * folder on a network share may be used is the handler's to tell (see `output-folders.ts`).
+ * `{ job, youtube? }`: a valid job whose output folder, if any, is absolute and without NUL.
+ * Whether a folder on a network share may be used is the handler's to tell (see
+ * `output-folders.ts`).
  */
 function isEnqueueRequest(value: unknown): boolean {
-  if (!hasExactKeys(value, ['job'])) return false;
+  const beside = isPlainObject(value) && Object.hasOwn(value, 'youtube');
+  if (!hasExactKeys(value, beside ? ['job', 'youtube'] : ['job'])) return false;
+  if (beside && !isQueuedYoutube(value.youtube)) return false;
   const read = readQueueableJob(value.job);
   if ('error' in read) return false;
   const { folder } = read.job.output;

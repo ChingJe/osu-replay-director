@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +20,7 @@ import { createHandlers } from '../src/handlers/handlers.ts';
 import { createOutputFolders } from '../src/files/output-folders.ts';
 import type { HandlerContext, PerformanceRequests } from '../src/handlers/handlers.ts';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
+import { solidPng } from '../../../test-support/images.ts';
 
 const VALUES = {
   player: 'Auto',
@@ -116,6 +117,54 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await rm(root, { recursive: true, force: true });
+});
+
+describe('the thumbnail and the text beside a video', () => {
+  const png = solidPng(1280, 720, [10, 20, 30, 255]);
+  const request = (youtube: unknown) => ({ job: sampleExportJob(), youtube });
+
+  it('are queued with the job and written with its video', async () => {
+    const { dispatch } = await setup();
+    const files = { png: png.slice().buffer, text: 'A title\n\nA description' };
+    const queued = await dispatch('export.enqueue', request({ files, warning: 'Told.' }));
+    expect(queued).toMatchObject({ ok: true, value: { youtubeFiles: true } });
+    const work = await dispatch('exportWorker.next', {});
+    const { id } = (work as { value: { id: string } }).value;
+    await dispatch('exportWorker.writeFile', { id, position: 0, data: new Uint8Array([1]).buffer });
+    const done = await dispatch('exportWorker.finish', { id, warnings: [], peakLimited: null });
+    expect(done).toMatchObject({ ok: true, value: { state: 'done', warnings: ['Told.'] } });
+    const names = await readdir(path.join(root, 'videos'));
+    expect(names.map((name) => path.extname(name)).sort()).toEqual(['.mp4', '.png', '.txt']);
+    const picture = names.find((name) => name.endsWith('.png'))!;
+    expect(Buffer.from(png).equals(await readFile(path.join(root, 'videos', picture)))).toBe(true);
+  });
+
+  it('may be only what to tell of them', async () => {
+    const { dispatch } = await setup();
+    const queued = await dispatch('export.enqueue', request({ files: null, warning: 'Told.' }));
+    expect(queued.ok).toBe(true);
+    expect((queued as { value: object }).value).not.toHaveProperty('youtubeFiles');
+  });
+
+  it.each([
+    ['no object', 'INVALID_CALL', null],
+    ['no text', 'INVALID_CALL', { files: { png, text: '' }, warning: null }],
+    ['no picture', 'INVALID_CALL', { files: { png: new Uint8Array(0), text: 'x' }, warning: null }],
+    [
+      'a picture that is no PNG',
+      'BAD_REQUEST',
+      { files: { png: new Uint8Array(9), text: 'x' }, warning: null },
+    ],
+    ['another field', 'INVALID_CALL', { files: null, warning: null, path: '/tmp' }],
+    ['an empty warning', 'INVALID_CALL', { files: null, warning: '' }],
+  ])('are refused with %s (%s)', async (_what, code, youtube) => {
+    const { dispatch } = await setup();
+    expect(await dispatch('export.enqueue', request(youtube))).toMatchObject({
+      ok: false,
+      error: { code },
+    });
+    expect(changes).toEqual([]);
+  });
 });
 
 describe('the folder of videos', () => {
