@@ -8,6 +8,7 @@ import type { ProjectPlay, ProjectSummary } from '../api-projects.ts';
 import { foldName } from '../file-names.ts';
 import { PROJECT_NAME_LIMITS, projectNameProblem } from './meta.ts';
 import { stripControlCharacters } from '../safe-names.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
 
 /**
  * The name for a copy of a version called `name`: the first of "<name> 2", "<name> 3", … that no
@@ -62,6 +63,22 @@ export function freeVersionName(text: string, taken: readonly string[]): string 
   return used.has(foldName(name)) ? nextVersionName(name, taken) : name;
 }
 
+const VERTICAL_SUFFIX = ' (Vertical)';
+
+/**
+ * The name of the vertical version made from the one called `name`: the name with "(Vertical)"
+ * after it, a number too when a name of `taken` is that already. A long name is cut before the
+ * words are added, so that they always show.
+ */
+export function verticalVersionName(name: string, taken: readonly string[]): string {
+  const stem = Array.from(freeVersionName(name, []))
+    // Room for a number of up to three digits after the words.
+    .slice(0, PROJECT_NAME_LIMITS.max - VERTICAL_SUFFIX.length - 4)
+    .join('')
+    .trim();
+  return freeVersionName(`${stem}${VERTICAL_SUFFIX}`, taken);
+}
+
 /**
  * The readable versions of `play` among `projects` (those that list the play), the one saved
  * last first; versions saved together go by the one made last, then the smaller id, so that the
@@ -97,26 +114,45 @@ export function versionNames(projects: readonly ProjectSummary[], play: ProjectP
   return namesOf(versionsOf(projects, play));
 }
 
+/** The shape of a listed version. */
+export function shapeOfVersion(version: Pick<ProjectSummary, 'shape'>): FrameShape {
+  return version.shape ?? 'horizontal';
+}
+
+/** The version of `play` in `shape` that was saved last; null when it has none. */
+export function latestOfShape(
+  projects: readonly ProjectSummary[],
+  play: ProjectPlay,
+  shape: FrameShape,
+): ProjectSummary | null {
+  return versionsOf(projects, play).find((version) => shapeOfVersion(version) === shape) ?? null;
+}
+
 /**
- * The version of `play` a play is opened with: of the projects that list the play and can be
- * read, the one saved last (see {@link versionsOf}). Null when the play has none.
+ * The version of `play` a play is opened with: the horizontal one saved last, or the vertical
+ * one saved last when there is no horizontal one. Null when the play has none.
  */
-export function latestVersion(
+export function defaultVersion(
   projects: readonly ProjectSummary[],
   play: ProjectPlay,
 ): ProjectSummary | null {
-  return versionsOf(projects, play)[0] ?? null;
+  return latestOfShape(projects, play, 'horizontal') ?? latestOfShape(projects, play, 'vertical');
 }
 
-/** Whether `play` was saved last in a project of a newer version, which this one cannot open. */
+/**
+ * Whether the version `play` would be opened with is a project of a newer version of the
+ * application, which this one cannot open.
+ */
 export function savedByNewer(projects: readonly ProjectSummary[], play: ProjectPlay): boolean {
   const key = playKeyOf(play);
-  const since = latestVersion(projects, play)?.modifiedAt ?? -1;
-  return projects.some(
-    (project) =>
-      project.modifiedAt > since &&
-      project.newer?.plays.some((entry) => playKeyOf(entry) === key) === true,
-  );
+  const own = defaultVersion(projects, play);
+  return projects.some((project) => {
+    if (project.newer?.plays.some((entry) => playKeyOf(entry) === key) !== true) return false;
+    if (own === null) return true;
+    return shapeOfVersion(project) === shapeOfVersion(own)
+      ? project.modifiedAt > own.modifiedAt
+      : shapeOfVersion(project) === 'horizontal';
+  });
 }
 
 function newer(a: ProjectSummary, b: ProjectSummary): boolean {

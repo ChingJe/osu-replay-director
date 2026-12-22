@@ -50,8 +50,11 @@ export { isProjectId, newProjectId, playKeyOf, projectIdOfFile } from './project
 export { checkProjectMeta, playsOfNewerMeta, projectNameProblem } from './project/meta.ts';
 export {
   freeVersionName,
-  latestVersion,
+  defaultVersion,
+  latestOfShape,
   savedByNewer,
+  shapeOfVersion,
+  verticalVersionName,
   namesOf,
   nextVersionName,
   versionNameProblem,

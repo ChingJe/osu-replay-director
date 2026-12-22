@@ -3,13 +3,15 @@ import { isProjectId, newProjectId, playKeyOf, projectIdOfFile } from '../src/pr
 import type { ProjectMeta, ProjectPlay, ProjectSummary } from '../src/api-projects.ts';
 import { checkProjectMeta, projectNameProblem } from '../src/project/meta.ts';
 import {
+  defaultVersion,
   freeVersionName,
-  latestVersion,
+  latestOfShape,
   savedByNewer,
   namesOf,
   nextVersionName,
   versionNameProblem,
   versionNames,
+  verticalVersionName,
   versionsOf,
 } from '../src/project/versions.ts';
 
@@ -154,7 +156,13 @@ describe('the name of a version', () => {
 
 function summary(
   id: string,
-  over: { modifiedAt?: number; createdAt?: number; plays?: ProjectPlay[]; damaged?: boolean },
+  over: {
+    modifiedAt?: number;
+    createdAt?: number;
+    plays?: ProjectPlay[];
+    damaged?: boolean;
+    shape?: 'vertical';
+  },
 ): ProjectSummary {
   const damaged = over.damaged ?? false;
   return {
@@ -165,6 +173,7 @@ function summary(
     modifiedAt: over.modifiedAt ?? 0,
     bytes: 10,
     damaged,
+    ...(over.shape === undefined ? {} : { shape: over.shape }),
   };
 }
 
@@ -175,7 +184,24 @@ describe('the version a play opens with', () => {
       summary('newest', { modifiedAt: 300 }),
       summary('middle', { modifiedAt: 200 }),
     ];
-    expect(latestVersion(projects, REPLAY)?.id).toBe('newest');
+    expect(defaultVersion(projects, REPLAY)?.id).toBe('newest');
+  });
+
+  it('is a horizontal one, however new a vertical one is, and a vertical one only alone', () => {
+    const wide = [
+      summary('wide-old', { modifiedAt: 100 }),
+      summary('wide-new', { modifiedAt: 200 }),
+    ];
+    const tall = [
+      summary('tall-old', { modifiedAt: 300, shape: 'vertical' }),
+      summary('tall-new', { modifiedAt: 400, shape: 'vertical' }),
+    ];
+    expect(defaultVersion([...tall, ...wide], REPLAY)?.id).toBe('wide-new');
+    expect(defaultVersion(tall, REPLAY)?.id).toBe('tall-new');
+    expect(latestOfShape([...wide, ...tall], REPLAY, 'vertical')?.id).toBe('tall-new');
+    expect(latestOfShape([...wide, ...tall], REPLAY, 'horizontal')?.id).toBe('wide-new');
+    expect(latestOfShape(wide, REPLAY, 'vertical')).toBeNull();
+    expect(latestOfShape(tall, AUTO, 'vertical')).toBeNull();
   });
 
   it('is decided by the time it was made, then the smaller id, whatever the order of the list', () => {
@@ -192,7 +218,7 @@ describe('the version a play opens with', () => {
       [1, 3, 0, 2],
     ]) {
       expect(
-        latestVersion(
+        defaultVersion(
           order.map((i) => projects[i]!),
           REPLAY,
         )?.id,
@@ -208,10 +234,10 @@ describe('the version a play opens with', () => {
       summary('other', { modifiedAt: 800, plays: [AUTO] }),
       summary('mine', { modifiedAt: 100 }),
     ];
-    expect(latestVersion(projects, REPLAY)?.id).toBe('mine');
-    expect(latestVersion(projects, AUTO)?.id).toBe('other');
-    expect(latestVersion(projects, { kind: 'auto', md5: 'f'.repeat(32) })).toBeNull();
-    expect(latestVersion([], REPLAY)).toBeNull();
+    expect(defaultVersion(projects, REPLAY)?.id).toBe('mine');
+    expect(defaultVersion(projects, AUTO)?.id).toBe('other');
+    expect(defaultVersion(projects, { kind: 'auto', md5: 'f'.repeat(32) })).toBeNull();
+    expect(defaultVersion([], REPLAY)).toBeNull();
   });
 
   it('are listed newest first, in the order the latest one is chosen by', () => {
@@ -249,6 +275,32 @@ describe('the version a play opens with', () => {
     ];
     expect(versionNames(projects, REPLAY).sort()).toEqual(['one', 'two']);
     expect(versionNames(projects, AUTO).sort()).toEqual(['three', 'two']);
+  });
+});
+
+describe('the name of a vertical version', () => {
+  it('is that of the version it is made from and the shape, numbered when taken', () => {
+    expect(verticalVersionName('Final cut', ['Final cut'])).toBe('Final cut (Vertical)');
+    expect(verticalVersionName('Final cut', ['final cut (vertical)'])).toBe(
+      'Final cut (Vertical) 2',
+    );
+    expect(verticalVersionName('Cut 2', [])).toBe('Cut 2 (Vertical)');
+  });
+
+  it('keeps the shape at the end of a long name, and is always a name the rules accept', () => {
+    const name = verticalVersionName('x'.repeat(80), []);
+    expect(name).toMatch(/^x+ \(Vertical\)$/);
+    const next = verticalVersionName('x'.repeat(80), [name]);
+    expect(next).toBe(`${name} 2`);
+    for (const made of [
+      name,
+      next,
+      verticalVersionName('', []),
+      verticalVersionName('🎵'.repeat(90), []),
+    ]) {
+      expect(projectNameProblem(made)).toBeNull();
+      expect(made).toMatch(/\(Vertical\)/);
+    }
   });
 });
 
@@ -380,6 +432,32 @@ describe('a play a newer version saved', () => {
     expect(savedByNewer([own, newer(101, [])], REPLAY)).toBe(false);
     expect(
       savedByNewer([own, { ...own, meta: null, modifiedAt: 101, damaged: true }], REPLAY),
+    ).toBe(false);
+  });
+
+  it('counts only when it is the version the play would open with', () => {
+    const vertical = { shape: 'vertical' as const };
+    // A vertical project of a newer version is not what the play opens with beside a horizontal one.
+    expect(savedByNewer([own, { ...newer(101), ...vertical }], REPLAY)).toBe(false);
+    // A horizontal one is, however old, beside a vertical one alone.
+    expect(savedByNewer([{ ...own, ...vertical }, newer(1)], REPLAY)).toBe(true);
+    expect(
+      savedByNewer(
+        [
+          { ...own, ...vertical },
+          { ...newer(101), ...vertical },
+        ],
+        REPLAY,
+      ),
+    ).toBe(true);
+    expect(
+      savedByNewer(
+        [
+          { ...own, ...vertical },
+          { ...newer(99), ...vertical },
+        ],
+        REPLAY,
+      ),
     ).toBe(false);
   });
 });

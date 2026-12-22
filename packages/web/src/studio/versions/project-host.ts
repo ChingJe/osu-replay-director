@@ -11,7 +11,7 @@
 import {
   classicThemeWithAccent,
   freeVersionName,
-  latestVersion,
+  defaultVersion,
   savedByNewer,
   newProjectId,
   versionNames,
@@ -326,7 +326,7 @@ export class ProjectHost {
     const listed = await call('projects.list', {});
     this.follow.taken = versionNames(listed, this.play);
     const newer = this.requested === undefined && savedByNewer(listed, this.play);
-    const id = newer ? null : (this.requested ?? latestVersion(listed, this.play)?.id ?? null);
+    const id = newer ? null : (this.requested ?? defaultVersion(listed, this.play)?.id ?? null);
     const missing = { status: newer ? 'newer' : 'missing' } as const;
     const stored = id === null ? missing : await loadStoredProject(id);
     this.ident.storedAt = stored.status === 'ok' ? stored.modifiedAt : null;

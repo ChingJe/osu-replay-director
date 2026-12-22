@@ -7,7 +7,7 @@
  * last: it would be drawn in another look than the user's.
  */
 
-import { builtinSceneLooks, latestVersion, madeByNewer, savedByNewer } from '@ord/core';
+import { builtinSceneLooks, defaultVersion, madeByNewer, savedByNewer } from '@ord/core';
 import type { LayoutPreset } from '@ord/core';
 import { ExportFailure } from './export-failure.ts';
 import type { StartInputs } from '../layout-presets/project-start.ts';
@@ -26,7 +26,7 @@ export async function openJobProject(
   const scenes = builtinSceneLooks();
   const projects = await call('projects.list', {});
   const play = projectPlay.replay(replayId);
-  const latest = latestVersion(projects, play);
+  const latest = defaultVersion(projects, play);
   const stored = latest === null ? null : await loadStoredProject(latest.id, { peek: true });
   if (savedByNewer(projects, play) || stored?.status === 'newer') {
     throw new ExportFailure(madeByNewer('This project'));
