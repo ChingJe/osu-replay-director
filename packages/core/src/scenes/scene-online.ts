@@ -19,7 +19,7 @@ import type { RulesClient } from '../types.ts';
 import { scoreValue } from '../widgets/board-row-entries.ts';
 import { livePlace, livePlaceKnown } from '../widgets/leaderboard.ts';
 import { rankOfPlace } from '../widgets/leaderboard-rank.ts';
-import { isSamePlay } from '../widgets/uploaded-score.ts';
+import { hasSameTotal, isSamePlay } from '../widgets/uploaded-score.ts';
 import type { LeaderboardSource } from '../widgets/widget-data.ts';
 import type { SceneData } from './scene-data.ts';
 import { playGain } from './top-plays-shown.ts';
@@ -120,14 +120,8 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
   const same = beatmap === null ? -1 : before.findIndex((s) => s.beatmapId === beatmap.beatmapId);
   const existing = same < 0 ? null : (before[same] ?? null);
   // The best scores are the player's own, so the player need not be compared.
-  const uploaded =
-    existing !== null &&
-    isSamePlay(existing, {
-      pp: input.pp,
-      score: input.score,
-      mods: input.mods,
-      client: input.client,
-    });
+  const uploaded = existing !== null && isSamePlay(existing, input);
+  const isThisPlay = uploaded || (existing !== null && hasSameTotal(existing, input));
   const counts =
     !input.failed &&
     input.pp !== null &&
@@ -145,6 +139,7 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
       topPlayIsNew: false,
       totalPpBefore,
       totalPpAfter: null,
+      ...(isThisPlay ? { ownRow: same } : {}),
     };
   }
   const pp = input.pp;
@@ -182,6 +177,6 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
     countsAs: uploaded
       ? { pp: existing.pp ?? pp, supersededPp: existing.pp ?? pp }
       : { pp, supersededPp: existing === null ? null : (existing.pp ?? 0) },
-    ...(existing === null || uploaded ? {} : { replaced: { score: existing, at: same } }),
+    ...(existing === null || isThisPlay ? {} : { replaced: { score: existing, at: same } }),
   };
 }

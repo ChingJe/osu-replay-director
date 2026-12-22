@@ -171,6 +171,11 @@ export interface SceneData {
      * best scores before the play; it is not in `topPlays`. A card lists it until the play is over.
      */
     replaced?: { score: OsuScore; at: number };
+    /**
+     * The index in `topPlays` of this very play, where the website's list has it and the play is
+     * not placed among them (`topPlayIndex` is null). A card leaves it out until the play is over.
+     */
+    ownRow?: number;
   } | null;
   /**
    * `play` is a moment of the play, not its result (see `sceneDataAt`); absent: the result.

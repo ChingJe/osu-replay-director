@@ -6,9 +6,9 @@ import { describe, expect, it } from 'vitest';
 import type { OsuScore } from '../src/api-osu.ts';
 import { LEADERBOARD_SIZE } from '../src/api-osu.ts';
 import { playerValues } from '../src/scenes/player-values.ts';
-import { shownTopPlaysFrom } from '../src/scenes/top-plays-shown.ts';
+import { shownTopPlays, shownTopPlaysFrom } from '../src/scenes/top-plays-shown.ts';
 import { sceneOnline } from '../src/scenes/scene-online.ts';
-import { SAMPLE_USER, sampleScore } from '../../../test-support/scene-data.ts';
+import { SAMPLE_USER, sampleSceneData, sampleScore } from '../../../test-support/scene-data.ts';
 import { ONLINE_BEATMAP, onlineInput } from '../../../test-support/scene-online-input.ts';
 import type { OnlineChange as Change } from '../../../test-support/scene-online-input.ts';
 
@@ -209,6 +209,51 @@ describe('sceneOnline', () => {
       expect(online.topPlays.some((score) => score.beatmapId === 9001)).toBe(false);
       expect(online.totalPpBefore).toBe(SAMPLE_USER.pp!);
       expect(online.totalPpAfter).toBe(SAMPLE_USER.pp!);
+    });
+
+    describe('is not listed while it is being played', () => {
+      const listed = (input: Parameters<typeof sceneOnline>[0], unfinished: boolean) => {
+        const data = sampleSceneData({ online: true, failed: false });
+        const moment = { ...data, online: sceneOnline(input) };
+        const shown = shownTopPlays(unfinished ? { ...moment, unfinished } : moment);
+        return { pps: shown.rows.map((row) => row.pp), index: shown.index };
+      };
+      const total = 987_654;
+      const input = (pp: number | null, change: Parameters<typeof sampleScore>[1] = {}) =>
+        onlineInput({
+          pp,
+          score: total,
+          topPlays: [
+            sampleScore(642, { beatmapId: 8000 }),
+            sampleScore(590, { beatmapId: 9001, totalScore: total, ...change }),
+            sampleScore(571, { beatmapId: 8001 }),
+          ],
+        });
+
+      it('when its pp is not known here', () => {
+        expect(listed(input(null), true)).toEqual({ pps: [642, 571], index: null });
+        expect(listed(input(null), false)).toEqual({ pps: [642, 590, 571], index: null });
+      });
+
+      it('when the website’s pp is higher than the one worked out here', () => {
+        expect(listed(input(580), true)).toEqual({ pps: [642, 571], index: null });
+        expect(listed(input(580), false)).toEqual({ pps: [642, 590, 571], index: null });
+      });
+
+      it('when the website’s pp is lower than the one worked out here', () => {
+        expect(listed(input(600), true)).toEqual({ pps: [642, 571], index: null });
+        expect(listed(input(600), false)).toEqual({ pps: [642, 571], index: 1 });
+      });
+
+      it('but another score of the beatmap is: of another total, or with other mods', () => {
+        for (const pp of [null, 580, 600]) {
+          const otherTotal = input(pp, { totalScore: total - 1 });
+          const otherMods = { ...input(pp), mods: ['HD'] };
+          for (const other of [otherTotal, otherMods]) {
+            expect(listed(other, true).pps, String(pp)).toEqual([642, 590, 571]);
+          }
+        }
+      });
     });
 
     describe('is placed among best scores of the card by the website’s pp', () => {

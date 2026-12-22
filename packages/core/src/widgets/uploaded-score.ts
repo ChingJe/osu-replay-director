@@ -59,6 +59,15 @@ export function isSamePlay(score: OsuScore, play: Readonly<PlayFacts>): boolean 
   if (play.pp !== null && score.pp !== null) {
     return Math.abs(score.pp - play.pp) < ppTolerance(play.pp);
   }
+  return hasSameTotal(score, play);
+}
+
+/**
+ * Whether `score` has the mods, the client and the total score of `play`: the play itself even
+ * where the website's pp is further from the calculator's than {@link isSamePlay} allows.
+ */
+export function hasSameTotal(score: OsuScore, play: Readonly<PlayFacts>): boolean {
+  if (!sameMods(score, play.mods) || !sameClient(score, play.client)) return false;
   const total = scoreValue(score, 'score', play.client === 'stable');
   return play.score !== null && total !== null && total === play.score;
 }

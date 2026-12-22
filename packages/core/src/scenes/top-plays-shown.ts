@@ -332,14 +332,16 @@ function placeAmong(rows: readonly ShownTopPlay[], pp: number): number | null {
  */
 export function shownTopPlays(data: SceneData): ShownTopPlays {
   if (data.unfinished !== true) return finishedTopPlays(data);
-  const { online } = data;
-  const replaced = online?.replaced;
-  const before =
-    online == null || replaced === undefined
-      ? online
-      : { ...online, topPlays: online.topPlays.toSpliced(replaced.at, 0, replaced.score) };
-  const shown = finishedTopPlays({ ...data, online: before });
+  const online = data.online && { ...data.online, topPlays: topPlaysBefore(data.online) };
+  const shown = finishedTopPlays({ ...data, online });
   return { ...shown, index: null, gain: null, totalAfter: null };
+}
+
+/** The player's best scores as they are while this play goes on: with the one it replaces, without itself. */
+function topPlaysBefore(online: NonNullable<SceneData['online']>): OsuScore[] {
+  const { topPlays, replaced, ownRow } = online;
+  if (replaced !== undefined) return topPlays.toSpliced(replaced.at, 0, replaced.score);
+  return ownRow === undefined ? topPlays : topPlays.toSpliced(ownRow, 1);
 }
 
 /** {@link shownTopPlays} as it is once the play is over. */
