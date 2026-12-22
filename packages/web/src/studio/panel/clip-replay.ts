@@ -34,7 +34,7 @@ const SOURCE_TIP = 'Result: the whole play. Replay: counts on with the play unde
 const IN_STEP = 'Already in step with the play under the card';
 const MATCH_TIP = 'Starts at the moment of the play that is under the start of the clip';
 const TAG_TIP = 'Says on the card that its numbers are the result of the whole play';
-const TAG_NOT_NOW = 'Shows only when the card starts before the play is over';
+const TAG_NOT_NOW = `${TAG_TIP}. Shows only when the card starts before the play is over`;
 
 /** The value all of `values` have; undefined when they differ. */
 function shared<T>(values: readonly T[]): T | undefined {
@@ -152,7 +152,7 @@ function tagRow(ctx: PanelContext, cards: readonly SceneClip[]): HTMLElement {
   const on = shared(cards.map((card) => card.finalTag === true));
   const needed = cards.some((card) => startsBeforePlayIsOver(state.timeline, card, facts));
   const control = createSwitch({
-    label: '“Final result” tag',
+    label: 'Final result',
     stateText: { on: 'On', off: 'Off' },
     name: 'final-tag',
     checked: on === true,
@@ -160,10 +160,7 @@ function tagRow(ctx: PanelContext, cards: readonly SceneClip[]): HTMLElement {
     onChange: (finalTag) =>
       state.edit({ op: 'setReplay', clips: cards.map((card) => card.id), patch: { finalTag } }),
   });
-  return withTip(
-    formRow('“Final result” tag', control, 'finalTag'),
-    needed ? TAG_TIP : TAG_NOT_NOW,
-  );
+  return withTip(formRow('Final result', control, 'finalTag'), needed ? TAG_TIP : TAG_NOT_NOW);
 }
 
 /**

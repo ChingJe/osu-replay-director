@@ -60,6 +60,7 @@ function rowsOf(state: StudioState, pick: (state: StudioState) => (SceneClip | E
     field: () => input!,
     match: () => find<HTMLButtonElement>('[data-studio="match-play"]')!,
     tag: () => find<HTMLButtonElement>('[data-switch="final-tag"]'),
+    label: (prop: string) => find(`[data-prop="${prop}"] .studio-row__label`)?.textContent,
     row: (prop: string) => find(`[data-prop="${prop}"]`),
     note: () => rows.find((row) => row.className.includes('studio-note'))?.textContent ?? null,
   };
@@ -114,6 +115,7 @@ describe('the source of a results card', () => {
     let rows = rowsOf(state, one);
     expect(rows.row('replayIn')).toBeNull();
     expect(rows.tag()).not.toBeNull();
+    expect(rows.label('finalTag')).toBe('Final result');
     show(state, [card(state).id], 'replay');
     rows = rowsOf(state, one);
     expect(rows.row('replayIn')).not.toBeNull();
