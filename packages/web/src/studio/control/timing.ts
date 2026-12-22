@@ -11,7 +11,7 @@ import type { ElementShown } from '../../render/types.ts';
 import type { PlanSource } from '../preview/plan-source.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { skinIdAt } from '../../playback/skin-at.ts';
-import { videoTimeOfBeatmap } from '../timeline/playhead.ts';
+import { pictureTimeOfBeatmap } from '../timeline/playhead.ts';
 
 /** What the timing reads: the project and the frame plans. */
 export interface TimingSources {
@@ -23,11 +23,11 @@ export interface TimingSources {
 export function studioTiming({ state, plans }: TimingSources): VideoTiming {
   return {
     // The element clock: the video time that beatmap time `time` is shown at.
-    clock: (time) => videoTimeOfBeatmap(state.timeline, time),
+    clock: (time) => pictureTimeOfBeatmap(state.timeline, time),
     // What the video shows of each element then (the player's renderer draws the elements so, as
     // the monitor does); null where the time line has no play at `time` or cannot be planned.
     shown: (time): ReadonlyMap<string, ElementShown> | null => {
-      const at = videoTimeOfBeatmap(state.timeline, time);
+      const at = pictureTimeOfBeatmap(state.timeline, time);
       const plan = at === null ? null : plans.at(at);
       if (plan === null) return null;
       const shown = new Map<string, ElementShown>();
@@ -55,7 +55,7 @@ export function studioTiming({ state, plans }: TimingSources): VideoTiming {
     },
     // Where the video puts the playfield then; null where the layout's place stands.
     playfield: (time): LayoutRect | null => {
-      const at = videoTimeOfBeatmap(state.timeline, time);
+      const at = pictureTimeOfBeatmap(state.timeline, time);
       return at === null ? null : plans.playfieldAt(at);
     },
   };

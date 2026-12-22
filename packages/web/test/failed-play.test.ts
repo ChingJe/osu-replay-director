@@ -17,6 +17,10 @@ import { FakeContext, buffer } from './fake-audio.ts';
 import type { FakeSource } from './fake-audio.ts';
 import { CIRCLE, SLIDER, SPINNER, makeMap } from './play-helpers.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
+import { PlanSource } from '../src/studio/preview/plan-source.ts';
+import { studioTiming } from '../src/studio/control/timing.ts';
+import type { StudioState } from '../src/project/studio-state.ts';
+import type { LayoutRect } from '@ord/core';
 
 const effects = vi.hoisted(
   () => [] as { style: string; theme: unknown; progress: number; destroyed: boolean }[],
@@ -42,6 +46,7 @@ vi.mock('../src/scenes/failure-effect.ts', () => ({
 const FAIL = 3000;
 const FAILED: PlayFacts = { ...FACTS, play: { ...FACTS.play, failTime: FAIL } };
 const FRAME = 1000 / 60;
+const PLAYFIELD: LayoutRect = { x: 320, y: 90, width: 1280, height: 900 };
 /** The song keeps each frame's speed until the next, so it is slowed a few frames sooner than on the exact curve. */
 const LENGTH_SLACK = 5 * FRAME;
 
@@ -118,10 +123,26 @@ function rig({
     timeline: () => project,
     withoutProject: () => ({ style: 'freeze', duration: 600, theme: 'settings' as never }),
   });
+  const state = { timeline: project } as unknown as StudioState;
+  const plans = new PlanSource({
+    state,
+    facts: FAILED,
+    frameMs: () => FRAME,
+    boxes: () => new Map([['playfield', PLAYFIELD]]),
+  });
+  const timing = project === null ? null : studioTiming({ state, plans });
   const drawn: number[] = [];
   let hudShown = true;
+  /** What the last frame has of the elements and where it has the playfield, as the player's renderer asks for them. */
+  let picture: { elements: string[]; playfield: LayoutRect | null } | null = null;
   const renderer = {
-    render: (frame: RenderFrame) => void drawn.push(frame.time),
+    render: ({ time }: RenderFrame) => {
+      drawn.push(time);
+      picture = {
+        elements: hudShown ? [...(timing?.shown(time)?.keys() ?? [])] : [],
+        playfield: timing?.playfield(time) ?? null,
+      };
+    },
     reset() {},
     setHudShown(shown: boolean) {
       hudShown = shown;
@@ -210,7 +231,16 @@ function rig({
     for (let at = from; at < to; at += 0.001) if (sounding(at) === undefined) silentMs++;
     return { lengthMs: (to - from) * 1000, silentMs, steps, stoppedAt: drawn.at(-1)! };
   };
-  return { context, music, session, controller, tick, playOut, hudShown: () => hudShown };
+  return {
+    context,
+    music,
+    session,
+    controller,
+    tick,
+    playOut,
+    hudShown: () => hudShown,
+    picture: () => picture,
+  };
 }
 
 /** The step of `steps` nearest `ms` after the fail. */
@@ -306,6 +336,28 @@ describe('which failure effect a failed replay ends with', () => {
     expect(hudShown()).toBe(true);
     tick();
     expect(session.playing).toBe(false);
+  });
+
+  it('leaves the last frame of the play without a clip, also after a click past the fail', () => {
+    const project = failedProject('classic');
+    failureOf(project).clip.disabled = true;
+    const moved = { x: 100, y: 100, width: 960, height: 720 };
+    for (const clip of project.video.flatMap((track) => track.clips)) {
+      if (clip.kind === 'playfield') clip.transform = { ...clip.transform, rect: moved };
+    }
+    const { playOut, picture, controller, tick } = rig({ project });
+    controller.seekTo(FAIL - 1);
+    tick();
+    const before = picture()!;
+    expect(before.elements.length).toBeGreaterThan(5);
+    expect(before.playfield).toEqual(moved);
+    playOut();
+    expect(picture()).toEqual(before);
+    controller.seekTo(1000);
+    tick();
+    controller.seekTo(FAIL + 500);
+    tick();
+    expect(picture()).toEqual(before);
   });
 
   it('is the settings’ for a playback without a project', () => {
