@@ -37,6 +37,7 @@ import { deleteFromLibrary } from './media-delete.ts';
 import { openMediaLibrary } from '../media-library/media-library-window.ts';
 import type { RemovalProject } from './library-removal.ts';
 import { removeFromProject } from './media-remove.ts';
+import { ArrivedRow } from './arrived-row.ts';
 import { mediaKind, mediaRows, projectUseText } from './media-rows.ts';
 import { bin } from '../library/bin.ts';
 import type { BinState } from '../library/bin.ts';
@@ -113,9 +114,6 @@ function jobDetail(job: ImportJob): string {
 /** How often the state of the linked files is asked again, ms. */
 const LOOK_AGAIN_MS = 5000;
 
-/** How long a new row stands out, ms (`media.css`). */
-const ARRIVED_MS = 1600;
-
 export class MediaTab {
   private readonly config: MediaTabConfig;
   /** The file whose row is selected (Delete takes it out of the project); null for none. */
@@ -123,8 +121,7 @@ export class MediaTab {
   /** Whether a row had the keyboard when the tab was last drawn: it gets it back when drawn again. */
   private keyboardInRow = false;
 
-  /** The file whose row stands out as new, and since when (null: not drawn yet). */
-  private arrived: { readonly sha256: string; drawnAt: number | null } | null = null;
+  readonly arrived = new ArrivedRow();
 
   /** Stops what the tab listens to and looks at. */
   private stop: (() => void) | null = null;
@@ -448,31 +445,8 @@ export class MediaTab {
       openContextMenu(this.menuOf(asset, item, missing), event.clientX, event.clientY, row);
     });
     if (!missing) this.config.draggable(row, item);
-    this.showArrived(row, asset.sha256);
+    this.arrived.show(row, asset.sha256);
     return row;
-  }
-
-  /** The row of the file `sha256` stands out for a moment once it is drawn. */
-  markArrived(sha256: string): void {
-    this.arrived = { sha256, drawnAt: null };
-  }
-
-  /** The panel is drawn again at any time: a row that is new goes on from where it was. */
-  private showArrived(row: HTMLElement, sha256: string): void {
-    const { arrived } = this;
-    if (arrived?.sha256 !== sha256) return;
-    const now = performance.now();
-    if (arrived.drawnAt === null) {
-      arrived.drawnAt = now;
-      requestAnimationFrame(() => row.scrollIntoView({ block: 'nearest' }));
-    }
-    const shown = now - arrived.drawnAt;
-    if (shown >= ARRIVED_MS) {
-      this.arrived = null;
-      return;
-    }
-    row.classList.add('is-new');
-    row.style.animationDelay = `-${Math.round(shown)}ms`;
   }
 
   /** The row of an import under way: its name, what it is doing, a bar and Cancel. */

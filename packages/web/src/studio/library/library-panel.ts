@@ -168,9 +168,8 @@ export class LibraryPanel {
     this.media.reveal(sha256);
   }
 
-  /** The file `sha256` is about to be listed: its row stands out when it is first drawn. */
   markArrived(sha256: string): void {
-    this.media.markArrived(sha256);
+    this.media.arrived.mark(sha256);
   }
 
   /** Stops what the panel listens to. */
