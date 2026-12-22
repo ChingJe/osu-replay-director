@@ -200,7 +200,7 @@ export class VersionOps {
    * saved as ever until then; the undo history starts again (the two are different files). The
    * studio stays where it was, and says why, when that version cannot be read (its file is set
    * aside) or used (its file is left), or when this one cannot be written. False when the studio was
-   * left, or something else asked of the versions, before it was open.
+   * left, or something else asked of the versions, before it was open; a file set aside is told even then.
    */
   async switchTo(id: string): Promise<boolean> {
     const state = this.h.state();
@@ -211,17 +211,13 @@ export class VersionOps {
     this.switching = mine;
     if (id === this.h.ident.id) return true;
     const goesOn = (): boolean => this.switching === mine;
-    try {
-      return await this.open(id, state, goesOn);
-    } catch (error) {
-      if (goesOn()) throw error;
-      return false;
-    }
-  }
-
-  private async open(id: string, state: StudioState, goesOn: () => boolean): Promise<boolean> {
     const { ident } = this.h;
-    const stored = await loadStoredProject(id);
+    const stored = await loadStoredProject(id).catch((error: unknown) => {
+      if (goesOn()) throw error;
+      return null;
+    });
+    if (stored?.status === 'damaged') throw new Error(NOT_SWITCHED.damaged);
+    if (stored === null || !goesOn()) return false;
     if (stored.status !== 'ok') throw new Error(NOT_SWITCHED[stored.status]);
     const opened = openProject(this.h.scenes, stored.project);
     if (opened.kept === null) {
@@ -229,7 +225,7 @@ export class VersionOps {
     }
     // Nothing is awaited between the last check and the change of the state: an edit made there
     // would be in no file.
-    for (let round = 0; goesOn(); round++) {
+    for (let round = 0; ; round++) {
       const { edited, failed } = writeStatusOf(ident.id);
       if (!edited && !this.h.orphaned()) break;
       if (round > 0 && failed) {
@@ -237,8 +233,8 @@ export class VersionOps {
       }
       if (round >= MAX_ROUNDS) throw new Error('The project kept changing; try again.');
       await flushProjects();
+      if (!goesOn()) return false;
     }
-    if (!goesOn()) return false;
     // A drag begun while the other version was read would go on in that version.
     if (state.dragging) throw new Error(DRAGGING);
     const { project, origin } = projectOf(

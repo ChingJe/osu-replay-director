@@ -261,6 +261,15 @@ describe('opening another version while this one is edited', () => {
     expect(await host.file.switchTo(ID_B)).toBe(false);
   });
 
+  it('says that a damaged version was set aside, though the switch to it was given up', async () => {
+    await writeFile(fileOf(ID_B), 'cut off');
+    const { switched, open } = await heldSwitch();
+    host.file.stay();
+    open();
+    await expect(switched).rejects.toThrow(/could not be read, so it was set aside/);
+    expect(host.id).toBe(ID_A);
+  });
+
   it('does what was asked of the versions last', async () => {
     const first = await heldSwitch();
     expect(await host.file.switchTo(ID_A)).toBe(true);
