@@ -4,7 +4,7 @@
  * press that spans an update is a click.
  */
 
-import { hasUnnamedVideo, isFinishedItem, progressShare } from '@ord/core';
+import { hasUnnamedVideo, isFinishedItem, progressShare, withYoutubeFiles } from '@ord/core';
 import type { ExportQueueItem, IpcChannel, IpcRequest } from '@ord/core';
 import { el, placeChildren } from '../dom.ts';
 import { IpcCallError, call } from '../ipc.ts';
@@ -12,7 +12,7 @@ import { describeError } from '../messages.ts';
 import { icon } from '../ui/icons.ts';
 import type { IconName } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
-import { STATE_LABELS, itemDetail, loudnessNote } from './queue-model.ts';
+import { STATE_LABELS, fileNameParts, itemDetail, loudnessNote } from './queue-model.ts';
 
 export interface QueueRow {
   readonly element: HTMLElement;
@@ -92,7 +92,9 @@ export function createQueueRow(): QueueRow {
   );
 
   const title = el('div', { class: 'queue-item__title' });
-  const file = el('div', { class: 'queue-item__file faint' });
+  const fileStart = el('span', { class: 'queue-item__file-start' });
+  const fileEnd = el('span', { class: 'queue-item__file-end' });
+  const file = el('div', { class: 'queue-item__file faint' }, [fileStart, fileEnd]);
   const detail = el('div', { class: 'queue-item__detail' });
   const warnings = el('ul', {
     class: 'queue-item__warnings',
@@ -118,7 +120,13 @@ export function createQueueRow(): QueueRow {
       element.setAttribute('data-state', item.state);
       element.setAttribute('data-export-id', item.id);
       write(title, item.title);
-      write(file, item.fileName);
+      const [start, end] = fileNameParts(item.fileName);
+      write(fileStart, start);
+      write(fileEnd, end);
+      file.setAttribute(
+        'data-tip',
+        item.youtubeFiles ? withYoutubeFiles(item.fileName) : item.fileName,
+      );
       write(detail, itemDetail(item));
       write(state, STATE_LABELS[item.state]);
       if (item.warnings !== warned) {
