@@ -155,11 +155,13 @@ function partNotes(preview: LayoutPresetImportPreview, part: LayoutPresetPart): 
 
 /**
  * Shows what `preview` holds; `run` imports the choice (the dialog stays open, its button
- * disabled, until it settles, and closes when it succeeds).
+ * disabled, until it settles, and closes when it succeeds). `misfit` is why it cannot be applied to
+ * the project that is open: it can then only be kept.
  */
 export function openImportDialog(
   preview: LayoutPresetImportPreview,
   run: (choice: ImportChoice) => Promise<void>,
+  misfit: string | null = null,
 ): void {
   const { layoutPreset } = preview;
   const { manifest } = layoutPreset;
@@ -242,7 +244,11 @@ export function openImportDialog(
         'Only apply the ticked parts to the current project (no new layout preset)',
       ]),
     ]),
+    ...(misfit === null
+      ? []
+      : [el('p', { class: 'faint', text: misfit, attrs: { 'data-field': 'import-misfit' } })]),
   );
+  merge.disabled = misfit !== null;
   const count = el('span', { class: 'faint layout-preset-count' });
   const go = el('button', {
     class: 'btn btn--primary',
@@ -272,7 +278,7 @@ export function openImportDialog(
     go.textContent =
       parts.length === 0 ? 'Import' : `Import ${parts.length} part${parts.length === 1 ? '' : 's'}`;
     name.disabled = merge.checked;
-    applyBox.disabled = merge.checked;
+    applyBox.disabled = merge.checked || misfit !== null;
   };
   for (const entry of rows) entry.box.addEventListener('change', update);
   for (const input of [asNew, merge, name]) {

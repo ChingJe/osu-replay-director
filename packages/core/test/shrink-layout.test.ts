@@ -7,11 +7,8 @@ import { MAX_KEYS_PER_PROPERTY } from '../src/edit/limits.ts';
 import { applyLayoutPresetTracks } from '../src/edit/preset-tracks-apply.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
 import { timelineStructure } from '../src/edit/preset-tracks.ts';
-import {
-  shrunkTimeline,
-  withHorizontalPicture,
-  withoutHorizontalPicture,
-} from '../src/edit/shrink-timeline.ts';
+import { shrunkTimeline } from '../src/edit/index.ts';
+import { withHorizontalPicture, withoutHorizontalPicture } from '../src/edit/shrink-timeline.ts';
 import { shrunkTracks } from '../src/edit/shrink-tracks.ts';
 import {
   shrunkCard,

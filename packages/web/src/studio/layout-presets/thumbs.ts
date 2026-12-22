@@ -3,12 +3,11 @@
  * a drawing of the idea, not a render.
  */
 
-import { REFERENCE_FRAMES } from '@ord/core';
-import type { LayoutRect } from '@ord/core';
+import { REFERENCE_FRAMES, boxInShape } from '@ord/core';
+import type { FrameShape, LayoutRect } from '@ord/core';
 import type { LayoutPresetTracks } from '@ord/core/edit';
 import { el } from '../../dom.ts';
-
-const FRAME = REFERENCE_FRAMES.horizontal;
+import { computeLayout, playfieldBox } from '../../render/layout.ts';
 
 /**
  * Where the skin's elements, which place themselves, roughly are in the reference frame (by the
@@ -24,29 +23,44 @@ const SKIN_PLACES: Readonly<Record<string, LayoutRect>> = {
   skip: { x: 1690, y: 970, width: 230, height: 110 },
 };
 
-const PLAYFIELD: LayoutRect = { x: 384, y: 126, width: 1152, height: 864 };
+/** The box of a playfield that has none of its own. */
+function playfieldIn(shape: FrameShape): LayoutRect {
+  const { width, height } = REFERENCE_FRAMES[shape];
+  return playfieldBox(computeLayout(width, height));
+}
 
-/** One box of the miniature at `rect`, turned by `rotation` degrees. */
-function miniBox(rect: Readonly<LayoutRect>, rotation: number, playfield: boolean): HTMLElement {
+/** One box of the miniature of a frame of `shape` at `rect`, turned by `rotation` degrees. */
+function miniBox(
+  rect: Readonly<LayoutRect>,
+  shape: FrameShape,
+  rotation: number,
+  playfield: boolean,
+): HTMLElement {
+  const frame = REFERENCE_FRAMES[shape];
   const box = el('i', { class: playfield ? 'studio-mini__playfield' : 'studio-mini__element' });
-  box.style.left = `${(rect.x / FRAME.width) * 100}%`;
-  box.style.top = `${(rect.y / FRAME.height) * 100}%`;
-  box.style.width = `${(rect.width / FRAME.width) * 100}%`;
-  box.style.height = `${(rect.height / FRAME.height) * 100}%`;
+  box.style.left = `${(rect.x / frame.width) * 100}%`;
+  box.style.top = `${(rect.y / frame.height) * 100}%`;
+  box.style.width = `${(rect.width / frame.width) * 100}%`;
+  box.style.height = `${(rect.height / frame.height) * 100}%`;
   if (rotation !== 0) box.style.transform = `rotate(${rotation}deg)`;
   return box;
 }
 
-/** A miniature of the gameplay of `tracks`: the playfield's box and the box of each element track. */
-export function layoutThumb(tracks: Readonly<LayoutPresetTracks> | undefined): HTMLElement {
-  const frame = el('div', { class: 'studio-mini', attrs: { 'aria-hidden': 'true' } });
+/** A miniature of the gameplay of `tracks`, for videos of `shape`: the playfield's box and the box of each element track. */
+export function layoutThumb(
+  tracks: Readonly<LayoutPresetTracks> | undefined,
+  shape: FrameShape,
+): HTMLElement {
+  const vertical = shape === 'vertical' ? ' studio-mini--vertical' : '';
+  const frame = el('div', { class: `studio-mini${vertical}`, attrs: { 'aria-hidden': 'true' } });
   if (tracks === undefined) return frame;
   const playfield = tracks.video.find((entry) => 'role' in entry && entry.role === 'playfield');
   frame.append(
     miniBox(
       playfield !== undefined && 'transform' in playfield && playfield.transform?.rect != null
         ? playfield.transform.rect
-        : PLAYFIELD,
+        : playfieldIn(shape),
+      shape,
       0,
       true,
     ),
@@ -55,9 +69,14 @@ export function layoutThumb(tracks: Readonly<LayoutPresetTracks> | undefined): H
     if (!('clips' in track)) continue;
     const clip = track.clips[0];
     if (clip === undefined) continue;
-    const rect = clip.transform.rect ?? SKIN_PLACES[track.id];
+    const place = SKIN_PLACES[track.id];
+    const rect =
+      clip.transform.rect ??
+      (place === undefined || shape === 'horizontal'
+        ? place
+        : boxInShape(place, 'horizontal', shape));
     if (rect === undefined) continue;
-    frame.append(miniBox(rect, clip.transform.rotation.value, false));
+    frame.append(miniBox(rect, shape, clip.transform.rotation.value, false));
   }
   return frame;
 }

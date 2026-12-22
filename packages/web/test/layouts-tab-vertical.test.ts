@@ -31,6 +31,8 @@ import type { StudioProject } from '../src/project/project.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import { LayoutsTab } from '../src/studio/layout-presets/layouts-tab.ts';
 import type { ToastOptions } from '../src/ui/toast.ts';
+import type { FakeElement } from './fake-dom.ts';
+import { allOf, installFakeDom } from './fake-dom.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 
 fakeTextMeasuring();
@@ -92,6 +94,7 @@ interface Tab {
   applyLayoutPreset(preset: StoredLayoutPreset): Promise<void>;
   saveTo(preset: StoredLayoutPreset): Promise<void>;
   saveAsNew(): Promise<void>;
+  render(): FakeElement[];
   status(): { name: string | null; modified: boolean };
 }
 
@@ -308,5 +311,61 @@ describe('a horizontal project', () => {
     await tab.saveAsNew();
     expect(saves[0]!.layoutPreset).not.toHaveProperty('shape');
     expect(loads).not.toHaveBeenCalled();
+  });
+});
+
+describe('the list of layout presets', () => {
+  const tall = (id: string, name: string): StoredLayoutPreset => ({
+    ...boxed(id, name),
+    layoutPreset: layoutPresetOfShape(boxed(id, name).layoutPreset, 'vertical'),
+  });
+
+  /** The sections by title: the names of their rows, each with what it says at its right. */
+  function sections(tab: Tab): Record<string, string[]> {
+    const nodes = tab.render();
+    const titles = nodes.filter((node) => node.getAttribute('data-bin') !== null);
+    return Object.fromEntries(
+      titles.map((head) => {
+        const body = nodes.find(
+          (node) => node.getAttribute('data-bin-body') === head.getAttribute('data-bin'),
+        )!;
+        const rows = allOf(body, '[data-layout-preset]').map((row) => {
+          const name = allOf(row, '.studio-layout-preset__name')[0]!.textContent;
+          const fit = allOf(row, '.studio-layout-preset__fit').map((node) => node.textContent);
+          return [name, ...fit].join(' | ');
+        });
+        return [allOf(head, '.studio-bin__name')[0]!.textContent, rows];
+      }),
+    );
+  }
+  const note = (tab: Tab): string[] =>
+    tab
+      .render()
+      .filter((node) => node.getAttribute('data-studio') === 'vertical-layouts')
+      .map((node) => node.textContent);
+  const builtins = BUILTIN_LAYOUT_PRESETS.map(({ name }) => name);
+
+  beforeEach(() => installFakeDom());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('has the vertical ones first in a vertical project, and says the others shrink', () => {
+    const { tab } = open('vertical', [boxed('1', 'Wide'), tall('2', 'Tall')]);
+    expect(sections(tab)).toEqual({
+      Vertical: ['Tall'],
+      Horizontal: [...builtins, 'Wide'].map((name) => `${name} | Shrinks to 56%`),
+    });
+    expect(note(tab)).toEqual([]);
+  });
+
+  it('leaves the vertical ones out in a horizontal project, and counts them', () => {
+    const wide = boxed('1', 'Wide');
+    const { tab } = open('horizontal', [wide, tall('2', 'Tall'), tall('3', 'Taller')]);
+    expect(sections(tab)).toEqual({ 'Built-in': builtins, Mine: ['Wide'] });
+    expect(note(tab)).toEqual(['2 vertical layouts are in 9:16 projects']);
+    expect(tab.render().at(-1)!.getAttribute('data-studio')).toBe('vertical-layouts');
+    expect(note(open('horizontal', [tall('2', 'Tall')]).tab)).toEqual([
+      '1 vertical layout is in 9:16 projects',
+    ]);
+    expect(note(open('horizontal', [wide]).tab)).toEqual([]);
   });
 });

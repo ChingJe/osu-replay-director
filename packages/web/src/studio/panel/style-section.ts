@@ -9,6 +9,7 @@
  */
 
 import { resolveStyle } from '@ord/core';
+import { shapeOf } from '@ord/core/edit';
 import type {
   ComponentTheme,
   InstalledStylePack,
@@ -35,6 +36,7 @@ import type { ThemeOwner } from '../../ui/options-form.ts';
 import type { FileChooser, RoleColours } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { packsFoldKey, packsOpenByDefault, pickerView, styleFoldKey } from '../style/style-fold.ts';
+import { styleShapeGroups } from '../style/style-shapes.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
 import { newFolderItem, openFolderItem } from '../style/style-folder-commands.ts';
 import { folderRows } from '../style/style-folder-rows.ts';
@@ -127,6 +129,15 @@ function foldHeading(label: string, name: string, open: boolean, sub: boolean): 
   );
 }
 
+/** The heading of the styles made for one shape of video. */
+function shapeHeading(title: string): HTMLElement {
+  return el('div', {
+    class: 'studio-sec studio-sec--sub',
+    text: title,
+    attrs: { 'data-studio': `styles-${title.toLowerCase()}` },
+  });
+}
+
 /** The menu's item that imports a style pack file. */
 function importItem(input: StyleSectionInput): DropdownItem {
   return {
@@ -192,7 +203,8 @@ function styleHeading(
 
 /**
  * The style picker: its heading, the tiles of the built-in styles, and the group of installed
- * packs. The picker and the group fold (see `style-fold.ts`); it draws itself again when one does.
+ * packs; both once for each shape of video where the styles are not all for the project's (see
+ * `styleShapeGroups`). The picker and the group fold (see `style-fold.ts`); it draws itself again when one does.
  */
 export function stylePicker(input: StyleSectionInput): HTMLElement {
   const { folds } = input;
@@ -207,8 +219,8 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
     shownDraftIds(links?.states() ?? [], input.styleId),
     isDraftStyle,
   );
-  const builtin = styles.filter((entry) => entry.pack === undefined || isDraftStyle(entry.id));
   const packs = styles.filter((entry) => entry.pack !== undefined && !isDraftStyle(entry.id));
+  const shape = shapeOf(input.state.project.timeline);
   const styleKey = styleFoldKey(input.type);
   const packsKey = packsFoldKey(input.type);
   const picker = el('div', {
@@ -226,13 +238,6 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
   const draw = (): void => {
     const styleOpen = folds.isOpen(styleKey, true);
     const packsOpen = folds.isOpen(packsKey, packsOpenByDefault(packs.length));
-    const view = pickerView(
-      builtin.map((entry) => entry.id),
-      packs.map((entry) => entry.id),
-      input.styleId ?? '',
-      styleOpen,
-      packsOpen,
-    );
     const tiles = (list: readonly StyleDefinition[], shownIds: readonly string[], key: string) =>
       el(
         'div',
@@ -250,16 +255,30 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
       draw();
     });
     const parts = [styleHeading(input, styleFold, links)];
-    if (view.builtin.length > 0) parts.push(tiles(builtin, view.builtin, 'styles'));
-    if (view.packsHeading) {
-      const packsFold = foldHeading('Installed packs', 'fold-style-packs', packsOpen, true);
-      packsFold.addEventListener('click', () => {
-        folds.setOpen(packsKey, !packsOpen);
-        draw();
-      });
-      parts.push(packsFold);
+    for (const group of styleShapeGroups(styles, input.type, shape)) {
+      const isPack = (entry: StyleDefinition): boolean =>
+        entry.pack !== undefined && !isDraftStyle(entry.id);
+      const own = group.styles.filter((entry) => !isPack(entry));
+      const installed = group.styles.filter(isPack);
+      const view = pickerView(
+        own.map((entry) => entry.id),
+        installed.map((entry) => entry.id),
+        input.styleId ?? '',
+        styleOpen,
+        packsOpen,
+      );
+      if (styleOpen && group.title !== null) parts.push(shapeHeading(group.title));
+      if (view.builtin.length > 0) parts.push(tiles(own, view.builtin, 'styles'));
+      if (view.packsHeading) {
+        const packsFold = foldHeading('Installed packs', 'fold-style-packs', packsOpen, true);
+        packsFold.addEventListener('click', () => {
+          folds.setOpen(packsKey, !packsOpen);
+          draw();
+        });
+        parts.push(packsFold);
+      }
+      if (view.packs.length > 0) parts.push(tiles(installed, view.packs, 'pack-styles'));
     }
-    if (view.packs.length > 0) parts.push(tiles(packs, view.packs, 'pack-styles'));
     picker.replaceChildren(...parts, ...rows);
   };
   draw();

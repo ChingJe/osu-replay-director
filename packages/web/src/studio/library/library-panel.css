@@ -109,6 +109,16 @@
   line-height: 15px;
   color: var(--color-text-3);
 }
+/* What a horizontal layout preset does in a vertical project, at the right of its row. */
+.studio-layout-preset:has(> .studio-layout-preset__fit) {
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+}
+.studio-layout-preset__fit {
+  font-size: 11.5px;
+  line-height: 15px;
+  color: var(--color-text-3);
+  white-space: nowrap;
+}
 .studio-add {
   display: flex;
   width: 100%;
@@ -226,6 +236,12 @@
   border: 1px solid var(--color-mini-edge);
   border-radius: 2px;
   background: var(--color-mini-frame);
+}
+/* A vertical frame, as high as the others and in the middle of their width. */
+.studio-mini--vertical {
+  justify-self: center;
+  height: 54px;
+  aspect-ratio: 9 / 16;
 }
 .studio-mini i {
   position: absolute;

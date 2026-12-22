@@ -33,8 +33,6 @@ import {
   renderer,
 } from './look-draw.ts';
 
-const FRAME = REFERENCE_FRAMES.horizontal;
-
 /** A style to draw: its manifest, and the hash its pictures and fonts are served under. */
 export interface PreviewStyle {
   readonly key: string;
@@ -118,14 +116,21 @@ async function drawCase(
   });
 }
 
-/** The 1920 by 1080 frame with every placed element drawn in it, as the studio places them. */
-/** The whole picture of `placed` as a PNG data URL (exported for the look checks' harness, which draws it the same way). */
+/**
+ * The frame of a video with every element of `placed` drawn in it, as the studio places them, as a
+ * PNG data URL: the vertical frame when all their styles are made for it (exported for the look
+ * checks' harness, which draws it the same way).
+ */
 export async function drawWhole(
   styles: ReadonlyMap<string, PreviewStyle>,
   placed: readonly PreviewPlaced[],
 ): Promise<string> {
+  const vertical = placed.every(
+    ({ style }) => styles.get(style)!.manifest.orientation === 'vertical',
+  );
+  const frame = REFERENCE_FRAMES[vertical ? 'vertical' : 'horizontal'];
   const stage = new Container();
-  const ground = new Graphics().rect(0, 0, FRAME.width, FRAME.height).fill(GROUND.hud);
+  const ground = new Graphics().rect(0, 0, frame.width, frame.height).fill(GROUND.hud);
   stage.addChild(ground);
   const drawers: PackRenderer[] = [];
   try {
@@ -154,8 +159,8 @@ export async function drawWhole(
         ELEMENT_TYPE_INFO[manifest.type as keyof typeof ELEMENT_TYPE_INFO].sizing === 'uniform';
       const placement = placeInBox(
         {
-          frameWidth: FRAME.width,
-          frameHeight: FRAME.height,
+          frameWidth: frame.width,
+          frameHeight: frame.height,
           rect,
           anchor: 'auto',
           rotation: 0,
@@ -173,8 +178,8 @@ export async function drawWhole(
     }
     const gl = await renderer();
     const texture = RenderTexture.create({
-      width: FRAME.width,
-      height: FRAME.height,
+      width: frame.width,
+      height: frame.height,
     });
     try {
       gl.render({ container: stage, target: texture, clear: true });
