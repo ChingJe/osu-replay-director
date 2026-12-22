@@ -56,7 +56,12 @@ import { youtubeRow } from './youtube-row.ts';
 import type { YoutubeFilesMaker } from './youtube-row.ts';
 import { formatLength } from '../ui/time-format.ts';
 import { exportRow } from './export-row.ts';
-import { playEstimate, tooLongForShort, videoSummary } from './video-summary.ts';
+import {
+  playEstimate,
+  tooFastForReelsAndThreads,
+  tooLongForShort,
+  videoSummary,
+} from './video-summary.ts';
 import type { PlayEstimate } from './video-summary.ts';
 
 const QUALITY_LABELS: Readonly<Record<QualityPreset, string>> = Object.freeze({
@@ -520,6 +525,11 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       text: 'Longer than 3 minutes: YouTube will not treat it as a Short',
       attrs: { 'data-export-short-note': '' },
     });
+    const rateNote = el('p', {
+      class: 'export-note export-warning',
+      text: 'Reels and Threads take 60 fps at most',
+      attrs: { 'data-export-rate-note': '' },
+    });
     const errorText = el('p', { class: 'export-error', attrs: { role: 'alert' } });
     errorText.hidden = true;
 
@@ -532,6 +542,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       ...output.rows,
       summary,
       shortNote,
+      rateNote,
       errorText,
     ]);
     parts.body.append(form);
@@ -581,6 +592,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       const named = output.refresh(fileName(), values === null, youtube.on);
       summary.textContent = videoSummary(draft, play);
       shortNote.hidden = !tooLongForShort(draft);
+      rateNote.hidden = !tooFastForReelsAndThreads(draft);
       form.inert = busy;
       exportButton.disabled = busy || !named || !encoderUsable;
     }

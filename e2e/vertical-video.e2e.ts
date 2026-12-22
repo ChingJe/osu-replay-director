@@ -193,7 +193,7 @@ describe('a vertical project', () => {
     expectBoxes(rgba(await readFile(png)), 'export');
   }, 900_000);
 
-  it('is offered upright sizes, and told when it is too long for a Short', async () => {
+  it('is offered upright sizes, and told what the platforms do not take', async () => {
     await openStudioWith(
       page,
       false,
@@ -220,6 +220,12 @@ describe('a vertical project', () => {
     expect(await note.textContent()).toBe(
       'Longer than 3 minutes: YouTube will not treat it as a Short',
     );
+    const rateNote = page.locator('[data-export-rate-note]');
+    expect(await rateNote.isVisible()).toBe(false);
+    await page.click('[data-select="export-fps"] .select__btn');
+    await page.click('[data-select="export-fps"] [role="option"][data-value="120"]');
+    expect(await rateNote.textContent()).toBe('Reels and Threads take 60 fps at most');
+    expect([await note.isVisible(), await rateNote.isVisible()]).toEqual([true, true]);
     expect(await page.isEnabled('#export-start')).toBe(true);
     await page.locator('dialog[data-dialog="export"]').screenshot({
       path: path.join(screenshotDir, 'vertical-export-dialog.png'),

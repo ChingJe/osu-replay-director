@@ -1,4 +1,4 @@
-/** The export dialog of a vertical project: its sizes, and the note on a video too long for a Short. */
+/** The export dialog of a vertical project: its sizes, and the notes on what the platforms do not take. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportJob } from '@ord/core';
 import { cardClipsOf, timelineEnd } from '@ord/core/edit';
@@ -55,6 +55,12 @@ const note = (): string | null => {
   const node = one('[data-export-short-note]');
   return node.hidden ? null : node.textContent;
 };
+const rateNote = (): string | null => {
+  const node = one('[data-export-rate-note]');
+  return node.hidden ? null : node.textContent;
+};
+const pickRate = (fps: number): void =>
+  one(`[data-select="export-fps"] [role="option"][data-value="${fps}"]`).click();
 const pick = (range: 'whole' | 'marks'): void =>
   one(`[data-segmented="export-range"] [data-value="${range}"]`).click();
 const sizes = (): (string | null)[] =>
@@ -105,5 +111,32 @@ describe('the note on a video too long for a Short', () => {
   it('never shows for a horizontal video', () => {
     open(jobOf('horizontal', 5 * MINUTE), NO_MARKS);
     expect(note()).toBeNull();
+  });
+});
+
+describe('the note on a frame rate Reels and Threads do not take', () => {
+  it('shows above 60 fps, follows the choice, and Export stays usable', () => {
+    open(jobOf('vertical', 2 * MINUTE), NO_MARKS);
+    const shown = [30, 60, 120, 240, 60].map((fps) => {
+      pickRate(fps);
+      expect(one('[data-export-action="export"]').disabled).toBe(false);
+      return rateNote();
+    });
+    const text = 'Reels and Threads take 60 fps at most';
+    expect(shown).toEqual([null, null, text, text, null]);
+  });
+
+  it('stands beside the one on the length', () => {
+    const job = jobOf('vertical', 5 * MINUTE);
+    job.video.fps = 120;
+    open(job, NO_MARKS);
+    expect([note(), rateNote()]).toEqual([SHORT_NOTE, 'Reels and Threads take 60 fps at most']);
+  });
+
+  it('never shows for a horizontal video', () => {
+    const job = jobOf('horizontal', 5 * MINUTE);
+    job.video.fps = 240;
+    open(job, NO_MARKS);
+    expect([note(), rateNote()]).toEqual([null, null]);
   });
 });

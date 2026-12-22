@@ -49,8 +49,10 @@ The dialog also shows:
 - a preview of the file name,
 - the video's length,
 - an estimate of the render time,
-- for a vertical video longer than 3 minutes, that YouTube will not treat it as a Short. You can export
-  it all the same.
+- for a vertical video longer than 3 minutes, that YouTube will not treat it as a Short,
+- for a vertical video at 120 or 240 fps, that Reels and Threads take 60 fps at most.
+
+The last two are only notices: you can export the video all the same.
 
 ### Thumbnail and text beside the video
 

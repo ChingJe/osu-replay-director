@@ -46,6 +46,17 @@ export function tooLongForShort(job: ExportJob): boolean {
   return frameCount(writtenMs(job), fps) > LONGEST_SHORT_SECONDS * fps;
 }
 
+/**
+ * The highest frame rate of a Reel and of a video on Threads, by
+ * https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media
+ * and https://developers.facebook.com/docs/threads/overview.
+ */
+const REELS_AND_THREADS_MAX_FPS = 60;
+
+export function tooFastForReelsAndThreads({ timeline, video }: ExportJob): boolean {
+  return shapeOf(timeline) === 'vertical' && video.fps > REELS_AND_THREADS_MAX_FPS;
+}
+
 /** "About 3:12 · 11,520 frames · rendering takes about ×8"; empty while the play is unknown. */
 export function videoSummary(job: ExportJob, play: PlayEstimate | null): string {
   if (play === null) return '';
