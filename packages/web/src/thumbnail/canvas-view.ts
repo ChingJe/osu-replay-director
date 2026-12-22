@@ -186,6 +186,8 @@ export class ThumbnailCanvas {
     this.layer.addEventListener('pointermove', (event) => this.move(event), listen);
     this.layer.addEventListener('pointerup', (event) => this.up(event), listen);
     this.layer.addEventListener('pointercancel', () => this.cancel(), listen);
+    // A button-up that never comes would leave the drag, and every later press is ignored during one.
+    this.layer.addEventListener('lostpointercapture', () => this.cancelDrag(), listen);
     this.layer.addEventListener('wheel', (event) => this.wheel(event), {
       ...listen,
       passive: false,
@@ -383,7 +385,9 @@ export class ThumbnailCanvas {
   }
 
   private down(event: PointerEvent): void {
-    if (event.button !== 0 || event.target === this.typing?.field || this.exportPreview) return;
+    // One press at a time: another finger or pen does not start a second drag over the first.
+    if (event.button !== 0 || this.drag !== null) return;
+    if (event.target === this.typing?.field || this.exportPreview) return;
     this.keepZoom();
     this.config.pressed();
     if (this.typing !== null) this.endTyping(true);
@@ -406,7 +410,6 @@ export class ThumbnailCanvas {
     // Shift+drag on the avatar layer moves the picture under the layer's frame, not the layer.
     const framing = handle === undefined && event.shiftKey ? this.config.framing(element.id) : null;
     const kind = handle ?? (framing === null ? 'move' : 'frame');
-    this.endDrag();
     this.drag = {
       ...(framing === null ? {} : { framing }),
       id: element.id,

@@ -110,8 +110,9 @@ function canvasOver(state: StudioState) {
     arrow: () => nudge.move('avatar', 10, 0, () => ({ x: 0, y: 0 })),
     wheel: () => fire('wheel', { deltaY: -200 }),
     press: (more?: object) => fire('pointerdown', more),
-    drag: (clientX: number) => fire('pointermove', { clientX }),
-    up: () => fire('pointerup'),
+    drag: (clientX: number, more?: object) => fire('pointermove', { clientX, ...more }),
+    up: (more?: object) => fire('pointerup', more),
+    loseCapture: () => fire('lostpointercapture'),
   };
 }
 
@@ -187,6 +188,34 @@ describe('arrow moves of a layer that are not yet kept', () => {
     up();
     expect(findElement(state.committed.thumbnail, 'avatar')!.x).toBe(50);
     expect(steps(state)).toEqual(['Move Avatar', 'Nudge Avatar']);
+  });
+});
+
+describe('a drag on the thumbnail', () => {
+  it('goes on when a second pointer presses during it', () => {
+    const state = newState(avatarProject(), FAILED);
+    const { press, drag, up } = canvasOver(state);
+    press();
+    drag(50);
+    press({ pointerId: 2 });
+    up({ pointerId: 2 });
+    up();
+    expect(state.dragging).toBe(false);
+    expect(findElement(state.committed.thumbnail, 'avatar')!.x).toBe(40);
+    expect(steps(state)).toEqual(['Move Avatar']);
+  });
+
+  it('is taken back when its capture is lost, and the next press drags', () => {
+    const state = newState(avatarProject(), FAILED);
+    const { press, drag, up, loseCapture } = canvasOver(state);
+    press();
+    drag(50);
+    loseCapture();
+    expect(state.dragging).toBe(false);
+    press({ pointerId: 2 });
+    drag(60, { pointerId: 2 });
+    up({ pointerId: 2 });
+    expect(findElement(state.committed.thumbnail, 'avatar')!.x).toBe(60);
   });
 });
 
