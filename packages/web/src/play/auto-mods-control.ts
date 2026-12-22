@@ -141,8 +141,9 @@ export class AutoModsControl {
       () => this.close(false),
       close.signal,
     );
-    // Esc closes it wherever the keyboard is, before the studio's keys see it.
-    document.addEventListener(
+    // Esc closes it wherever the keyboard is, before the studio's keys see it. On the body, not the
+    // document: a drag of the speed takes the key there first.
+    document.body.addEventListener(
       'keydown',
       (event) => {
         if (event.key !== 'Escape') return;

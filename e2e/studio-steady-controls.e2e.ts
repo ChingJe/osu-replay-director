@@ -148,6 +148,25 @@ describe('the playhead dragged on the ruler', () => {
   });
 });
 
+it('takes back a drag of the speed at Esc before it closes the mods', async () => {
+  const popup = '[data-player="auto-mods-pop"]';
+  const speed = page.locator(`${popup} [data-field="auto-speed"]`);
+  await page.click('[data-player="auto-mods-button"]');
+  await page.click(`${popup} [data-auto-mod="DT"]`);
+  const before = await speed.inputValue();
+  const { x, y, width, height } = (await speed.boundingBox())!;
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width - 4, y + height / 2, { steps: 4 });
+  expect(Number(await speed.inputValue())).toBeGreaterThan(Number(before));
+  await page.keyboard.press('Escape');
+  await page.mouse.move(x + width / 4, y + height / 2, { steps: 4 });
+  await page.mouse.up();
+  expect(await speed.inputValue()).toBe(before);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector(popup, { state: 'detached' });
+});
+
 describe('the top bar of the thumbnail workspace', () => {
   const controls = () =>
     page.$$eval('.playback-top :is([data-player], [data-select], .playback-export)', (nodes) =>
