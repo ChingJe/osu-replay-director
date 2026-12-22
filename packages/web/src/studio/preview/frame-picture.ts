@@ -15,6 +15,8 @@ export interface FramePicture {
   readonly warnings: readonly string[];
 }
 
+const DRIVER_LOST = 'The graphics driver stopped responding. Save the frame again.';
+
 /** Null once `gone` says that what the frame is drawn from was let go of. */
 export async function drawPicture(
   input: Omit<PreviewRendererInput, 'container'>,
@@ -38,8 +40,12 @@ export async function drawPicture(
       abandon: gone,
       progress: () => {},
     });
+    if (renderer.lost) throw new Error(DRIVER_LOST);
     if (!renderer.complete) throw new Error('A card in this frame could not be drawn.');
-    return await renderer.png();
+    const png = await renderer.png();
+    // A canvas whose context is lost still gives a picture: an empty one.
+    if (renderer.lost) throw new Error(DRIVER_LOST);
+    return png;
   } catch (error) {
     if (gone() || error instanceof Abandoned) return null;
     throw error;

@@ -15,12 +15,14 @@ interface Made {
 
 const fakes = vi.hoisted(() => ({
   plans: [] as unknown[],
-  shows: [] as { kind: string }[],
+  shows: [] as { kind: string; look?: string }[],
   looks: new Map<string, unknown>(),
   viewFails: false,
   ready: false,
   drawnReady: [] as boolean[],
   gamesLeft: 0,
+  lost: 'no' as 'no' | 'drawing' | 'encoding',
+  encoded: false,
 }));
 
 vi.mock('../src/export/plan-renderer.ts', () => ({
@@ -28,7 +30,13 @@ vi.mock('../src/export/plan-renderer.ts', () => ({
     fakes.gamesLeft++;
     return {
       canvas: {
-        toBlob: (done: (blob: Blob) => void) => done(new Blob([new Uint8Array([7, 7])])),
+        toBlob: (done: (blob: Blob) => void) => {
+          fakes.encoded = true;
+          done(new Blob([new Uint8Array([7, 7])]));
+        },
+      },
+      get contextLost() {
+        return fakes.lost !== 'no' && (fakes.lost === 'drawing' || fakes.encoded);
       },
       setVideo: () => {},
       destroy: () => fakes.gamesLeft--,
@@ -79,8 +87,8 @@ vi.mock('../src/playback/result-hud.ts', () => ({ resultHud: () => 'result' }));
 vi.mock('../src/scenes/own-covers.ts', () => ({ withOwnCovers: async (data: unknown) => data }));
 vi.mock('../src/scenes/create-scene-view.ts', () => ({
   scenePackOf: () => null,
-  createSceneView: async () => {
-    if (fakes.viewFails) throw new Error('The card cannot be drawn.');
+  createSceneView: async ({ styleId }: { styleId: string }) => {
+    if (fakes.viewFails || styleId === 'broken') throw new Error('The card cannot be drawn.');
     return { layout: () => {}, destroy: () => {} };
   },
 }));
@@ -148,6 +156,8 @@ beforeEach(() => {
     ready: false,
     drawnReady: [],
     gamesLeft: 0,
+    lost: 'no',
+    encoded: false,
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -185,18 +195,43 @@ describe('a frame saved as a picture', () => {
     expect(fakes.gamesLeft).toBe(0);
   });
 
-  it('is not saved without the card it shows, and is when the card is elsewhere', async () => {
+  it('is not saved without the card it shows', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     fakes.looks = new Map([['card', { kind: 'results', look: { styleId: 's' }, own: {} }]]);
+    fakes.shows = [{ kind: 'scene', look: 'card' }];
     fakes.viewFails = true;
-    expect(await draw(0)).not.toBeNull();
-    fakes.shows = [{ kind: 'scene' }];
     await expect(draw(0)).rejects.toThrow('A card in this frame could not be drawn.');
     expect(fakes.gamesLeft).toBe(0);
     fakes.viewFails = false;
     expect(await draw(0)).not.toBeNull();
-    await expect(drawPicture(input, null, 0, () => false)).rejects.toThrow('card');
+    await expect(drawPicture(input, null, 0, () => false)).rejects.toThrow('A card');
   });
+
+  it('is saved when only a card elsewhere in the video cannot be drawn', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const look = { kind: 'results', look: { styleId: 's' }, own: {} };
+    fakes.looks = new Map([
+      ['card', look],
+      ['broken', { ...look, look: { styleId: 'broken' } }],
+    ]);
+    fakes.shows = [{ kind: 'scene', look: 'card' }];
+    expect(await draw(0)).not.toBeNull();
+    fakes.shows = [{ kind: 'scene', look: 'broken' }];
+    await expect(draw(0)).rejects.toThrow('A card');
+    fakes.shows = [{ kind: 'fail' }];
+    expect(await draw(0)).not.toBeNull();
+  });
+
+  it.each(['drawing', 'encoding'] as const)(
+    'is not saved when the graphics driver is lost while %s',
+    async (when) => {
+      fakes.lost = when;
+      await expect(draw(0)).rejects.toThrow(
+        'The graphics driver stopped responding. Save the frame again.',
+      );
+      expect(fakes.gamesLeft).toBe(0);
+    },
+  );
 
   it('is given up when the preview is let go of', async () => {
     expect(await draw(0, () => true)).toBeNull();
