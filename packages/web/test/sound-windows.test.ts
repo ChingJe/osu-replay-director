@@ -66,8 +66,14 @@ async function file(options: {
   startUs?: number;
   codec?: 'aac' | 'flac' | 'opus' | 'vorbis' | 'mp3';
   outputFrames?: number;
+  /** Where each packet starts (one after the other by default). */
+  times?: number[];
 }) {
   const { packets } = options;
+  // The first packet of a Vorbis track gives nothing: the second starts where it does.
+  const before = options.codec === 'vorbis' ? 1 : 0;
+  const times =
+    options.times ?? Array.from({ length: packets }, (_, i) => Math.max(0, i - before) * PACKET);
   const media = new Uint8Array(packets * 4);
   const view = new DataView(media.buffer);
   for (let i = 0; i < packets; i++) view.setUint32(i * 4, i);
@@ -92,7 +98,8 @@ async function file(options: {
         table: {
           offsets: Array.from({ length: packets }, (_, i) => i * 4),
           sizes: Array.from({ length: packets }, () => 4),
-          times: Array.from({ length: packets }, (_, i) => i * PACKET),
+          times,
+          samples: times.map((_, i) => (options.codec === 'vorbis' && i === 0 ? 0 : PACKET)),
           flags: new Uint8Array(packets).fill(FLAG_KEY),
         },
       },
@@ -184,8 +191,8 @@ describe('sound windows', () => {
   });
 });
 
-describe('sound windows of a codec that numbers a packet by where its output ends (Vorbis)', () => {
-  it('feed the packet whose output ends the window, so no sample of it is lost', async () => {
+describe('sound windows of a codec whose first packet gives nothing (Vorbis)', () => {
+  it('are whole, the packet the decoder starts at giving nothing', async () => {
     // The first packet gives nothing, so the sound ends where the last packet's output does.
     const opened = await file({
       packets: PER_WINDOW * 3 + 1,
@@ -218,6 +225,82 @@ describe('sound windows of a Vorbis track too short for a preroll', () => {
     const half = (await new SoundWindows(short, 0, made.make).window(0))!;
     expect(half.channels[0]!.length).toBe(PACKET / 2);
     expect(made.fed[0]).toEqual([0, 1]);
+  });
+});
+
+describe('sound windows of a track whose packets do not follow one another', () => {
+  /** Where `packets` packets start, each `gaps` entry moving the packet of its number and all after it by that many samples. */
+  const startsWith = (packets: number, gaps: Record<number, number>): number[] => {
+    let moved = 0;
+    return Array.from({ length: packets }, (_, i) => {
+      moved += gaps[i] ?? 0;
+      return moved + i * PACKET;
+    });
+  };
+
+  it('are silent in a hole and hold the packets after it at their place', async () => {
+    // A hole of 5000 samples in the first window, and one of two and a half windows.
+    const times = startsWith(PER_WINDOW * 2, {
+      10: 5000,
+      [PER_WINDOW]: WINDOW_FRAMES * 2.5,
+    });
+    const packets = times.length;
+    const outputFrames = times.at(-1)! + PACKET;
+    const opened = await file({ packets, times, outputFrames });
+    const windows = new SoundWindows(opened, 0, fake().make);
+    const all = new Float32Array(outputFrames).fill(Number.NaN);
+    for (let w = 0; w < windows.windows; w++) {
+      const window = (await windows.window(w))!;
+      all.set(window.channels[0]!, window.first);
+    }
+    const expected = new Float32Array(outputFrames);
+    for (const [i, at] of times.entries()) expected.fill(i, at, at + PACKET);
+    expect(Buffer.from(all.buffer).equals(Buffer.from(expected.buffer))).toBe(true);
+  });
+
+  it('hold the later packet where two overlap', async () => {
+    const times = startsWith(20, { 10: -300 });
+    const opened = await file({ packets: 20, times, outputFrames: times.at(-1)! + PACKET });
+    const samples = (await new SoundWindows(opened, 0, fake().make).window(0))!.channels[0]!;
+    expect(samples[times[10]! - 1]).toBe(9);
+    expect(samples[times[10]!]).toBe(10);
+    expect(samples[times[11]! - 1]).toBe(10);
+  });
+
+  it('leave the hole of a Vorbis track silent too, and start its decoder before it', async () => {
+    // Packet 0 gives nothing, packets 1 to 4 follow one another, and packet 5 comes 3000 samples late.
+    const times = [0, 0, PACKET, 2 * PACKET, 3 * PACKET, 4 * PACKET + 3000];
+    const outputFrames = times.at(-1)! + PACKET;
+    const opened = await file({ packets: 6, times, codec: 'vorbis', outputFrames });
+    const made = fake({ overlap: true });
+    const windows = new SoundWindows(opened, 0, made.make);
+    const { channels } = await windows.range(0, times[5]! - 10, times[5]! + 10);
+    expect([...channels[0]!.subarray(times[5]! - 10)]).toEqual([
+      ...new Array<number>(10).fill(0),
+      ...new Array<number>(10).fill(4),
+    ]);
+    expect(made.fed[0]).toEqual([2, 3, 4, 5]);
+  });
+
+  it('count the second an Opus decoder hears before a window in sound, not in the hole', async () => {
+    const times = startsWith(PER_WINDOW + 8, { [PER_WINDOW]: 2 * RATE });
+    const opened = await file({
+      packets: times.length,
+      times,
+      codec: 'opus',
+      outputFrames: times.at(-1)! + PACKET,
+    });
+    const made = fake();
+    await new SoundWindows(opened, 0, made.make).range(0, times.at(-8)!, times.at(-7)!);
+    expect(made.fed[0]![0]).toBe(PER_WINDOW - Math.ceil(RATE / PACKET));
+  });
+
+  it('fail all the same when the decoder gives less than the packets hold', async () => {
+    const times = startsWith(20, { 10: 5000 });
+    const opened = await file({ packets: 20, times, outputFrames: times.at(-1)! + PACKET });
+    await expect(new SoundWindows(opened, 0, fake({ short: 1 }).make).window(0)).rejects.toThrow(
+      /samples where the file says/,
+    );
   });
 });
 

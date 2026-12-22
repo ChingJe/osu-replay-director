@@ -115,7 +115,6 @@ export interface LookSources {
   readonly skinNameOf?: (skinId: string) => string | null;
 }
 
-/** The time line rules of the look, as a layout preset can keep them, and the cards shortened for it. */
 function rulesToKeep({
   project,
   rules,
@@ -125,19 +124,10 @@ function rulesToKeep({
   return withCardsWithinRules(timelineRulesOf(project.timeline, rules.base, rules.failed));
 }
 
-/** The kinds of card that {@link currentParts} gives a shorter length than they have in the project. */
 export function shortenedCards(sources: Parameters<typeof rulesToKeep>[0]): SceneKind[] {
   return rulesToKeep(sources).shortened;
 }
 
-/**
- * Every part of the look as it is now (the skin only when its name is known). The tracks and the
- * cards' looks are what the clips name, a style of a removed pack included (as the project keeps
- * them until it is opened again): the preset keeps what the project says. Each kind of card has
- * the look of its first card; the project's own `scenes` is the look of a kind with no card. The
- * time line rules are what the time line says, and `rules.base`'s for what it cannot say; a card
- * is no longer in them than a layout preset can keep (see `shortenedCards`).
- */
 export function currentParts(sources: LookSources): LayoutPresetParts {
   const { project, prefs, skinName } = sources;
   // The skins of the mod icons are kept by name; without the names none is known and none is kept.

@@ -533,20 +533,6 @@ export function keepRows(rows: HTMLElement[], current: ParentNode): void {
 }
 
 /**
- * Makes the children of `parent` be `nodes`, in that order, moving only what is not in its
- * place (a node that stays is not taken out of the page, so it keeps its focus and its press).
- */
-export function placeChildren(parent: HTMLElement, nodes: readonly Node[]): void {
-  const wanted = new Set<Node>(nodes);
-  for (const child of Array.from(parent.childNodes)) if (!wanted.has(child)) child.remove();
-  let cursor = parent.firstChild;
-  for (const node of nodes) {
-    if (node === cursor) cursor = cursor.nextSibling;
-    else parent.insertBefore(node, cursor);
-  }
-}
-
-/**
  * The groups whose rows and member tracks are marked: the one whose row is hovered (`hot`), those
  * whose clips are all selected, and those a drag in progress is moving clips of.
  */

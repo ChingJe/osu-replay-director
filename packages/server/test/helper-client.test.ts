@@ -611,7 +611,7 @@ describe('pp methods', () => {
 
   it('give batches more time the more items they have', async () => {
     const answers = { 'pp.stars': { calculatorVersion: '1', results: [] } };
-    const options = { timeoutMs: 1_000, ppItemTimeoutMs: 600, cancelGraceMs: 100 };
+    const options = { ppBatchTimeoutMs: 1_000, ppItemTimeoutMs: 600, cancelGraceMs: 100 };
     // 1,000 ms plus 600 ms for each of the three items: enough for an answer after 2 s.
     const slow = fakeClient({ answers, delayMs: { 'pp.stars': 2_000 } }, options);
     await expect(slow.ppStars({ beatmaps: [beatmap, beatmap, beatmap] })).resolves.toBeDefined();

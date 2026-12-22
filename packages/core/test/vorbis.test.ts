@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { FFMPEG, FFPROBE, describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
 import { buildMediaIndex } from '../src/media/index-file/build.ts';
 import { headerLength, parseHeader } from '../src/media/index-file/file.ts';
-import { readVorbisLayout, vorbisPacketStarts } from '../src/media/vorbis.ts';
+import { readVorbisLayout, vorbisPacketSamples } from '../src/media/vorbis.ts';
 
 /** Writes bits least significant first, as Vorbis packs them. */
 class BitWriter {
@@ -157,10 +157,9 @@ describe('the samples of Vorbis packets', () => {
     const layout = readVorbisLayout(config({ channels: 1, modes: [false, true] }))!;
     // Modes 0 1 1 0 0: blocks 256 2048 2048 256 256; one mode bit.
     const modes = [0, 1, 1, 0, 0];
-    const { starts, total } = vorbisPacketStarts(layout, modes.length, (i) => modes[i]! << 1);
-    // The samples each gives: 0, 64 + 512, 512 + 512, 512 + 64, 64 + 64.
-    expect([...starts]).toEqual([0, 576, 1600, 2176, 2304]);
-    expect(total).toBe(2304);
+    const samples = vorbisPacketSamples(layout, modes.length, (i) => modes[i]! << 1);
+    // 64 + 512, 512 + 512, 512 + 64, 64 + 64.
+    expect([...samples]).toEqual([0, 576, 1024, 576, 128]);
   });
 
   it('read as many mode bits as the modes need', () => {
@@ -169,8 +168,8 @@ describe('the samples of Vorbis packets', () => {
     )!;
     // Five modes: three bits. Modes 4 3 then 1: blocks short, long, long.
     const bytes = [4 << 1, 3 << 1, 1 << 1];
-    const { total } = vorbisPacketStarts(layout, 3, (i) => bytes[i]!);
-    expect(total).toBe(64 + 512 + 512 + 512);
+    const samples = vorbisPacketSamples(layout, 3, (i) => bytes[i]!);
+    expect([...samples]).toEqual([0, 64 + 512, 512 + 512]);
   });
 });
 

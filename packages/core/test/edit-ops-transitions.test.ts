@@ -139,7 +139,16 @@ describe('adding, changing and deleting transitions', () => {
     });
     expect(
       refused(added.timeline, { op: 'setTransition', transition: id, patch: { durationMs: 100 } }),
-    ).toMatch(/invalid/);
+    ).toBe('A transition is from 0.20 s to 3.00 s long');
+    expect(
+      refused(scenario(), {
+        op: 'addTransition',
+        track: 'main',
+        kind: 'crossDissolve',
+        durationMs: 199,
+        at: { edge: 'start', clip: 'g1' },
+      }),
+    ).toBe('A transition is from 0.20 s to 3.00 s long');
     expect(refused(added.timeline, { op: 'setTransition', transition: 'nope', patch: {} })).toMatch(
       /no transition/,
     );

@@ -11,6 +11,7 @@
 
 import type { HitObject, ProcessedBeatmap, Spinner } from '../../objects/types.ts';
 import { difficultyRange } from '../../beatmap/difficulty.ts';
+import { followsBreak } from '../../objects/combo.ts';
 import { affectsCombo, isHit } from '../results.ts';
 import type { HitResult } from '../results.ts';
 import type { HealthProcessor, Judgement } from '../types.ts';
@@ -129,10 +130,11 @@ interface Period {
 
 /**
  * The breaks, each widened to the end of the last object before it and
- * the start of the first object after it: nothing drains in them.
+ * the start of the first object after it: nothing drains in them. Breaks
+ * between the same two objects are one period, so none overlap.
  */
 function noDrainPeriods(beatmap: ProcessedBeatmap): Period[] {
-  return beatmap.breaks.map((period) => {
+  const widened = beatmap.breaks.map((period) => {
     let start = Number.NEGATIVE_INFINITY;
     let end = Number.POSITIVE_INFINITY;
     for (const object of beatmap.hitObjects) {
@@ -146,6 +148,17 @@ function noDrainPeriods(beatmap: ProcessedBeatmap): Period[] {
     }
     return { start, end };
   });
+  widened.sort((a, b) => a.start - b.start);
+  const merged: Period[] = [];
+  for (const { start, end } of widened) {
+    const last = merged.at(-1);
+    if (last !== undefined && start <= last.end) {
+      merged[merged.length - 1] = { start: last.start, end: Math.max(last.end, end) };
+    } else {
+      merged.push({ start, end });
+    }
+  }
+  return merged;
 }
 
 /** Whether an object starts a combo and ends one, as lazer's health sees it. */
@@ -157,18 +170,20 @@ export interface LazerCombo {
 /**
  * Lazer's combo flags (the legacy decoder's `NewCombo` and
  * `OsuHitObject.UpdateComboInformation`): the first object and the one
- * after a spinner always start a combo, others by their own flag (a spinner
- * too, though it starts no combo for numbering); breaks force nothing. An
- * object ends a combo when the next object, not a spinner, starts one; the
- * last object of the beatmap ends none.
+ * after a spinner always start a combo, others by their own flag or as the
+ * first after a break (a spinner too, though it starts no combo for
+ * numbering). An object ends a combo when the next object, not a spinner,
+ * starts one; the last object of the beatmap ends none.
  *
  * @internal Exported for its tests.
  */
 export function lazerCombos(beatmap: ProcessedBeatmap): LazerCombo[] {
   const objects = beatmap.hitObjects;
+  const afterBreak = followsBreak(objects, beatmap.breaks);
   const newCombo = objects.map(
     (object, i) =>
       object.newComboFlag ||
+      afterBreak[i]! ||
       (object.kind !== 'spinner' && (i === 0 || objects[i - 1]!.kind === 'spinner')),
   );
   return objects.map((_object, i) => {

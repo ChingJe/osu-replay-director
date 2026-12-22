@@ -63,6 +63,13 @@ function removalFile(file: LibraryFile): RemovalFile {
   };
 }
 
+// The window has one line for messages: a second would take the place of the first.
+function sayOutcome(host: ActionHost, done: string | null, problems: readonly string[]): void {
+  if (problems.length === 0) {
+    if (done !== null) host.say(done, 'success');
+  } else host.say([...(done === null ? [] : [`${done}.`]), ...problems].join(' '), 'error');
+}
+
 /** Removes the links of `files` after asking (the originals are not touched). */
 async function removeLinks(
   host: ActionHost,
@@ -72,19 +79,20 @@ async function removeLinks(
   const answer = await askRemoval('unlink', files.map(removalFile), host.project);
   if (answer.status === 'failed') host.say(answer.message, 'error');
   if (answer.status !== 'confirmed') return;
-  const removed = await forgetLinks(
-    { toast: (message, kind) => host.say(message, kind) },
-    files.map((file) => ({ key: file.key, name: file.name })),
+  const failures: string[] = [];
+  const { removed, problem } = await answer.carryOut(() =>
+    forgetLinks(
+      { toast: (message) => void failures.push(message) },
+      files.map((file) => ({ key: file.key, name: file.name })),
+    ),
   );
-  // The clips go only for the links that were removed: a file that stayed keeps its clips.
-  const edit = removed.length > 0 ? answer.removeFromProject(removed) : null;
-  if (edit !== null) host.say(edit, 'error');
-  if (removed.length > 0) {
-    host.say(
-      `Removed ${plural(removed.length, 'link')}${removed.length < files.length ? ` (${files.length - removed.length} could not be removed)` : ''}${skippedNote(skipped)}`,
-      'success',
-    );
-  }
+  sayOutcome(
+    host,
+    removed.length === 0
+      ? null
+      : `Removed ${plural(removed.length, 'link')}${failures.length > 0 ? ` (${failures.length} could not be removed)` : ''}${skippedNote(skipped)}`,
+    [...failures.slice(0, 1), ...(problem === null ? [] : [problem])],
+  );
 }
 
 /** Moves the copies in `files` to the system's trash after asking. */
@@ -97,25 +105,25 @@ async function deleteFiles(
   if (answer.status === 'failed') host.say(answer.message, 'error');
   if (answer.status !== 'confirmed') return;
   let freed = 0;
-  const trashed: string[] = [];
-  const problems: string[] = [];
-  for (const file of files) {
-    const problem = await trashAsset(file.key, file.name);
-    if (problem === null) {
-      trashed.push(file.key);
-      freed += file.onDisk;
-    } else problems.push(problem);
-  }
-  // The clips go only for the files that were trashed; a file that stayed keeps its clips.
-  const edit = trashed.length > 0 ? answer.removeFromProject(trashed) : null;
-  if (edit !== null) host.say(edit, 'error');
-  else if (problems.length > 0) host.say(problems[0]!, 'error');
-  if (trashed.length > 0) {
-    host.say(
-      `Deleted ${plural(trashed.length, 'file')} · ${formatBytes(freed)} freed${problems.length > 0 ? ` (${problems.length} could not be deleted)` : ''}${skippedNote(skipped)}`,
-      'success',
-    );
-  }
+  const failures: string[] = [];
+  const { removed: trashed, problem } = await answer.carryOut(async () => {
+    const gone: string[] = [];
+    for (const file of files) {
+      const failed = await trashAsset(file.key, file.name);
+      if (failed === null) {
+        gone.push(file.key);
+        freed += file.onDisk;
+      } else failures.push(failed);
+    }
+    return gone;
+  });
+  sayOutcome(
+    host,
+    trashed.length === 0
+      ? null
+      : `Deleted ${plural(trashed.length, 'file')} · ${formatBytes(freed)} freed${failures.length > 0 ? ` (${failures.length} could not be deleted)` : ''}${skippedNote(skipped)}`,
+    [...failures.slice(0, 1), ...(problem === null ? [] : [problem])],
+  );
 }
 
 /**

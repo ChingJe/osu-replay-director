@@ -12,6 +12,7 @@ import { followVolume } from '../audio/volume-sync.ts';
 import { DEFAULT_SKIN_ID } from '@ord/core';
 import type { AppliedMod, SkinInfo } from '@ord/core';
 import type { SkinEnvironment } from '@ord/core/edit';
+import { LaterEdit } from '../project/later-edit.ts';
 import { sameLook } from '../project/load-look.ts';
 import type { LoadLook } from '../project/load-look.ts';
 import {
@@ -118,8 +119,10 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     } catch {
       return;
     }
-    const repaired = withSkinsRepaired(state.committed.timeline, skins, currentStyles());
-    if (repaired === null || project.disposed) return;
+    const repair = () => withSkinsRepaired(state.committed.timeline, skins, currentStyles());
+    if (repair() === null || (await new LaterEdit(state).ready()) !== 'here') return;
+    const repaired = repair();
+    if (repaired === null) return;
     const made = state.commit(
       { timeline: repaired.timeline },
       `Skin not found: using ${repaired.name}`,

@@ -522,10 +522,10 @@ export class GameRenderer {
 
   /**
    * Whether the WebGL context was lost: the renderer draws nothing any more (the player makes a
-   * new one; an export fails).
+   * new one; an export fails). The context knows before its event has been told.
    */
   get contextLost(): boolean {
-    return this.lost;
+    return this.lost || this.renderer.gl.isContextLost();
   }
 
   /**

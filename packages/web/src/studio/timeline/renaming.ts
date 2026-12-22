@@ -5,6 +5,7 @@
  */
 
 import type { StudioState } from '../../project/studio-state.ts';
+import { parseDb } from '../mixer/mixer-model.ts';
 import { renameTrackOrGroup, setTrackVolume } from './head-actions.ts';
 
 export interface RenamingHost {
@@ -68,7 +69,8 @@ export class Renaming {
   fieldChange(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (input.dataset.field !== 'track-volume') return;
-    if (!setTrackVolume(this.host.state, input.dataset.track!, Number(input.value))) {
+    const db = parseDb(input.value);
+    if (db === null || !setTrackVolume(this.host.state, input.dataset.track!, db)) {
       this.host.render();
     }
   }

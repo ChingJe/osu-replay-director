@@ -161,7 +161,7 @@ export async function putLookIn(input: {
   const { links, state, label, mark } = input;
   const ids = Object.values(shownStyles(input.folder));
   const ready = await links.prepare(ids);
-  if (!links.isHere(mark) || input.cancelled?.() === true) {
+  if (!(await links.readyFor(mark)) || input.cancelled?.() === true) {
     await links.discard(input.folder.link);
     return 'left';
   }

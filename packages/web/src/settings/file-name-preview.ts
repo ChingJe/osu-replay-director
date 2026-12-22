@@ -6,10 +6,10 @@
  */
 
 import {
+  MAX_FILE_NAME_BYTES,
   MAX_FILE_NAME_LENGTH,
   MAX_TEMPLATE_LENGTH,
   formatFileName,
-  formatTemplate,
   playFileNameValues,
   rangeToken,
 } from '@ord/core';
@@ -61,12 +61,11 @@ export function fileNamePreview(
   values: FileNameValues = SAMPLE_FILE_NAME_VALUES,
 ): FileNamePreview {
   const formatted = formatFileName(template, values);
-  const filled = formatTemplate(template, values, { purpose: 'fileName' }).text;
   return {
     fileName: `${formatted.name}.mp4`,
     unknownTokens: formatted.unknownTokens,
     removedCharacters: formatted.removedCharacters,
-    shortened: Array.from(filled.trim()).length > MAX_FILE_NAME_LENGTH,
+    shortened: formatted.shortened,
     templateTooLong: template.length > MAX_TEMPLATE_LENGTH,
   };
 }
@@ -87,7 +86,11 @@ export function fileNameWarnings(preview: FileNamePreview): string[] {
     warnings.push('Characters not allowed in file names (such as / \\ : * ? " < > |) are removed.');
   }
   if (preview.shortened) {
-    warnings.push(`Names longer than ${MAX_FILE_NAME_LENGTH} characters are shortened.`);
+    // A character of these languages takes three bytes.
+    const threeBytes = Math.floor(MAX_FILE_NAME_BYTES / 3);
+    warnings.push(
+      `Names longer than ${MAX_FILE_NAME_LENGTH} characters are shortened (about ${threeBytes} in Chinese, Japanese or Korean).`,
+    );
   }
   return warnings;
 }

@@ -10,6 +10,7 @@ import { formatBytes } from '../../../text-format.ts';
 import { icon } from '../../../ui/icons.ts';
 import { Segmented } from '../../../ui/segmented.ts';
 import {
+  chooseSounds,
   copyFits,
   effectiveStore,
   estimateOf,
@@ -120,7 +121,7 @@ export function soundsBlock(
     const box = el('input', { attrs: { type: 'checkbox', 'data-sound': 'bring' } });
     box.checked = choice.sounds.tracks.length > 0;
     box.addEventListener('change', () => {
-      choice.sounds = box.checked ? { tracks: [0], mix: false } : { tracks: [], mix: false };
+      chooseSounds(choice, box.checked ? [0] : [], false);
       change();
     });
     return el('div', { class: 'ip-sounds' }, [
@@ -135,22 +136,14 @@ export function soundsBlock(
   // One checkbox for each track; the checked ones come with the video, each as a clip of its own
   // or, when asked, mixed into one. Nothing checked: no sound.
   const picked = new Set(choice.sounds.tracks);
-  // What the checkbox says is kept while fewer than two are checked; the choice mixes only two or more.
-  let wantMix = choice.sounds.mix;
-  const apply = (): void => {
-    choice.sounds = {
-      tracks: [...picked].sort((a, b) => a - b),
-      mix: wantMix && picked.size >= 2,
-    };
+  const apply = (mixWanted: boolean): void => {
+    chooseSounds(choice, [...picked], mixWanted);
     change();
   };
   const mix = el('input', { attrs: { type: 'checkbox', 'data-sound': 'mix' } });
-  mix.checked = choice.sounds.mix;
+  mix.checked = choice.mixWanted;
   mix.disabled = picked.size < 2;
-  mix.addEventListener('change', () => {
-    wantMix = mix.checked;
-    apply();
-  });
+  mix.addEventListener('change', () => apply(mix.checked));
   const boxes = tracks.map((track) => {
     const box = el('input', {
       attrs: { type: 'checkbox', 'data-sound': `track-${track.index}` },
@@ -159,7 +152,7 @@ export function soundsBlock(
     box.addEventListener('change', () => {
       if (box.checked) picked.add(track.index);
       else picked.delete(track.index);
-      apply();
+      apply(choice.mixWanted);
     });
     // Laid out as the track rows are, with the box in front.
     return el('label', { class: 'ip-track', attrs: { 'data-track': String(track.index) } }, [
@@ -398,6 +391,7 @@ export function storageOptions(
 ): HTMLElement {
   const converts = inspection.outcome === 'convert';
   const store = effectiveStore(inspection, choice);
+  const converted = estimateOf(inspection, choice);
   const copyTitle = converts ? 'Keep the converted copy in the library' : 'Copy into library';
   const option = (
     value: 'copy' | 'link',
@@ -448,7 +442,7 @@ export function storageOptions(
       'copy',
       copyTitle,
       converts
-        ? `The converted file (about ${formatBytes(estimateOf(inspection, choice)?.bytes ?? inspection.bytes)}) is stored in the library.`
+        ? `The converted file${converted === null ? '' : ` (about ${formatBytes(converted.bytes)})`} is stored in the library.`
         : `A private copy (${formatBytes(inspection.bytes)}) is stored in the library.`,
       converts
         ? [

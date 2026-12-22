@@ -38,7 +38,6 @@ describe('a save of a look folder in a big project', () => {
     const v1 = folder.save(SPEC);
     folder.applied = folder.appliedAs(1);
     const project = studioProjectIn(v1);
-    // Many clips on the combo track, after the play's own, and many more on a track of their own.
     const base = comboOf(project);
     const crowd: VideoClip[] = Array.from({ length: CLIPS }, (_, index) => ({
       ...structuredClone(base),

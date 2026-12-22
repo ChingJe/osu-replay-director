@@ -543,9 +543,15 @@ describe('judgeMedia: the defaults and the estimates', () => {
     expect(choose('none').sounds).toEqual({ tracks: [], mix: false });
   });
 
+  it('gives no size for a file whose picture is not known, whatever its length and sound', () => {
+    const avi = media({ kind: 'other', container: 'avi', video: null, durationMs: 60_000 });
+    expect(avi.sounds).not.toEqual([]);
+    expect(judgeMedia(avi, env()).conversion!.estimates).toBeNull();
+  });
+
   it('estimates larger files for better quality, and smaller at half size', () => {
     const judged = judgeMedia(media({ video: video({ codec: 'hevc' }) }), env());
-    const estimates = judged.conversion!.estimates;
+    const estimates = judged.conversion!.estimates!;
     expect(estimates.high.full.bytes).toBeGreaterThan(estimates.balanced.full.bytes);
     expect(estimates.balanced.full.bytes).toBeGreaterThan(estimates.efficient.full.bytes);
     expect(estimates.balanced.half.bytes).toBeLessThan(estimates.balanced.full.bytes);

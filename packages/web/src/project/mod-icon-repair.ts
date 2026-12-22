@@ -10,6 +10,7 @@ import { currentStyles } from '../render/pack/installed-packs.ts';
 import type { EditTimeline } from '@ord/core/edit';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import type { ToastKind } from '../messages.ts';
+import { LaterEdit } from './later-edit.ts';
 import type { StudioState } from './studio-state.ts';
 
 /**
@@ -132,5 +133,9 @@ export async function repairModIconSkinsAtOpen(
   toast: (message: string, kind?: ToastKind) => void,
 ): Promise<boolean> {
   const skins = await listSkins().catch((): null => null);
-  return skins === null ? false : repairMissingModIconSkins(state, skins, toast);
+  // The studio may have been left, or a drag begun, while the skins were listed.
+  const ready = await new LaterEdit(state).ready();
+  return skins === null || ready !== 'here'
+    ? false
+    : repairMissingModIconSkins(state, skins, toast);
 }

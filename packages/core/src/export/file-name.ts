@@ -7,6 +7,7 @@
 import type { FileNameToken } from './job.ts';
 import { isReservedDeviceName, removeForbiddenCharacters } from '../safe-names.ts';
 import { formatTemplate } from '../text-template.ts';
+import { utf8Length } from '../text.ts';
 
 /** A piece of a name: the template's own text, or what a token with a value wrote. */
 interface Piece {
@@ -69,10 +70,30 @@ export interface FormattedFileName {
   unknownTokens: string[];
   /** Whether characters not allowed in file names were removed. */
   removedCharacters: boolean;
+  /** Whether the name was longer than file names may be here and lost its end. */
+  shortened: boolean;
 }
 
 /** Longest name produced, in characters (room is left for ` (12)`, `.mp4` and `.part`). */
 export const MAX_FILE_NAME_LENGTH = 180;
+
+/**
+ * Longest name produced, in bytes of UTF-8: Linux allows a file name 255, and ` (10000)`,
+ * `.mp4` and `.part` need 17 of them. Only a name of mostly other than Latin letters reaches it.
+ */
+export const MAX_FILE_NAME_BYTES = 238;
+
+/** The first characters of `name` that fit both limits (never half a surrogate pair). */
+function cutToLimits(name: string): string {
+  let bytes = 0;
+  let kept = '';
+  for (const character of Array.from(name).slice(0, MAX_FILE_NAME_LENGTH)) {
+    bytes += utf8Length(character);
+    if (bytes > MAX_FILE_NAME_BYTES) break;
+    kept += character;
+  }
+  return kept;
+}
 
 /**
  * Fills in `template` (see `formatTemplate`; file names do not escape braces): each `{token}`
@@ -82,7 +103,7 @@ export const MAX_FILE_NAME_LENGTH = 180;
  * space become one space, spaces and dots are trimmed from both ends (and the separator of the
  * template's text that a token without a value stood against, see `withoutLeftovers`), a name whose stem Windows
  * reserves (`CON`, `NUL.txt`, `COM¹`, …) gets a leading `_`, and it is cut to
- * {@link MAX_FILE_NAME_LENGTH} characters (never inside a surrogate pair). An empty result
+ * {@link MAX_FILE_NAME_LENGTH} characters and {@link MAX_FILE_NAME_BYTES} bytes. An empty result
  * becomes `video`.
  */
 export function formatFileName(template: string, values: FileNameValues): FormattedFileName {
@@ -92,14 +113,10 @@ export function formatFileName(template: string, values: FileNameValues): Format
   const removedCharacters = cleaned !== filled;
   let name = cleaned.replace(/\s+/g, ' ').replace(/^[\s.]+|[\s.]+$/g, '');
   if (isReservedDeviceName(name)) name = `_${name}`;
-  const characters = Array.from(name);
-  if (characters.length > MAX_FILE_NAME_LENGTH) {
-    name = characters
-      .slice(0, MAX_FILE_NAME_LENGTH)
-      .join('')
-      .replace(/[\s.]+$/, '');
-  }
-  return { name: name === '' ? 'video' : name, unknownTokens, removedCharacters };
+  const cut = cutToLimits(name);
+  const shortened = cut !== name;
+  if (shortened) name = cut.replace(/[\s.]+$/, '');
+  return { name: name === '' ? 'video' : name, unknownTokens, removedCharacters, shortened };
 }
 
 /** A time as the `{range}` token writes it: whole minutes and seconds, `1m05s`. */

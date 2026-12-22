@@ -19,7 +19,7 @@
 
 import { ImageSource, Texture } from 'pixi.js';
 import { VIDEO_TYPES, animationFrameAt, probeImage } from '@ord/core';
-import type { AssetRef, AvatarRef, ImageInfo } from '@ord/core';
+import type { AssetRef, ImageInfo } from '@ord/core';
 import { pictureKey, mediaPictureUrl } from './pictures.ts';
 import { DecoderPool } from './decoder-pool.ts';
 import { FrameCache } from './frame-cache.ts';
@@ -474,29 +474,27 @@ export class AssetMedia {
   }
 
   /**
-   * Loads the players' profile pictures of `avatars` for an export. A picture no longer kept
-   * (the API cache was cleared) or that cannot be decoded is let go of and listed in `lost`: the
-   * video draws that player's initial, as the preview does without a picture. Resolves to the
+   * Loads the website's pictures `refs` (called `name` in messages) for an export. A picture no
+   * longer kept (the API cache was cleared) or that cannot be decoded is let go of and listed in
+   * `lost`: the video is drawn without it, as the preview is without a picture. Resolves to the
    * pictures loaded, and what releases them.
    */
-  async loadAvatars(
-    avatars: readonly AvatarRef[],
-  ): Promise<{ loaded: AvatarRef[]; lost: AvatarRef[]; release: () => void }> {
-    const used = avatars.map((avatar) => ({
-      avatar,
-      picture: this.use(pictureKey(avatar.sha256)),
-    }));
-    for (const { picture } of used) this.names.set(picture.key, 'profile picture');
-    const loaded: AvatarRef[] = [];
-    const lost: AvatarRef[] = [];
+  async loadWebsite<T extends { readonly sha256: string }>(
+    refs: readonly T[],
+    name: string,
+  ): Promise<{ loaded: T[]; lost: T[]; release: () => void }> {
+    const used = refs.map((ref) => ({ ref, picture: this.use(pictureKey(ref.sha256)) }));
+    for (const { picture } of used) this.names.set(picture.key, name);
+    const loaded: T[] = [];
+    const lost: T[] = [];
     const kept: Picture[] = [];
-    for (const { avatar, picture } of used) {
+    for (const { ref, picture } of used) {
       await picture.loaded;
       if (picture.status === 'ready') {
-        loaded.push({ ...avatar });
+        loaded.push({ ...ref });
         kept.push(picture);
       } else {
-        lost.push({ ...avatar });
+        lost.push({ ...ref });
         this.release(picture);
       }
     }

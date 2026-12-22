@@ -75,9 +75,10 @@ export interface MediaInspection {
     readonly label: string;
     /** What conversion also does: applies the rotation, makes the frame rate constant. */
     readonly also: readonly string[];
+    /** About how large the converted file is; null when nothing is known of the file's picture. */
     readonly estimates: Readonly<
       Record<ConvertQuality, Readonly<Record<'full' | 'half', { bytes: number }>>>
-    >;
+    > | null;
   } | null;
   /** Whether the file can be linked instead of copied (it is read as it is, is a local file and is not being written). */
   readonly linkable: boolean;

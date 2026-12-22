@@ -23,6 +23,7 @@ import { describeStyleWarning } from '../../render/hud/hud.ts';
 import { offeredStyles, shownDraftIds } from './offered-styles.ts';
 import { currentStyles, isDraftStyle, packSourceOf } from '../../render/pack/installed-packs.ts';
 import type { FolderTarget } from '../../project/style-folder-target.ts';
+import { LaterEdit, mayApply } from '../../project/later-edit.ts';
 import { linksOf } from '../../project/style-links.ts';
 import type { StyleLinks } from '../../project/style-links.ts';
 import { attachDropdown } from '../../ui/dropdown.ts';
@@ -132,16 +133,19 @@ function importItem(input: StyleSectionInput): DropdownItem {
     label: 'Import style pack…',
     icon: null,
     name: 'import-style-pack',
-    run: () =>
-      void importStylePack((pack) => {
+    run: () => {
+      const work = new LaterEdit(input.state);
+      void importStylePack(async (pack) => {
         if (pack.manifest.type !== input.type) {
           showToast(
             `${pack.manifest.name} is a style for ${input.describeType(pack.manifest.type)}.`,
           );
           return;
         }
-        input.onInstalled(pack);
-      }),
+        if (await mayApply(work, pack.manifest.name, showToast, 'installed'))
+          input.onInstalled(pack);
+      });
+    },
   };
 }
 

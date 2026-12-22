@@ -29,7 +29,6 @@ function slot(name: string, value: Readonly<CardRule>): string {
   return `${name} ${value.enabled ? `${value.duration / 1000} s` : 'off'}`;
 }
 
-/** What is told of the cards a layout preset keeps shorter than the project has them; null for none. */
 export function shortenedCardsText(cards: readonly SceneKind[]): string | null {
   if (cards.length === 0) return null;
   const names = cards.map((scene) => SCENE_NAMES[scene]).join(', ');

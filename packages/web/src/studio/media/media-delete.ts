@@ -36,14 +36,14 @@ export async function deleteFromLibrary(project: RemovalProject, asset: AssetRef
     return;
   }
   if (answer.status === 'cancelled') return;
-  const edit = answer.removeFromProject();
-  if (edit !== null) {
-    showToast(edit, 'error');
-    return;
-  }
-  const problem = await trashAsset(asset.sha256, asset.name);
+  const { removed, problem } = await answer.carryOut(async () => {
+    const failed = await trashAsset(asset.sha256, asset.name);
+    if (failed === null) return [asset.sha256];
+    showToast(failed, 'error');
+    return [];
+  });
   if (problem !== null) showToast(problem, 'error');
-  else {
+  else if (removed.length > 0) {
     showToast(
       `Moved “${asset.name}” to the trash${answer.affects === null ? '' : ` · ${answer.affects} show Media offline`}`,
       'info',

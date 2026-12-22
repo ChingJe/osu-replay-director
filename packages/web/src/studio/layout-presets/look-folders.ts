@@ -15,6 +15,7 @@ import { putLookIn } from '../../layout-presets/look-put-in.ts';
 import { installedLook } from '../../layout-presets/look-steps.ts';
 import { describeError } from '../../messages.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
+import { LaterEdit, mayApply } from '../../project/later-edit.ts';
 import { holdsLink } from '../../project/look-plan.ts';
 import { refreshStylePacks } from '../../project/pack-list.ts';
 import { linksOf } from '../../project/style-links.ts';
@@ -75,6 +76,7 @@ export class LookFolders {
   /** `Install…`: installs the styles of the version shown (the layout preset file the main process makes of it), then the project draws them. */
   private async install(links: StyleLinks, folder: StyleFolderState): Promise<void> {
     const { state, layoutPresets } = this.config;
+    const work = new LaterEdit(state);
     const token = await call('styleFolders.offer', { link: folder.link });
     const preview = await call('layoutPresets.previewImport', { token });
     openImportDialog(preview, async (choice) => {
@@ -87,6 +89,7 @@ export class LookFolders {
       });
       await refreshStylePacks().catch((error: unknown) => console.error(error));
       await layoutPresets.refresh();
+      if (!(await mayApply(work, layoutPreset.manifest.name, showToast, 'installed'))) return;
       const made = await installedLook(links, state, folder, styleIdsByRole(layoutPreset));
       if (!made) showToast('No style of the folder was installed.', 'error');
     });
