@@ -238,9 +238,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
           size: 14,
           colour: muted,
           tabular: true,
-          // The score ends before the combo, which is at most five digits wide.
           maxWidth: `${right(fromRight.combo)} - var(--nameX) - ${Math.ceil(14 * 3.9)} - 8`,
-          // A pixel less than `maxWidth` leaves, so that it only counts beside a combo that gave way.
           endBefore: { node: 'combo', gap: 7 },
           shrink: 'both',
         }),
