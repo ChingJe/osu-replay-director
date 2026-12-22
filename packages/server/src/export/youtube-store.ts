@@ -3,9 +3,26 @@
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { YOUTUBE_FILE_EXTENSIONS, youtubeExtensions } from '@ord/core';
-import type { YoutubeFiles } from '@ord/core';
+import type { YoutubeFiles, YoutubeFilesKept } from '@ord/core';
+import { filesystemFailure } from '../fs/failures.ts';
 import type { OutputFile } from './output-file.ts';
 import type { QueueEntry } from './queue-store.ts';
+
+function notSaved(error: unknown, kept: YoutubeFilesKept): string {
+  const both = kept === 'both';
+  const known =
+    // The video is in its folder already: what is missing is this store's own copy.
+    (error as NodeJS.ErrnoException).code === 'ENOENT'
+      ? null
+      : filesystemFailure(
+          error,
+          both ? 'the thumbnail and the text were not saved' : 'the text was not saved',
+          'write',
+          { place: 'The folder for videos' },
+        );
+  const what = both ? 'The thumbnail and the text' : 'The text';
+  return known?.message ?? `${what} could not be saved beside the video.`;
+}
 
 export class YoutubeStore {
   readonly #folder: string;
@@ -42,8 +59,7 @@ export class YoutubeStore {
       } catch (error) {
         delete item.youtubeFiles;
         failed(error);
-        const what = kept === 'both' ? 'The thumbnail and the text' : 'The text';
-        return [`${what} could not be saved beside the video.`];
+        return [notSaved(error, kept)];
       }
     }
     return youtubeWarning === undefined ? [] : [youtubeWarning];

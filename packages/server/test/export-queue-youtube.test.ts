@@ -3,6 +3,7 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportJob, ExportQueueItem } from '@ord/core';
+import { OutputFile } from '../src/export/output-file.ts';
 import { ExportQueue } from '../src/export/queue.ts';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
@@ -179,6 +180,18 @@ describe('the thumbnail and the text beside a video', () => {
     ]);
     expect(await videos()).toEqual(['Song.mp4']);
     expect(warned.length).toBe(1);
+  });
+
+  it.each([
+    ['ENOSPC', 'The drive ran out of space; the thumbnail and the text were not saved.'],
+    ['EBADF', 'The thumbnail and the text could not be saved beside the video.'],
+  ])('say why they cannot be written (%s)', async (code, message) => {
+    vi.spyOn(OutputFile.prototype, 'putBeside').mockRejectedValue(
+      Object.assign(new Error('no'), { code }),
+    );
+    const queue = await openQueue();
+    await queue.enqueue(job(), [], YOUTUBE);
+    expect((await render(queue)).warnings).toEqual([message]);
   });
 
   it('are the text alone when the thumbnail could not be drawn', async () => {
