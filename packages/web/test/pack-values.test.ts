@@ -246,6 +246,17 @@ describe('the values a style pack reads of a frame', () => {
     expect(withWidgets.get('leaderboard.liveRank')).toBe(7);
   });
 
+  it('gives the stars of the whole beatmap apart from those of the play so far', () => {
+    const names = ['stars.text', 'beatmap.stars', 'beatmap.stars.text'];
+    const widgets = { stars: 0 } as unknown as WidgetFrame;
+    const known = { difficulty: { starRating: 6.789 } } as unknown as WidgetSources;
+    const values = read(names, { widgets, widgetSources: known });
+    expect(names.map((name) => values.get(name))).toEqual(['0.00', 6.789, '6.78']);
+    const unknown = { difficulty: null } as unknown as WidgetSources;
+    const without = read(names, { widgets, widgetSources: unknown });
+    expect(names.map((name) => without.get(name))).toEqual(['0.00', null, null]);
+  });
+
   it('gives the star colour of the rating as it is written, rounded down to two decimals', () => {
     const colour = (stars: number) =>
       read(['stars.colour'], { widgets: { stars } as unknown as WidgetFrame }).get('stars.colour');

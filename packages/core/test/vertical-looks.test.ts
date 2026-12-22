@@ -369,6 +369,14 @@ describe('the place on the leaderboard while it changes', () => {
   });
 });
 
+describe('the song at the top', () => {
+  it('has the stars of the whole beatmap from the first frame, as the beatmap card has', () => {
+    const values = { stars: 0, 'stars.text': '0.00', 'beatmap.stars.text': '6.78' };
+    const frame = frameIn(pack('mapInfo.arc-vertical'), { name: 'start', values }, ARC_THEME);
+    expect(texts(frame).stars).toBe('6.78');
+  });
+});
+
 describe('the vertical beatmap card', () => {
   it('has an opaque plate in the colour its surface has over black', () => {
     const manifest = pack('beatmapCard.arc-vertical');

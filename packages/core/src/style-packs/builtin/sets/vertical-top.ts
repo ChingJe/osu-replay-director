@@ -18,9 +18,9 @@ import { VERTICAL, VERTICAL_BOXES, onBaseline, verticalPlace } from './vertical-
 const SONG_WIDTH = VERTICAL_BOXES.mapInfo.width;
 const STAR = { radius: 14, numberX: 34, size: 32, gap: 12 } as const;
 
-const STARS_SHOWN = 'var(--stars) and stars.text != null';
+const STARS_SHOWN = 'var(--stars) and beatmap.stars.text != null';
 /** At most 0.7 of the size to a character. */
-const STARS_WIDTH = `(${STARS_SHOWN} ? ${STAR.numberX + STAR.gap} + length(stars.text ?? '') * ${STAR.size * 0.7} : 0)`;
+const STARS_WIDTH = `(${STARS_SHOWN} ? ${STAR.numberX + STAR.gap} + length(beatmap.stars.text ?? '') * ${STAR.size * 0.7} : 0)`;
 
 /** The song: its title over its star rating and the name of its difficulty. */
 export function verticalSong(tokens: SetTokens): StylePackManifest {
@@ -70,7 +70,7 @@ export function verticalSong(tokens: SetTokens): StylePackManifest {
                 onBaseline(
                   setText(tokens, {
                     id: 'stars',
-                    text: '{stars.text}',
+                    text: '{beatmap.stars.text}',
                     x: STAR.numberX,
                     y: 95,
                     size: STAR.size,
