@@ -17,6 +17,7 @@
  */
 
 import { EXPORT_AUDIO_CHANNELS, EXPORT_SAMPLE_RATE } from '@ord/core';
+import { nextTask } from '../../next-task.ts';
 import { MixRenderer } from './mix-render.ts';
 import type { CueSpan } from './mix-render.ts';
 import type { MixPlan, MixSound, Pcm } from './mix-types.ts';
@@ -26,23 +27,6 @@ export const BLOCK_FRAMES = EXPORT_SAMPLE_RATE;
 
 /** How long the mix works before it gives the thread back, ms. */
 const SLICE_MS = 8;
-
-/**
- * Lets the messages and the timers of the thread be handled before the mix goes on. A message and
- * not a timer: timers nested more than five deep are held back to 4 ms each, a block of the mix is
- * a couple of milliseconds of work, and a timer between blocks made a mix of 22 minutes wait more
- * than five seconds for nothing.
- */
-function nextTask(): Promise<void> {
-  return new Promise((resolve) => {
-    const channel = new MessageChannel();
-    channel.port1.onmessage = () => {
-      channel.port1.close();
-      resolve();
-    };
-    channel.port2.postMessage(null);
-  });
-}
 
 /** The decoded audio a plan refers to (decoded at 48 kHz by the page, or at their own rate). */
 export interface MixAssets {
