@@ -65,7 +65,7 @@ body[data-manual='open'] .playback {
     display: none;
   }
 }
-@container playback-top (width < 1630px) {
+@container playback-top (width < 1660px) {
   .playback[data-studio] .playback-export {
     width: var(--control-sm);
     padding: 0;
@@ -167,6 +167,22 @@ body[data-manual='open'] .playback {
   width: max-content;
   /* 480 px are taken at its left at most while the open manual makes the bar this narrow. */
   max-width: min(480px, 100cqw - 480px);
+}
+
+/* The thumbnail's Undo is at the right in the bar, and a notice under the pointer stays: there the
+   notice ends where the slot does, or starts at the bar's left end when it is longer. */
+.playback[data-studio][data-workspace='thumbnail'] .playback-top {
+  position: relative;
+}
+.playback[data-studio][data-workspace='thumbnail'] .toast-slot {
+  anchor-name: --toast-slot;
+}
+.playback[data-studio][data-workspace='thumbnail'] .toast-slot .toast {
+  position: absolute;
+  inset: 0 anchor(--toast-slot right) 0 0;
+  place-self: center end;
+  width: fit-content;
+  max-width: 480px;
 }
 
 /* What gives way in the studio's bar: the title, then the skin, then the mods. Each factor is so
