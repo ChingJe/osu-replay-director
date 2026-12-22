@@ -1,17 +1,17 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
-import { MODS_TEXT_FLOOR, NAME_TEXT, nameFit, rankRoom } from '../leaderboard-shared.ts';
+import { MODS_TEXT_FLOOR, NAME_TEXT, rankRoom } from '../leaderboard-shared.ts';
 import { PLACEHOLDER_TONES, standInPicture } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   GLIDING_PP,
+  NAME_BEFORE_PP,
   TOTAL_SCORE,
   boardParams,
   boardRows,
   boardVars,
   dimmedPart,
   setBoardRoot,
-  ppRoom,
   rowContent,
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
@@ -213,10 +213,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         size: 17,
         weight: 700,
         colour: text,
-        // The name ends before the pp, which is at most four digits wide.
-        ...nameFit(
-          `var(--contentWidth) - ${apart(fromRight.pp)} - ${ppRoom(18, true)} - var(--nameX) - 8`,
-        ),
+        ...NAME_BEFORE_PP,
         ...(tokens.capitals ? { uppercase: true } : {}),
       }),
       cell(tokens, {

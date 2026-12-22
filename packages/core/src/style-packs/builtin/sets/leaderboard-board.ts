@@ -4,6 +4,7 @@ import {
   ORDER_PARAM,
   SIZE_PARAM,
   boardRoot,
+  endsBefore,
   rowsParam,
 } from '../leaderboard-shared.ts';
 import {
@@ -50,15 +51,8 @@ export function dimmedPart(children: readonly StyleNode[]): StyleNode {
 export const TOTAL_SCORE =
   "{item.score.total == null ? '—' : item.score.total >= 999500000 ? fixed(item.score.total / 1000000000, 2) + 'B' : item.score.total >= 99950000 ? fixed(item.score.total / 1000000, 0) + 'M' : fixed(item.score.total / 1000000, 1) + 'M'}";
 
-/**
- * The room a pp of at most four digits takes (with the thousands separator), whose text is `size`
- * px high (with its `pp` unit when `unit`), so that a name before it can be fitted to what is
- * left. A wide font's digits take about 2.9 times the size, so that is what a pp without its
- * unit reserves.
- */
-export function ppRoom(size: number, unit: boolean): number {
-  return Math.ceil(size * (unit ? 4 : 2.9));
-}
+/** A row's name: it ends before the pp as drawn, and gives way to it down to 15 of the widest letters. */
+export const NAME_BEFORE_PP = { ...endsBefore('pp'), minShrink: 0.3 };
 
 /**
  * The options of a set's leaderboard: the rows, the order, how the list follows the play (the

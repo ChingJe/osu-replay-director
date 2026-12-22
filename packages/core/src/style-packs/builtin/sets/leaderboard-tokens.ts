@@ -158,9 +158,8 @@ export interface LeaderboardBracket {
   readonly ppUnitGap: number;
   readonly ppRoom: number;
   readonly accuracyRoom: number;
-  /** What the details leave free at the right of the row, and the room of the name beside the pp. */
+  /** What the details leave free at the right of the row. */
   readonly detailsFree: number;
-  readonly nameFree: number;
   readonly modsColumn: number;
   /**
    * The mods written as text when no skin has icons for them: their size, the room they have and

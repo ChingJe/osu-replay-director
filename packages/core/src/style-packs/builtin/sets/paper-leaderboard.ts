@@ -2,10 +2,11 @@
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
-import { MODS_TEXT_FLOOR, NAME_TEXT, nameFit, rankRoom } from '../leaderboard-shared.ts';
+import { MODS_TEXT_FLOOR, NAME_TEXT, rankRoom } from '../leaderboard-shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   GLIDING_PP,
+  NAME_BEFORE_PP,
   TOTAL_SCORE,
   boardParams,
   boardRows,
@@ -131,7 +132,7 @@ function content(tokens: SetTokens, shape: LeaderboardPaper): StyleNode {
         y: name.y,
         size: name.size,
         weight: name.weight,
-        ...nameFit(`var(--contentWidth) - ${name.keepRight} - var(--nameX)`),
+        ...NAME_BEFORE_PP,
       }),
       paperNumber(tokens, {
         id: 'pp',

@@ -1,16 +1,16 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
-import { MODS_TEXT_FLOOR, NAME_TEXT, nameFit, rankRoom } from '../leaderboard-shared.ts';
+import { MODS_TEXT_FLOOR, NAME_TEXT, rankRoom } from '../leaderboard-shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   GLIDING_PP,
+  NAME_BEFORE_PP,
   TOTAL_SCORE,
   boardParams,
   boardRows,
   boardVars,
   dimmedPart,
   setBoardRoot,
-  ppRoom,
   rowContent,
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
@@ -107,11 +107,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
         size: shape.nameSize,
         weight: 900,
         colour: ink,
-        // The name ends before the pp, which is at most four digits wide; a longer one is
-        // shrunk to fit.
-        ...nameFit(
-          `var(--contentWidth) - ${fromRight.pp} - ${ppRoom(shape.ppSize, true)} - ${shape.nameX} - 8`,
-        ),
+        ...NAME_BEFORE_PP,
       }),
       small({
         id: 'score',

@@ -5,10 +5,11 @@
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { brackets } from '../bracket-draw.ts';
-import { NAME_TEXT, nameFit } from '../leaderboard-shared.ts';
+import { NAME_TEXT } from '../leaderboard-shared.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
 import {
   GLIDING_PP,
+  NAME_BEFORE_PP,
   TOTAL_SCORE,
   boardParams,
   boardRows,
@@ -77,7 +78,7 @@ function content(tokens: SetTokens, shape: LeaderboardBracket): StyleNode {
         size: shape.nameSize,
         weight: shape.nameWeight,
         colour: name,
-        ...nameFit(`var(--contentWidth) - ${shape.nameX} - ${shape.nameFree}`),
+        ...NAME_BEFORE_PP,
       }),
       {
         type: 'group',
