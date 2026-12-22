@@ -18,6 +18,7 @@ import type { MarkersContent } from '../playback/timeline-markers.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import type { PlaybackSetup } from '../playback/playback-setup.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
+import type { VideoTiming } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { ToastKind } from '../messages.ts';
 import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
@@ -47,6 +48,7 @@ export interface StudioHost {
   readonly markers: MarkersContent;
   /** The project's frame length now, ms. */
   frameMs(): number;
+  readonly timing: VideoTiming;
   /** The loaded skin of an environment a HUD part draws with; null where the first skin's serves. */
   skinOf(environment: SkinEnvironment): SkinSource | null;
   /** The player's settings now. */
@@ -136,8 +138,6 @@ export function mountStudio(host: StudioHost): Studio {
     board: () => controller.current?.session.widgetFeed?.boardsVersion ?? 0,
   });
   exposeScenesHook(scenes);
-  // The studio, once there is one (it draws the video while it is made).
-  let made: Studio | null = null;
   const studio: Studio = new Studio({
     screen: host.screen,
     view: host.view,
@@ -166,7 +166,7 @@ export function mountStudio(host: StudioHost): Studio {
     thumbnail: thumbnailHost(host, scenes),
     redraw: () =>
       controller.current?.renderer.setVideo(
-        projectVideoLook(project.project, made?.timing, host.skinOf),
+        projectVideoLook(project.project, host.timing, host.skinOf),
       ),
     boxes: (): ReadonlyMap<string, LayoutRect> =>
       controller.current?.renderer.elementBoxes() ?? new Map(),
@@ -203,7 +203,6 @@ export function mountStudio(host: StudioHost): Studio {
       host.syncLook(open);
     },
   });
-  made = studio;
   // Clips whose mod icons are of a skin the library no longer has go back to text badges (one
   // step the user can undo, with a warning). A list that cannot be read says nothing of them.
   void repairModIconSkinsAtOpen(

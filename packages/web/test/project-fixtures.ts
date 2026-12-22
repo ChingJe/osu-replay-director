@@ -11,6 +11,10 @@ import { openProject as openStoredProject, projectOf } from '../src/project/proj
 import type { LoadLook } from '../src/project/load-look.ts';
 import type { OpenedProject, SceneDefaults, StudioProject } from '../src/project/project.ts';
 import { StudioState } from '../src/project/studio-state.ts';
+import type { LayoutRect } from '@ord/core';
+import type { VideoTiming } from '../src/playback/video-look.ts';
+import { PlanSource } from '../src/studio/preview/plan-source.ts';
+import { studioTiming } from '../src/studio/control/timing.ts';
 import { lookOfOptions, withProjectAuto, withProjectLook } from '../src/play/project-look.ts';
 import type { PlaybackOptions } from '../src/play/playback-types.ts';
 import type { LoadStart, ProjectHost } from '../src/studio/versions/project-host.ts';
@@ -59,6 +63,23 @@ export const FACTS: PlayFacts = {
   songLength: 60_000,
   appears: {},
 };
+
+const PLAYFIELD: LayoutRect = { x: 320, y: 90, width: 1280, height: 900 };
+
+/** What the player reads of `timeline`, as it is at each ask, its playfield at `PLAYFIELD`. */
+export function timingOf(
+  timeline: () => EditTimeline,
+  facts: PlayFacts = FACTS,
+): { timing: VideoTiming; plans: PlanSource; boxes: () => Map<string, LayoutRect> } {
+  const boxes = (): Map<string, LayoutRect> => new Map([['playfield', PLAYFIELD]]);
+  const state = {
+    get timeline() {
+      return timeline();
+    },
+  } as unknown as StudioState;
+  const plans = new PlanSource({ state, facts, frameMs: () => 1000 / 60, boxes });
+  return { timing: studioTiming({ state, plans }), plans, boxes };
+}
 
 /** The projects as the main process keeps them, by key: each as the JSON it was saved as. */
 export type ProjectMemory = Map<string, unknown>;

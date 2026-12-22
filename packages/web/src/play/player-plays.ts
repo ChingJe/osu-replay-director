@@ -1,7 +1,7 @@
 /**
  * The skins the player draws the project with. The player draws the project, so each moment of
- * the replay is drawn as the playfield clip that plays it draws it: in that clip's skin, with its
- * cursor and 300s, over the background clip that covers it, and each HUD element that draws the
+ * the video is drawn as its play or failure clip draws it: in that clip's skin, with its
+ * cursor and 300s, over the background clip there, and each HUD element that draws the
  * skin's pictures is made with its own clip's skin (`skinOf`). The renderer the playback was
  * loaded with draws the first clip's skin; the skins of the other clips are loaded beside it, one
  * renderer for each skin environment, by the same `PlayGames` the studio's preview uses (its limit
@@ -9,21 +9,16 @@
  * moment (`GameRenderer.setPlayRouting`).
  */
 
-import {
-  NO_BACKGROUND,
-  backgroundClipAt,
-  failureLook,
-  playfieldLookAt,
-  skinEnvironmentsOf,
-} from '@ord/core/edit';
+import { skinEnvironmentsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
 import { PlayGames } from '../export/play-games.ts';
 import type { PlayParts } from '../playback/playback-setup.ts';
+import type { VideoTiming } from '../playback/video-look.ts';
 import type { GameRenderer } from '../render/renderer.ts';
 import type { PlayRoute } from '../render/play-route.ts';
 import { mediaMemory } from '../render/media/media-memory.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
-import type { SkinSource } from '../render/types.ts';
+import type { Moment, SkinSource } from '../render/types.ts';
 
 /** The number the next player's owner name for the memory it reserves gets. */
 let nextOwner = 0;
@@ -36,6 +31,7 @@ export interface PlayerPlaysInput {
   readonly hostEnvironment: Readonly<SkinEnvironment>;
   /** The project's time line now; null before there is one. */
   timeline(): Readonly<EditTimeline> | null;
+  readonly playAt: VideoTiming['play'];
   /** Told when a skin of the video could not be loaded (its plays are drawn in the first skin). */
   onProblem(message: string): void;
   /**
@@ -76,24 +72,21 @@ export class PlayerPlays {
         input.onProblem(message);
       },
     });
-    host.setPlayRouting((time) => this.routeAt(time));
+    host.setPlayRouting((moment) => this.routeAt(moment));
   }
 
   /**
-   * How the moment `time` of the replay is drawn. Asked for every frame, so it makes nothing
-   * while the answer stays the same: the route made last is given again when the renderer, the
-   * cursor and 300s and the background it says are the same ones.
+   * How `moment` of the video is drawn. While the answer stays the same (the renderer, the
+   * cursor and 300s, the background) the route made last is given again.
    */
-  private routeAt(time: number): PlayRoute | null {
-    const timeline = this.input.timeline();
+  private routeAt(moment: Moment | null): PlayRoute | null {
+    const play = this.input.playAt(moment);
     // Before there is a project nothing is routed: the renderer's own look stands.
-    if (timeline === null) return null;
-    const look = playfieldLookAt(timeline, time);
+    if (play === null) return null;
+    const { look } = play;
     const found = this.games.of(look);
     const game = found === this.host ? null : found;
-    const background = backgroundClipAt(timeline, time);
-    const dim = background === null ? NO_BACKGROUND.dim : background.dim;
-    const blur = background === null ? NO_BACKGROUND.blur : background.blur;
+    const { dim, blur } = play.background;
     const last = this.route;
     if (
       last !== null &&
@@ -126,7 +119,6 @@ export class PlayerPlays {
   follow(): void {
     const timeline = this.input.timeline();
     if (timeline === null || this.disposed) return;
-    this.followFailure();
     const { drawn, elementsOnly } = skinEnvironmentsOf(timeline, currentStyles());
     const key = JSON.stringify([drawn, elementsOnly]);
     if (key === this.environmentsKey) return;
@@ -139,30 +131,7 @@ export class PlayerPlays {
       if (this.disposed) return;
       // The textures of the skins besides the host's count against the memory limit.
       mediaMemory.reserve(this.memoryOwner, this.games.extraBytes);
-      this.followFailure();
       if (changed) this.input.onSkins();
-    });
-  }
-
-  /**
-   * Tells the host how the play of the failure effect is drawn: with the look of the project's
-   * failure effect clip, in the skin of that look (the host's while it is not loaded).
-   */
-  private followFailure(): void {
-    const timeline = this.input.timeline();
-    const look = timeline === null ? null : failureLook(timeline);
-    if (look === null) {
-      this.host.setFailurePlay(null);
-      return;
-    }
-    const game = this.games.of(look);
-    this.host.setFailurePlay({
-      game: game === this.host ? null : game,
-      look: {
-        cursorSize: look.cursorSize,
-        automaticCursorSize: look.automaticCursorSize,
-        hideHit300: look.hideHit300,
-      },
     });
   }
 
@@ -197,7 +166,6 @@ export class PlayerPlays {
     if (this.disposed) return;
     this.disposed = true;
     this.host.setPlayRouting(null);
-    this.host.setFailurePlay(null);
     this.route = null;
     this.games.dispose();
     mediaMemory.reserve(this.memoryOwner, 0);

@@ -3,7 +3,7 @@
 // the effect; only effects that are drawn count, and without one nothing changes.
 import { describe, expect, it } from 'vitest';
 import type { EditTimeline, FailClip, StoryboardClip } from '../src/edit/edit-timeline.ts';
-import { failSpans, slowedTime, storyboardTime } from '../src/edit/fail-clock.ts';
+import { failSpans, failureProgress, slowedTime, storyboardTime } from '../src/edit/fail-clock.ts';
 import { storyboardClip } from '../src/edit/media-clips.ts';
 import { fail, timeline, videoTrack } from './edit-fixtures.ts';
 import { input, layersAt, ofKind } from './edit-plan-fixtures.ts';
@@ -35,6 +35,21 @@ function withFail(
 function shown(value: EditTimeline, at: number): number {
   return ofKind(layersAt(input(value), at), 'storyboard')[0]!.time;
 }
+
+describe('the progress of a failure effect by the song’s time', () => {
+  it('is the inverse of the slowed time in the classic effect', () => {
+    for (const progress of [0, 0.25, 0.5, 0.9, 1]) {
+      const gone = slowedTime(0, progress, EFFECT_MS, 1.5);
+      expect(failureProgress('classic', gone, EFFECT_MS, 1.5)).toBeCloseTo(progress, 6);
+    }
+    expect(failureProgress('classic', 10 * EFFECT_MS, EFFECT_MS, 1.5)).toBe(1);
+  });
+
+  it('goes on at the play’s rate in the freeze', () => {
+    expect(failureProgress('freeze', 750, EFFECT_MS, 1.5)).toBeCloseTo(0.25, 9);
+    expect(failureProgress('freeze', 10 * EFFECT_MS, EFFECT_MS, 1.5)).toBe(1);
+  });
+});
 
 describe('the storyboard through a failure effect', () => {
   for (const rate of [1, 1.5]) {

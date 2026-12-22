@@ -43,7 +43,7 @@ import { createObjectLayers, createRenderContext } from './context.ts';
 import type { RenderContext } from './context.ts';
 import { cursorSizeFor } from './cursor.ts';
 import { FlashlightOverlay } from './flashlight.ts';
-import type { PlayDrawLook, PlayRoute } from './play-route.ts';
+import type { PlayRoute } from './play-route.ts';
 import { PlayLook } from './play-look.ts';
 import type { FrameLayout } from './hud/element.ts';
 import { ElementLayers } from './hud/element-layers.ts';
@@ -63,7 +63,7 @@ import { SliderBodyFactory } from './slider-body.ts';
 import { ThroughSkins } from './through-skin.ts';
 import type {
   LookOptions,
-  PlayfieldAt,
+  Moment,
   RenderFrame,
   RendererConfig,
   SkinSource,
@@ -129,8 +129,9 @@ export class GameRenderer {
   private layout: Layout;
   /** The layout the video's own playfield element gives (what the elements' boxes are worked out in). */
   private base: Layout;
-  /** Where the time line puts the playfield at a time, and the anchor its box is placed by (see `followPlayfield`). */
-  private playfieldAt: PlayfieldAt | null;
+  private video: Pick<VideoLook, 'clock' | 'playfield'>;
+  private shownTime = 0;
+  private shown: Moment | null = null;
   /** How the frame was last fitted in its container (see `resize`). */
   private fit = { resolution: 1, scale: 1 };
   /** How the frame is shown in the container, from the last `resize`. */
@@ -183,7 +184,7 @@ export class GameRenderer {
     this.fixed = config.fixedSize === true;
     const video: VideoLook = config.video ?? defaultVideoLook();
     this.layout = this.base = this.layoutOf();
-    this.playfieldAt = video.playfield ?? null;
+    this.video = video;
     this.skinIni = skin.ini;
     this.hitWindows = config.hitWindows;
     this.dimAmount = Math.min(1, Math.max(0, config.options.backgroundDim));
@@ -267,7 +268,7 @@ export class GameRenderer {
       playLayers: this.playLayers,
       hudLayer: () => this.hud.container,
       overlay: () => this.overlay,
-      updateHud: (frame) => this.hud.update(frame.hud, frame.time),
+      updateHud: (frame) => this.hud.update(frame.hud, frame.time, this.shown?.at),
       drawPlayOver: (other, frame) => other.drawPlayOver(frame, this.layout, this.fit),
     });
 
@@ -287,7 +288,7 @@ export class GameRenderer {
   setVideo(video: Readonly<VideoLook>): void {
     if (this.destroyed || this.lost) return;
     this.layout = this.base = this.layoutOf();
-    this.playfieldAt = video.playfield ?? null;
+    this.video = video;
     if (!this.hud.retarget(video)) {
       const old = this.hud;
       const hud = new Hud(this.textures, this.skinIni, this.hitWindows, video, this.background);
@@ -371,13 +372,13 @@ export class GameRenderer {
   }
 
   /**
-   * Puts the playfield where the time line has it at beatmap time `time` (`VideoLook.playfield`),
+   * Puts the playfield where the time line has it at the moment shown (`VideoLook.playfield`),
    * or back where the layout has it. Only the live renderer does this: an export's composition
    * moves the playfield by the clip's box (`setPlayfield`).
    */
-  private followPlayfield(time: number): void {
-    if (this.playfieldAt === null) return;
-    const rect = this.playfieldAt(time);
+  private followPlayfield(): void {
+    if (this.video.playfield === undefined) return;
+    const rect = this.video.playfield(this.shown);
     const next =
       rect === null ? this.base : computeLayout(this.frame.width, this.frame.height, rect);
     if (sameLayout(next, this.layout)) return;
@@ -427,10 +428,12 @@ export class GameRenderer {
    */
   render(frame: RenderFrame): void {
     if (this.destroyed || this.lost) return;
-    const route = this.through.routeAt(frame.time);
+    this.shownTime = frame.time;
+    this.shown = this.video.clock?.(frame.time) ?? null;
+    const route = this.through.routeAt(this.shown);
     if (route !== null) this.setBackground(route.background.dim, route.background.blur);
     const drawer = this.through.choose(route);
-    this.followPlayfield(frame.time);
+    this.followPlayfield();
     if (drawer === this) {
       this.prepare(frame);
       this.renderer.render(this.root);
@@ -461,12 +464,12 @@ export class GameRenderer {
   }
 
   /**
-   * Draws each live frame as `routing` says for its time: in the skin of the renderer it names
-   * (another one made for the environment), with the cursor and 300s and the background it gives.
-   * What it gives is read at every frame, so editing the project needs no load. Null goes back to
-   * this renderer's own skin and `setLook`.
+   * Draws each live frame as `routing` says for its moment of the video: in the skin of the
+   * renderer it names (another one made for the environment), with the cursor and 300s and the
+   * background it gives. What it gives is read at every frame, so editing the project needs no
+   * load. Null goes back to this renderer's own skin and `setLook`.
    */
-  setPlayRouting(routing: ((time: number) => PlayRoute | null) | null): void {
+  setPlayRouting(routing: ((moment: Moment | null) => PlayRoute | null) | null): void {
     this.through.setRouting(routing);
   }
 
@@ -566,17 +569,8 @@ export class GameRenderer {
    * (which the failure effect sinks and fades); nothing else of the scene.
    */
   get stageLook(): StageLook {
-    return this.through.stageLook(this.look);
-  }
-
-  /**
-   * How the play is drawn while the failure effect shows: in the skin of `game` (a renderer
-   * sharing this one's WebGL context; null draws it here) with the cursor and 300s of `look`. Null
-   * leaves it as the routing says (`setPlayRouting`). The effect is given the picture of both
-   * renderers (`stageLook`).
-   */
-  setFailurePlay(play: { game: GameRenderer | null; look: PlayDrawLook } | null): void {
-    this.through.setFailurePlay(play);
+    if (this.overlay === null) return this.look;
+    return this.through.stageLook(this.look, this.video.clock?.(this.shownTime) ?? null);
   }
 
   /** Draws `overlay` over the picture (the player's failure effect), or nothing over it (null). */
@@ -611,7 +605,7 @@ export class GameRenderer {
     this.views.update(time, frame.objects, (index) => this.shots.shakes.at(index));
     this.views.syncFollowPoints(time);
     this.flashlight.update(frame.flashlight ?? null);
-    if (hud) this.hud.update(frame.hud, time);
+    if (hud) this.hud.update(frame.hud, time, this.shown?.at);
     this.shots.cursor.update(frame.cursor, this.layout, now);
   }
 

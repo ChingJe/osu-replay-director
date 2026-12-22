@@ -538,6 +538,22 @@ describe('MusicPlayer', () => {
     expect(player.currentTime()).toBeGreaterThan(0);
   });
 
+  it('refuses another step until the last one has faded in, and leaves both renderings playing', () => {
+    player.setRate(1.5, 1);
+    player.setBuffer(buffer(30));
+    player.start(0);
+    context.advance(500);
+    expect(player.crossfadeRate(1.2, 0.8)).toBe(true);
+    const old = context.sources.filter((source) => source.outputs.includes(context.gains[1]!));
+    context.advance(30);
+    const made = context.sources.length;
+    expect(player.crossfadeRate(0.9, 0.6)).toBe(false);
+    expect(context.sources).toHaveLength(made);
+    for (const source of old) expect(source.stopAt).toBeGreaterThan(context.currentTime);
+    context.advance(11);
+    expect(player.crossfadeRate(0.9, 0.6)).toBe(true);
+  });
+
   it('stops the fading old rendering at once on a pause inside the crossfade window', () => {
     player.setRate(1.5, 1);
     player.setBuffer(buffer(30));
@@ -561,6 +577,15 @@ describe('MusicPlayer', () => {
     player.setRate(1.5, 1);
     player.start(1000);
     expect(player.glideRate(0.5)).toBe(false);
+  });
+
+  it('does not glide a song that is scheduled and not heard yet: its start was worked out for the old rate', () => {
+    player.start(-1000);
+    context.advance(500);
+    expect(player.glideRate(0.5)).toBe(false);
+    expect(context.sources[0]!.playbackRate.value).toBe(1);
+    context.advance(600);
+    expect(player.glideRate(0.5)).toBe(true);
   });
 
   it('changes rate during playback without a jump in time', () => {

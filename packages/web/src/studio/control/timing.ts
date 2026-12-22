@@ -1,17 +1,16 @@
 /**
- * What the player's renderer reads of the studio's time line while the studio is closed: the clock
- * of the elements, what the video shows of each element, and where it puts the playfield, each at
- * the video time that a beatmap time is shown at.
+ * What the player's renderer reads of the studio's time line while the studio is closed: which
+ * moment of the video a frame is, and what the frame plan of that moment draws.
  */
 
-import type { LayoutRect } from '@ord/core';
-import { clipLayers, drawnPlayfieldLook } from '@ord/core/edit';
-import type { VideoTiming } from '../../playback/video-look.ts';
+import { clipLayers, drawnPlayfieldLook, primaryPlayfieldLook } from '@ord/core/edit';
+import type { FramePlan } from '@ord/core/edit';
+import type { DrawnPlay, VideoTiming } from '../../playback/video-look.ts';
 import type { ElementShown } from '../../render/types.ts';
 import type { PlanSource } from '../preview/plan-source.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import { skinIdAt } from '../../playback/skin-at.ts';
-import { videoTimeOfBeatmap } from '../timeline/playhead.ts';
+import { momentShown } from '../timeline/playhead.ts';
+import { enabledPlays } from '../timeline/regions.ts';
 
 /** What the timing reads: the project and the frame plans. */
 export interface TimingSources {
@@ -19,15 +18,22 @@ export interface TimingSources {
   readonly plans: PlanSource;
 }
 
+function backgroundOf(plan: FramePlan | null): DrawnPlay['background'] {
+  let background: DrawnPlay['background'] = { dim: 1, blur: 0 };
+  for (const layer of plan?.layers ?? []) {
+    const clip = layer.kind !== 'dissolve' ? layer : layer.amount < 0.5 ? layer.from : layer.to;
+    if (clip.kind === 'background') background = clip;
+  }
+  return background;
+}
+
 /** The timing of the video the studio edits. */
 export function studioTiming({ state, plans }: TimingSources): VideoTiming {
   return {
-    // The element clock: the video time that beatmap time `time` is shown at.
-    clock: (time) => videoTimeOfBeatmap(state.timeline, time),
+    clock: (time, failing = null) => momentShown(state.timeline, time, failing),
     // What the video shows of each element then (the player's renderer draws the elements so, as
-    // the monitor does); null where the time line has no play at `time` or cannot be planned.
-    shown: (time): ReadonlyMap<string, ElementShown> | null => {
-      const at = videoTimeOfBeatmap(state.timeline, time);
+    // the monitor does); null where the video never shows it or cannot be planned.
+    shown: (at): ReadonlyMap<string, ElementShown> | null => {
       const plan = at === null ? null : plans.at(at);
       if (plan === null) return null;
       const shown = new Map<string, ElementShown>();
@@ -45,18 +51,19 @@ export function studioTiming({ state, plans }: TimingSources): VideoTiming {
       }
       return shown;
     },
-    // The skin the play is drawn with then (the `{skin}` of a text): the picture's own rule, the
-    // front-most play layer of the frame at that video time, as the preview and the export read it.
-    skinAt: (videoTime) => {
-      const plan = videoTime === null ? null : plans.at(videoTime);
-      return plan === null
-        ? skinIdAt(state.timeline, videoTime)
-        : drawnPlayfieldLook(state.timeline, plan.layers).skinId;
+    // A beatmap time the video never shows is drawn as the start of its first play.
+    play: (moment) => {
+      const { timeline } = state;
+      const at = moment?.at ?? Math.min(...enabledPlays(timeline).map((clip) => clip.start));
+      return {
+        look: moment?.clip.look ?? primaryPlayfieldLook(timeline),
+        background: backgroundOf(Number.isFinite(at) ? plans.at(at) : null),
+      };
     },
-    // Where the video puts the playfield then; null where the layout's place stands.
-    playfield: (time): LayoutRect | null => {
-      const at = videoTimeOfBeatmap(state.timeline, time);
-      return at === null ? null : plans.playfieldAt(at);
+    skinAt: (at) => {
+      const plan = at === null ? null : plans.at(at);
+      return drawnPlayfieldLook(state.timeline, plan?.layers ?? []).skinId;
     },
+    playfield: (moment) => (moment === null ? null : plans.playfieldAt(moment)),
   };
 }

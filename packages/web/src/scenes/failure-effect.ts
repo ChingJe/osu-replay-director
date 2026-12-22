@@ -20,11 +20,16 @@ import { ColorMatrixFilter, Container, Graphics } from 'pixi.js';
 import type { ColorMatrix, Filter } from 'pixi.js';
 import { DEFAULT_TIMELINE_RULES, slowedTime } from '@ord/core/edit';
 import { clampUnit } from '@ord/core';
-import type { ComponentTheme, FailureStyle, SceneData } from '@ord/core';
+import type { ComponentTheme, FailureStyle } from '@ord/core';
 import type { LookTarget, StageLook } from '../render/types.ts';
 import { drawStamp, drawStampNote, stampNote, stampPalette } from './failure-stamp.ts';
-import type { StampPalette } from './failure-stamp.ts';
+import type { StampData, StampPalette } from './failure-stamp.ts';
 import { easeOut } from './scene-timing.ts';
+
+interface FrameSize {
+  readonly width: number;
+  readonly height: number;
+}
 
 export interface FailureEffect {
   readonly display: Container;
@@ -39,18 +44,18 @@ export interface FailureEffect {
    * `at`; freeze: `at`).
    */
   gameplayTime(at: number, progress: number, effectMs: number, clockRate: number): number;
-  /** Applies the effect at `progress` to `gameplay` (the renderer's stage) and draws its overlay. */
-  update(gameplay: StageLook, progress: number, frame: { width: number; height: number }): void;
+  /**
+   * Applies the effect at `progress` to `gameplay` (the renderer's stage) and draws its overlay,
+   * both at `opacity` (1 when absent, as for a composed frame, which fades the drawn layer).
+   */
+  update(gameplay: StageLook, progress: number, frame: FrameSize, opacity?: number): void;
   destroy(): void;
 }
 
 /** What the effect shows of the play. */
 export interface FailureEffectOptions {
-  /**
-   * The play (its `play.failed` gives the line under the freeze stamp); null where it is not
-   * known (the player), when the stamp has no line under it.
-   */
-  data: SceneData | null;
+  /** The play (its `play.failed` gives the line under the freeze stamp); null: no line. */
+  data: StampData | null;
   /** The video's component theme: the stamp's colour and the line's font. */
   theme: Readonly<ComponentTheme>;
   /**
@@ -109,8 +114,8 @@ export function freezeMatrix(amount: number): ColorMatrix {
 interface Saved {
   y: number;
   alpha: number;
-  /** The filters the part had; null for none, undefined for a part that takes none. */
-  filters: readonly Filter[] | null | undefined;
+  /** The filters the part had; null for a part that takes none. */
+  filters: readonly Filter[] | null;
 }
 
 /** A part of the picture that takes filters (the whole stage). */
@@ -120,6 +125,7 @@ abstract class BaseEffect implements FailureEffect {
   readonly display = new Container();
   filterBelow: Filter | null = null;
   private readonly saved = new Map<LookTarget, Saved>();
+  private picture: StageLook | null = null;
   protected effectMs: number = DEFAULT_TIMELINE_RULES.failure.effectMs;
 
   gameplayTime(at: number, progress: number, effectMs: number, clockRate: number): number {
@@ -134,37 +140,39 @@ abstract class BaseEffect implements FailureEffect {
     clockRate: number,
   ): number;
 
-  abstract update(
-    gameplay: StageLook,
-    progress: number,
-    frame: { width: number; height: number },
-  ): void;
+  abstract update(gameplay: StageLook, progress: number, frame: FrameSize, opacity?: number): void;
+
+  /** Changes `picture` from now on; the one before is put back first, as the two may share parts. */
+  protected use(picture: StageLook): void {
+    if (this.picture === picture) return;
+    this.restore();
+    this.picture = picture;
+  }
 
   /** How `part` was before the effect first touched it. */
   protected original(part: LookTarget | Filtered): Saved {
     let saved = this.saved.get(part);
     if (!saved) {
-      const filters = 'filters' in part ? part.filters : undefined;
-      saved = {
-        y: part.y,
-        alpha: part.alpha,
-        filters: filters === undefined ? undefined : filters ? [...filters] : null,
-      };
+      // A PixiJS container that never had a filter gives undefined, though its type says a list.
+      const filters = 'filters' in part ? [...(part.filters ?? [])] : null;
+      saved = { y: part.y, alpha: part.alpha, filters };
       this.saved.set(part, saved);
     }
     return saved;
   }
 
-  destroy(): void {
+  private restore(): void {
     for (const [part, saved] of this.saved) {
       if (part.destroyed) continue;
       part.y = saved.y;
       part.alpha = saved.alpha;
-      if (saved.filters !== undefined && 'filters' in part) {
-        part.filters = saved.filters ? [...saved.filters] : null;
-      }
+      if (saved.filters !== null && 'filters' in part) part.filters = [...saved.filters];
     }
     this.saved.clear();
+  }
+
+  destroy(): void {
+    this.restore();
     this.display.destroy({ children: true });
   }
 }
@@ -182,14 +190,16 @@ class ClassicEffect extends BaseEffect {
     return slowedTime(at, progress, effectMs, clockRate);
   }
 
-  update(gameplay: StageLook, progress: number, frame: { width: number; height: number }): void {
+  update(gameplay: StageLook, progress: number, frame: FrameSize, opacity = 1): void {
+    this.use(gameplay);
     const play = gameplay.play;
     const saved = this.original(play);
     const p = clampUnit(progress);
     const sink = p * p;
     // Only the play sinks and fades; the background stays and darkens under the tint.
     play.y = saved.y + SINK * frame.height * sink;
-    play.alpha = saved.alpha * (1 - sink);
+    play.alpha = saved.alpha * (1 - sink) * opacity;
+    this.display.alpha = opacity;
     this.dark
       .clear()
       .rect(0, 0, frame.width, frame.height)
@@ -244,7 +254,8 @@ class FreezeEffect extends BaseEffect {
     }
   }
 
-  update(gameplay: StageLook, progress: number, frame: { width: number; height: number }): void {
+  update(gameplay: StageLook, progress: number, frame: FrameSize, opacity = 1): void {
+    this.use(gameplay);
     const elapsed = clampUnit(progress) * this.effectMs;
     this.filter ??= new ColorMatrixFilter();
     this.filter.matrix = freezeMatrix(easeOut(clampUnit(elapsed / DESATURATE_MS)));
@@ -254,6 +265,9 @@ class FreezeEffect extends BaseEffect {
       const stage = gameplay.stage;
       const saved = this.original(stage);
       stage.filters = [...(saved.filters ?? []), this.filter];
+      this.filter.alpha = opacity;
+      gameplay.play.alpha = this.original(gameplay.play).alpha * opacity;
+      this.display.alpha = opacity;
     }
 
     const scale = frame.height / FRAME_HEIGHT;
