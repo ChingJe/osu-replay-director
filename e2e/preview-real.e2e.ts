@@ -49,6 +49,7 @@ describeWithLocalData(
         async () => {
           const { page, render } = real;
           await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+          exactAfterMs.length = 0;
           const { unequal, identical } = await comparePreviewWithExport(page, start);
           expect(unequal).toEqual([]);
           console.info(`${identical} of ${SCENARIOS.length} frames are bit for bit the export's`);

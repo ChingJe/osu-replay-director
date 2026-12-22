@@ -96,6 +96,7 @@ describe('the studio’s preview', () => {
   });
 
   it('draws each frame as the export does: the same pixels', async () => {
+    exactAfterMs.length = 0;
     const { unequal, identical } = await comparePreviewWithExport(page, start);
     expect(unequal).toEqual([]);
     console.info(`${identical} of ${SCENARIOS.length} frames are bit for bit the export's`);

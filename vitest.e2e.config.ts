@@ -18,6 +18,9 @@ export default defineConfig({
     environment: 'node',
     pool: 'forks',
     fileParallelism: false,
+    // The files of a worker share one process and the modules it has loaded: loading them again
+    // takes seconds a file. `e2e-worker-setup.ts` fails a file that leaves something in it.
+    isolate: false,
     testTimeout: 120_000,
     hookTimeout: 120_000,
     // `expect.poll` waits for the app to have done something; on a busy machine that can take far
