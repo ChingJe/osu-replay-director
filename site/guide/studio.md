@@ -141,7 +141,8 @@ drawn at a lower resolution while the video plays; paused, it is the exported pi
 
 **Save frame** above the monitor (Ctrl+Shift+E) keeps the frame at the playhead as a PNG picture, at
 the size the video is exported at and the same as that frame of the video. While the video plays, it
-pauses first. The picture goes into this project's **Media**, named after its time and the song
+pauses first. It waits for the files and the leaderboard the frame shows, and tells you when a file is
+missing from it. The picture goes into this project's **Media**, named after its time and the song
 (`1m02-345 Song.png`); **Show in library folder** in its menu finds the file. **Use in thumbnail** in
 the notice puts it on the project's [thumbnail](/guide/export#thumbnail).
 
