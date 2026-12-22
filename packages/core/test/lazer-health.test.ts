@@ -47,6 +47,32 @@ describe("lazer's combo flags for health", () => {
 });
 
 describe("lazer's health", () => {
+  it('does not move in a gap between objects, however many breaks are in it', () => {
+    const row = (from: number) =>
+      Array.from({ length: 6 }, (_v, i) => ({ time: from + i * 500, x: 100 + i * 10 }));
+    const healthInTheGap = (events: string[]): number[] => {
+      const game = lazerGame({
+        hp: 8,
+        events,
+        hitObjects: [...row(1000), ...row(13500)].map(({ time, x }) => `${x},100,${time},1,0`),
+      });
+      // One circle is missed, so that the health is not at its top.
+      const hit = row(1000).filter((_circle, i) => i !== 3);
+      const frames = hit.flatMap(({ time, x }) => tap(time, x, 100));
+      for (const at of frames) game.applyFrame(at);
+      return [4000, 6000, 8000, 10_000, 13_400].map((time) => {
+        game.applyFrame(frame(time, 0, 0));
+        return game.health;
+      });
+    };
+    const one = healthInTheGap(['2,3700,13000']);
+    expect(one[0]).toBeGreaterThan(0.1);
+    expect(one[0]).toBeLessThan(0.95);
+    expect(new Set(one).size).toBe(1);
+    expect(healthInTheGap(['2,3700,7000', '2,8000,13000'])).toEqual(one);
+    expect(healthInTheGap(['2,3700,9000', '2,5000,13000'])).toEqual(one);
+  });
+
   it('drains between objects, and gains on hits', () => {
     const game = lazerGame(circles(4, 8));
     play(game, [...tap(1000, 100, 100), frame(2400, 0, 0)]);

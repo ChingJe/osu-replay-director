@@ -129,10 +129,11 @@ interface Period {
 
 /**
  * The breaks, each widened to the end of the last object before it and
- * the start of the first object after it: nothing drains in them.
+ * the start of the first object after it: nothing drains in them. Breaks
+ * between the same two objects are one period, so none overlap.
  */
 function noDrainPeriods(beatmap: ProcessedBeatmap): Period[] {
-  return beatmap.breaks.map((period) => {
+  const widened = beatmap.breaks.map((period) => {
     let start = Number.NEGATIVE_INFINITY;
     let end = Number.POSITIVE_INFINITY;
     for (const object of beatmap.hitObjects) {
@@ -146,6 +147,17 @@ function noDrainPeriods(beatmap: ProcessedBeatmap): Period[] {
     }
     return { start, end };
   });
+  widened.sort((a, b) => a.start - b.start);
+  const merged: Period[] = [];
+  for (const { start, end } of widened) {
+    const last = merged.at(-1);
+    if (last !== undefined && start <= last.end) {
+      merged[merged.length - 1] = { start: last.start, end: Math.max(last.end, end) };
+    } else {
+      merged.push({ start, end });
+    }
+  }
+  return merged;
 }
 
 /** Whether an object starts a combo and ends one, as lazer's health sees it. */
