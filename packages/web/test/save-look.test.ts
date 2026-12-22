@@ -29,7 +29,7 @@ it('names the cards kept at 60 s while their part is chosen', async () => {
   const input = { now, appVersion: '1.0.0', replaces: () => false };
   await chooseLookToSave({ ...input, shortened: ['beatmapCard', 'results'] });
   expect(told).toEqual([
-    'Kept at 60 s, the longest a layout preset can have a card: Beatmap card, Results.',
+    'A layout preset keeps a card for at most 60 s: Beatmap card, Results.',
     null,
   ]);
   await chooseLookToSave({ ...input, shortened: [] });

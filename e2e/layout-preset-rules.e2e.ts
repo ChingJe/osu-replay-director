@@ -259,7 +259,7 @@ describeWithLocalData(
         await page.click('[data-studio="save-as-new"]');
         await page.waitForSelector(`${SAVE}[open]`);
         expect(await page.textContent(`${SAVE} [data-save-note="shortened"]`)).toBe(
-          'Kept at 60 s, the longest a layout preset can have a card: Results.',
+          'A layout preset keeps a card for at most 60 s: Results.',
         );
         await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'Long card');
         await page.click(`${SAVE} [data-action="confirm"]`);

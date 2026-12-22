@@ -33,7 +33,7 @@ function slot(name: string, value: Readonly<CardRule>): string {
 export function shortenedCardsText(cards: readonly SceneKind[]): string | null {
   if (cards.length === 0) return null;
   const names = cards.map((scene) => SCENE_NAMES[scene]).join(', ');
-  return `Kept at ${CARD_RULE_LIMITS.max / 1000} s, the longest a layout preset can have a card: ${names}.`;
+  return `A layout preset keeps a card for at most ${CARD_RULE_LIMITS.max / 1000} s: ${names}.`;
 }
 
 /** The mix a new project starts with, in a few words: the loudness it is set to, or the master volume without one. */

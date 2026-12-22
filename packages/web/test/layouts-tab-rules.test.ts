@@ -246,10 +246,7 @@ describe('a card longer than a layout preset can keep', () => {
       duration: 60_000,
     });
     expect(toast.mock.calls).toEqual([
-      [
-        'Saved to Mine. Kept at 60 s, the longest a layout preset can have a card: Results.',
-        'success',
-      ],
+      ['Saved to Mine. A layout preset keeps a card for at most 60 s: Results.', 'success'],
     ]);
     expect(state.project.timeline).toBe(before);
     // What was just saved is not marked as modified.
