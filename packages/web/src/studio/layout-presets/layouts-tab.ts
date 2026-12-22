@@ -67,7 +67,7 @@ import {
 } from '../../prefs/prefs-store.ts';
 import { layoutPresetFallbacks } from '../../project/project.ts';
 import type { StudioProject } from '../../project/project.ts';
-import { LaterEdit } from '../../project/later-edit.ts';
+import { LaterEdit, mayApply } from '../../project/later-edit.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { startMark } from './start-mark.ts';
 import { modifiedBox, unavailableBox } from './layouts-modified.ts';
@@ -443,25 +443,13 @@ export class LayoutsTab {
     );
   }
 
-  /**
-   * Waits until the project `work` began for may be changed; false when it is not open any more,
-   * and the user is told that `name` was not applied when another version is.
-   */
-  private async mayApply(work: LaterEdit, name: string): Promise<boolean> {
-    const ready = await work.ready();
-    if (ready === 'other') {
-      this.config.toast(`${name} was not applied: another version was opened.`, 'warning');
-    }
-    return ready === 'here';
-  }
-
   /** The dialog that applies some of the parts of `stored` to the project. */
   private applyDialog(stored: StoredLayoutPreset): void {
     openApplyDialog(stored, (parts) => {
       const chosen = layoutPresetWithParts(stored.layoutPreset, parts).parts;
       const work = new LaterEdit(this.config.state);
       void this.readSkins().then(async () => {
-        if (!(await this.mayApply(work, stored.layoutPreset.manifest.name))) return;
+        if (!(await mayApply(work, stored.layoutPreset.manifest.name, this.config.toast))) return;
         // Every part: the project is then made with it; some: it keeps the one it had.
         // The theme of a version 1 file is no part to choose: the parts the user can tick are these.
         const whole =
@@ -499,7 +487,7 @@ export class LayoutsTab {
   ): Promise<void> {
     if (this.skins.length === 0) await this.readSkins();
     const name = stored.layoutPreset.manifest.name;
-    if (!(await this.mayApply(work, name))) return;
+    if (!(await mayApply(work, name, this.config.toast))) return;
     const applied = this.applyParts(
       stored.layoutPreset.parts,
       layoutPresetKey(stored.id),
@@ -721,7 +709,7 @@ export class LayoutsTab {
       await refreshStylePacks().catch((error: unknown) => console.error(error));
       await this.config.layoutPresets.refresh();
       if (stored === null) {
-        if (!(await this.mayApply(work, layoutPreset.manifest.name))) return;
+        if (!(await mayApply(work, layoutPreset.manifest.name, this.config.toast))) return;
         const applied = this.applyParts(
           layoutPreset.parts,
           null,

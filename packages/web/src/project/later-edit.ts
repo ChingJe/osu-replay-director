@@ -81,3 +81,17 @@ export class LaterEdit {
     if (undisturbed) this.step = this.state.step;
   }
 }
+
+/**
+ * Waits until the project `work` began for may be changed; false when it is not open any more, and
+ * the user is told that `name` was not applied when another version is.
+ */
+export async function mayApply(
+  work: LaterEdit,
+  name: string,
+  toast: (message: string, kind: 'warning') => void,
+): Promise<boolean> {
+  const ready = await work.ready();
+  if (ready === 'other') toast(`${name} was not applied: another version was opened.`, 'warning');
+  return ready === 'here';
+}
