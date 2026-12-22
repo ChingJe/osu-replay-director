@@ -22,7 +22,7 @@ import type { ImportedPlay } from './export-run.ts';
 import { invoke, launchApp } from './launch.ts';
 import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
-import { layoutPresetNamed, savedProject } from './saved.ts';
+import { layoutPresetNamed, savedProject, savedProjectWhen } from './saved.ts';
 import { openReplayStudio, placeElement, selectClip } from './studio-elements.ts';
 import { startNewProjectsFrom } from './settings-start-rows.ts';
 
@@ -256,6 +256,9 @@ describeWithLocalData(
           start + 61_000,
         );
         expect(trimmed).toBeNull();
+        // Trimmed to the frame nearest to 61 s.
+        const { duration } = resultsOf((await savedProject(page)).project.timeline);
+        expect(duration).toBeGreaterThan(60_900);
         await page.click('[data-studio="save-as-new"]');
         await page.waitForSelector(`${SAVE}[open]`);
         expect(await page.textContent(`${SAVE} [data-save-note="shortened"]`)).toBe(
@@ -264,13 +267,14 @@ describeWithLocalData(
         await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'Long card');
         await page.click(`${SAVE} [data-action="confirm"]`);
         await page.waitForSelector(SAVE, { state: 'detached' });
-        const { layoutPreset } = await layoutPresetNamed(page, 'Long card');
+        const { id, layoutPreset } = await layoutPresetNamed(page, 'Long card');
         expect(layoutPreset.parts.timeline!.outro.results.duration).toBe(60_000);
-        const saved = await untilValue(
-          () => savedProject(page),
-          ({ project }) => resultsOf(project.timeline).duration > 60_000,
+        // The project is made to follow what was saved, and the card keeps its length.
+        const { project } = await savedProjectWhen(
+          page,
+          (saved) => saved.project.layoutPresetId === `layoutPreset:${id}`,
         );
-        expect(resultsOf(saved.project.timeline).duration).toBeCloseTo(61_000, 3);
+        expect(resultsOf(project.timeline).duration).toBe(duration);
       });
     });
   },
