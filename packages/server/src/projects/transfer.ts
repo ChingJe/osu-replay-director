@@ -10,9 +10,8 @@
  * file and writes nothing, and the import itself, which reads and checks it again, refuses it
  * if it is no longer the file previewed (by its SHA-256), and only then writes: the asset files
  * (in one turn of the asset folder, so that no removal of unused files comes between), the
- * replay and the beatmap set (through the importer's own checks; neither replaces what the
- * library has), and the project. The beatmap is otherwise looked for by its MD5 among everything
- * the library lists, osu! folders included.
+ * replay and the beatmap set (through the importer's own checks), and the project. The beatmap
+ * is otherwise looked for by its MD5 among everything the library lists, osu! folders included.
  */
 
 import { mkdtemp, rm, stat } from 'node:fs/promises';
