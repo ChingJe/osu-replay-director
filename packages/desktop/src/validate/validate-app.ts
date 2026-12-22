@@ -90,5 +90,6 @@ export const APP_VALIDATORS: { readonly [C in AppChannel]: (request: unknown) =>
     (value.answer === 'ready' ||
       value.answer === 'close' ||
       value.answer === 'asking' ||
+      value.answer === 'shown' ||
       value.answer === 'stay'),
 };

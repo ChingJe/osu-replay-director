@@ -1,6 +1,5 @@
-// End-to-end check of closing the application while a video is being made: the question names the
-// video, "Cancel" keeps it going, and "Quit anyway" stops it and leaves the waiting one in the
-// queue, paused at the next start. The render window is stood in for (see `export-worker.ts`).
+// End-to-end check of closing the application while a video is being made: the question, asked again
+// when another video is being made by its answer. The render window is stood in for (`export-worker.ts`).
 import type { ExportWork } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -55,7 +54,24 @@ describe('closing the application while a video is made', () => {
     expect(await states()).toEqual(['running', 'queued']);
   });
 
+  it('asks again when another video is being made by the time of the answer', async () => {
+    await closeWindow();
+    const [first] = (await invoke(page, 'export.queue', {})).items;
+    await exportWorker(launched.app, 'exportWorker.fail', { id: first!.id, message: 'No GPU.' });
+    const work = await exportWorker<ExportWork | null>(launched.app, 'exportWorker.next', {});
+    expect(work).not.toBeNull();
+    const before = await page.$(QUESTION);
+    await page.click(`${QUESTION} [data-action="confirm"]`);
+    await before!.waitForElementState('hidden');
+    await page.waitForSelector(`${QUESTION}[open]`);
+    expect(await page.textContent(QUESTION)).not.toContain('Exports that are waiting');
+    await page.click(`${QUESTION} [data-action="cancel"]`);
+    await page.waitForSelector(QUESTION, { state: 'detached' });
+    expect(await states()).toEqual(['failed', 'running']);
+  });
+
   it('stops it on Quit anyway, and keeps the waiting one for the next start, paused', async () => {
+    await queueExport();
     await closeWindow();
     const closed = launched.app.waitForEvent('close', { timeout: 60_000 });
     await page.click(`${QUESTION} [data-action="confirm"]`);
@@ -63,7 +79,7 @@ describe('closing the application while a video is made', () => {
     launched = await launched.restart();
     page = launched.page;
     await page.waitForSelector('#beatmap-sets', { timeout: 60_000 });
-    expect(await states()).toEqual(['cancelled', 'queued']);
+    expect(await states()).toEqual(['failed', 'cancelled', 'queued']);
     expect((await invoke(page, 'export.queue', {})).paused).toBe(true);
   });
 

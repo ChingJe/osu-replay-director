@@ -73,7 +73,7 @@ import { flushPrefs, initPrefs, loadPrefs, savePrefs } from './prefs/prefs-store
 import { setLibraryPictureLimitMb } from './library/library-pictures.ts';
 import { mediaMemory } from './render/media/media-memory.ts';
 import { builtinSceneLooks } from '@ord/core';
-import type { ProjectPlay, ReplayInfo } from '@ord/core';
+import type { ExportQueueState, ProjectPlay, ReplayInfo } from '@ord/core';
 import { initialState, showingProjects } from './shell/screen/library-state.ts';
 import { revealPlay } from './shell/projects/project-groups.ts';
 import { setSettingsHost } from './settings/settings-screen.ts';
@@ -174,7 +174,7 @@ function dispose(): void {
 const runningAtClose: RunningAtClose = {
   read: async () => {
     const [queue, imports] = await Promise.all([
-      call('export.queue', {}).catch(() => ({ items: [], paused: false })),
+      call('export.queue', {}).catch((): ExportQueueState => ({ items: [], paused: false })),
       call('media.importCount', {}).then(
         ({ count }) => count,
         () => runningImports().length,
@@ -194,17 +194,18 @@ const runningAtClose: RunningAtClose = {
 const closeRequestDeps: CloseRequestDeps = {
   // Exports and imports under way are ended by closing: the user is asked first.
   settle: async () => (await settleSaves()) && (await nothingRunning(runningAtClose)),
-  ask: async () => {
+  ask: async (shown) => {
     if (!(await settleSaves())) {
-      const goOn = await askUnsaved({
+      const answer = askUnsaved({
         title: 'Quit with changes not saved?',
         consequence: 'Closing now loses them.',
         stay: 'Cancel',
         goOn: 'Quit anyway',
       });
-      if (!goOn) return false;
+      shown();
+      if (!(await answer)) return false;
     }
-    return askAboutRunning(runningAtClose);
+    return askAboutRunning(runningAtClose, shown);
   },
   answer: (answer) => call('window.closeAnswer', { answer }),
 };

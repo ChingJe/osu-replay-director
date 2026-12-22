@@ -383,8 +383,8 @@ function sendEvent<E extends IpcEventName>(event: E, payload: IpcEvents[E]): voi
 
 /** How long the page has to write what it holds when the window is closed, ms. */
 const CLOSE_TIMEOUT_MS = 8000;
-/** How long the user has to decide when the page asks whether to quit with changes unsaved, ms. */
-const CLOSE_ASKING_TIMEOUT_MS = 5 * 60 * 1000;
+/** How long the page has to put its question on the screen once it says that it asks, ms. */
+const CLOSE_ASKING_TIMEOUT_MS = 30_000;
 
 const closeGuard = createCloseGuard({
   timeoutMs: CLOSE_TIMEOUT_MS,
@@ -468,6 +468,7 @@ function createWindow(): BrowserWindow {
   // Closing waits for the page to write what it still holds.
   window.on('close', (event) => closeGuard.onClose(event, () => window.close()));
   watchPage(window.webContents, closeGuard);
+  window.on('session-end', () => closeGuard.sessionEnds());
   loadMainPage(window.webContents, pages.main, startupTimeline);
   window.on('closed', () => {
     mainWindow = null;
