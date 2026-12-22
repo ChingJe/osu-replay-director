@@ -11,7 +11,8 @@ packs** add more. A pack is one `.ordstyle` file.
    tiles at the left.
 2. In the inspector, find the **Style** section. It lists the styles of that kind of element
    by name (a card or a thumbnail shows a picture of each).
-3. Click a style to use it.
+3. Click a style to use it. Where there are styles made for vertical videos too, the list has two
+   groups, **Vertical** and **Horizontal**, the one of your project's shape first. You can use both.
 
 Each element or card has its own style: choosing one changes the clips you selected and no other.
 Select several cards of one kind to change them together.
@@ -171,6 +172,18 @@ slider heads that were hit. A pack of version 4 needs a release of osu-replay-di
 A pack that uses something its own version does not have is refused, with the version it needs:
 writing one of the five properties counts whatever its value, so `"overflow": "clip"` needs
 version 3 too. A pack of a later version than the application knows asks for a newer application.
+
+Version 5 adds `orientation`, for a style made for vertical (9:16) videos:
+
+- `"orientation": "vertical"` says that the style is drawn in a frame of 1080 × 1920: a card's `box`
+  is 1080 × 1920, and the `place` of any other style is a place in that frame. A style made for
+  horizontal videos leaves it out. Both kinds can be chosen in every project, and a project lists the
+  ones made for its shape first.
+- A vertical style whose id is another style's followed by `-vertical` (`mine:results.simple` and
+  `mine:results.simple-vertical`) is used in its place where a horizontal layout is put in a
+  vertical project.
+
+A pack of version 5 needs a release of osu-replay-director after 0.3.0, like one of version 4.
 
 ### A leaderboard that follows the play
 

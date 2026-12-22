@@ -22,6 +22,8 @@ import {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
   LAYOUT_PRESET_PARTS,
+  layoutPresetOfShape,
+  shapeOfLayoutPreset,
 } from '../src/layout-presets/layout-preset.ts';
 import type { LayoutPreset, LayoutPresetPart } from '../src/layout-presets/layout-preset.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
@@ -723,6 +725,61 @@ describe('reading layout preset JSON', () => {
     expect(read({ ...layoutPreset, parts: { skin }, assets: [] })).toMatchObject({
       error: 'parts.skin.gameplay.ignoreBeatmapSkin must be present',
     });
+  });
+});
+
+describe('the shape of a layout preset', () => {
+  const vertical = (): LayoutPreset => ({ ...sampleLayoutPreset(), shape: 'vertical' });
+
+  it('is horizontal where the file says nothing, and nothing is written for it', () => {
+    const stored = sampleLayoutPreset();
+    expect(shapeOfLayoutPreset(stored)).toBe('horizontal');
+    const read = readLayoutPresetJson(JSON.stringify(stored), REGISTRY);
+    expect(read).toEqual({ layoutPreset: stored, upgraded: false });
+    expect(JSON.stringify((read as { layoutPreset: LayoutPreset }).layoutPreset)).toBe(
+      JSON.stringify(stored),
+    );
+    expect(layoutPresetWithParts(stored, LAYOUT_PRESET_PARTS, REGISTRY)).not.toHaveProperty(
+      'shape',
+    );
+  });
+
+  it('is read from the file and stays with the parts taken out of it', () => {
+    const read = readLayoutPresetJson(JSON.stringify(vertical()), REGISTRY);
+    expect(read).toEqual({ layoutPreset: vertical(), upgraded: false });
+    expect(shapeOfLayoutPreset(vertical())).toBe('vertical');
+    expect(shapeOfLayoutPreset(layoutPresetWithParts(vertical(), ['tracks'], REGISTRY))).toBe(
+      'vertical',
+    );
+  });
+
+  it('is only ever written as vertical', () => {
+    for (const shape of ['horizontal', 'square', null, undefined, 1]) {
+      expect(check({ ...sampleLayoutPreset(), shape }), String(shape)).toBe(
+        'layoutPreset.shape must be "vertical", or left out for a horizontal video; any other shape needs a newer osu-replay-director',
+      );
+    }
+  });
+
+  it('may say that the backgrounds are in the middle, or nothing of it', () => {
+    const given = (horizontalPicture: unknown) => {
+      const preset = vertical();
+      Object.assign(preset.parts.tracks!, { horizontalPicture });
+      return preset;
+    };
+    expect(check(vertical())).toBeNull();
+    expect(check(given(true))).toBeNull();
+    expect(check(given(false))).toBe('parts.tracks.horizontalPicture must be one of true');
+    expect(readLayoutPresetJson(JSON.stringify(given(true)), REGISTRY)).toEqual({
+      layoutPreset: given(true),
+      upgraded: false,
+    });
+  });
+
+  it('is given and taken away without touching the rest', () => {
+    const horizontal = sampleLayoutPreset();
+    expect(layoutPresetOfShape(horizontal, 'vertical')).toEqual(vertical());
+    expect(layoutPresetOfShape(vertical(), 'horizontal')).toStrictEqual(horizontal);
   });
 });
 

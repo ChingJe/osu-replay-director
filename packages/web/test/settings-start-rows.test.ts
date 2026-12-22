@@ -5,7 +5,7 @@
  */
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_LAYOUT_PRESETS, DEFAULT_YOUTUBE_TEMPLATES } from '@ord/core';
+import { BUILTIN_LAYOUT_PRESETS, DEFAULT_YOUTUBE_TEMPLATES, layoutPresetOfShape } from '@ord/core';
 import type { LayoutPresetParts, StoredLayoutPreset } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { TimelineRules } from '@ord/core/edit';
@@ -65,6 +65,16 @@ describe('the list of the layout preset new projects start from', () => {
       { value: 'layoutPreset:8', label: 'Plain' },
     ]);
     expect(labels(options)).not.toContain('Thumbnail');
+  });
+
+  it('has none for vertical videos, also when one took the place of the one chosen', () => {
+    const tall = { ...MINE, layoutPreset: layoutPresetOfShape(MINE.layoutPreset, 'vertical') };
+    const chosen = { id: 'layoutPreset:7', name: 'Mine' };
+    const { options, value } = startChoiceOf(chosen, [tall, PLAIN]);
+    expect(labels(options)).not.toContain('Mine');
+    expect(value).toBe('default');
+    expect(ownRulesOf(chosen, [MINE])).toBe('Mine');
+    expect(ownRulesOf(chosen, [tall])).toBeNull();
   });
 
   it('shows Default when none is chosen', () => {

@@ -8,8 +8,8 @@
  */
 
 import { ANCHORS, ELEMENT_TYPE_INFO, LAYOUT_RECT_LIMITS, MIN_BOX_SIDE } from '@ord/core';
-import type { Anchor, LayoutRect } from '@ord/core';
-import { lookKey } from '@ord/core/edit';
+import type { Anchor, FrameShape, LayoutRect } from '@ord/core';
+import { lookKey, shapeOf } from '@ord/core/edit';
 import type { ElementClip, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { sizeKeepsAspect, styleDefaultBox } from '../../render/hud/hud-styles.ts';
@@ -33,12 +33,12 @@ function boxOfElement(ctx: PanelContext, clip: Readonly<ElementClip>): LayoutRec
 }
 
 /** The text of the Reset button's tip for a single clip: where it goes. */
-function resetTip(clip: Readonly<VideoClip>): string {
+function resetTip(clip: Readonly<VideoClip>, shape: FrameShape): string {
   const rest = '100 %, 0°, opaque, not cropped, no keyframes';
   if (clip.kind === 'playfield') return `Reset to the playfield's default place: ${rest}`;
   if (clip.kind !== 'element') return `Reset to the whole picture: ${rest}`;
   const name = ELEMENT_TYPE_INFO[clip.type].name;
-  const box = styleDefaultBox(clip);
+  const box = styleDefaultBox(clip, shape);
   const place =
     box === null
       ? "the skin's own place"
@@ -162,7 +162,9 @@ export function transformRows(
   const box = element === null ? null : boxOfElement(ctx, element);
   // The offset is shown from the box's corner (a clip that is not drawn is shown from 0).
   const origin: [number, number] = box === null ? [0, 0] : [box.x, box.y];
-  const rows = [transformHeading(ctx, [clip.id], resetTip(clip))];
+  const rows = [
+    transformHeading(ctx, [clip.id], resetTip(clip, shapeOf(ctx.state.project.timeline))),
+  ];
   const animated = (property: Parameters<typeof propertyRow>[2]) =>
     propertyRow(ctx, owner, property, name, property === 'position' ? origin : undefined);
   rows.push(animated('position'));

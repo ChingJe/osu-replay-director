@@ -5,9 +5,10 @@
  * skin and gameplay look, its Auto cursor) are greyed while it is the one new projects start from.
  */
 
-import { BUILTIN_LAYOUT_PRESETS } from '@ord/core';
-import type { StoredLayoutPreset } from '@ord/core';
+import { BUILTIN_LAYOUT_PRESETS, shapeOfLayoutPreset } from '@ord/core';
+import type { LayoutPreset, StoredLayoutPreset } from '@ord/core';
 import { layoutPresetKey } from '../layout-presets/layout-preset-library.ts';
+import { startPresetIn } from '../layout-presets/start-thumbnail.ts';
 import {
   followsAppliedLayoutPreset,
   forgetLayoutPreset,
@@ -34,7 +35,8 @@ export interface StartChoice {
 /**
  * The list of `New projects start from` for the layout preset chosen (null: none) and the user's
  * layout presets (null while they are not read). `Default`, the built-in layout presets, and the
- * user's that have tracks, a look to start a project from. A choice that is not in the list (it
+ * user's that have tracks, a look to start a project from; none for vertical videos, as a new
+ * project is horizontal. A choice that is not in the list (it
  * was deleted) shows `Default`, as the next project does; the name shown is the layout preset's
  * name now. While the list is not read, the choice is shown by the name it was remembered with.
  */
@@ -44,9 +46,12 @@ export function startChoiceOf(
 ): StartChoice {
   const options: SelectOption<string>[] = [
     { value: DEFAULT_VALUE, label: 'Default' },
-    ...BUILTIN_LAYOUT_PRESETS.map((preset) => ({ value: preset.id, label: preset.name })),
+    ...BUILTIN_LAYOUT_PRESETS.filter((preset) => shapeOfLayoutPreset(preset) === 'horizontal').map(
+      (preset) => ({ value: preset.id, label: preset.name }),
+    ),
   ];
   for (const stored of presets ?? []) {
+    if (shapeOfLayoutPreset(stored.layoutPreset) === 'vertical') continue;
     const value = layoutPresetKey(stored.id);
     // One chosen before it lost its tracks is still what new projects start from: it is shown.
     if (stored.layoutPreset.parts.tracks !== undefined || value === selected?.id) {
@@ -65,9 +70,8 @@ export function startChoiceOf(
 function chosenLayoutPreset(
   selected: SelectedLayoutPreset | null,
   presets: readonly StoredLayoutPreset[] | null,
-): StoredLayoutPreset | null {
-  if (selected === null || presets === null) return null;
-  return presets.find((stored) => layoutPresetKey(stored.id) === selected.id) ?? null;
+): LayoutPreset | null {
+  return selected === null || presets === null ? null : startPresetIn(presets, selected);
 }
 
 /**
@@ -81,7 +85,7 @@ export function ownRulesOf(
   presets: readonly StoredLayoutPreset[] | null,
 ): string | null {
   const found = chosenLayoutPreset(selected, presets);
-  return found?.layoutPreset.parts.timeline === undefined ? null : found.layoutPreset.manifest.name;
+  return found?.parts.timeline === undefined ? null : found.manifest.name;
 }
 
 /**
@@ -95,7 +99,7 @@ export function ownSkinOf(
   presets: readonly StoredLayoutPreset[] | null,
 ): string | null {
   const found = chosenLayoutPreset(selected, presets);
-  return found?.layoutPreset.parts.skin === undefined ? null : found.layoutPreset.manifest.name;
+  return found?.parts.skin === undefined ? null : found.manifest.name;
 }
 
 /** `ownSkinOf` for the cursor part: Auto's cursor, which makes `Default Auto cursor` have no effect. */
@@ -104,7 +108,7 @@ export function ownCursorOf(
   presets: readonly StoredLayoutPreset[] | null,
 ): string | null {
   const found = chosenLayoutPreset(selected, presets);
-  return found?.layoutPreset.parts.cursor === undefined ? null : found.layoutPreset.manifest.name;
+  return found?.parts.cursor === undefined ? null : found.manifest.name;
 }
 
 /** The tip of the name and controls of a row that the layout preset `name` has its own value for. */

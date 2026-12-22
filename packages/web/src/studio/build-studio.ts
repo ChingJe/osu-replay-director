@@ -50,6 +50,7 @@ import type { StudioChange } from '../project/studio-state.ts';
 import { StudioWorkspaces } from './workspace/workspaces.ts';
 import { playerTiming } from './player-timing.ts';
 import type { PlayerTiming } from '../playback/video-look.ts';
+import { skinPicturesOf } from '../layout-presets/skin-boxes.ts';
 import type { StudioConfig } from './control/config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
@@ -523,6 +524,8 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     prefs: () => config.prefs(),
     applyPrefs: (next) => config.applyPrefs(next),
     toast: (message, kind) => config.toast(message, kind),
+    statusChanged: () => hooks.updateStatus(),
+    skinPictures: skinPicturesOf(() => config.parts().data.manifest),
   });
 
   const toolbar = createStudioTools(state, {

@@ -2,7 +2,8 @@
  * Where a layer of the frame plan is about, and how opaque it is: what the compositor draws a
  * layer by and the studio's monitor picks it by, so that what is picked is what is drawn. A
  * play's picture and a failure effect are the whole frame, turned and scaled about the centre of
- * their clip's rectangle (the playfield's when it has none); a card about the frame's centre.
+ * their clip's rectangle (the playfield's when it has none); a card about the frame's centre; a
+ * background or a storyboard is in its clip's rectangle (the whole frame when it has none).
  * Boxes are in the pixels of the video's reference frame.
  */
 
@@ -25,6 +26,13 @@ export function boxOfPlay(
   frame: Readonly<LayoutRect>,
 ): Readonly<LayoutRect> {
   return rect ?? resolvedRects.get('playfield') ?? frame;
+}
+
+export function boxOfPicture(
+  rect: Readonly<LayoutRect> | null,
+  frame: Readonly<LayoutRect>,
+): Readonly<LayoutRect> {
+  return rect ?? frame;
 }
 
 /**

@@ -12,12 +12,13 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 
 ## Format versions
 
-`formatVersion` in `style.json` says which version of this format the pack is written for, from 1 to 4. A pack of an older version is read and drawn as it always was; a pack that uses something added by a later version than its own is refused.
+`formatVersion` in `style.json` says which version of this format the pack is written for, from 1 to 5. A pack of an older version is read and drawn as it always was; a pack that uses something added by a later version than its own is refused.
 
 - Version 1: everything in this reference that no version below adds.
 - Version 2 adds `item.score.total` of `leaderboard.rows`, `follow` of a leaderboard pack with the values it opens (`follow.rows`, `follow.height`, `follow.liveSlot`, `follow.scrolled`, `follow.gap.slot`, `follow.gap.opacity`) and the fields of `follow.rows`.
 - Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, `rate.normal`, `play.hasModIcons`, `leaderboard.rowMods`, `theme.displayFont`, `theme.bodyFont`, `theme.numbersFont`, the font `jetbrains-mono`, the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text, `slant` of its `plate` and `stepped` of a polygon; a pack of this version needs osu-replay-director 0.3.0 or later.
 - Version 4 adds `hitError.bins`; a pack of this version needs a release of osu-replay-director after 0.3.0.
+- Version 5 adds `orientation` of a style made for vertical videos; a pack of this version needs a release of osu-replay-director after 0.3.0.
 
 ## Values
 

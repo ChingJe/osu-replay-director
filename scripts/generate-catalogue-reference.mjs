@@ -36,7 +36,7 @@ const catalogue = await import(
 const lists = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/catalogue-lists.ts')).href
 );
-const { FONT_SINCE, FORMAT_VERSION_3, STYLE_PACK_FORMAT_VERSION } = await import(
+const { FONT_SINCE, FORMAT_VERSION_3, FORMAT_VERSION_5, STYLE_PACK_FORMAT_VERSION } = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/types.ts')).href
 );
 const { FOLLOW_SINCE } = await import(
@@ -170,6 +170,7 @@ function valuesSection() {
 const VERSION_NEEDS = new Map([
   [3, 'osu-replay-director 0.3.0 or later'],
   [4, 'a release of osu-replay-director after 0.3.0'],
+  [5, 'a release of osu-replay-director after 0.3.0'],
 ]);
 
 /** What each format version added to what a pack may read, after the first, as markdown. */
@@ -207,6 +208,10 @@ function versionAdditions() {
       ? []
       : [`the font${fonts.length === 1 ? '' : 's'} ${fonts.map(([id]) => code(id)).join(', ')}`]),
     'the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text, `slant` of its `plate` and `stepped` of a polygon',
+  ]);
+  added.set(FORMAT_VERSION_5, [
+    ...(added.get(FORMAT_VERSION_5) ?? []),
+    '`orientation` of a style made for vertical videos',
   ]);
   return added;
 }

@@ -12,6 +12,7 @@ import {
   builtinSceneLooks,
   classicThemeWithAccent,
   newThumbnailDesign,
+  layoutPresetOfShape,
 } from '@ord/core';
 import type {
   IpcChannel,
@@ -75,7 +76,13 @@ const CLASSIC_THUMBNAIL = stored('5', 'Classic thumbnail', {
   tracks: DEFAULT_PRESET_TRACKS,
   thumb: { ...newThumbnailDesign(), theme: structuredClone(CLASSIC_THEME) },
 });
-const PRESETS = [SAMPLE, PLAIN, MISSING_SKIN, THEME_ONLY, CLASSIC_THUMBNAIL];
+/** For vertical videos, with a skin part and a thumbnail: a new project starts from the default look. */
+const VERTICAL: StoredLayoutPreset = {
+  id: '6',
+  modifiedAt: 0,
+  layoutPreset: layoutPresetOfShape(sampleLayoutPreset(), 'vertical'),
+};
+const PRESETS = [SAMPLE, PLAIN, MISSING_SKIN, THEME_ONLY, CLASSIC_THUMBNAIL, VERTICAL];
 
 const choiceOf = (preset: StoredLayoutPreset): SelectedLayoutPreset => ({
   id: `layoutPreset:${preset.id}`,

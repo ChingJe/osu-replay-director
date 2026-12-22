@@ -10,7 +10,7 @@ import { layoutPresetAssets, refreshAssets } from '../assets/asset-catalogue.ts'
 import { orderedParts, newLayoutPreset } from '../layout-presets/layout-preset-look.ts';
 import { shortenedCardsText } from './part-summaries.ts';
 import { askSaveLayoutPreset } from './save-dialog.ts';
-import type { SavePreview } from './save-dialog.ts';
+import type { SaveDialogInput, SavePreview } from './save-dialog.ts';
 
 /** What the user chose to save, ready to be put in a layout preset. */
 export interface LookToSave {
@@ -66,20 +66,21 @@ function worked(
 
 /**
  * Asks for the name to save `now` (the parts of the look as it is) under; resolves to what to
- * save, or null when the dialog was closed. `replaces` says whether a layout preset of the
- * user's has a name (the dialog then offers Replace).
+ * save, or null when the dialog was closed.
  */
-export async function chooseLookToSave(input: {
-  now: LayoutPresetParts;
-  shortened: readonly SceneKind[];
-  appVersion: string;
-  replaces(name: string): boolean;
-}): Promise<LookToSave | null> {
+export async function chooseLookToSave(
+  input: {
+    now: LayoutPresetParts;
+    shortened: readonly SceneKind[];
+    appVersion: string;
+  } & Pick<SaveDialogInput, 'replaces' | 'refusal'>,
+): Promise<LookToSave | null> {
   const { now, shortened } = input;
   const catalogue = await refreshAssets();
   const choice = await askSaveLayoutPreset({
     draft: newLayoutPreset('', now, input.appVersion, null),
     replaces: input.replaces,
+    refusal: input.refusal,
     preview: (chosen) => worked(now, chosen, catalogue, shortened).preview,
   });
   if (choice === null) return null;

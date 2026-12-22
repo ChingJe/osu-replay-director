@@ -217,7 +217,10 @@ export function checkLayoutPresetTracks(
   path: string,
   context: EditCheckContext,
 ): void {
-  const fields = object(value, path, ['video', 'audio', 'groups', 'links']);
+  const fields = object(value, path, ['video', 'audio', 'groups', 'links'], ['horizontalPicture']);
+  if (Object.hasOwn(fields, 'horizontalPicture')) {
+    oneOf(fields.horizontalPicture, `${path}.horizontalPicture`, [true]);
+  }
   const unique = uniqueIds();
   const counts: CheckCounts = { keys: 0 };
   const kinds = checkGroups(fields.groups, `${path}.groups`, unique);

@@ -8,7 +8,7 @@
  * line's (`FramePlan`), and the caller draws each part where it stands in the plan.
  */
 
-import { ELEMENT_TYPE_INFO, referenceScale } from '@ord/core';
+import { ELEMENT_TYPE_INFO, referenceScale, shapeOfSize } from '@ord/core';
 import type { Anchor, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
 import { Container } from 'pixi.js';
 import { lookKey } from '@ord/core/edit';
@@ -18,7 +18,7 @@ import type { SkinTextures } from '../skin-textures.ts';
 import type { HudState, PartLook, VideoLook } from '../types.ts';
 import type { FrameLayout, HudElement } from './element.ts';
 import { describeStyleWarning } from './hud.ts';
-import { resolveHudStyle } from './hud-styles.ts';
+import { ownBoxOf, resolveHudStyle } from './hud-styles.ts';
 import type { FillingElement, HudStyle } from './hud-styles.ts';
 import { IDENTITY_PLACEMENT, placeAnchored, placeInBox } from './placement.ts';
 import type { Placement } from './placement.ts';
@@ -148,8 +148,8 @@ export class ElementLayers {
   box(key: string, rect: Readonly<LayoutRect> | null): LayoutRect {
     const { part, style } = this.placed(key);
     if (rect !== null) return { ...rect };
-    if (style.placement !== 'anchored') return { ...style.defaultBox };
     const { frame } = this.frameLayout();
+    if (style.placement !== 'anchored') return { ...ownBoxOf(style, shapeOfSize(frame)) };
     const natural = part.naturalBox!(frame);
     const perSkinPixel = frame.skinScale / referenceScale(frame);
     return {
@@ -165,7 +165,7 @@ export class ElementLayers {
     const { part, style, look } = placed;
     const { width: frameWidth, height: frameHeight } = frame;
     if (style.placement === 'box') {
-      const box = rect ?? style.defaultBox;
+      const box = rect ?? ownBoxOf(style, shapeOfSize(frame));
       const uniform = ELEMENT_TYPE_INFO[look.type].sizing === 'uniform';
       return placeInBox(
         { frameWidth, frameHeight, rect: box, anchor, rotation: 0 },
@@ -174,7 +174,7 @@ export class ElementLayers {
       );
     }
     if (style.placement === 'fill') {
-      const box = rect ?? style.defaultBox;
+      const box = rect ?? ownBoxOf(style, shapeOfSize(frame));
       return placeInBox({ frameWidth, frameHeight, rect: box, anchor, rotation: 0 }, box, false);
     }
     if (rect === null) return IDENTITY_PLACEMENT;

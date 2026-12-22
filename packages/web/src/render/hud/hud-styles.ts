@@ -15,6 +15,7 @@ import { keptBoardData } from '@ord/core';
 import type { Texture } from 'pixi.js';
 import {
   boxAfterStyleChange,
+  boxInShape,
   BUILTIN_PACKS,
   BUILTIN_STYLES,
   createStyleRegistry,
@@ -22,10 +23,12 @@ import {
   registryWithPacks,
   resolveStoredOptions,
   resolveStyle,
+  shapeOfStyle,
 } from '@ord/core';
 import type {
   BoxOnStyleChange,
   ComponentTheme,
+  FrameShape,
   HitWindows,
   LayoutRect,
   OptionValue,
@@ -107,11 +110,14 @@ export type HudStyle =
   | {
       readonly placement: 'box';
       readonly defaultBox: Readonly<LayoutRect>;
+      /** The shape of the videos it is made for, in whose frame `defaultBox` is. */
+      readonly shape: FrameShape;
       readonly create: CreateBoxed;
     }
   | {
       readonly placement: 'fill';
       readonly defaultBox: Readonly<LayoutRect>;
+      readonly shape: FrameShape;
       readonly create: (context: HudStyleContext, options: OptionValues) => FillingElement;
     }
   | { readonly placement: 'anchored'; readonly create: CreateElement };
@@ -149,7 +155,12 @@ function filling(
   styleId: string,
   create: (context: HudStyleContext, options: OptionValues) => FillingElement,
 ): void {
-  STYLES.set(styleId, { placement: 'fill', defaultBox: ADDED_ELEMENT_BOX, create });
+  STYLES.set(styleId, {
+    placement: 'fill',
+    defaultBox: ADDED_ELEMENT_BOX,
+    shape: 'horizontal',
+    create,
+  });
 }
 
 /** A number option's value. */
@@ -207,9 +218,10 @@ function packHudStyle(pack: Readonly<PackSource>): HudStyle {
       siteKey: c.siteKey,
       skinId: c.skinId,
     });
+  const shape = shapeOfStyle(manifest);
   return manifest.box.resize === 'fill'
-    ? { placement: 'fill', defaultBox, create: make }
-    : { placement: 'box', defaultBox, create: make };
+    ? { placement: 'fill', defaultBox, shape, create: make }
+    : { placement: 'box', defaultBox, shape, create: make };
 }
 
 function drawnWithPacks(): { drawn: StyleRegistry; styles: Map<string, HudStyle> } {
@@ -266,15 +278,27 @@ export function resolveHudStyle(
   return { id: style.id, style: hudStyleOf(style.id)!, options, warning };
 }
 
+export function ownBoxOf(
+  style: Exclude<HudStyle, { placement: 'anchored' }>,
+  shape: FrameShape,
+): Readonly<LayoutRect> {
+  return style.shape === shape
+    ? style.defaultBox
+    : boxInShape(style.defaultBox, style.shape, shape);
+}
+
 /**
  * The box `look` has in its style's own place and size (what a clip with no rectangle of its
- * own gets), without making the part; null for a style that places itself (the skin's), whose
+ * own gets) in a video of the shape `shape`, without making the part; null for a style that places itself (the skin's), whose
  * box depends on the skin, or one that is not drawn.
  */
-export function styleDefaultBox(look: Readonly<HudStyleLook>): LayoutRect | null {
+export function styleDefaultBox(
+  look: Readonly<HudStyleLook>,
+  shape: FrameShape,
+): LayoutRect | null {
   const resolved = resolveHudStyle(look);
   if (!('style' in resolved) || resolved.style.placement === 'anchored') return null;
-  return { ...resolved.style.defaultBox };
+  return { ...ownBoxOf(resolved.style, shape) };
 }
 
 /** The styles of `type` the renderer draws, in core's order: what the studio offers. */

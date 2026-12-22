@@ -15,6 +15,7 @@ import {
   classicThemeWithAccent,
   newThumbnailDesign,
   thumbnailWithSetValues,
+  layoutPresetOfShape,
 } from '@ord/core';
 import type { ComponentTheme, LayoutPreset, LayoutPresetParts } from '@ord/core';
 import {
@@ -247,6 +248,18 @@ describe('the look of a new project', () => {
     expect(made.notes).toHaveLength(1);
     expect(made.notes[0]).toContain('could not be read (disk on fire)');
     expect(made.project.layoutPresetId).toBeNull();
+  });
+
+  it('is the default look, with a notice, when the one chosen is for vertical videos now', async () => {
+    rememberLayoutPreset(MINE);
+    const tall = layoutPresetOfShape(layoutPresetWith(), 'vertical');
+    const made = await opened('replay:1', projectMemory(), library(tall).source);
+    expect(made.notes).toEqual([
+      'The layout preset ‘Mine’ is for vertical (9:16) videos; the new project starts from Default',
+    ]);
+    expect(made.project).toEqual(newProjectOf('replay:1'));
+    // It is there: the choice is the user's to change.
+    expect(selectedLayoutPreset()).toEqual(MINE);
   });
 
   it('is a built-in preset’s look when one was chosen', async () => {

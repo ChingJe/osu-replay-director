@@ -343,6 +343,7 @@ export {
   REFERENCE_FRAMES,
   referenceFrameOf,
   referenceScale,
+  shapeOfSize,
   toFrameRect,
 } from './styles/reference-frame.ts';
 export type {
@@ -368,6 +369,7 @@ export {
   resolveStyle,
 } from './styles/registry.ts';
 export type { StyleDefinition, StyleRegistry, StyleWarning } from './styles/registry.ts';
+export { boxInShape, shapeOfStyle } from './styles/style-shape.ts';
 export { clipReadsModIcons } from './styles/mod-icon-reads.ts';
 export { clipDrawsSkin } from './styles/skin-reads.ts';
 export {
@@ -505,6 +507,8 @@ export {
   LAYOUT_PRESET_FORMAT_VERSION,
   LAYOUT_PRESET_LIMITS,
   LAYOUT_PRESET_PARTS,
+  layoutPresetOfShape,
+  shapeOfLayoutPreset,
 } from './layout-presets/layout-preset.ts';
 export type {
   LayoutPreset,

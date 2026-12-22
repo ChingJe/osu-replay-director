@@ -15,6 +15,7 @@ import type {
   SkinInfo,
   StoredLayoutPreset,
 } from '@ord/core';
+import type { PresetFitter, ShapedParts } from '../../layout-presets/fit-preset.ts';
 import { layoutPresetIdOf } from '../../layout-presets/layout-preset-library.ts';
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
 import {
@@ -38,6 +39,8 @@ export interface LayoutsLookSource {
   prefs(): Prefs;
   /** The skins of the library, as last read. */
   skins(): readonly SkinInfo[];
+  readonly fitter: PresetFitter;
+  changed(): void;
 }
 
 export class LayoutsLook {
@@ -45,11 +48,15 @@ export class LayoutsLook {
   /** The changes last worked out, and what from. */
   private lastChanges: {
     project: object;
-    saved: LayoutPresetParts;
+    parts: LayoutPresetParts;
     skins: readonly SkinInfo[];
     prefs: string;
     changes: LayoutPresetChange[];
   } | null = null;
+
+  private readonly preparing = new Set<LayoutPresetParts>();
+  /** The skins of the library when those of a layout preset were last read, by its parts. */
+  private readonly prepared = new WeakMap<LayoutPresetParts, readonly SkinInfo[]>();
 
   constructor(source: LayoutsLookSource) {
     this.source = source;
@@ -95,23 +102,31 @@ export class LayoutsLook {
   }
 
   /**
-   * What the look changed of `saved` (the parts of a built-in preset or a saved layout preset):
-   * asked for on every redraw (a drag redraws each frame), worked out again only when the project,
-   * the parts, the skins or the settings changed.
+   * None until the skins it reads are read. Asked for on every redraw (a drag redraws each frame),
+   * so worked out again only when the project, the parts, the skins or the settings changed.
    */
-  changesOf(saved: LayoutPresetParts): LayoutPresetChange[] {
+  changesOf(preset: ShapedParts): LayoutPresetChange[] {
     const { project } = this.source.state;
     const prefs = JSON.stringify(this.source.prefs());
+    const { parts } = preset;
     const last = this.lastChanges;
     if (
       last !== null &&
       last.project === project &&
-      last.saved === saved &&
+      last.parts === parts &&
       last.skins === this.source.skins() &&
       last.prefs === prefs
     ) {
       return last.changes;
     }
+    const { fitter } = this.source;
+    const skins = this.source.skins();
+    const fitted = fitter.partsFor(preset, project.timeline, skins);
+    if (fitted === null || fitted.unreadSkins.length > 0) {
+      if (fitted === null || this.prepared.get(parts) !== skins) void this.prepare(preset);
+      return [];
+    }
+    const saved = fitted.parts;
     const changes = layoutPresetChanges(
       partsAsApplied(saved, this.source.prefs()),
       this.nowParts(saved),
@@ -119,12 +134,30 @@ export class LayoutsLook {
         structure: timelineStructure(project.timeline),
         frameMs: this.source.state.editContext().frameMs,
         timeline: project.timeline,
-        skinFallback: savedSkinFallback(saved, project.timeline, this.source.skins()),
+        skinFallback: savedSkinFallback(saved, project.timeline, skins),
         styles: this.source.state.editContext().styles,
       },
     );
-    this.lastChanges = { project, saved, skins: this.source.skins(), prefs, changes };
+    this.lastChanges = { project, parts, skins, prefs, changes };
     return changes;
+  }
+
+  private async prepare(preset: ShapedParts): Promise<void> {
+    const { parts } = preset;
+    if (this.preparing.has(parts)) return;
+    this.preparing.add(parts);
+    const { fitter, state } = this.source;
+    const skins = this.source.skins();
+    this.prepared.set(parts, skins);
+    try {
+      await fitter.prepare(preset, state.project.timeline, skins);
+    } catch (error) {
+      console.error(error);
+      return;
+    } finally {
+      this.preparing.delete(parts);
+    }
+    this.source.changed();
   }
 
   /** The layout preset the project was made with, and what changed since; null when none. */
@@ -132,7 +165,7 @@ export class LayoutsLook {
     const { project } = this.source.state;
     const stored = this.source.layoutPresets.find(project.layoutPresetId);
     if (stored === null) return null;
-    return { stored, changes: this.changesOf(stored.layoutPreset.parts) };
+    return { stored, changes: this.changesOf(stored.layoutPreset) };
   }
 
   /**
@@ -163,7 +196,7 @@ export class LayoutsLook {
     const builtin = builtinLayoutPresetById(layoutPresetId);
     return {
       name: builtin?.name ?? null,
-      modified: builtin !== undefined && this.changesOf(builtin.parts).length > 0,
+      modified: builtin !== undefined && this.changesOf(builtin).length > 0,
     };
   }
 }

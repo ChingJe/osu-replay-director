@@ -57,12 +57,33 @@ first card of a kind the first look, the second card the second look, and so on.
 last look take the last one, and a look with no card is not used. The background under each card is
 put back to what its new style starts with. The cards' times, cuts and places stay.
 
+### Vertical projects
+
+A layout preset is made for one shape of video: that of the project it was saved from.
+
+- In a **vertical** (9:16) project the **Layouts** tab has two groups. **Vertical** holds the layout
+  presets made for it, which are applied as they are. **Horizontal** holds the others, marked
+  **Shrinks to 56%**: applying one puts the whole horizontal picture, smaller, in the middle of the
+  frame. A blurred background fills the rest, with the song and the difficulty above the picture and
+  the player and the mods below it; these are ordinary clips you can change or delete. The message
+  that appears has an **Undo**, and the layout preset's own file does not change.
+- When the style of a card or an element has a vertical version (see
+  [Style packs](/guide/style-packs)), it is drawn in that instead of being made smaller: a card
+  fills the frame, and an element goes to the place its vertical style has.
+- In a **horizontal** project vertical layout presets cannot be applied. They are not listed; the
+  last line of the tab says how many there are. You can still import one: it is kept for your 9:16
+  projects.
+- **Save to layout preset** in a vertical project made with a horizontal layout preset asks for a
+  name and saves a new, vertical one, which puts the same picture in the middle of another vertical
+  project.
+
 ## New projects
 
 A new project (a play you open in the studio for the first time) starts from one layout preset: the
 one shown in **Settings → Playback → New projects start from**. **Default** is the look the app
 starts with. The list also has the built-in layout presets and those of yours that have tracks; a
-layout preset that holds only a thumbnail's style is not listed. A project you already have keeps
+layout preset that holds only a thumbnail's style is not listed, and neither is one for vertical
+videos. A project you already have keeps
 its own look whatever you choose here, and a layout preset is read when the project is made, as it
 is then. A layout preset that has its own skin, gameplay look or Auto cursor gives them to new
 projects; the matching rows of Playback are then dimmed.
@@ -148,6 +169,8 @@ kept here, and the playfield's transform.
 - Files too big to pack are only referred to, and the dialog says so.
 - If the name is one of your own layout presets (capitals and spaces do not count), the button reads
   **Replace** and saving overwrites that preset. A built-in preset's name does not count.
+- A horizontal and a vertical layout preset never overwrite each other. If the name belongs to one
+  of the other shape, the dialog says so and asks for another name.
 - Saving does not change which layout preset new projects start from (see
   [New projects](#new-projects)).
 
@@ -198,7 +221,8 @@ The **…** button of one of your layout presets opens a menu:
 
 **Export…** writes an `.ordlayout` file. To use one you received, choose **Import layout preset…**
 in the tab, or drop the file on the tab. A preview of what it holds comes first, and
-nothing changes until you choose **Import**. The imported layout preset is listed under **Mine**.
+nothing changes until you choose **Import**. If one of your layout presets for the other shape of
+video has its name, type another. The imported layout preset is listed under **Mine**.
 
 ## Edit one as files
 

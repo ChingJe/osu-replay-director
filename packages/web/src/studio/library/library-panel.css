@@ -227,6 +227,11 @@
   border-radius: 2px;
   background: var(--color-mini-frame);
 }
+.studio-mini--vertical {
+  justify-self: center;
+  height: 54px;
+  aspect-ratio: 9 / 16;
+}
 .studio-mini i {
   position: absolute;
   border-radius: 1px;

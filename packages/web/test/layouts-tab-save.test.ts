@@ -76,6 +76,8 @@ function setup(presets: StoredLayoutPreset[], skins: unknown[] = []) {
   const tab = new LayoutsTab({
     state,
     bins: { isOpen: () => true, setOpen: () => {} },
+    skinPictures: () => Promise.reject(new Error('no skins in this test')),
+    statusChanged: () => {},
     layoutPresets,
     prefs: () => DEFAULT_PREFS,
     applyPrefs: () => {},
@@ -83,7 +85,7 @@ function setup(presets: StoredLayoutPreset[], skins: unknown[] = []) {
     changed: () => {},
   }) as unknown as {
     readonly skinsRead: Promise<void>;
-    readonly look: { changesOf(saved: LayoutPresetParts): string[] };
+    readonly look: { changesOf(preset: Pick<LayoutPreset, 'parts'>): string[] };
     saveAsNew(): Promise<void>;
     saveTo(stored: StoredLayoutPreset): Promise<void>;
     applyLayoutPreset(stored: StoredLayoutPreset): Promise<void>;
@@ -222,7 +224,7 @@ describe('saving while the project’s skin cannot be read and its name is not k
     const { tab, state, saved, mine } = await lost();
     const before = structuredClone(state.project);
     expect(JSON.stringify(mine.layoutPreset.parts)).toMatch(/"Lost".*"Icons"/s);
-    expect(tab.look.changesOf(mine.layoutPreset.parts)).toEqual([]);
+    expect(tab.look.changesOf(mine.layoutPreset)).toEqual([]);
     await tab.saveTo(mine);
     expect(saved[0]!.layoutPreset.parts).toEqual(mine.layoutPreset.parts);
     const { timeline, scenes, thumbnail } = state.project;

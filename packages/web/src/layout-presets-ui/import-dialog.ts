@@ -155,11 +155,15 @@ function partNotes(preview: LayoutPresetImportPreview, part: LayoutPresetPart): 
 
 /**
  * Shows what `preview` holds; `run` imports the choice (the dialog stays open, its button
- * disabled, until it settles, and closes when it succeeds).
+ * disabled, until it settles, and closes when it succeeds). `misfit` is why it cannot be applied to
+ * the project that is open: it can then only be kept. `nameRefusal` is why it cannot be kept under
+ * a name, null when it can.
  */
 export function openImportDialog(
   preview: LayoutPresetImportPreview,
   run: (choice: ImportChoice) => Promise<void>,
+  misfit: string | null = null,
+  nameRefusal: (name: string) => string | null = () => null,
 ): void {
   const { layoutPreset } = preview;
   const { manifest } = layoutPreset;
@@ -199,6 +203,10 @@ export function openImportDialog(
     });
   const asNew = radio('new', true);
   const merge = radio('merge', false);
+  const refused = el('p', {
+    class: 'layout-preset-note layout-preset-note--warn',
+    attrs: { 'data-field': 'import-name-refused' },
+  });
   const applyBox = el('input', { attrs: { type: 'checkbox', 'data-field': 'import-apply' } });
   dialog.body.append(
     el('div', { class: 'layout-preset-file-head' }, [
@@ -236,13 +244,18 @@ export function openImportDialog(
       el('span', { class: 'input input--sm' }, [name]),
       el('label', { class: 'layout-preset-mode' }, [applyBox, 'and apply it']),
     ]),
+    refused,
     el('div', { class: 'layout-preset-modes' }, [
       el('label', { class: 'layout-preset-mode' }, [
         merge,
         'Only apply the ticked parts to the current project (no new layout preset)',
       ]),
     ]),
+    ...(misfit === null
+      ? []
+      : [el('p', { class: 'faint', text: misfit, attrs: { 'data-field': 'import-misfit' } })]),
   );
+  merge.disabled = misfit !== null;
   const count = el('span', { class: 'faint layout-preset-count' });
   const go = el('button', {
     class: 'btn btn--primary',
@@ -268,11 +281,14 @@ export function openImportDialog(
       `${parts.length} of ${rows.length} parts` +
       (files.length > 0 ? ` · ${formatBytes(bytes)} of files will be copied` : '');
     const named = merge.checked || name.value.trim() !== '';
-    go.disabled = (parts.length === 0 && !onlyTheme) || !named;
+    const refusal = merge.checked ? null : nameRefusal(name.value);
+    refused.hidden = refusal === null;
+    refused.textContent = refusal ?? '';
+    go.disabled = (parts.length === 0 && !onlyTheme) || !named || refusal !== null;
     go.textContent =
       parts.length === 0 ? 'Import' : `Import ${parts.length} part${parts.length === 1 ? '' : 's'}`;
     name.disabled = merge.checked;
-    applyBox.disabled = merge.checked;
+    applyBox.disabled = merge.checked || misfit !== null;
   };
   for (const entry of rows) entry.box.addEventListener('change', update);
   for (const input of [asNew, merge, name]) {

@@ -4,7 +4,8 @@
  * made with as `layoutPreset:<id>`.
  */
 
-import type { LayoutPreset, StoredLayoutPreset } from '@ord/core';
+import { shapeOfLayoutPreset } from '@ord/core';
+import type { FrameShape, LayoutPreset, StoredLayoutPreset } from '@ord/core';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 
 /** The prefix of a project's `layoutPresetId` that names a layout preset of the library. */
@@ -62,15 +63,31 @@ export class LayoutPresetLibrary {
     return id === null ? null : (this.layoutPresets.find((entry) => entry.id === id) ?? null);
   }
 
-  /** The user's layout preset called `name` (case and the spaces around it do not count), if any. */
-  findByName(name: string): StoredLayoutPreset | null {
+  /**
+   * The user's layout preset for videos of `shape` called `name` (case and the spaces around it do
+   * not count), if any.
+   */
+  findByName(name: string, shape: FrameShape): StoredLayoutPreset | null {
     const wanted = name.trim().toLowerCase();
     if (wanted === '') return null;
     return (
       this.layoutPresets.find(
-        (entry) => entry.layoutPreset.manifest.name.trim().toLowerCase() === wanted,
+        ({ layoutPreset }) =>
+          layoutPreset.manifest.name.trim().toLowerCase() === wanted &&
+          shapeOfLayoutPreset(layoutPreset) === shape,
       ) ?? null
     );
+  }
+
+  /** Why a look of `shape` cannot be saved as `name`; null when it can. */
+  nameRefusal(name: string, shape: FrameShape): string | null {
+    if (this.findByName(name, shape) !== null) return null;
+    const vertical = shape === 'horizontal';
+    if (this.findByName(name, vertical ? 'vertical' : 'horizontal') === null) return null;
+    const what = vertical
+      ? 'a vertical layout preset, listed only in 9:16 projects'
+      : 'a horizontal layout preset';
+    return `“${name.trim()}” is the name of ${what}. Choose another name.`;
   }
 
   /**

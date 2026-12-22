@@ -37,10 +37,9 @@ import type {
   PlayfieldLook,
 } from '@ord/core/edit';
 import { Graphics } from 'pixi.js';
-import type { Container, RenderTexture } from 'pixi.js';
+import type { RenderTexture } from 'pixi.js';
 import { StoryboardViews } from './storyboard-views.ts';
 import type { StoryboardSource } from '../../render/storyboard/storyboard-source.ts';
-import { BackgroundView } from '../../render/background-view.ts';
 import { createFailureEffect } from '../../scenes/failure-effect.ts';
 import type { FailureEffect } from '../../scenes/failure-effect.ts';
 import type { SceneView } from '../../scenes/scene-view.ts';
@@ -53,6 +52,8 @@ import { capturedFrame } from '../shot-capture.ts';
 import { IDENTITY, croppedBox, isRest, placementMap } from '../../geometry/affine.ts';
 import { boxOfPlay, centreOf } from '../../geometry/layer-place.ts';
 import { DrawKit } from './draw-kit.ts';
+import { BackgroundPictures, pictureArea } from './frame-pictures.ts';
+import type { PictureArea } from './frame-pictures.ts';
 import { OfflineCard } from './offline-card.ts';
 import { ShotPool } from './shot-pool.ts';
 import type { Shot } from './shot-pool.ts';
@@ -112,13 +113,9 @@ export class Compositor {
   private readonly black = new Graphics();
   /** The black a storyboard that replaces the background stands on. */
   private readonly storyboardBase = new Graphics({ label: 'storyboard base' });
-  /** The beatmap's picture as the background clips draw it; made on the first one. */
-  private background: BackgroundView | null = null;
+  private readonly backgrounds: BackgroundPictures;
   /** The views of the beatmap's storyboard and when its triggers fire. */
   private readonly storyboard = new StoryboardViews();
-  /** The colour a background clip fills the frame with when the beatmap has no picture. */
-  private readonly solid = new Graphics();
-  private solidColour: string | null = null;
   /** The failure effects, by the id of their clip. */
   private readonly effects = new Map<string, { effect: FailureEffect; theme: ComponentTheme }>();
   private readonly failClips = new Map<string, FailClip>();
@@ -137,6 +134,7 @@ export class Compositor {
     this.pool = new ShotPool(input.makeShot);
     this.referenceFrame = referenceFrameOf(size);
     this.perReference = referenceScale(size);
+    this.backgrounds = new BackgroundPictures(size, this.perReference);
     this.black.rect(0, 0, size.width, size.height).fill(0x000000);
     this.storyboardBase.rect(0, 0, size.width, size.height).fill(0x000000);
     this.fallbackLook = primaryPlayfieldLook(input.timeline);
@@ -473,7 +471,7 @@ export class Compositor {
   // ---- background, cards ------------------------------------------------------------------------
 
   /**
-   * The beatmap's picture over the whole frame, as the background clip says; without a picture,
+   * The beatmap's picture over the whole frame, or in the clip's box, as the background clip says; without a picture,
    * the clip's colour (nothing when it has none).
    */
   private drawBackground(
@@ -482,29 +480,14 @@ export class Compositor {
     canvas: Canvas,
   ): void {
     this.ensureBase(target, canvas);
-    const picture = this.input.games.host.backgroundPicture;
-    let shown: Container;
-    if (picture !== null) {
-      this.background ??= new BackgroundView(picture);
-      this.background.update(this.input.size, {
-        blur: layer.blur * this.perReference,
-        dim: layer.dim,
-      });
-      shown = this.background.display;
-    } else if (layer.colour !== null) {
-      if (this.solidColour !== layer.colour) {
-        const { width, height } = this.input.size;
-        this.solid.clear().rect(0, 0, width, height).fill(parseColour(layer.colour, 0x000000));
-        this.solidColour = layer.colour;
-      }
-      shown = this.solid;
-    } else {
-      return;
-    }
-    const { placement } = layer;
-    const map = placementMap(placement, centreOf(this.referenceFrame), this.perReference);
-    const crop = croppedBox(this.referenceFrame, placement.crop, this.perReference);
-    this.kit.drawMapped([shown], map, placement.opacity, crop, target);
+    const area = this.areaOf(layer);
+    const shown = this.backgrounds.contentsOf(layer, area, this.input.games.host.backgroundPicture);
+    if (shown === null) return;
+    this.kit.drawMapped([shown], area.map, layer.placement.opacity, area.crop, target);
+  }
+
+  private areaOf({ placement }: BackgroundLayer | StoryboardLayer): PictureArea {
+    return pictureArea(placement, this.input.size, this.referenceFrame, this.perReference);
   }
 
   /** Adds to `into` the pictures the storyboard layers of `layers` show, by the names the storyboard's textures hold them by. */
@@ -524,7 +507,7 @@ export class Compositor {
     }
   }
 
-  /** The beatmap's storyboard at the layer's time, over the whole frame, dimmed and framed as its clip says. */
+  /** The beatmap's storyboard at the layer's time, over the whole frame or in the clip's box, dimmed and framed as its clip says. */
   private drawStoryboard(
     layer: StoryboardLayer,
     target: RenderTexture | null,
@@ -537,20 +520,19 @@ export class Compositor {
       layer.frame === '16:9' ||
       (layer.frame === 'beatmap' && this.input.storyboard?.storyboard.widescreen === true);
     const passing = passingAt(this.input.facts.storyboardFailing, layer.time);
+    const area = this.areaOf(layer);
     view.update(
       layer.time,
-      this.input.size,
+      area.size,
       wide ? 'wide' : 'narrow',
       layer.dim,
       passing,
       this.storyboard.schedule(this.input.storyboard, this.input.facts),
     );
-    const { placement } = layer;
-    const map = placementMap(placement, centreOf(this.referenceFrame), this.perReference);
-    const crop = croppedBox(this.referenceFrame, placement.crop, this.perReference);
+    const { opacity } = layer.placement;
     // The part in front of the objects never stands on black: it is drawn over the play.
     if (layer.part === 'front' || this.input.storyboard?.replacesBackground !== true) {
-      this.kit.drawMapped([view.display], map, placement.opacity, crop, target);
+      this.kit.drawMapped([view.display], area.map, opacity, area.crop, target);
       return;
     }
     // A storyboard that draws the background picture itself stands on black over the whole
@@ -561,7 +543,7 @@ export class Compositor {
     this.kit.clearTransparent(picture);
     this.kit.draw(this.storyboardBase, picture);
     this.kit.draw(view.display, picture);
-    this.kit.drawTexture(picture, map, placement.opacity, crop, target);
+    this.kit.drawTexture(picture, area.map, opacity, area.crop, target);
   }
 
   private drawScene(layer: SceneLayer, target: RenderTexture | null, canvas: Canvas): void {
@@ -765,14 +747,8 @@ export class Compositor {
     this.offline.destroy();
     this.black.destroy();
     this.storyboardBase.destroy();
-    this.solid.destroy();
-    this.background?.destroy();
+    this.backgrounds.destroy();
     this.storyboard.destroy();
     this.kit.destroy();
   }
-}
-
-/** `#rrggbb` as a number; the fallback for anything else. */
-function parseColour(hex: string, fallback: number): number {
-  return /^#[0-9a-f]{6}$/i.test(hex) ? Number.parseInt(hex.slice(1), 16) : fallback;
 }

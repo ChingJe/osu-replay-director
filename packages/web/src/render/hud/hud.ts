@@ -18,7 +18,7 @@
 import { Container } from 'pixi.js';
 import { lookKey } from '@ord/core/edit';
 import type { Texture } from 'pixi.js';
-import { ELEMENT_TYPE_INFO, REFERENCE_FRAMES, referenceScale } from '@ord/core';
+import { ELEMENT_TYPE_INFO, REFERENCE_FRAMES, referenceScale, shapeOfSize } from '@ord/core';
 import type { Anchor, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
 import type { Layout } from '../layout.ts';
 import type { SkinTextures } from '../skin-textures.ts';
@@ -35,7 +35,7 @@ import type {
 } from '../types.ts';
 import type { FrameLayout, HudElement } from './element.ts';
 import { windowAssetMedia } from '../media/asset-media.ts';
-import { resolveHudStyle } from './hud-styles.ts';
+import { ownBoxOf, resolveHudStyle } from './hud-styles.ts';
 import type { FillingElement, HudStyle } from './hud-styles.ts';
 import { IDENTITY_PLACEMENT, placeAnchored, placeInBox } from './placement.ts';
 import type { Placement } from './placement.ts';
@@ -108,7 +108,7 @@ function boxOf(
   frame: Layout,
 ): LayoutRect {
   if (style.placement !== 'anchored') {
-    const own = rect ?? style.defaultBox;
+    const own = rect ?? ownBoxOf(style, shapeOfSize(frame));
     return { x: own.x, y: own.y, width: own.width, height: own.height };
   }
   const perReference = referenceScale(frame);
@@ -372,14 +372,14 @@ export class Hud {
     const rotation = shown?.rotation ?? 0;
     const rectOf = shown?.rect ?? null;
     if (style.placement === 'box') {
-      const rect = rectOf ?? style.defaultBox;
+      const rect = rectOf ?? ownBoxOf(style, shapeOfSize(frame));
       const uniform = ELEMENT_TYPE_INFO[look.type].sizing === 'uniform';
       const input = { frameWidth, frameHeight, rect, anchor, rotation };
       return placeInBox(input, style.defaultBox, uniform);
     }
     if (style.placement === 'fill') {
       // Drawn at the rectangle's own size: placed as a box at its natural size.
-      const rect = rectOf ?? style.defaultBox;
+      const rect = rectOf ?? ownBoxOf(style, shapeOfSize(frame));
       return placeInBox({ frameWidth, frameHeight, rect, anchor, rotation }, rect, false);
     }
     if (rectOf === null && rotation === 0) return IDENTITY_PLACEMENT;

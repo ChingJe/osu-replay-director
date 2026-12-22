@@ -3,6 +3,7 @@ import {
   FORMAT_VERSION_2,
   FORMAT_VERSION_3,
   FORMAT_VERSION_4,
+  FORMAT_VERSION_5,
   STYLE_PACK_FORMAT_VERSION,
 } from '../src/style-packs/types.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
@@ -42,12 +43,12 @@ function problems(pack: Json): string[] {
 }
 
 describe('the format versions of a style pack', () => {
-  it('knows version 4 and refuses a later one', () => {
-    expect(STYLE_PACK_FORMAT_VERSION).toBe(4);
-    expect(problems({ ...minimalPack(), formatVersion: 5 })).toEqual([
+  it('knows version 5 and refuses a later one', () => {
+    expect(STYLE_PACK_FORMAT_VERSION).toBe(5);
+    expect(problems({ ...minimalPack(), formatVersion: 6 })).toEqual([
       'formatVersion: This style pack needs a newer version of osu-replay-director',
     ]);
-    for (const version of [1, 2, 3, 4]) {
+    for (const version of [1, 2, 3, 4, 5]) {
       expect(problems({ ...minimalPack(), formatVersion: version }), `version ${version}`).toEqual(
         [],
       );
@@ -76,6 +77,7 @@ describe('the format versions of a style pack', () => {
     expect(FORMAT_VERSION_2).toBe(2);
     expect(FORMAT_VERSION_3).toBe(3);
     expect(FORMAT_VERSION_4).toBe(4);
+    expect(FORMAT_VERSION_5).toBe(5);
   });
 
   it('reads a pack of version 1 as it always did', () => {
@@ -301,7 +303,7 @@ describe('what version 3 added: overflow, textEdge and the slant of a plate', ()
 
   it('no longer tells anyone that a property is not available to style packs', () => {
     for (const [, , node] of VERSION_3_PROPERTIES) {
-      for (const version of [1, 2, 3, 4]) {
+      for (const version of [1, 2, 3, 4, 5]) {
         for (const id of ['test:score.plain', 'builtin:score.plain']) {
           const lines = problems({ ...textPack(version, node), id }).join('\n');
           expect(lines).not.toContain('is not available to style packs yet');
@@ -312,7 +314,7 @@ describe('what version 3 added: overflow, textEdge and the slant of a plate', ()
 
   it('reads the properties of a pack that is newer than the program as it reads them now', () => {
     // The pack is refused for its version alone: what this program knows of it is sound.
-    expect(problems(textPack(5, { textEdge: 'cap', valign: 'middle' }))).toEqual([
+    expect(problems(textPack(6, { textEdge: 'cap', valign: 'middle' }))).toEqual([
       'formatVersion: This style pack needs a newer version of osu-replay-director',
     ]);
   });

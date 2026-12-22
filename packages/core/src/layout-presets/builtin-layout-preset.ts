@@ -25,6 +25,8 @@ export interface BuiltinLayoutPreset {
   /** English, for the library. */
   name: string;
   description: string;
+  /** Absent: for horizontal videos, as a saved layout preset's. */
+  shape?: 'vertical';
   /**
    * The tracks and the scenes (each one's style, option values and theme); the thumbnail's
    * design when the preset has a look of its own for it (without one the project keeps its own).
