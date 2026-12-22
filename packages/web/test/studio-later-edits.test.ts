@@ -5,7 +5,7 @@
  */
 import { builtinSceneChoices } from '@ord/core';
 import type { AssetInfo } from '@ord/core';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES, elementClipsOf } from '@ord/core/edit';
 import { quietFor } from '../../../test-support/timing.ts';
 import type { StudioProject } from '../src/project/project.ts';
@@ -129,6 +129,7 @@ const cardStart = (state: StudioState) =>
     .start;
 
 beforeEach(() => vi.clearAllMocks());
+afterEach(() => vi.unstubAllGlobals());
 
 describe('a file dropped on the timeline', () => {
   it('is placed and selected when its import has ended', async () => {
@@ -326,6 +327,23 @@ describe('an edit made later', () => {
     const waiting = new LaterEdit(state).ready();
     state.close();
     expect(await waiting).toBe('closed');
+  });
+
+  it('leaves the selection to a user who is typing, not to one who ticked a box', () => {
+    // Matches the first of the selectors asked for, an input that is none of the kinds it leaves out.
+    const input = (type: string) => ({
+      matches: (selector: string) =>
+        !selector.slice(0, selector.indexOf(')') + 1).includes(`[type="${type}"]`),
+    });
+    for (const [type, undisturbed] of [
+      ['text', false],
+      ['number', false],
+      ['checkbox', true],
+      ['range', true],
+    ] as const) {
+      vi.stubGlobal('document', { activeElement: input(type) });
+      expect(new LaterEdit(newState(project())).undisturbed, type).toBe(undisturbed);
+    }
   });
 
   it('counts its own steps as no act of the user', () => {

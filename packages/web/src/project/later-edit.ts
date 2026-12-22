@@ -5,6 +5,7 @@
  * `ready` before it changes the project, and reads the project only after that.
  */
 
+import { isTextEntry } from '../keys/control-keys.ts';
 import type { StudioState, TimelineSelection } from './studio-state.ts';
 
 /** How often a wait for the user's edit to end looks again, ms. */
@@ -17,12 +18,9 @@ const IDLE_POLL_MS = 100;
  */
 export type LaterStatus = 'here' | 'other' | 'closed';
 
-/** Whether a text or number field has the focus. */
+/** Whether the user is in a field text or a number is typed in. */
 function typing(): boolean {
-  return (
-    typeof document !== 'undefined' &&
-    document.activeElement?.matches('input, textarea, [contenteditable]') === true
-  );
+  return typeof document !== 'undefined' && isTextEntry(document.activeElement);
 }
 
 export class LaterEdit {
