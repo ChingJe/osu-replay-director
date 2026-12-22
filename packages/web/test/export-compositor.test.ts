@@ -575,6 +575,37 @@ describe('the background', () => {
     expect(callsOf('backgroundUpdate')).toEqual([]);
   });
 
+  it('is laid out in the box of its clip, cut to it, and blurred as much less', () => {
+    const rect = { x: 480, y: 270, width: 960, height: 540 };
+    const rigged = rig();
+    const own = placement({ rect, position: [10, 20] });
+    frame(rigged, planOf(backgroundLayer(), backgroundLayer({ placement: own })));
+    // At half the size of the frame, and 0.5 output pixels per reference pixel.
+    expect(callsOf('backgroundUpdate').map((call) => [call.frame, call.look])).toEqual([
+      [SIZE, { blur: 10, dim: 0.6 }],
+      [
+        { width: 480, height: 270 },
+        { blur: 5, dim: 0.6 },
+      ],
+    ]);
+    expect(callsOf('drawMapped')[1]).toMatchObject({
+      map: { a: 1, b: 0, c: 0, d: 1, tx: 245, ty: 145 },
+      crop: { x: 0, y: 0, width: 480, height: 270 },
+    });
+  });
+
+  it('turns and scales about the middle of its box, and crops that box', () => {
+    const rect = { x: 480, y: 270, width: 960, height: 540 };
+    const rigged = rig();
+    const own = placement({ rect, scale: 2, crop: [0.25, 0, 0, 0.5] });
+    frame(rigged, planOf(backgroundLayer({ placement: own })));
+    // Twice as large about its middle, which is the frame's: the box covers the frame.
+    expect(callsOf('drawMapped')[0]).toMatchObject({
+      map: { a: 2, d: 2, tx: 0, ty: 0 },
+      crop: { x: 120, y: 0, width: 360, height: 135 },
+    });
+  });
+
   it('is not drawn in a frame that is only gone through', () => {
     const rigged = rig();
     frame(rigged, planOf(backgroundLayer()), true);
@@ -750,6 +781,18 @@ describe('the storyboard', () => {
       pictures,
     );
     expect([...pictures]).toEqual(['imported:b!/back@5000', 'imported:c/back@5000', 'back@5000']);
+  });
+
+  it('is drawn in the box of its clip and cut to it, with or without black of its own', () => {
+    const rect = { x: 0, y: 270, width: 960, height: 540 };
+    const map = { a: 1, d: 1, tx: 0, ty: 135 };
+    const crop = { x: 0, y: 0, width: 480, height: 270 };
+    const layer = storyboardLayer({ placement: placement({ rect }) });
+    frame(rig({ storyboard: source(false) }), planOf(layer));
+    expect(callsOf('drawMapped')[0]).toMatchObject({ contents: ['storyboard'], map, crop });
+    hoisted.calls.length = 0;
+    frame(rig({ storyboard: source(true) }), planOf(layer));
+    expect(callsOf('drawTexture')[0]).toMatchObject({ map, crop });
   });
 
   it('lets a background on a track above it cover it', () => {

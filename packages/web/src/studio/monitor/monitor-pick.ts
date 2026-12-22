@@ -20,7 +20,7 @@ import type {
 } from '@ord/core/edit';
 import { apply, invert, placementMap } from '../../geometry/affine.ts';
 import type { Affine } from '../../geometry/affine.ts';
-import { boxOfPlay, centreOf } from '../../geometry/layer-place.ts';
+import { boxOfPicture, boxOfPlay, centreOf } from '../../geometry/layer-place.ts';
 import { clipName, clipTag } from '../timeline/labels.ts';
 import { trackLabel } from '../timeline/model.ts';
 
@@ -178,9 +178,12 @@ function boxOfLayer(
       const about = centreOf(boxOfPlay(layer.placement.rect, resolvedRects, frame));
       return { box: frame, centre: about, opacity: layer.placement.opacity };
     }
-    case 'scene':
     case 'background':
-    case 'storyboard':
+    case 'storyboard': {
+      const box = boxOfPicture(layer.placement.rect, frame);
+      return { box, centre: centreOf(box), opacity: layer.placement.opacity };
+    }
+    case 'scene':
       return { box: frame, centre: centreOf(frame), opacity: layer.placement.opacity };
     case 'element': {
       const box = layer.placement.rect ?? resolvedRects.get(layer.look);

@@ -104,6 +104,19 @@ describe('the layers a click can pick', () => {
     expect(card.quad[2]).toEqual({ x: 1080, y: 1920 });
   });
 
+  it('has a background with a box of its own only in that box', () => {
+    const w = { timeline: newTimeline(undefined, FACTS) };
+    w.timeline.shape = 'vertical';
+    const pictures = w.timeline.video.find((track) => track.id === 'background')!;
+    const box = { x: 0, y: 656.25, width: 1080, height: 607.5 };
+    for (const clip of pictures.clips) clip.transform.rect = { ...box };
+    const own = targetsOf(w).find((t) => t.kind === 'background')!;
+    expect([own.box, own.shown]).toEqual([box, box]);
+    const at = (y: number) => hitsAt(targetsOf(w), { x: 540, y }, NO_SURFACE).map((t) => t.kind);
+    expect(at(1200)).toContain('background');
+    expect(at(1400)).not.toContain('background');
+  });
+
   it('leave out a layer at 0.5 % or less of opacity', () => {
     const w = world();
     const pp = clipOfElement(w.timeline, 'pp');
