@@ -46,6 +46,13 @@ const SAID_BY: Readonly<Record<string, ElementClip['type']>> = {
   'vertical-player': 'playerInfo',
 };
 
+export function seenClips<T extends Pick<VideoClip, 'disabled'>>(track: {
+  readonly disabled: boolean;
+  readonly clips: readonly T[];
+}): T[] {
+  return track.disabled ? [] : track.clips.filter(({ disabled }) => !disabled);
+}
+
 const CLEARANCE = 16;
 /** A text in a lower box than this would be a line of a few words. */
 const LEAST_HEIGHT = 180;
@@ -162,7 +169,10 @@ export function shrunkTracks(
     const transform = entry.transform ?? restingTransform();
     return { ...entry, transform: shrunkPlay(transform, context.playfield) };
   });
-  const places = textsBeside(savedElementClips(result), context);
+  const places = textsBeside(
+    result.video.flatMap((entry) => ('clips' in entry ? seenClips(entry) : [])),
+    context,
+  );
   const texts = savedTexts(places, savedElementClips(tracks)[0]?.theme);
   if (
     result.video.some(({ id }) => ADDED_TEXT_TRACKS.includes(id)) ||

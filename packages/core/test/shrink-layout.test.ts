@@ -384,6 +384,30 @@ describe('the tracks of a horizontal layout preset for a vertical project', () =
     }
   });
 
+  it.each(['the clip', 'the track'])(
+    'has the text of the player when the player info is there but turned off by %s',
+    (off) => {
+      const { tracks } = structuredClone(
+        BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === 'builtin:arc')!.parts,
+      );
+      const names = (video: readonly { id: string }[]) =>
+        video.map(({ id }) => id).filter((id) => id.startsWith('vertical-p'));
+      const both = () => [
+        names(shrunkTracks(tracks, context).video),
+        names(shrunkTimeline(projectOf(tracks), context).video),
+      ];
+      expect(both()).toEqual([[], []]);
+      for (const track of tracks.video) {
+        if (!('clips' in track)) continue;
+        for (const clip of track.clips.filter(({ type }) => type === 'playerInfo')) {
+          if (off === 'the clip') clip.disabled = true;
+          else track.disabled = true;
+        }
+      }
+      expect(both()).toEqual([['vertical-player'], ['vertical-player']]);
+    },
+  );
+
   it('has both texts where they always were when no element is in a vertical style', () => {
     expect(outsidePicture('builtin:block')).toEqual([
       ['text', rect(60, 160, 960, 440)],

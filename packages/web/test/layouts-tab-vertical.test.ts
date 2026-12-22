@@ -314,7 +314,10 @@ describe('a horizontal layout preset in a vertical project', () => {
   it.each(BUILTIN_LAYOUT_PRESETS.map((preset) => [preset.name, preset] as const))(
     'looks the same after %s as in a project that had none',
     async (_name, before) => {
-      const apply = async ({ state, tab }: ReturnType<typeof open>, { id, name }: typeof before) => {
+      const apply = async (
+        { state, tab }: ReturnType<typeof open>,
+        { id, name }: typeof before,
+      ) => {
         tab.applyBuiltin(id, name);
         await vi.waitFor(() => expect(state.committed.layoutPresetId).toBe(id));
       };
@@ -332,8 +335,8 @@ describe('a horizontal layout preset in a vertical project', () => {
   );
 
   it('keeps an added text that the user wrote other words in', async () => {
-    const [arc, block] = ['Arc', 'Block'].map(
-      (name) => BUILTIN_LAYOUT_PRESETS.find((preset) => preset.name === name)!,
+    const [arc, block] = ['Arc', 'Block'].map((name) =>
+      BUILTIN_LAYOUT_PRESETS.find((preset) => preset.name === name)!,
     );
     const { state, tab } = open('vertical');
     tab.applyBuiltin(block!.id, block!.name);

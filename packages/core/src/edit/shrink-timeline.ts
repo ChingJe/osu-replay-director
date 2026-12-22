@@ -23,6 +23,7 @@ import {
   addedTextClipId,
   addedTexts,
   isAddedText,
+  seenClips,
   textsBeside,
 } from './shrink-tracks.ts';
 import {
@@ -175,11 +176,11 @@ function addTexts(timeline: EditTimeline, context: ShrinkContext): void {
   const { gameplay } = timelineStructure(timeline);
   if (gameplay === null) return;
   const elements = timeline.video.flatMap(({ clips }) => clips).filter((c) => c.kind === 'element');
-  const tracks = addedTexts(textsBeside(elements, context), elements[0]?.theme).map(
-    ({ track, clip }) =>
-      videoTrack(track.id, track.name, [
-        { ...clip, start: gameplay.start, duration: gameplay.end - gameplay.start },
-      ]),
+  const seen = timeline.video.flatMap(seenClips).filter((c) => c.kind === 'element');
+  const tracks = addedTexts(textsBeside(seen, context), elements[0]?.theme).map(({ track, clip }) =>
+    videoTrack(track.id, track.name, [
+      { ...clip, start: gameplay.start, duration: gameplay.end - gameplay.start },
+    ]),
   );
   const taken = takenIds(timeline);
   if (tracks.some((track) => taken.has(track.id) || taken.has(addedTextClipId(track.id)))) return;
