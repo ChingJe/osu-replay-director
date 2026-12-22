@@ -163,6 +163,18 @@ describe('the toast placement', () => {
     expect(slot.names).toEqual(['a']);
   });
 
+  it('gives the slot no toast that is fading, but the one before it', () => {
+    const { placement, regions, add } = setup();
+    const slot = new FakeContainer();
+    placement.setSlot(slot);
+    placement.setCovered(true);
+    add('undo');
+    placement.leaves(add('fading'));
+    placement.setCovered(false);
+    expect(slot.names).toEqual(['undo']);
+    expect(regions[0]!.names).toEqual([]);
+  });
+
   it('leaves the toasts at the bottom when the slot is gone with its screen', () => {
     const { placement, regions, add } = setup();
     const slot = new FakeContainer();

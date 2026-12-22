@@ -5,7 +5,8 @@
  * removed when there are too many. A screen that shows the output frame must
  * not have them cover it, so it gives them a slot in its top bar instead
  * (`setToastSlot`), where one shows at a time and a new one replaces it.
- * While a modal dialog is open they are all at the bottom, inside the dialog.
+ * While a modal dialog is open they are all inside it, at the top edge of the window, away from
+ * the dialog's buttons.
  */
 
 import { el } from '../dom.ts';
@@ -138,6 +139,7 @@ export function showToast(
     stop();
     lifetime.abort();
     toast.classList.add('is-leaving');
+    placement.leaves(toast);
     toast.addEventListener('animationend', () => toast.remove(), { once: true });
     // Without animations (reduced motion) there is no animationend.
     window.setTimeout(() => toast.remove(), 400);

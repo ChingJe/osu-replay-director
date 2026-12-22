@@ -244,12 +244,25 @@ describe('Exporting a video', () => {
       'bar 1 error',
       'flash true',
     ]);
-    await page.waitForSelector('.toast-region .toast--error');
+    // Its time does not run under the pointer.
+    await page.hover('.toast-region .toast--error .msg');
     await screenshot('export-failed-notice');
     // A dialog over the settings: it takes the notice in, and Show leaves both.
     await page.keyboard.press('F1');
-    await page.waitForSelector('dialog[data-dialog="shortcuts"] .toast-region .toast--error');
+    await page.hover('dialog[data-dialog="shortcuts"] .toast-region .toast--error .msg');
     await screenshot('export-failed-notice-dialog');
+    const covered = await page.$eval('dialog[data-dialog="shortcuts"]', (dialog) => {
+      const toast = dialog.querySelector('.toast')!.getBoundingClientRect();
+      const buttons = dialog.querySelectorAll('.dialog__head button, .dialog__foot button');
+      const free = [...buttons].filter((button) => {
+        const { left, right, top, bottom } = button.getBoundingClientRect();
+        return (
+          left >= toast.right || right <= toast.left || top >= toast.bottom || bottom <= toast.top
+        );
+      });
+      return { buttons: buttons.length, free: free.length, top: toast.top };
+    });
+    expect(covered).toEqual({ buttons: 2, free: 2, top: 8 });
     await page.click('.toast-region [data-toast-action="show"]');
     await page.waitForSelector('dialog[data-dialog="shortcuts"]', { state: 'detached' });
     await page.waitForSelector('[data-settings="screen"]', { state: 'detached' });

@@ -92,6 +92,19 @@ describe('the toasts while a dialog is open', () => {
     expect(undo).toHaveBeenCalledOnce();
   });
 
+  it('go back to the top bar without the one that was just dismissed', async () => {
+    const slot = new FakeElement('div');
+    FakeElement.body.append(slot);
+    setToastSlot(slot as unknown as HTMLElement);
+    const { close } = openDialog({ title: 'Top', name: 'top' });
+    showToast('Removed.', 'info', { action: { label: 'Undo', run: () => {} } });
+    showToast('Copied.').dismiss();
+    close();
+    await settled();
+    expect(slot.textContent).toContain('Removed.');
+    expect(slot.textContent).not.toContain('Copied.');
+  });
+
   it('go on with their time when moved away from under the pointer', () => {
     showToast('Saved.');
     const toast = allOf(FakeElement.body, '.toast')[0]!;

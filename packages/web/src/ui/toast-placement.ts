@@ -25,6 +25,7 @@ export class ToastPlacement<T extends object> {
   private covered = false;
   /** The toasts that stay at the bottom whatever slot a screen gives. */
   private readonly inPage = new WeakSet<T>();
+  private readonly leaving = new WeakSet<T>();
 
   /**
    * @param createRegion Makes the bottom stack (and puts it on the page);
@@ -44,14 +45,14 @@ export class ToastPlacement<T extends object> {
     this.slot = slot;
     if (slot === null || this.region === null || this.covered) return;
     const all = [...this.region.children];
-    const newest = all.find((toast) => !this.inPage.has(toast));
+    const newest = all.find((toast) => !this.inPage.has(toast) && !this.leaving.has(toast));
     this.region.replaceChildren(...all.filter((toast) => this.inPage.has(toast)));
     if (newest !== undefined) slot.replaceChildren(newest);
   }
 
   /**
-   * While a modal dialog covers the page nothing in a slot can be pressed: every toast is at the
-   * bottom, in the stack that the dialog takes in. Afterwards the slot has the newest again.
+   * While a modal dialog covers the page nothing in a slot can be pressed: every toast is in the
+   * bottom stack, which the dialog takes in. Afterwards the slot has the newest again.
    */
   setCovered(covered: boolean): void {
     if (covered === this.covered) return;
@@ -75,6 +76,11 @@ export class ToastPlacement<T extends object> {
     host.prepend(toast);
     const max = slot ? MAX_TOASTS_IN_SLOT : MAX_TOASTS;
     while (host.childElementCount > max) host.lastElementChild?.remove();
+  }
+
+  /** `toast` was dismissed and is fading: no slot is kept for it. */
+  leaves(toast: T): void {
+    this.leaving.add(toast);
   }
 
   private bottomStack(): ToastContainer<T> {
