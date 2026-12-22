@@ -576,6 +576,55 @@ describe('the times of an object (lazer tests)', () => {
   });
 });
 
+describe('a line with variables that is long once they are put in', () => {
+  /** A sprite whose line has `length` characters with its variable put in, and what follows it. */
+  function named(length: number) {
+    const around = 'Sprite,Background,Centre,"",0,0'.length;
+    return decodeStoryboard(
+      [
+        '[Variables]',
+        `$long=${'a'.repeat(length - around)}`,
+        '[Events]',
+        'Sprite,Background,Centre,"before.png",0,0',
+        ' F,0,0,10,1',
+        'Sprite,Background,Centre,"$long",0,0',
+        ' F,0,0,20,1',
+        'Sprite,Background,Centre,"after.png",0,0',
+        ' F,0,0,30,1',
+      ].join('\n'),
+    ).objects.map((object) => [object.path.length, object.endTime]);
+  }
+
+  it('is read up to 4096 characters', () => {
+    expect(named(4096)).toEqual([
+      [10, 10],
+      [4096 - 31, 20],
+      [9, 30],
+    ]);
+  });
+
+  it('is skipped above that, with the commands under it, and the rest is read', () => {
+    expect(named(4097)).toEqual([
+      [10, 10],
+      [9, 30],
+    ]);
+  });
+
+  it('is skipped alone when it is a command', () => {
+    const [object] = decodeStoryboard(
+      [
+        '[Variables]',
+        `$long=${'0'.repeat(4096)}`,
+        '[Events]',
+        'Sprite,Background,Centre,"a.png",0,0',
+        ' F,0,0,$long10,1',
+        ' F,0,20,30,1',
+      ].join('\n'),
+    ).objects;
+    expect([object!.startTime, object!.endTime]).toEqual([20, 30]);
+  });
+});
+
 describe('a variable that stands twice in one line', () => {
   it('is replaced both times', () => {
     const sb = decodeStoryboard(

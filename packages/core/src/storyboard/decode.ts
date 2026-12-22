@@ -83,6 +83,9 @@ const ORIGIN_POSITIONS: readonly Origin[] = [
 /** The newest `.osu` format version, assumed for a file that says none. */
 const LATEST_VERSION = 14;
 
+/** The most characters an event line has once its variables are put in; a longer one is skipped. */
+const MAX_EXPANDED_LINE = 4096;
+
 const SPACE = 32;
 const SLASH = 47;
 const OPEN_BRACKET = 91;
@@ -302,14 +305,18 @@ class StoryboardReader {
     this.variables.set(key, value);
   }
 
-  /** Each variable is put in once, in the order they were declared. */
-  private withVariables(line: string): string {
-    if (!line.includes('$')) return line;
+  /** Each variable is put in once, in the order they were declared; null for a line too long. */
+  private withVariables(line: string): string | null {
+    if (line.length > MAX_EXPANDED_LINE) return null;
     let result = line;
     for (const [name, value] of this.variables) {
       if (name === '') throw new FieldError('empty variable name');
       // Same output as `replaceAll`, several times faster when most variables are absent.
-      if (result.includes(name)) result = result.split(name).join(value);
+      if (!result.includes(name)) continue;
+      const pieces = result.split(name);
+      const added = (pieces.length - 1) * (value.length - name.length);
+      if (result.length + added > MAX_EXPANDED_LINE) return null;
+      result = pieces.join(value);
     }
     return result;
   }
@@ -326,7 +333,10 @@ class StoryboardReader {
     let from = start;
     let to = end;
     if (hasDollar) {
-      line = this.withVariables(text.slice(start, end));
+      const written = text.slice(start, end);
+      // Its indentation alone is skipped as a line that cannot be read is: after a declaration too
+      // long, the commands under it belong to no object.
+      line = this.withVariables(written) ?? /^[ _]*/.exec(written)![0];
       from = 0;
       to = line.length;
     }
