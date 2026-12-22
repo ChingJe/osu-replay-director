@@ -52,7 +52,7 @@ async function readText(zip: yauzl.ZipFile, entry: yauzl.Entry): Promise<string>
 /** The difficulty `text` holds, or null when it cannot be read. */
 function tryParse(text: string): Beatmap | null {
   try {
-    return parseBeatmap(text);
+    return parseBeatmap(text, 'stable');
   } catch {
     return null;
   }

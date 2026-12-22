@@ -24,7 +24,7 @@ describeWithLocalData(
         name.endsWith('.osu'),
       );
       for (const text of files.values()) {
-        const parsed = parseBeatmap(text);
+        const parsed = parseBeatmap(text, 'stable');
         byVersion.set(parsed.metadata.version, processBeatmap(parsed));
         declaredLengths.set(
           parsed.metadata.version,

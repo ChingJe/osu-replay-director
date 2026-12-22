@@ -75,7 +75,8 @@ describeWithLocalData(
             const info = describeReplay(replay, path.basename(entry.replayFile));
             expect(info.client, entry.replayFile).toBe(entry.client);
             const beatmapFile = path.join(songs, ...entry.osuPath.split('/'));
-            const objectCount = parseBeatmap(await readFile(beatmapFile, 'utf8')).hitObjects.length;
+            const objectCount = parseBeatmap(await readFile(beatmapFile, 'utf8'), 'stable')
+              .hitObjects.length;
             expect(isUnfinishedPlay(info, objectCount), entry.replayFile).toBe(
               entry.failed === true,
             );

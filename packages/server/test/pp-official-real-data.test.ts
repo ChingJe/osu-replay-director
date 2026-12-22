@@ -65,7 +65,7 @@ describeWithLocalData(
           expect(stars).toMatchObject({ ok: true, starRating: entry.starRating });
           // The application's own reading of the file puts the objects where gameplay has them
           // (24 ms later for formats before v5); the star ratings over time follow them.
-          const processed = processBeatmap(parseBeatmap(bytes.toString('utf8')));
+          const processed = processBeatmap(parseBeatmap(bytes.toString('utf8'), 'lazer'));
           expect(processed.formatVersion).toBe(entry.formatVersion);
           expect(result.timedStars.map((point) => point.time)).toEqual(
             processed.hitObjects.map((object) => object.time),

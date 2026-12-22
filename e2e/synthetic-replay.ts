@@ -93,7 +93,7 @@ export function syntheticReplayFrames(osuText: string): ReplayFrame[] {
   for (let time = 0; time < AUTO_FROM; time += 10) {
     frames.push({ time, ...handCursor(time), buttons: handButtons(time) });
   }
-  const beatmap = processBeatmap(parseBeatmap(osuText));
+  const beatmap = processBeatmap(parseBeatmap(osuText, 'stable'));
   const auto = framesFromInputs(generateAutoInputs(beatmap, { cursor: { style: 'lazer' } }));
   frames.push(
     ...autoReplayFrames(
@@ -135,7 +135,7 @@ export function autoReplayFile(
   osuText: string,
   options: { playerName: string; objects: number; maxCombo: number; timestamp: number },
 ): Uint8Array {
-  const beatmap = processBeatmap(parseBeatmap(osuText));
+  const beatmap = processBeatmap(parseBeatmap(osuText, 'stable'));
   const auto = framesFromInputs(generateAutoInputs(beatmap, { cursor: { style: 'lazer' } }));
   const frames = autoReplayFrames(auto, { x: 256, y: 192 }).map((frame) => ({
     ...frame,

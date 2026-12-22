@@ -103,7 +103,7 @@ function createEmptyBeatmap(formatVersion: number): Beatmap {
  * header. With `client` `'lazer'`, the timing lines and far objects only osu!lazer refuses are
  * left out.
  */
-export function parseBeatmap(text: string, client: RulesClient = 'stable'): Beatmap {
+export function parseBeatmap(text: string, client: RulesClient): Beatmap {
   const lines = splitLines(text);
 
   let lineIndex = 0;

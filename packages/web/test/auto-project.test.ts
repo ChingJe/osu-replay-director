@@ -339,6 +339,7 @@ describe('a project host', () => {
           '300,100,24000,1,0,0:0:0:0:',
         ],
       }),
+      'stable',
     );
     const songLength = 60_000;
     const dataFor = (mods: AppliedMod[]) =>

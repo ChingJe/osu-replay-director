@@ -17,7 +17,7 @@ export function osu(options: OsuOptions): string {
 }
 
 export function process(options: OsuOptions): ProcessedBeatmap {
-  return processBeatmap(parseBeatmap(osu(options)));
+  return processBeatmap(parseBeatmap(osu(options), 'stable'));
 }
 
 export function sliderAt(beatmap: ProcessedBeatmap, index: number): Slider {

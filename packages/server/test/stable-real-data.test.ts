@@ -171,7 +171,7 @@ describeWithLocalData(
           path.join(stable, 'Songs', beatmap.folder, beatmap.osuFile),
           'utf8',
         );
-        const parsed = parseBeatmap(text);
+        const parsed = parseBeatmap(text, 'stable');
         const end = processBeatmap(parsed, { mods: [] }).hitObjects.reduce(
           (time, object) => Math.max(time, object.endTime),
           0,

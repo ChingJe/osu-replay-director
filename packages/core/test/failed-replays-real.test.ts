@@ -55,7 +55,7 @@ describeWithLocalData(
           const name = `replay ${index}`;
           const rules = createRules(replayRulesOptions(replay));
           expect(rules.recordedFail, name).toBe(true);
-          const beatmap = processBeatmap(parseBeatmap(text), { mods: rules.mods });
+          const beatmap = processBeatmap(parseBeatmap(text, rules.client), { mods: rules.mods });
           const lastFrame = replayFrames(replay, beatmap.timeOffset).at(-1)!.time;
           const failed = played.events.find((event) => event.type === 'failed');
           if (failed?.time !== lastFrame) problems.push(`${name}: fails at ${failed?.time}`);

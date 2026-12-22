@@ -33,7 +33,7 @@ describeWithLocalData('Auto on the local real map (local data)', [LOCAL_FILES.re
       name.endsWith('.osu'),
     );
     for (const text of files.values()) {
-      const parsed = parseBeatmap(text);
+      const parsed = parseBeatmap(text, 'stable');
       byVersion.set(parsed.metadata.version, processBeatmap(parsed));
     }
   });
@@ -203,7 +203,7 @@ describeWithLocalData('Auto on the local real map (local data)', [LOCAL_FILES.re
 
 describe('generateAutoInputs', () => {
   it('returns nothing for a beatmap without objects', () => {
-    const beatmap = processBeatmap(parseBeatmap('osu file format v14\n[HitObjects]\n'));
+    const beatmap = processBeatmap(parseBeatmap('osu file format v14\n[HitObjects]\n', 'stable'));
     expect(generateAutoInputs(beatmap)).toEqual([]);
     const game = createGame(beatmap);
     expect(game.advance(0)).toEqual([{ type: 'completed', time: 0 }]);
