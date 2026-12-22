@@ -63,10 +63,12 @@ describe('the arrows in the studio', () => {
     await timeIs(0);
   });
 
-  it('stay with a slider reached by the keyboard, and step frames after one is dragged', async () => {
+  const cursorSize = () => page.locator('[data-setting-slider="clip-cursor-size"]');
+  const size = async (): Promise<number> => Number(await cursorSize().inputValue());
+
+  it('stay with a slider reached by the keyboard', async () => {
     await page.locator('[data-clip="playfield-1"]').first().click();
-    const slider = page.locator('[data-setting-slider="clip-cursor-size"]');
-    const size = async (): Promise<number> => Number(await slider.inputValue());
+    const slider = cursorSize();
     const from = await time();
     await untilValue(
       async () => {
@@ -82,7 +84,12 @@ describe('the arrows in the studio', () => {
     await page.keyboard.press('ArrowRight');
     await expect.poll(size).toBeCloseTo(1.1);
     await timeIs(from);
+  });
 
+  it('step frames after a slider is dragged with the mouse', async () => {
+    await page.locator('[data-studio="inspector"]').click({ position: { x: 4, y: 4 } });
+    const slider = cursorSize();
+    const from = await time();
     await slider.scrollIntoViewIfNeeded();
     const box = (await slider.boundingBox())!;
     const y = box.y + box.height / 2;
