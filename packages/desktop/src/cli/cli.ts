@@ -19,7 +19,7 @@
  * | `--encoder <webcodecs\|ffmpeg>` | |
  * | `--codec <h264\|av1>` | built-in encoder's codec |
  * | `--ffmpeg-encoder <name>` | one of `FFMPEG_VIDEO_ENCODERS` |
- * | `--resolution <W>x<H>` | one of `OUTPUT_RESOLUTIONS` |
+ * | `--resolution <W>x<H>` | one of `outputSizes` of either shape; the other shape than the project's is turned |
  * | `--fps <n>` | one of `FRAME_RATES` |
  * | `--quality <preset>` | one of `QUALITY_PRESETS` |
  * | `--motion-blur <frames\|off>` | 2–16 subframes |
@@ -42,11 +42,12 @@ import {
   FRAME_RATES,
   MAX_TEMPLATE_LENGTH,
   MOTION_BLUR_LIMITS,
-  OUTPUT_RESOLUTIONS,
   QUALITY_PRESETS,
   WEBCODECS_CODECS,
   builtinLookNamesForText,
+  outputSizes,
 } from '@ord/core';
+import type { FrameShape } from '@ord/core';
 
 /** Exit codes. */
 export const CLI_EXIT_CODES = Object.freeze({
@@ -164,6 +165,9 @@ and get the exit code with: start /wait "" osu-replay-director.exe --style-check
 followed by echo %ERRORLEVEL% (in PowerShell: Start-Process -Wait -PassThru).
 `;
 
+const sizeNames = (shape: FrameShape): string[] =>
+  outputSizes(shape).map(({ width, height }) => `${width}x${height}`);
+
 /** What `--help` prints. */
 export const CLI_USAGE = `Usage: osu-replay-director --export [options] <input>...
 
@@ -177,7 +181,9 @@ Options (they apply to every input; job files keep their own settings but --out)
   --encoder <webcodecs|ffmpeg>
   --codec <${WEBCODECS_CODECS.join('|')}>          built-in encoder's codec
   --ffmpeg-encoder <name>     ${FFMPEG_VIDEO_ENCODERS.join(', ')}
-  --resolution <W>x<H>        ${OUTPUT_RESOLUTIONS.map(({ width, height }) => `${width}x${height}`).join(', ')}
+  --resolution <W>x<H>        16:9 projects: ${sizeNames('horizontal').join(', ')}
+                              9:16 projects: ${sizeNames('vertical').join(', ')}
+                              (a size of the other shape is turned to the project's)
   --fps <n>                   ${FRAME_RATES.join(', ')}
   --quality <preset>          ${QUALITY_PRESETS.join(', ')}
   --motion-blur <frames|off>  ${MOTION_BLUR_LIMITS.frames.min}-${MOTION_BLUR_LIMITS.frames.max} subframes per frame
@@ -420,7 +426,7 @@ function applyOption(
       overrides.ffmpegEncoder = optionOf(option, value, FFMPEG_VIDEO_ENCODERS);
       return;
     case 'resolution': {
-      const sizes = OUTPUT_RESOLUTIONS.map(({ width, height }) => `${width}x${height}`);
+      const sizes = [...sizeNames('horizontal'), ...sizeNames('vertical')];
       const [width, height] = optionOf(option, value.toLowerCase(), sizes).split('x').map(Number);
       overrides.resolution = { width: width as number, height: height as number };
       return;

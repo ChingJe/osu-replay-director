@@ -123,6 +123,13 @@ export function applyOverrides(
   return result;
 }
 
+/** What to tell when `--resolution` is of the other shape than the job it was applied to; else null. */
+function turnedSizeNote(asked: CliOverrides['resolution'], { video }: ExportJob): string | null {
+  if (asked === undefined || asked.width === video.width) return null;
+  const [own, other] = video.height > video.width ? ['9:16', '16:9'] : ['16:9', '9:16'];
+  return `--resolution ${asked.width}x${asked.height} is ${other} and the project is ${own}: exported at ${video.width}x${video.height}.`;
+}
+
 /**
  * The Ctrl+C (SIGINT) listener of `run`: the first cancels it, and `run.run()` then resolves to
  * `cancelled` once the running export stopped. A second Ctrl+C, or the first's run not ending
@@ -383,8 +390,10 @@ export class CliExport {
       if (problem !== null) {
         throw new InputError(CLI_EXIT_CODES.usage, `${input}: ${problem}`);
       }
-      for (const note of read.notes) this.warn(input, note);
-      jobs.push({ job, notes: read.notes });
+      const turned = isJobFile(input) ? null : turnedSizeNote(this.overrides.resolution, job);
+      const notes = turned === null ? read.notes : [...read.notes, turned];
+      for (const note of notes) this.warn(input, note);
+      jobs.push({ job, notes });
     }
     return jobs;
   }

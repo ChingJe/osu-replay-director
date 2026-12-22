@@ -168,6 +168,10 @@ such as `Arc`; the capitalization may differ, and one of your own with the same 
 A built-in layout preset sets the elements, cards and theme, so the skin and export settings are the ones
 saved in the application (or those of the other options).
 
+`--resolution` takes `1280x720`, `1920x1080`, `2560x1440` and `3840x2160`, and the same upright: `720x1280`,
+`1080x1920`, `1440x2560` and `2160x3840`. The project decides whether its video is horizontal or vertical: a
+size of the other shape is turned, and the output says which size is exported.
+
 ## Thumbnail
 
 The **Thumbnail** workspace of the studio (the switch at its top) designs a thumbnail picture.
