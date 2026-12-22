@@ -287,6 +287,15 @@ describe('the name of a vertical version', () => {
     expect(verticalVersionName('Cut 2', [])).toBe('Cut 2 (Vertical)');
   });
 
+  it('says the shape once, whatever the horizontal one is called', () => {
+    expect(verticalVersionName('Cut (Vertical)', ['Cut (Vertical)'])).toBe('Cut (Vertical) 2');
+    expect(verticalVersionName('Cut (vertical) 2', ['Cut (vertical) 2'])).toBe('Cut (Vertical)');
+    expect(verticalVersionName('Cut (Vertical) 2', ['Cut (Vertical) 2', 'Cut (Vertical)'])).toBe(
+      'Cut (Vertical) 3',
+    );
+    expect(verticalVersionName('(Vertical)', [])).toBe('Untitled (Vertical)');
+  });
+
   it('keeps the shape at the end of a long name, and is always a name the rules accept', () => {
     const name = verticalVersionName('x'.repeat(80), []);
     expect(name).toMatch(/^x+ \(Vertical\)$/);

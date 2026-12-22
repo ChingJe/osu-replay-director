@@ -64,14 +64,15 @@ export function freeVersionName(text: string, taken: readonly string[]): string 
 }
 
 const VERTICAL_SUFFIX = ' (Vertical)';
+const VERTICAL_END = /\s*\(vertical\)(?: \d+)?\s*$/i;
 
 /**
  * The name of the vertical version made from the one called `name`: the name with "(Vertical)"
- * after it, a number too when a name of `taken` is that already. A long name is cut before the
+ * after it (once, when it ends so already), a number too when a name of `taken` is that already. A long name is cut before the
  * words are added, so that they always show.
  */
 export function verticalVersionName(name: string, taken: readonly string[]): string {
-  const stem = Array.from(freeVersionName(name, []))
+  const stem = Array.from(freeVersionName(name.replace(VERTICAL_END, ''), []))
     // Room for a number of up to three digits after the words.
     .slice(0, PROJECT_NAME_LIMITS.max - VERTICAL_SUFFIX.length - 4)
     .join('')
