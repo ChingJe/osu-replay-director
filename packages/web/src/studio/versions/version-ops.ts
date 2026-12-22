@@ -59,6 +59,8 @@ export interface VersionOpsHost {
   metaOf(project: StudioProject): ProjectMeta;
   /** Writes the project as it is now (the host's write, whether or not an operation is under way). */
   queueWrite(state: StudioState, keepTime: boolean): void;
+  /** The version open now has a file, which holds `project`. */
+  created(state: StudioState, project: StudioProject): void;
   /** Runs `run`, a change of the project that is no edit to keep (the state is fitted or replaced). */
   asFitting(run: () => void): void;
   /** A listing of the library was read: the names of the play's versions, and this one's own. */
@@ -141,6 +143,7 @@ export class VersionOps {
       ident.hasFile = true;
       ident.unusable = null;
       ident.storedAt = meta.createdAt;
+      this.h.created(state, project);
       this.h.changed();
     } finally {
       this.endOperation(state);

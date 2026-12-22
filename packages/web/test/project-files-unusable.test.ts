@@ -251,7 +251,7 @@ describe('a version whose time line could not be used', () => {
     const second = host();
     await second.ready();
     expect(second.attach(FACTS, context, LOAD_LOOK).origin).toBe('rebuilt');
-    second.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
+    second.state!.commit({ layoutPresetId: 'edited again' }, 'Edit');
     await flushProjects();
     const order = calls.map((call) => call.channel);
     expect(order.indexOf('projects.setAside')).toBeLessThan(order.indexOf('projects.save'));
@@ -276,7 +276,7 @@ describe('a version whose time line could not be used', () => {
     await second.ready();
     calls.length = 0;
     second.attach(FACTS, context, LOAD_LOOK);
-    second.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
+    second.state!.commit({ layoutPresetId: 'edited again' }, 'Edit');
     const flushing = flushProjects();
     await vi.advanceTimersByTimeAsync(20);
     // The file is being set aside: the new project is not sent yet.
@@ -292,7 +292,7 @@ describe('a version whose time line could not be used', () => {
     await third.ready();
     calls.length = 0;
     third.attach(FACTS, context, LOAD_LOOK);
-    third.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
+    third.state!.commit({ layoutPresetId: 'edited again' }, 'Edit');
     await flushProjects();
     expect(calls.map((call) => call.channel)).toEqual(['projects.setAside']);
     expect(saveProblem()).not.toBeNull();

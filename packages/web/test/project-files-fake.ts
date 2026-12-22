@@ -40,7 +40,7 @@ export function page() {
   const aside: unknown[] = [];
   /** What the list shows of a project; by default the facts of {@link META}. */
   const metas = new Map<string, ProjectMeta>();
-  /** When each was saved last (the list answers newest first). */
+  /** When each was edited last (the list answers newest first): a save that keeps the time moves none. */
   const saved = new Map<string, number>();
   const state: {
     fail: boolean;
@@ -114,7 +114,7 @@ export function page() {
             ? request.meta!
             : { ...request.meta!, name: kept.name, createdAt: kept.createdAt },
         );
-        saved.set(request.id, Date.now());
+        if (kept === undefined || request.keepTime !== true) saved.set(request.id, Date.now());
         return { ok: true, value: null };
       }
       if (channel === 'projects.rename') {
