@@ -3,17 +3,19 @@
 // along; closing a gap moves only its own track and the clips linked to what it moved; the tracks
 // of a group stay together; clips on locked tracks never change; a split keeps the time a track
 // covers; a move keeps lengths; a trim changes only the edge it names (and what it pushes); clips
-// an edit does not name, link with or push stay put; no edit throws.
+// an edit does not name, link with or push stay put; no edit throws. And starting or ending the
+// video at random times of such time lines: done exactly when nothing refuses it beforehand.
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
-import { clipEnd, TIME_EPSILON } from '../src/edit/clips.ts';
+import { clipEnd, timelineEnd, TIME_EPSILON } from '../src/edit/clips.ts';
 import type { AnyClip } from '../src/edit/ops/draft.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
+import { lockedPastEnd, videoEndsRefusal } from '../src/edit/ops/video-ends.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { audioTrack, FACTS, song, videoGroup } from './edit-fixtures.ts';
 import { CTX, problemOf, scenario } from './edit-ops-fixtures.ts';
@@ -490,5 +492,95 @@ describe('random sequences of edits', () => {
     ]) {
       expect(accepted.get(op) ?? 0, op).toBeGreaterThan(0);
     }
+  });
+});
+
+/** A results card of `timeline` lies over what is under it, or not. */
+function withBehind(r: Rng, timeline: EditTimeline): EditTimeline {
+  const made = structuredClone(timeline);
+  for (const track of made.video) {
+    for (const clip of track.clips) {
+      if (clip.kind !== 'scene' || clip.scene !== 'results') continue;
+      if (r() < 0.5) clip.behind = { dim: 0.5, blur: 10 };
+    }
+  }
+  return made;
+}
+
+/** The clips of `after` that are not where they were in `before`, for a message. */
+function changes(before: EditTimeline, after: EditTimeline): string[] {
+  const ends = (timeline: EditTimeline) =>
+    clipsOf(timeline).map(({ clip }) => `${clip.id} ${clip.start}-${clipEnd(clip, 1)}`);
+  const had = ends(before);
+  const has = ends(after);
+  return [...had.filter((x) => !has.includes(x)), '->', ...has.filter((x) => !had.includes(x))];
+}
+
+describe('starting and ending the video at random times', () => {
+  it('keeps the time line valid, leaves locked tracks, and ends every other one within the video', () => {
+    let started = 0;
+    let ended = 0;
+    let undone = 0;
+    for (let seed = 1; seed <= SEEDS * 3; seed++) {
+      const r = random(seed);
+      let timeline = withBehind(r, REAL());
+      for (let step = 0; step < 25; step++) {
+        const ends = r() < 0.4;
+        const last = Math.max(...clipsOf(timeline).map(({ clip }) => clipEnd(clip, 1)), 1000);
+        const at = whole(r, last / 20) * 20;
+        const edit: TimelineEdit = ends
+          ? { op: r() < 0.6 ? 'endVideoAt' : 'startVideoAt', at }
+          : randomEdit(r, timeline);
+        const result = applyEdit(timeline, edit, CTX);
+        if (edit.op === 'endVideoAt' || edit.op === 'startVideoAt') {
+          const which = edit.op === 'endVideoAt' ? 'end' : 'start';
+          const refusal = videoEndsRefusal(timeline, at, which, CTX.frameMs);
+          if (refusal !== null) expect(result).toEqual({ ok: false, reason: refusal });
+        }
+        if (!result.ok) continue;
+        checkInvariants(result.timeline);
+        checkEdit(edit, timeline, result.timeline, result.label.includes('pushes'));
+        if (edit.op === 'startVideoAt') started++;
+        if (edit.op === 'endVideoAt') {
+          ended++;
+          const again = applyEdit(result.timeline, edit, CTX);
+          // Without a results card, what stood after the time may have been all that reached it.
+          const carded = clipsOf(result.timeline).some(
+            ({ clip }) => clip.kind === 'scene' && clip.scene === 'results',
+          );
+          if (!carded) {
+            timeline = result.timeline;
+            continue;
+          }
+          expect(
+            again.ok ? changes(result.timeline, again.timeline) : again.reason,
+            `seed ${seed}, step ${step}, at ${at}`,
+          ).toBe('The video already ends here');
+          expect(lockedPastEnd(result.timeline).every((name) => /^[AV]\d/.test(name))).toBe(true);
+          // Ending a little earlier and here again gives back every clip that was not removed.
+          const nearer = applyEdit(result.timeline, { op: 'endVideoAt', at: at - 400 }, CTX);
+          const back = nearer.ok ? applyEdit(nearer.timeline, edit, CTX) : nearer;
+          if (nearer.ok && back.ok) {
+            undone++;
+            const stop = timelineEnd(result.timeline);
+            const had = new Map(clipsOf(result.timeline).map(({ clip }) => [clip.id, clip]));
+            for (const { clip } of clipsOf(back.timeline)) {
+              const before = had.get(clip.id)!;
+              const end = clipEnd(before, 1);
+              // One that ended by itself just before the cut cannot be told from one cut there.
+              const cut = [at, stop].some((time) => Math.abs(end - time) <= TIME_EPSILON);
+              if (end > at - 401 && !cut) continue;
+              const where = `${clip.id} (seed ${seed}, step ${step}, at ${at})`;
+              expect(clip.start, where).toBeCloseTo(before.start, 6);
+              expect(clipEnd(clip, 1), where).toBeCloseTo(end, 6);
+            }
+          }
+        }
+        timeline = result.timeline;
+      }
+    }
+    expect(started).toBeGreaterThan(20);
+    expect(ended).toBeGreaterThan(50);
+    expect(undone).toBeGreaterThan(20);
   });
 });

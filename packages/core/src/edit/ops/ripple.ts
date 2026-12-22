@@ -74,6 +74,58 @@ function unionOf(
 }
 
 /**
+ * Takes the time of `span` out of every unlocked track and closes it up; the clips in `kept` are
+ * neither cut nor moved. `command` names the edit in a refusal. Gives the ids of the tracks that
+ * changed.
+ */
+export function takeOut(
+  draft: Draft,
+  { start, end }: { start: number; end: number },
+  command: string,
+  kept: ReadonlySet<string> = new Set(),
+): Set<string> {
+  const open = (): { id: string; track: string }[] =>
+    [...draft.tl.video, ...draft.tl.audio]
+      .filter((track) => !track.locked)
+      .flatMap((track) => track.clips.map((clip) => ({ id: clip.id, track: track.id })))
+      .filter(({ id }) => !kept.has(id));
+  for (const at of [end, start]) {
+    const crossing = open().filter(({ id }) => crossedBy(draft, id, at));
+    for (const { id } of crossing) {
+      const { clip } = placeOf(draft, id);
+      if (clip.kind === 'fail' || (clip.kind === 'gameplayAudio' && clip.part === 'fail')) {
+        refuse(`${command} would cut the failure effect; lock its track or delete a shorter part`);
+      }
+      const problem = problemAt(draft, clip, at);
+      if (problem !== null) refuse(`${command}: ${quoted(clip)} ${problem}`);
+    }
+    if (crossing.length > 0) {
+      cutAt(
+        draft,
+        crossing.map(({ id }) => id),
+        [],
+        at,
+      );
+    }
+  }
+  const changed = new Set<string>();
+  const doomed = new Set<string>();
+  for (const { id, track } of open()) {
+    const { clip } = placeOf(draft, id);
+    if (clip.start >= start - TIME_EPSILON && endOf(draft, clip) <= end + TIME_EPSILON) {
+      touch(draft, id, 'own');
+      doomed.add(id);
+      changed.add(track);
+    } else if (clip.start >= end - TIME_EPSILON) {
+      touch(draft, id, 'own').clip.start -= end - start;
+      changed.add(track);
+    }
+  }
+  removeClips(draft, doomed);
+  return changed;
+}
+
+/**
  * Ripple delete: takes the time the clips cover (and their linked clips, unless `alone`) out of
  * every unlocked track, video and audio, and closes it up. A clip of another track that lies
  * inside that time goes; one that crosses an edge of it is cut there and the part inside goes;
@@ -93,46 +145,9 @@ export function rippleDelete(draft: Draft, ids: readonly string[], alone: boolea
   const changed = new Set<string>();
   let removed = 0;
   // From the last stretch to the first: what is done to a later one does not move an earlier one.
-  for (const { start, end } of spans.reverse()) {
-    removed += end - start;
-    const open = (): { id: string; track: string }[] =>
-      [...draft.tl.video, ...draft.tl.audio]
-        .filter((track) => !track.locked)
-        .flatMap((track) => track.clips.map((clip) => ({ id: clip.id, track: track.id })));
-    for (const at of [end, start]) {
-      const crossing = open().filter(({ id }) => crossedBy(draft, id, at));
-      for (const { id } of crossing) {
-        const { clip } = placeOf(draft, id);
-        if (clip.kind === 'fail' || (clip.kind === 'gameplayAudio' && clip.part === 'fail')) {
-          refuse(
-            'Ripple delete would cut the failure effect; lock its track or delete a shorter part',
-          );
-        }
-        const problem = problemAt(draft, clip, at);
-        if (problem !== null) refuse(`Ripple delete: ${quoted(clip)} ${problem}`);
-      }
-      if (crossing.length > 0) {
-        cutAt(
-          draft,
-          crossing.map(({ id }) => id),
-          [],
-          at,
-        );
-      }
-    }
-    const doomed = new Set<string>();
-    for (const { id, track } of open()) {
-      const { clip } = placeOf(draft, id);
-      if (clip.start >= start - TIME_EPSILON && endOf(draft, clip) <= end + TIME_EPSILON) {
-        touch(draft, id, 'own');
-        doomed.add(id);
-        changed.add(track);
-      } else if (clip.start >= end - TIME_EPSILON) {
-        touch(draft, id, 'own').clip.start -= end - start;
-        changed.add(track);
-      }
-    }
-    removeClips(draft, doomed);
+  for (const span of spans.reverse()) {
+    removed += span.end - span.start;
+    for (const track of takeOut(draft, span, 'Ripple delete')) changed.add(track);
   }
   return {
     label: `Ripple delete · removed ${seconds(removed)} from ${changed.size} track${changed.size === 1 ? '' : 's'}`,

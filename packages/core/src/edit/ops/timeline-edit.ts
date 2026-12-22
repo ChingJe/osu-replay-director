@@ -129,6 +129,17 @@ export type TimelineEdit =
    */
   | { op: 'splitAll'; at: number }
   | { op: 'delete' | 'rippleDelete'; clips: string[]; alone: boolean }
+  /**
+   * Take the time from the start of the play to `at` out of every unlocked track; the opening
+   * cards and the clips that go with them stay. Refused where `videoEndsRefusal` says why.
+   */
+  | { op: 'startVideoAt'; at: number }
+  /**
+   * End the video at `at`: the last results card moves there and every other unlocked track is cut
+   * where the card starts, or where it ends when the card lies over the play (`SceneClip.behind`).
+   * Refused where `videoEndsRefusal` says why.
+   */
+  | { op: 'endVideoAt'; at: number }
   | { op: 'closeGap'; track: string; at: number }
   | { op: 'nudge'; clips: string[]; frames: -1 | 1; alone: boolean }
   | { op: 'setEnabled'; clips: string[]; enabled: boolean; alone: boolean }

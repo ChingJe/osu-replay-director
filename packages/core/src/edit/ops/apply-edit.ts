@@ -39,6 +39,7 @@ import type { EditContext, EditResult, TimelineEdit } from './timeline-edit.ts';
 import { addTrack, moveTracks, removeTrack, setGroup, setTrack } from './tracks.ts';
 import { addTransition, removeTransition, setTransition } from './transitions.ts';
 import { trimClips } from './trim.ts';
+import { endVideoAt, startVideoAt } from './video-ends.ts';
 
 /** Runs one edit on the draft. */
 function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
@@ -56,6 +57,10 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return deleteClips(draft, edit.clips, edit.alone);
     case 'rippleDelete':
       return rippleDelete(draft, edit.clips, edit.alone);
+    case 'startVideoAt':
+      return startVideoAt(draft, edit.at);
+    case 'endVideoAt':
+      return endVideoAt(draft, edit.at);
     case 'closeGap':
       return closeGap(draft, edit.track, edit.at);
     case 'setEnabled':
