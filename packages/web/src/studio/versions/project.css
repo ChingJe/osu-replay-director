@@ -199,6 +199,7 @@
 }
 .menu__item[data-item='vertical-start'] .shortcut {
   min-width: 0;
+  line-height: 1.4;
   text-align: right;
   white-space: normal;
 }
