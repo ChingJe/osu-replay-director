@@ -178,4 +178,28 @@ export const FACET_TOKENS: SetTokens = {
     rest: CUT_COLOURS.raised,
     plates: { raised: CUT_COLOURS.raised, smallInk: '#f4f4f0', onLight: '#15111f' },
   },
+  variants: {
+    chase: {
+      shape: {
+        kind: 'cut',
+        height: 14,
+        lift: -0.1,
+        size: 13,
+        weight: 600,
+        nearWeight: 700,
+        minSize: 11,
+        minHeight: 10,
+        clearance: 1,
+        inkSpan: 31.5,
+        ppUnit: 'pp',
+        fade: 0.05,
+        cut: 5,
+        arrow: { half: 4.2, x: 4, cell: 17.4 },
+        padding: 4,
+        drop: 0.2,
+        far: { fill: CUT_COLOURS.dim, aboveArrow: CUT_COLOURS.light },
+        near: { fill: CUT_COLOURS.light, ink: '#15111f' },
+      },
+    },
+  },
 };

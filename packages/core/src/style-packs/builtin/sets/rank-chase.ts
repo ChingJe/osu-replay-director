@@ -8,11 +8,27 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { FOLLOWING, ROW_TOP_VISIBILITY } from '../leaderboard-follow.ts';
 import { BOARD_VARS } from '../leaderboard-shared.ts';
-import { CLEAR } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { LAYOUT_BOXES, SET_BOXES } from './geometry.ts';
 import { leaderboardSet } from './leaderboard.ts';
-import { OF_ENTRY_BELOW, OF_ROW, ROW_VALUE, arrow, chipText, nearOf } from './rank-chase-parts.ts';
+import {
+  blocksChip,
+  bracketChip,
+  cutChipOf,
+  linesChip,
+  paperChip,
+  slabsChip,
+} from './rank-chase-chips.ts';
+import {
+  OF_ENTRY_BELOW,
+  OF_ROW,
+  ROW_VALUE,
+  arrow,
+  chipContent,
+  chipPlate,
+  chipText,
+  nearOf,
+} from './rank-chase-parts.ts';
 import type { Side } from './rank-chase-parts.ts';
 import { platePalette, plateInk, setPackIdentity } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
@@ -69,32 +85,42 @@ function plainChip(tokens: SetTokens, shape: ChasePlain, side: Side): StyleNode[
   // The text starts this far from the chip's left edge; the arrow is in the room before it.
   const textLeft = shape.padding * 2 - shape.right;
   const gap = textLeft - shape.arrow.x - shape.arrow.half;
-  // More than the widest chip, so that the arrow and the text are never squeezed.
-  const room = 200;
   return [
-    {
-      ...chipText(shape, side, { id: 'chip-plate', right: -shape.padding, colour: CLEAR }),
-      y: 'var(--chipLift)',
-      plate: {
-        fill,
-        radius: shape.radius,
-        padding: [shape.padding, 0],
-        height: 'var(--chipPlate)',
-      },
-    },
-    {
-      type: 'group',
-      id: `chip-content${side.suffix}`,
-      x: -shape.right - room,
-      y: 'var(--chipLift)',
-      width: room,
-      layout: { direction: 'row', align: 'end', gap },
+    chipPlate(shape, side, {
+      id: 'chip-plate',
+      right: 0,
+      padding: shape.padding,
+      plate: { fill, radius: shape.radius },
+    }),
+    chipContent(side, {
+      right: shape.right,
+      gap,
       children: [
         arrow(side, { half: shape.arrow.half, ratio: 0.7, fill: ink }),
         chipText(shape, side, { id: 'chip-gap', colour: ink }),
       ],
-    },
+    }),
   ];
+}
+
+/** The nodes of a chip as the set draws it, their places from its middle line and its right edge. */
+function chipNodes(tokens: SetTokens, shape: ChaseShape, side: Side): StyleNode[] {
+  switch (shape.kind) {
+    case 'plain':
+      return plainChip(tokens, shape, side);
+    case 'blocks':
+      return blocksChip(tokens, shape, side);
+    case 'lines':
+      return linesChip(tokens, shape, side);
+    case 'slabs':
+      return slabsChip(shape, side);
+    case 'paper':
+      return paperChip(shape, side);
+    case 'bracket':
+      return bracketChip(shape, side);
+    case 'cut':
+      return cutChipOf(shape, side);
+  }
 }
 
 /**
@@ -156,7 +182,7 @@ function rowChip(tokens: SetTokens, shape: ChaseShape): StyleNode {
       scale: 'var(--chipScale)',
       origin: [0, 0],
       opacity: `clamp(1 - ${OFF_ONE} / ${shape.fade}, 0, 1) * item.fade * ${ROW_TOP_VISIBILITY}`,
-      children: plainChip(tokens, shape, OF_ROW),
+      children: chipNodes(tokens, shape, OF_ROW),
     },
   };
 }
@@ -213,7 +239,7 @@ function entryBelowChip(tokens: SetTokens, shape: ChaseShape): StyleNode {
             x: FIT_WIDTH,
             scale: 'var(--chipScale)',
             origin: [0, 0],
-            children: plainChip(tokens, shape, OF_ENTRY_BELOW),
+            children: chipNodes(tokens, shape, OF_ENTRY_BELOW),
           },
         },
       ],

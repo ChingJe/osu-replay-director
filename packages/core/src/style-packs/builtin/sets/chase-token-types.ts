@@ -7,7 +7,8 @@ export interface ChaseTokens {
 }
 
 /** How a set draws the chips, by `kind` as the set's leaderboard. */
-export type ChaseShape = ChasePlain;
+export type ChaseShape =
+  ChasePlain | ChaseBlocks | ChaseLines | ChaseSlabs | ChasePaper | ChaseBracket | ChaseCut;
 
 /**
  * What a chip of any kind has. Sizes are as the chips are drawn in the box of the built-in layout
@@ -34,9 +35,9 @@ export interface ChaseSizes {
   readonly minHeight: number;
   readonly clearance: number;
   /**
-   * How high the ink of one row's texts is, from the top of the first to the bottom of the last,
-   * px of a row at its full size: what the rows leave of their height between one row's ink and
-   * the next's is the room a chip has.
+   * How high what a chip keeps clear of in one row is, from the top of its first text to the
+   * bottom of its last or of the mods' plate, px of a row at its full size: what the rows leave of
+   * their height is the room a chip has.
    */
   readonly inkSpan: number;
   /** The unit written after a gap in pp (a score's gap has none). */
@@ -59,4 +60,94 @@ export interface ChasePlain extends ChaseSizes {
   readonly arrow: { readonly half: number; readonly x: number };
   /** The ink on a chip in the accent or the text colour. */
   readonly ink: PlateInk;
+}
+
+/** Two square blocks side by side, flush with the box: one with the arrow, one with the gap. */
+export interface ChaseBlocks extends ChaseSizes {
+  readonly kind: 'blocks';
+  /** The arrow's block and where the arrow starts in it. */
+  readonly arrow: { readonly half: number; readonly x: number; readonly cell: number };
+  /** The arrow's block below the play; above it is the accent. */
+  readonly belowFill: string;
+  /** The gap's block while it is far; near it is the text colour. */
+  readonly farFill: string;
+  /** The room either side of the gap in its block. */
+  readonly padding: number;
+  /** How far under the chip's middle line both blocks are. */
+  readonly drop: number;
+}
+
+/** A rule across the edge between the rows, an open arrow and the gap, with no plate. */
+export interface ChaseLines extends ChaseSizes {
+  readonly kind: 'lines';
+  /** The gap ends `right` px before the box's right edge. */
+  readonly right: number;
+  readonly rule: {
+    readonly width: number;
+    readonly height: number;
+    readonly colour: string;
+    /** The room between the rule and the arrow. */
+    readonly gap: number;
+  };
+  readonly arrow: { readonly half: number; readonly stroke: number };
+  /** The room between the arrow and the gap. */
+  readonly gap: number;
+}
+
+/** A leaning plate. */
+export interface ChaseSlabs extends ChaseSizes {
+  readonly kind: 'slabs';
+  readonly lean: number;
+  /** The plate while the gap is far; near it is the text colour. */
+  readonly farFill: string;
+  /** The room either side of the gap that the plate is wider by; the gap ends `right` px before the box's right edge. */
+  readonly padding: number;
+  readonly right: number;
+  readonly arrow: { readonly half: number };
+  readonly gap: number;
+  /** How far under the chip's middle line the gap is. */
+  readonly drop: number;
+  /** The ink on the text colour. */
+  readonly ink: PlateInk;
+}
+
+/** A slip of paper with the second ink out at its lower right. */
+export interface ChasePaper extends ChaseSizes {
+  readonly kind: 'paper';
+  readonly secondInk: string;
+  /** How far the paper slips to the upper left, and the second ink to the lower right. */
+  readonly off: number;
+  readonly padding: number;
+  readonly right: number;
+  readonly arrow: { readonly half: number };
+  readonly gap: number;
+  readonly drop: number;
+}
+
+/** The arrow and the gap with a thin edge on the picture; near, a cell of the accent lights up behind them. */
+export interface ChaseBracket extends ChaseSizes {
+  readonly kind: 'bracket';
+  readonly right: number;
+  /** How far the cell reaches past the gap: to its right, and to its left, where the arrow stands. */
+  readonly cell: { readonly right: number; readonly left: number };
+  readonly arrow: { readonly half: number };
+  readonly gap: number;
+  /** How far above the chip's middle line the gap is: more while no cell is around it. */
+  readonly rise: { readonly far: number; readonly near: number };
+  /** The thin edge while the gap is far, and the ink on the accent. */
+  readonly edge: string;
+}
+
+/** A plate with its top left and bottom right corners cut. */
+export interface ChaseCut extends ChaseSizes {
+  readonly kind: 'cut';
+  readonly cut: number;
+  /** The part of the plate the arrow stands on and where the arrow starts in it. */
+  readonly arrow: { readonly half: number; readonly x: number; readonly cell: number };
+  /** The room either side of the gap that its part of the plate is wider by. */
+  readonly padding: number;
+  /** How far under the chip's middle line the plate is. */
+  readonly drop: number;
+  readonly far: { readonly fill: string; readonly aboveArrow: string };
+  readonly near: { readonly fill: string; readonly ink: string };
 }

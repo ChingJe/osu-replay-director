@@ -19,6 +19,7 @@ import { createStyleRegistry } from '../src/styles/registry.ts';
 import { moundBins } from '../src/style-folders/hit-bins-sample.ts';
 import { VARIANT_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
 import { ARC_THEME } from '../src/theme/theme.ts';
 import { outline } from './set-pack-outline.ts';
 import { state } from './set-pack-draw.ts';
@@ -360,6 +361,33 @@ describe('resolveClipLooks', () => {
     expect(known.warnings).toEqual([]);
     expect(clip(known.timeline, 'c1').styleId).toBe(optional[0]);
     expect(clip(known.timeline, 'c1').options.notch).toBe(false);
+  });
+
+  it('draws each look’s rank chase in the default in a program that knows no optional style, with a warning', () => {
+    const optional = VARIANT_MANIFESTS.map((manifest) => manifest.id);
+    const older = createStyleRegistry(
+      BUILTIN_STYLES.styles.filter((style) => !optional.includes(style.id)),
+    );
+    const chases = optional.filter((id) => id.endsWith('-chase'));
+    expect(chases).toHaveLength(LOOK_IDS.length);
+    for (const styleId of chases) {
+      const saved = timeline({
+        video: [
+          videoTrack('hud', [
+            element('l1', 'leaderboard', 0, 1000, { styleId, options: { near: 3 } }),
+          ]),
+        ],
+      });
+      const { timeline: resolved, warnings } = resolveClipLooks(saved, older);
+      expect(
+        warnings.map((warning) => warning.style?.problem),
+        styleId,
+      ).toEqual(['unknown']);
+      expect(clip(resolved, 'l1').styleId, styleId).toBe(older.defaultOf('leaderboard')!.id);
+      const known = resolveClipLooks(saved, BUILTIN_STYLES);
+      expect(known.warnings, styleId).toEqual([]);
+      expect(clip(known.timeline, 'l1').options.near, styleId).toBe(3);
+    }
   });
 });
 

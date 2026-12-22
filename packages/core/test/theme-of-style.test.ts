@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { themeAfterStyleChange, themeOfStyle } from '../src/index.ts';
-import { ARC_THEME, BLOCK_THEME, CLASSIC_THEME } from '../src/theme/theme.ts';
+import { ARC_THEME, BLOCK_THEME, BUILTIN_THEMES, CLASSIC_THEME } from '../src/theme/theme.ts';
 import { withBuiltinTheme, withThemeItem } from '../src/index.ts';
 import { LOOK_IDS } from '../src/theme/looks.ts';
 import { VARIANT_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
@@ -97,6 +97,12 @@ describe('themeOfStyle', () => {
       ['builtin:combo.arc-track', 'arc'],
       ['builtin:hitError.arc-histogram', 'arc'],
       ['builtin:leaderboard.arc-chase', 'arc'],
+      ['builtin:leaderboard.arcade-chase', 'arcade'],
+      ['builtin:leaderboard.block-chase', 'block'],
+      ['builtin:leaderboard.facet-chase', 'facet'],
+      ['builtin:leaderboard.hairline-chase', 'hairline'],
+      ['builtin:leaderboard.riso-chase', 'riso'],
+      ['builtin:leaderboard.visor-chase', 'visor'],
       ['builtin:stars.arc-badge', 'arc'],
     ] as const;
     expect(VARIANT_MANIFESTS.map((manifest) => manifest.id).sort()).toEqual(
@@ -111,7 +117,7 @@ describe('themeOfStyle', () => {
   it('gives no other built-in style a theme: the list of those is pinned and is every other style', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const sets = ids.filter((id) => themeOfStyle(id) !== null);
-    expect(sets).toHaveLength(119 + 4);
+    expect(sets).toHaveLength(119 + 10);
     expect(ids.filter((id) => themeOfStyle(id) === null)).toEqual(IN_NO_SET);
     for (const id of IN_NO_SET) expect(themeOfStyle(id), id).toBeNull();
   });
@@ -154,16 +160,12 @@ describe('themeAfterStyleChange', () => {
   });
 
   it('brings the set’s theme with an optional style of the set, like with the set’s own style', () => {
-    const unedited = withBuiltinTheme('block');
-    for (const id of [
-      'builtin:combo.arc-track',
-      'builtin:leaderboard.arc-chase',
-      'builtin:stars.arc-badge',
-      'builtin:hitError.arc-histogram',
-    ]) {
-      expect(themeAfterStyleChange(unedited, id), id).toEqual(ARC_THEME);
-      // Changed again to the same style, the theme it now has stays.
+    for (const { id } of VARIANT_MANIFESTS) {
+      const look = themeOfStyle(id)!;
+      const unedited = withBuiltinTheme(look === 'block' ? 'arc' : 'block');
       const brought = themeAfterStyleChange(unedited, id);
+      expect(brought, id).toEqual(BUILTIN_THEMES[look]);
+      // Changed again to the same style, the theme it now has stays.
       expect(themeAfterStyleChange(brought, id), id).toEqual(brought);
       const edited = withThemeItem(unedited, 'text', '#123456');
       expect(themeAfterStyleChange(edited, id), id).toBe(edited);

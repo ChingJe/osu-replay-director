@@ -1,6 +1,7 @@
 /** What the chips of the rank chase (`rank-chase.ts`) have in common, whatever a set draws them as. */
 
 import type { StyleNode } from '../../types.ts';
+import { CLEAR } from '../shared.ts';
 import type { ChaseSizes } from './chase-token-types.ts';
 
 /** The row's value in the order the board is ranked by. */
@@ -19,6 +20,9 @@ export const OF_ROW: Side = { above: 'item.slot < follow.liveSlot', suffix: '' }
 
 /** The chip of the entry just below the play's row, drawn under the window. */
 export const OF_ENTRY_BELOW: Side = { above: 'false', suffix: '-below' };
+
+/** More than the widest chip, so that what is in it is never squeezed. */
+const CHIP_ROOM = 200;
 
 /** The gap in one of the neighbour's values, never below 0 (a tie does not overtake). */
 function gapIn(side: Side, value: string): string {
@@ -69,6 +73,54 @@ export function chipText(
 }
 
 /**
+ * The plate under a chip: the gap once more with no colour, which carries it, as nothing else is as
+ * wide as the text. `padding` wider either side, with its right edge `right` px before the chip's.
+ */
+export function chipPlate(
+  shape: ChaseSizes,
+  side: Side,
+  spec: {
+    readonly id: string;
+    readonly right: number;
+    readonly padding: number;
+    readonly plate: { readonly fill: string; readonly radius?: number; readonly slant?: number };
+  },
+): StyleNode {
+  const text = chipText(shape, side, {
+    id: spec.id,
+    right: -(spec.right + spec.padding),
+    colour: CLEAR,
+  });
+  return {
+    ...text,
+    y: 'var(--chipLift)',
+    plate: { ...spec.plate, padding: [spec.padding, 0], height: 'var(--chipPlate)' },
+  };
+}
+
+/** What stands on a chip, in a row that ends `right` px before the chip's right edge. */
+export function chipContent(
+  side: Side,
+  spec: {
+    readonly right: number;
+    readonly gap: number;
+    readonly children: StyleNode[];
+    readonly room?: number;
+  },
+): StyleNode {
+  const room = spec.room ?? CHIP_ROOM;
+  return {
+    type: 'group',
+    id: `chip-content${side.suffix}`,
+    x: -spec.right - room,
+    y: 'var(--chipLift)',
+    width: room,
+    layout: { direction: 'row', align: 'end', gap: spec.gap },
+    children: spec.children,
+  };
+}
+
+/**
  * The arrow of a chip: up for the row above, down for the row below; one shape, its points turned
  * over. `half` px either side of its middle and `ratio` as high as it is wide.
  */
@@ -77,7 +129,10 @@ export function arrow(
   spec: {
     readonly half: number;
     readonly ratio: number;
-    readonly fill: string;
+    readonly fill?: string;
+    readonly stroke?: StyleNode['stroke'];
+    /** Only the two sides that meet in the tip. */
+    readonly open?: true;
   },
 ): StyleNode {
   const { half } = spec;
@@ -95,12 +150,21 @@ export function arrow(
         type: 'polygon',
         id: `chip-arrow-shape${side.suffix}`,
         x: half,
-        fill: spec.fill,
-        points: [
-          [-half, base],
-          [half, base],
-          [0, tip],
-        ],
+        ...(spec.fill === undefined ? {} : { fill: spec.fill }),
+        ...(spec.stroke === undefined ? {} : { stroke: spec.stroke }),
+        ...(spec.open === true ? { close: 'none' } : {}),
+        points:
+          spec.open === true
+            ? [
+                [-half, base],
+                [0, tip],
+                [half, base],
+              ]
+            : [
+                [-half, base],
+                [half, base],
+                [0, tip],
+              ],
       },
     ],
   };

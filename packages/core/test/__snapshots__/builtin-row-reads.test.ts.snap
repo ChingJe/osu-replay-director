@@ -101,6 +101,10 @@ builtin:hitError.block
 builtin:pp.block
 builtin:mods.block
   play.modList: item.acronym item.icon item.icon.aspect
+builtin:leaderboard.block-chase
+  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot
+  leaderboard.rowMods: item.acronym item.icon item.icon.aspect
+  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total
 builtin:health.hairline
 builtin:playerInfo.hairline
 builtin:stars.hairline
@@ -121,6 +125,10 @@ builtin:hitError.hairline
 builtin:pp.hairline
 builtin:mods.hairline
   play.modList: item.acronym item.icon item.icon.aspect
+builtin:leaderboard.hairline-chase
+  follow.rows: item.accuracy.text item.combo.max item.count.miss item.fade item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot
+  leaderboard.rowMods: item.acronym item.icon item.icon.aspect
+  leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total
 builtin:health.arcade
 builtin:playerInfo.arcade
 builtin:stars.arcade
@@ -141,6 +149,10 @@ builtin:hitError.arcade
 builtin:pp.arcade
 builtin:mods.arcade
   play.modList: item.acronym item.icon item.icon.aspect
+builtin:leaderboard.arcade-chase
+  follow.rows: item.accuracy.text item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot
+  leaderboard.rowMods: item.acronym item.icon item.icon.aspect
+  leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total
 builtin:health.riso
 builtin:playerInfo.riso
 builtin:stars.riso
@@ -161,6 +173,10 @@ builtin:hitError.riso
 builtin:pp.riso
 builtin:mods.riso
   play.modList: item.acronym item.icon item.icon.aspect
+builtin:leaderboard.riso-chase
+  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot
+  leaderboard.rowMods: item.acronym item.icon item.icon.aspect
+  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total
 builtin:health.visor
 builtin:playerInfo.visor
 builtin:stars.visor
@@ -181,6 +197,10 @@ builtin:hitError.visor
 builtin:pp.visor
 builtin:mods.visor
   play.modList: item.acronym item.icon item.icon.aspect
+builtin:leaderboard.visor-chase
+  follow.rows: item.accuracy.text item.combo.max item.count.miss item.fade item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.score item.score.total item.slot
+  leaderboard.rowMods: item.acronym item.icon item.icon.aspect
+  leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.score item.score.total
 builtin:health.facet
 builtin:playerInfo.facet
 builtin:stars.facet
@@ -201,6 +221,10 @@ builtin:hitError.facet
 builtin:pp.facet
 builtin:mods.facet
   play.modList: item.acronym item.icon item.icon.aspect
+builtin:leaderboard.facet-chase
+  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot
+  leaderboard.rowMods: item.acronym item.icon item.icon.aspect
+  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total
 builtin:playerCard.arc
   play.modBadges: item.acronym item.icon item.icon.aspect
   player.badgeImages: item.image
