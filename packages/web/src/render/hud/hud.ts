@@ -18,9 +18,8 @@
 import { Container } from 'pixi.js';
 import { lookKey } from '@ord/core/edit';
 import type { Texture } from 'pixi.js';
-import { ELEMENT_TYPE_INFO, referenceScale } from '@ord/core';
+import { ELEMENT_TYPE_INFO, REFERENCE_FRAMES, referenceScale } from '@ord/core';
 import type { Anchor, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
-import { OUTPUT_FRAME } from '../layout.ts';
 import type { Layout } from '../layout.ts';
 import type { SkinTextures } from '../skin-textures.ts';
 import { TrackStack } from '../track-stack.ts';
@@ -112,7 +111,7 @@ function boxOf(
     const own = rect ?? style.defaultBox;
     return { x: own.x, y: own.y, width: own.width, height: own.height };
   }
-  const perReference = referenceScale(frame.height);
+  const perReference = referenceScale(frame);
   const box = part.naturalBox!(frame);
   const perSkinPixel = frame.skinScale / perReference;
   const natural = {
@@ -200,7 +199,7 @@ export class Hud {
     hitWindows: Readonly<HitWindows>,
     look: Readonly<VideoLook> = defaultVideoLook(),
     background: () => Texture | null = () => null,
-    stack = new TrackStack(OUTPUT_FRAME),
+    stack = new TrackStack(REFERENCE_FRAMES.horizontal),
   ) {
     this.stack = stack;
     this.structure = structureOf(look);
@@ -387,7 +386,7 @@ export class Hud {
     const box = part.naturalBox!(frame);
     // Without a rectangle: where the skin puts it in this frame, in reference pixels from the
     // frame's left edge (to be turned about), so placed by the left edge to come back to it.
-    const perSkinPixel = frame.skinScale / referenceScale(frameHeight);
+    const perSkinPixel = frame.skinScale / referenceScale(frame);
     const rect = rectOf ?? {
       x: box.x * perSkinPixel,
       y: box.y * perSkinPixel,

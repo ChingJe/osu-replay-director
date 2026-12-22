@@ -23,7 +23,7 @@
  */
 
 import { drawnPlayfieldLook, playEnd, primaryPlayfieldLook } from '@ord/core/edit';
-import { passingAt, referenceScale, sameData } from '@ord/core';
+import { passingAt, referenceFrameOf, referenceScale, sameData } from '@ord/core';
 import type { ComponentTheme, LayoutRect, SceneData } from '@ord/core';
 import { clipLayers } from '@ord/core/edit';
 import type {
@@ -51,7 +51,7 @@ import type { HudState } from '../../render/types.ts';
 import { gpuFailure } from '../gpu-failure.ts';
 import { capturedFrame } from '../shot-capture.ts';
 import { IDENTITY, croppedBox, isRest, placementMap } from '../../geometry/affine.ts';
-import { REFERENCE_FRAME, boxOfPlay, centreOf } from '../../geometry/layer-place.ts';
+import { boxOfPlay, centreOf } from '../../geometry/layer-place.ts';
 import { DrawKit } from './draw-kit.ts';
 import { OfflineCard } from './offline-card.ts';
 import { ShotPool } from './shot-pool.ts';
@@ -105,6 +105,8 @@ export class Compositor {
   private input: CompositorInput;
   private readonly kit: DrawKit;
   private readonly pool: ShotPool;
+  /** The frame the time line's boxes are in, and output pixels per pixel of it. */
+  private readonly referenceFrame: Readonly<LayoutRect>;
   private readonly perReference: number;
   private readonly offline = new OfflineCard();
   private readonly black = new Graphics();
@@ -133,7 +135,8 @@ export class Compositor {
     const { size } = input;
     this.kit = new DrawKit(input.games.host.pixiRenderer, size);
     this.pool = new ShotPool(input.makeShot);
-    this.perReference = referenceScale(size.height);
+    this.referenceFrame = referenceFrameOf(size);
+    this.perReference = referenceScale(size);
     this.black.rect(0, 0, size.width, size.height).fill(0x000000);
     this.storyboardBase.rect(0, 0, size.width, size.height).fill(0x000000);
     this.fallbackLook = primaryPlayfieldLook(input.timeline);
@@ -401,7 +404,7 @@ export class Compositor {
 
   /** The box of what a play-like layer is: its clip's rectangle, else the playfield's. */
   private boxOfPlay(rect: LayoutRect | null): Readonly<LayoutRect> {
-    return boxOfPlay(rect, this.input.resolvedRects);
+    return boxOfPlay(rect, this.input.resolvedRects, this.referenceFrame);
   }
 
   /**
@@ -463,7 +466,7 @@ export class Compositor {
     // A play's picture is the whole rendered frame: `rect` only places the playfield inside it.
     // So the crop is of the whole frame, not of the rectangle (cropping by the rectangle would
     // hide the rest of the frame as soon as anything is cropped).
-    const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
+    const crop = croppedBox(this.referenceFrame, placement.crop, this.perReference);
     this.kit.drawTexture(picture, map, placement.opacity, crop, target);
   }
 
@@ -499,8 +502,8 @@ export class Compositor {
       return;
     }
     const { placement } = layer;
-    const map = placementMap(placement, centreOf(REFERENCE_FRAME), this.perReference);
-    const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
+    const map = placementMap(placement, centreOf(this.referenceFrame), this.perReference);
+    const crop = croppedBox(this.referenceFrame, placement.crop, this.perReference);
     this.kit.drawMapped([shown], map, placement.opacity, crop, target);
   }
 
@@ -543,8 +546,8 @@ export class Compositor {
       this.storyboard.schedule(this.input.storyboard, this.input.facts),
     );
     const { placement } = layer;
-    const map = placementMap(placement, centreOf(REFERENCE_FRAME), this.perReference);
-    const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
+    const map = placementMap(placement, centreOf(this.referenceFrame), this.perReference);
+    const crop = croppedBox(this.referenceFrame, placement.crop, this.perReference);
     // The part in front of the objects never stands on black: it is drawn over the play.
     if (layer.part === 'front' || this.input.storyboard?.replacesBackground !== true) {
       this.kit.drawMapped([view.display], map, placement.opacity, crop, target);
@@ -567,8 +570,8 @@ export class Compositor {
     if (view === undefined) return;
     view.update(layer.sceneTime, layer.sceneDuration);
     const { placement } = layer;
-    const map = placementMap(placement, centreOf(REFERENCE_FRAME), this.perReference);
-    const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
+    const map = placementMap(placement, centreOf(this.referenceFrame), this.perReference);
+    const crop = croppedBox(this.referenceFrame, placement.crop, this.perReference);
     this.kit.drawMapped([view.display], map, placement.opacity, crop, target);
   }
 
@@ -648,7 +651,7 @@ export class Compositor {
         this.perReference,
       );
       // The whole frame, as for a play (see `drawPlay`).
-      const crop = croppedBox(REFERENCE_FRAME, placement.crop, this.perReference);
+      const crop = croppedBox(this.referenceFrame, placement.crop, this.perReference);
       this.kit.drawTexture(picture, map, placement.opacity, crop, target);
       if (below !== null && target !== null) {
         // The colour fades with the layer (the failure effect's end dissolve).
@@ -711,7 +714,7 @@ export class Compositor {
       if (!(opacity > 0)) return;
       const box = elements.has(key)
         ? elements.box(key, rect)
-        : (rect ?? resolvedRects.get(key) ?? REFERENCE_FRAME);
+        : (rect ?? resolvedRects.get(key) ?? this.referenceFrame);
       this.ensureBase(target, canvas);
       this.offline.update(box.width, box.height, layer.offline.fileName);
       const card = this.offline.display;

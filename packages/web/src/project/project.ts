@@ -52,6 +52,7 @@ import {
   timelineAssets,
   timelineEnd,
   storedPlayfieldSeed,
+  storedShapeOf,
   DEFAULT_PLAYFIELD_SEED,
   withClipSkins,
   withStoryboardSkins,
@@ -523,7 +524,7 @@ export function layingNotes(laid: { unplaced: number; dropped: number }): string
  * (`fitted` when that changed anything), or, for a new project, one laid out by the rules of the
  * layout preset it starts from (else `rules`) with that layout preset's tracks. A stored time line that does
  * not pass is made again from `rules`, without tracks (`rebuilt`): the project keeps its own look
- * and does not go back to a layout preset. `notes` tell what could not be done as the layout preset has it.
+ * and the shape it says it has, and does not go back to a layout preset. `notes` tell what could not be done as the layout preset has it.
  * A new time line's background clips start with the dimming and blur of the cards' templates and,
  * under the gameplay, `gameplayDim` (0–1: the player's dimming in the settings).
  * Throws a `PlayLoadError` when no time line can be made for the play.
@@ -554,6 +555,7 @@ export function projectOf(
           seed: opened.seed,
           backgrounds: backgroundsOf(look.scenes, gameplayDim),
           styles: currentStyles(),
+          shape: storedShapeOf(kept?.timeline),
         },
         laid,
       );

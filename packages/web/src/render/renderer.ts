@@ -56,7 +56,7 @@ import type { FrameLayout } from './hud/element.ts';
 import { ElementLayers } from './hud/element-layers.ts';
 import { Hud, defaultVideoLook } from './hud/hud.ts';
 import type { DrawnPart } from './hud/hud.ts';
-import { OUTPUT_FRAME, computeLayout, playfieldBox } from './layout.ts';
+import { computeLayout, playfieldBox } from './layout.ts';
 import type { FrameSize, Layout } from './layout.ts';
 import { deviceResolution, hostFit, sameLayout } from './frame-fit.ts';
 import { ObjectViews } from './object-views.ts';
@@ -197,7 +197,7 @@ export class GameRenderer {
     backgroundTexture: Texture | null,
   ) {
     const { beatmap, skin } = config;
-    this.frame = config.frame ?? OUTPUT_FRAME;
+    this.frame = config.frame;
     this.tracks = new TrackStack(this.frame);
     this.stage.addChild(this.tracks.under, this.play);
     this.stage.filterArea = filterAreaOf(this.frame);

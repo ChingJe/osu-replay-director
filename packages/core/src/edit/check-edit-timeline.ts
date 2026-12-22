@@ -62,15 +62,13 @@ export function checkMasterBus(value: unknown, path: string): void {
  * `context` (see the module's description).
  */
 export function checkEditTimeline(value: unknown, path: string, context: EditCheckContext): void {
-  const fields = object(value, path, [
-    'clockRate',
-    'playExtent',
-    'video',
-    'audio',
-    'groups',
-    'links',
-    'master',
-  ]);
+  const fields = object(
+    value,
+    path,
+    ['clockRate', 'playExtent', 'video', 'audio', 'groups', 'links', 'master'],
+    ['shape'],
+  );
+  if (Object.hasOwn(fields, 'shape')) oneOf(fields.shape, `${path}.shape`, ['vertical']);
   const clockRate = number(
     fields.clockRate,
     `${path}.clockRate`,

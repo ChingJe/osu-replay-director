@@ -36,6 +36,7 @@ import type { PlayFacts } from './play-facts.ts';
 import type { CardRule, TimelineRules } from './rules.ts';
 import { layLayoutPresetTracks } from './preset-tracks-place.ts';
 import { withSkinFallback } from './preset-tracks-skins.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { LayoutPresetTracks } from './preset-tracks.ts';
 import { STRUCTURE_IDS } from './structure-tracks.ts';
@@ -81,6 +82,8 @@ export interface BuildInput {
    */
   tracks: Readonly<LayoutPresetTracks>;
   facts: Readonly<PlayFacts>;
+  /** The shape of the video; absent: horizontal. */
+  shape?: FrameShape;
   /**
    * What the play's picture and sound start with: how the playfield is drawn and whether the
    * game sound ignores the beatmap's hit sounds. Every clip gets its own copy. Absent: the
@@ -289,6 +292,7 @@ export function buildEditTimeline(
   }
   links.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const built: EditTimeline = {
+    ...(input.shape === 'vertical' ? { shape: input.shape } : {}),
     clockRate: rate,
     playExtent: { start: play.start, end: playEnd(play) },
     video: [

@@ -3,7 +3,7 @@
  * container that holds what the element draws. Pure arithmetic, so that the same layout places
  * an element the same in the preview and in every export, at any output size.
  *
- * Rectangles of the layout are in pixels of the 1920x1080 reference frame; an output frame
+ * Rectangles of the layout are in pixels of the reference frame; an output frame
  * shows them scaled by its height and placed by their anchor (core's `toFrameRect`). An element
  * is placed in one of two ways:
  *
@@ -99,8 +99,9 @@ export function placeInBox(
   uniform: boolean,
 ): Placement {
   const { rect } = input;
-  const frame = toFrameRect(rect, input.frameWidth, input.frameHeight, input.anchor);
-  const scale = referenceScale(input.frameHeight);
+  const { frameWidth, frameHeight } = input;
+  const frame = toFrameRect(rect, frameWidth, frameHeight, input.anchor);
+  const scale = referenceScale({ width: frameWidth, height: frameHeight });
   let ratioX = rect.width / natural.width;
   let ratioY = rect.height / natural.height;
   if (uniform) {

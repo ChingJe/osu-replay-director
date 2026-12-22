@@ -6,6 +6,7 @@
  */
 import { Container } from 'pixi.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { REFERENCE_FRAMES } from '@ord/core';
 import { DEFAULT_PLAYFIELD_LOOK, clipLayers } from '@ord/core/edit';
 import type {
   EditTimeline,
@@ -26,7 +27,6 @@ import {
   videoTrack,
 } from '../../core/test/edit-fixtures.ts';
 import { Compositor } from '../src/export/compose/compositor.ts';
-import { REFERENCE_FRAME } from '../src/geometry/layer-place.ts';
 import { createPlayContext } from '../src/play/playback-context.ts';
 import { PlayerFailure } from '../src/play/player-failure.ts';
 import { PlayerPlays } from '../src/play/player-plays.ts';
@@ -232,7 +232,7 @@ function exported(line: EditTimeline, at: number, shown: string | undefined): Sh
     storyboard: null,
     elements: {
       has: () => true,
-      box: (_key: string, rect: unknown) => rect ?? REFERENCE_FRAME,
+      box: (_key: string, rect: unknown) => rect ?? REFERENCE_FRAMES.horizontal,
       styleOf: () => 'style',
       show: (key: string) => ({ under: null, front: front(key) }),
       textLines: () => null,
@@ -574,7 +574,7 @@ describe.each(['freeze', 'classic'] as const)('every moment of a %s failure effe
   it('changes the whole frame, with what a blurred background spreads past its bounds', () => {
     const { renderer, failing } = player(failed());
     failing([0.5], () => {
-      const { width, height } = REFERENCE_FRAME;
+      const { width, height } = REFERENCE_FRAMES.horizontal;
       const stage = renderer.stageLook.stage as Container;
       expect(stage.filterArea).toMatchObject({ x: 0, y: 0, width, height });
     });

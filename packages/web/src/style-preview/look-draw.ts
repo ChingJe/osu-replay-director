@@ -6,7 +6,7 @@
 // they draw the same.
 import { Application, RenderTexture, Texture } from 'pixi.js';
 import type { Container } from 'pixi.js';
-import { REFERENCE_FRAME, sceneClock, sceneTimingOf, sceneValues } from '@ord/core';
+import { sceneClock, sceneTimingOf, sceneValues } from '@ord/core';
 import { hudPlay, momentsOf } from '@ord/core/style-commands';
 import type { FrameScope, ImageRef, StylePackManifest, Value } from '@ord/core';
 import type { LookRequest } from '@ord/core/style-commands';
@@ -181,7 +181,7 @@ export async function drawMoments(
   });
   try {
     await draw.ready;
-    draw.layout({ height: REFERENCE_FRAME.height * density }, 1);
+    draw.layout(density);
     for (const name of momentsOf(request)) {
       const [fill, pictureTime] = fillOf(request, pack.manifest, name);
       draw.frame(fill, pictureTime);

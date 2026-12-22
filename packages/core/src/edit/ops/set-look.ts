@@ -15,6 +15,7 @@ import type { OptionValue } from '../../styles/option-schema.ts';
 import { clipDrawsSkin, styleDrawsSkin } from '../../styles/skin-reads.ts';
 import { newElementSkin } from '../clip-skins.ts';
 import { linkedSoundsOf } from '../element-look.ts';
+import { frameOfTimeline } from '../frame-shape.ts';
 import { isBoardDataKey } from '../../widgets/board-query.ts';
 import type { ElementClip, SceneClip } from '../edit-timeline.ts';
 import { clipName, listed, placeOf, refuse, touch, trackLabel } from './draft.ts';
@@ -77,7 +78,11 @@ function setStyle(draft: Draft, clip: LookClip, styleId: string): void {
     const box = draft.ctx.boxOnStyleChange(clip.styleId, styleId);
     const { rect } = clip.transform;
     clip.transform.rect =
-      box === 'keep' ? rect : box === 'own' || rect === null ? null : resizedInPlace(rect, box);
+      box === 'keep'
+        ? rect
+        : box === 'own' || rect === null
+          ? null
+          : resizedInPlace(rect, box, frameOfTimeline(draft.tl));
   }
   const drewSkin = clip.kind === 'element' && clipDrawsSkin(draft.ctx.styles, clip);
   clip.options = freshOptions(draft, clip, styleId);

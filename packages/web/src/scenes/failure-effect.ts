@@ -19,7 +19,7 @@
 import { ColorMatrixFilter, Container, Graphics } from 'pixi.js';
 import type { ColorMatrix, Filter } from 'pixi.js';
 import { DEFAULT_TIMELINE_RULES, slowedTime } from '@ord/core/edit';
-import { clampUnit } from '@ord/core';
+import { REFERENCE_FRAMES, clampUnit, referenceFrameOf, referenceScale } from '@ord/core';
 import type { ComponentTheme, FailureStyle } from '@ord/core';
 import type { LookTarget, StageLook } from '../render/types.ts';
 import { drawStamp, drawStampNote, stampNote, stampPalette } from './failure-stamp.ts';
@@ -82,10 +82,10 @@ const STAMP_FROM_SCALE = 1.6;
 const STAMP_TURN = (-6 * Math.PI) / 180;
 /** How much darker the frozen frame gets with its colour. */
 const FREEZE_DARKEN = 0.35;
-const FRAME_WIDTH = 1920;
-const FRAME_HEIGHT = 1080;
 
-/** The freeze stamp and the line under it, centred in the 1920x1080 frame. */
+/** The frame the stamp's places are written in; a taller one keeps their distance from its middle. */
+const STAMP_FRAME = REFERENCE_FRAMES.horizontal;
+/** The freeze stamp and the line under it. */
 const STAMP = { rect: { x: 550, y: 330, width: 820, height: 220 }, size: 150 } as const;
 /** The line under the stamp: its box in the frame. */
 const NOTE = { x: 550, y: 600, width: 820, height: 50 } as const;
@@ -270,7 +270,8 @@ class FreezeEffect extends BaseEffect {
       this.display.alpha = opacity;
     }
 
-    const scale = frame.height / FRAME_HEIGHT;
+    const scale = referenceScale(frame);
+    const lower = (referenceFrameOf(frame).height - STAMP_FRAME.height) / 2;
     if (!this.stampDrawn) {
       this.stampDrawn = true;
       this.drawStamp();
@@ -284,8 +285,8 @@ class FreezeEffect extends BaseEffect {
     this.stamp.scale.set(scale * (STAMP_FROM_SCALE - (STAMP_FROM_SCALE - 1) * settle));
     this.stamp.rotation = STAMP_TURN * (1 - settle);
     this.stamp.position.set(
-      frame.width / 2 + (rect.x + rect.width / 2 - FRAME_WIDTH / 2) * scale,
-      (rect.y + rect.height / 2) * scale,
+      frame.width / 2 + (rect.x + rect.width / 2 - STAMP_FRAME.width / 2) * scale,
+      (rect.y + rect.height / 2 + lower) * scale,
     );
   }
 

@@ -17,6 +17,7 @@ import { checkEditTimeline } from '../edit/check-edit-timeline.ts';
 import { timelineEnd } from '../edit/clips.ts';
 import type { EditTimeline } from '../edit/edit-timeline.ts';
 import { cardClipsOf, styledClipsOf } from '../edit/card-look.ts';
+import { shapeOf } from '../edit/frame-shape.ts';
 import { EDIT_LIMITS, MAX_VIDEO_MS } from '../edit/limits.ts';
 import { fail, firstProblem, list, number, object, text } from '../field-checks.ts';
 import { checkExportLoudness } from './loudness.ts';
@@ -217,7 +218,7 @@ export function checkExportJob(value: unknown): string | null {
     const { assets, packs, styles } = checkLook(fields.look, 'look', fields.timeline);
     checkEditTimeline(fields.timeline, 'timeline', { looks: 'resolved', styles, assets });
     checkAssetList(assets, fields.timeline as EditTimeline, 'look.assets', packs);
-    checkVideo(fields.video, 'video');
+    checkVideo(fields.video, 'video', shapeOf(fields.timeline as EditTimeline));
     checkOutput(
       fields.output,
       'output',

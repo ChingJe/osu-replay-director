@@ -137,7 +137,7 @@
     "packages/web/src/render/hud/hud.ts": 16,
     "packages/web/src/render/hud/placement.ts": 24,
     "packages/web/src/render/hud/skin-keys.ts": 17,
-    "packages/web/src/render/layout.ts": 27,
+    "packages/web/src/render/layout.ts": 26,
     "packages/web/src/render/media/asset-media.ts": 18,
     "packages/web/src/render/media/mod-icon-store.ts": 13,
     "packages/web/src/render/media/sound-windows.ts": 17,

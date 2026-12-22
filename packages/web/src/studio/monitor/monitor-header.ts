@@ -12,7 +12,7 @@ import { Select } from '../../ui/select.ts';
 import { monitorBadges } from './monitor-badges.ts';
 import type { MonitorZoom } from './monitor-zoom.ts';
 import { ZOOM_STEPS, exceedsQuickPicture, zoomLabel } from './monitor-zoom-model.ts';
-import { PREVIEW_MAX_HEIGHT } from '../preview/preview-host.ts';
+import { PREVIEW_SHORT_SIDE } from '../preview/preview-size.ts';
 import type { InOut } from '../../project/project.ts';
 import { formatTenths } from '../../ui/time-format.ts';
 
@@ -201,7 +201,7 @@ export class MonitorHeader {
     this.playing = playing;
     const { video } = this.zoom.sizes();
     this.sharp.hidden = !(
-      playing && exceedsQuickPicture(this.zoom.zoom, video, PREVIEW_MAX_HEIGHT)
+      playing && exceedsQuickPicture(this.zoom.zoom, video, PREVIEW_SHORT_SIDE)
     );
   }
 

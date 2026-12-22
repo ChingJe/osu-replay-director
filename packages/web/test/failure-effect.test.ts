@@ -125,6 +125,21 @@ describe('failure effects', () => {
     // Applying it to the gameplay needs WebGL: see the end-to-end screenshots.
   });
 
+  it('stamps the frozen frame as far from its middle in every shape', () => {
+    const stampAt = (frame: { width: number; height: number }) => {
+      const effect = createFailureEffect('freeze', OPTIONS);
+      effect.update({ stage: new Container(), play: new Container() }, 1, frame);
+      const { position, scale } = effect.display.children.at(-1)!;
+      const place = [position.x, position.y, scale.x];
+      effect.destroy();
+      return place;
+    };
+    // The middle of the stamp is 100 reference pixels above the middle of the frame.
+    expect(stampAt(FRAME)).toEqual([960, 440, 1]);
+    expect(stampAt({ width: 1280, height: 720 })).toEqual([640, (440 * 720) / 1080, 720 / 1080]);
+    expect(stampAt({ width: 1080, height: 1920 })).toEqual([540, 860, 1]);
+  });
+
   it('takes the colour out at the resolution of the picture, as on a screen of 150 %', () => {
     const effect = createFailureEffect('freeze', OPTIONS);
     const stage = new Container();

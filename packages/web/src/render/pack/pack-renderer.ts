@@ -19,7 +19,6 @@ import {
   compilePack,
   evaluateFrame,
   paramValues,
-  referenceScale,
   themeValues,
 } from '@ord/core';
 import type {
@@ -125,9 +124,9 @@ export class PackRenderer {
     };
   }
 
-  /** The output's height decides how finely text is drawn (`frame` is the output frame's size). */
-  layout(frame: { readonly height: number }, resolution: number): void {
-    this.resolution = referenceScale(frame.height) * resolution;
+  /** Device pixels per pixel of the pack: how finely text and blurs are drawn. */
+  layout(resolution: number): void {
+    this.resolution = resolution;
   }
 
   /**

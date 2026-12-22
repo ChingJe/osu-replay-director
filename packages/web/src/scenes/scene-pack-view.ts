@@ -7,8 +7,8 @@
  * the library its `asset` options name (the window's `AssetMedia`, as the HUD's elements use
  * it; a card shows a picture's first frame).
  *
- * The pack's box is the 1920 × 1080 frame; a frame of another shape keeps the card at the frame's
- * height, centred. The pack runs on the scene's clock (`sceneClock`):
+ * The pack's box is 1920 × 1080; the card is as large as fits in the frame in those proportions,
+ * centred. The pack runs on the scene's clock (`sceneClock`):
  * a clip shorter than the pack's natural length runs its time faster, so that everything it does
  * still happens, while the card's own entrance and exit (`cardLook`) keep their real length. The
  * scene is transparent: whatever lies under it shows (the beatmap's picture is a clip of its own).
@@ -43,8 +43,8 @@ import { loadTexture } from './scene-images.ts';
 import type { SceneView } from './scene-view.ts';
 import { cardLook } from './scene-timing.ts';
 
-/** The frame a scene's pack is drawn in: the whole frame at the reference size. */
-const FRAME = { width: 1920, height: 1080 } as const;
+/** The box a scene's pack is drawn in. */
+const CARD_BOX = { width: 1920, height: 1080 } as const;
 
 /** The pictures a scene's pack can show: the player's avatar and the beatmap's background. */
 export interface ScenePictures {
@@ -139,7 +139,7 @@ export class ScenePackView implements SceneView {
   private readonly media: AssetMedia;
   /** The library's files and the website's pictures the pack shows, by key: held until the view is destroyed. */
   private readonly held = new Map<string, Picture>();
-  /** Frame pixels per reference pixel. */
+  /** Frame pixels per pixel of the pack. */
   private frameScale = 1;
 
   /** Takes this view's framed pictures out of the list of frames (see `framed-sites.ts`). */
@@ -182,10 +182,10 @@ export class ScenePackView implements SceneView {
     this.stopIcons =
       this.skinId === null ? null : this.modIcons.subscribe(() => this.media.announce());
     this.values = this.valuesNow();
-    this.renderer.resize(FRAME.width, FRAME.height);
+    this.renderer.resize(CARD_BOX.width, CARD_BOX.height);
     if (siteKey !== undefined) {
       this.unlisted = registerFramedSites(siteKey, () =>
-        framedSitesOf(this.renderer.nodes, { width: FRAME.width, height: FRAME.height }),
+        framedSitesOf(this.renderer.nodes, { width: CARD_BOX.width, height: CARD_BOX.height }),
       );
     }
     this.card.addChild(this.renderer.display);
@@ -235,10 +235,10 @@ export class ScenePackView implements SceneView {
   }
 
   layout(frame: { width: number; height: number }): void {
-    this.frameScale = frame.height / FRAME.height;
-    this.card.pivot.set(FRAME.width / 2, FRAME.height / 2);
+    this.frameScale = Math.min(frame.width / CARD_BOX.width, frame.height / CARD_BOX.height);
+    this.card.pivot.set(CARD_BOX.width / 2, CARD_BOX.height / 2);
     this.card.position.set(frame.width / 2, frame.height / 2);
-    this.renderer.layout(frame, 1);
+    this.renderer.layout(this.frameScale);
   }
 
   update(sceneTime: number, duration: number): void {

@@ -1,13 +1,17 @@
 /**
- * The reference frame of layouts: every element is placed in the pixels of a 1920x1080 frame,
- * whatever the output size. An output frame `W×H` shows a reference pixel as `H / 1080` of its
- * own pixels (as the skin's HUD scales with the frame's height), and places an element
- * horizontally by its anchor (see {@link anchorX}). Every output size offered is 16:9, so today
- * that is a plain scaling; anchors matter only for frames of another shape.
+ * The reference frames of layouts: every element is placed in the pixels of the reference frame
+ * of the video's shape, whatever the output size. An output frame `W×H` shows a reference pixel
+ * as `H / (the reference frame's height)` of its own pixels, and places an element horizontally
+ * by its anchor (see {@link anchorX}). Every output size offered has the proportions of its
+ * reference frame, so that is a plain scaling; anchors matter only for frames of other ones.
  */
 
-/** The frame layouts are given in. */
-export const REFERENCE_FRAME = Object.freeze({ width: 1920, height: 1080 });
+export type FrameShape = 'horizontal' | 'vertical';
+
+interface Size {
+  readonly width: number;
+  readonly height: number;
+}
 
 /**
  * How an element keeps its horizontal place in a frame of another shape: `left`, `right` and
@@ -25,6 +29,21 @@ export interface LayoutRect {
   height: number;
 }
 
+/** The frames layouts are given in. */
+export const REFERENCE_FRAMES: Readonly<Record<FrameShape, Readonly<LayoutRect>>> = Object.freeze({
+  horizontal: Object.freeze({ x: 0, y: 0, width: 1920, height: 1080 }),
+  vertical: Object.freeze({ x: 0, y: 0, width: 1080, height: 1920 }),
+});
+
+function shapeOfSize({ width, height }: Size): FrameShape {
+  return height > width ? 'vertical' : 'horizontal';
+}
+
+/** The reference frame of a frame of `size`. */
+export function referenceFrameOf(size: Size): Readonly<LayoutRect> {
+  return REFERENCE_FRAMES[shapeOfSize(size)];
+}
+
 /** How far outside the reference frame a rectangle may be, and how large, reference pixels. */
 export const LAYOUT_RECT_LIMITS = Object.freeze({
   position: { min: -100_000, max: 100_000 },
@@ -34,39 +53,40 @@ export const LAYOUT_RECT_LIMITS = Object.freeze({
 /** The smallest side an edit gives a box, reference pixels. */
 export const MIN_BOX_SIDE = 8;
 
-/** Output pixels per reference pixel in a frame `frameHeight` pixels high. */
-export function referenceScale(frameHeight: number): number {
-  return frameHeight / REFERENCE_FRAME.height;
+/** Output pixels per reference pixel in a frame of `size`. */
+export function referenceScale(size: Size): number {
+  return size.height / referenceFrameOf(size).height;
 }
 
-/** The anchor `auto` stands for, for a rectangle. */
-function resolvedAnchor(rect: LayoutRect, anchor: Anchor): Exclude<Anchor, 'auto'> {
+/** The anchor `auto` stands for, for a rectangle of a reference frame `width` wide. */
+function resolvedAnchor(rect: LayoutRect, width: number, anchor: Anchor): Exclude<Anchor, 'auto'> {
   if (anchor !== 'auto') return anchor;
   const centre = rect.x + rect.width / 2;
-  const third = REFERENCE_FRAME.width / 3;
+  const third = width / 3;
   if (centre < third) return 'left';
   if (centre > 2 * third) return 'right';
   return 'center';
 }
 
 /**
- * Where a rectangle's left edge is in a frame `frameWidth` wide whose pixels are `scale`
- * reference pixels (see {@link referenceScale}), by its anchor. In a 1920 pixel wide frame
- * (scale 1) this is `rect.x` for every anchor.
+ * Where the left edge of a rectangle of a reference frame `referenceWidth` wide is in a frame
+ * `frameWidth` wide whose pixels are `scale` reference pixels (see {@link referenceScale}), by
+ * its anchor. In a frame of the reference size (scale 1) this is `rect.x` for every anchor.
  */
 function anchorX(
   rect: LayoutRect,
+  referenceWidth: number,
   frameWidth: number,
   scale: number,
-  anchor: Anchor = 'auto',
+  anchor: Anchor,
 ): number {
-  switch (resolvedAnchor(rect, anchor)) {
+  switch (resolvedAnchor(rect, referenceWidth, anchor)) {
     case 'left':
       return rect.x * scale;
     case 'right':
-      return frameWidth - (REFERENCE_FRAME.width - rect.x) * scale;
+      return frameWidth - (referenceWidth - rect.x) * scale;
     case 'center':
-      return frameWidth / 2 + (rect.x - REFERENCE_FRAME.width / 2) * scale;
+      return frameWidth / 2 + (rect.x - referenceWidth / 2) * scale;
   }
 }
 
@@ -77,9 +97,10 @@ export function toFrameRect(
   frameHeight: number,
   anchor: Anchor = 'auto',
 ): LayoutRect {
-  const scale = referenceScale(frameHeight);
+  const size = { width: frameWidth, height: frameHeight };
+  const scale = referenceScale(size);
   return {
-    x: anchorX(rect, frameWidth, scale, anchor),
+    x: anchorX(rect, referenceFrameOf(size).width, frameWidth, scale, anchor),
     y: rect.y * scale,
     width: rect.width * scale,
     height: rect.height * scale,
@@ -88,22 +109,19 @@ export function toFrameRect(
 
 /**
  * `rect` at `size`, keeping the point it is anchored by: in each direction its near edge when it
- * is in the first or last third of the reference frame, otherwise its middle (as elements keep
+ * is in the first or last third of `frame` (the reference frame), otherwise its middle (as elements keep
  * their distance from the nearest edge or the centre on frames of other shapes).
  */
-export function resizedInPlace(
-  rect: Readonly<LayoutRect>,
-  size: { readonly width: number; readonly height: number },
-): LayoutRect {
-  const place = (start: number, length: number, next: number, frame: number): number => {
+export function resizedInPlace(rect: Readonly<LayoutRect>, size: Size, frame: Size): LayoutRect {
+  const place = (start: number, length: number, next: number, side: number): number => {
     const middle = start + length / 2;
-    if (middle < frame / 3) return start;
-    if (middle > (frame * 2) / 3) return start + length - next;
+    if (middle < side / 3) return start;
+    if (middle > (side * 2) / 3) return start + length - next;
     return middle - next / 2;
   };
   return {
-    x: place(rect.x, rect.width, size.width, REFERENCE_FRAME.width),
-    y: place(rect.y, rect.height, size.height, REFERENCE_FRAME.height),
+    x: place(rect.x, rect.width, size.width, frame.width),
+    y: place(rect.y, rect.height, size.height, frame.height),
     width: size.width,
     height: size.height,
   };

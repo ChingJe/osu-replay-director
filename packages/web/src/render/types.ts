@@ -390,8 +390,8 @@ export interface RendererConfig {
    * as fits inside it, centred (the container should centre its child).
    */
   container: HTMLElement;
-  /** Size of the output frame everything is laid out in; default `OUTPUT_FRAME` (1920x1080). */
-  frame?: FrameSize;
+  /** Size of the output frame everything is laid out in. */
+  frame: FrameSize;
   /**
    * The canvas is exactly `frame`'s size at resolution 1, not fitted to the container (the
    * export, whose video has that size); its content is kept after drawing, to be read back.

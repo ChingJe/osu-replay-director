@@ -4,7 +4,7 @@
  * video of a given shape is put in.
  */
 
-import { ELEMENT_TYPES, ELEMENT_TYPE_INFO, REFERENCE_FRAME } from '@ord/core';
+import { ELEMENT_TYPES, ELEMENT_TYPE_INFO } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClipType } from '@ord/core/edit';
@@ -29,8 +29,8 @@ export function addableTypes(timeline: Readonly<EditTimeline>): ElementClipType[
 /** The shortest side of the box of an added picture or video, reference pixels. */
 const MIN_ADDED_SIDE = 16;
 
-/** Where a new picture or video goes, reference pixels: about the middle of the frame. */
-const ADDED_RECT: Readonly<LayoutRect> = { x: 800, y: 450, width: 320, height: 180 };
+/** The size a new picture or video of an unknown shape gets, reference pixels. */
+const ADDED_SIZE = { width: 320, height: 180 };
 
 /** A rectangle rounded to hundredths, as edits store it (no long fractions in saved projects). */
 function roundRect(rect: Readonly<LayoutRect>): LayoutRect {
@@ -44,25 +44,31 @@ function roundRect(rect: Readonly<LayoutRect>): LayoutRect {
 }
 
 /**
- * The box of an added picture or video of a file of `shape`: the area and the centre of the
- * default box, the shape of the file, and no larger than the frame. A file whose size is not
- * known (null) gets the default box.
+ * The box of an added picture or video of a file of `shape`, in the middle of the reference frame
+ * `frame`: the area of the default size, the shape of the file, and no larger than the frame. A
+ * file whose size is not known (null) gets the default size.
  */
-export function addedBox(shape: Readonly<{ width: number; height: number }> | null): LayoutRect {
-  const base = ADDED_RECT;
-  if (shape === null || !(shape.width > 0) || !(shape.height > 0)) return { ...base };
+export function addedBox(
+  shape: Readonly<{ width: number; height: number }> | null,
+  frame: Readonly<LayoutRect>,
+): LayoutRect {
+  const base = ADDED_SIZE;
+  const inMiddle = (width: number, height: number): LayoutRect => ({
+    x: frame.width / 2 - width / 2,
+    y: frame.height / 2 - height / 2,
+    width,
+    height,
+  });
+  if (shape === null || !(shape.width > 0) || !(shape.height > 0)) {
+    return inMiddle(base.width, base.height);
+  }
   const aspect = shape.width / shape.height;
   const area = base.width * base.height;
   let width = Math.sqrt(area * aspect);
   let height = width / aspect;
-  const shrink = Math.min(1, REFERENCE_FRAME.width / width, REFERENCE_FRAME.height / height);
+  const shrink = Math.min(1, frame.width / width, frame.height / height);
   // Within the frame, and never thinner than a box can be picked up by.
   width = Math.max(MIN_ADDED_SIDE, width * shrink);
   height = Math.max(MIN_ADDED_SIDE, height * shrink);
-  return roundRect({
-    x: base.x + base.width / 2 - width / 2,
-    y: base.y + base.height / 2 - height / 2,
-    width,
-    height,
-  });
+  return roundRect(inMiddle(width, height));
 }

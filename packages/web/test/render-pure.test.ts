@@ -3,12 +3,12 @@ import { frameDuration, frameIndex, sourceFrameDuration } from '../src/render/an
 import { cursorSizeFor } from '../src/render/cursor.ts';
 import { glyphSuffix, layoutGlyphs } from '../src/render/font-layout.ts';
 import {
-  OUTPUT_FRAME,
   computeLayout,
   coverFit,
   fitFrame,
   osuToScreenX,
   osuToScreenY,
+  playfieldBox,
 } from '../src/render/layout.ts';
 import { aliveRange, createLifetimeWindows, isAlive } from '../src/render/lifetime.ts';
 import {
@@ -73,8 +73,7 @@ describe('layout', () => {
   });
 
   it('places the playfield in the 1920x1080 output frame as stable does at 16:9', () => {
-    expect(OUTPUT_FRAME).toEqual({ width: 1920, height: 1080 });
-    const layout = computeLayout(OUTPUT_FRAME.width, OUTPUT_FRAME.height);
+    const layout = computeLayout(1920, 1080);
     // 640x480 scaled to the full height (2.25x) and centred: 240 px either side.
     expect(layout.scale).toBe(2.25);
     expect(layout.virtualX).toBe(240);
@@ -85,6 +84,26 @@ describe('layout', () => {
     expect(osuToScreenX(layout, 512)).toBe(1536);
     expect(osuToScreenY(layout, 0)).toBe(126);
     expect(osuToScreenY(layout, 384)).toBe(990);
+  });
+
+  it('fits the virtual screen into the width of a vertical frame, in its middle', () => {
+    const layout = computeLayout(1080, 1920);
+    expect(layout.scale).toBe(1080 / 640);
+    expect(playfieldBox(layout)).toEqual({ x: 108, y: 649.5, width: 864, height: 648 });
+    // The same place in the reference frame, whatever the size.
+    const small = playfieldBox(computeLayout(720, 1280));
+    expect(small.x).toBeCloseTo(108, 9);
+    expect(small.y).toBeCloseTo(649.5, 9);
+    expect(small.width).toBeCloseTo(864, 9);
+    expect(small.height).toBeCloseTo(648, 9);
+  });
+
+  it('places a play in the box given in a vertical frame', () => {
+    const box = { x: 40, y: 200, width: 1000, height: 750 };
+    expect(playfieldBox(computeLayout(1080, 1920, box))).toEqual(box);
+    const layout = computeLayout(720, 1280, box);
+    expect(osuToScreenX(layout, 0)).toBeCloseTo((40 * 2) / 3, 9);
+    expect(osuToScreenY(layout, 0)).toBeCloseTo((200 * 2) / 3, 9);
   });
 
   it('covers the viewport with the background, centred', () => {
@@ -406,34 +425,36 @@ describe('slider body geometry', () => {
   });
 });
 
+const FULL_HD = { width: 1920, height: 1080 };
+
 describe('output frame fit', () => {
   it('fits the frame exactly into an area of the same aspect', () => {
-    expect(fitFrame(1280, 720)).toEqual({ width: 1280, height: 720, scale: 2 / 3 });
-    expect(fitFrame(1920, 1080)).toEqual({ width: 1920, height: 1080, scale: 1 });
+    expect(fitFrame(1280, 720, FULL_HD)).toEqual({ width: 1280, height: 720, scale: 2 / 3 });
+    expect(fitFrame(1920, 1080, FULL_HD)).toEqual({ width: 1920, height: 1080, scale: 1 });
   });
 
   it('pillarboxes a wider area and letterboxes a taller one', () => {
     // 1280 wide, 680 high (a window between two bars): 680 * 16 / 9 = 1208.9.
-    expect(fitFrame(1280, 680)).toEqual({
+    expect(fitFrame(1280, 680, FULL_HD)).toEqual({
       width: 1209,
       height: 680,
       scale: 1209 / 1920,
     });
     // Very wide: 500 * 16 / 9 = 888.9.
-    expect(fitFrame(3000, 500)).toMatchObject({ width: 889, height: 500 });
+    expect(fitFrame(3000, 500, FULL_HD)).toMatchObject({ width: 889, height: 500 });
     // Very tall: 400 * 9 / 16 = 225.
-    expect(fitFrame(400, 2000)).toEqual({
+    expect(fitFrame(400, 2000, FULL_HD)).toEqual({
       width: 400,
       height: 225,
       scale: 400 / 1920,
     });
     // Fractional sizes are rounded down to whole pixels first.
-    expect(fitFrame(1000.6, 700.3)).toMatchObject({ width: 1000, height: 563 });
+    expect(fitFrame(1000.6, 700.3, FULL_HD)).toMatchObject({ width: 1000, height: 563 });
   });
 
   it('never collapses below one pixel', () => {
-    expect(fitFrame(0, 0)).toMatchObject({ width: 1, height: 1 });
-    expect(fitFrame(1, 1)).toMatchObject({ width: 1, height: 1 });
+    expect(fitFrame(0, 0, FULL_HD)).toMatchObject({ width: 1, height: 1 });
+    expect(fitFrame(1, 1, FULL_HD)).toMatchObject({ width: 1, height: 1 });
   });
 
   it('fits another frame size the same way', () => {
@@ -442,12 +463,18 @@ describe('output frame fit', () => {
       height: 1080,
       scale: 1.5,
     });
+    // Upright: the height decides, 900 * 9 / 16 = 506.25.
+    expect(fitFrame(1600, 900, { width: 1080, height: 1920 })).toEqual({
+      width: 506,
+      height: 900,
+      scale: 506 / 1080,
+    });
   });
 
   it('keeps the 16:9 aspect, stays inside the area and touches it', () => {
     for (let width = 50; width <= 4000; width += 97) {
       for (let height = 50; height <= 3000; height += 89) {
-        const fit = fitFrame(width, height);
+        const fit = fitFrame(width, height, FULL_HD);
         const where = `${width}x${height}`;
         expect(Math.abs(fit.width - (fit.height * 16) / 9), where).toBeLessThanOrEqual(1);
         expect(fit.width, where).toBeLessThanOrEqual(width);

@@ -8,7 +8,7 @@
  */
 
 import { VIDEO_TYPES } from '@ord/core';
-import { styledClipsOf } from '@ord/core/edit';
+import { frameOfTimeline, styledClipsOf } from '@ord/core/edit';
 import type { LayoutRect, SceneKind } from '@ord/core';
 import { assetName, assetType } from '../../assets/asset-catalogue.ts';
 import { watchFramedSites } from '../../render/pack/framed-sites.ts';
@@ -51,7 +51,7 @@ export class Monitor {
 
   constructor(config: MonitorConfig) {
     this.config = config;
-    this.shown = new MonitorView(config.view);
+    this.shown = new MonitorView(config.view, () => frameOfTimeline(config.state.timeline));
     this.layer = this.shown.layer;
     this.input = new MonitorInput({
       state: config.state,

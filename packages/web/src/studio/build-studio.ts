@@ -5,9 +5,9 @@
  * `StudioHooks`.
  */
 
-import { addedRowAtPlayEnd, playEndPlace, replayGradeOf } from '@ord/core';
+import { addedRowAtPlayEnd, outputSize, playEndPlace, replayGradeOf } from '@ord/core';
 import type { CardPlaceJudge } from '@ord/core';
-import { lookKey } from '@ord/core/edit';
+import { lookKey, shapeOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
@@ -594,7 +594,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     view: config.view,
     stage: config.stage,
     holder: () => preview.picture,
-    videoSize: () => config.prefs().export.video,
+    videoSize: () => outputSize(config.prefs().export.video, shapeOf(state.timeline)),
     active: () => hooks.isOpen(),
     playPause: () => config.controller.playPause(),
     changed: () => hooks.place(),

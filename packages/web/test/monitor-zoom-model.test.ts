@@ -131,13 +131,16 @@ describe('the transform and the label', () => {
 describe('the lower resolution of a playing picture', () => {
   it('shows only once the picture is drawn larger than the one the preview plays', () => {
     // A 1080p video: the playing picture is the video's own size, so only a zoom past 100 % shows.
-    expect(exceedsQuickPicture(1, { height: 1080 }, 1080)).toBe(false);
-    expect(exceedsQuickPicture(0.5, { height: 1080 }, 1080)).toBe(false);
-    expect(exceedsQuickPicture(1.01, { height: 1080 }, 1080)).toBe(true);
+    expect(exceedsQuickPicture(1, { width: 1920, height: 1080 }, 1080)).toBe(false);
+    expect(exceedsQuickPicture(0.5, { width: 1920, height: 1080 }, 1080)).toBe(false);
+    expect(exceedsQuickPicture(1.01, { width: 1920, height: 1080 }, 1080)).toBe(true);
     // A 4K video plays at 1080 lines: from 50 % up a playing pixel covers more than a screen pixel.
-    expect(exceedsQuickPicture(0.5, { height: 2160 }, 1080)).toBe(false);
-    expect(exceedsQuickPicture(0.6, { height: 2160 }, 1080)).toBe(true);
+    expect(exceedsQuickPicture(0.5, { width: 3840, height: 2160 }, 1080)).toBe(false);
+    expect(exceedsQuickPicture(0.6, { width: 3840, height: 2160 }, 1080)).toBe(true);
+    // The shorter side counts: an upright 1080 × 1920 video plays at its own size too.
+    expect(exceedsQuickPicture(1, { width: 1080, height: 1920 }, 1080)).toBe(false);
+    expect(exceedsQuickPicture(0.6, { width: 2160, height: 3840 }, 1080)).toBe(true);
     // A small video plays at its own size.
-    expect(exceedsQuickPicture(1, { height: 720 }, 1080)).toBe(false);
+    expect(exceedsQuickPicture(1, { width: 1280, height: 720 }, 1080)).toBe(false);
   });
 });

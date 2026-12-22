@@ -7,7 +7,7 @@
 
 import { SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetInfo, AssetRef, LayoutRect } from '@ord/core';
-import { MIN_CLIP_MS, applyEdit, soundPicks, timelineEnd } from '@ord/core/edit';
+import { MIN_CLIP_MS, applyEdit, frameOfTimeline, soundPicks, timelineEnd } from '@ord/core/edit';
 import type {
   EditTimeline,
   FileItem,
@@ -135,18 +135,23 @@ async function look(
 }
 
 /** The box a picture or video is put in, if not the default one (`addedBox`). */
-type BoxOf = (shape: MediaShape | null, index: number) => LayoutRect | null;
+type BoxOf = (
+  shape: MediaShape | null,
+  index: number,
+  frame: Readonly<LayoutRect>,
+) => LayoutRect | null;
 
 /**
  * The item for the file number `index` looked at (it lasts as long as it was found to): a
  * picture or video clip in a box with the proportions of the file (or the box `boxOf` gives)
- * with a clip of each sound track chosen, or a sound file's clips.
+ * with a clip of each sound track chosen, or a sound file's clips. `frame`: the reference frame.
  */
 function itemOf(
   asset: Readonly<AssetInfo>,
   looked: Looked,
   index: number,
   boxOf: BoxOf | undefined,
+  frame: Readonly<LayoutRect>,
 ): FileItem {
   const duration = looked.length;
   if (looked.kind === 'sound') {
@@ -158,7 +163,7 @@ function itemOf(
       sounds: chosenSounds(asset, 1),
     };
   }
-  const rect = boxOf?.(looked.shape, index) ?? addedBox(looked.shape);
+  const rect = boxOf?.(looked.shape, index, frame) ?? addedBox(looked.shape, frame);
   const sounds = looked.kind === 'video' ? chosenSounds(asset, looked.shape?.soundTracks ?? 0) : [];
   return { kind: looked.kind, asset: referenceOf(asset), rect, inPoint: 0, duration, sounds };
 }
@@ -243,8 +248,9 @@ export function planFiles(
   const { assets, seen } = looked;
   const frameMs = state.editContext().frameMs;
   const base = state.committed;
+  const frame = frameOfTimeline(base.timeline);
   const items: FileItem[] = assets.map((asset, index) =>
-    itemOf(asset, seen[index]!, index, options.boxOf),
+    itemOf(asset, seen[index]!, index, options.boxOf, frame),
   );
   const media = withMedia(
     base.media,

@@ -94,6 +94,16 @@ describe('the layers a click can pick', () => {
     );
   });
 
+  it('fill the vertical frame of a vertical time line', () => {
+    const w = world();
+    w.timeline.shape = 'vertical';
+    const frame = { x: 0, y: 0, width: 1080, height: 1920 };
+    expect(targetsOf(w).find((t) => t.clipId === 'playfield-1')!.shown).toEqual(frame);
+    const card = targetsOf(w, 1000).find((t) => t.kind === 'scene')!;
+    expect(card.shown).toEqual(frame);
+    expect(card.quad[2]).toEqual({ x: 1080, y: 1920 });
+  });
+
   it('leave out a layer at 0.5 % or less of opacity', () => {
     const w = world();
     const pp = clipOfElement(w.timeline, 'pp');

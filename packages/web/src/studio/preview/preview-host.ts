@@ -1,8 +1,9 @@
 /** The studio's preview: the picture (`PreviewScreen`), the sound (`PreviewMix`) and the transport that plays them. */
 
 import { installedPacks } from '../../render/pack/installed-packs.ts';
-import type { CardPlaceJudge, LayoutRect, SceneData } from '@ord/core';
-import { primaryPlayfieldLook, timelineEnd } from '@ord/core/edit';
+import { shapedVideo } from '@ord/core';
+import type { CardPlaceJudge, LayoutRect, SceneData, VideoSettings } from '@ord/core';
+import { primaryPlayfieldLook, shapeOf, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
 import { styledClipsOf } from '@ord/core/edit';
@@ -34,11 +35,9 @@ import { SceneAsks } from './scene-asks.ts';
 import { needsSceneData } from './scene-need.ts';
 import { PreviewTransport } from './preview-transport.ts';
 import { currentDisplayRate, previewRateOf } from './display-rate.ts';
+import { previewSize } from './preview-size.ts';
 import { videoKey } from './video-key.ts';
 import { exposePreviewHook } from './test-hook.ts';
-
-/** The tallest picture the preview draws, pixels: a video taller than this is drawn smaller. */
-export const PREVIEW_MAX_HEIGHT = 1080;
 
 /** What the host draws from: a loaded playback. */
 export interface PreviewPlayback {
@@ -81,17 +80,6 @@ export interface PreviewHostConfig {
   toast(message: string, kind?: ToastKind): void;
   /** What the studio shows of the preview changed (its position, whether it plays, what is on show). */
   changed(): void;
-}
-
-/** The size the video is drawn at: its own, or the same shape at `PREVIEW_MAX_HEIGHT` when taller. */
-function previewSize(video: { width: number; height: number }): {
-  width: number;
-  height: number;
-} {
-  if (video.height <= PREVIEW_MAX_HEIGHT) return { width: video.width, height: video.height };
-  const scale = PREVIEW_MAX_HEIGHT / video.height;
-  // An even width, as the video's own sizes are.
-  return { width: Math.round((video.width * scale) / 2) * 2, height: PREVIEW_MAX_HEIGHT };
 }
 
 /** How long after the project is shown its scene data is asked for, ms: the first pictures come first. */
@@ -354,8 +342,7 @@ export class PreviewHost {
       sound: null,
     };
     try {
-      const prefs = this.config.prefs();
-      const video = prefs.export.video;
+      const video = this.video();
       const size = previewSize(video);
       // The setting "Preview frame rate"; one that follows the display uses the rate measured from
       // the boot on (60 until it is known), and a later change of it makes the preview again
@@ -521,7 +508,7 @@ export class PreviewHost {
   framePicture(ms: number): Promise<FramePicture | null> {
     const source = (playback: PreviewPlayback) => this.sourceOf(playback);
     return framePicture(
-      frameHostOf(this.config, source, () => this.disposed),
+      frameHostOf({ ...this.config, video: () => this.video() }, source, () => this.disposed),
       ms,
     );
   }
@@ -735,6 +722,12 @@ export class PreviewHost {
     if (canvas.style.height !== height) canvas.style.height = height;
   }
 
+  /** The video settings as an export of the project now has them. */
+  private video(): VideoSettings {
+    const { prefs, state } = this.config;
+    return shapedVideo(prefs().export.video, shapeOf(state.timeline));
+  }
+
   /** The frame rate the preview draws at now: the user's choice, with the display's and the export's rates it may follow. */
   private chosenRate(): number {
     const { performance: perf, export: exported } = this.config.prefs();
@@ -756,7 +749,7 @@ export class PreviewHost {
       return true;
     }
     return (
-      made.video !== videoKey(this.config.prefs().export.video) ||
+      made.video !== videoKey(this.video()) ||
       made.fps !== this.chosenRate() ||
       made.session !== playback.session
     );

@@ -19,6 +19,7 @@ import type { StyleRegistry } from '../styles/registry.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { ThumbnailDesign } from '../thumbnail/design.ts';
 import type { EditTimeline, ElementClip, SceneClip } from './edit-timeline.ts';
+import { frameOfTimeline } from './frame-shape.ts';
 
 /**
  * Which style a clip is to be drawn in: the style's id, or null for a clip to leave as it is. A
@@ -76,6 +77,7 @@ function boxAfter(
   clip: Readonly<ElementClip>,
   options: OptionValues,
   to: string,
+  frame: Readonly<LayoutRect>,
 ): { rect: LayoutRect | null; options: OptionValues } {
   const current = clip.transform.rect;
   const toPlace = context.placeOf(to);
@@ -105,20 +107,29 @@ function boxAfter(
     const old = basePlace.placement === 'anchored' ? null : basePlace.defaultBox;
     rect =
       old === null || old.width <= 0 || old.height <= 0
-        ? resizedInPlace(baseRect, how)
-        : resizedInPlace(baseRect, {
-            width: Math.max(1, (baseRect.width * how.width) / old.width),
-            height: Math.max(1, (baseRect.height * how.height) / old.height),
-          });
+        ? resizedInPlace(baseRect, how, frame)
+        : resizedInPlace(
+            baseRect,
+            {
+              width: Math.max(1, (baseRect.width * how.width) / old.width),
+              height: Math.max(1, (baseRect.height * how.height) / old.height),
+            },
+            frame,
+          );
   }
   // Back in a style placed as the first was, there is nothing more to keep.
   if (samePlace(basePlace, toPlace)) return done(rect, null);
   return done(rect, { origin: baseRect, place: basePlace, shown: rect });
 }
 
-function swappedElement(context: StyleVersionContext, clip: ElementClip, to: string): ElementClip {
+function swappedElement(
+  context: StyleVersionContext,
+  clip: ElementClip,
+  to: string,
+  frame: Readonly<LayoutRect>,
+): ElementClip {
   const options = carriedValues(context, clip.options, clip.styleId, to);
-  const { rect, options: withBox } = boxAfter(context, clip, options, to);
+  const { rect, options: withBox } = boxAfter(context, clip, options, to, frame);
   return {
     ...clip,
     styleId: to,
@@ -144,6 +155,7 @@ export function swapTimelineStyles(
   pick: StylePick,
   context: StyleVersionContext,
 ): EditTimeline {
+  const frame = frameOfTimeline(timeline);
   let changed = false;
   const video = timeline.video.map((track) => {
     let trackChanged = false;
@@ -153,7 +165,7 @@ export function swapTimelineStyles(
       if (to === null || to === clip.styleId) return clip;
       trackChanged = true;
       return clip.kind === 'element'
-        ? swappedElement(context, clip, to)
+        ? swappedElement(context, clip, to, frame)
         : swappedCard(context, clip, to);
     });
     if (!trackChanged) return track;

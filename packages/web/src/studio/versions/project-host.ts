@@ -16,11 +16,12 @@ import {
   newProjectId,
   versionNames,
 } from '@ord/core';
-import type { BoardQuery, CardPlaceJudge, ProjectMeta, ProjectPlay } from '@ord/core';
+import type { BoardQuery, CardPlaceJudge, FrameShape, ProjectMeta, ProjectPlay } from '@ord/core';
 import {
   fitTimelineToPlayWithMap,
   newPlayfieldSeed,
   storedPlayfieldSeed,
+  storedShapeOf,
   timelineEnd,
 } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
@@ -387,6 +388,12 @@ export class ProjectHost {
   /** The look the video is drawn with: the state's project once there is one, no time line before. */
   get video(): ProjectVideo {
     return this.current?.project ?? { timeline: null };
+  }
+
+  /** The shape of the video, known before the playback loads (see {@link look}). */
+  get shape(): FrameShape {
+    const stored = this.begun ? this.opened.kept?.timeline : null;
+    return storedShapeOf(this.current?.project.timeline ?? stored);
   }
 
   /**

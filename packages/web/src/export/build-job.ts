@@ -7,8 +7,14 @@
  * file name (`formatFileName`) and length (`timelineEnd`) before it is queued.
  */
 
-import { EXPORT_JOB_VERSION, needsLocalRows, placeCardIds, timelineBoardQueries } from '@ord/core';
-import { resolveClipLooks, styledClipsOf } from '@ord/core/edit';
+import {
+  EXPORT_JOB_VERSION,
+  needsLocalRows,
+  placeCardIds,
+  shapedVideo,
+  timelineBoardQueries,
+} from '@ord/core';
+import { resolveClipLooks, shapeOf, styledClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type {
   AssetInfo,
@@ -84,7 +90,7 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
       assets: layoutAssets({ clips: styled }, input.assets ?? new Map(), timeline),
     },
     timeline,
-    video: defaults.video,
+    video: shapedVideo(defaults.video, shapeOf(timeline)),
     output: { ...defaults.output, range: null },
     online: { ...online, avatars: drawnAvatars(online, timeline) },
     // Kept exactly when a clip lists the replays (the check of a job requires it); a preview that

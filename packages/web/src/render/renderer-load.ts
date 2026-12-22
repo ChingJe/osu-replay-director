@@ -5,7 +5,6 @@
 
 import { type Texture, WebGLRenderer } from 'pixi.js';
 import { deviceResolution, hostFit } from './frame-fit.ts';
-import { OUTPUT_FRAME } from './layout.ts';
 import { destroyImageTexture, loadImageTexture, loadSkinTextures } from './skin-textures.ts';
 import type { SkinTextures } from './skin-textures.ts';
 import { useSoftwareTextCanvases } from './text-canvas.ts';
@@ -38,7 +37,7 @@ export async function loadRendererParts<T>(
         });
   try {
     const fixed = config.fixedSize === true;
-    const fit = hostFit(config.container, config.frame ?? OUTPUT_FRAME, fixed);
+    const fit = hostFit(config.container, config.frame, fixed);
     const [, loadedTextures, loadedBackground] = await Promise.all([
       // A shared renderer is initialised by its owner.
       shared !== undefined

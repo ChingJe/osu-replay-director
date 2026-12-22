@@ -312,6 +312,13 @@ describe('the export dialog and the settings share one copy', () => {
     expect(before.export).toEqual(DEFAULT_EXPORT_PREFS);
   });
 
+  it('keeps the size of a 9:16 video as that of a 16:9 one, and reads it back', () => {
+    const video = { ...chosen.video, width: 2160, height: 3840 };
+    const next = withExportChoice(DEFAULT_PREFS, { ...chosen, video });
+    expect(next.export.video).toEqual({ ...video, width: 3840, height: 2160 });
+    expect(parseExportPrefs(JSON.parse(JSON.stringify(next.export)))).toEqual(next.export);
+  });
+
   it('goes back to the built-in folder when the choice is the default folder', () => {
     const first = withExportChoice(DEFAULT_PREFS, chosen);
     const back = withExportChoice(first, { ...chosen, output: { ...chosen.output, folder: null } });

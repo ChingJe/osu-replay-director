@@ -327,20 +327,22 @@ describe('the place of the card in a frame', () => {
     view.destroy();
   });
 
-  it('keeps the height of the frame and the middle of it in a frame of another shape', async () => {
+  it('is as large as fits, at the middle of a frame of another shape', async () => {
     const { view } = await open({ natural: 4000, in: 0, out: 0 });
     for (const [width, height] of [
       [1080, 1080],
       [1000, 1600],
       [2560, 1080],
+      [1080, 1920],
       [800, 450],
     ]) {
       view.layout({ width: width!, height: height! });
       view.update(100, 4000);
       expect(card(view).position.x).toBe(width! / 2);
       expect(card(view).position.y).toBe(height! / 2);
-      expect(card(view).scale.x).toBeCloseTo(height! / 1080, 12);
-      expect(card(view).scale.y).toBeCloseTo(height! / 1080, 12);
+      const scale = Math.min(width! / 1920, height! / 1080);
+      expect(card(view).scale.x).toBeCloseTo(scale, 12);
+      expect(card(view).scale.y).toBeCloseTo(scale, 12);
     }
     view.destroy();
   });

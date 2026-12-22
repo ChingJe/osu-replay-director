@@ -6,9 +6,6 @@
 
 import type { LayoutRect } from '@ord/core';
 
-/** The reference frame. */
-const FRAME = { width: 1920, height: 1080 } as const;
-
 /**
  * The safe areas of broadcast video, as fractions of the frame kept clear around them: titles
  * stay within the inner 90 % (title safe), anything that matters within 93 % (action safe).
@@ -18,11 +15,11 @@ export const SAFE_AREAS = Object.freeze([
   { name: 'Action safe', fraction: 0.93 },
 ]);
 
-/** A safe area's rectangle in the reference frame. */
-export function safeRect(fraction: number): LayoutRect {
-  const width = FRAME.width * fraction;
-  const height = FRAME.height * fraction;
-  return { x: (FRAME.width - width) / 2, y: (FRAME.height - height) / 2, width, height };
+/** A safe area's rectangle in the reference frame `frame`. */
+export function safeRect(fraction: number, frame: Readonly<LayoutRect>): LayoutRect {
+  const width = frame.width * fraction;
+  const height = frame.height * fraction;
+  return { x: (frame.width - width) / 2, y: (frame.height - height) / 2, width, height };
 }
 
 /** Lines a box snaps to: vertical lines at `x`, horizontal ones at `y`. */
@@ -40,12 +37,15 @@ export interface Guide {
 /** How near a box's edge must come to a line to snap to it, in reference pixels. */
 export const SNAP_DISTANCE = 8;
 
-/** The lines of the frame, the safe areas and `others` (the other elements' boxes). */
-export function snapLines(others: readonly Readonly<LayoutRect>[]): SnapLines {
-  const x: number[] = [0, FRAME.width / 2, FRAME.width];
-  const y: number[] = [0, FRAME.height / 2, FRAME.height];
+/** The lines of `frame`, its safe areas and `others` (the other elements' boxes). */
+export function snapLines(
+  others: readonly Readonly<LayoutRect>[],
+  frame: Readonly<LayoutRect>,
+): SnapLines {
+  const x: number[] = [0, frame.width / 2, frame.width];
+  const y: number[] = [0, frame.height / 2, frame.height];
   for (const { fraction } of SAFE_AREAS) {
-    const rect = safeRect(fraction);
+    const rect = safeRect(fraction, frame);
     x.push(rect.x, rect.x + rect.width);
     y.push(rect.y, rect.y + rect.height);
   }

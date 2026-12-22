@@ -30,10 +30,10 @@ vi.mock('../src/assets/asset-catalogue.ts', () => ({
 const { addAndReport, isBeingAdded, planElement } =
   await import('../src/studio/library/library-add.ts');
 
-function project(): StudioProject {
+function project(shape?: 'vertical'): StudioProject {
   return {
     scenes: {} as StudioProject['scenes'],
-    timeline: newTimeline(),
+    timeline: { ...newTimeline(), ...(shape === undefined ? {} : { shape }) },
     inOut: { in: null, out: null },
     loudness: null,
     ...SKIN_LOOK,
@@ -138,6 +138,22 @@ describe('an element of the Elements tab as a library item', () => {
       play.start + (play as { outPoint: number }).outPoint - (play as { inPoint: number }).inPoint,
       3,
     );
+  });
+
+  it('keeps an element dropped on the monitor inside the frame of the video', () => {
+    const dropped = (shape?: 'vertical') => {
+      const plan = planElement(
+        newState(project(shape), FACTS),
+        { kind: 'element', type: 'stars' },
+        { ...OPTIONS, playhead: 12_000, point: { x: 5000, y: 5000 } },
+      );
+      if (typeof plan === 'string') throw new Error(plan);
+      return plan.box!;
+    };
+    const wide = dropped();
+    expect([wide.x + wide.width, wide.y + wide.height]).toEqual([1920, 1080]);
+    const tall = dropped('vertical');
+    expect([tall.x + tall.width, tall.y + tall.height]).toEqual([1080, 1920]);
   });
 
   it('adds a HUD element on a new track over the playfield, reading the replay with it', () => {

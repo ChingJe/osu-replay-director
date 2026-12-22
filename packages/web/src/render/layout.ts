@@ -1,11 +1,10 @@
 /**
  * Screen layout of the gameplay view.
  *
- * The renderer draws a fixed-size **output frame** (1920x1080 by default):
- * the picture a video of the play would show. Its contents are laid out in
- * frame pixels only, so the composition never depends on the window; for
- * the preview the whole frame is scaled uniformly to fit the space available
- * and centred (see `fitFrame`).
+ * The renderer draws a fixed-size **output frame**: the picture a video of
+ * the play would show. Its contents are laid out in frame pixels only, so the
+ * composition never depends on the window; for the preview the whole frame is
+ * scaled uniformly to fit the space available and centred (see `fitFrame`).
  *
  * Inside the frame, three more coordinate spaces are used:
  *
@@ -35,12 +34,6 @@ export interface FrameSize {
   readonly height: number;
 }
 
-/**
- * The default output frame: 16:9 at 1920x1080. Every element is positioned
- * in these pixels; a different output resolution only changes this size.
- */
-export const OUTPUT_FRAME: FrameSize = Object.freeze({ width: 1920, height: 1080 });
-
 /** Where the output frame is shown in the space available for it. */
 export interface FrameFit {
   /** Size of the shown frame in CSS pixels (whole pixels, same aspect within a pixel). */
@@ -56,7 +49,7 @@ export interface FrameFit {
  * of the area as bars (letterbox or pillarbox). The shown size is rounded down to
  * whole CSS pixels and never smaller than 1 x 1.
  */
-export function fitFrame(width: number, height: number, frame: FrameSize = OUTPUT_FRAME): FrameFit {
+export function fitFrame(width: number, height: number, frame: FrameSize): FrameFit {
   const availableWidth = Math.max(1, width);
   const availableHeight = Math.max(1, height);
   const aspect = frame.width / frame.height;
@@ -126,7 +119,7 @@ function frameSkinScale(width: number, height: number): number {
 /**
  * The layout of a `width` x `height` frame. Without `playfield`, stable's: the virtual screen
  * fitted into the frame and centred. With it, the playfield (its 512x384 osu! pixels) fills
- * `playfield`, a rectangle of the 1920x1080 reference frame placed by `anchor` (core's
+ * `playfield`, a rectangle of the reference frame placed by `anchor` (core's
  * `toFrameRect`): its width sets the scale (the height follows, 4:3), its top left corner is
  * osu! pixel (0, 0), and the virtual screen (the spinners') keeps its place around it.
  */
@@ -165,9 +158,9 @@ export function computeLayout(
   };
 }
 
-/** The playfield's box in the 1920x1080 reference frame, before anything turns it. */
+/** The playfield's box in the reference frame, before anything turns it. */
 export function playfieldBox(layout: Readonly<Layout>): LayoutRect {
-  const scale = referenceScale(layout.height);
+  const scale = referenceScale(layout);
   return {
     x: layout.playfieldX / scale,
     y: layout.playfieldY / scale,

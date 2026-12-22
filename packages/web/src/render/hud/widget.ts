@@ -4,8 +4,7 @@
  * (white text with a soft shadow, the theme's accent and judgement colours, Inter) and how
  * they are drawn.
  *
- * A `Widget` draws at its natural size in pixels of the 1920x1080 reference
- * frame, from its top left corner; the HUD places it (see `placement.ts`):
+ * A `Widget` draws at its natural size in pixels of the reference frame, from its top left corner; the HUD places it (see `placement.ts`):
  * it scales it to the box the layout gives it and to the output frame, turns
  * it and sets its opacity.
  */
@@ -110,10 +109,10 @@ export abstract class Widget implements HudElement {
 
   /**
    * Keeps the texts sharp: `resolution` counts the device pixels per frame pixel and any
-   * scaling the HUD's placement adds; the reference frame is scaled to the frame's height.
+   * scaling the HUD's placement adds.
    */
   layout({ frame, resolution }: FrameLayout): void {
-    const scale = referenceScale(frame.height);
+    const scale = referenceScale(frame);
     for (const text of this.texts) text.resolution = Math.max(1, scale * resolution);
   }
 

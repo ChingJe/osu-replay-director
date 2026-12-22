@@ -2,8 +2,8 @@
  * What the monitor shows of the video: one or two renderers of its frames (`PreviewRenderer`),
  * each with a canvas of its own.
  *
- * - The quick one draws what the preview plays: at most `PREVIEW_MAX_HEIGHT` tall, without motion
- *   blur, from a quick warm-up.
+ * - The quick one draws what the preview plays: its shorter side at most
+ *   `PREVIEW_SHORT_SIDE`, without motion blur, from a quick warm-up.
  * - The full one draws a frame exactly as the export does: at the export's size, with its motion
  *   blur, from the frame the playbacks started at. A still frame is drawn by it once the preview
  *   has stood still (`DrawHow.full`).

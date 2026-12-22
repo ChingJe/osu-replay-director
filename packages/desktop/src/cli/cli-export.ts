@@ -15,6 +15,7 @@ import {
   findListed,
   formatClockTime,
   isFinishedItem,
+  outputSize,
   skinByName,
 } from '@ord/core';
 import type {
@@ -26,6 +27,7 @@ import type {
   LayoutPreset,
   ReplayInfo,
 } from '@ord/core';
+import { shapeOf } from '@ord/core/edit';
 import type { ExportQueue, LibraryService, LayoutPresetService } from '@ord/server';
 import { NotInLibraryError, OrdError } from '@ord/server';
 import { CLI_EXIT_CODES } from './cli.ts';
@@ -89,8 +91,7 @@ export function applyOverrides(
   if (overrides.name !== undefined) result.output.fileNameTemplate = overrides.name;
   const { video } = result;
   if (overrides.resolution) {
-    video.width = overrides.resolution.width;
-    video.height = overrides.resolution.height;
+    Object.assign(video, outputSize(overrides.resolution, shapeOf(result.timeline)));
   }
   if (overrides.fps !== undefined) video.fps = overrides.fps as ExportJob['video']['fps'];
   if (overrides.quality !== undefined) {
