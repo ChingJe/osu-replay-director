@@ -4,9 +4,9 @@
  * of a project creates its file (the main process refuses an id or a name that is taken); later
  * writes replace it. Changes are collected: a project edited all the time is written at most once
  * per {@link WRITE_INTERVAL_MS}, and all that is waiting is written at once when the user leaves
- * the player (`flushProjects`) or the page is closed. A write that fails is told once, the
- * project stays in memory (and is what opening it again gives), and the next change writes it
- * again.
+ * the player (`flushProjects`) or the page is closed. A write that fails is told for as long as
+ * it lasts, the project stays in memory (and is what opening it again gives), and the next change
+ * writes it again; the other projects are written all the same.
  *
  * What happens to a file besides the writes is told to the project that owns it
  * ({@link onProjectFile}): the name the file was made with when it is not the one asked for, and
@@ -168,6 +168,7 @@ async function send(id: string, entry: Pending): Promise<ProjectMeta> {
 }
 
 async function writePending(): Promise<void> {
+  let failed = false;
   for (const id of [...pending.keys()]) {
     // What is waiting now, which may be newer than what was when this write began.
     const entry = pending.get(id);
@@ -210,8 +211,7 @@ async function writePending(): Promise<void> {
       }
       setSaveProblem('projects', problemOfFailedWrite('The project', error));
       failedIds.add(id);
-      // The others are not tried again before the next change: they would fail the same way.
-      return;
+      failed = true;
     } finally {
       writingId = null;
       sent.delete(id);
@@ -219,7 +219,7 @@ async function writePending(): Promise<void> {
       statusChanged();
     }
   }
-  setSaveProblem('projects', null);
+  if (!failed) setSaveProblem('projects', null);
 }
 
 /**

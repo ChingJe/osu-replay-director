@@ -124,6 +124,44 @@ describe('writing projects', () => {
     state.fail = false;
   });
 
+  it('writes the other projects when one cannot be written, and tells of that one until it is', async () => {
+    const { files, refuse } = page();
+    refuse.add(ID_A);
+    saveProject(ID_A, META, { a: 1 }, true);
+    saveProject(ID_B, OTHER_META, { b: 1 }, true);
+    await flushProjects();
+    expect(files.get(ID_B)).toEqual({ b: 1 });
+    expect(writeStatusOf(ID_A)).toMatchObject({ unwritten: true, failed: true });
+    expect(writeStatusOf(ID_B)).toMatchObject({ unwritten: false, failed: false });
+    expect(saveProblem()).not.toBeNull();
+    // Still told after a write of the other project alone succeeds.
+    saveProject(ID_B, OTHER_META, { b: 2 }, false);
+    await flushProjects();
+    expect(files.get(ID_B)).toEqual({ b: 2 });
+    expect(saveProblem()).not.toBeNull();
+    refuse.clear();
+    await flushProjects();
+    expect(files.get(ID_A)).toEqual({ a: 1 });
+    expect(saveProblem()).toBeNull();
+  });
+
+  it('writes the other projects while the file of one cannot be set aside', async () => {
+    const { files, state } = page();
+    files.set(ID_A, { old: 1 });
+    state.failAside = true;
+    saveProject(ID_A, META, { a: 1 }, true, false, true);
+    saveProject(ID_B, OTHER_META, { b: 1 }, true);
+    await flushProjects();
+    expect(files.get(ID_A)).toEqual({ old: 1 });
+    expect(files.get(ID_B)).toEqual({ b: 1 });
+    expect(writeStatusOf(ID_B).failed).toBe(false);
+    expect(saveProblem()).not.toBeNull();
+    state.failAside = false;
+    await flushProjects();
+    expect(files.get(ID_A)).toEqual({ a: 1 });
+    expect(saveProblem()).toBeNull();
+  });
+
   it('creates the file of a project at its first write and replaces it after that', async () => {
     const { calls } = page();
     saveProject(ID_A, META, { v: 1 }, true);
