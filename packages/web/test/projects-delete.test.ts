@@ -61,11 +61,46 @@ describe('deleting the selected projects', () => {
     expect(tab.called('projects.delete')).toEqual(['a1', 'a2', 'a3']);
     expect(tab.toasts()).toEqual([
       expect.stringContaining(
-        'Moved 2 projects to the trash. “Cut a2” was not deleted: Its file is open.',
+        'Moved 1 project to the trash. “Cut a3” was already deleted. “Cut a2” was not deleted: Its file is open.',
       ),
     ]);
     expect(tab.selected()).toContain('a2');
     expect(tab.selected()).not.toContain('a1');
+  });
+
+  it('keeps what it could not reach selected, and says nothing of it was deleted', async () => {
+    const tab = await openProjects();
+    const why = 'The library folder cannot be reached.';
+    for (const id of ['a2', 'a3']) {
+      tab.failures.set(`projects.delete ${id}`, ['FOLDER_UNREACHABLE', why]);
+    }
+    tab.click(tab.one('input[data-group-check]'));
+    tab.library.tab.deleteSelected();
+    // The drive goes after the first one: the list cannot be read again either.
+    tab.unreachable.list = true;
+    await tab.press(ASKED, 'confirm');
+    const text = tab.one('[data-dialog="projects-not-deleted"]').textContent;
+    expect(text).toContain('Moved 1 project');
+    expect(tab.named('projects-not-deleted')).toEqual(['a2', 'a3']);
+    expect(tab.selected()).toEqual(['a2', 'a3']);
+    expect(tab.marked()).toEqual(['a2', 'a3']);
+    expect(tab.errors).toHaveLength(1);
+  });
+
+  it('does not say it deleted what was already gone', async () => {
+    const tab = await openProjects();
+    tab.failures.set('projects.delete a1', ['NOT_FOUND', 'That project is not there.']);
+    tab.failures.set('projects.delete a2', ['NOT_FOUND', 'That project is not there.']);
+    tab.click(tab.row('a1'));
+    tab.library.tab.deleteSelected();
+    await tab.press(ASKED, 'confirm');
+    expect(tab.toasts()).toEqual([expect.stringContaining('“Cut a1” was already deleted.')]);
+    tab.click(tab.row('a2'));
+    tab.click(tab.row('a3'), CTRL);
+    tab.library.tab.deleteSelected();
+    await tab.press(ASKED, 'confirm');
+    expect(tab.toasts()[0]).toContain('“Cut a2” was already deleted.');
+    expect(tab.toasts()[0]).not.toContain('2 projects');
   });
 
   it('lists the ones that stay with the reason of each', async () => {

@@ -166,6 +166,8 @@ async function refuseNewer(file: string): Promise<void> {
 
 const LIBRARY_FOLDER = 'The library folder';
 const NOT_SAVED = 'the project was not saved';
+const NOT_DELETED = 'the project was not deleted';
+const NOT_READ = 'the projects were not read';
 
 /** The error a failed write gives: what the page tells the user. */
 function writeError(error: unknown): unknown {
@@ -181,7 +183,7 @@ function trashError(error: unknown): unknown {
     );
   }
   return (
-    filesystemFailure(error, 'the project was not deleted', 'write', { place: LIBRARY_FOLDER }) ??
+    filesystemFailure(error, NOT_DELETED, 'write', { place: LIBRARY_FOLDER }) ??
     new OrdError('WRITE_FAILED', 'The system’s trash did not take its file.', error)
   );
 }
@@ -209,15 +211,23 @@ export class ProjectStore {
     return path.join(this.#folder(), `${id}.json`);
   }
 
-  async #ids(): Promise<string[]> {
-    let names: string[];
+  /** Without the library folder every project would look deleted; `done` says what was left undone. */
+  async #requireLibrary(done: string): Promise<void> {
+    if (!(await isFolder(path.dirname(this.#folder())))) throw unreachable(LIBRARY_FOLDER, done);
+  }
+
+  async #names(): Promise<string[]> {
     try {
-      names = await readdir(this.#folder());
+      return await readdir(this.#folder());
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
-      throw error;
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      await this.#requireLibrary(NOT_READ);
+      return [];
     }
-    return names.flatMap((name) => projectIdOfFile(name) ?? []);
+  }
+
+  async #ids(): Promise<string[]> {
+    return (await this.#names()).flatMap((name) => projectIdOfFile(name) ?? []);
   }
 
   /** Every project, the most recently saved first; a file that cannot be read is listed damaged. */
@@ -270,8 +280,9 @@ export class ProjectStore {
       if (info.size > MAX_PROJECT_BYTES * 2) return 'it is too large';
       text = await readFile(file, 'utf-8');
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { status: 'missing' };
-      throw error;
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      await this.#requireLibrary(NOT_READ);
+      return { status: 'missing' };
     }
     let parsed: unknown;
     try {
@@ -329,8 +340,9 @@ export class ProjectStore {
       try {
         return path.basename(await setAside(this.#file(id)));
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
-        throw error;
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+        await this.#requireLibrary(NOT_READ);
+        return null;
       }
     });
   }
@@ -370,10 +382,7 @@ export class ProjectStore {
       throw new OrdError('BAD_REQUEST', 'That project is larger than a project may be.');
     }
     await this.#serial(async () => {
-      // Without the library every project would look deleted, or be written to a folder made anew.
-      if (!(await isFolder(path.dirname(this.#folder())))) {
-        throw unreachable(LIBRARY_FOLDER, NOT_SAVED);
-      }
+      await this.#requireLibrary(NOT_SAVED);
       const exists = await this.#exists(id);
       let written = meta;
       if (create) {
@@ -454,6 +463,7 @@ export class ProjectStore {
       text = await readFile(file, 'utf-8');
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        await this.#requireLibrary(NOT_READ);
         throw new OrdError('NOT_FOUND', 'That project is not there.');
       }
       throw new OrdError('BAD_REQUEST', 'That project file cannot be read.', error);
@@ -532,10 +542,12 @@ export class ProjectStore {
    */
   async delete(id: string, trash: TrashItem): Promise<void> {
     await this.#serial(async () => {
+      await this.#requireLibrary(NOT_DELETED);
       if (!(await this.#ids()).includes(id)) {
         throw new OrdError('NOT_FOUND', 'That project is not there.');
       }
-      await trash(this.#file(id)).catch((error: unknown) => {
+      await trash(this.#file(id)).catch(async (error: unknown) => {
+        await this.#requireLibrary(NOT_DELETED);
         throw trashError(error);
       });
       // The copy kept of a version 1 file goes with the project, which is gone even when this fails.
@@ -575,14 +587,7 @@ export class ProjectStore {
    */
   async hashes(): Promise<Set<string>> {
     const hashes = new Set<string>();
-    let names: string[];
-    try {
-      names = await readdir(this.#folder());
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return hashes;
-      throw error;
-    }
-    for (const name of names.filter((entry) => entry.endsWith('.json'))) {
+    for (const name of (await this.#names()).filter((entry) => entry.endsWith('.json'))) {
       // A project deleted meanwhile uses nothing.
       await scanHashesIfThere(path.join(this.#folder(), name), hashes);
     }

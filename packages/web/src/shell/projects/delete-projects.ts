@@ -57,31 +57,50 @@ export function askDeleteProjects(
   });
 }
 
-/** Deletes them one after the other, whatever happens to the others; the ones that stay, with why. */
-export async function deleteEach(projects: readonly ProjectSummary[]): Promise<ProjectProblem[]> {
+export interface Deletion {
+  readonly moved: readonly ProjectSummary[];
+  /** Deleted elsewhere since the list was read. */
+  readonly alreadyGone: readonly ProjectSummary[];
+  readonly stayed: readonly ProjectProblem[];
+}
+
+/** Deletes them one after the other, whatever happens to the others. */
+export async function deleteEach(projects: readonly ProjectSummary[]): Promise<Deletion> {
+  const moved: ProjectSummary[] = [];
+  const alreadyGone: ProjectSummary[] = [];
   const stayed: ProjectProblem[] = [];
   for (const project of projects) {
     try {
       await call('projects.delete', { id: project.id });
+      moved.push(project);
     } catch (error) {
-      // Deleted elsewhere meanwhile: it is gone, as asked.
-      if (error instanceof IpcCallError && error.code === 'NOT_FOUND') continue;
-      stayed.push({ project, why: describeError(error) });
+      if (error instanceof IpcCallError && error.code === 'NOT_FOUND') alreadyGone.push(project);
+      else stayed.push({ project, why: describeError(error) });
     }
   }
-  return stayed;
+  return { moved, alreadyGone, stayed };
 }
 
-export function tellDeleted(count: number, stayed: readonly ProjectProblem[]): void {
-  const gone = count - stayed.length;
-  const moved = gone === 0 ? '' : `Moved ${plural(gone, 'project')} to the trash.`;
+function alreadyGoneText(projects: readonly ProjectSummary[]): string {
+  if (projects.length === 0) return '';
+  if (projects.length === 1) return `“${nameOfProject(projects[0]!)}” was already deleted.`;
+  return `${plural(projects.length, 'project')} were already deleted.`;
+}
+
+export function tellDeleted({ moved, alreadyGone, stayed }: Deletion): void {
+  const gone = [
+    moved.length === 0 ? '' : `Moved ${plural(moved.length, 'project')} to the trash.`,
+    alreadyGoneText(alreadyGone),
+  ]
+    .join(' ')
+    .trim();
   if (stayed.length === 0) {
-    showToast(count === 1 ? 'Deleted the version.' : moved, 'success');
+    showToast(gone, moved.length === 0 ? 'info' : 'success');
     return;
   }
   if (stayed.length === 1) {
     const { project, why } = stayed[0]!;
-    showToast(`${moved} “${nameOfProject(project)}” was not deleted: ${why}`.trim(), 'error');
+    showToast(`${gone} “${nameOfProject(project)}” was not deleted: ${why}`.trim(), 'error');
     return;
   }
   const { body, footer, close } = openDialog({
@@ -89,7 +108,7 @@ export function tellDeleted(count: number, stayed: readonly ProjectProblem[]): v
     name: 'projects-not-deleted',
   });
   body.append(
-    el('p', { text: `${moved} These are still in the library:`.trim() }),
+    el('p', { text: `${gone} These are still in the library:`.trim() }),
     problemList(stayed),
   );
   const done = el('button', { class: 'btn', text: 'Close', attrs: { type: 'button' } });

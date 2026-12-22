@@ -1,4 +1,4 @@
-import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -279,6 +279,48 @@ describe('project files', () => {
     expect(await handlers['projects.list']({})).toHaveLength(1);
     await handlers['projects.delete']({ id: ID });
     expect(await readdir(path.join(root, 'projects'))).toEqual([]);
+  });
+
+  it('are never told as deleted while the library folder cannot be reached', async () => {
+    const { dispatch, handlers, projects, trashItem } = setup();
+    for (const n of [1, 2])
+      await handlers['projects.save']({ id: idOf(n), meta: metaOf(n), project: {}, create: true });
+    const id = idOf(1);
+    const pack = { assets: [], replay: false, beatmapSet: false };
+    const away = `${root}-away`;
+    const asked: [string, () => Promise<unknown>][] = [
+      ['delete', () => handlers['projects.delete']({ id })],
+      ['list', () => handlers['projects.list']({})],
+      ['get', () => handlers['projects.get']({ id })],
+      ['rename', () => handlers['projects.rename']({ id, name: 'Other' })],
+      ['duplicate', () => handlers['projects.duplicate']({ id, name: 'Other' })],
+      ['exportPlan', () => handlers['projects.exportPlan']({ id })],
+      ['exportFile', () => projects.exportFile(id, pack, `${root}.ordproject`)],
+      ['setAside', () => handlers['projects.setAside']({ id })],
+      ['files in use', () => projects.assetHashes()],
+    ];
+    await rename(root, away);
+    try {
+      for (const [name, ask] of asked) {
+        await expect(ask(), name).rejects.toMatchObject({ code: 'FOLDER_UNREACHABLE' });
+      }
+    } finally {
+      await rename(away, root);
+    }
+    expect(await handlers['projects.list']({})).toHaveLength(2);
+    // The drive goes while the trash is asked: its own words would name no reason.
+    trashItem.mockImplementationOnce(async () => {
+      await rename(root, away);
+      throw new Error('Failed to move item to trash');
+    });
+    try {
+      expect(await dispatch('projects.delete', { id })).toMatchObject({
+        ok: false,
+        error: { code: 'FOLDER_UNREACHABLE' },
+      });
+    } finally {
+      await rename(away, root);
+    }
   });
 
   it('stay when the trash does not take them, and say why', async () => {

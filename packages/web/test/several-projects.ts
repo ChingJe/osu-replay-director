@@ -45,12 +45,18 @@ export async function openProjects() {
   let changed = (): void => {};
   /** What a call with this key ("projects.delete a1") fails with. */
   const failures = new Map<string, [ApiErrorCode, string]>();
+  /** While set, the list fails as it does without the library folder. */
+  const unreachable = { list: false };
+  /** What the tab gave to be told as an error. */
+  const errors: unknown[] = [];
   const calls: { channel: string; request: Record<string, unknown> }[] = [];
   const invoke = vi.fn(async (channel: string, request: Record<string, unknown>) => {
     calls.push({ channel, request });
     const failure = failures.get(`${channel} ${String(request.id)}`);
     if (failure !== undefined)
       return { ok: false, error: { code: failure[0], message: failure[1] } };
+    if (channel === 'projects.list' && unreachable.list)
+      return { ok: false, error: { code: 'FOLDER_UNREACHABLE', message: 'No library.' } };
     if (channel === 'projects.list') return { ok: true, value: [...projects] };
     if (channel === 'projects.delete') {
       projects = projects.filter((project) => project.id !== request.id);
@@ -84,9 +90,7 @@ export async function openProjects() {
     index: () => ({ sets: [], replays: [] }),
     play: () => {},
     onSelect: () => heard.push(library.heardProject()?.id ?? null),
-    onError: (error) => {
-      throw error;
-    },
+    onError: (error) => void errors.push(error),
     deleting: {
       confirmDelete: () => settings.confirmDelete,
       stopConfirming: () => {
@@ -114,6 +118,8 @@ export async function openProjects() {
     library,
     settings,
     failures,
+    unreachable,
+    errors,
     calls,
     heard,
     settled,

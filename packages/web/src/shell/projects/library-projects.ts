@@ -225,10 +225,16 @@ export class LibraryProjects {
   private async deleteNow(projects: readonly ProjectSummary[]): Promise<void> {
     if (this.deleting) return;
     this.deleting = true;
-    const stayed = await deleteEach(projects);
+    const deletion = await deleteEach(projects);
     this.deleting = false;
     if (this.disposed) return;
-    if (this.shown) this.load();
-    tellDeleted(projects.length, stayed);
+    // Taken out here too: the list cannot be read again when its drive went meanwhile.
+    const gone = new Set([...deletion.moved, ...deletion.alreadyGone].map(({ id }) => id));
+    this.projects = this.projects?.filter(({ id }) => !gone.has(id)) ?? null;
+    if (this.shown) {
+      this.tab.show(this.projects, this.search);
+      this.load();
+    }
+    tellDeleted(deletion);
   }
 }
