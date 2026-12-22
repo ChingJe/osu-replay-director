@@ -254,7 +254,8 @@ describe('a horizontal layout preset in a vertical project', () => {
         const upright = await previewPixels(page, at);
         frames.push(upright);
         expect(upright.length).toBe(1080 * 1920 * 4);
-        expectBackdrop(upright, `${id} at ${at} ms`);
+        // The results card is not made smaller: its group has a vertical one, which covers the frame.
+        if (n < 2) expectBackdrop(upright, `${id} at ${at} ms`);
         // The texts are there during the play, which the first two moments are in.
         for (const box of n < 2 ? TEXTS : []) {
           const { most } = whitenessOf(upright, 1080, box);
@@ -264,7 +265,6 @@ describe('a horizontal layout preset in a vertical project', () => {
           page,
           `vertical-layouts-${id === edge ? 'edge' : id.replace('builtin:', '')}-${n}`,
         );
-        // The results card is not made smaller: its group has a vertical one.
         if (n === 2) continue;
         const { worst, mean } = differenceOf(wide.get(id)![n]!, upright);
         expect(worst, `${id} at ${at} ms: the worst square`).toBeLessThan(SQUARE_TOLERANCE);

@@ -135,7 +135,8 @@ function inPreset(id: string, name: string): ExportJob {
   job.timeline = editTimelineOf(PROGRAM, job, longPlayFacts(1), applied.tracks);
   if (preset.shape !== undefined) {
     job.timeline.shape = preset.shape;
-    job.video = { ...job.video, ...REFERENCE_FRAMES[preset.shape] };
+    const { width, height } = REFERENCE_FRAMES[preset.shape];
+    job.video = { ...job.video, width, height };
   }
   for (const card of cardClipsOf(job.timeline)) {
     card.styleId = applied.scenes[card.scene][0]!.styleId;
