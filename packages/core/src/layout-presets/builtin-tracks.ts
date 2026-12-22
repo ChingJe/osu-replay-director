@@ -115,9 +115,11 @@ function entryClip(
 export function builtinTracks(
   entries: readonly BuiltinTrackEntry[],
   theme: Readonly<ComponentTheme>,
+  playfield: LayoutRect | null = null,
 ): LayoutPresetTracks {
   return tracksOfClips(
     entries.map((entry) => ({ type: entry.type, id: entry.id, clip: entryClip(entry, theme) })),
+    restingTransform(playfield),
   );
 }
 

@@ -8,7 +8,12 @@
 // names another folder).
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BUILTIN_LAYOUT_PRESETS, BUILTIN_STYLES, applyBuiltinLayoutPreset } from '@ord/core';
+import {
+  BUILTIN_LAYOUT_PRESETS,
+  BUILTIN_STYLES,
+  REFERENCE_FRAMES,
+  applyBuiltinLayoutPreset,
+} from '@ord/core';
 import type { ExportJob } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -128,6 +133,10 @@ function inPreset(id: string, name: string): ExportJob {
   expect(applied.warnings.scenes).toEqual([]);
   const job = structuredClone(base);
   job.timeline = editTimelineOf(PROGRAM, job, longPlayFacts(1), applied.tracks);
+  if (preset.shape !== undefined) {
+    job.timeline.shape = preset.shape;
+    job.video = { ...job.video, ...REFERENCE_FRAMES[preset.shape] };
+  }
   for (const card of cardClipsOf(job.timeline)) {
     card.styleId = applied.scenes[card.scene][0]!.styleId;
     card.options = structuredClone(applied.scenes[card.scene][0]!.options);

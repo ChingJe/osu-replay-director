@@ -501,7 +501,9 @@ describe('the list of layout presets', () => {
       .render()
       .filter((node) => node.getAttribute('data-studio') === 'vertical-layouts')
       .map((node) => node.textContent);
-  const builtins = BUILTIN_LAYOUT_PRESETS.map(({ name }) => name);
+  const builtins = BUILTIN_LAYOUT_PRESETS.filter(({ shape }) => shape === undefined).map(
+    ({ name }) => name,
+  );
 
   beforeEach(() => installFakeDom());
   afterEach(() => vi.unstubAllGlobals());
@@ -509,7 +511,7 @@ describe('the list of layout presets', () => {
   it('has the vertical ones first in a vertical project, and says the others shrink', () => {
     const { tab } = open('vertical', [boxed('1', 'Wide'), tall('2', 'Tall')]);
     expect(sections(tab)).toEqual({
-      Vertical: ['Tall'],
+      Vertical: ['Arc Vertical', 'Tall'],
       Horizontal: [...builtins, 'Wide'].map((name) => `${name} | Shrinks to 56%`),
     });
     expect(note(tab)).toEqual([]);
@@ -519,11 +521,8 @@ describe('the list of layout presets', () => {
     const wide = boxed('1', 'Wide');
     const { tab } = open('horizontal', [wide, tall('2', 'Tall'), tall('3', 'Taller')]);
     expect(sections(tab)).toEqual({ 'Built-in': builtins, Mine: ['Wide'] });
-    expect(note(tab)).toEqual(['2 vertical layouts are in 9:16 projects']);
+    expect(note(tab)).toEqual(['3 vertical layouts are in 9:16 projects']);
     expect(tab.render().at(-1)!.getAttribute('data-studio')).toBe('vertical-layouts');
-    expect(note(open('horizontal', [tall('2', 'Tall')]).tab)).toEqual([
-      '1 vertical layout is in 9:16 projects',
-    ]);
-    expect(note(open('horizontal', [wide]).tab)).toEqual([]);
+    expect(note(open('horizontal', [wide]).tab)).toEqual(['1 vertical layout is in 9:16 projects']);
   });
 });
