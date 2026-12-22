@@ -67,7 +67,8 @@ function tagLength(file: AudioBytes): number {
   return 10 + size + ((head[5]! & 0x10) !== 0 ? 10 : 0);
 }
 
-export function readMp3(file: AudioBytes): AudioInfo {
+/** The first frame, and where it is. */
+function firstFrame(file: AudioBytes): { at: number; frame: Frame } {
   const start = tagLength(file);
   const window = readUpTo(file, start, SEARCH_BYTES + 4);
   for (let i = 0; i + 4 <= window.length; i++) {
@@ -78,9 +79,25 @@ export function readMp3(file: AudioBytes): AudioInfo {
     if (at + frame.length > file.length) continue;
     const next = readUpTo(file, at + frame.length, 4);
     if (next.length > 0 && frameAt(next) === null) continue;
-    return describe(file, at, frame);
+    return { at, frame };
   }
   throw new AudioProblem('The file holds no MP3 sound.');
+}
+
+export function readMp3(file: AudioBytes): AudioInfo {
+  const { at, frame } = firstFrame(file);
+  return describe(file, at, frame);
+}
+
+/** How long the frames of the file play, each one looked at: for a file whose headers only let it be guessed. */
+export function countedMp3Ms(file: AudioBytes): number {
+  let seconds = 0;
+  for (let { at } = firstFrame(file); at + 4 <= file.length;) {
+    const frame = frameAt(file.read(at, 4));
+    if (frame !== null) seconds += frame.samples / frame.sampleRate;
+    at += frame?.length ?? 1;
+  }
+  return seconds * 1000;
 }
 
 function describe(file: AudioBytes, at: number, frame: Frame): AudioInfo {

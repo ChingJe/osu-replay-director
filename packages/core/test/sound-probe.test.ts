@@ -10,7 +10,7 @@ import type { Conversion } from '../../../test-support/sounds.ts';
 import { assetTypeOfBytes } from '../src/asset-magic.ts';
 import { AUDIO_LIMITS, AudioProblem } from '../src/sound/audio-info.ts';
 import type { AudioBytes } from '../src/sound/audio-info.ts';
-import { readAudio } from '../src/sound/probe.ts';
+import { readAudio, soundLength } from '../src/sound/probe.ts';
 
 /** Why `bytes` are refused; fails when they are taken or anything but a refusal is thrown. */
 function problem(bytes: Uint8Array | AudioBytes): string {
@@ -192,5 +192,35 @@ describeWithFfmpeg('readAudio of converted sound files', () => {
       const bytes = convertSound(wav, to);
       expect(() => readAudio(bytes.subarray(0, 40))).toThrow(AudioProblem);
     }
+  });
+});
+
+describe('the length of a sound file of any length', () => {
+  const HOUR = 3_600_000;
+  /** `count` frames of 72 ms at 8 kHz in mono: `index` 1 is 8 kb/s, 8 is 64 kb/s. */
+  const frames = (count: number, index: number): Uint8Array => {
+    const length = 72 * index;
+    const bytes = new Uint8Array(count * length);
+    for (let i = 0; i < count; i++) bytes.set([0xff, 0xe3, (index << 4) | 0x08, 0xc0], i * length);
+    return bytes;
+  };
+
+  it('is what its header says, also past the limit of a sound added to a video', () => {
+    const long = toneWav(1.5 * HOUR, { sampleRate: 1000, channels: 2 });
+    expect(problem(long)).toContain('longer than');
+    expect(soundLength(long)).toEqual({ durationMs: 1.5 * HOUR, channels: 2 });
+  });
+
+  it('is counted for an MP3 whose first frame would make it a long one', () => {
+    expect(soundLength(frames(50_001, 1))!.durationMs).toBeCloseTo(50_001 * 72, 3);
+    // Ten minutes that start with a frame of the lowest bit rate.
+    const mixed = Buffer.concat([frames(1, 1), frames(8333, 8)]);
+    expect(mixed.length * 8).toBeGreaterThan((HOUR / 1000) * 8000);
+    expect(soundLength(mixed)!.durationMs).toBeCloseTo(8334 * 72, 3);
+  });
+
+  it('is not known for bytes that are not such a file', () => {
+    expect(soundLength(Buffer.from('not a sound'))).toBeNull();
+    expect(soundLength(new Uint8Array())).toBeNull();
   });
 });
