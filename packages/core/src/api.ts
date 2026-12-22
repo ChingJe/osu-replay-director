@@ -85,6 +85,9 @@ export interface AppInfo {
 // Errors and results
 // ---------------------------------------------------------------------------
 
+export const CHOOSE_OSU_AGAIN =
+  'The file with your osu! folders was damaged, so it is not known which folders are osu!’s. Choose them again in the settings, under osu! folders, then try again.';
+
 export const API_ERROR_CODES = [
   'UNSUPPORTED_TYPE',
   'INVALID_NAME',

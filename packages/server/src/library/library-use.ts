@@ -6,6 +6,7 @@
 
 import { readdir, stat } from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
+import { CHOOSE_OSU_AGAIN } from '@ord/core';
 import type { UseCheck, UseProblem } from '@ord/core';
 import { folderContains } from '../inside.ts';
 import {
@@ -26,6 +27,7 @@ export const USE_PROBLEM_MESSAGES: Readonly<Record<UseProblem, string>> = {
   notLibrary:
     'That folder is not a library: it lacks the songs, skins and replays folders a library has.',
   overlapsOsu: 'The library cannot be inside an osu! folder, or hold one.',
+  chooseOsu: CHOOSE_OSU_AGAIN,
   overlapsCache: 'The library cannot overlap the application’s cache folder.',
   overlapsLibrary: 'That folder is inside the library in use, or holds it.',
 };
@@ -57,6 +59,7 @@ export interface UseContext {
   libraryPath: string;
   cacheDir: string;
   overlapsOsu(folder: string): Promise<boolean>;
+  mustChooseOsu?: (() => Promise<boolean>) | undefined;
 }
 
 /** The check of `target` (absolute and normalised); the first problem is the one reported. */
@@ -79,6 +82,7 @@ export async function checkUse(target: string, context: UseContext): Promise<Use
   }
   if (await anyLibraryFolder(target, (folder) => context.overlapsOsu(folder)))
     return answer('overlapsOsu');
+  if (await context.mustChooseOsu?.()) return answer('chooseOsu');
   if (await overlapsAny([target], context.cacheDir)) return answer('overlapsCache');
   const [realLibrary, realTarget] = await Promise.all([
     realPathOf(context.libraryPath),

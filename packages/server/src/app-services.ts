@@ -9,6 +9,7 @@
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
+  CHOOSE_OSU_AGAIN,
   API_REFRESH_SETTING,
   OSU_API_REQUESTS_PER_MINUTE,
   isLinkKey,
@@ -17,6 +18,7 @@ import {
 } from '@ord/core';
 import type { AssetUsage, IpcEventName, IpcEvents, LibraryKind } from '@ord/core';
 import { dataPaths, stylesDir } from './data-dir.ts';
+import { isFolder } from './fs/is-folder.ts';
 import { DirectoryListings } from './directory-listings.ts';
 import { OrdError } from './errors.ts';
 import { describeExportJob } from './export/describe-job.ts';
@@ -262,6 +264,14 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       );
     }
   }
+  const newCache =
+    options.cacheDirFixed && !(await isFolder(path.dirname(lazerCacheDir(cacheDir))));
+  if (newCache && (await local.osuFolders.mustChooseAgain())) {
+    throw new OrdError(
+      'BAD_REQUEST',
+      `The folder ORD_CACHE_DIR names is not used yet. ${CHOOSE_OSU_AGAIN} Start the app without ORD_CACHE_DIR to do so.`,
+    );
+  }
   const entry: EntryOptions = {
     settingsFile: appSettings,
     defaultDir: options.dataDir,
@@ -317,6 +327,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     cacheDir,
     overlapsOsu: (folder) => local.osuFolders.overlap(folder),
     osuFolderIn: (folder) => local.osuFolders.foundIn(folder),
+    mustChooseOsu: () => local.osuFolders.mustChooseAgain(),
     onProblem: (problem) => emit('library.problemChanged', { problem }),
     importRunning: () => imports.running > 0,
     exportsUnfinished: () => exports.unfinished,

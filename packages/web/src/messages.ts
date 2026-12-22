@@ -10,6 +10,7 @@ import type {
   PerformanceProgress,
   UseProblem,
 } from '@ord/core';
+import { CHOOSE_OSU_AGAIN } from '@ord/core';
 import { IpcCallError } from './ipc.ts';
 import { formatBytes, formatCount, plural } from './text-format.ts';
 
@@ -151,6 +152,7 @@ export const MOVE_PROBLEM_TEXTS: Readonly<Record<MoveProblem, string>> = {
   insideLibrary: 'The new folder cannot be inside the current library folder.',
   containsLibrary: 'The new folder cannot contain the current library folder.',
   overlapsOsu: 'The new folder cannot be inside an osu! folder, or contain one.',
+  chooseOsu: CHOOSE_OSU_AGAIN,
   overlapsCache: 'The new folder cannot overlap the app’s cache folder.',
   notFolder: 'This is a file, not a folder.',
   notEmpty:
@@ -169,6 +171,7 @@ export const USE_PROBLEM_TEXTS: Readonly<Record<UseProblem, string>> = {
   notLibrary:
     'This folder is not a library: it lacks the songs, skins and replays folders a library has. Choose the folder an osu-replay-director library was kept in.',
   overlapsOsu: 'The library cannot be inside an osu! folder, or hold one.',
+  chooseOsu: CHOOSE_OSU_AGAIN,
   overlapsCache: 'The library cannot overlap the app’s cache folder.',
   overlapsLibrary: 'This folder is inside the library in use, or holds it.',
 };

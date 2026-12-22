@@ -36,6 +36,7 @@ import {
   unlink,
 } from 'node:fs/promises';
 import path from 'node:path';
+import { CHOOSE_OSU_AGAIN } from '@ord/core';
 import type {
   LibraryLocation,
   LibraryProblem,
@@ -97,6 +98,8 @@ function problemError(problem: MoveProblem, place: string | null = null): OrdErr
         'WRITE_FAILED',
         `${place} is a link to another folder, whose files would not be moved, so nothing was moved. Replace the link with the folder itself, then try again.`,
       );
+    case 'chooseOsu':
+      return new OrdError('WRITE_FAILED', CHOOSE_OSU_AGAIN);
     case 'notEmpty':
       return new OrdError('TARGET_NOT_EMPTY', 'The folder is not empty.');
     case 'noSpace':
@@ -147,6 +150,7 @@ export interface LibraryLocationOptions extends EntryOptions {
   cacheDir: string;
   overlapsOsu(folder: string): Promise<boolean>;
   osuFolderIn?(folder: string): Promise<string | null>;
+  mustChooseOsu?(): Promise<boolean>;
   onProblem?: LibraryProblemsOptions['onProblem'];
   /**
    * The library opened the new folder `paths`: `move` when it is the same library in another
@@ -359,6 +363,7 @@ export class LibraryLocationService {
     if (inLibrary) return 'insideLibrary';
     if (holdsLibrary) return 'containsLibrary';
     if (await this.#options.overlapsOsu(target)) return 'overlapsOsu';
+    if (await this.#options.mustChooseOsu?.()) return 'chooseOsu';
     if (await overlapsAny([target], this.#options.cacheDir)) return 'overlapsCache';
     let entries: string[] | null = null;
     try {

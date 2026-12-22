@@ -120,6 +120,14 @@ function pickFolder(
     .catch((error: unknown) => ctx.report(error));
 }
 
+function chooseAgainNote(): HTMLElement {
+  const element = note('warning', [
+    'The file with your choice was damaged. Choose here again how this osu! is found: until then the library cannot be moved or changed.',
+  ]);
+  element.setAttribute('data-field', 'choose-again');
+  return element;
+}
+
 /** One osu! installation: state, folder, Browse…, Rescan, detect or don't read; stable's Songs. */
 export function sourceControl(ctx: SettingsContext, source: LocalSource): HTMLElement {
   const status = ctx.data.statuses?.find((entry) => entry.source === source);
@@ -145,7 +153,7 @@ export function sourceControl(ctx: SettingsContext, source: LocalSource): HTMLEl
   );
   open.disabled = status.path === null;
   const actions: HTMLElement[] = [browse, rescan, open];
-  if (status.mode !== 'auto') {
+  if (status.mode !== 'auto' || status.chooseAgain) {
     actions.push(
       actionButton(
         'Detect automatically',
@@ -175,6 +183,7 @@ export function sourceControl(ctx: SettingsContext, source: LocalSource): HTMLEl
       pathText(status.path, 'No folder found in the usual places'),
     ]),
     el('div', { class: 'setting-actions' }, actions),
+    ...(status.chooseAgain ? [chooseAgainNote()] : []),
   ]);
   if (source === 'stable' && (status.problem === 'songsMissing' || status.songsPath)) {
     const songs = actionButton('Choose…', 'change-songs', () => {

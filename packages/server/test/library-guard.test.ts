@@ -388,3 +388,51 @@ it('opens with a link to a folder in osu! that is not osu!’s, once that is con
     problem: null,
   });
 });
+
+describe('a damaged file of the osu! folders', () => {
+  const again = { code: 'WRITE_FAILED', message: expect.stringContaining('Choose them again') };
+  const file = () => rig.settingsFile('local-sources.json');
+  beforeEach(async () => {
+    await mkdir(path.dirname(file()), { recursive: true });
+    await writeFile(file(), '{"half');
+  });
+
+  it('keeps the library where it is until each osu! was chosen again, after a restart too', async () => {
+    await rig.makeLibrary();
+    let { local, libraryLocation } = await start();
+    const refused = async () => {
+      const target = path.join(root, 'moved');
+      expect(await libraryLocation.checkMove(target)).toMatchObject({ problem: 'chooseOsu' });
+      await expect(libraryLocation.move(target)).rejects.toMatchObject(again);
+      const use = await libraryLocation.checkUse(rig.chosen);
+      expect(use).toMatchObject({ problem: 'chooseOsu' });
+      await expect(libraryLocation.use(rig.chosen)).rejects.toThrow('Choose them again');
+      await expect(local.osuFolders.refuseNewFolder()).rejects.toMatchObject(again);
+    };
+    const marked = async () =>
+      (await local.currentStatuses()).filter((each) => each.chooseAgain).map((each) => each.source);
+    await refused();
+    expect(await marked()).toEqual(['stable', 'lazer']);
+    await local.configure({ source: 'lazer', mode: 'off' });
+    expect(await marked()).toEqual(['stable']);
+    await refused();
+    await services!.close();
+    ({ local, libraryLocation } = await start());
+    expect(await marked()).toEqual(['stable']);
+    await refused();
+    await local.configure({ source: 'stable', mode: 'auto' });
+    expect(await marked()).toEqual([]);
+    expect(await readFile(file(), 'utf8')).not.toContain('chooseAgain');
+    await libraryLocation.use(rig.chosen);
+    expect(libraryLocation.path).toBe(rig.chosen);
+  });
+
+  it('keeps a cache folder from being taken that was not used before', async () => {
+    const cacheDir = path.join(root, 'new cache');
+    const fixed = { cacheDir, cacheDirFixed: true };
+    await expect(rig.start(fixed)).rejects.toThrow(/ORD_CACHE_DIR.*Choose them again/);
+    await expect(readdir(cacheDir)).rejects.toThrow('ENOENT');
+    await mkdir(path.join(cacheDir, 'local'), { recursive: true });
+    services = await rig.start(fixed);
+  });
+});

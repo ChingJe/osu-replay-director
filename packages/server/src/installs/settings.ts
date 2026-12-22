@@ -16,18 +16,18 @@ const SETTINGS_VERSION = 1;
 
 export type SourceMode = 'auto' | 'manual' | 'off';
 
-export interface StableSetting {
+export interface LazerSetting {
   mode: SourceMode;
   /**
    * Set in every mode once named: only `manual` reads from it, but nothing is ever written into it.
    */
   path?: string;
-  songsPath?: string | null;
+  /** The file that held it was damaged, and it was not set since. */
+  chooseAgain?: true;
 }
 
-export interface LazerSetting {
-  mode: SourceMode;
-  path?: string;
+export interface StableSetting extends LazerSetting {
+  songsPath?: string | null;
 }
 
 export interface LocalSourceSettings {
@@ -39,21 +39,35 @@ export function defaultLocalSourceSettings(): LocalSourceSettings {
   return { stable: { mode: 'auto' }, lazer: { mode: 'auto' } };
 }
 
+function lostSettings(): LocalSourceSettings {
+  const lost = { mode: 'auto', chooseAgain: true } as const;
+  return { stable: lost, lazer: lost };
+}
+
+export function withoutLoss(
+  settings: LocalSourceSettings,
+  source: keyof LocalSourceSettings,
+): LocalSourceSettings {
+  const { chooseAgain: _, ...kept } = settings[source];
+  return { ...settings, [source]: kept };
+}
+
 function isAbsolutePath(value: unknown): value is string {
   return typeof value === 'string' && value !== '' && path.isAbsolute(value);
 }
 
-/** The mode and path of one installation's entry; null when they are malformed. */
-function modeAndPath(value: unknown): { mode: SourceMode; path?: string } | null {
+/** Null when it is malformed. */
+function commonFromJson(value: unknown): LazerSetting | null {
   if (!isRecord(value)) return null;
   const { mode } = value;
   if (mode !== 'auto' && mode !== 'off' && mode !== 'manual') return null;
-  if (isAbsolutePath(value.path)) return { mode, path: value.path };
-  return mode === 'manual' ? null : { mode };
+  const again = value.chooseAgain === true ? { chooseAgain: true as const } : {};
+  if (isAbsolutePath(value.path)) return { mode, path: value.path, ...again };
+  return mode === 'manual' ? null : { mode, ...again };
 }
 
 function stableFromJson(value: unknown): StableSetting | null {
-  const base = modeAndPath(value);
+  const base = commonFromJson(value);
   if (base === null) return null;
   const songsPath = (value as Record<string, unknown>).songsPath;
   if (songsPath === undefined || songsPath === null) return base;
@@ -68,15 +82,15 @@ function stableFromJson(value: unknown): StableSetting | null {
 export function localSourceSettingsFromJson(value: unknown): LocalSourceSettings | null {
   if (!isRecord(value) || value.version !== SETTINGS_VERSION) return null;
   const stable = stableFromJson(value.stable);
-  const lazer = modeAndPath(value.lazer);
+  const lazer = commonFromJson(value.lazer);
   if (stable === null || lazer === null) return null;
   return { stable, lazer };
 }
 
 /**
- * Reads the settings file. A missing file gives {@link defaultLocalSourceSettings}, as does a
- * malformed one or one of another version, for which `onDamaged` is called. Throws when the file
- * is there and cannot be read (another program holds it).
+ * Reads the settings file. A missing file gives {@link defaultLocalSourceSettings}; for a malformed
+ * one or one of another version `onDamaged` is called, and both installations have to be chosen
+ * again. Throws when the file is there and cannot be read (another program holds it).
  */
 export async function readLocalSourceSettings(
   file: string,
@@ -84,8 +98,9 @@ export async function readLocalSourceSettings(
 ): Promise<LocalSourceSettings> {
   const read = await readOwnJson(file, localSourceSettingsFromJson);
   if (read.state === 'ok') return read.value;
-  if (read.state === 'damaged') onDamaged();
-  return defaultLocalSourceSettings();
+  if (read.state === 'missing') return defaultLocalSourceSettings();
+  onDamaged();
+  return lostSettings();
 }
 
 /**

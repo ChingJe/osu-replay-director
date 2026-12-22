@@ -36,15 +36,16 @@ describe('local source settings', () => {
     expect(JSON.parse(await readFile(file, 'utf-8')).version).toBe(1);
   });
 
-  it('reads a missing, broken or foreign file as automatic detection', async () => {
+  it('reads a missing file as automatic detection, and has both chosen again after a broken or foreign one', async () => {
     expect(await readLocalSourceSettings(file)).toEqual(defaultLocalSourceSettings());
+    const lost = { mode: 'auto', chooseAgain: true };
     await writeFile(file, '{ not json');
-    expect(await readLocalSourceSettings(file)).toEqual(defaultLocalSourceSettings());
+    expect(await readLocalSourceSettings(file)).toEqual({ stable: lost, lazer: lost });
     await writeFile(
       file,
       JSON.stringify({ version: 2, stable: { mode: 'off' }, lazer: { mode: 'off' } }),
     );
-    expect(await readLocalSourceSettings(file)).toEqual(defaultLocalSourceSettings());
+    expect(await readLocalSourceSettings(file)).toEqual({ stable: lost, lazer: lost });
   });
 
   it('rejects manual modes without an absolute path and unknown modes', () => {

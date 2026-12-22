@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { CHOOSE_OSU_AGAIN } from '@ord/core';
 import type { DataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
 import { folderContains } from '../inside.ts';
@@ -64,6 +65,15 @@ export class OsuFolders {
   async foundIn(folder: string): Promise<string | null> {
     for (const osu of await this.#found()) if (await insideAny([folder], osu)) return osu;
     return null;
+  }
+
+  async mustChooseAgain(): Promise<boolean> {
+    const { stable, lazer } = (await this.#known()).settings;
+    return stable.chooseAgain === true || lazer.chooseAgain === true;
+  }
+
+  async refuseNewFolder(): Promise<void> {
+    if (await this.mustChooseAgain()) throw new OrdError('WRITE_FAILED', CHOOSE_OSU_AGAIN);
   }
 
   async refuse(target: string): Promise<void> {

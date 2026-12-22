@@ -564,6 +564,7 @@ async function runCommandLine(
     exports: started.exports,
     layoutPresets: started.layoutPresets,
     readFile: (file) => readFile(file, 'utf8'),
+    refuseNewFolder: () => started.local.osuFolders.refuseNewFolder(),
     // The user's settings are the page's: the render window's page makes the job.
     replayJob: (replay, beatmap, layoutPreset, fps) =>
       pageReplayJob(

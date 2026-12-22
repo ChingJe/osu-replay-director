@@ -37,7 +37,7 @@ import { LazerAdapter } from './lazer/lazer-adapter.ts';
 import { OsuFolders } from './osu-folders.ts';
 import type { KnownOsu } from './osu-folders.ts';
 import type { ScanProgress } from './scan-progress.ts';
-import { readLocalSourceSettings, writeLocalSourceSettings } from './settings.ts';
+import { readLocalSourceSettings, withoutLoss, writeLocalSourceSettings } from './settings.ts';
 import type { LocalSourceSettings } from './settings.ts';
 import { SourceEntry } from './source-entry.ts';
 import type { EntryContext } from './source-entry.ts';
@@ -270,9 +270,10 @@ export class LocalSources implements LocalFileResolver {
     const saved = this.settingsSaved.then(async () => {
       // Closed while waiting (for an earlier change, say): nothing is saved.
       this.refuseWhenClosed();
-      // What the file says of the other installation is not known yet: it must not be written over.
-      if (this.settingsUnread) await this.loadSettings();
-      const next = change(this.settings);
+      // What the file says of the other installation must not be written over: it may not have been
+      // read, or have been mended since.
+      if (this.settingsUnread || this.settings[changed].chooseAgain) await this.loadSettings();
+      const next = change(withoutLoss(this.settings, changed));
       if (next[changed].mode === 'manual') await this.refuseOwnFolders(next);
       await mkdir(path.dirname(this.options.settingsFile), { recursive: true });
       this.refuseWhenClosed();
@@ -483,6 +484,7 @@ export class LocalSources implements LocalFileResolver {
         replays: counts?.replays ?? 0,
       },
       ...entry.adapter.statusDetails(),
+      ...(setting.chooseAgain ? { chooseAgain: true } : {}),
     };
     if (entry.problem !== null) status.problem = entry.problem;
     return status;

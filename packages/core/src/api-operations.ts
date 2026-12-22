@@ -83,6 +83,8 @@ export type MoveProblem =
   | 'containsLibrary'
   /** The target overlaps (is inside, or contains) a local osu! installation's folder. */
   | 'overlapsOsu'
+  /** The file that named the osu! folders was damaged: they have to be chosen again first. */
+  | 'chooseOsu'
   /** The target overlaps the application's cache folder. */
   | 'overlapsCache'
   /** The target exists and is a file, not a folder. */
@@ -138,6 +140,7 @@ export type UseProblem =
   | 'notLibrary'
   /** The folder overlaps (is inside, or contains) a local osu! installation's folder. */
   | 'overlapsOsu'
+  | 'chooseOsu'
   /** The folder overlaps the application's cache folder. */
   | 'overlapsCache'
   /** The folder is inside the current library folder, or contains it. */

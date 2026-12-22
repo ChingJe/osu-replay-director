@@ -6,6 +6,7 @@ import { makeFakeLibrary } from './fake-library.ts';
 import { answerImportDialog, importFiles, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { answerLinkQuestion, holdLinkQuestion, linkQuestion } from './link-question.ts';
+import { openSettings } from './settings-start-rows.ts';
 import { saveShot } from './shots.ts';
 
 const NOTICE = '[data-notice="library"]';
@@ -234,5 +235,25 @@ it('asks about a link before it opens the library, and takes no input meanwhile'
     version: 1,
     libraryDir: mine,
     linkedFolders: [disk],
+  });
+});
+
+it('asks to choose each osu! again after the file with them was damaged', async () => {
+  const { page, tempDir } = await launchWith(async (dir) => {
+    await writeFile(path.join(dir, 'user-data', 'local-sources.json'), '{"half');
+    return JSON.stringify({ version: 1 });
+  });
+  const row = (source: string) => `.settings [data-folder="${source}"]`;
+  const mark = '[data-field="choose-again"]';
+  await openSettings(page, 'folders');
+  await page.waitForSelector(`${row('lazer')} ${mark}`);
+  await page.click(`${row('stable')} [data-action="auto"]`);
+  await page.waitForSelector(`${row('stable')} ${mark}`, { state: 'detached' });
+  expect(await page.isVisible(`${row('lazer')} ${mark}`)).toBe(true);
+  await saveShot(page, 'library-problem-choose-osu-again');
+  const file = path.join(tempDir, 'user-data', 'local-sources.json');
+  expect(JSON.parse(await readFile(file, 'utf8'))).toMatchObject({
+    stable: { mode: 'auto' },
+    lazer: { mode: 'auto', chooseAgain: true },
   });
 });

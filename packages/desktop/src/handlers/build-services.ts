@@ -199,6 +199,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
     pickFolder: env.pickFolder,
     showInFolder: env.showInFolder,
     outputFolders: createOutputFolders(path.join(env.settingsDir, OUTPUT_FOLDERS_FILE)),
+    refuseNewFolder: () => osuFolders.refuseNewFolder(),
     isFullScreen: env.isFullScreen,
     setFullScreen: env.setFullScreen,
     answerClose: env.answerClose,
