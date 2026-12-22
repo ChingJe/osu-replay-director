@@ -12,11 +12,12 @@ import { probe } from './export-run.ts';
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
-import { flushSaves, savedProject } from './saved.ts';
+import { flushSaves, savedProject, savedProjectWhen } from './saved.ts';
 import { leaveToLibrary } from './screen-report.ts';
 import { saveShot } from './shots.ts';
 import { addElement } from './studio-elements.ts';
 import { spacedBy, untilValue } from './timing.ts';
+import { expectWholeBar } from './top-bar.ts';
 
 const START = '.menu [data-item="vertical-start"]';
 const VERTICAL_ITEM = '.menu [data-item="vertical-version"]';
@@ -88,10 +89,24 @@ afterAll(async () => {
 
 describe('a horizontal and a vertical version of a replay', () => {
   it('asks what the first vertical version starts from, and makes it beside the other', async () => {
+    // The measured loudness is written into the file by itself, a while after an edit.
+    await savedProjectWhen(page, ({ project }) => project.loudness !== null, {
+      timeoutMs: 120_000,
+    });
     const before = await readFile(await fileOf(horizontal));
     await page.click(side('vertical'));
     await page.waitForSelector(START);
     expect(await page.locator(START).last().innerText()).toContain('Shrink this layout');
+    await waitForStableLayout(page, ['.menu', START]);
+    const menu = await page.locator('.menu').evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      const middle = box.left + box.width / 2;
+      return {
+        cut: node.scrollWidth - node.clientWidth,
+        onTop: node.contains(document.elementFromPoint(middle, box.top + 3)),
+      };
+    });
+    expect(menu).toEqual({ cut: 0, onTop: true });
     await saveShot(page, 'shape-switch-start');
     // Closing the menu makes nothing.
     await page.keyboard.press('Escape');
@@ -115,11 +130,7 @@ describe('a horizontal and a vertical version of a replay', () => {
       [1536, 864],
     ] as const) {
       await page.setViewportSize({ width, height });
-      await waitForStableLayout(page, ['.playback-top', '[data-studio="shape"]']);
-      const over = await page
-        .locator('.playback-top')
-        .evaluate((node) => node.scrollWidth - node.clientWidth);
-      expect(over, `${width}: the bar overflows`).toBeLessThanOrEqual(1);
+      await expectWholeBar(page, `${width}`);
       await saveShot(page, `shape-switch-bar-${width}`);
     }
     await page.setViewportSize({ width: 1600, height: 900 });

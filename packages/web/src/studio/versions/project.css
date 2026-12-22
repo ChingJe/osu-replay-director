@@ -187,3 +187,12 @@
 .studio-shape[aria-busy='true'] {
   cursor: progress;
 }
+
+/* The hint of a start is read whole beside its name. */
+.menu:has([data-item='vertical-start']) {
+  max-width: min(480px, calc(100vw - 16px));
+}
+.menu__item[data-item='vertical-start'] {
+  height: auto;
+  min-height: 28px;
+}
