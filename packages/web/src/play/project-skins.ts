@@ -346,7 +346,7 @@ export class ProjectSkins {
     };
   }
 
-  /** Whether the playback stays as it is for now, though the project has another look: it follows when the last hold ends. */
+  /** Whether the playback is held although the project has another look; it follows when the last hold ends. */
   keepsPlayback(): boolean {
     if (this.holds > 0) this.followOwed = true;
     return this.holds > 0;
