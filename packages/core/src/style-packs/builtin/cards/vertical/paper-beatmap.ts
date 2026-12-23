@@ -53,6 +53,7 @@ export const PAPER_BEATMAP: VerticalCardDrawing = {
             title: { size: 88, maxHeight: 158, floor: 0.62 },
             version: { height: 56, y: 44, size: 46, weight: 700, colour: secondInk },
             credits: { height: 42, size: 34 },
+            tempo: { size: 38, weight: 900, colour: 'theme.text' },
           },
         ),
         rect('rule', {
@@ -70,7 +71,6 @@ export const PAPER_BEATMAP: VerticalCardDrawing = {
             starsWidth: FOOT.stars,
             gap: 15,
             mods: { size: 38 },
-            tempo: { y: 42, size: 38, weight: 900, colour: 'theme.text', room: 148 },
           },
         ),
       ],

@@ -1,9 +1,16 @@
 import type { StyleNode } from '../../../types.ts';
 import { starPoints } from '../../shared.ts';
 import { ACCENT } from '../expr.ts';
-import { cardText, modChips, placed } from '../parts/index.ts';
+import { CHIPS_SLACK, cardText, modChips, placed } from '../parts/index.ts';
 import type { PartContext } from '../parts/index.ts';
-import { cardCredits, cardRow, cardTempo, cardTitle, cardVersion } from './beatmap-parts.ts';
+import {
+  TEMPO_ROOM,
+  cardCredits,
+  cardRow,
+  cardTitle,
+  cardVersion,
+  mapperRowTempo,
+} from './beatmap-parts.ts';
 import { LEFT, WIDTH } from './drawing.ts';
 import type { VerticalCardDrawing } from './drawing.ts';
 
@@ -36,8 +43,7 @@ const rule = (id: string, y: number, width: number | string, colour: string): St
 
 function top(context: PartContext): StyleNode {
   const stars = 144;
-  const bpm = 160;
-  const mods = ROOM - stars - bpm - 30;
+  const mods = Math.floor((ROOM - stars - 15) / CHIPS_SLACK);
   return placed('top', { x: MARGIN, y: 0, width: ROOM, height: TOP }, [
     placed(
       'stars',
@@ -68,25 +74,16 @@ function top(context: PartContext): StyleNode {
     ),
     placed(
       'mods',
-      { x: stars + 15, y: 10, width: mods, height: 56 },
+      { x: ROOM - mods, y: 10, width: mods, height: 56 },
       modChips(context, {
         id: 'mod-chips',
         size: 38,
         width: mods,
-        align: 'center',
+        align: 'end',
         fitsWidth: true,
       }),
       { visible: 'var(--showMods)' },
     ),
-    cardTempo(context, {
-      x: ROOM,
-      y: 54,
-      align: 'right',
-      size: 42,
-      weight: 400,
-      colour: INK,
-      room: bpm,
-    }),
   ]);
 }
 
@@ -119,6 +116,14 @@ function heading(context: PartContext): StyleNode {
             room: ROOM,
             weight: 400,
             colour: INK,
+            end: mapperRowTempo(context, {
+              x: ROOM,
+              y: 34,
+              size: 38,
+              weight: 400,
+              colour: INK,
+              room: TEMPO_ROOM,
+            }),
           }),
         ],
         { extra: { hug: true, layout: { direction: 'column', gap: 0 } } },

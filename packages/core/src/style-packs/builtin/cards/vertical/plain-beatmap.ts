@@ -13,7 +13,7 @@ const MARGIN = 28;
 const ROOM = PLATE.width - 2 * MARGIN;
 const RULE = 6;
 
-const FOOT = { y: 316, height: 56, stars: 162, lean: 14, bpm: 156, gap: 14 } as const;
+const FOOT = { y: 316, height: 56, stars: 162, lean: 14, gap: 14 } as const;
 
 const HEADING = { x: MARGIN, y: RULE, width: ROOM, height: FOOT.y - RULE } as const;
 
@@ -68,6 +68,7 @@ export const PLAIN_BEATMAP: VerticalCardDrawing = {
           title: { size: 92, maxHeight: 162, floor: 0.6 },
           version: { height: 56, y: 46, size: 48, weight: 800, colour: ACCENT },
           credits: { height: 42, size: 34 },
+          tempo: { size: 38, weight: 700, colour: SECONDARY_TEXT },
         }),
         cardFoot(
           context,
@@ -77,7 +78,6 @@ export const PLAIN_BEATMAP: VerticalCardDrawing = {
             starsWidth: FOOT.stars,
             gap: FOOT.gap,
             mods: { size: 40 },
-            tempo: { y: 42, size: 38, weight: 700, colour: SECONDARY_TEXT, room: FOOT.bpm },
           },
         ),
       ],

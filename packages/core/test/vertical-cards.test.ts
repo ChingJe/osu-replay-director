@@ -15,6 +15,9 @@ const LEAST_TEXT = 26;
 const EDGE = 3;
 
 const mods = (...names: string[]) => names.map((acronym) => ({ acronym }));
+/** The least between the mods, the tempo and the mapper of a beatmap card, px. */
+const APART = 14;
+const SPED = [{ acronym: 'DT', settings: { speed_change: 1.37 } }, ...mods('HD', 'HR', 'FL')];
 const LONG: SceneData = {
   ...ONLINE,
   player: { ...ONLINE.player, name: 'Winterwhisk_144' },
@@ -78,6 +81,45 @@ describe.each(LOOKS)('the vertical cards of %s', (look) => {
         expect(outside).toEqual([]);
       },
     );
+  });
+
+  it.each([
+    [270, 270],
+    [188, 288],
+    [400, 444],
+    [888, 889],
+  ])('keep a tempo of %i to %i and the mods with a speed large and apart', (min, max) => {
+    for (const count of [3, 4]) {
+      const drawn = frame('beatmapCard', {
+        ...LONG,
+        beatmap: { ...LONG.beatmap, bpm: { main: min, min, max } },
+        play: { ...LONG.play, mods: SPED.slice(0, count) },
+      });
+      const small = written(drawn).filter(
+        ([id, { size }]) => /^bpm$|mod-chips.*text/.test(id ?? '') && size < LEAST_TEXT,
+      );
+      expect(small).toEqual([]);
+
+      const { texts } = checkTextBoxes(drawn, card('beatmapCard').box, measurer);
+      const around = (ids: RegExp) => {
+        const boxes = [...shapeBounds(drawn), ...texts].filter(({ id }) => ids.test(id ?? ''));
+        expect(boxes.length, String(ids)).toBeGreaterThan(0);
+        return {
+          x0: Math.min(...boxes.map(({ x0 }) => x0)),
+          y0: Math.min(...boxes.map(({ y0 }) => y0)),
+          x1: Math.max(...boxes.map(({ x1 }) => x1)),
+          y1: Math.max(...boxes.map(({ y1 }) => y1)),
+        };
+      };
+      const parts = [around(/mod-chips/), around(/^bpm$/), around(/^mapped-by$|^mapper$/)];
+      for (const [at, one] of parts.entries()) {
+        for (const other of parts.slice(at + 1)) {
+          if (one.y0 >= other.y1 || other.y0 >= one.y1) continue;
+          const gap = Math.max(one.x0, other.x0) - Math.min(one.x1, other.x1);
+          expect(gap, `${count} mods`).toBeGreaterThanOrEqual(APART);
+        }
+      }
+    }
   });
 
   it('cut a long name of a song short, and write the name of its mapper whole', () => {

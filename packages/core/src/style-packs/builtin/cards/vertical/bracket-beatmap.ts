@@ -58,6 +58,7 @@ export const BRACKET_BEATMAP: VerticalCardDrawing = {
             title: { size: 82, maxHeight: 152, floor: 0.62 },
             version: { height: 56, y: 43, size: 44, weight: 600, colour: ACCENT },
             credits: { height: 42, size: 32 },
+            tempo: { size: 36, weight: 600, colour: 'theme.text' },
           },
         ),
         tickRow({
@@ -86,7 +87,6 @@ export const BRACKET_BEATMAP: VerticalCardDrawing = {
             starsWidth: FOOT.stars,
             gap: 14,
             mods: { size: 38, brackets: { arm: 11, stroke: 3 } },
-            tempo: { y: 42, size: 36, weight: 600, colour: 'theme.text', room: 156 },
           },
         ),
       ],

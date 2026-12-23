@@ -7,9 +7,9 @@ import {
   cardCredits,
   cardRow,
   cardStars,
-  cardTempo,
   cardTitle,
   cardVersion,
+  mapperRowTempo,
 } from './beatmap-parts.ts';
 import { LEFT, WIDTH } from './drawing.ts';
 import type { VerticalCardDrawing } from './drawing.ts';
@@ -65,15 +65,13 @@ function chip(context: PartContext): StyleNode {
 function heading(context: PartContext): StyleNode {
   const y = 74;
   const credits = { height: 42, size: 34 } as const;
-  const bpm = 170;
-  const tempo = cardTempo(context, {
+  const tempo = mapperRowTempo(context, {
     x: ROOM,
     y: credits.size,
-    align: 'right',
     size: 40,
     weight: 900,
     colour: 'theme.text',
-    room: bpm,
+    room: 170,
   });
   return placed(
     'heading',
@@ -100,7 +98,7 @@ function heading(context: PartContext): StyleNode {
           cardRow('heading-version', 58, [
             cardVersion(context, { y: 46, size: 46, weight: 900, colour: ACCENT, room: ROOM }),
           ]),
-          ...cardCredits(context, { ...credits, room: ROOM, end: { room: bpm + 28, node: tempo } }),
+          ...cardCredits(context, { ...credits, room: ROOM, end: tempo }),
         ],
         { extra: { hug: true, layout: { direction: 'column', gap: 0 } } },
       ),

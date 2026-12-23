@@ -121,6 +121,20 @@ export function cardCredits(
   ];
 }
 
+/** Holds a range of tempos with three digits on both sides at 28 px in every look's font. */
+export const TEMPO_ROOM = 190;
+
+/**
+ * The tempo at the right of the mapper's row, for the `end` of `cardCredits`: a row of the mods
+ * has no room for it beside four mods with a speed.
+ */
+export function mapperRowTempo(
+  context: PartContext,
+  at: Omit<Parameters<typeof cardTempo>[1], 'align'>,
+): { readonly room: number; readonly node: StyleNode } {
+  return { room: at.room + 28, node: cardTempo(context, { ...at, align: 'right' }) };
+}
+
 export function cardStars(
   context: PartContext,
   spec: {

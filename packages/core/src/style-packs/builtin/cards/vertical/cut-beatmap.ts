@@ -71,6 +71,7 @@ export const CUT_BEATMAP: VerticalCardDrawing = {
             title: { size: 90, maxHeight: 160, floor: 0.62 },
             version: { height: 56, y: 46, size: 48, weight: 600, colour: ACCENT },
             credits: { height: 42, size: 34 },
+            tempo: { size: 38, weight: 600, colour: CUT_COLOURS.light },
           },
         ),
         rect('rule', {
@@ -88,7 +89,6 @@ export const CUT_BEATMAP: VerticalCardDrawing = {
             starsWidth: FOOT.stars,
             gap: 14,
             mods: { size: 40 },
-            tempo: { y: 43, size: 38, weight: 600, colour: CUT_COLOURS.light, room: 156 },
           },
         ),
       ],
