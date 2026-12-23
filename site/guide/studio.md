@@ -143,12 +143,17 @@ drawn at a lower resolution while the video plays; paused, it is the exported pi
 
 **Safe areas** above the monitor draws the title and action safe areas over the picture. In a
 vertical project it is a list instead: choose **YouTube Shorts**, **TikTok**, **Reels** or **All
-platforms** to shade what the app's own buttons and text cover on a phone. These are estimates (the
-platforms publish numbers for ads only). For another app, or when one has moved its buttons, choose
-**Custom** and type how much is covered at the **Top**, **Bottom**, **Left** and **Right**, in
-pixels of a 1080 × 1920 video. A drag on the picture snaps to the edges of what the chosen platform
-covers; while the list is on **Off**, to those of **All platforms**. The choice is remembered on
-this computer, and nothing of it is in the video.
+platforms** to shade what a phone does not show of the video. That is a strip at each of the four
+sides, which the phone cuts off or the app writes over, and a block at the lower right, which the
+app's buttons stand on; beside and above that block the picture is free. The sizes were measured on a
+few phones (the platforms publish numbers for ads only), so another phone may differ a little. For
+another app, or when one has moved its buttons, choose **Custom** and type how much is covered at the
+**Top**, **Bottom**, **Left** and **Right**, in pixels of a 1080 × 1920 video. Custom has no block:
+the first time it takes the numbers of the platform chosen before, with its buttons counted in
+**Right**. A drag on the picture snaps to the edges of what the chosen platform leaves free, and to
+the left edge of its buttons when what you drag reaches into their height; while the list is on
+**Off**, to those of **All platforms**. The choice is remembered on this computer, and nothing of it
+is in the video.
 
 **Move to edges**, beside the list, makes the most of the room the platform leaves: everything above
 the gameplay moves together to the top edge of the safe area, and everything below it to the bottom
@@ -158,8 +163,9 @@ edge of the gameplay, and the notice says how many pixels it lacks. When an elem
 is too tall already touches the gameplay, that whole group stays where it is, and the notice names
 the element. It happens once: choose another platform later and nothing moves until you press it
 again. The notice names what had to stay behind: elements on locked tracks, and those in the covered
-part that there is no room for. It also names elements below the gameplay that reach into the
-covered left or right side, which you move yourself.
+part that there is no room for. It also names the elements that still reach into the
+covered left or right side or into the block of the buttons, which you move yourself. An element that
+stands wholly inside that block is not named.
 
 **Save frame** above the monitor (Ctrl+Shift+E) keeps the frame at the playhead as a PNG picture, at
 the size the video is exported at and the same as that frame of the video. While the video plays, it
