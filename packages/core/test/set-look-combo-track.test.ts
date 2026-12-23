@@ -121,7 +121,8 @@ const LOOKS: readonly Look[] = [
     },
     wanted: (now, best, theme) => ({
       fill: now * 240,
-      best: best * 240,
+      // The mark of the combo is 2 px wide and ends where the track does.
+      best: Math.min(best * 240, 239),
       bestColour: now === best ? themed(theme, 'accent') : { ...themed(theme, 'text'), a: 0.85 },
     }),
   },
@@ -254,6 +255,7 @@ const MOMENTS = [
   { name: 'after a miss', at: play(130, 640, MISSED), fc: false },
   { name: 'after a slider break', at: play(420, 640, SLIDER_BROKEN), fc: false },
   { name: 'past the best before the break', at: play(850, 850, MISSED), fc: false },
+  { name: 'at the full combo', at: play(FULL, FULL), fc: true },
 ] as const;
 
 const shareOf = (at: PackState, key: string): number => (at.values![key] as number) / FULL;
@@ -362,7 +364,9 @@ describe.each(TRACKS)('the $id combo track', ({ tokens, manifest, ...look }) => 
     expect(fill).toBeCloseTo(wanted.fill, 5);
     expect(best).toBeCloseTo(wanted.best, 5);
     expect(bestColour).toEqual(wanted.bestColour);
-    expect(text(nodes, 'value')).toBe(String(at.values!.combo));
+    expect(text(nodes, 'value')).toBe(
+      at.values!.combo === FULL ? '1,000' : String(at.values!.combo),
+    );
     expect(text(nodes, 'fc')).toBe(fc ? 'FC' : undefined);
     for (const id of look.fcIds) expect(find(nodes, id) !== undefined, id).toBe(fc);
   });
@@ -489,6 +493,29 @@ it('keeps Block’s mark of the best on the track when the best is nearly the fu
   }
 });
 
+it('keeps the middle of Facet’s diamond 5 px inside the ends of the track', () => {
+  const { manifest, tokens } = TRACKS.find(({ id }) => id === 'facet')!;
+  const at = (best: number): number =>
+    find<PolygonFrame>(frameIn(manifest, play(0, best, MISSED), tokens.theme), 'notch')!.x;
+  expect(at(1)).toBe(21);
+  expect(at(FULL)).toBe(219);
+});
+
+it('draws the bright line of Facet inside the fill, and none in a fill too short for it', () => {
+  const { manifest, tokens } = TRACKS.find(({ id }) => id === 'facet')!;
+  const lines = Array.from({ length: 200 }, (_, index) => {
+    const nodes = frameIn(manifest, play(index + 1, 640, MISSED), tokens.theme);
+    const [bar, line] = [find<PolygonFrame>(nodes, 'fill')!, find<RectFrame>(nodes, 'fill-core')];
+    if (line === undefined) return null;
+    expect(line.width, `at ${index + 1}`).toBeGreaterThan(0);
+    expect(line.x).toBeGreaterThan(bar.x);
+    expect(right(line)).toBeLessThan(bar.x + bar.points[6]!);
+    return line;
+  });
+  expect(lines[0]).toBeNull();
+  expect(lines.at(-1)).not.toBeNull();
+});
+
 describe('what stands out in the combo tracks', () => {
   /** The least contrast of the text `id` with what is painted under its letters. */
   function textContrast(nodes: readonly FrameNode[], id: string, background: Rgb): number {
@@ -545,7 +572,7 @@ describe('what stands out in the combo tracks', () => {
       id === 'arcade'
         ? node.id === 'fill-chip' && best.includes(JSON.stringify(fillOf(node as PolygonFrame)))
         : [...bestIds, 'now'].includes(node.id ?? '');
-    for (const { name, at } of MOMENTS) {
+    for (const { name, at } of MOMENTS.filter((moment) => moment.at.values!.combo !== FULL)) {
       const nodes = frameIn(manifest, at, tokens.theme);
       const away = at.values!.combo !== at.values!['combo.max'];
       const drawn = away && id === 'hairline' ? without(nodes, ['now']) : nodes;
@@ -553,6 +580,36 @@ describe('what stands out in the combo tracks', () => {
       expect(sides.right, name).toBeGreaterThanOrEqual(3);
       // At the best the mark ends the fill, which shows the place on that side.
       if (away) expect(sides.left, name).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  const turned = (theme: Readonly<ComponentTheme>): ComponentTheme => ({
+    ...theme,
+    colours: { ...theme.colours, text: theme.colours.surface, surface: theme.colours.text },
+  });
+
+  it('can tell the fill of Block from the rest of the track with text of any brightness', () => {
+    const { manifest, tokens } = TRACKS.find((track) => track.id === 'block')!;
+    const { theme } = tokens;
+    const greys = Array.from({ length: 52 }, (_, step) => {
+      const channel = (step * 5).toString(16).padStart(2, '0');
+      return { ...theme, colours: { ...theme.colours, text: `#${channel.repeat(3)}` } };
+    });
+    for (const drawnIn of [theme, turned(theme), ...greys]) {
+      const nodes = frameIn(manifest, play(130, 640, MISSED), drawnIn);
+      const [fill, rest, best] = ['fill', 'track', 'notch'].map((id) =>
+        rgb(fillOf(rect(nodes, id))),
+      ) as [Rgb, Rgb, Rgb];
+      expect(contrast(fill, rest), drawnIn.colours.text).toBeGreaterThanOrEqual(2);
+      expect(contrast(best, rest), drawnIn.colours.text).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('can tell the chip of Arcade’s best from the dark ones in a theme of dark text', () => {
+    const { manifest, tokens, read } = TRACKS.find((track) => track.id === 'arcade')!;
+    for (const drawnIn of [tokens.theme, turned(tokens.theme)]) {
+      const { bestColour } = read(frameIn(manifest, play(640, 640), drawnIn));
+      expect(contrast(rgb(bestColour), rgb(CHIP_REST!))).toBeGreaterThanOrEqual(2);
     }
   });
 

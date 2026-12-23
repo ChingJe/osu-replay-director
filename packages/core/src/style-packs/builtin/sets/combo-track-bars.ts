@@ -5,7 +5,7 @@ import { tickRow } from '../tick-scale.ts';
 import { ALIVE, AT_BEST, BEST_SHOWN, FC_SHOWN, comboFill, share } from './combo-track-values.ts';
 import type { DrawnTrack } from './combo-track-values.ts';
 import { hexagon } from './hexagon.ts';
-import { inkMuted, inkText, plateInk, setLabel, slantedPlate } from './tokens.ts';
+import { inkMuted, inkText, plateInk, readableOn, setLabel, slantedPlate } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 import type {
   TrackBlocks,
@@ -17,6 +17,8 @@ import type {
 } from './track-token-types.ts';
 
 const ACCENT = 'theme.accent';
+
+const MARK_CONTRAST = 2;
 
 function boxedFc(
   tokens: SetTokens,
@@ -44,7 +46,12 @@ export function blocksTrack(tokens: SetTokens, shape: TrackBlocks): DrawnTrack {
     numberMarkColour: ACCENT,
     fillColour: 'theme.text',
     nodes: [
-      { type: 'rect', id: 'track', ...track, fill: tokens.palette.rest },
+      {
+        type: 'rect',
+        id: 'track',
+        ...track,
+        fill: readableOn('theme.text', tokens.palette.rest, { least: MARK_CONTRAST, keep: 0.15 }),
+      },
       comboFill(track, 'theme.text'),
       {
         type: 'rect',
@@ -128,6 +135,7 @@ export function slabsTrack(tokens: SetTokens, shape: TrackSlabs): DrawnTrack {
   const { chips, fc } = shape;
   const { count, pitch, gap, height, lean } = chips;
   const lit = (value: 'combo' | 'combo.max'): string => `ceil(${share(value)} * ${count})`;
+  const bestNow = readableOn(chips.rest, 'theme.text', { least: MARK_CONTRAST });
   const isBest = `${BEST_SHOWN} and index == max(1, ${lit('combo.max')}) - 1`;
   return {
     numberMarkColour: ACCENT,
@@ -149,7 +157,7 @@ export function slabsTrack(tokens: SetTokens, shape: TrackSlabs): DrawnTrack {
             [pitch - gap, height],
             [0, height],
           ],
-          fill: `${isBest} ? (${AT_BEST} ? theme.text : ${chips.best}) : index < ${lit('combo')} ? theme.accent : ${chips.rest}`,
+          fill: `${isBest} ? (${AT_BEST} ? ${bestNow} : ${chips.best}) : index < ${lit('combo')} ? theme.accent : ${chips.rest}`,
         },
       },
       boxedFc(
