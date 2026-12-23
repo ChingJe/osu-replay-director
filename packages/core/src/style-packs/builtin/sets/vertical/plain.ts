@@ -31,55 +31,64 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 120, y: 212, width: 346, height: 108 },
+  mapInfo: { x: 120, y: 212, width: 350, height: 108 },
   playerInfo: { x: 470, y: 202, width: 490, height: 140 },
   combo: { x: 120, y: 1361, width: 415, height: 136 },
   pp: { x: 545, y: 1361, width: 415, height: 136 },
   leaderboard: { x: 405, y: 1507, width: 555, height: 76 },
 } as const satisfies VerticalBoxes;
 
-const STAR = { radius: 14, numberX: 34, size: 32, gap: 12 } as const;
-const STARS_WIDTH = `(${STARS_SHOWN} ? ${STAR.numberX + STAR.gap} + ${starsRoom(STAR.size)} : 0)`;
+const STAR = { radius: 14, numberX: 34, size: 32, gap: 10 } as const;
+const STARS_WIDTH = `(${STARS_SHOWN} ? ${STAR.numberX + STAR.gap} + ${starsRoom(STAR.size, 0.6)} : 0)`;
 
 /** The title over the star rating and the name of the difficulty. */
 function song(tokens: SetTokens): StyleNode[] {
-  const { width } = BOXES.mapInfo;
+  const room = BOXES.mapInfo.width - 4;
   return [
-    songTitle(tokens, { y: 46, size: 44, weight: 800, room: width, floor: 0.68 }),
+    songTitle(tokens, { y: 46, size: 44, weight: 800, room, floor: 0.68 }),
     {
       type: 'group',
-      id: 'rating',
-      visible: STARS_SHOWN,
+      id: 'line',
+      height: BOXES.mapInfo.height,
+      layout: { direction: 'row', gap: STAR.gap },
       children: [
         {
-          type: 'polygon',
-          id: 'star',
-          x: STAR.radius,
-          y: 84,
-          points: starPoints(STAR.radius),
-          fill: 'var(--accent)',
+          type: 'group',
+          id: 'rating',
+          visible: STARS_SHOWN,
+          hug: true,
+          children: [
+            {
+              type: 'polygon',
+              id: 'star',
+              x: STAR.radius,
+              y: 84,
+              points: starPoints(STAR.radius),
+              fill: 'var(--accent)',
+            },
+            onBaseline(
+              setText(tokens, {
+                id: 'stars',
+                text: '{beatmap.stars.text}',
+                x: STAR.numberX,
+                y: 95,
+                size: STAR.size,
+                weight: tokens.numberWeight,
+              }),
+            ),
+          ],
         },
-        onBaseline(
-          setText(tokens, {
-            id: 'stars',
-            text: '{beatmap.stars.text}',
-            x: STAR.numberX,
-            y: 95,
-            size: STAR.size,
-            weight: tokens.numberWeight,
-          }),
-        ),
+        songDifficulty(tokens, {
+          x: 0,
+          y: 95,
+          size: 29,
+          weight: 700,
+          colour: tokens.palette.neutral,
+          room: `${room} - ${STARS_WIDTH}`,
+          floor: 0.97,
+        }),
       ],
     },
-    songDifficulty(tokens, {
-      x: STARS_WIDTH,
-      y: 95,
-      size: 29,
-      weight: 700,
-      colour: tokens.palette.neutral,
-      room: `${width} - ${STARS_WIDTH}`,
-      floor: 0.9,
-    }),
   ];
 }
 

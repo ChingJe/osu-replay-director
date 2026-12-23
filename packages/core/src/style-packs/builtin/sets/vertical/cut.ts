@@ -69,8 +69,8 @@ function rowPlate(id: string, shape: VerticalCut, side: 'left' | 'right', y: num
 function song(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
   const { margin, second, height } = ROWS;
   const room = ROWS.width - 2 * margin;
-  const star = { side: 26, numberX: 33, size: 31, gap: 3 } as const;
-  const starsWidth = `(${STARS_SHOWN} ? ${star.numberX + star.gap} + ${starsRoom(star.size)} : 0)`;
+  const star = { side: 26, numberX: 33, size: 31, gap: 10 } as const;
+  const starsWidth = `(${STARS_SHOWN} ? ${star.numberX + star.gap} + ${starsRoom(star.size, 0.5)} : 0)`;
   const baseline = second + 36;
   const difficulty = "(var(--difficulty) and (beatmap.version ?? '') != '')";
   return [
@@ -84,38 +84,47 @@ function song(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
         ...rowPlate('line-plate', shape, 'left', second),
         {
           type: 'group',
-          id: 'rating',
-          visible: STARS_SHOWN,
+          id: 'line-row',
           x: margin,
+          height,
+          layout: { direction: 'row', gap: star.gap },
           children: [
-            ...diamondMark('star', {
-              side: star.side,
-              fill: 'var(--accent)',
-              ring: 'theme.surface',
-              y: second + (height - star.side) / 2,
+            {
+              type: 'group',
+              id: 'rating',
+              visible: STARS_SHOWN,
+              hug: true,
+              children: [
+                ...diamondMark('star', {
+                  side: star.side,
+                  fill: 'var(--accent)',
+                  ring: 'theme.surface',
+                  y: second + (height - star.side) / 2,
+                }),
+                onBaseline(
+                  setText(tokens, {
+                    id: 'stars',
+                    text: '{beatmap.stars.text}',
+                    x: star.numberX,
+                    y: baseline,
+                    size: star.size,
+                    weight: tokens.numberWeight,
+                  }),
+                ),
+              ],
+            },
+            songDifficulty(tokens, {
+              x: 0,
+              y: baseline,
+              size: 30,
+              weight: 500,
+              colour: CUT_COLOURS.light,
+              room: `${room} - ${starsWidth}`,
+              floor: 0.93,
+              bare: true,
             }),
-            onBaseline(
-              setText(tokens, {
-                id: 'stars',
-                text: '{beatmap.stars.text}',
-                x: star.numberX,
-                y: baseline,
-                size: star.size,
-                weight: tokens.numberWeight,
-              }),
-            ),
           ],
         },
-        songDifficulty(tokens, {
-          x: `${margin} + ${starsWidth}`,
-          y: baseline,
-          size: 30,
-          weight: 500,
-          colour: CUT_COLOURS.light,
-          room: `${room} - ${starsWidth}`,
-          floor: 0.93,
-          bare: true,
-        }),
       ],
     },
   ];

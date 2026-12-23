@@ -8,9 +8,9 @@ import { onBaseline } from './geometry.ts';
 /** Whether the star rating is there. */
 export const STARS_SHOWN = 'var(--stars) and beatmap.stars.text != null';
 
-/** The room of a star rating of `size` px: at most 0.7 of the size to a character. */
-export function starsRoom(size: number): string {
-  return `length(beatmap.stars.text ?? '') * ${size * 0.7}`;
+/** The room of a star rating of `size` px whose characters are `advance` of the size wide in the look's font. */
+export function starsRoom(size: number, advance: number): string {
+  return `length(beatmap.stars.text ?? '') * ${size * advance}`;
 }
 
 export function songTitle(

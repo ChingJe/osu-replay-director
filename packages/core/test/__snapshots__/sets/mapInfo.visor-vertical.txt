@@ -14,7 +14,7 @@ group#known 0,0 396x120
     polygon#star-edge 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #03120f stroke 6 #03120f
     polygon#star 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
     text#stars 34,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
-  text#difficulty 138.8,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
+  text#difficulty 126.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
 
 ## low-health
 group#known 0,0 396x120
@@ -32,7 +32,7 @@ group#known 0,0 396x120
     polygon#star-edge 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #03120f stroke 6 #03120f
     polygon#star 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
     text#stars 34,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
-  text#difficulty 138.8,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
+  text#difficulty 126.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
 
 ## after-break
 group#known 0,0 396x120
@@ -50,7 +50,7 @@ group#known 0,0 396x120
     polygon#star-edge 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #03120f stroke 6 #03120f
     polygon#star 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
     text#stars 34,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
-  text#difficulty 138.8,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
+  text#difficulty 126.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
 
 ## kiai-beat
 group#known 0,0 396x120
@@ -68,7 +68,7 @@ group#known 0,0 396x120
     polygon#star-edge 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #03120f stroke 6 #03120f
     polygon#star 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
     text#stars 34,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
-  text#difficulty 138.8,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
+  text#difficulty 126.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
 
 ## no-api
 group#known 0,0 396x120
@@ -86,7 +86,7 @@ group#known 0,0 396x120
     polygon#star-edge 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #03120f stroke 6 #03120f
     polygon#star 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
     text#stars 34,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
-  text#difficulty 138.8,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
+  text#difficulty 126.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
 
 ## no-performance
 group#known 0,0 396x120
@@ -118,7 +118,7 @@ group#known 0,0 396x120
     polygon#star-edge 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #03120f stroke 6 #03120f
     polygon#star 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
     text#stars 34,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
-  text#difficulty 138.8,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
+  text#difficulty 126.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
 
 ## bar-mod-icons
 group#known 0,0 396x120
@@ -136,4 +136,4 @@ group#known 0,0 396x120
     polygon#star-edge 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #03120f stroke 6 #03120f
     polygon#star 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
     text#stars 34,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
-  text#difficulty 138.8,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
+  text#difficulty 126.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8

@@ -48,7 +48,7 @@ function song(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
   const width = BOXES.mapInfo.width - off;
   const margin = 18;
   const room = width - 2 * margin;
-  const starsWidth = `(${STARS_SHOWN} ? ${2 * STARS.pad + STARS.numberX + STARS.gap} + ${starsRoom(STARS.size)} : 0)`;
+  const starsWidth = `(${STARS_SHOWN} ? ${2 * STARS.pad + STARS.numberX + STARS.gap} + ${starsRoom(STARS.size, 0.53)} : 0)`;
   return [
     paperPlate(shape, 'plate', { width, height: BOXES.mapInfo.height - off, off }),
     songTitle(tokens, { x: margin, y: 52, size: 42, weight: 900, room, floor: 0.68 }),

@@ -47,4 +47,13 @@ describe.each(LOOKS)('the texts of %s in its own fonts', (look) => {
     for (const id of ['global-number', 'mod-acronym'])
       expect(texts.get(id)!.size, id).toBeGreaterThanOrEqual(least - 0.3);
   });
+
+  it.each(['Crimson Insane', 'Collab Extreme'])('have room for a difficulty called %s', (name) => {
+    const { text, size } = textsOf('mapInfo', {
+      'beatmap.version': name,
+      'beatmap.stars.text': '6.78',
+    }).get('difficulty')!;
+    expect(text.replace(/^\[|\]$/gu, '')).toBe(name);
+    expect(size).toBeGreaterThanOrEqual(28);
+  });
 });
