@@ -38,7 +38,7 @@ import {
 import { projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { startNewProject } from '../src/layout-presets/project-start.ts';
-import type { LayoutPresetSource } from '../src/layout-presets/project-start.ts';
+import type { LayoutPresetSource } from '../src/layout-presets/start-choice.ts';
 import {
   FACTS,
   loadProject,
