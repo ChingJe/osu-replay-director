@@ -223,7 +223,7 @@ describe('the API requests of a typical play', () => {
     const told = await previewJobOnline(fed, {
       waiting: () => {},
       open: () => true,
-      timeline: () => project.timeline!,
+      timeline: project.timeline!,
       cardPlaces: () => undefined,
     });
     if (typeof told === 'string') throw new Error('not settled');

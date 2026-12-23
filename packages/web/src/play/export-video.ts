@@ -43,11 +43,15 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
       controller.current?.session === asked.session &&
       project.state?.lineage === asked.whose;
     try {
-      // What the website tells of the play, pictures and all, before a job is made of it.
+      // First: a skin that is gone is replaced in the project.
+      const without = await ctx.skins.beforeExport();
+      if (without === null) return;
+      // The studio stays open to edits while the website is waited for: none of them is in the job.
+      const pressed = project.state!.committed;
       const told = await previewJobOnline(asked.session?.widgetFeed ?? null, {
         waiting: () => showToast('Preparing online data…'),
         open,
-        timeline: () => project.state!.committed.timeline,
+        timeline: pressed.timeline,
         cardPlaces: () => ctx.loaded?.studio.cardPlaces(),
       });
       if (told === 'closed') return;
@@ -58,22 +62,17 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         );
         return;
       }
-      const without = await ctx.skins.beforeExport();
-      if (without === null) return;
       if (told.lacks.length > 0) {
         showToast(told.lacks.join(' '), 'warning', { durationMs: LACKS_TOAST_MS, inPage: true });
       }
       await openProjectExport({
-        source: await exportSourceOf(
-          options,
-          ctx.loaded?.playedAt ?? Date.now(),
-          project.state!.committed.auto,
-        ),
+        source: await exportSourceOf(options, ctx.loaded?.playedAt ?? Date.now(), pressed.auto),
         online: told.online,
         local: told.local,
         drawsPlace: told.drawsPlace,
         prefs: { ...loadPrefs(), volume: ctx.volume },
         onPrefsChange: options.onPrefsChange,
+        project: pressed,
         state: project.state!,
         without,
         youtubeFiles: youtubeFilesOf({

@@ -37,7 +37,7 @@ async function dialog(timeline = newTimeline()): Promise<JobOnline> {
   const told = await previewJobOnline(openPlay().feed, {
     waiting: () => {},
     open: () => true,
-    timeline: () => timeline,
+    timeline,
     cardPlaces: () => undefined,
   });
   if (typeof told === 'string') throw new Error(told);
@@ -259,7 +259,7 @@ describe('a job from the dialog', () => {
   const wait = {
     waiting: () => {},
     open: () => true,
-    timeline: () => newTimeline(),
+    timeline: newTimeline(),
     cardPlaces: () => undefined,
   };
 

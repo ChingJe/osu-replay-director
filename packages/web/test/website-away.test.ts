@@ -74,7 +74,7 @@ async function exported({ feed }: Pick<PlayView, 'feed'>, waiting = () => {}) {
   const told = await previewJobOnline(feed, {
     waiting,
     open: () => true,
-    timeline: () => TIMELINE,
+    timeline: TIMELINE,
     cardPlaces: () => feed.cardPlaces,
   });
   if (typeof told === 'string') throw new Error(told);

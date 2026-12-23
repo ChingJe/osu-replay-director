@@ -53,14 +53,13 @@ function inTimeOf(website: PlayWebsite, ask: Ask): Ask {
 }
 
 /**
- * Everything `website` tells of `play` that the video of `timeline` (read once the play is known)
- * draws, with its pictures and the library's replays its boards list. `judge` says which cards draw
+ * Everything `website` tells of `play` that the video of `timeline` draws, with its pictures and the library's replays its boards list. `judge` says which cards draw
  * the play's place: the boards of the others are not asked for.
  */
 async function loadJobOnline(
   website: PlayWebsite,
   play: Omit<OwnPlay, 'judgeCards'>,
-  timelineNow: () => Readonly<EditTimeline>,
+  timeline: Readonly<EditTimeline>,
   judge: (told: CardPlacesData) => CardPlaceJudge | undefined,
 ): Promise<JobOnline> {
   const { asked, input, values, local } = play;
@@ -68,7 +67,6 @@ async function loadJobOnline(
   const mods = input.mods.map((mod) => mod.acronym);
   const pool = new BoardPool(parts.beatmap, mods, input.client, website, local);
   const sources = widgetSources({ ...input, online: parts, boards: pool }, values);
-  const timeline = timelineNow();
   const drawsPlace = judge({ sources, online: parts });
   const queries = projectBoardQueries(timeline, null, undefined, drawsPlace);
   const bestScores = () => loadTopPlays(website, parts.player);
@@ -101,7 +99,7 @@ export interface PreviewJob {
   waiting: () => void;
   /** Whether the playback asked of is still the one open; asked again after every wait. */
   open: () => boolean;
-  timeline: () => Readonly<EditTimeline>;
+  timeline: Readonly<EditTimeline>;
   /** Which cards draw the play's place, as the preview judges them now. */
   cardPlaces: () => CardPlaceJudge | undefined;
 }
@@ -118,7 +116,7 @@ export async function previewJobOnline(
 ): Promise<JobOnline | 'loading' | 'closed'> {
   const began = performance.now();
   if (feed !== null) {
-    const queries = projectBoardQueries(timeline(), null, undefined, cardPlaces());
+    const queries = projectBoardQueries(timeline, null, undefined, cardPlaces());
     if (feed.waitsFor(queries) || feed.isWanting) waiting();
   }
   const own = await within(feed?.own ?? Promise.resolve(null), DIALOG_WAIT_MS);
@@ -181,7 +179,7 @@ export async function replayOnline(
   return loadJobOnline(
     website,
     { asked, input, values, local },
-    () => timeline,
+    timeline,
     cards.length === 0 ? () => undefined : judge,
   );
 }

@@ -715,7 +715,7 @@ describe('the boards follow the project', () => {
       const told = await previewJobOnline(fed, {
         waiting,
         open: () => true,
-        timeline: () => NO_SCENES,
+        timeline: NO_SCENES,
         cardPlaces: () => undefined,
       });
       if (typeof told === 'string') throw new Error('not settled');

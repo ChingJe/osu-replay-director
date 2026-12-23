@@ -49,19 +49,37 @@ beforeEach(() => {
 });
 
 describe('the export of the playback on screen', () => {
-  it('makes the job of what the website told of the playback, for the project as it is then', async () => {
+  it('makes the job of what the website told of the playback, for the project as it was when asked', async () => {
     const timeline = newTimeline();
-    const ctx = contextOf();
+    const ctx = contextOf(timeline);
+    const pressed = ctx.project.state!.committed;
+    calls.previewJobOnline.mockImplementation(async () => {
+      Object.assign(ctx.project.state!, { committed: { timeline: newTimeline(), auto: {} } });
+      return TOLD;
+    });
     await exportVideoOf(ctx)();
     const [feed, wait] = calls.previewJobOnline.mock.calls[0]!;
     expect(feed).toBe(FEED);
-    Object.assign(ctx.project.state!, { committed: { timeline, auto: {} } });
-    expect((wait as { timeline(): EditTimeline }).timeline()).toBe(timeline);
+    expect((wait as { timeline: EditTimeline }).timeline).toBe(timeline);
     const { online, local, drawsPlace } = TOLD;
     const job = calls.openProjectExport.mock.calls[0]![0];
     expect(job).toMatchObject({ online, local });
+    expect(job.project).toBe(pressed);
     expect(job.drawsPlace).toBe(drawsPlace);
     expect(calls.toast).not.toHaveBeenCalled();
+  });
+
+  it('has a skin that is gone replaced in the project before that', async () => {
+    const ctx = contextOf();
+    const replaced = { timeline: newTimeline(), auto: {} };
+    const beforeExport = async () => {
+      Object.assign(ctx.project.state!, { committed: replaced });
+      return new Set<string>();
+    };
+    Object.assign(ctx.skins, { beforeExport });
+    await exportVideoOf(ctx)();
+    expect(calls.previewJobOnline.mock.calls[0]![1].timeline).toBe(replaced.timeline);
+    expect(calls.openProjectExport.mock.calls[0]![0].project).toBe(replaced);
   });
 
   it('says what the job lacks, in one message, before the dialog opens', async () => {

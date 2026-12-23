@@ -19,7 +19,9 @@ const openExportDialog = vi.hoisted(() => vi.fn());
 const showToast = vi.hoisted(() => vi.fn());
 vi.mock('../src/ipc.ts', () => ({ call, onEvent: vi.fn(), IpcCallError: class extends Error {} }));
 vi.mock('../src/export-ui/export-dialog.ts', () => ({ openExportDialog }));
-vi.mock('../src/export/build-job.ts', () => ({ buildExportJob: () => ({ made: 'job' }) }));
+vi.mock('../src/export/build-job.ts', () => ({
+  buildExportJob: ({ project }: { project: StudioProject }) => ({ made: filesOf(project) }),
+}));
 vi.mock('../src/ui/toast.ts', () => ({ showToast }));
 vi.mock('../src/assets/asset-catalogue.ts', () => ({
   assetName: () => 'logo.png',
@@ -69,8 +71,8 @@ const place = (state: StudioState, sha256: string) =>
     pictureMs: 5000,
   });
 
-const filesOf = (state: StudioState): unknown[] =>
-  elementClipsOf(state.committed.timeline)
+const filesOf = ({ timeline }: Pick<StudioProject, 'timeline'>): unknown[] =>
+  elementClipsOf(timeline)
     .map((clip) => clip.options.file)
     .filter((file) => file === MISSING || file === PICTURE);
 
@@ -78,6 +80,7 @@ async function open(): Promise<{ state: StudioState; host: ExportDialogHost }> {
   const state = newState(project());
   expect((await place(state, MISSING)).ok).toBe(true);
   await openProjectExport({
+    project: state.committed,
     state,
     without: new Set(),
     stillOpen: () => true,
@@ -99,8 +102,9 @@ describe('replacing a missing file before an export', () => {
       expect((await place(state, PICTURE)).ok).toBe(true);
       return CHOSEN;
     });
-    expect(await host.replace(MISSING)).toEqual({ made: 'job' });
-    expect(filesOf(state)).toEqual([PICTURE, PICTURE]);
+    // The clip placed since the export was asked for is not in its video.
+    expect(await host.replace(MISSING)).toEqual({ made: [PICTURE] });
+    expect(filesOf(state.committed)).toEqual([PICTURE, PICTURE]);
     expect(state.undoLabel).toBe('Replace file');
   });
 
@@ -111,13 +115,13 @@ describe('replacing a missing file before an export', () => {
     const replaced = host.replace(MISSING);
     await quietFor(250);
     expect(state.dragging).toBe(true);
-    expect(filesOf(state)).toEqual([MISSING]);
+    expect(filesOf(state.committed)).toEqual([MISSING]);
     state.finish('Move clips');
     const moved = state.committed.timeline.video.flatMap((track) => track.clips);
     await replaced;
     const now = state.committed.timeline.video.flatMap((track) => track.clips);
     expect(now.map((clip) => clip.start)).toEqual(moved.map((clip) => clip.start));
-    expect(filesOf(state)).toEqual([PICTURE]);
+    expect(filesOf(state.committed)).toEqual([PICTURE]);
   });
 
   it('changes nothing of another version that was opened meanwhile, and says so', async () => {

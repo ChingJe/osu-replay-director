@@ -219,6 +219,7 @@ async function exportJob(state: StudioState, without: ReadonlySet<string>): Prom
     online: EMPTY_ONLINE,
     prefs: DEFAULT_PREFS,
     onPrefsChange: () => {},
+    project: state.committed,
     state,
     without,
     openMixer: () => {},
