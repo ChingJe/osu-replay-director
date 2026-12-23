@@ -81,7 +81,10 @@ export function apiKeyGuide(ctx: SettingsContext): HTMLElement {
     shown = { step, playing: state.playing };
   };
   const start = ctx.wizard.keySteps ?? keyStepsStart();
-  const player = new KeyStepsPlayer(start, draw, ctx.signal, () => root.isConnected);
+  const ended = new AbortController();
+  ctx.wizard.endKeySteps = () => ended.abort();
+  const signal = AbortSignal.any([ctx.signal, ended.signal]);
+  const player = new KeyStepsPlayer(start, draw, signal, () => root.isConnected);
   play.addEventListener('click', () => player.toggle());
   draw(start);
   return root;

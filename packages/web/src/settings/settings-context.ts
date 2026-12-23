@@ -81,6 +81,8 @@ export interface WizardState {
   redo: boolean;
   /** Where the animation of the first step is; null to start it over. */
   keySteps: KeyStepsState | null;
+  /** Stops the animation as last drawn; null while there is none. */
+  endKeySteps: (() => void) | null;
 }
 
 /** The Keyboard shortcuts table's editing, kept while the settings are open. */

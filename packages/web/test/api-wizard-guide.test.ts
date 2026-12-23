@@ -13,7 +13,7 @@ import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { boardRequest } from '../src/settings/api-adds.ts';
 import type { SettingsContext } from '../src/settings/settings-context.ts';
 import { SettingsPage } from '../src/settings/settings-page.ts';
-import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
+import { FakeElement, allOf, documentListeners, installFakeDom } from './fake-dom.ts';
 import { stubFrames } from './key-steps-frames.ts';
 
 vi.mock('../src/render/hud/font.ts', async (original) => ({
@@ -39,7 +39,15 @@ function open(api: object | null = NOT_CONNECTED, options: { reducedMotion?: boo
     prefs: () => DEFAULT_PREFS,
     signal: closed.signal,
     data: { api },
-    wizard: { step: 1, result: null, redo: false, clientId: '', secret: '', keySteps: null },
+    wizard: {
+      step: 1,
+      result: null,
+      redo: false,
+      clientId: '',
+      secret: '',
+      keySteps: null,
+      endKeySteps: null,
+    },
     update: () => {},
     refreshRow: (id: string) => page.refreshRow(id),
   } as unknown as SettingsContext;
@@ -113,6 +121,22 @@ describe('the first step of the osu! API wizard', () => {
     expect(one('.key-steps__caption').textContent).toMatch(/^3\. /);
     frames.frame(0);
     expect(frames.waiting()).toBe(0);
+  });
+
+  it('lets go of the row it replaces', () => {
+    const { page, one, closed } = open();
+    const listening = (): number =>
+      documentListeners.filter(
+        ({ type, signal }) => type === 'visibilitychange' && signal?.aborted !== true,
+      ).length;
+    for (let i = 0; i < 5; i++) page.refreshRow('api');
+    expect(listening()).toBe(1);
+    one('[data-action="api-next"]').click();
+    expect(listening()).toBe(0);
+    one('[data-action="api-back"]').click();
+    expect(listening()).toBe(1);
+    closed.abort();
+    expect(listening()).toBe(0);
   });
 
   it('stops when the step is left, the category is left or the settings close', () => {

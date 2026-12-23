@@ -88,6 +88,7 @@ function mountSettings(
     result: null,
     redo: false,
     keySteps: null,
+    endKeySteps: null,
   };
   const shortcutEdit: ShortcutEditState = { recording: null, pending: null, refused: null };
 

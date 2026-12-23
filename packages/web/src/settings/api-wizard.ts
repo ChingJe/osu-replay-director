@@ -58,6 +58,8 @@ function failureText(code: string, message: string): string {
 }
 
 export function apiControl(ctx: SettingsContext): HTMLElement {
+  ctx.wizard.endKeySteps?.();
+  ctx.wizard.endKeySteps = null;
   const status = ctx.data.api;
   if (status === null) return el('span', { class: 'spinner' });
   if (status.state === 'keychainUnavailable') {
@@ -254,7 +256,6 @@ function go(ctx: SettingsContext, step: 1 | 2 | 3): void {
   ctx.refreshRow('api');
 }
 
-/** `text` with the parts between ** as bold text. */
 function withBold(text: string): (Node | string)[] {
   return text.split('**').map((part, i) => (i % 2 === 1 ? el('b', { text: part }) : part));
 }
