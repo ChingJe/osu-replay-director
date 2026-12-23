@@ -60,6 +60,12 @@ interface Readable {
   readonly stays?: string;
 }
 
+/** The contrast of two colours (WCAG 2, 1 to 21). */
+export function contrastOf(one: string, other: string): string {
+  const [a, b] = [`luma(${one})`, `luma(${other})`];
+  return `(max(${a}, ${b}) + 0.05) / (min(${a}, ${b}) + 0.05)`;
+}
+
 /**
  * `colour` as a text on `plate` is written in: itself where its contrast (WCAG 2, 1 to 21) is `least`
  * or more, else black or white, whichever the plate takes, with a share `keep` of the colour in it:
@@ -70,12 +76,11 @@ export function readableOn(
   colour: string,
   { least = 4.5, keep = 0, stays }: Readable = {},
 ): string {
-  const [under, over] = [`luma(${plate})`, `luma(${colour})`];
-  const contrast = `(max(${under}, ${over}) + 0.05) / (min(${under}, ${over}) + 0.05)`;
+  const under = `luma(${plate})`;
   const ink = `(${under} > 0.179 ? #000000 : #ffffff)`;
   const other =
     keep === 0 ? ink : `mix(${ink}, ${colour}, ${keep} * min(1, abs(${under} - 0.179) * 6))`;
-  const kept = `${stays === undefined ? '' : `${stays} or `}${contrast} >= ${least}`;
+  const kept = `${stays === undefined ? '' : `${stays} or `}${contrastOf(plate, colour)} >= ${least}`;
   return `(${kept} ? ${colour} : ${other})`;
 }
 

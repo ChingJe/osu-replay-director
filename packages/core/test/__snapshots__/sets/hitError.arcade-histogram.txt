@@ -1,0 +1,467 @@
+## normal
+group#known 0,0 288x56
+  rect#plate 0,0 288x56 fill #111111
+  rect#rule 0,0 288x4 fill #c6f432
+  polygon#early-arrow 15,12.4 0x0 3 points 2.8,-4..-2.8,0 #c01eb81c3c closed fill #cfcfcf
+  text#early 23,12 0x0 "EARLY" body 12 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+  polygon#late-arrow 273,12.4 0x0 3 points -2.8,-4..2.8,0 #3c4a1d6ac0 closed fill #cfcfcf
+  text#late 265,12 0x0 "LATE" body 12 w900 right/middle #cfcfcf shadow 3,3 blur 0 #000000
+  group#ur 0,0 288x0
+    text#ur-label 118.03,12.6 0x0 "UR" body 12 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+    text#ur-value 140.23,11.8 0x0 "138" numbers 17 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+  group#bins 0,0 0x0
+    group#bin 12,0 0x0
+    group#bin 24.57,0 0x0
+    group#bin 37.14,0 0x0
+      rect#bar 1,32 10.57x3 fill #e8c23a
+    group#bin 49.71,0 0x0
+      rect#bar 1,32 10.57x3 fill #e8c23a
+    group#bin 62.29,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 74.86,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 87.43,0 0x0
+      rect#bar 1,31.84 10.57x3.16 fill #7fdc8a
+    group#bin 100,0 0x0
+      rect#bar 1,29.58 10.57x5.42 fill #62b8ff
+    group#bin 112.57,0 0x0
+      rect#bar 1,26.42 10.57x8.58 fill #62b8ff
+    group#bin 125.14,0 0x0
+      rect#bar 1,22.81 10.57x12.19 fill #62b8ff
+    group#bin 137.71,0 0x0
+      rect#bar 1,21 10.57x14 fill #62b8ff
+    group#bin 150.29,0 0x0
+      rect#bar 1,23.26 10.57x11.74 fill #62b8ff
+    group#bin 162.86,0 0x0
+      rect#bar 1,26.87 10.57x8.13 fill #62b8ff
+      rect#lit 1,26.87 10.57x3 fill #ffffff opacity 0.5
+    group#bin 175.43,0 0x0
+      rect#bar 1,30.03 10.57x4.97 fill #62b8ff
+    group#bin 188,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 200.57,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 213.14,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 225.71,0 0x0
+      rect#bar 1,32 10.57x3 fill #e8c23a
+    group#bin 238.29,0 0x0
+    group#bin 250.86,0 0x0
+    group#bin 263.43,0 0x0
+  rect#cut-1 12,31 264x1 fill #111111
+  rect#cut-2 12,27 264x1 fill #111111
+  rect#cut-3 12,23 264x1 fill #111111
+  rect#axis 12,36 264x3 fill #4a4a4a
+  rect#tick-50-early 12,35 4x5 fill #e8c23a
+  rect#tick-100-early 54,35 4x5 fill #7fdc8a
+  rect#tick-300-early 98,35 4x5 fill #ffffff
+  rect#tick-300-late 186,35 4x5 fill #ffffff
+  rect#tick-100-late 230,35 4x5 fill #7fdc8a
+  rect#tick-50-late 272,35 4x5 fill #e8c23a
+  rect#mean 145.74,21 4x20 fill #ffffff
+  group#counts 0,0 0x0
+    rect#divider-1 77.5,42 1x11 fill #ffffff@0.18
+    rect#divider-2 135.5,42 1x11 fill #ffffff@0.18
+    rect#divider-3 213.5,42 1x11 fill #ffffff@0.18
+    group#ok 12,0 66x0
+      text#ok-label 9.04,47.7 0x0 "100" body 12 w900 left/middle #7fdc8a shadow 3,3 blur 0 #000000
+      text#ok-value 36.72,47 0x0 "14" numbers 16 w900 left/middle #7fdc8a shadow 3,3 blur 0 #000000
+    group#meh 78,0 58x0
+      text#meh-label 12.28,47.7 0x0 "50" body 12 w900 left/middle #e8c23a shadow 3,3 blur 0 #000000
+      text#meh-value 33.48,47 0x0 "2" numbers 16 w900 left/middle #e8c23a shadow 3,3 blur 0 #000000
+    group#miss 136,0 78x0
+      text#miss-label 15.8,47.7 0x0 "Miss" body 12 w900 left/middle #ff6b6b shadow 3,3 blur 0 #000000
+      text#miss-value 49.96,47 0x0 "1" numbers 16 w900 left/middle #ff6b6b shadow 3,3 blur 0 #000000
+    group#break 214,0 62x0
+      text#break-label 14.28,47.7 0x0 "SB" body 12 w900 left/middle #c9ced4 shadow 3,3 blur 0 #000000
+      text#break-value 35.48,47 0x0 "1" numbers 16 w900 left/middle #c9ced4 shadow 3,3 blur 0 #000000
+
+## low-health
+group#known 0,0 288x56
+  rect#plate 0,0 288x56 fill #111111
+  rect#rule 0,0 288x4 fill #c6f432
+  polygon#early-arrow 15,12.4 0x0 3 points 2.8,-4..-2.8,0 #c01eb81c3c closed fill #cfcfcf
+  text#early 23,12 0x0 "EARLY" body 12 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+  polygon#late-arrow 273,12.4 0x0 3 points -2.8,-4..2.8,0 #3c4a1d6ac0 closed fill #cfcfcf
+  text#late 265,12 0x0 "LATE" body 12 w900 right/middle #cfcfcf shadow 3,3 blur 0 #000000
+  group#ur 0,0 288x0
+    text#ur-label 118.03,12.6 0x0 "UR" body 12 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+    text#ur-value 140.23,11.8 0x0 "138" numbers 17 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+  group#bins 0,0 0x0
+    group#bin 12,0 0x0
+    group#bin 24.57,0 0x0
+    group#bin 37.14,0 0x0
+      rect#bar 1,32 10.57x3 fill #e8c23a
+    group#bin 49.71,0 0x0
+      rect#bar 1,32 10.57x3 fill #e8c23a
+    group#bin 62.29,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 74.86,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 87.43,0 0x0
+      rect#bar 1,31.84 10.57x3.16 fill #7fdc8a
+    group#bin 100,0 0x0
+      rect#bar 1,29.58 10.57x5.42 fill #62b8ff
+    group#bin 112.57,0 0x0
+      rect#bar 1,26.42 10.57x8.58 fill #62b8ff
+    group#bin 125.14,0 0x0
+      rect#bar 1,22.81 10.57x12.19 fill #62b8ff
+    group#bin 137.71,0 0x0
+      rect#bar 1,21 10.57x14 fill #62b8ff
+    group#bin 150.29,0 0x0
+      rect#bar 1,23.26 10.57x11.74 fill #62b8ff
+    group#bin 162.86,0 0x0
+      rect#bar 1,26.87 10.57x8.13 fill #62b8ff
+      rect#lit 1,26.87 10.57x3 fill #ffffff opacity 0.5
+    group#bin 175.43,0 0x0
+      rect#bar 1,30.03 10.57x4.97 fill #62b8ff
+    group#bin 188,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 200.57,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 213.14,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 225.71,0 0x0
+      rect#bar 1,32 10.57x3 fill #e8c23a
+    group#bin 238.29,0 0x0
+    group#bin 250.86,0 0x0
+    group#bin 263.43,0 0x0
+  rect#cut-1 12,31 264x1 fill #111111
+  rect#cut-2 12,27 264x1 fill #111111
+  rect#cut-3 12,23 264x1 fill #111111
+  rect#axis 12,36 264x3 fill #4a4a4a
+  rect#tick-50-early 12,35 4x5 fill #e8c23a
+  rect#tick-100-early 54,35 4x5 fill #7fdc8a
+  rect#tick-300-early 98,35 4x5 fill #ffffff
+  rect#tick-300-late 186,35 4x5 fill #ffffff
+  rect#tick-100-late 230,35 4x5 fill #7fdc8a
+  rect#tick-50-late 272,35 4x5 fill #e8c23a
+  rect#mean 145.74,21 4x20 fill #ffffff
+  group#counts 0,0 0x0
+    rect#divider-1 77.5,42 1x11 fill #ffffff@0.18
+    rect#divider-2 135.5,42 1x11 fill #ffffff@0.18
+    rect#divider-3 213.5,42 1x11 fill #ffffff@0.18
+    group#ok 12,0 66x0
+      text#ok-label 9.04,47.7 0x0 "100" body 12 w900 left/middle #7fdc8a shadow 3,3 blur 0 #000000
+      text#ok-value 36.72,47 0x0 "14" numbers 16 w900 left/middle #7fdc8a shadow 3,3 blur 0 #000000
+    group#meh 78,0 58x0
+      text#meh-label 12.28,47.7 0x0 "50" body 12 w900 left/middle #e8c23a shadow 3,3 blur 0 #000000
+      text#meh-value 33.48,47 0x0 "2" numbers 16 w900 left/middle #e8c23a shadow 3,3 blur 0 #000000
+    group#miss 136,0 78x0
+      text#miss-label 15.8,47.7 0x0 "Miss" body 12 w900 left/middle #ff6b6b shadow 3,3 blur 0 #000000
+      text#miss-value 49.96,47 0x0 "1" numbers 16 w900 left/middle #ff6b6b shadow 3,3 blur 0 #000000
+    group#break 214,0 62x0
+      text#break-label 14.28,47.7 0x0 "SB" body 12 w900 left/middle #c9ced4 shadow 3,3 blur 0 #000000
+      text#break-value 35.48,47 0x0 "1" numbers 16 w900 left/middle #c9ced4 shadow 3,3 blur 0 #000000
+
+## after-break
+group#known 0,0 288x56
+  rect#plate 0,0 288x56 fill #111111
+  rect#rule 0,0 288x4 fill #c6f432
+  polygon#early-arrow 15,12.4 0x0 3 points 2.8,-4..-2.8,0 #c01eb81c3c closed fill #cfcfcf
+  text#early 23,12 0x0 "EARLY" body 12 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+  polygon#late-arrow 273,12.4 0x0 3 points -2.8,-4..2.8,0 #3c4a1d6ac0 closed fill #cfcfcf
+  text#late 265,12 0x0 "LATE" body 12 w900 right/middle #cfcfcf shadow 3,3 blur 0 #000000
+  group#ur 0,0 288x0
+    text#ur-label 118.03,12.6 0x0 "UR" body 12 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+    text#ur-value 140.23,11.8 0x0 "138" numbers 17 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+  group#bins 0,0 0x0
+    group#bin 12,0 0x0
+    group#bin 24.57,0 0x0
+    group#bin 37.14,0 0x0
+      rect#bar 1,32 10.57x3 fill #e8c23a
+    group#bin 49.71,0 0x0
+      rect#bar 1,32 10.57x3 fill #e8c23a
+    group#bin 62.29,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 74.86,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 87.43,0 0x0
+      rect#bar 1,31.84 10.57x3.16 fill #7fdc8a
+    group#bin 100,0 0x0
+      rect#bar 1,29.58 10.57x5.42 fill #62b8ff
+    group#bin 112.57,0 0x0
+      rect#bar 1,26.42 10.57x8.58 fill #62b8ff
+    group#bin 125.14,0 0x0
+      rect#bar 1,22.81 10.57x12.19 fill #62b8ff
+    group#bin 137.71,0 0x0
+      rect#bar 1,21 10.57x14 fill #62b8ff
+    group#bin 150.29,0 0x0
+      rect#bar 1,23.26 10.57x11.74 fill #62b8ff
+    group#bin 162.86,0 0x0
+      rect#bar 1,26.87 10.57x8.13 fill #62b8ff
+      rect#lit 1,26.87 10.57x3 fill #ffffff opacity 0.5
+    group#bin 175.43,0 0x0
+      rect#bar 1,30.03 10.57x4.97 fill #62b8ff
+    group#bin 188,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 200.57,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 213.14,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 225.71,0 0x0
+      rect#bar 1,32 10.57x3 fill #e8c23a
+    group#bin 238.29,0 0x0
+    group#bin 250.86,0 0x0
+    group#bin 263.43,0 0x0
+  rect#cut-1 12,31 264x1 fill #111111
+  rect#cut-2 12,27 264x1 fill #111111
+  rect#cut-3 12,23 264x1 fill #111111
+  rect#axis 12,36 264x3 fill #4a4a4a
+  rect#tick-50-early 12,35 4x5 fill #e8c23a
+  rect#tick-100-early 54,35 4x5 fill #7fdc8a
+  rect#tick-300-early 98,35 4x5 fill #ffffff
+  rect#tick-300-late 186,35 4x5 fill #ffffff
+  rect#tick-100-late 230,35 4x5 fill #7fdc8a
+  rect#tick-50-late 272,35 4x5 fill #e8c23a
+  rect#mean 145.74,21 4x20 fill #ffffff
+  group#counts 0,0 0x0
+    rect#divider-1 77.5,42 1x11 fill #ffffff@0.18
+    rect#divider-2 135.5,42 1x11 fill #ffffff@0.18
+    rect#divider-3 213.5,42 1x11 fill #ffffff@0.18
+    group#ok 12,0 66x0
+      text#ok-label 9.04,47.7 0x0 "100" body 12 w900 left/middle #7fdc8a shadow 3,3 blur 0 #000000
+      text#ok-value 36.72,47 0x0 "14" numbers 16 w900 left/middle #7fdc8a shadow 3,3 blur 0 #000000
+    group#meh 78,0 58x0
+      text#meh-label 12.28,47.7 0x0 "50" body 12 w900 left/middle #e8c23a shadow 3,3 blur 0 #000000
+      text#meh-value 33.48,47 0x0 "2" numbers 16 w900 left/middle #e8c23a shadow 3,3 blur 0 #000000
+    group#miss 136,0 78x0
+      text#miss-label 15.8,47.7 0x0 "Miss" body 12 w900 left/middle #ff6b6b shadow 3,3 blur 0 #000000
+      text#miss-value 49.96,47 0x0 "2" numbers 16 w900 left/middle #ff6b6b shadow 3,3 blur 0 #000000
+    group#break 214,0 62x0
+      text#break-label 14.28,47.7 0x0 "SB" body 12 w900 left/middle #c9ced4 shadow 3,3 blur 0 #000000
+      text#break-value 35.48,47 0x0 "1" numbers 16 w900 left/middle #c9ced4 shadow 3,3 blur 0 #000000
+
+## kiai-beat
+group#known 0,0 288x56
+  rect#plate 0,0 288x56 fill #111111
+  rect#rule 0,0 288x4 fill #c6f432
+  polygon#early-arrow 15,12.4 0x0 3 points 2.8,-4..-2.8,0 #c01eb81c3c closed fill #cfcfcf
+  text#early 23,12 0x0 "EARLY" body 12 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+  polygon#late-arrow 273,12.4 0x0 3 points -2.8,-4..2.8,0 #3c4a1d6ac0 closed fill #cfcfcf
+  text#late 265,12 0x0 "LATE" body 12 w900 right/middle #cfcfcf shadow 3,3 blur 0 #000000
+  group#ur 0,0 288x0
+    text#ur-label 118.03,12.6 0x0 "UR" body 12 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+    text#ur-value 140.23,11.8 0x0 "138" numbers 17 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+  group#bins 0,0 0x0
+    group#bin 12,0 0x0
+    group#bin 24.57,0 0x0
+    group#bin 37.14,0 0x0
+      rect#bar 1,32 10.57x3 fill #e8c23a
+    group#bin 49.71,0 0x0
+      rect#bar 1,32 10.57x3 fill #e8c23a
+    group#bin 62.29,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 74.86,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 87.43,0 0x0
+      rect#bar 1,31.84 10.57x3.16 fill #7fdc8a
+    group#bin 100,0 0x0
+      rect#bar 1,29.58 10.57x5.42 fill #62b8ff
+    group#bin 112.57,0 0x0
+      rect#bar 1,26.42 10.57x8.58 fill #62b8ff
+    group#bin 125.14,0 0x0
+      rect#bar 1,22.81 10.57x12.19 fill #62b8ff
+    group#bin 137.71,0 0x0
+      rect#bar 1,21 10.57x14 fill #62b8ff
+    group#bin 150.29,0 0x0
+      rect#bar 1,23.26 10.57x11.74 fill #62b8ff
+    group#bin 162.86,0 0x0
+      rect#bar 1,26.87 10.57x8.13 fill #62b8ff
+      rect#lit 1,26.87 10.57x3 fill #ffffff opacity 0.5
+    group#bin 175.43,0 0x0
+      rect#bar 1,30.03 10.57x4.97 fill #62b8ff
+    group#bin 188,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 200.57,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 213.14,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 225.71,0 0x0
+      rect#bar 1,32 10.57x3 fill #e8c23a
+    group#bin 238.29,0 0x0
+    group#bin 250.86,0 0x0
+    group#bin 263.43,0 0x0
+  rect#cut-1 12,31 264x1 fill #111111
+  rect#cut-2 12,27 264x1 fill #111111
+  rect#cut-3 12,23 264x1 fill #111111
+  rect#axis 12,36 264x3 fill #4a4a4a
+  rect#tick-50-early 12,35 4x5 fill #e8c23a
+  rect#tick-100-early 54,35 4x5 fill #7fdc8a
+  rect#tick-300-early 98,35 4x5 fill #ffffff
+  rect#tick-300-late 186,35 4x5 fill #ffffff
+  rect#tick-100-late 230,35 4x5 fill #7fdc8a
+  rect#tick-50-late 272,35 4x5 fill #e8c23a
+  rect#mean 145.74,21 4x20 fill #ffffff
+  group#counts 0,0 0x0
+    rect#divider-1 77.5,42 1x11 fill #ffffff@0.18
+    rect#divider-2 135.5,42 1x11 fill #ffffff@0.18
+    rect#divider-3 213.5,42 1x11 fill #ffffff@0.18
+    group#ok 12,0 66x0
+      text#ok-label 9.04,47.7 0x0 "100" body 12 w900 left/middle #7fdc8a shadow 3,3 blur 0 #000000
+      text#ok-value 36.72,47 0x0 "14" numbers 16 w900 left/middle #7fdc8a shadow 3,3 blur 0 #000000
+    group#meh 78,0 58x0
+      text#meh-label 12.28,47.7 0x0 "50" body 12 w900 left/middle #e8c23a shadow 3,3 blur 0 #000000
+      text#meh-value 33.48,47 0x0 "2" numbers 16 w900 left/middle #e8c23a shadow 3,3 blur 0 #000000
+    group#miss 136,0 78x0
+      text#miss-label 15.8,47.7 0x0 "Miss" body 12 w900 left/middle #ff6b6b shadow 3,3 blur 0 #000000
+      text#miss-value 49.96,47 0x0 "1" numbers 16 w900 left/middle #ff6b6b shadow 3,3 blur 0 #000000
+    group#break 214,0 62x0
+      text#break-label 14.28,47.7 0x0 "SB" body 12 w900 left/middle #c9ced4 shadow 3,3 blur 0 #000000
+      text#break-value 35.48,47 0x0 "1" numbers 16 w900 left/middle #c9ced4 shadow 3,3 blur 0 #000000
+
+## no-api
+group#known 0,0 288x56
+  rect#plate 0,0 288x56 fill #111111
+  rect#rule 0,0 288x4 fill #c6f432
+  polygon#early-arrow 15,12.4 0x0 3 points 2.8,-4..-2.8,0 #c01eb81c3c closed fill #cfcfcf
+  text#early 23,12 0x0 "EARLY" body 12 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+  polygon#late-arrow 273,12.4 0x0 3 points -2.8,-4..2.8,0 #3c4a1d6ac0 closed fill #cfcfcf
+  text#late 265,12 0x0 "LATE" body 12 w900 right/middle #cfcfcf shadow 3,3 blur 0 #000000
+  group#ur 0,0 288x0
+    text#ur-label 118.03,12.6 0x0 "UR" body 12 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+    text#ur-value 140.23,11.8 0x0 "138" numbers 17 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+  group#bins 0,0 0x0
+    group#bin 12,0 0x0
+    group#bin 24.57,0 0x0
+    group#bin 37.14,0 0x0
+      rect#bar 1,32 10.57x3 fill #e8c23a
+    group#bin 49.71,0 0x0
+      rect#bar 1,32 10.57x3 fill #e8c23a
+    group#bin 62.29,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 74.86,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 87.43,0 0x0
+      rect#bar 1,31.84 10.57x3.16 fill #7fdc8a
+    group#bin 100,0 0x0
+      rect#bar 1,29.58 10.57x5.42 fill #62b8ff
+    group#bin 112.57,0 0x0
+      rect#bar 1,26.42 10.57x8.58 fill #62b8ff
+    group#bin 125.14,0 0x0
+      rect#bar 1,22.81 10.57x12.19 fill #62b8ff
+    group#bin 137.71,0 0x0
+      rect#bar 1,21 10.57x14 fill #62b8ff
+    group#bin 150.29,0 0x0
+      rect#bar 1,23.26 10.57x11.74 fill #62b8ff
+    group#bin 162.86,0 0x0
+      rect#bar 1,26.87 10.57x8.13 fill #62b8ff
+      rect#lit 1,26.87 10.57x3 fill #ffffff opacity 0.5
+    group#bin 175.43,0 0x0
+      rect#bar 1,30.03 10.57x4.97 fill #62b8ff
+    group#bin 188,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 200.57,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 213.14,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 225.71,0 0x0
+      rect#bar 1,32 10.57x3 fill #e8c23a
+    group#bin 238.29,0 0x0
+    group#bin 250.86,0 0x0
+    group#bin 263.43,0 0x0
+  rect#cut-1 12,31 264x1 fill #111111
+  rect#cut-2 12,27 264x1 fill #111111
+  rect#cut-3 12,23 264x1 fill #111111
+  rect#axis 12,36 264x3 fill #4a4a4a
+  rect#tick-50-early 12,35 4x5 fill #e8c23a
+  rect#tick-100-early 54,35 4x5 fill #7fdc8a
+  rect#tick-300-early 98,35 4x5 fill #ffffff
+  rect#tick-300-late 186,35 4x5 fill #ffffff
+  rect#tick-100-late 230,35 4x5 fill #7fdc8a
+  rect#tick-50-late 272,35 4x5 fill #e8c23a
+  rect#mean 145.74,21 4x20 fill #ffffff
+  group#counts 0,0 0x0
+    rect#divider-1 77.5,42 1x11 fill #ffffff@0.18
+    rect#divider-2 135.5,42 1x11 fill #ffffff@0.18
+    rect#divider-3 213.5,42 1x11 fill #ffffff@0.18
+    group#ok 12,0 66x0
+      text#ok-label 9.04,47.7 0x0 "100" body 12 w900 left/middle #7fdc8a shadow 3,3 blur 0 #000000
+      text#ok-value 36.72,47 0x0 "14" numbers 16 w900 left/middle #7fdc8a shadow 3,3 blur 0 #000000
+    group#meh 78,0 58x0
+      text#meh-label 12.28,47.7 0x0 "50" body 12 w900 left/middle #e8c23a shadow 3,3 blur 0 #000000
+      text#meh-value 33.48,47 0x0 "2" numbers 16 w900 left/middle #e8c23a shadow 3,3 blur 0 #000000
+    group#miss 136,0 78x0
+      text#miss-label 15.8,47.7 0x0 "Miss" body 12 w900 left/middle #ff6b6b shadow 3,3 blur 0 #000000
+      text#miss-value 49.96,47 0x0 "1" numbers 16 w900 left/middle #ff6b6b shadow 3,3 blur 0 #000000
+    group#break 214,0 62x0
+      text#break-label 14.28,47.7 0x0 "SB" body 12 w900 left/middle #c9ced4 shadow 3,3 blur 0 #000000
+      text#break-value 35.48,47 0x0 "1" numbers 16 w900 left/middle #c9ced4 shadow 3,3 blur 0 #000000
+
+## no-performance
+group#known 0,0 288x56
+  rect#plate 0,0 288x56 fill #111111
+  rect#rule 0,0 288x4 fill #c6f432
+  polygon#early-arrow 15,12.4 0x0 3 points 2.8,-4..-2.8,0 #c01eb81c3c closed fill #cfcfcf
+  text#early 23,12 0x0 "EARLY" body 12 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+  polygon#late-arrow 273,12.4 0x0 3 points -2.8,-4..2.8,0 #3c4a1d6ac0 closed fill #cfcfcf
+  text#late 265,12 0x0 "LATE" body 12 w900 right/middle #cfcfcf shadow 3,3 blur 0 #000000
+  group#ur 0,0 288x0
+    text#ur-label 118.03,12.6 0x0 "UR" body 12 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+    text#ur-value 140.23,11.8 0x0 "138" numbers 17 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+  group#bins 0,0 0x0
+    group#bin 12,0 0x0
+    group#bin 24.57,0 0x0
+    group#bin 37.14,0 0x0
+      rect#bar 1,32 10.57x3 fill #e8c23a
+    group#bin 49.71,0 0x0
+      rect#bar 1,32 10.57x3 fill #e8c23a
+    group#bin 62.29,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 74.86,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 87.43,0 0x0
+      rect#bar 1,31.84 10.57x3.16 fill #7fdc8a
+    group#bin 100,0 0x0
+      rect#bar 1,29.58 10.57x5.42 fill #62b8ff
+    group#bin 112.57,0 0x0
+      rect#bar 1,26.42 10.57x8.58 fill #62b8ff
+    group#bin 125.14,0 0x0
+      rect#bar 1,22.81 10.57x12.19 fill #62b8ff
+    group#bin 137.71,0 0x0
+      rect#bar 1,21 10.57x14 fill #62b8ff
+    group#bin 150.29,0 0x0
+      rect#bar 1,23.26 10.57x11.74 fill #62b8ff
+    group#bin 162.86,0 0x0
+      rect#bar 1,26.87 10.57x8.13 fill #62b8ff
+      rect#lit 1,26.87 10.57x3 fill #ffffff opacity 0.5
+    group#bin 175.43,0 0x0
+      rect#bar 1,30.03 10.57x4.97 fill #62b8ff
+    group#bin 188,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 200.57,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 213.14,0 0x0
+      rect#bar 1,32 10.57x3 fill #7fdc8a
+    group#bin 225.71,0 0x0
+      rect#bar 1,32 10.57x3 fill #e8c23a
+    group#bin 238.29,0 0x0
+    group#bin 250.86,0 0x0
+    group#bin 263.43,0 0x0
+  rect#cut-1 12,31 264x1 fill #111111
+  rect#cut-2 12,27 264x1 fill #111111
+  rect#cut-3 12,23 264x1 fill #111111
+  rect#axis 12,36 264x3 fill #4a4a4a
+  rect#tick-50-early 12,35 4x5 fill #e8c23a
+  rect#tick-100-early 54,35 4x5 fill #7fdc8a
+  rect#tick-300-early 98,35 4x5 fill #ffffff
+  rect#tick-300-late 186,35 4x5 fill #ffffff
+  rect#tick-100-late 230,35 4x5 fill #7fdc8a
+  rect#tick-50-late 272,35 4x5 fill #e8c23a
+  rect#mean 145.74,21 4x20 fill #ffffff
+  group#counts 0,0 0x0
+    rect#divider-1 77.5,42 1x11 fill #ffffff@0.18
+    rect#divider-2 135.5,42 1x11 fill #ffffff@0.18
+    rect#divider-3 213.5,42 1x11 fill #ffffff@0.18
+    group#ok 12,0 66x0
+      text#ok-label 9.04,47.7 0x0 "100" body 12 w900 left/middle #7fdc8a shadow 3,3 blur 0 #000000
+      text#ok-value 36.72,47 0x0 "14" numbers 16 w900 left/middle #7fdc8a shadow 3,3 blur 0 #000000
+    group#meh 78,0 58x0
+      text#meh-label 12.28,47.7 0x0 "50" body 12 w900 left/middle #e8c23a shadow 3,3 blur 0 #000000
+      text#meh-value 33.48,47 0x0 "2" numbers 16 w900 left/middle #e8c23a shadow 3,3 blur 0 #000000
+    group#miss 136,0 78x0
+      text#miss-label 15.8,47.7 0x0 "Miss" body 12 w900 left/middle #ff6b6b shadow 3,3 blur 0 #000000
+      text#miss-value 49.96,47 0x0 "1" numbers 16 w900 left/middle #ff6b6b shadow 3,3 blur 0 #000000
+    group#break 214,0 62x0
+      text#break-label 14.28,47.7 0x0 "SB" body 12 w900 left/middle #c9ced4 shadow 3,3 blur 0 #000000
+      text#break-value 35.48,47 0x0 "1" numbers 16 w900 left/middle #c9ced4 shadow 3,3 blur 0 #000000

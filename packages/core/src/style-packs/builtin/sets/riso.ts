@@ -1,6 +1,6 @@
 import { RISO_THEME } from '../../../theme/theme.ts';
 import { RISO_INKS } from '../riso-inks.ts';
-import type { SetTokens } from './token-types.ts';
+import type { PlateInk, SetTokens } from './token-types.ts';
 
 const { ink: INK, secondInk: SECOND_INK } = RISO_INKS;
 
@@ -8,6 +8,12 @@ const { ink: INK, secondInk: SECOND_INK } = RISO_INKS;
 const DARK_TEXT = 'luma(theme.text) < luma(theme.surfaceSolid)';
 const DARKER = `(${DARK_TEXT} ? theme.text : theme.surfaceSolid)`;
 const LIGHTER = `(${DARK_TEXT} ? theme.surfaceSolid : theme.text)`;
+
+const ON_COLOUR: PlateInk = {
+  threshold: 0.18,
+  dark: { ink: DARKER, muted: DARKER },
+  light: { ink: LIGHTER, muted: LIGHTER },
+};
 
 /**
  * Riso: paper plates with a second ink slipped beside them, a pink print and black ink, a round
@@ -260,11 +266,7 @@ export const RISO_TOKENS: SetTokens = {
         stubWidth: 50,
         star: { x: 25, y: 16.5, radius: 11, inner: 5 },
         number: { x: 62, y: 16, size: 21, room: 70 },
-        ink: {
-          threshold: 0.18,
-          dark: { ink: DARKER, muted: DARKER },
-          light: { ink: LIGHTER, muted: LIGHTER },
-        },
+        ink: ON_COLOUR,
       },
     },
     vertical: { shape: { kind: 'paper', secondInk: SECOND_INK, off: 6 } },
@@ -289,6 +291,40 @@ export const RISO_TOKENS: SetTokens = {
         arrow: { half: 4.4 },
         gap: 4,
         drop: 0.3,
+      },
+    },
+    histogram: {
+      shape: {
+        kind: 'paper',
+        title: {
+          size: 11,
+          numberSize: 17,
+          numberRoom: 44,
+          edgeY: 10.5,
+          urY: 10,
+          urLabelY: 10.8,
+          gap: 5,
+          early: 22,
+          late: 262,
+          arrow: { half: 3.8, y: 10.4, early: 15, late: 269 },
+        },
+        bars: { x: 12, width: 260, base: 31, height: 11, minHeight: 2 },
+        gap: 1.6,
+        lit: 2,
+        windows: { y: 31, height: 4 },
+        mean: { width: 2.5, y: 20, height: 15 },
+        tip: { y: 18.5, half: 4, depth: 5 },
+        counts: {
+          labelSize: 10,
+          valueSize: 15,
+          labelY: 43.8,
+          valueY: 43.3,
+          gap: 6,
+          rule: null,
+          cells: { x: 12, widths: [63, 56, 82, 59], rooms: [28, 20, 37, 23], spare: 4 },
+        },
+        namePadding: [3, 1],
+        ink: ON_COLOUR,
       },
     },
   },

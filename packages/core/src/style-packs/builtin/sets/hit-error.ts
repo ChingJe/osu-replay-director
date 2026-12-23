@@ -30,7 +30,7 @@ import type { HitErrorBracket, HitErrorHex } from './hit-error-token-types.ts';
  * falls from `labelInk` for a black ink to 0 at a luminance of 0.5, so the ink in the default
  * light theme leaves the judgement colours exactly as they are.
  */
-function labelColour(tokens: SetTokens, colour: string): string {
+export function labelColour(tokens: SetTokens, colour: string): string {
   const { labelInk } = tokens.hitError;
   if (labelInk === 0) return colour;
   const ink = inkText(tokens);

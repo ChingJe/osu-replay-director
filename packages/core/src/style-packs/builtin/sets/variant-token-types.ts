@@ -9,6 +9,7 @@
 import type { BadgeTokens } from './badge-token-types.ts';
 import type { BreakBurst } from './counter-token-types.ts';
 import type { ChaseTokens } from './chase-token-types.ts';
+import type { HistogramTokens } from './histogram-token-types.ts';
 import type { PaperInk } from './paper-token-types.ts';
 import type { PlayerRing } from './player-token-types.ts';
 import type { PlateInk } from './token-types.ts';
@@ -90,67 +91,4 @@ export interface VerticalCut {
   readonly kind: 'cut';
   readonly cut: number;
   readonly counterCut: number;
-}
-
-/** The hit error as the distribution of the hits so far across the 50 window, with the counts under it. */
-export interface HistogramTokens {
-  readonly shape: HistogramPlain;
-}
-
-/**
- * The histogram on the set's backing: a title row, the bars, the hit windows under them, a line
- * at the mean error and a row of counts. The text lines are given as the middle line of the text
- * (the line `valign: middle` puts the middle of the font's box on).
- */
-export interface HistogramPlain {
-  readonly kind: 'plain';
-  /**
-   * The title row, which nothing below it may reach up into: `EARLY` and `LATE` at the ends with
-   * an arrow each (a triangle `arrow.half` px either side of its middle, `arrow.y` down the box,
-   * `arrow.inset` px from the bars' end), and the unstable rate centred, its number
-   * `numberSize` px high with `gap` px between it and its label.
-   */
-  readonly title: {
-    readonly size: number;
-    readonly numberSize: number;
-    /** The most room the unstable rate has, px: a longer number is made smaller to fit, so that it stays clear of `EARLY` and `LATE`. */
-    readonly numberRoom: number;
-    readonly edgeY: number;
-    readonly urY: number;
-    readonly urLabelY: number;
-    readonly gap: number;
-    readonly arrow: { readonly half: number; readonly y: number; readonly inset: number };
-    readonly textInset: number;
-  };
-  /**
-   * The bars: `count` of them side by side from `x`, `width` px in all, each cell `gap` px
-   * narrower than its share, standing on `base` and up to `height` px high (never under
-   * `minHeight`), and the 2 px of the newest hit's bar that light up (`lit`).
-   */
-  readonly bars: {
-    readonly x: number;
-    readonly width: number;
-    readonly gap: number;
-    readonly base: number;
-    readonly height: number;
-    readonly minHeight: number;
-    readonly lit: number;
-  };
-  /** The hit windows as bands under the bars, and the mean error's line (`y` to `y + height`). */
-  readonly windows: { readonly y: number; readonly height: number };
-  readonly mean: { readonly width: number; readonly y: number; readonly height: number };
-  /**
-   * The counts: four cells over the bars' width, each a name of `labelSize` px and a number of
-   * `valueSize` px `gap` px from it, on their middle lines `labelY` and `valueY`; a line `rule`
-   * high from `ruleY` between two cells.
-   */
-  readonly counts: {
-    readonly labelSize: number;
-    readonly valueSize: number;
-    readonly labelY: number;
-    readonly valueY: number;
-    readonly gap: number;
-    readonly ruleY: number;
-    readonly rule: number;
-  };
 }

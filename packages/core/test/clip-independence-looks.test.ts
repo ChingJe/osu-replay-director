@@ -19,7 +19,11 @@ import { element, scene, timeline, videoTrack } from './edit-fixtures.ts';
 const SCENES: readonly string[] = ['playerCard', 'beatmapCard', 'results'];
 
 /** The optional styles looked at: the element, and the end of the id after the look's. */
-const OPTIONAL: readonly string[] = ['builtin:combo track', 'builtin:stars badge'];
+const OPTIONAL: readonly string[] = [
+  'builtin:combo track',
+  'builtin:stars badge',
+  'builtin:hitError histogram',
+];
 
 /** Whether `type` is the type of an element clip (every element type but the playfield's). */
 function isClipElementType(type: string): type is ElementClipType {
