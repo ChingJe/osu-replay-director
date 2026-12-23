@@ -93,6 +93,12 @@ async function boardNames(page: Page): Promise<string[]> {
   return rows.map((row) => row.username).sort();
 }
 
+/** The hash of the studio's own picture, once it is the exact one. */
+async function pictureOf(page: Page): Promise<string> {
+  await page.waitForFunction(() => window.__ordTestPreview?.snapshot().exact === true);
+  return (await page.evaluate(() => window.__ordTestPreview!.snapshot().hash))!;
+}
+
 const textOf = async (page: Page, selector: string): Promise<string> =>
   (await page.locator(selector).innerText()).replace(/\s+/g, ' ').trim();
 
@@ -209,14 +215,22 @@ describe('a studio with the osu! API not set up', () => {
     expect(await page.locator(MARK).isHidden()).toBe(true);
   }, 240_000);
 
-  it('asks for the data by itself once the API is set up, and the line goes', async () => {
+  it('asks for the data by itself once the API is set up: the picture has it, the line goes', async () => {
+    await page.evaluate(() => window.__ordTestPreview!.seekFrame(300));
+    await page.waitForFunction(() => window.__ordTestPreview!.snapshot().time >= 4900);
+    const without = await pictureOf(page);
     await page.click(`${lineOf('board')} [data-studio="website-setup"]`);
     await page.waitForSelector('.settings');
     await setUp(launched);
     await page.click('[data-settings="close"]');
     await page.waitForSelector('.settings', { state: 'detached' });
     await page.waitForSelector(lineOf('board'), { state: 'detached' });
-    expect(await boardNames(page)).toEqual(NAMES);
+    const now = await waitForPlayback(page, (state) => state.leaderboard !== null);
+    expect([...now.leaderboard!.players].sort()).toEqual(NAMES);
+    await untilValue(
+      () => pictureOf(page),
+      (picture) => picture !== without,
+    );
     expect(await onlineAsks(launched)).toContain('osuApi.leaderboard');
   });
 
