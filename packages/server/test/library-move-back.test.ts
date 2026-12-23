@@ -183,12 +183,11 @@ describe('a reset to a default folder with things of the user', () => {
   it('takes a name in other letters as the file system does', async () => {
     await writeIn('Songs', 'x.txt');
     const before = await snapshotTree(inHome('Songs'));
-    const reset = service().resetLocation();
     if (await isCaseSensitiveDir(root)) {
-      expect(await reset).toMatchObject({ path: home });
+      expect(await service().resetLocation()).toMatchObject({ path: home });
       expect(await holdsAll(home)).toBe(true);
     } else {
-      await expect(reset).rejects.toThrow(inHome('Songs'));
+      await expect(service().resetLocation()).rejects.toThrow(inHome('Songs'));
     }
     expect(await snapshotTree(inHome('Songs'))).toEqual(before);
   });
