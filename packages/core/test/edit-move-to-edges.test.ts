@@ -261,6 +261,18 @@ describe('what is left alone or only told', () => {
     ]);
   });
 
+  it('is not named for the sides too when it is locked or off', () => {
+    const before = video(
+      [
+        box('locked', 1200, 1300, { x: 50 }),
+        box('off', 1200, 1300, { x: 50, disabled: true }),
+        box('hidden', 1200, 1300, { x: 50 }),
+      ],
+      { locked: { locked: true }, hidden: { disabled: true } },
+    );
+    expect(planOf(before)).toMatchObject({ locked: ['locked'], beside: [] });
+  });
+
   it('is not one that is off: it goes along, and does not count', () => {
     const before = video(
       [box('song', 260, 340), box('off', 210, 240, { disabled: true }), box('hidden', 205, 215)],
@@ -328,6 +340,17 @@ describe('the block of the buttons', () => {
     expect(told(1400, 1500, 500, 580)).toEqual(['it']);
     expect(told(1400, 1500, 0, 1080)).toEqual(['it']);
     expect(told(1400, 1500, 0, 900)).toEqual([]);
+  });
+
+  it('has a lower edge, which an element among the buttons may stick out of', () => {
+    const area = { ...WITH_BUTTONS, buttons: { left: 900, top: 1300, bottom: 1500 } };
+    const besideTo = (bottom: number) =>
+      planOf(
+        video([box('there', 1500, 1600), box('it', 1400, bottom, { x: 900, width: 100 })]),
+        area,
+      ).beside;
+    expect(besideTo(1500)).toEqual([]);
+    expect(besideTo(1501)).toEqual(['it']);
   });
 
   it('is told of where the elements stand once they moved', () => {
