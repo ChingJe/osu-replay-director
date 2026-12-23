@@ -5,6 +5,7 @@
  * their content while it is not set up, with the way to set it up.
  */
 
+import { madeByNewer } from '@ord/core';
 import type { OsuApiState, OsuApiStatus } from '@ord/core';
 import { el } from '../../dom.ts';
 import { call, onEvent } from '../../ipc.ts';
@@ -73,7 +74,9 @@ export function apiSetupNote(state: OsuApiState, feature: string): HTMLElement {
   const text =
     state === 'keychainUnavailable'
       ? 'This system offers no keychain to keep the osu! API secret in, so the API cannot be set up here.'
-      : 'Connect your own osu! API application in the settings first; it takes a minute.';
+      : state === 'newerFile'
+        ? madeByNewer('The file with your osu! API credentials')
+        : 'Connect your own osu! API application in the settings first; it takes a minute.';
   return el('div', { class: 'api-note', attrs: { 'data-state': 'api-missing' } }, [
     el('b', { text: 'osu! API required' }),
     el('span', { text: `${feature} ${text}` }),

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -233,6 +233,20 @@ describe('the folder of videos', () => {
       ok: true,
       value: null,
     });
+  });
+
+  it('takes a folder of this computer though a newer version keeps the list, but no share', async () => {
+    const file = path.join(root, 'settings', 'output-folders.json');
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, '{"version":2}');
+    const pick = async (folder: string) =>
+      (await setup({ pickFolder: async () => folder })).dispatch('dialog.pickOutputFolder', {
+        title: 'Videos',
+      });
+    const videos = path.join(root, 'videos');
+    expect(await pick(videos)).toEqual({ ok: true, value: videos });
+    expect(await pick(share)).toMatchObject({ ok: false, error: { code: 'NEWER_VERSION' } });
+    expect(await readFile(file, 'utf8')).toBe('{"version":2}');
   });
 });
 

@@ -27,6 +27,7 @@ export const USE_PROBLEM_MESSAGES: Readonly<Record<UseProblem, string>> = {
   notLibrary:
     'That folder is not a library: it lacks the songs, skins and replays folders a library has.',
   overlapsOsu: 'The library cannot be inside an osu! folder, or hold one.',
+  knownSongs: 'The library cannot be inside an osu! Songs folder that was found before.',
   chooseOsu: CHOOSE_OSU_AGAIN,
   overlapsCache: 'The library cannot overlap the application’s cache folder.',
   overlapsLibrary: 'That folder is inside the library in use, or holds it.',
@@ -59,6 +60,7 @@ export interface UseContext {
   libraryPath: string;
   cacheDir: string;
   overlapsOsu(folder: string): Promise<boolean>;
+  knownSongsAt?: ((folder: string) => Promise<string | null>) | undefined;
   mustChooseOsu?: (() => Promise<boolean>) | undefined;
 }
 
@@ -80,6 +82,13 @@ export async function checkUse(target: string, context: UseContext): Promise<Use
   for (const folder of [inside.songs, inside.skins, inside.replays]) {
     if (!(await isFolder(folder))) return answer('notLibrary');
   }
+  let songs: string | null = null;
+  const inKnownSongs = async (folder: string): Promise<boolean> => {
+    songs = (await context.knownSongsAt?.(folder)) ?? null;
+    return songs !== null;
+  };
+  if (await anyLibraryFolder(target, inKnownSongs))
+    return { ...answer('knownSongs'), place: songs! };
   if (await anyLibraryFolder(target, (folder) => context.overlapsOsu(folder)))
     return answer('overlapsOsu');
   if (await context.mustChooseOsu?.()) return answer('chooseOsu');

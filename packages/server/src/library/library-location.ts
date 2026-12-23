@@ -36,7 +36,6 @@ import {
   unlink,
 } from 'node:fs/promises';
 import path from 'node:path';
-import { CHOOSE_OSU_AGAIN } from '@ord/core';
 import type {
   LibraryLocation,
   LibraryProblem,
@@ -70,6 +69,7 @@ import {
   writeLibrarySetting,
 } from './library-setting.ts';
 import type { LibrarySetting } from './library-setting.ts';
+import { problemError } from './move-problem.ts';
 import { LibraryProblems, stillError } from './library-problem.ts';
 import type { LibraryProblemsOptions } from './library-problem.ts';
 import { USE_PROBLEM_MESSAGES, checkUse } from './library-use.ts';
@@ -85,32 +85,6 @@ import { PhaseReporter } from './move-progress.ts';
  * things, so that the library does not mix its files with them.
  */
 export const LIBRARY_SUBFOLDER = 'osu-replay-director';
-
-/** The error a move fails with when `library.checkMove` reports `problem`. */
-function problemError(problem: MoveProblem, place: string | null = null): OrdError {
-  switch (problem) {
-    case 'holdsOsu':
-      return new OrdError(
-        'WRITE_FAILED',
-        `${place} is an osu! folder inside the library folder, so nothing was moved. Move osu! out of it first.`,
-      );
-    case 'linkedFolder':
-      return new OrdError(
-        'WRITE_FAILED',
-        `${place} is a link to another folder, whose files would not be moved, so nothing was moved. Replace the link with the folder itself, then try again.`,
-      );
-    case 'chooseOsu':
-      return new OrdError('WRITE_FAILED', CHOOSE_OSU_AGAIN);
-    case 'notEmpty':
-      return new OrdError('TARGET_NOT_EMPTY', 'The folder is not empty.');
-    case 'noSpace':
-      return new OrdError('NO_SPACE', 'The drive has too little free space for the library.');
-    case 'fixed':
-      return new OrdError('BAD_REQUEST', 'The library folder is fixed and cannot be moved.');
-    default:
-      return new OrdError('BAD_REQUEST', 'The library cannot be moved to this folder.');
-  }
-}
 
 /**
  * What a failure of a move step means for the user. `unfinished` is for a move that went too
@@ -150,6 +124,8 @@ export interface LibraryLocationOptions extends EntryOptions {
   /** The application's cache folder, which the library must keep clear of. */
   cacheDir: string;
   overlapsOsu(folder: string): Promise<boolean>;
+  /** The Songs folder found before that holds `folder`. */
+  knownSongsAt?(folder: string): Promise<string | null>;
   osuFolderIn?(folder: string): Promise<string | null>;
   mustChooseOsu?(): Promise<boolean>;
   onProblem?: LibraryProblemsOptions['onProblem'];
@@ -259,7 +235,9 @@ export class LibraryLocationService {
           ? path.join(this.path, tree.links[0]!)
           : problem === 'holdsOsu'
             ? osu
-            : null,
+            : problem === 'knownSongs'
+              ? ((await this.#options.knownSongsAt?.(resolved)) ?? null)
+              : null,
       files: tree.files.length,
       bytes: tree.bytes,
       freeBytes,
@@ -363,6 +341,7 @@ export class LibraryLocationService {
     if (inLibrary && holdsLibrary) return 'same';
     if (inLibrary) return 'insideLibrary';
     if (holdsLibrary) return 'containsLibrary';
+    if ((await this.#options.knownSongsAt?.(target)) != null) return 'knownSongs';
     if (await this.#options.overlapsOsu(target)) return 'overlapsOsu';
     if (await this.#options.mustChooseOsu?.()) return 'chooseOsu';
     if (await overlapsAny([target], this.#options.cacheDir)) return 'overlapsCache';
@@ -391,6 +370,10 @@ export class LibraryLocationService {
       libraryPath: this.path,
       overlapsOsu: async (folder) =>
         (await this.#options.overlapsOsu(folder)) && !(await this.#mayReturnTo(target)),
+      knownSongsAt: async (folder) => {
+        const songs = (await this.#options.knownSongsAt?.(folder)) ?? null;
+        return songs !== null && (await this.#mayReturnTo(target)) ? null : songs;
+      },
     });
 
   /**
@@ -416,6 +399,7 @@ export class LibraryLocationService {
       await this.#refuseWithLeftover();
       const check = await this.#checkUse(target);
       if (check.problem !== null) {
+        if (check.problem === 'knownSongs') throw problemError('knownSongs', check.place);
         throw new OrdError('BAD_REQUEST', USE_PROBLEM_MESSAGES[check.problem]);
       }
       const closed = await enterLibrary(check.target, this.#options, 'stay');
@@ -449,11 +433,11 @@ export class LibraryLocationService {
     return this.#problems.osuChanged();
   }
 
-  async refuseWrites(places: readonly (keyof DataPaths)[]): Promise<void> {
-    this.#problems.refuseWrites(places);
+  refuseWrites(places: readonly (keyof DataPaths)[]): Promise<void> {
+    return this.#problems.refuseWrites(places);
   }
 
-  writable(place: keyof DataPaths): boolean {
+  writable(place: keyof DataPaths): Promise<boolean> {
     return this.#problems.writable(place);
   }
 
@@ -550,6 +534,8 @@ export class LibraryLocationService {
   async #transfer(from: string, to: string): Promise<void> {
     const { beforeStep, onProgress, settingsFile } = this.#options;
     const tree = await readTree(from);
+    const osu = await this.#osuInLibrary(tree);
+    if (osu !== null) throw problemError('holdsOsu', osu);
     const total = tree.files.length;
     const previousSetting = await readLibrarySettings(settingsFile);
     /** The first folder the move created (the target or one of its parents), to remove on failure. */

@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { folderContains } from '../src/inside.ts';
+import { mayBeSongs } from '../src/installs/known-songs.ts';
 import { defaultCaseInsensitive, foldersOverlap } from '../src/installs/folder-overlap.ts';
 
 const win = path.win32;
@@ -47,5 +48,20 @@ describe('folders that differ only in case', () => {
   it('are compared by their letters in any script, not only the ASCII ones', () => {
     expect(folderContains('C:\\Ünï\\譜面庫', 'c:\\ÜNÏ\\譜面庫\\songs', true, win)).toBe(true);
     expect(folderContains('C:\\Ünï', 'C:\\Ünï2', true, win)).toBe(false);
+  });
+});
+
+describe('the folders of a library that may be the Songs of osu!', () => {
+  const library = path.resolve('/Games/Library');
+  const known = path.resolve('/games/library/Old/Maps');
+  const beside = [path.join(library, 'Songs'), path.join(library, 'maps')];
+
+  it('are told from its own, and found, in any case where case is ignored', () => {
+    expect(mayBeSongs(library, [known], beside, true)).toEqual([known, beside[1]]);
+  });
+
+  // Node compares the paths of Windows without their case, whatever it is asked.
+  it.skipIf(process.platform === 'win32')('are others where case matters', () => {
+    expect(mayBeSongs(library, [known], beside, false)).toEqual(beside);
   });
 });

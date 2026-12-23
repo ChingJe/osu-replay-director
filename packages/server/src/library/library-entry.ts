@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { OrdError } from '../errors.ts';
 import { isFolder } from '../fs/is-folder.ts';
+import { knownSongsText } from '../installs/known-songs.ts';
 import { brokenLinkIn, libraryPlaces } from '../installs/library-places.ts';
 import type { LibraryPlace, TellWait } from '../installs/library-places.ts';
 import type { LibraryLook } from '../installs/osu-folders.ts';
@@ -41,7 +42,8 @@ export interface EntryMemory {
 }
 
 export type Closed =
-  | { kind: 'missing' | 'noAnswer' | 'osuData'; folder: string }
+  | { kind: 'missing' | 'noAnswer'; folder: string }
+  | { kind: 'osuData'; folder: string; songs?: string | undefined }
   | { kind: 'unconfirmed'; folder: string; places: readonly LibraryPlace[] };
 
 export class LinksUnconfirmed extends OrdError {
@@ -66,7 +68,7 @@ export function closedText(closed: Closed): string {
     case 'noAnswer':
       return `The library folder ${closed.folder} is a link to a place that did not answer within 30 seconds. Wait until its drive is ready, connect it, or replace the link with a folder, then try again.`;
     case 'osuData':
-      return `The library folder ${closed.folder} leads into an osu! folder, which is never written to. Copy your files from there into a new folder, put it in place of the link, then try again.`;
+      return `The library folder ${closed.folder} leads into ${closed.songs === undefined ? 'an osu! folder' : knownSongsText(closed.songs)}, which is never written to. Copy your files from there into a new folder, put it in place of the link, then try again.`;
     case 'unconfirmed':
       return linkTexts(linksOf(closed.places)).join(' ');
   }
@@ -83,8 +85,8 @@ export async function whyClosed(
     return { kind: broken.state === 'missing' ? 'missing' : 'noAnswer', folder: broken.folder };
   }
   if (lookForOsu === undefined) return null;
-  const { own, outward } = await lookForOsu(all);
-  if (own !== null) return { kind: 'osuData', folder: own.folder };
+  const { own, outward, songs } = await lookForOsu(all);
+  if (own !== null) return { kind: 'osuData', folder: own.folder, songs };
   if (outward.length === 0) return null;
   const { linkedFolders = [] } = await readLibrarySettings(settingsFile).catch(() => ({
     linkedFolders: [],

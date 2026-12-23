@@ -29,6 +29,7 @@ it('is the vertical version edited last, as the library has it now', async () =>
     index: () => ({ sets: [], replays: [] }),
     onSelect: () => {},
     play: () => {},
+    onProblem: () => {},
     onError: () => {},
     deleting: { confirmDelete: () => true, stopConfirming: () => {}, exporting: () => false },
   });

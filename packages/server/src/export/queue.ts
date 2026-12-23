@@ -46,6 +46,8 @@ import { OrdError } from '../errors.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import { guardedCalls } from '../logging/guarded.ts';
 import type { Guarded } from '../logging/guarded.ts';
+import { checkOutputFolder } from './output-folder.ts';
+import type { OutputFolderRules } from './output-folder.ts';
 import { ActiveJob, audioFileOf, writeFailure } from './active-job.ts';
 import { ffmpegExecutable } from './job-ffmpeg.ts';
 import { causeCode, jobLine, jobSummary, onlineSummary } from './job-log.ts';
@@ -79,7 +81,7 @@ function userMessage(error: unknown, fallback: string): string {
   return error instanceof OrdError ? error.message : fallback;
 }
 
-export interface ExportQueueOptions {
+export interface ExportQueueOptions extends OutputFolderRules {
   /** Where the queue is kept (absolute; JSON). */
   file: string;
   /** Used when a job has no folder: `<Videos>/osu-replay-director` (absolute). */
@@ -103,11 +105,6 @@ export interface ExportQueueOptions {
    * cannot be made) is told to who queued a job or resumed the queue.
    */
   wake(): void;
-  /**
-   * Whether a folder overlaps an osu! folder (`OsuFolders`), which videos are never written into
-   * (checked when a job is queued and again when it starts). None does when absent.
-   */
-  overlapsOsu?(folder: string): Promise<boolean>;
   libraryMoving?(): boolean;
   /** Logs a problem that does not fail the job. */
   warn?(message: string, error: unknown): void;
@@ -268,7 +265,7 @@ export class ExportQueue {
   ): Promise<ExportQueueItem> {
     return this.change(async () => {
       this.checkOpen();
-      await this.checkOutputFolder(job);
+      await checkOutputFolder(this.options, job);
       const { title, fileNameValues } = await this.options.describe(job);
       if (job.video.encoder.kind === 'ffmpeg') ffmpegExecutable(await this.options.ffmpeg(), job);
       const item: StoredItem = {
@@ -651,17 +648,6 @@ export class ExportQueue {
     });
   }
 
-  /** Refuses a job whose folder is inside an osu! folder or holds one: those are never written to. */
-  private async checkOutputFolder(job: ExportJob): Promise<void> {
-    const folder = job.output.folder ?? this.options.defaultFolder;
-    if ((await this.options.overlapsOsu?.(folder)) === true) {
-      throw new OrdError(
-        'BAD_REQUEST',
-        'The folder for videos cannot be inside an osu! folder, or contain one. Choose another folder (Change… in the video settings).',
-      );
-    }
-  }
-
   /** Starts `entry`: settles its file name and creates its file; null when that failed. */
   private async start(entry: QueueEntry): Promise<ExportWork | null> {
     const { job } = entry.item;
@@ -670,7 +656,7 @@ export class ExportQueue {
     entry.item.startedAt = this.now();
     entry.item.progress = null;
     try {
-      await this.checkOutputFolder(job);
+      await checkOutputFolder(this.options, job);
       const { fileNameValues } = await this.options.describe(job);
       const name = formatFileName(job.output.fileNameTemplate, fileNameValues).name;
       const folder = job.output.folder ?? this.options.defaultFolder;

@@ -1,12 +1,14 @@
 import { mkdir, readFile, readdir, realpath, rename, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
+import { PROJECT_FORMAT } from '@ord/core';
 import { afterEach, expect, it } from 'vitest';
+import { moveFolder } from '../test-support/move-folder.ts';
 import { makeFakeLibrary } from './fake-library.ts';
 import { answerImportDialog, importFiles, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { answerLinkQuestion, holdLinkQuestion, linkQuestion } from './link-question.ts';
-import { openSettings } from './settings-start-rows.ts';
+import { closeSettings, openSettings } from './settings-start-rows.ts';
 import { saveShot } from './shots.ts';
 
 const NOTICE = '[data-notice="library"]';
@@ -169,7 +171,9 @@ it('saves nothing in a library that turns out to write into osu! while it is ope
   }, 'osu!');
   const mine = path.join(tempDir, 'mine');
   const picked = await makeFakeLibrary(path.join(tempDir, 'picked'), 1);
-  await page.waitForSelector(`[data-field="dataDir"]:has-text("${path.basename(mine)}")`);
+  await page.waitForSelector(
+    `[data-field="dataDir"]:has-text(${JSON.stringify(path.basename(mine))})`,
+  );
   expect(await page.locator(`${NOTICE} > *`).count()).toBe(0);
 
   await mkdir(path.join(tempDir, 'osu!'));
@@ -259,4 +263,100 @@ it('asks to choose each osu! again after the file with them was damaged', async 
     stable: { mode: 'auto' },
     lazer: { mode: 'auto', chooseAgain: true },
   });
+});
+
+const PROJECT_ID = 'aaaaaaaaaaaa';
+const PROJECT_META = {
+  name: 'Kept',
+  plays: [{ kind: 'replay', hash: 'a'.repeat(32) }],
+  title: 'T',
+  subtitle: 'S',
+  beatmapMd5: null,
+  durationMs: 1000,
+  mediaCount: 0,
+  createdAt: 1,
+};
+const PROJECT_FILE = `{"format":"${PROJECT_FORMAT}","version":2,"id":"${PROJECT_ID}","meta":${JSON.stringify(PROJECT_META)},"project":\n{}}\n`;
+
+it('says that the drive with the projects is away, not that there are none, until it is back', async () => {
+  const { page, tempDir } = await launchWith(async (dir) => {
+    const mine = path.join(dir, 'mine');
+    const disk = path.join(dir, 'disk', 'Projects');
+    await mkdir(mine);
+    await mkdir(disk, { recursive: true });
+    await symlink(disk, path.join(mine, 'projects'), 'junction');
+    const linkedFolders = [await realpath(disk)];
+    await writeFile(path.join(disk, `${PROJECT_ID}.json`), PROJECT_FILE);
+    await moveFolder(path.join(dir, 'disk'), path.join(dir, 'unplugged'));
+    return JSON.stringify({ version: 1, libraryDir: mine, linkedFolders });
+  });
+  const link = path.join(tempDir, 'mine', 'projects');
+  await page.waitForSelector(`${NOTICE} [data-library-problem="folderAway"]`);
+  expect(await page.textContent(`${NOTICE} [data-field="problem-path"]`)).toBe(link);
+  expect(await page.textContent(NOTICE)).toContain(path.join(tempDir, 'disk', 'Projects'));
+  await page.click('button[data-tab="projects"]');
+  await page.waitForSelector('#project-list:has-text("while the folder of your projects is away")');
+  expect(await page.isVisible('.projects-col .list-head .project-pick')).toBe(false);
+  await saveShot(page, 'library-problem-folder-away');
+
+  const retry = `${NOTICE} [data-action="retry-library"]`;
+  await page.click(retry);
+  await page.waitForSelector('.toast--warning:has-text("not there")');
+  expect(await page.isVisible('.toast--error')).toBe(false);
+  expect(await page.isEnabled(retry)).toBe(true);
+
+  await moveFolder(path.join(tempDir, 'unplugged'), path.join(tempDir, 'disk'));
+  await page.click(retry);
+  await page.waitForSelector(`${NOTICE} > *`, { state: 'detached' });
+  await page.click('button[data-tab="projects"]');
+  await page.waitForSelector(`[data-project="${PROJECT_ID}"]`);
+});
+
+it('goes on with the folder that is still away when another is back, and tells of one that goes', async () => {
+  const { page, tempDir } = await launchWith(async (dir) => {
+    const mine = path.join(dir, 'mine');
+    await mkdir(mine);
+    const linkedFolders: string[] = [];
+    for (const name of ['projects', 'assets']) {
+      const disk = path.join(dir, `disk of ${name}`);
+      await mkdir(disk);
+      await symlink(disk, path.join(mine, name), 'junction');
+      linkedFolders.push(await realpath(disk));
+      if (name === 'projects') await writeFile(path.join(disk, `${PROJECT_ID}.json`), PROJECT_FILE);
+      await moveFolder(disk, `${disk}, unplugged`);
+    }
+    return JSON.stringify({ version: 1, libraryDir: mine, linkedFolders });
+  });
+  const disk = (name: string) => path.join(tempDir, `disk of ${name}`);
+  const plugIn = (name: string) => moveFolder(`${disk(name)}, unplugged`, disk(name));
+  const noticeOf = (name: string) =>
+    `${NOTICE} [data-library-problem="folderAway"]:has-text(${JSON.stringify(path.join(tempDir, 'mine', name))})`;
+  await page.click('button[data-tab="projects"]');
+  await page.waitForSelector('#project-list:has-text("while the folder of your projects is away")');
+  await page.waitForSelector(noticeOf('assets'));
+  await page.waitForSelector(
+    `#project-list:has-text(${JSON.stringify(path.join(tempDir, 'mine', 'projects'))})`,
+  );
+  expect(await page.locator('.toast--error').count()).toBe(0);
+
+  await plugIn('projects');
+  await page.click(`${NOTICE} [data-action="retry-library"]`);
+  await page.waitForSelector(`[data-project="${PROJECT_ID}"]`);
+  await page.waitForSelector(noticeOf('assets'));
+
+  await openSettings(page, 'library');
+  await page.click('[data-action="manage-media-library"]');
+  const media = 'dialog[data-dialog="media-library"]';
+  await page.waitForSelector(`${media} :text("cannot be read while their folder is away")`);
+  await saveShot(page, 'library-problem-media-away');
+  await page.click(`${media} [data-action="cancel"]`);
+  await closeSettings(page);
+
+  await plugIn('assets');
+  await page.click(`${NOTICE} [data-action="retry-library"]`);
+  await page.waitForSelector(`${NOTICE} > *`, { state: 'detached' });
+
+  await moveFolder(disk('projects'), `${disk('projects')}, unplugged`);
+  await page.click('button[data-tab="projects"]');
+  await page.waitForSelector(noticeOf('projects'));
 });

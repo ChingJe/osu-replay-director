@@ -1,9 +1,10 @@
-import { lstat, readlink } from 'node:fs/promises';
+import { readlink } from 'node:fs/promises';
 import path from 'node:path';
 import type { LinkWait } from '@ord/core';
 import { dataPaths } from '../data-dir.ts';
 import type { DataPaths } from '../data-dir.ts';
 import { isFolder } from '../fs/is-folder.ts';
+import { isLink } from '../fs/reachable.ts';
 import { folderContains } from '../inside.ts';
 import { realPathOf, realPathOrGiven } from './folder-overlap.ts';
 import { within } from './questions.ts';
@@ -72,13 +73,6 @@ async function leadOf(link: string, watch: ReturnType<typeof slowLinks>): Promis
   }
   const lead = within(answer, LINK_LIMIT_MS, { real: place, state: 'noAnswer' as const });
   return watch({ name: path.basename(link), place }, lead);
-}
-
-function isLink(folder: string): Promise<boolean> {
-  return lstat(folder).then(
-    (info) => info.isSymbolicLink(),
-    () => false,
-  );
 }
 
 /** The library itself first. */

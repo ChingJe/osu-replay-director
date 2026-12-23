@@ -36,6 +36,8 @@ export interface SourcesContext {
 /** What an adapter needs from the `LocalSources` that holds it. */
 export interface AdapterContext extends SourcesContext {
   readonly host: DetectHost;
+  /** Told of the Songs folder that beatmap sets of the installation at `root` were just listed from. */
+  songsFound(root: string, songs: string): void;
 }
 
 /**
