@@ -95,6 +95,7 @@ describe('themeOfStyle', () => {
   it('gives the optional styles of a set the theme of their set', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const expected = [
+      ['builtin:accuracy.riso-vertical', 'riso'],
       ['builtin:combo.arc-track', 'arc'],
       ['builtin:combo.arc-vertical', 'arc'],
       ['builtin:combo.arcade-track', 'arcade'],
@@ -191,8 +192,8 @@ describe('themeOfStyle', () => {
   it('gives no other built-in style a theme: the list of those is pinned and is every other style', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const sets = ids.filter((id) => themeOfStyle(id) !== null);
-    // A look for vertical videos has eight elements and two cards.
-    expect(sets).toHaveLength(119 + 27 + VERTICAL_LOOKS.length * 10);
+    // A look for vertical videos has eight elements and two cards, and Riso the accuracy too.
+    expect(sets).toHaveLength(119 + 27 + VERTICAL_LOOKS.length * 10 + 1);
     expect(ids.filter((id) => themeOfStyle(id) === null)).toEqual(IN_NO_SET);
     for (const id of IN_NO_SET) expect(themeOfStyle(id), id).toBeNull();
   });

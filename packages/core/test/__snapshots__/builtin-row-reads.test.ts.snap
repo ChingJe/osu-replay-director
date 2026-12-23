@@ -255,6 +255,7 @@ builtin:judgements.riso-vertical
 builtin:keys.riso-vertical
   keys.used: item.key item.label item.pressed
   keys.usedPresses: item.beatmapEnd item.beatmapStart item.lane
+builtin:accuracy.riso-vertical
 builtin:hitError.riso-vertical
   hitError.marks: item.fade item.offset
 builtin:health.visor
