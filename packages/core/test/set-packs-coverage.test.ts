@@ -218,6 +218,9 @@ function extremes(param: StyleParam): Record<string, unknown>[] {
   }
 }
 
+/** The states that only put the mods of a leaderboard's rows on lines. */
+const LINES_OF_MODS = new Set(['row-mod-lines', 'row-mod-icon-lines']);
+
 describe('the shapes of the packs of the sets', () => {
   for (const { manifest, theme } of checkedPacks()) {
     // The standalone health bar keeps to its own box too, but is not part of a layout.
@@ -245,7 +248,8 @@ describe('the shapes of the packs of the sets', () => {
         // event, so each phase is taken in turn, with every event's animation running as well
         // (the shake of a miss turns the picture while it pulses). The extreme data set is left
         // out of the loops over time: its states only change the numbers, and the first test
-        // above covers its shapes.
+        // above covers its shapes. So are the lines of mods: nothing in them follows the beat or an
+        // event, and that test covers their shapes too.
         const start = 10_000;
         const events = Object.fromEntries(
           animationEvents(manifest).map((event) => [
@@ -254,7 +258,8 @@ describe('the shapes of the packs of the sets', () => {
           ]),
         );
         for (const state of PACK_STATES.filter(
-          (entry) => entry.extreme !== true && appliesTo(manifest, entry),
+          (entry) =>
+            entry.extreme !== true && !LINES_OF_MODS.has(entry.name) && appliesTo(manifest, entry),
         )) {
           for (const { phase, kiai } of beatSteps()) {
             const beat: PackState = {
