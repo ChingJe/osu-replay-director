@@ -281,7 +281,9 @@ on or off in the card's options.
 A beatmap card has a **Beatmap** section with what the osu! website says of the beatmap: its
 **Status** (Ranked, Loved, Graveyard…), **Favourites**, **Plays** and **Ranked date** (typed as
 `2024-02-29`). Each field shows the website's value as a hint until you type your own over it, and
-the button beside it, or emptying the field, goes back to the website's. What you type is drawn
+the button beside it, or emptying the field, goes back to the website's. A status of Pending, WIP or
+Graveyard that you type is drawn without the website's date; a date you type is drawn with any
+status. What you type is drawn
 without the osu! API too, so a card of a beatmap the website does not have can show these values as
 well. They belong to that card: another card keeps its own, splitting a card copies them to both
 halves, and a layout preset does not keep them. With several cards selected an edit sets the value

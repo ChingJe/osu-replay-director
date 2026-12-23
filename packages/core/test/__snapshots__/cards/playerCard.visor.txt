@@ -1828,16 +1828,16 @@ group#card 0,0 1920x1080
           group#mods -450,0 600x56
             group#mods-chip 450,0 72x56
               rect#mods-strut 16,0 0x56 fill none
-              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -16,0
               polygon#mods-br-tr 72,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -16,9 origin 0,0
               polygon#mods-br-br 72,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
             group#mods-chip 528,0 72x56
               rect#mods-strut 16,0 0x56 fill none
-              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -16,0
               polygon#mods-br-tr 72,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -16,9 origin 0,0
               polygon#mods-br-br 72,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
       text#client 1584,136 0x0 "osu!stable" body 30 w500 right/top #8fb9b0
@@ -1887,16 +1887,16 @@ group#card 0,0 1920x1080
           group#mods -450,0 600x56
             group#mods-chip 450,0 72x56
               rect#mods-strut 16,0 0x56 fill none
-              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -16,0
               polygon#mods-br-tr 72,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -16,9 origin 0,0
               polygon#mods-br-br 72,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
             group#mods-chip 528,0 72x56
               rect#mods-strut 16,0 0x56 fill none
-              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -16,0
               polygon#mods-br-tr 72,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -16,9 origin 0,0
               polygon#mods-br-br 72,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
       text#client 1584,136 0x0 "osu!stable" body 30 w500 right/top #8fb9b0
@@ -1946,16 +1946,16 @@ group#card 0,0 1920x1080
           group#mods -450,0 600x56
             group#mods-chip 450,0 72x56
               rect#mods-strut 16,0 0x56 fill none
-              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -16,0
               polygon#mods-br-tr 72,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -16,9 origin 0,0
               polygon#mods-br-br 72,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
             group#mods-chip 528,0 72x56
               rect#mods-strut 16,0 0x56 fill none
-              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -16,0
               polygon#mods-br-tr 72,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -16,9 origin 0,0
               polygon#mods-br-br 72,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
       text#client 1584,136 0x0 "osu!stable" body 30 w500 right/top #8fb9b0
@@ -2003,16 +2003,16 @@ group#card 0,0 1920x1080
           group#mods -450,0 600x56
             group#mods-chip 450,0 72x56
               rect#mods-strut 16,0 0x56 fill none
-              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -16,0
               polygon#mods-br-tr 72,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -16,9 origin 0,0
               polygon#mods-br-br 72,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
             group#mods-chip 528,0 72x56
               rect#mods-strut 16,0 0x56 fill none
-              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -16,0
               polygon#mods-br-tr 72,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -16,9 origin 0,0
               polygon#mods-br-br 72,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
       text#client 1584,136 0x0 "Auto" body 30 w500 right/top #8fb9b0
@@ -2062,93 +2062,93 @@ group#card 0,0 1920x1080
           group#mods -130.2,-16.1 600x56
             group#mods-chip 130.2,16.1 30.6x23.8
               rect#mods-strut 6.8,0 0x23.8 fill none
-              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb translate -6.8,0
               polygon#mods-br-tr 30.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,1 origin 0,0
-              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate -6.8,9 origin 0,0
               polygon#mods-br-br 30.6,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 6.8,11.9 0x0 "MA" body 17 w500 left/middle #b4bccb
             group#mods-chip 166.8,16.1 30.6x23.8
               rect#mods-strut 6.8,0 0x23.8 fill none
-              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb translate -6.8,0
               polygon#mods-br-tr 30.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,1 origin 0,0
-              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate -6.8,9 origin 0,0
               polygon#mods-br-br 30.6,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 6.8,11.9 0x0 "MB" body 17 w500 left/middle #b4bccb
             group#mods-chip 203.4,16.1 30.6x23.8
               rect#mods-strut 6.8,0 0x23.8 fill none
-              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb translate -6.8,0
               polygon#mods-br-tr 30.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,1 origin 0,0
-              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate -6.8,9 origin 0,0
               polygon#mods-br-br 30.6,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 6.8,11.9 0x0 "MC" body 17 w500 left/middle #b4bccb
             group#mods-chip 240,16.1 30.6x23.8
               rect#mods-strut 6.8,0 0x23.8 fill none
-              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb translate -6.8,0
               polygon#mods-br-tr 30.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,1 origin 0,0
-              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate -6.8,9 origin 0,0
               polygon#mods-br-br 30.6,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 6.8,11.9 0x0 "MD" body 17 w500 left/middle #b4bccb
             group#mods-chip 276.6,16.1 30.6x23.8
               rect#mods-strut 6.8,0 0x23.8 fill none
-              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb translate -6.8,0
               polygon#mods-br-tr 30.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,1 origin 0,0
-              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate -6.8,9 origin 0,0
               polygon#mods-br-br 30.6,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 6.8,11.9 0x0 "ME" body 17 w500 left/middle #b4bccb
             group#mods-chip 313.2,16.1 30.6x23.8
               rect#mods-strut 6.8,0 0x23.8 fill none
-              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb translate -6.8,0
               polygon#mods-br-tr 30.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,1 origin 0,0
-              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate -6.8,9 origin 0,0
               polygon#mods-br-br 30.6,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 6.8,11.9 0x0 "MF" body 17 w500 left/middle #b4bccb
             group#mods-chip 349.8,16.1 30.6x23.8
               rect#mods-strut 6.8,0 0x23.8 fill none
-              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb translate -6.8,0
               polygon#mods-br-tr 30.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,1 origin 0,0
-              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate -6.8,9 origin 0,0
               polygon#mods-br-br 30.6,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 6.8,11.9 0x0 "MG" body 17 w500 left/middle #b4bccb
             group#mods-chip 386.4,16.1 30.6x23.8
               rect#mods-strut 6.8,0 0x23.8 fill none
-              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb translate -6.8,0
               polygon#mods-br-tr 30.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,1 origin 0,0
-              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate -6.8,9 origin 0,0
               polygon#mods-br-br 30.6,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 6.8,11.9 0x0 "MH" body 17 w500 left/middle #b4bccb
             group#mods-chip 423,16.1 30.6x23.8
               rect#mods-strut 6.8,0 0x23.8 fill none
-              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb translate -6.8,0
               polygon#mods-br-tr 30.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,1 origin 0,0
-              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate -6.8,9 origin 0,0
               polygon#mods-br-br 30.6,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 6.8,11.9 0x0 "MI" body 17 w500 left/middle #b4bccb
             group#mods-chip 459.6,16.1 30.6x23.8
               rect#mods-strut 6.8,0 0x23.8 fill none
-              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb translate -6.8,0
               polygon#mods-br-tr 30.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,1 origin 0,0
-              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate -6.8,9 origin 0,0
               polygon#mods-br-br 30.6,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 6.8,11.9 0x0 "MJ" body 17 w500 left/middle #b4bccb
             group#mods-chip 496.2,16.1 30.6x23.8
               rect#mods-strut 6.8,0 0x23.8 fill none
-              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb translate -6.8,0
               polygon#mods-br-tr 30.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,1 origin 0,0
-              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate -6.8,9 origin 0,0
               polygon#mods-br-br 30.6,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 6.8,11.9 0x0 "MK" body 17 w500 left/middle #b4bccb
             group#mods-chip 532.8,16.1 30.6x23.8
               rect#mods-strut 6.8,0 0x23.8 fill none
-              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb translate -6.8,0
               polygon#mods-br-tr 30.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,1 origin 0,0
-              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate -6.8,9 origin 0,0
               polygon#mods-br-br 30.6,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 6.8,11.9 0x0 "ML" body 17 w500 left/middle #b4bccb
             group#mods-chip 569.4,16.1 30.6x23.8
               rect#mods-strut 6.8,0 0x23.8 fill none
-              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb
+              polygon#mods-br-tl 6.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb translate -6.8,0
               polygon#mods-br-tr 30.6,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,1 origin 0,0
-              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 6.8,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale 1,-1 translate -6.8,9 origin 0,0
               polygon#mods-br-br 30.6,14.8 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #b4bccb scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 6.8,11.9 0x0 "MM" body 17 w500 left/middle #b4bccb
       text#client 1584,136 0x0 "osu!stable" body 30 w500 right/top #8fb9b0
@@ -3090,16 +3090,16 @@ group#card 0,0 1920x1080
           group#mods -450,0 600x56
             group#mods-chip 450,0 72x56
               rect#mods-strut 16,0 0x56 fill none
-              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -16,0
               polygon#mods-br-tr 72,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -16,9 origin 0,0
               polygon#mods-br-br 72,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 16,28 0x0 "HD" body 40 w500 left/middle #ffd36e
             group#mods-chip 528,0 72x56
               rect#mods-strut 16,0 0x56 fill none
-              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+              polygon#mods-br-tl 16,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -16,0
               polygon#mods-br-tr 72,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+              polygon#mods-br-bl 16,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -16,9 origin 0,0
               polygon#mods-br-br 72,47 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
               text#mods-text 16,28 0x0 "DT" body 40 w500 left/middle #c79cff
       text#client 1584,136 0x0 "osu!stable" body 30 w500 right/top #8fb9b0

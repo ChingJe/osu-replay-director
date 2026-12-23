@@ -44,6 +44,11 @@ function textOf(field: BeatmapField, value: string | number | null | undefined):
     : String(value);
 }
 
+function untypedText(ctx: PanelContext, clip: SceneClip, field: BeatmapField): string {
+  const { [field]: _, ...others } = clip.beatmap ?? {};
+  return textOf(field, beatmapValues(others, ctx.sceneData?.beatmap.online ?? null)[field]);
+}
+
 /** Nothing when no card's style shows a beatmap value. */
 export function clipBeatmapRows(ctx: PanelContext, cards: readonly SceneClip[]): HTMLElement[] {
   const styles = currentStyles();
@@ -67,14 +72,16 @@ function fieldRow(
   ctx: PanelContext,
   field: BeatmapField,
   those: readonly SceneClip[],
-  hint: string,
+  website: string,
   selected: number,
 ): HTMLElement {
   const label = LABELS[field];
   const clips = those.map((clip) => clip.id);
   const own = those.map((clip) => clip.beatmap?.[field]);
-  const mixed = !allSame(own);
   const typed = own.some((value) => value !== undefined);
+  const untyped = those.map((clip) => untypedText(ctx, clip, field));
+  const mixed = !allSame(own) || (!typed && !allSame(untyped));
+  const hint = untyped[0]!;
   const write = (value: BeatmapOverrides[BeatmapField]): void => {
     void ctx.state.edit({ op: 'setBeatmap', clips, field, value });
   };
@@ -83,7 +90,9 @@ function fieldRow(
   };
   let tip = field === 'rankedDate' ? `Typed as ${DAY_FORMAT}. ` : '';
   if (selected > 1) tip += `Shown by ${those.length} of the ${selected} selected clips.`;
-  else if (typed) tip += `Typed in. The website: ${hint === '' ? 'none' : hint}.`;
+  else if (typed) tip += `Typed in. The website: ${website === '' ? 'none' : website}.`;
+  else if (hint === '' && website !== '')
+    tip += 'The status typed here has no date: the look leaves it out until one is typed.';
   else if (hint === '') tip += 'The website gives none: the look leaves it out until one is typed.';
   else tip += 'From the website.';
   return ownValueRow({

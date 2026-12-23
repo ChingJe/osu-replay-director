@@ -12,6 +12,17 @@ export interface BeatmapValues {
   readonly rankedDate: string | null;
 }
 
+const UNDATED: ReadonlySet<OsuRankStatus> = new Set(['pending', 'wip', 'graveyard']);
+
+// Only a status typed on the card leaves the date out: the website's is shown with the date it gave.
+function websiteDate(
+  own: Readonly<BeatmapOverrides> | undefined,
+  online: Readonly<OsuBeatmap> | null,
+): string | null {
+  if (own?.status !== undefined && UNDATED.has(own.status)) return null;
+  return online?.rankedDate == null ? null : localDateToken(online.rankedDate);
+}
+
 export function beatmapValues(
   own: Readonly<BeatmapOverrides> | undefined,
   online: Readonly<OsuBeatmap> | null,
@@ -20,7 +31,6 @@ export function beatmapValues(
     status: own?.status ?? online?.status ?? null,
     favourites: own?.favourites ?? online?.favouriteCount ?? null,
     playCount: own?.playCount ?? online?.playCount ?? null,
-    rankedDate:
-      own?.rankedDate ?? (online?.rankedDate == null ? null : localDateToken(online.rankedDate)),
+    rankedDate: own?.rankedDate ?? websiteDate(own, online),
   };
 }

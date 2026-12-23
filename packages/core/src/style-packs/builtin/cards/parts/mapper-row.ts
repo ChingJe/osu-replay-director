@@ -21,8 +21,8 @@ const GAP = 10;
 export interface MapperRowSpec {
   /** The size of the three texts, px. */
   readonly size: number;
-  /** The width of the whole row, px. */
-  readonly width: number;
+  /** The width of the whole row, px, or an expression of it. */
+  readonly width: number | string;
   /** The widest the mapper's name is given, px. */
   readonly nameMost: number;
   /** The row stands on the picture: "mapped by" is written in `muted` and the name in `ink`. */
@@ -43,7 +43,10 @@ function versionRoom(context: PartContext, spec: MapperRowSpec): string {
     paper.kind === 'none' ? 0 : Math.ceil(Math.hypot(paper.shadow.x, paper.shadow.y)),
   );
   const mappedBy = Math.ceil(MAPPED_BY_CHARS * NAME_GLYPH * spec.size) + shadow;
-  return context.tests.use(`${spec.width - mappedBy - 2 * GAP} - ${nameRoom(context, spec)}`);
+  const taken = mappedBy + 2 * GAP;
+  const rest =
+    typeof spec.width === 'number' ? num(spec.width - taken) : `(${spec.width}) - ${taken}`;
+  return context.tests.use(`${rest} - ${nameRoom(context, spec)}`);
 }
 
 /** The row, a group with no box of its own that lays its texts out from the left. */
