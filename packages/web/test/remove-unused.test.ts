@@ -41,7 +41,7 @@ const run = () =>
   removeUnusedFiles({
     say: (message, kind) => said.push([message, kind]),
     judged: () => {},
-    readUsage: async () => {},
+    readUsage: () => {},
   });
 const file = (sha256: string): UnusedAsset => ({ sha256, name: sha256, bytes: 1, linked: false });
 const kept = (patch: Partial<KeptAsset>): KeptAsset => ({

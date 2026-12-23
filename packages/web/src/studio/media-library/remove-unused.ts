@@ -12,8 +12,8 @@ export interface RemoveUnusedHost {
   say(message: string, kind?: ToastKind): void;
   /** Shows the judgement the question is asked by: the list and the removal must agree. */
   judged(judgement: KeepJudgement): void;
-  /** Reads who uses the files again, after some went. */
-  readUsage(): Promise<void>;
+  /** Starts reading who uses the files again, after some went; the removal does not wait for it. */
+  readUsage(): void;
 }
 
 /** Never rejects. */
@@ -32,7 +32,7 @@ export async function removeUnusedFiles(host: RemoveUnusedHost): Promise<void> {
     for (const file of files) if (!removal.stayed.has(file.sha256)) forgetAsset(file.sha256);
     await refreshAssets();
     host.say(removalText(removal), removal.problem === null ? 'success' : 'error');
-    await host.readUsage();
+    host.readUsage();
   } catch (error) {
     host.say(describeError(error), 'error');
   }
