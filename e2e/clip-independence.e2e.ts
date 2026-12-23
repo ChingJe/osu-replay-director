@@ -137,7 +137,6 @@ const middleOf = (timeline: EditTimeline, owner: PropertyOwner): number => {
  * the inspector check cover them, the picture cannot. A kind that gets seen is deleted from here.
  */
 const NOT_SEEN: Readonly<Record<string, string>> = {
-  'element:leaderboard': 'It draws the scores the osu! website gave; the project has none.',
   'element:skip': 'It shows only while the play offers to skip its intro.',
   'element:countdown': 'It shows only in the moments before the play starts or resumes.',
 };

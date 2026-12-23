@@ -8,25 +8,29 @@
  * The frame shown is a pure function of the element's time (`videoFrameAt`: the last frame whose
  * presentation time is at or before it), so that an export draws the same frame whatever it drew
  * before, seeking back included. Decoded frames become textures at once (the `VideoFrame` is
- * closed) and are kept in the window's budget of decoded frames (`FrameCache`). The player shows
- * the latest frame decoded until the one asked for is there; an export first waits for the
- * frames of the times it draws (`prepare`). After a seek (or a loop) the player stays on the
- * frame it showed until a frame decoded for the new time is there, and the decode for the time
- * before is stopped. A video that cannot be decoded is failed: the player stops asking for it,
- * an export fails naming the file.
+ * closed) and are kept in the window's budget of decoded frames (`FrameCache`). An export has one
+ * decoder and first waits for the frames of the times it draws (`prepare`). In the player each clip
+ * on the screen shows the latest frame decoded for it (`VideoView`), and clips at different places
+ * in the file have a decoder each (`DecoderLane`) within the decoders' share of the memory; past it
+ * they take turns. A video that cannot be decoded is failed: the player stops asking for it, an
+ * export fails naming the file.
  */
 
 import { ImageSource, Rectangle, Texture } from 'pixi.js';
 import { declareReorderFor, fromBase64, groupD8Of } from '@ord/core';
 import type { Orientation, VideoIndexTrack } from '@ord/core';
-import type { DecoderPool, PooledDecoder } from './decoder-pool.ts';
+import { ClipViews } from './clip-views.ts';
+import type { ClipPlace } from './clip-views.ts';
+import { DecoderLane } from './decoder-lane.ts';
+import type { LaneVideo } from './decoder-lane.ts';
+import type { DecoderPool } from './decoder-pool.ts';
 import type { FrameCache, FrameOwner } from './frame-cache.ts';
 import { BROWSER_MEDIA_SOURCE, MediaFile } from './media-file.ts';
 import { shownSize } from './orient.ts';
-import { MIN_STEP, STEP_MS, decodedToShow, goesOn, nextDecode, stepAfter } from './player-frame.ts';
-import type { Reached } from './player-frame.ts';
-import { TrackDecoder, keyFrameOf } from './track-decoder.ts';
+import { LOOKAHEAD, TrackDecoder, keyFrameOf } from './track-decoder.ts';
 import type { CodecFactory, DecodedFrame } from './track-decoder.ts';
+import { CATCH_UP_MS, VideoView } from './video-view.ts';
+import type { ViewedVideo } from './video-view.ts';
 import { workerCodec } from './worker-codec.ts';
 
 /** How the videos of the asset folder are decoded (the browser's by default; tests pass fakes). */
@@ -137,12 +141,8 @@ export type VideoStatus = 'loading' | 'ready' | 'missing' | 'failed';
 const MAX_AHEAD = 8;
 /** The fewest frames kept ahead when the budget holds enough for them. */
 const MIN_AHEAD = 4;
-/** How long the player may not ask for a frame, ms, before the next one it asks for is a jump and not a step. */
-const CATCH_UP_IDLE_MS = 300;
-/** How far, ms of media time, the clock goes on from one ask to the next; also how far behind it a decoder goes through every frame rather than to a later key frame. */
-const CATCH_UP_MS = 2000;
-/** How many of the player's last asks are remembered (see `VideoClip.noteAsked`). */
-const ASKS = 4;
+/** The fewest frames of a decode that keeps every frame the decoder is fed for it: one it closed would be decoded again from its key frame. */
+const WHOLE_RUN = LOOKAHEAD + 1;
 
 /**
  * What a video decoder holds per pixel of the coded frame, bytes: the frames it works on and the
@@ -152,7 +152,7 @@ const ASKS = 4;
 export const DECODER_BYTES_PER_PIXEL = 16;
 
 /** One video of the asset folder, loaded once for every element that shows it. */
-export class VideoClip implements FrameOwner, PooledDecoder {
+export class VideoClip implements FrameOwner, ViewedVideo {
   readonly sha256: string;
   status: VideoStatus = 'loading';
   /** Why it could not be loaded or a frame decoded; null unless `failed`. */
@@ -166,38 +166,18 @@ export class VideoClip implements FrameOwner, PooledDecoder {
   readonly users = new Map<boolean, number>();
   /** Holds on it that draw nothing (an export's, keeping it loaded). */
   holds = 0;
-  /** Made when a frame is first asked for, and closed when the decoders are over their share and this one is idle. */
-  private decoder: TrackDecoder | null = null;
-  private inWorker = false;
+  /** What each clip on the screen shows of it. */
+  private readonly views = new ClipViews(() => new VideoView(this));
+  /** The decoders in use: one, or up to one for each view while the decoders' share has room. */
+  private readonly lanes: DecoderLane[] = [];
+  /** Those not closed: the ones in use, and any that ends its last decode. */
+  private readonly openLanes = new Set<DecoderLane>();
   private workerBroken = false;
-  /** The decodes that are running, and when the decoder was last used (`performance.now`). */
-  private decoding = 0;
-  private usedAt = 0;
-  private readonly frames = new Map<number, Texture>();
+  readonly frames = new Map<number, Texture>();
   private readonly converting = new Map<number, Promise<Texture>>();
-  /** The decodes asked for, one after another. */
-  private queue: Promise<unknown> = Promise.resolve();
-  /** The frame the player wants next while a decode runs (only the latest is kept). */
-  private wanted: number | null = null;
-  private running: { readonly target: number; readonly stop: AbortController } | null = null;
-  private shown: number | null = null;
-  /** The latest frame the player's decodes reached (a step's last, or the one asked for); null after an exact decode or a move of the clock. */
-  private head: number | null = null;
-  private reached: Reached = 'asked';
-  private step = MIN_STEP;
-  /** When `head` was reached (`performance.now`). */
-  private headAt = 0;
-  /** When each decoded frame was handed over by the decoder (a count): the latest one not past the clock is shown. */
-  private readonly handedAt = new Map<number, number>();
-  private handed = 0;
-  private readonly asks: number[] = [];
-  /** Whether the frame shown is of where the clock was before it was moved. */
-  private held = false;
-  /** Where the clock was moved to last, and how many frames had been handed over then (a new object at each move). */
-  private move = { floor: 0, since: 0 };
   private closed = false;
   private readonly backend: VideoBackend;
-  private readonly changed: () => void;
+  readonly changed: () => void;
   private readonly cache: FrameCache;
   private readonly pool: DecoderPool;
 
@@ -216,60 +196,135 @@ export class VideoClip implements FrameOwner, PooledDecoder {
     this.loaded = this.load();
   }
 
-  get decoderBytes(): number {
-    const info = this.info;
-    return this.decoder === null || info === null
-      ? 0
-      : info.codedWidth * info.codedHeight * DECODER_BYTES_PER_PIXEL;
-  }
-
-  get idleMs(): number {
-    return performance.now() - this.usedAt;
-  }
-
-  /** Closes the decoder when it is not decoding (nor held by an export); the next frame asked for opens one again. */
-  releaseDecoder(): boolean {
-    if (this.decoder === null || this.decoding > 0 || this.holds > 0) return false;
-    this.decoder.close();
-    this.decoder = null;
-    return true;
-  }
-
-  /** The decoder, opened when it is not (that may close another video's, which has been idle, for room). */
-  private decoderOf(): TrackDecoder {
-    if (this.decoder === null) {
-      const { backend } = this;
-      const info = this.info!;
-      const { playerCodec } = backend;
-      this.inWorker = playerCodec !== undefined && this.holds === 0 && !this.workerBroken;
-      this.decoder = new TrackDecoder(
-        this.file!.frameSource(),
-        videoReorder(info),
-        this.inWorker ? playerCodec!(info) : backend.codec(info),
-        (index, frame) => this.keep(index, frame),
-      );
-      this.usedAt = performance.now();
-      this.pool.settle();
-    }
-    return this.decoder;
-  }
-
-  /** Decodes frame `index` as `TrackDecoder.decode` does, in the page once a worker could not start. */
-  private async decode(index: number, keep: number, signal?: AbortSignal): Promise<void> {
-    try {
-      await this.decoderOf().decode(index, keep, signal);
-    } catch (error) {
-      const started = this.decoder?.neverStarted === false;
-      if (this.closed || !this.inWorker || started) throw error;
-      this.decoder?.close();
-      this.decoder = null;
-      this.workerBroken = true;
-      await this.decoderOf().decode(index, keep, signal);
+  /**
+   * The clips the next picture shows of it. A decoder that no place in the file needs is closed;
+   * with none of its clips on the screen the video keeps one, for when it is shown again.
+   */
+  onScreen(places: readonly ClipPlace[]): void {
+    for (const view of this.views.place(places)) view.close();
+    while (this.lanes.length > this.views.count) {
+      const [unused] = this.lanes.splice(this.freeLane(), 1);
+      unused!.retire();
     }
   }
 
-  get shownFrame(): number | null {
-    return this.shown;
+  private usersOf(lane: DecoderLane): number {
+    let users = 0;
+    for (const view of this.views.all) if (view.lane === lane) users++;
+    return users;
+  }
+
+  /** The place in `lanes` of one that no view uses; -1 when each has one. */
+  private freeLane(): number {
+    return this.lanes.findIndex((lane) => this.usersOf(lane) === 0);
+  }
+
+  /**
+   * The decoder for the next decode of `view`: its own, a free one, a new one while the decoders'
+   * share has room, or one it takes turns on.
+   */
+  private laneOf(view: VideoView): DecoderLane {
+    const { lanes, pool } = this;
+    // Another file needs the room: the decoders past the first go.
+    if (view.lane !== null && lanes.length > 1 && pool.over) view.lane.releaseDecoder();
+    if (view.lane !== null && !lanes.includes(view.lane)) view.lane = null;
+    if (view.lane !== null && this.usersOf(view.lane) === 1) return view.lane;
+    const free = lanes[this.freeLane()];
+    if (free !== undefined) return free;
+    if (lanes.length === 0 || (this.holds === 0 && pool.makeRoom(this.laneBytes)))
+      return this.openLane();
+    // Making room may have closed one of them.
+    if (view.lane !== null && lanes.includes(view.lane)) return view.lane;
+    const least = [...lanes].sort((a, b) => this.usersOf(a) - this.usersOf(b))[0];
+    return least ?? this.openLane();
+  }
+
+  private get laneBytes(): number {
+    const { codedWidth, codedHeight } = this.info!;
+    return codedWidth * codedHeight * DECODER_BYTES_PER_PIXEL;
+  }
+
+  private openLane(): DecoderLane {
+    const info = this.info!;
+    const { backend } = this;
+    const { playerCodec } = backend;
+    const video: LaneVideo = {
+      open: (inWorker, onFrame) =>
+        new TrackDecoder(
+          this.file!.frameSource(),
+          videoReorder(info),
+          inWorker ? playerCodec!.call(backend, info) : backend.codec(info),
+          onFrame,
+        ),
+      opened: () => this.pool.settle(),
+      workerBroke: () => {
+        this.workerBroken = true;
+      },
+      held: () => this.holds > 0,
+      frame: (index, frame, view) => this.keep(index, frame, view),
+      closed: (lane) => {
+        const at = this.lanes.indexOf(lane);
+        if (at >= 0) this.lanes.splice(at, 1);
+        this.openLanes.delete(lane);
+        this.pool.remove(lane);
+      },
+    };
+    const inWorker = playerCodec !== undefined && this.holds === 0 && !this.workerBroken;
+    const lane = new DecoderLane(video, this.laneBytes, inWorker);
+    this.lanes.push(lane);
+    this.openLanes.add(lane);
+    this.pool.add(lane);
+    return lane;
+  }
+
+  turn<T>(view: VideoView, job: (lane: DecoderLane) => Promise<T>): Promise<T> {
+    if (this.closed) return Promise.reject(new Error('The video was closed.'));
+    const lane = this.laneOf(view);
+    view.lane = lane;
+    return lane.run(() => job(lane));
+  }
+
+  takesTurns(view: VideoView): boolean {
+    return view.lane !== null && this.usersOf(view.lane) > 1;
+  }
+
+  /** The frame of a clock counts as shown while the budget holds one for each view: it is about to be. */
+  shows(index: number): boolean {
+    const clocks = this.part > 0;
+    for (const view of this.views.all)
+      if (view.shown === index || (clocks && view.clock === index)) return true;
+    return false;
+  }
+
+  awaits(index: number): boolean {
+    if (this.sharers === 1) return false;
+    const reach = this.ahead + this.reserve;
+    for (const view of this.views.all) if (view.comesTo(index, reach)) return true;
+    return false;
+  }
+
+  get ready(): boolean {
+    return this.status === 'ready';
+  }
+
+  get lastFrame(): number {
+    return this.info === null ? 0 : this.info.frames - 1;
+  }
+
+  /**
+   * Not while an export holds the video: it asks for exactly the frames it draws (`prepare`), and
+   * decoding past them in the background would only compete with those decodes.
+   */
+  get prefetches(): boolean {
+    return this.holds === 0 && this.ready;
+  }
+
+  touch(index: number): void {
+    this.cache.touch(this, index);
+  }
+
+  keyFrameBefore(index: number): Promise<number> {
+    return keyFrameOf(this.file!.frameSource(), index);
   }
 
   /** How many users and holds it has in all. */
@@ -302,7 +357,6 @@ export class VideoClip implements FrameOwner, PooledDecoder {
       }
       this.file = file;
       this.info = video;
-      this.pool.add(this);
       this.status = 'ready';
     } catch (error) {
       this.fail(error);
@@ -337,27 +391,53 @@ export class VideoClip implements FrameOwner, PooledDecoder {
     return info === null ? 0 : info.codedWidth * info.codedHeight * 4;
   }
 
-  /** Frames to keep from the one asked for: what a quarter of the budget holds, from 4 (so that playback keeps up at a low limit) up to 8. */
-  private get ahead(): number {
-    const bytes = this.frameBytes;
-    const held = Math.floor(this.cache.budget / Math.max(1, bytes));
+  /** How many views the frames kept are for; an export decodes for one place after another. */
+  private get sharers(): number {
+    return this.holds > 0 ? 1 : this.views.count;
+  }
+
+  /** How many decoded frames the budget holds. */
+  private get budgetFrames(): number {
+    return Math.floor(this.cache.budget / Math.max(1, this.frameBytes));
+  }
+
+  /** How many of them each view may have. */
+  private get part(): number {
+    return Math.floor(this.budgetFrames / this.sharers);
+  }
+
+  /**
+   * Frames to keep from the one asked for, up to 8. For one view: what a quarter of the budget
+   * holds, from 4 (so that playback keeps up at a low limit). For several: half of each one's part.
+   */
+  get ahead(): number {
+    if (this.sharers > 1)
+      return Math.min(MAX_AHEAD, Math.max(Math.floor(this.part / 2), WHOLE_RUN));
+    const held = this.budgetFrames;
     // The floor is at most half of what the budget holds, so that it never fills the cache.
     const floor = Math.min(MIN_AHEAD, Math.floor(held / 2));
     return Math.max(1, Math.min(MAX_AHEAD, Math.max(Math.floor(held / 4), floor)));
   }
 
-  /**
-   * A frame handed over by the decoder: made a texture and kept. Frames are counted in the order
-   * the decoder gave them, not the order their textures are made in, which varies.
-   */
-  private keep(index: number, frame: DecodedFrame): void {
-    if (this.closed || this.converting.has(index)) {
+  get reserve(): number {
+    const half = this.ahead / 2;
+    return this.sharers === 1 ? half : Math.max(1, Math.min(half, this.part - this.ahead));
+  }
+
+  /** Whether the budget holds, for each of several views, the frame shown and a run ahead of it. */
+  get keepsRuns(): boolean {
+    return this.sharers === 1 || this.part > WHOLE_RUN;
+  }
+
+  /** A frame handed over by a decoder for `view`: made a texture and kept. */
+  private keep(index: number, frame: DecodedFrame, view: VideoView): void {
+    if (this.closed) {
       frame.close();
       return;
     }
-    // Counted as handed over now, kept already or not: it is what the decoder reached.
-    this.handedAt.set(index, ++this.handed);
-    if (this.frames.has(index)) {
+    // Counted, kept already or not: it is what the decoder reached.
+    view.handedOver(index);
+    if (this.frames.has(index) || this.converting.has(index)) {
       frame.close();
       return;
     }
@@ -373,196 +453,74 @@ export class VideoClip implements FrameOwner, PooledDecoder {
     });
     pending.catch(() => {
       this.converting.delete(index);
-      this.handedAt.delete(index);
+      for (const each of this.views.all) each.forget(index);
     });
     this.converting.set(index, pending);
   }
 
   /**
-   * Decodes frame `index` (one decode at a time), handing over it and the frames after it up to
+   * Decodes frame `index` for `view` in its turn, handing over it and the frames after it up to
    * `keep` in all; resolves to its texture once it is kept. Rejects when `signal` aborts.
    */
-  private ensure(index: number, keep = this.ahead, signal?: AbortSignal): Promise<Texture | null> {
-    const known = this.frames.get(index);
-    if (known !== undefined) return Promise.resolve(known);
-    const run = this.queue.then(async () => {
-      signal?.throwIfAborted();
-      const kept = this.frames.get(index);
-      if (kept !== undefined) return kept;
-      if (this.closed) throw new Error('The video was closed.');
-      if (this.status === 'failed') throw new Error(this.problem ?? 'The video cannot be decoded.');
-      if (!this.converting.has(index)) {
-        try {
-          this.decoding++;
-          await this.decode(index, keep, signal);
-        } catch (error) {
-          if (!this.closed && signal?.aborted !== true) this.fail(error);
-          throw error;
-        } finally {
-          this.decoding--;
-          this.usedAt = performance.now();
-        }
+  async decodeOn(
+    lane: DecoderLane,
+    view: VideoView,
+    index: number,
+    keep: number,
+    signal?: AbortSignal,
+  ): Promise<Texture | null> {
+    signal?.throwIfAborted();
+    if (view.has(index)) return this.frames.get(index)!;
+    if (this.closed) throw new Error('The video was closed.');
+    if (this.status === 'failed') throw new Error(this.problem ?? 'The video cannot be decoded.');
+    if (!this.converting.has(index)) {
+      try {
+        await lane.decode(view, index, keep, signal);
+      } catch (error) {
+        if (!this.closed && signal?.aborted !== true) this.fail(error);
+        throw error;
       }
-      await this.converting.get(index);
-      // Null when the budget let it go at once (only frames not pinned by an export are).
-      return this.frames.get(index) ?? null;
-    });
-    this.queue = run.catch(() => undefined);
-    return run;
+    }
+    await this.converting.get(index);
+    // Null when the budget let it go at once (only frames not pinned by an export are).
+    return this.frames.get(index) ?? null;
+  }
+
+  /** Decodes frame `index` itself for `view`, unless it is kept. */
+  private async ensure(view: VideoView, index: number): Promise<Texture | null> {
+    const known = this.frames.get(index);
+    if (known !== undefined) return known;
+    return this.turn(
+      view,
+      async (lane) =>
+        this.frames.get(index) ?? (await this.decodeOn(lane, view, index, this.ahead)),
+    );
   }
 
   /**
-   * What to draw `time` ms after the element began: the frame of that time once decoded; until
-   * then the nearest decoded frame before it (its decoding is started, unless the video failed),
-   * so that a decode that runs behind the clock shows the video going on, late, and not standing
-   * on the frame it was on. Null while nothing can be drawn.
+   * What to draw of `clip` (one `onScreen` was told of; the others share a view) `time` ms after
+   * the element began (see `VideoView.textureAt`). Null while nothing can be drawn.
    */
-  textureAt(time: number, loop: boolean): Texture | null {
+  textureAt(time: number, loop: boolean, clip = ''): Texture | null {
     if (this.info === null) return null;
+    const view = this.views.of(clip);
     const index = this.frameAt(time, loop);
-    if (index >= 0) this.noteAsked(index);
-    if (index < 0) {
-      // Its page of the index is on its way: the frame shown stays until it is there.
-      if (this.status === 'ready') void this.file!.warm(time, loop).then(this.changed, () => {});
-      return this.shown === null ? null : (this.frames.get(this.shown) ?? null);
-    }
-    const frame = this.frames.get(index);
-    if (frame !== undefined) {
-      this.cache.touch(this, index);
-      this.shown = index;
-      this.held = false;
-      this.prefetch(index);
-      return frame;
-    }
-    if (this.status === 'ready') this.want(index);
-    const next = decodedToShow(
-      { shown: this.shown, held: this.held, ...this.move },
-      index,
-      this.kept(),
-    );
-    if (next !== null) {
-      this.shown = next;
-      this.held = false;
-    }
-    return this.shown === null ? null : (this.frames.get(this.shown) ?? null);
+    if (index >= 0) return view.textureAt(index);
+    // Its page of the index is on its way: the frame shown stays until it is there.
+    if (this.status === 'ready') void this.file!.warm(time, loop).then(this.changed, () => {});
+    return view.shownTexture;
   }
 
-  private *kept(): Iterable<[frame: number, handed: number]> {
-    for (const frame of this.frames.keys()) yield [frame, this.handedAt.get(frame) ?? 0];
-  }
-
-  private get catchUpRange(): number {
+  get catchUpRange(): number {
     const info = this.info;
     return info === null ? 0 : Math.ceil((info.frames * CATCH_UP_MS) / (info.durationUs / 1000));
   }
 
-  private noteAsked(index: number): void {
-    const range = this.catchUpRange;
-    const last = this.asks.at(-1);
-    const moved = last === undefined || !goesOn(last, index, range);
-    // Two clips that show the file at once ask in turn: if each stopped the other's decode at
-    // every frame drawn, neither would ever be shown.
-    const inTurn = this.asks.some((asked) => goesOn(asked, index, range));
-    this.asks.push(index);
-    if (this.asks.length > ASKS) this.asks.shift();
-    if (!moved) return;
-    this.held = true;
-    this.move = { floor: index, since: this.handed };
-    this.head = null;
-    this.step = MIN_STEP;
-    if (!inTurn) this.supersede(index);
-  }
-
-  private supersede(index: number): void {
-    this.wanted = null;
-    const running = this.running;
-    if (running !== null && !goesOn(running.target, index, this.catchUpRange)) running.stop.abort();
-  }
-
   /**
-   * Playing forward, asks for the frames after the decoded ones while a few are still ahead of
-   * `index`, so that they come out before the clock reaches them (what is decoded is not decoded
-   * again: the decoder goes on from where it stopped). Not while an export holds the video: it
-   * asks for exactly the frames it draws (`prepare`), and decoding past them in the background
-   * would only compete with those decodes.
+   * Decodes the frame of `time` for `clip` now, so that `textureAt` gives it; rejects (the video
+   * failed) when it cannot be decoded.
    */
-  private prefetch(index: number): void {
-    if (this.holds > 0 || this.status !== 'ready' || this.wanted !== null || this.info === null)
-      return;
-    let last = index;
-    while (this.frames.has(last + 1)) last++;
-    if (last - index >= this.ahead / 2 || last + 1 >= this.info.frames) return;
-    this.want(last + 1);
-  }
-
-  /**
-   * Decodes for the player towards the clock's frame, `target`: a decoder that is behind the clock
-   * goes on in steps (`nextDecode`), or from a later key frame when it is far behind.
-   */
-  private async decodeToward(target: number, signal: AbortSignal): Promise<void> {
-    const head = this.head;
-    const { move } = this;
-    let index = target;
-    let reached: Reached = 'asked';
-    // Only while the player keeps asking: a frame asked for after a pause is a jump.
-    const began = performance.now();
-    if (head !== null && began - this.headAt < CATCH_UP_IDLE_MS) {
-      const range = this.catchUpRange;
-      const lead = Math.ceil((range * STEP_MS) / CATCH_UP_MS);
-      const next = nextDecode(
-        { head, reached: this.reached, step: this.step },
-        target,
-        lead,
-        this.info!.frames - 1,
-      );
-      if (next === null) return;
-      ({ index, reached } = next);
-      if (target - head > range) {
-        index = Math.max(index, await keyFrameOf(this.file!.frameSource(), target));
-      }
-    }
-    await this.ensure(index, reached === 'step' ? 1 : this.ahead, signal);
-    if (reached === 'step') this.step = stepAfter(this.step, performance.now() - began);
-    this.reached = reached;
-    // The clock was moved meanwhile: how far this is from it says nothing about being behind.
-    this.head = this.move === move ? index : null;
-    this.headAt = performance.now();
-  }
-
-  /** Starts decoding `index` for the player, or after the decode that runs. */
-  private want(index: number): void {
-    this.wanted = index;
-    if (this.running === null) this.decodeWanted();
-  }
-
-  private decodeWanted(): void {
-    const target = this.wanted;
-    this.wanted = null;
-    this.running = null;
-    if (target === null || this.closed || this.status !== 'ready') return;
-    const stop = new AbortController();
-    this.running = { target, stop };
-    void this.decodeToward(target, stop.signal).then(
-      () => {
-        this.changed();
-        this.decodeWanted();
-      },
-      () => {
-        if (stop.signal.aborted) {
-          this.decodeWanted();
-          return;
-        }
-        this.changed();
-        this.running = null;
-      },
-    );
-  }
-
-  /**
-   * Decodes the frame of `time` now, so that `textureAt(time, loop)` gives it; rejects (the
-   * video failed) when it cannot be decoded.
-   */
-  async prepare(time: number, loop: boolean): Promise<void> {
+  async prepare(time: number, loop: boolean, clip: string): Promise<void> {
     if (this.status === 'failed') throw new Error(this.problem ?? 'The video cannot be decoded.');
     if (this.file === null) return;
     // The page of the frame can be let go between warming it and asking for the frame: ask again.
@@ -572,34 +530,32 @@ export class VideoClip implements FrameOwner, PooledDecoder {
       index = this.frameAt(time, loop);
     }
     if (index < 0) throw new Error('The video could not be read.');
-    this.supersede(index);
-    await this.ensure(index);
+    const view = this.views.of(clip);
+    view.supersede(index);
+    await this.ensure(view, index);
     // The decoder is where the exact frame is, not where the player's steps were.
-    this.head = null;
+    view.lostHead();
   }
 
   /** The first frame, decoded (for a thumbnail); null when the video cannot be shown. */
   async firstFrame(): Promise<Texture | null> {
     await this.loaded;
     if (this.status !== 'ready') return null;
-    return this.ensure(0).catch(() => null);
+    return this.ensure(this.views.of(''), 0).catch(() => null);
   }
 
   forget(index: number): void {
     this.frames.get(index)?.destroy(true);
     this.frames.delete(index);
-    this.handedAt.delete(index);
+    for (const view of this.views.all) view.forget(index);
   }
 
   close(): void {
     this.closed = true;
-    this.pool.remove(this);
-    this.decoder?.close();
-    this.decoder = null;
+    for (const lane of this.openLanes) lane.close();
     this.file?.close();
     for (const texture of this.frames.values()) texture.destroy(true);
     this.frames.clear();
-    this.handedAt.clear();
     this.cache.drop(this);
   }
 }

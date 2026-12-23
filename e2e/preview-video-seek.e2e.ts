@@ -16,12 +16,10 @@ import type { LaunchedApp } from './launch.ts';
 import { playedFor, waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { addMediaElement, placeClipBox, savedElementClip } from './studio-elements.ts';
-import { ffmpeg } from './test-videos.ts';
+import { NUMBER_BITS as BITS, NUMBERED_FPS as FPS, makeNumberedVideo } from './test-videos.ts';
 import { rulerBox, xOfTime } from './timeline-parts.ts';
 import { quietFor, untilValue } from './timing.ts';
 
-const FPS = 60;
-const BITS = 12;
 const VIDEO_SECONDS = 40;
 /** The longest the picture is waited for to change after a seek, ms. */
 const PICTURE_WAIT_MS = 20_000;
@@ -30,7 +28,7 @@ const PICTURE_WAIT_MS = 20_000;
  * in three runs on a busy computer; decoded on the page's thread it was 9 to 14 s in six runs there.
  */
 const NEW_PICTURE_MS = 4000;
-/** How far forward the player takes a jump of the clock for playing on, frames (`CATCH_UP_MS` of `video-clip.ts`). */
+/** How far forward the player takes a jump of the clock for playing on, frames (`CATCH_UP_MS` of `video-view.ts`). */
 const STEP_FRAMES = 2 * FPS;
 /** Where the element's box is (reference pixels); its top edge holds the frame number. */
 const BOX = { x: 100, y: 200, width: 960, height: 540 };
@@ -159,34 +157,7 @@ beforeAll(async () => {
   page = launched.page;
   const videos = path.join(launched.tempDir, 'videos');
   await mkdir(videos, { recursive: true });
-  ffmpeg([
-    '-f',
-    'lavfi',
-    '-i',
-    `testsrc2=size=640x360:rate=${FPS}:duration=${VIDEO_SECONDS}`,
-    '-f',
-    'lavfi',
-    '-i',
-    `color=c=black:s=${BITS}x2:r=${FPS}:d=${VIDEO_SECONDS},format=gray,geq=lum='if(gte(mod(floor(N/pow(2,X)),2),1),235,16)'`,
-    '-filter_complex',
-    '[0:v]hue=h=t*180,format=yuv420p[bg];[1:v]scale=640:72:flags=neighbor,format=yuv420p[bar];[bg][bar]overlay=0:0',
-    '-c:v',
-    'libx264',
-    '-preset',
-    'medium',
-    '-g',
-    '480',
-    '-keyint_min',
-    '480',
-    '-sc_threshold',
-    '0',
-    '-bf',
-    '2',
-    '-pix_fmt',
-    'yuv420p',
-    '-an',
-    path.join(videos, 'Frames.mp4'),
-  ]);
+  makeNumberedVideo(path.join(videos, 'Frames.mp4'), VIDEO_SECONDS);
   await openStudioWith(
     page,
     true,

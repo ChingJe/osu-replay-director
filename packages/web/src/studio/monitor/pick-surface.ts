@@ -184,16 +184,18 @@ function fitOf(element: Readonly<Pick<ElementClip, 'options'>>): Fit {
   return fit === 'cover' || fit === 'fill' ? fit : 'contain';
 }
 
-/** The texture an element shows `clock` ms into its file; null when none is there yet. */
+/** The texture the clip `clipId` shows `clock` ms into its file; null when none is there yet. */
 function textureOf(
   host: PickSurfaceHost,
+  clipId: string,
   element: Readonly<Pick<ElementClip, 'type' | 'options'>>,
   clock: number,
 ): Texture | null {
   const file = element.options.file;
   if (typeof file !== 'string' || file === '') return null;
   if (element.type === 'video') {
-    return host.media.peekVideo(file)?.textureAt(clock, element.options.loop === true) ?? null;
+    const loop = element.options.loop === true;
+    return host.media.peekVideo(file)?.textureAt(clock, loop, clipId) ?? null;
   }
   return host.media.peek(file)?.textureAt(clock) ?? null;
 }
@@ -203,7 +205,7 @@ export function createPickSurface(host: PickSurfaceHost): PickSurface {
     alphaAt(query) {
       const element = host.element(query.clipId);
       if (element === undefined) return null;
-      const texture = textureOf(host, element, query.clock ?? 0);
+      const texture = textureOf(host, query.clipId, element, query.clock ?? 0);
       if (texture === null) return null;
       const image = drawable(texture);
       if (image === null) return null;

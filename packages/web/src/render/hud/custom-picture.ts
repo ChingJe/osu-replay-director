@@ -32,7 +32,7 @@ export type PictureFit = 'contain' | 'cover' | 'fill';
 
 /** What a fitted element shows: a texture for each element time, and its release when done. */
 export interface FittedSource {
-  textureAt(time: number): Texture | null;
+  textureAt(time: number, clipId?: string): Texture | null;
   release(): void;
 }
 
@@ -41,7 +41,7 @@ export function videoSource(media: AssetMedia, file: string, loop: boolean): Fit
   if (file === '') return null;
   const video = media.useVideo(file, loop);
   return {
-    textureAt: (time) => video.textureAt(time, loop),
+    textureAt: (time, clipId) => video.textureAt(time, loop, clipId),
     release: () => media.releaseVideo(video, loop),
   };
 }
@@ -82,7 +82,7 @@ export class FittedMedia extends Widget {
   }
 
   update(state: Readonly<HudState>, time: number): void {
-    const texture = this.source?.textureAt(elementTime(state, time)) ?? null;
+    const texture = this.source?.textureAt(elementTime(state, time), state.clipId) ?? null;
     if (texture === null) {
       this.sprite.visible = false;
       return;
