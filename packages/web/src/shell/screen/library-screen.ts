@@ -43,6 +43,7 @@ import type { ScreenState } from './library-state.ts';
 import { LibraryTabs } from './library-tabs.ts';
 import type { LibraryViewOptions } from './library-types.ts';
 import { openMoveDialog } from './library-dialogs.ts';
+import { refreshAssets } from '../../assets/asset-catalogue.ts';
 import { libraryNotice } from './library-notice.ts';
 import { PreviewPlayer } from '../detail/preview-audio.ts';
 
@@ -298,7 +299,14 @@ export class LibraryScreen {
         prepare: () => this.prepareMove(),
         onFinished: (location) => this.moved(location),
       });
-    this.#notice.replaceChildren(...(problem === null ? [] : [libraryNotice(problem, move)]));
+    const reread = (still: LibraryProblem): void => {
+      this.#showProblem(still);
+      this.tabs.projects.reload();
+      void refreshAssets();
+      this.data.refresh().catch((error) => this.reportError(error));
+    };
+    const notice = problem === null ? [] : [libraryNotice(problem, move, reread)];
+    this.#notice.replaceChildren(...notice);
   }
 
   /** Takes prefs changed in the settings; the screen's own part (its tab, filter…) stays. */

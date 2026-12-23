@@ -59,10 +59,10 @@ export class LibraryProjects {
       onDelete: (projects) => this.delete(projects),
     });
     this.stopListening = onEvent(window.ord, 'projects.changed', () => {
-      if (!this.deleting) this.load();
+      if (!this.deleting) this.reload();
     });
     // Also while the tab is not shown: the menus of the replays say what versions there are.
-    this.load();
+    this.reload();
   }
 
   /** The id of the vertical version of `replay` saved last; null when it has none, or before the list is read. */
@@ -77,7 +77,7 @@ export class LibraryProjects {
     if (!shown && this.shown) this.tab.hide();
     this.shown = shown;
     this.search = search;
-    if (appeared) this.load();
+    if (appeared) this.reload();
     else if (shown) this.tab.show(this.projects, search);
   }
 
@@ -104,10 +104,10 @@ export class LibraryProjects {
 
   /** A project was imported: the list shows it. */
   private afterImport(): void {
-    this.load();
+    this.reload();
   }
 
-  private load(): void {
+  reload(): void {
     call('projects.list', {}).then(
       (projects) => {
         if (this.disposed) return;
@@ -241,7 +241,7 @@ export class LibraryProjects {
     const gone = new Set([...deletion.moved, ...deletion.alreadyGone].map(({ id }) => id));
     this.projects = this.projects?.filter(({ id }) => !gone.has(id)) ?? null;
     if (this.shown) this.tab.show(this.projects, this.search);
-    this.load();
+    this.reload();
     tellDeleted(deletion, false);
   }
 }

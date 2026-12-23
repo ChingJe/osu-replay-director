@@ -34,6 +34,7 @@ const META = {
   createdAt: 0,
 };
 const ID = '111111111111';
+const AWAY = { kind: 'folderAway', folder: '/library/assets', place: '/d' };
 
 let log: string[];
 let leadsIntoOsu: boolean;
@@ -72,9 +73,7 @@ beforeEach(async () => {
       return refuse(channel === 'library.openChosen' ? code : 'WRITE_FAILED');
     }
     if (channel === 'library.openChosen') leadsIntoOsu = false;
-    if (channel === 'library.problem' && folderAway) {
-      return { ok: true, value: { kind: 'folderAway', folder: '/library/projects', place: '/d' } };
-    }
+    if (channel === 'library.problem' && folderAway) return { ok: true, value: AWAY };
     return { ok: true, value: null };
   };
   const reload = () => {
@@ -102,13 +101,13 @@ it('stays, with nothing lost, when the user does not want to lose what cannot be
 it('asks nothing and keeps what waits while a folder of the open library is still away', async () => {
   folderAway = true;
   expect(await openChosenLibrary()).toBe(false);
-  expect(log).toEqual(['library.problem']);
-  expect(showToast).toHaveBeenCalledWith(expect.stringContaining('/library/projects'), 'warning');
+  expect(log).toEqual(['library.problem', 'projects.save!']);
+  expect(showToast).toHaveBeenCalledWith(expect.stringContaining('/library/assets'), 'warning');
   expect(askUnsaved).not.toHaveBeenCalled();
   folderAway = false;
   leadsIntoOsu = false;
   expect(await openChosenLibrary()).toBe(true);
-  expect(log.slice(1)).toEqual([
+  expect(log.slice(2)).toEqual([
     'library.problem',
     'projects.save',
     'library.openChosen',
@@ -151,4 +150,15 @@ it('saves what waits once the folder is out of osu!, without asking', async () =
   expect(await openChosenLibrary()).toBe(true);
   expect(log).toEqual(['library.problem', 'projects.save', 'library.openChosen', 'reload']);
   expect(askUnsaved).not.toHaveBeenCalled();
+});
+
+it('writes what can be written, and reads the lists again, when one of two folders is back', async () => {
+  folderAway = true;
+  leadsIntoOsu = false;
+  const reread = vi.fn(() => log.push('reread'));
+  expect(await openChosenLibrary(reread)).toBe(false);
+  expect(log).toEqual(['library.problem', 'projects.save', 'reread']);
+  expect(reread).toHaveBeenCalledWith(AWAY);
+  await flushProjects();
+  expect(log).toHaveLength(3);
 });
