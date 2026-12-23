@@ -54,11 +54,8 @@ export function stepAfter(frames: number, tookMs: number): number {
 export type Reached = 'asked' | 'step' | 'ahead';
 
 /**
- * The frame to decode for a clock at frame `target` with the decoder at `head`, and what that
- * is; null when the clock has yet to come to `head`. A decoder more than a few frames behind goes
- * on `step` frames at a time, each step's last frame shown, or to where the clock will be (`lead`
- * frames on) once that is within a step: asked for the clock's frame, it would find the clock
- * gone on. `last` is the video's last frame.
+ * The frame to decode for a clock at frame `target` with the decoder at `head`, null when the
+ * clock has yet to come to `head`. `lead` is how many frames the clock goes on during a step.
  */
 export function nextDecode(
   at: { readonly head: number; readonly reached: Reached; readonly step: number },

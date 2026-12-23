@@ -1,5 +1,3 @@
-/** The worker of `workerCodec`. */
-
 import { decoderService } from './decoder-service.ts';
 import type { DecoderOrder } from './decoder-service.ts';
 

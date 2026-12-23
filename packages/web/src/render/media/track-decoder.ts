@@ -56,7 +56,6 @@ export interface FrameSource {
   samples(from: number, to: number): Promise<FedSample[]>;
 }
 
-/** The frame a decoder starts from to get to frame `index`: the key frame that starts its group. */
 export async function keyFrameOf(source: FrameSource, index: number): Promise<number> {
   const { before } = await source.startsAround(await source.decodeIndexOf(index));
   const [first] = await source.samples(before, before + 1);

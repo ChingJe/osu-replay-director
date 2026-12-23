@@ -456,11 +456,6 @@ export class VideoClip implements FrameOwner, PooledDecoder {
     return info === null ? 0 : Math.ceil((info.frames * CATCH_UP_MS) / (info.durationUs / 1000));
   }
 
-  /**
-   * Notes the frame the player asks for. When the clock did not go on there from the last ask (a
-   * seek or a loop), the picture stays on the frame it was on until a frame decoded for the new
-   * time is there, and the decode for the time before is stopped.
-   */
   private noteAsked(index: number): void {
     const range = this.catchUpRange;
     const last = this.asks.at(-1);
@@ -478,7 +473,6 @@ export class VideoClip implements FrameOwner, PooledDecoder {
     if (!inTurn) this.supersede(index);
   }
 
-  /** Stops the player's decode under way unless it is on the way to frame `index`. */
   private supersede(index: number): void {
     this.wanted = null;
     const running = this.running;
@@ -502,13 +496,8 @@ export class VideoClip implements FrameOwner, PooledDecoder {
   }
 
   /**
-   * Decodes for the player towards frame `target`, the clock's. A decoder that is behind the
-   * clock (a video it cannot decode as fast as it plays, or one that took long to get to the
-   * frame of a seek) goes on in steps from the frame it reached (`nextDecode`), so that the picture
-   * moves on at the pace the decoder has, the frames decoded on the way closed. Far behind, it
-   * goes to the last key frame before the clock when that is ahead of it, which leaves out the
-   * frames between. After a seek or a loop, the clock's frame is decoded from its key frame, as
-   * for an export.
+   * Decodes for the player towards the clock's frame, `target`: a decoder that is behind the clock
+   * goes on in steps (`nextDecode`), or from a later key frame when it is far behind.
    */
   private async decodeToward(target: number, signal: AbortSignal): Promise<void> {
     const head = this.head;

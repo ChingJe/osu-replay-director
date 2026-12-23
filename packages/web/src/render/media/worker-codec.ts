@@ -6,7 +6,6 @@
 import type { DecoderNews, DecoderOrder } from './decoder-service.ts';
 import type { CodecFactory } from './track-decoder.ts';
 
-/** The part of a `Worker` used (tests give their own). */
 export interface DecoderThread {
   postMessage(order: DecoderOrder, transfer: Transferable[]): void;
   onmessage: ((event: MessageEvent<DecoderNews>) => void) | null;
