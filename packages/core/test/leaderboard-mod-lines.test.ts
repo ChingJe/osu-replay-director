@@ -3,14 +3,17 @@
  * line, that none is cut or runs over another, and the same for the icons of a skin.
  */
 import { describe, expect, it } from 'vitest';
+import { FONT_IDS } from '../src/theme/theme.ts';
 import { modIconRef } from '../src/style-packs/run/mod-icon-items.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { Item } from '../src/style-packs/run/values.ts';
 import { corners, compose, IDENTITY, own } from '../../../test-support/frame-affine.ts';
 import type { Map2 } from '../../../test-support/frame-affine.ts';
+import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { lookOfPack } from '../../../test-support/look-of-pack.ts';
 import { checkedPacks, frameIn, stateInputs } from './set-pack-states.ts';
+import type { CheckedPack } from './set-pack-states.ts';
 
 const PACKS = checkedPacks().filter(
   ({ manifest }) =>
@@ -25,10 +28,11 @@ interface Play {
   readonly speed?: number;
   readonly icons?: boolean;
   readonly live?: boolean;
+  readonly rows?: number;
 }
 
 /** The first row of a board whose first row is `play`; the rest have no mods. */
-function rowOf({ manifest, theme }: (typeof PACKS)[number], play: Play): FrameNode {
+function rowOf({ manifest, theme }: CheckedPack, play: Play): FrameNode {
   const sample = stateInputs(manifest, { name: 'normal' }).values['leaderboard.rows'] as Item[];
   const list = play.mods.map((acronym) =>
     play.icons === true
@@ -37,6 +41,7 @@ function rowOf({ manifest, theme }: (typeof PACKS)[number], play: Play): FrameNo
   );
   const rows = sample.map((row, at) => ({
     ...row,
+    pp: 1286.4,
     mods: at === 0 ? play.mods.join('') : '',
     speed: at === 0 ? (play.speed ?? null) : null,
     modStart: at === 0 ? 0 : list.length,
@@ -48,13 +53,17 @@ function rowOf({ manifest, theme }: (typeof PACKS)[number], play: Play): FrameNo
     manifest,
     {
       name: 'mod-lines',
-      values: { 'leaderboard.rows': rows, 'leaderboard.rowMods': list },
+      values: { 'leaderboard.rows': rows, 'leaderboard.rowMods': list, pp: 1286.4 },
+      ...(play.rows === undefined ? {} : { params: { rows: play.rows } }),
       measurer: fontMeasurer(theme.fonts),
     },
     theme,
   );
   return nodesOf(frame).find(({ node }) => node.id === 'row')!.node;
 }
+
+const pointsOf = (flat: readonly number[]): [number, number][] =>
+  flat.flatMap((x, at) => (at % 2 === 0 ? [[x, flat[at + 1]!] as [number, number]] : []));
 
 interface Drawn {
   readonly node: FrameNode;
@@ -145,6 +154,70 @@ describe.each(PACKS.map((pack) => [pack.manifest.id, pack] as const))('%s', (id,
           if (at > 0) expect(word.y0, what).toBeGreaterThanOrEqual(words[at - 1]!.y1);
           if (n <= 8 && speed === undefined) {
             expect(word.size, what).toBeGreaterThanOrEqual(narrow ? 10.7 : 11.32);
+          }
+        }
+      }
+    }
+  });
+
+  it('keeps the plate, the words and the icons clear of the pp above them, commas and all', () => {
+    const own = pack.theme.fonts;
+    for (const fonts of [
+      own,
+      ...FONT_IDS.map((font) => ({ display: font, body: font, numbers: font })),
+    ]) {
+      const theme = { ...pack.theme, fonts: { ...own, ...fonts } };
+      for (const rows of [8, 12]) {
+        for (const live of [false, true]) {
+          for (const icons of [false, true]) {
+            for (const [n, speed] of [
+              [4, undefined],
+              [8, undefined],
+              [1, 1.15],
+              [8, 1.15],
+            ] as const) {
+              const row = rowOf(
+                { manifest: pack.manifest, theme },
+                {
+                  mods: MODS.slice(0, n),
+                  rows,
+                  live,
+                  icons,
+                  ...(speed === undefined ? {} : { speed }),
+                },
+              );
+              const what = `${theme.fonts.numbers}, rows ${rows}, live ${live}, icons ${icons}, ${n} mods, speed ${speed}`;
+              const { texts } = checkTextBoxes([row], row, fontMeasurer(theme.fonts), theme.fonts);
+              const pp = texts.find(({ id: of }) => of === 'pp')!;
+              expect(pp.text, what).toContain('1,286');
+              const scale = nodesOf([row]).find(({ node }) => node.id === 'pp')!.at.d;
+              const drawn = nodesOf([row]).filter(({ node }) =>
+                /^mod-(lines-plate$|icon-(\d|last))/.test(node.id ?? ''),
+              );
+              const boxes = [
+                ...drawn.map(({ node, at }) =>
+                  corners(
+                    at,
+                    node.type === 'polygon'
+                      ? pointsOf(node.points)
+                      : [
+                          [0, 0],
+                          [node.width, node.height],
+                        ],
+                  ),
+                ),
+                ...wordsOf(row).map(({ x0, y0, x1, y1 }) => [x0, y0, x1, y1] as const),
+              ];
+              expect(boxes.length, what).toBeGreaterThan(0);
+              const plated = nodesOf([row]).some(({ node }) => node.id === 'mod-lines-plate');
+              if (narrow && !icons) expect(plated, what).toBe(true);
+              for (const [x0, y0, x1, y1] of boxes) {
+                // The columns of the other looks stand beside the pp.
+                const beside = x0 >= pp.x1 - 0.5 || x1 <= pp.x0 + 0.5;
+                if (!beside) expect((y0 - pp.commas!) / scale, what).toBeGreaterThanOrEqual(1);
+                expect(y1, what).toBeLessThanOrEqual(row.height);
+              }
+            }
           }
         }
       }

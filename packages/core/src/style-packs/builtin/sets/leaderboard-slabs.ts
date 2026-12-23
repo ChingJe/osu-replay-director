@@ -31,8 +31,8 @@ import {
 import type { LeaderboardSlabs } from './leaderboard-tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
-/** The height of the mods' plate with two lines on it, px. */
-const TWO_LINES_HEIGHT = 20.4;
+/** Higher, the plate runs into the commas of the pp above it or over the slab's lower edge. */
+const TWO_LINES_HEIGHT = 18.6;
 
 /**
  * The ink of a row's main text and of its secondary text, and the ink of the writing on the
@@ -249,16 +249,15 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
           }),
         ],
       },
-      // The plate stands on the score line, so it has room for two lines.
       ...modLines({
         x: right(fromRight.mods),
         width: mods.width,
         inner: mods.width - 8,
         align: 'center',
         lines: 2,
-        middle: 33.35,
-        middleOfIcons: 33.6,
-        pitches: [9.6],
+        middle: 34.25,
+        middleOfIcons: 34.35,
+        pitches: [9.1],
         size: mods.size,
         text: (spec) => text({ ...spec, weight: 900, colour: onMods }),
         plate: ({ y }) => ({
@@ -273,7 +272,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
           y,
         }),
         plateHeight: TWO_LINES_HEIGHT,
-        iconsHeight: TWO_LINES_HEIGHT,
+        iconsHeight: 18.8,
         badge: modBadge,
         speedInk: muted,
       }),
