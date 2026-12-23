@@ -1,5 +1,5 @@
 // A leaderboard pack that follows the play. An export that starts in the middle of a swap is
-// compared for the built-in leaderboards, in `leaderboard-follow-rig.ts`.
+// compared for the built-in leaderboards, in `leaderboard-follow.e2e.ts`.
 import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
