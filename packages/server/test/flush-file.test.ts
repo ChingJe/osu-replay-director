@@ -50,7 +50,7 @@ it.each(['EIO', 'ENOSPC'])('fails when the disk does (%s)', async (code) => {
   await expect(flushFile(file)).rejects.toMatchObject({ code });
 });
 
-it.each(['EISDIR', 'EINVAL', 'EPERM', 'EACCES'])(
+it.each(['EISDIR', 'EINVAL', 'EPERM', 'EACCES', 'EBADF', 'UNKNOWN'])(
   'says without waiting that a folder cannot be flushed (%s)',
   async (code) => {
     failures.codes = [code, code];
@@ -62,6 +62,8 @@ it.each(['EISDIR', 'EINVAL', 'EPERM', 'EACCES'])(
 
 it('flushes a folder, and fails when the disk does', async () => {
   expect(await flushFolder(root)).toBe(true);
-  failures.codes = ['EIO'];
-  await expect(flushFolder(root)).rejects.toMatchObject({ code: 'EIO' });
+  for (const code of ['EIO', 'ENOSPC']) {
+    failures.codes = [code];
+    await expect(flushFolder(root)).rejects.toMatchObject({ code });
+  }
 });

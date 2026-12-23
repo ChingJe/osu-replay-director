@@ -17,8 +17,7 @@ export async function flushFile(file: string): Promise<boolean> {
   }
 }
 
-/** What Windows answers for a folder, and drives with rights of their own. */
-const NOT_FOR_FOLDERS = new Set([...NOT_OFFERED, 'EPERM', 'EACCES', 'EBUSY']);
+const DISK_FAILS = new Set(['EIO', 'ENOSPC']);
 
 /** Has the names in `folder` written to its disk; false when that cannot be done. */
 export async function flushFolder(folder: string): Promise<boolean> {
@@ -26,8 +25,8 @@ export async function flushFolder(folder: string): Promise<boolean> {
     await syncAt(folder);
     return true;
   } catch (error) {
-    if (NOT_FOR_FOLDERS.has((error as NodeJS.ErrnoException).code ?? '')) return false;
-    throw error;
+    if (DISK_FAILS.has((error as NodeJS.ErrnoException).code ?? '')) throw error;
+    return false;
   }
 }
 
