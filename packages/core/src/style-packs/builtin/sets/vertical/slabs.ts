@@ -118,6 +118,7 @@ function song(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
 }
 
 const PICTURE = { x: 28, y: 28, side: 112 } as const;
+const SPEED_WIDTH = 80;
 const MOD = { width: 52, height: LOWER.height, gap: 0, overhang: LOWER.lean - 6 } as const;
 
 function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
@@ -128,8 +129,17 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
   const top = 6;
   const width = whole - x;
   const { height, lean } = LOWER;
-  const rankWidth = `max(164, ${RANK_LENGTH} * 13 + 82)`;
+  const rankWidth = `max(164, ${RANK_LENGTH} * 13 + 76)`;
   const lower = width - UPPER.lean - 6;
+  const modPlate = (id: string, own: number): StyleNode =>
+    slantedPlate(tokens, {
+      id,
+      side: 'right',
+      width: own + MOD.overhang,
+      height,
+      lean,
+      fill: platePalette(tokens).raised,
+    });
   return [
     {
       ...slab(
@@ -155,7 +165,7 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
       y: top + LOWER.y,
       width: lower,
       height,
-      room: lower - 22,
+      room: lower,
       gap: 0,
       keeps: '0%',
       children: [
@@ -177,7 +187,7 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
               fitId: 'rank-fit',
               width: rankWidth,
               height,
-              room: `${rankWidth} - ${2 * lean + 6}`,
+              room: `${rankWidth} - ${2 * lean}`,
               gap: 0,
               align: 'center',
               keeps: '50%',
@@ -198,14 +208,8 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
           size: 28,
           weight: 900,
           ink: inkText(tokens),
-          plate: slantedPlate(tokens, {
-            id: 'mod-plate',
-            side: 'right',
-            width: MOD.width + MOD.overhang,
-            height,
-            lean,
-            fill: platePalette(tokens).raised,
-          }),
+          plate: modPlate('mod-plate', MOD.width),
+          speed: { lead: 0, width: SPEED_WIDTH, plate: modPlate('mod-speed-plate', SPEED_WIDTH) },
         }),
       ],
     }),

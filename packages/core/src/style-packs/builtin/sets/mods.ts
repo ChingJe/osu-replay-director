@@ -8,7 +8,7 @@
 
 import { STYLE_PACK_LIMITS } from '../../../styles/style-pack-limits.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
-import { READY } from '../shared.ts';
+import { OWN_SPEED, READY, SPEED_TEXT } from '../shared.ts';
 import { cutChip, cutPlate } from '../cut-draw.ts';
 import { bracketBadge, bracketMark } from './bracket-mods.ts';
 import { FIT_WIDTH } from './fit.ts';
@@ -29,14 +29,8 @@ type Align = (typeof ALIGNS)[number];
 const LAYOUT_ALIGN = { left: 'start', center: 'center', right: 'end' } as const;
 const ORIGIN = { left: 0, center: '50%', right: '100%' } as const;
 
-/** What the speed is written as: the play's rate with two decimals and the sign. */
-const SPEED_TEXT = '{fixed(rate, 2)}×';
-
-/**
- * Whether the speed is written: the option is on and the play runs at a rate other than the one
- * its speed mod is known by (the mod has its own speed set).
- */
-const SPEED_SHOWN = 'var(--speed) and (rate ?? 1) != (rate.normal ?? rate ?? 1)';
+/** Whether the speed is written: the option is on and the speed mod has its own speed set. */
+const SPEED_SHOWN = `var(--speed) and ${OWN_SPEED}`;
 
 /** How wide the speed is, as a share of the text's size, and the room it takes when it is written (an estimate, for icons to give way). */
 const SPEED_WIDTH = 3;

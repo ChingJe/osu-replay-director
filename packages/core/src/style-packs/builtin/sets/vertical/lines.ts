@@ -168,6 +168,7 @@ function player(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
             {
               ...playerMods(tokens, {
                 ...MOD,
+                speed: { lead: 8, width: 66 },
                 size: 28,
                 weight: 500,
                 ink: INK,

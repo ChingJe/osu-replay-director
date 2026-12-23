@@ -30,8 +30,8 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 40, y: 212, width: 476, height: 120 },
-  playerInfo: { x: 520, y: 202, width: 530, height: 140 },
+  mapInfo: { x: 40, y: 212, width: 444, height: 120 },
+  playerInfo: { x: 486, y: 202, width: 564, height: 140 },
   combo: { x: 120, y: 1395, width: 410, height: 120 },
   pp: { x: 550, y: 1395, width: 410, height: 120 },
   leaderboard: { x: 392, y: 1525, width: 568, height: 75 },
@@ -78,7 +78,7 @@ function song(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
 }
 
 /** The brackets round the picture; the picture turns inside them when it shakes. */
-const PICTURE = { x: 400, y: 10, frame: 120, reach: 8 } as const;
+const PICTURE = { x: 434, y: 10, frame: 120, reach: 8 } as const;
 const MOD = { width: 48, height: 36, gap: 4 } as const;
 
 function player(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
@@ -99,6 +99,7 @@ function player(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
     children: [
       playerMods(tokens, {
         ...MOD,
+        speed: { lead: 6, width: 92 },
         size: 28,
         weight: 700,
         ink: 'theme.accent',

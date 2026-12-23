@@ -69,7 +69,8 @@ A layout preset is made for one shape of video: that of the project it was saved
   that appears has an **Undo**, and the layout preset's own file does not change.
 - The built-in ones made for vertical videos have the song and the player at the top, a wide
   playfield, and the combo, the pp and your place on the leaderboard under it, with a beatmap card
-  and a results card of the same look:
+  and a results card of the same look. A speed mod that runs at a rate of its own has it written
+  after it (`DT 1.15×`):
   - **Arc Vertical**: leaning plates with a thin rule, the song and the player on none.
   - **Block Vertical**: square black, yellow and white blocks set edge to edge.
   - **Hairline Vertical**: light type and thin lines on no plates. The letters and lines

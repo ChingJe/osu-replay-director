@@ -187,6 +187,7 @@ function player(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
               children: [
                 playerMods(tokens, {
                   ...MOD,
+                  speed: { lead: 6, width: 68 },
                   size: 28,
                   weight: 700,
                   ink: CUT_COLOURS.light,

@@ -109,6 +109,7 @@ function player(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
       children: [
         playerMods(tokens, {
           ...MOD,
+          speed: { lead: 6, width: 80 },
           size: 28,
           weight: 800,
           plate: {

@@ -5,10 +5,12 @@ import {
   ACCURACY_TEXT,
   FREE_TEXT_SHADOW,
   FREE_TEXT_VARS,
+  OWN_SPEED,
   PLACEHOLDER_TONES,
   READY,
   SECONDARY_TEXT,
   SHOW_MODS_PARAM,
+  SPEED_TEXT,
   builtinManifest,
   cornerMarks,
   plateNodes,
@@ -95,11 +97,6 @@ const MODS = { x: BAR.second + 78, size: 20, gap: 6, before: 16, icon: 22 } as c
 const MODS_SHOWN = 'var(--showMods) and (length(play.modList) ?? 0) > 0';
 
 /**
- * Whether the play has a speed of its own (not the speed mod's usual one), written after the mods.
- */
-const SPEED_SHOWN = '(rate ?? 1) != (rate.normal ?? rate ?? 1)';
-
-/**
  * The room the mods and the global rank share: from the mods' start to `before` px before the end
  * of the rank.
  */
@@ -120,7 +117,7 @@ const WANTS = { acronym: 29, speed: 48, rankLetter: 13.5, rankLeast: 0.75 } as c
 const SCORE_ROOM = `box.width / 2 - ${BAR.middleGap + BAR.second + 8} - 17 * length(${PLACE_TEXT})`;
 
 /** What the mods want: their acronyms (or icons) and the speed when it is the play's own. */
-const MODS_WANT = `(length(play.modList) ?? 0) * ${WANTS.acronym} + (${SPEED_SHOWN} ? ${WANTS.speed} : 0)`;
+const MODS_WANT = `(length(play.modList) ?? 0) * ${WANTS.acronym} + (${OWN_SPEED} ? ${WANTS.speed} : 0)`;
 
 /** What the global rank wants. */
 const RANK_WANT = `length(${rankText('player.globalRank')}) * ${WANTS.rankLetter}`;
@@ -149,8 +146,8 @@ function speedText(id: string, height: number): StyleNode {
   return {
     type: 'text',
     id,
-    visible: SPEED_SHOWN,
-    text: '{fixed(rate, 2)}×',
+    visible: OWN_SPEED,
+    text: SPEED_TEXT,
     x: 0,
     y: height / 2,
     valign: 'middle',

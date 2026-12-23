@@ -316,7 +316,8 @@ const VERTICAL_PRESETS = [
     BLOCK_TOKENS,
     'For vertical videos: square blocks over and under a wide playfield, the combo and the pp the largest.',
     {
-      health: [box(0, 337, 1080, 53.76), { gap: 124 }],
+      // The bar of the look starts 11 px inside its box: this one is to reach the sides of the frame.
+      health: [box(-11, 337, 1102, 53.76), { gap: 124 }],
       hitError: VERTICAL_HIT_ERROR,
       accuracy: [box(700, 1513, 260, 72)],
     },
