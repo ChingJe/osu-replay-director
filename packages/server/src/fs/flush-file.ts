@@ -31,7 +31,7 @@ export async function flushFolder(folder: string): Promise<boolean> {
 }
 
 async function flush(file: string): Promise<void> {
-  // Windows flushes only what is open for writing, which a read-only file cannot be.
+  // It is opened for writing on Windows, which a read-only file cannot be.
   const { mode } = await stat(file);
   const unlock = process.platform === 'win32' && (mode & 0o200) === 0;
   if (unlock) await chmod(file, mode | 0o200);
@@ -43,6 +43,7 @@ async function flush(file: string): Promise<void> {
 }
 
 async function syncAt(place: string): Promise<void> {
+  // Windows flushes files and folders that are open for writing; with `r` it answers EPERM.
   const handle = await open(place, process.platform === 'win32' ? 'r+' : 'r');
   try {
     await handle.sync();
