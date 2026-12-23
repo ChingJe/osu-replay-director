@@ -52,7 +52,8 @@ export type FakeFilteredBoards = Readonly<Record<string, readonly (readonly [str
  * `avatars`, every player has a profile picture on the image host (`avatarAddress`), which
  * `osuApi.pictures` downloads as it does (see `fakeImageHost`); without, none has. With `boards`,
  * a leaderboard asked for with mods is answered from them as the website does, the cache has the
- * ones that answered before, and the mods asked for are kept (`leaderboardAsks`); a request listed in `failing`
+ * ones that answered before, and the mods the website itself was asked for are kept
+ * (`leaderboardAsks`); a request listed in `failing`
  * (its mods written together) fails as one over the rate limit does. With `realPerformance` the
  * pp channels are left to the .NET helper, whose stars, pp and strains belong to the beatmap
  * (the made-up ones do not: see `PP_PER_OBJECT`).
@@ -264,6 +265,8 @@ export async function fakeOnlineAnswers(
             const mods = (request.mods as string[] | undefined) ?? [];
             if (boards !== null && mods.length > 0) {
               const key = mods.join('');
+              // Like the API client: what it keeps answers, and the website is not asked.
+              if (kept.has(key) && away.since === null) return filtered(mods);
               mineAsks.push(key);
               if (failingNow.includes(key)) {
                 return { __error: { code: 'API_RATE_LIMITED', message: 'over the limit' } };
@@ -449,7 +452,10 @@ export async function fakeOnlineOf(
   };
 }
 
-/** The mods of the filtered leaderboards asked for since `fakeOnlineAnswers` (with `boards`), in order. */
+/**
+ * The mods of the filtered leaderboards the website was asked for since `fakeOnlineAnswers` (with
+ * `boards`), in order: not of those the API client's cache answered.
+ */
 export function leaderboardAsks(launchedApp: LaunchedApp): Promise<string[]> {
   return launchedApp.app.evaluate(() => [
     ...((globalThis as { __ordLeaderboardAsks?: string[] }).__ordLeaderboardAsks ?? []),
