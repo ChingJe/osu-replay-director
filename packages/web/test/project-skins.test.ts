@@ -646,6 +646,27 @@ describe('a skin that was gone and is there again', () => {
   });
 });
 
+describe('another version opened on the same screen', () => {
+  it('has its skins seen to, also those the version before it named', async () => {
+    world.presence.set(MINE, GONE);
+    const { state, skins, close } = await open(id);
+    const { project } = state;
+    state.undo();
+    const named = state.project;
+    state.redo();
+    expect(state.project).toBe(project);
+    expect(skins.unasked).toBe(false);
+    state.reset(named);
+    expect(skins.unasked).toBe(true);
+    await skins.lookAtNew();
+    expect(skins.unasked).toBe(false);
+    await skins.settle();
+    expect(skinsOf(state.timeline)).toEqual([DEFAULT_SKIN_ID]);
+    expect(state.undoLabel).toBe('Skin not found: using Clean');
+    await close();
+  });
+});
+
 describe('a project whose skins are gone', () => {
   it('takes the default skin and text badges in one step, and says that Undo brings them back', async () => {
     world.presence.set(MINE, GONE);

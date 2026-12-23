@@ -11,7 +11,6 @@ import type {
   LayoutPreset,
   LayoutPresetParts,
   SkinInfo,
-  SkinPresence,
 } from '@ord/core';
 import {
   editTimelineProblem,
@@ -49,7 +48,6 @@ import type { SelectedLayoutPreset } from '../src/prefs/prefs-store.ts';
 import { openProject as openStored, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { currentStyles } from '../src/render/pack/installed-packs.ts';
-import { takeAbsentSkins } from '../src/skin/absent-skins.ts';
 import { askedStarts, studioStarts } from '../src/studio/versions/vertical-start.ts';
 import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 import { element, videoTrack } from '../../core/test/edit-fixtures.ts';
@@ -518,42 +516,42 @@ describe('the skins of a layout preset the user saved', () => {
 describe('what the studio offers', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('is the layout preset chosen for vertical versions, with the skins that are away', async () => {
-    const parts = withSkinnedAccuracy(await tallParts(), 'Skin that is away');
-    const asked: unknown[] = [];
-    const answers: Record<string, unknown> = {
-      'library.listSkins': [HERE],
-      'layoutPresets.get': { layoutPreset: saved(parts) },
-    };
-    vi.stubGlobal('window', {
-      ord: {
-        invoke: async (channel: string, request: unknown) => {
-          asked.push([channel, request]);
-          return { ok: true, value: answers[channel] };
+  it.each(['away', 'gone'])(
+    'is the layout preset chosen, with its skin that is %s',
+    async (state) => {
+      const parts = withSkinnedAccuracy(await tallParts(), 'Unlisted');
+      const asked: unknown[] = [];
+      const answers: Record<string, unknown> = {
+        'library.listSkins': [HERE],
+        'library.unlistedSkins': [{ id: 'imported:unlisted', name: 'Unlisted', state }],
+        'layoutPresets.get': { layoutPreset: saved(parts) },
+      };
+      vi.stubGlobal('window', {
+        ord: {
+          invoke: async (channel: string, request: unknown) => {
+            asked.push([channel, request]);
+            return { ok: true, value: answers[channel] };
+          },
         },
-      },
-    });
-    takeAbsentSkins(
-      new Map([['imported:away', { state: 'away', name: 'Skin that is away' } as SkinPresence]]),
-    );
-    rememberLayoutPreset({ id: 'layoutPreset:3', name: 'Wide sample' });
-    rememberLayoutPreset(MINE, 'vertical');
-    const source = {
-      fitter: applying(PASSED).fitter,
-      prefs: () => DEFAULT_PREFS,
-      context: () => editContext(PASSED),
-    };
-    const { starts: offered } = await studioStarts(source, null);
-    const was = horizontal(PASSED);
-    await offered[0]!.prepare(was);
-    const { project, notes } = offered[0]!.make(was)!;
-    expect(asked).toContainEqual(['layoutPresets.get', { id: '7' }]);
-    expect(notes).toEqual([]);
-    const accuracy = elementClipsOf(project.timeline).find(({ type }) => type === 'accuracy');
-    expect(accuracy!.skinId).toBe('imported:away');
-    takeAbsentSkins(new Map([['imported:away', { state: 'here' } as SkinPresence]]));
-    forgetLayoutPreset();
-  });
+      });
+      rememberLayoutPreset({ id: 'layoutPreset:3', name: 'Wide sample' });
+      rememberLayoutPreset(MINE, 'vertical');
+      const source = {
+        fitter: applying(PASSED).fitter,
+        prefs: () => DEFAULT_PREFS,
+        context: () => editContext(PASSED),
+      };
+      const { starts: offered } = await studioStarts(source, null);
+      const was = horizontal(PASSED);
+      await offered[0]!.prepare(was);
+      const { project, notes } = offered[0]!.make(was)!;
+      expect(asked).toContainEqual(['layoutPresets.get', { id: '7' }]);
+      expect(notes).toEqual([]);
+      const accuracy = elementClipsOf(project.timeline).find(({ type }) => type === 'accuracy');
+      expect(accuracy!.skinId).toBe('imported:unlisted');
+      forgetLayoutPreset();
+    },
+  );
 });
 
 describe('the colours of the texts of the horizontal project', () => {

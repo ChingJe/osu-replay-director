@@ -15,7 +15,6 @@ import {
   withoutSkin,
 } from '@ord/core/edit';
 import type { EditContext, EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
-import { call } from '../../ipc.ts';
 import type { PresetFitter } from '../../layout-presets/fit-preset.ts';
 import { readLayoutPreset } from '../../layout-presets/layout-preset-library.ts';
 import { withPreset } from '../../layout-presets/preset-on-project.ts';
@@ -27,7 +26,7 @@ import type { Prefs } from '../../prefs/prefs.ts';
 import { unreadSkinNotes } from '../../project/look-fit.ts';
 import { cardBackgroundOf, marksThrough } from '../../project/project.ts';
 import type { InOut, StudioProject } from '../../project/project.ts';
-import { withAwaySkins } from '../../skin/absent-skins.ts';
+import { skinsToName } from '../../skin/absent-skins.ts';
 import type { VerticalMade, VerticalStart, VerticalStarts } from './file-host.ts';
 
 export interface VerticalStartSource {
@@ -234,10 +233,8 @@ export function studioStarts(
   source: Omit<VerticalStartSource, 'listSkins'>,
   layoutPresetId: string | null,
 ): Promise<VerticalStarts> {
-  const listSkins = async (): Promise<readonly SkinInfo[]> =>
-    withAwaySkins(await call('library.listSkins', {}));
   return askedStarts(
-    { ...source, listSkins },
+    { ...source, listSkins: () => skinsToName(true) },
     layoutPresetId,
     selectedLayoutPreset('vertical'),
     readLayoutPreset,

@@ -72,8 +72,10 @@ const isExporting = ({ items }: ExportQueueState): boolean =>
 export class ProjectSkins {
   private readonly host: ProjectSkinsHost;
   private mount: SkinnedMount | null = null;
-  /** The skins asked about for the project on screen. */
+  /** The skins asked about for the project `askedFor`. */
   private readonly asked = new Set<string>();
+  /** Null until the first playback has loaded, whose skins are asked about before. */
+  private askedFor: object | null = null;
   /** The skins replaced in each project: one an undo brought back stays until an export. */
   private readonly replaced = new WeakMap<object, Set<string>>();
   private back: NamedSkin[] = [];
@@ -99,9 +101,18 @@ export class ProjectSkins {
     return state === null ? [] : skinsNamedBy(state.project, currentStyles());
   }
 
+  private notAsked(): string[] {
+    const whose = this.host.state()?.lineage ?? null;
+    if (whose !== this.askedFor) {
+      if (this.askedFor !== null) this.asked.clear();
+      this.askedFor = whose;
+    }
+    return this.named().filter((id) => !this.asked.has(id));
+  }
+
   /** Whether the project names a skin it has not been asked where it stands. */
   get unasked(): boolean {
-    return this.named().some((id) => !this.asked.has(id));
+    return this.notAsked().length > 0;
   }
 
   /** Before `more` and the skins of the project are loaded: finds out which cannot be read. */
@@ -114,7 +125,7 @@ export class ProjectSkins {
 
   /** Finds out where the skins the project came to name stand (see `unasked`). */
   async lookAtNew(): Promise<void> {
-    const ids = this.named().filter((id) => !this.asked.has(id));
+    const ids = this.notAsked();
     const found = await askForSkins(ids);
     for (const id of ids) this.asked.add(id);
     if (found !== null && !this.disposed) this.take(found);
