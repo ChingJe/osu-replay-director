@@ -62,9 +62,9 @@ builtin:accuracy.arc
 builtin:strainGraph.arc
   strains: item.aim item.reading item.speed
 builtin:leaderboard.arc
-  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.slot
+  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.slot item.speed
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
-  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total
+  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.speed
 builtin:keys.arc
   keys.presses: item.beatmapEnd item.beatmapStart item.key
 builtin:combo.arc
@@ -75,9 +75,9 @@ builtin:mods.arc
   play.modList: item.acronym item.icon item.icon.aspect
 builtin:stars.arc-badge
 builtin:leaderboard.arc-chase
-  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot
+  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot item.speed
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
-  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total
+  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.speed
 builtin:combo.arc-track
 builtin:hitError.arc-histogram
   hitError.bins: item.count item.height item.lit item.result
@@ -97,9 +97,9 @@ builtin:accuracy.block
 builtin:strainGraph.block
   strains: item.readingPart item.total
 builtin:leaderboard.block
-  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.slot
+  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.slot item.speed
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
-  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total
+  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.speed
 builtin:keys.block
   keys.presses: item.beatmapEnd item.beatmapStart item.key
 builtin:combo.block
@@ -110,9 +110,9 @@ builtin:mods.block
   play.modList: item.acronym item.icon item.icon.aspect
 builtin:stars.block-badge
 builtin:leaderboard.block-chase
-  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot
+  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot item.speed
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
-  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total
+  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.speed
 builtin:combo.block-track
 builtin:mapInfo.block-vertical
 builtin:playerInfo.block-vertical
@@ -130,9 +130,9 @@ builtin:accuracy.hairline
 builtin:strainGraph.hairline
   strains: item.readingPart item.total
 builtin:leaderboard.hairline
-  follow.rows: item.accuracy.text item.combo.max item.count.miss item.fade item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.slot
+  follow.rows: item.accuracy.text item.combo.max item.count.miss item.fade item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.slot item.speed
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
-  leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total
+  leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.speed
 builtin:keys.hairline
   keys.presses: item.beatmapEnd item.beatmapStart item.key
 builtin:combo.hairline
@@ -142,9 +142,9 @@ builtin:pp.hairline
 builtin:mods.hairline
   play.modList: item.acronym item.icon item.icon.aspect
 builtin:leaderboard.hairline-chase
-  follow.rows: item.accuracy.text item.combo.max item.count.miss item.fade item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot
+  follow.rows: item.accuracy.text item.combo.max item.count.miss item.fade item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot item.speed
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
-  leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total
+  leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.speed
 builtin:combo.hairline-track
 builtin:mapInfo.hairline-vertical
 builtin:playerInfo.hairline-vertical
@@ -162,9 +162,9 @@ builtin:accuracy.arcade
 builtin:strainGraph.arcade
   strains: item.readingPart item.total
 builtin:leaderboard.arcade
-  follow.rows: item.accuracy.text item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.slot
+  follow.rows: item.accuracy.text item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.slot item.speed
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
-  leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total
+  leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.speed
 builtin:keys.arcade
   keys.presses: item.beatmapEnd item.beatmapStart item.key
 builtin:combo.arcade
@@ -175,9 +175,9 @@ builtin:mods.arcade
   play.modList: item.acronym item.icon item.icon.aspect
 builtin:stars.arcade-badge
 builtin:leaderboard.arcade-chase
-  follow.rows: item.accuracy.text item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot
+  follow.rows: item.accuracy.text item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot item.speed
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
-  leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total
+  leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.speed
 builtin:combo.arcade-track
 builtin:mapInfo.arcade-vertical
 builtin:playerInfo.arcade-vertical
@@ -195,9 +195,9 @@ builtin:accuracy.riso
 builtin:strainGraph.riso
   strains: item.aim item.reading item.speed
 builtin:leaderboard.riso
-  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.slot
+  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.slot item.speed
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
-  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total
+  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.speed
 builtin:keys.riso
   keys.presses: item.beatmapEnd item.beatmapStart item.key
 builtin:combo.riso
@@ -208,9 +208,9 @@ builtin:mods.riso
   play.modList: item.acronym item.icon item.icon.aspect
 builtin:stars.riso-badge
 builtin:leaderboard.riso-chase
-  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot
+  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot item.speed
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
-  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total
+  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.speed
 builtin:combo.riso-track
 builtin:mapInfo.riso-vertical
 builtin:playerInfo.riso-vertical
@@ -228,9 +228,9 @@ builtin:accuracy.visor
 builtin:strainGraph.visor
   strains: item.aim item.reading item.speed
 builtin:leaderboard.visor
-  follow.rows: item.accuracy.text item.combo.max item.count.miss item.fade item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.score.total item.slot
+  follow.rows: item.accuracy.text item.combo.max item.count.miss item.fade item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.score.total item.slot item.speed
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
-  leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.score.total
+  leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.score.total item.speed
 builtin:keys.visor
   keys.presses: item.beatmapEnd item.beatmapStart item.key
 builtin:combo.visor
@@ -241,9 +241,9 @@ builtin:mods.visor
   play.modList: item.acronym item.icon item.icon.aspect
 builtin:stars.visor-badge
 builtin:leaderboard.visor-chase
-  follow.rows: item.accuracy.text item.combo.max item.count.miss item.fade item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.score item.score.total item.slot
+  follow.rows: item.accuracy.text item.combo.max item.count.miss item.fade item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.score item.score.total item.slot item.speed
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
-  leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.score item.score.total
+  leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.score item.score.total item.speed
 builtin:combo.visor-track
 builtin:mapInfo.visor-vertical
 builtin:playerInfo.visor-vertical
@@ -261,9 +261,9 @@ builtin:accuracy.facet
 builtin:strainGraph.facet
   strains: item.aim item.reading item.speed item.total
 builtin:leaderboard.facet
-  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.slot
+  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.slot item.speed
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
-  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total
+  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score.total item.speed
 builtin:keys.facet
   keys.presses: item.beatmapEnd item.beatmapStart item.key
 builtin:combo.facet
@@ -274,9 +274,9 @@ builtin:mods.facet
   play.modList: item.acronym item.icon item.icon.aspect
 builtin:stars.facet-badge
 builtin:leaderboard.facet-chase
-  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot
+  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot item.speed
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
-  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total
+  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.speed
 builtin:combo.facet-track
 builtin:mapInfo.facet-vertical
 builtin:playerInfo.facet-vertical

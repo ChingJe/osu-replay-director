@@ -51,7 +51,7 @@ export interface ModChipsSpec {
    * is never reached.
    */
   readonly fitsWidth?: boolean;
-  /** Brackets of this line instead of the look's, round the whole chip with the room at its left. */
+  /** Brackets of this line instead of the look's. */
   readonly brackets?: BracketLine;
 }
 
@@ -179,7 +179,8 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode[] 
           text(colour),
         ]);
         break;
-      case 'bracket':
+      case 'bracket': {
+        const { arm, stroke } = spec.brackets ?? style;
         item = chip(`${size} * 0.4`, [
           ...(spec.backing === undefined
             ? []
@@ -194,15 +195,16 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode[] 
               ]),
           strut(`${id}-strut`, 0, chipHeight),
           ...cornerBrackets(`${id}-br`, {
-            ...(spec.brackets === undefined
-              ? { arm: style.arm, stroke: style.stroke }
-              : { ...spec.brackets, padLeft: `${size} * 0.4` }),
+            arm,
+            stroke,
+            padLeft: `${size} * 0.4`,
             colour,
             height: chipHeight,
           }),
           text(colour),
         ]);
         break;
+      }
       case 'slanted': {
         // A parallelogram: the text's own plate with a slant, drawn as one shape (a rectangle with a
         // triangle at each end leaves a seam where they meet).

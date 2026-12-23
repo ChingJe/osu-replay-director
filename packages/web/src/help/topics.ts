@@ -222,7 +222,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'library-location',
     title: 'Moving the library folder',
     body: [
-      'The Library category of the settings (the gear) shows where the app keeps its imported files; Change… moves them to another folder, and “Reset to default” moves them back. A new or empty folder is used as it is. A folder that already holds other things gets a new folder named osu-replay-director inside it for the library, which must itself be empty if it is there already. The dialog shows the folder that will be used before anything moves. “Open folder” shows the folder in the file manager.',
+      'The Library category of the settings (the gear) shows where the app keeps its imported files; Change… moves them to another folder, and “Reset to default” moves them back. A new or empty folder is used as it is. A folder that already holds other things gets a new folder named osu-replay-director inside it for the library, which must itself be empty if it is there already. “Reset to default” also works when other things are in the default folder: they stay as they are, and only something whose name the library needs, such as a songs folder, has to be moved or renamed first; the message says which. The dialog shows the folder that will be used before anything moves. “Open folder” shows the folder in the file manager.',
       'Every file is copied and checked before the old ones are removed; if anything fails, everything stays in the old folder. Playback and importing stop while the library moves. The osu! folders are not affected.',
       'Only what the app keeps there moves. Other files and folders in the old folder stay where they are, and so does a file that changed during the move; the app says so once, and “Open folder” shows them.',
     ],
@@ -254,7 +254,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'auto-mods',
     title: 'Auto’s mods and speed',
     body: [
-      'The Auto tab of the detail panel chooses the mods Auto plays with: EZ, HT, NF, HR, HD, DT, NC and FL. Mods that cannot go together replace each other (EZ or HR; one of DT, NC and HT).',
+      'The Auto tab of the detail panel chooses the mods Auto plays with: EZ, HD, DT, NC, HT, HR, FL and NF. Mods that cannot go together replace each other (EZ or HR; one of DT, NC and HT).',
       'With DT or NC the speed can be set from 1.01× to 2.00×, with HT from 0.50× to 0.99×. The tab shows what the settings become (CS, AR, OD, HP, BPM, length): higher in red, lower in green.',
       'The mods chosen here are remembered and are what a new project starts with. The playback screen shows a project’s own mods; to change them, open the studio and use Mods in the top bar: choose, then press Apply. The play loads again, the timeline follows the new speed and one Undo brings everything back.',
     ],

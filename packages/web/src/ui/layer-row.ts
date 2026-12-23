@@ -147,7 +147,13 @@ export function layerRow(config: LayerRowConfig): HTMLElement {
 function rename(config: LayerRowConfig, title: HTMLElement): void {
   const input = el('input', {
     class: 'studio-layer__input',
-    attrs: { type: 'text', value: config.name, maxlength: String(MAX_NAME), 'aria-label': 'Name' },
+    attrs: {
+      type: 'text',
+      value: config.name,
+      maxlength: String(MAX_NAME),
+      'aria-label': 'Name',
+      'data-takes-esc': '',
+    },
   });
   let done = false;
   const finish = (save: boolean): void => {

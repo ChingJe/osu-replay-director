@@ -318,11 +318,11 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'beatmap.background': general('image', 'The beatmap’s background picture; no value without one.'),
   'play.mods': general(
     'text',
-    'The mods as acronyms (`HDDT`); `NM` for a play without mods; empty when the clip hides every mod of the play.',
+    'The mods as acronyms in the order players write them (`HDDTHR`); `NM` for a play without mods; empty when the clip hides every mod of the play.',
   ),
   'play.modList': general(
     'list',
-    'The mods of the play, one item each; empty for a play without mods and when the clip hides every mod of the play.',
+    'The mods of the play, one item each, in the order players write them; empty for a play without mods and when the clip hides every mod of the play.',
   ),
   'play.hasModIcons': {
     ...general(

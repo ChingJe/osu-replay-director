@@ -168,6 +168,56 @@ export const SPEED_TEXT = '{fixed(rate, 2)}×';
 /** Whether the play runs at a rate other than the one its speed mod is known by. */
 export const OWN_SPEED = '(rate ?? 1) != (rate.normal ?? rate ?? 1)';
 
+/** Whether the mod of the item sets the speed of the play, to one of its own. */
+export const SETS_SPEED = `${OWN_SPEED} and (item.acronym == 'DT' or item.acronym == 'NC' or item.acronym == 'HT' or item.acronym == 'DC')`;
+
+/** `node` under ids of its own (`mod-text` is `own-text`), for a pack that draws it a second time. */
+function secondOf(node: StyleNode): StyleNode {
+  return {
+    ...node,
+    id: String(node.id).replace(/^mod/u, 'own'),
+    ...(Array.isArray(node.children) ? { children: node.children.map(secondOf) } : {}),
+  };
+}
+
+/** More would put a style over the shapes a frame may have: this row is counted besides the usual one. */
+const MOST_BESIDE_SPEED = 12;
+
+/**
+ * The repeat `list` of a play's mods as two of them: as it is, and for a play whose speed is
+ * written (`shown`) one that has `speed` right after the mod that sets it, `gap` px from it. The
+ * marks of the second are as wide as they are drawn, so the row must stand in a group that hugs it.
+ */
+export function withSpeed(
+  list: StyleNode & { readonly item: StyleNode },
+  spec: {
+    readonly shown: string;
+    /** The mark of the second, when it is not that of `list`. */
+    readonly item?: StyleNode;
+    readonly gap: number;
+    readonly height: number;
+    readonly speed: StyleNode;
+  },
+): StyleNode[] {
+  return [
+    { ...list, visible: `not (${spec.shown})` },
+    {
+      ...list,
+      id: String(list.id).replace(/^mod/u, 'own'),
+      max: MOST_BESIDE_SPEED,
+      visible: spec.shown,
+      item: {
+        type: 'group',
+        id: `${String(list.item.id).replace(/^mod/u, 'one')}`,
+        hug: true,
+        height: spec.height,
+        layout: { direction: 'row', gap: spec.gap },
+        children: [secondOf(spec.item ?? list.item), { ...spec.speed, visible: SETS_SPEED }],
+      },
+    },
+  ];
+}
+
 /** The accuracy as the HUD writes it. */
 export const ACCURACY_TEXT = '{accuracy.text}%';
 

@@ -61,7 +61,7 @@ export interface OnlinePlayInput extends LeaderboardAsk {
   md5: string;
   /** The replay's player name; "Auto" (or none) names nobody to look up. */
   playerName: string;
-  /** Whether the osu! API is connected (`osuApi.status`); nothing is asked without it. */
+  /** Whether the website can be asked (`askApiUsable`). */
   online: boolean;
 }
 

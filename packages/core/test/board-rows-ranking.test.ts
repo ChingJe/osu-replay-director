@@ -163,6 +163,23 @@ describe('values typed for a row', () => {
     ).toEqual([]);
   });
 
+  it('leave the rate of the play behind when the mods are typed, and only then', () => {
+    const fast = {
+      ...SCORES[0]!,
+      mods: [{ acronym: 'DT', settings: { speed_change: 1.15 } }],
+    };
+    const rowOf = (edit: { mods?: string; name?: string }) =>
+      liveLeaderboard(
+        { ...board({ edits: { [ALPHA]: edit }, added: [] }), scores: [fast] },
+        sources(),
+        LIVE,
+        80,
+        'A',
+      ).rows.find((r) => r.id === ALPHA)!;
+    expect(rowOf({ name: 'Anon' })).toMatchObject({ mods: ['DT'], rate: 1.15 });
+    expect(rowOf({ mods: 'DT' })).not.toHaveProperty('rate');
+  });
+
   it('do not change the live row', () => {
     const typed = board({ edits: { [ALPHA]: { name: 'Anon', pp: 1 } }, added: [] });
     const live = liveLeaderboard(typed, sources(), LIVE, 80, 'A').rows.find((r) => r.live)!;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frameOf, packWith, playData, textOf } from './style-pack-run-fixtures.ts';
+import { frameOf, packWith, playData, programOf, textOf } from './style-pack-run-fixtures.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 
 const text = (
@@ -8,6 +8,22 @@ const text = (
 ): string | null => textOf(`{${expression}}`, { values });
 
 describe('style pack expressions at run time', () => {
+  it('compiles an expression a pack writes in several places once', () => {
+    const { root, values } = programOf(
+      packWith({
+        root: [
+          { type: 'rect', x: 'combo * 2', width: 'combo + 1', height: 4 },
+          { type: 'rect', x: 'combo * 2', width: 4, height: 'combo * 2' },
+        ],
+      }),
+    );
+    const [first, second] = root;
+    expect(second!.props.get('x')).toBe(first!.props.get('x'));
+    expect(second!.props.get('height')).toBe(first!.props.get('x'));
+    expect(first!.props.get('width')).not.toBe(first!.props.get('x'));
+    expect(values).toEqual(['combo']);
+  });
+
   it('does arithmetic with the usual precedence', () => {
     expect(text('1 + 2 * 3')).toBe('7');
     expect(text('(1 + 2) * 3')).toBe('9');

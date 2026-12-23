@@ -301,7 +301,7 @@ describe('the Broadcast bar with Show mods', () => {
         expect(column).toBeDefined();
         const drawnParts = [
           ...report.texts
-            .filter((text) => text.id !== null && /^(mod-acronym|speed)/.test(text.id))
+            .filter((text) => text.id !== null && /^(own-acronym|speed|mods-speed)/.test(text.id))
             .map((text) => [text.x0, text.y0, text.x1, text.y1] as const),
           ...boxesOfIds(frame, new Set(['mod-icons-row-bar'])),
         ];
@@ -320,16 +320,20 @@ describe('the Broadcast bar with Show mods', () => {
           `mods end at ${right}, the global rank starts at ${start}`,
         ).toBeLessThanOrEqual(start - 16 + 0.5);
         expect(right).toBeLessThanOrEqual(BAR.box.width + 0.5);
-        // The speed is written after the mods.
+        // The speed is written after its mod, before the next one.
         const speed = report.texts.find((text) => text.text === '1.30×');
         expect(speed, report.texts.map((text) => text.text).join(' | ')).toBeDefined();
-        const before = Math.max(
-          ...report.texts
-            .filter((text) => text.id?.startsWith('mod-acronym'))
-            .map((text) => text.x1),
-          ...boxesOfIds(frame, new Set(['mod-icons-run-bar'])).map((box) => box[2]),
-        );
-        expect(speed!.x0).toBeGreaterThanOrEqual(before);
+        const marks =
+          kind === 'icons'
+            ? boxesOfIds(frame, new Set(['own-bar']))
+            : report.texts
+                .filter((text) => text.id === 'own-acronym')
+                .map((text) => [text.x0, text.y0, text.x1, text.y1] as const);
+        const at = list.findIndex((mod) => mod.acronym === 'DT');
+        expect(marks).toHaveLength(list.length);
+        expect(speed!.x0).toBeGreaterThanOrEqual(marks[at]![2] - 0.5);
+        const next = marks[at + 1];
+        if (next !== undefined) expect(speed!.x1).toBeLessThanOrEqual(next[0] + 0.5);
       });
     }
   }

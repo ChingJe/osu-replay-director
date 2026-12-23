@@ -10,7 +10,7 @@
 import { DEFAULT_BOARD_QUERY } from '@ord/core';
 import type { BoardQuery, PictureRef, SceneData } from '@ord/core';
 import { playSceneInput } from '../../export/scene-play.ts';
-import { call } from '../../ipc.ts';
+import { askApiUsable } from '../../playback/api-usable.ts';
 import type { PlayTarget } from '../../playback/load.ts';
 import type { PlaybackSession } from '../../playback/session.ts';
 import { difficultyMd5 } from '../../playback/widget-sources.ts';
@@ -82,10 +82,7 @@ export async function loadPlayScenes(parts: {
     replay?.beatmapMd5 ??
       (async () =>
         (await session.widgetFeed?.md5Of(parts.target)) ?? difficultyMd5(parts.target))(),
-    call('osuApi.status', {}).then(
-      (status) => status.state === 'connected',
-      () => false,
-    ),
+    askApiUsable(),
   ]);
   const { onlineBeatmap, topPlays, avatarUrl } = await loadSceneOnline(
     widgets,

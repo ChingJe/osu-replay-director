@@ -1,6 +1,7 @@
 /** The rows of a leaderboard as the items of `leaderboard.rows`. */
 
 import {
+  acronymsInWrittenOrder,
   colourOfHex,
   formatAccuracy,
   gradeColour,
@@ -64,9 +65,14 @@ function hasIconFor(row: Readonly<LeaderboardRow>, icons: ModIconLookup | null):
   return own !== null && shownRowMods(row).some((acronym) => own(acronym) !== null);
 }
 
-/** The mods a row shows, as acronyms: its own, without Classic (it is on every stable replay). */
+/**
+ * The mods a row shows, as acronyms in the order players write them: its own, without Classic (it
+ * is on every stable replay).
+ */
 function shownRowMods(row: Readonly<LeaderboardRow>): string[] {
-  return row.mods.filter((mod) => mod !== 'CL').slice(0, STYLE_PACK_LIMITS.mods);
+  return acronymsInWrittenOrder(row.mods)
+    .filter((mod) => mod !== 'CL')
+    .slice(0, STYLE_PACK_LIMITS.mods);
 }
 
 /**
@@ -139,7 +145,10 @@ export function leaderboardRowItems(
       accuracy: row.accuracy,
       'combo.max': row.maxCombo,
       'count.miss': row.misses,
-      mods: row.mods.filter((mod) => mod !== 'CL').join(''),
+      mods: acronymsInWrittenOrder(row.mods)
+        .filter((mod) => mod !== 'CL')
+        .join(''),
+      speed: row.rate ?? null,
       modStart: spans[at]![0],
       modEnd: spans[at]![1],
       hasModIcons: hasIconFor(row, icons),

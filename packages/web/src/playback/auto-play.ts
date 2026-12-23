@@ -3,7 +3,7 @@
  * and speed. Pure.
  */
 
-import { clockRate, createRules, hasMod } from '@ord/core';
+import { acronymsInWrittenOrder, clockRate, createRules, hasMod } from '@ord/core';
 import type { AppliedMod, RuleSet } from '@ord/core';
 
 /**
@@ -26,6 +26,6 @@ function hasSpeedMod(mods: readonly AppliedMod[]): boolean {
  */
 export function autoModsText(mods: readonly AppliedMod[]): string {
   if (mods.length === 0) return 'No mods';
-  const acronyms = `+${mods.map((mod) => mod.acronym).join('')}`;
+  const acronyms = `+${acronymsInWrittenOrder(mods.map((mod) => mod.acronym)).join('')}`;
   return hasSpeedMod(mods) ? `${acronyms} ${clockRate(mods).toFixed(2)}×` : acronyms;
 }

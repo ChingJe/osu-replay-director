@@ -5,7 +5,13 @@
  * on it hides the mod on all of them. Every click is one `setHiddenMods` step.
  */
 
-import { clipReadsModIcons, HIDEABLE_MODS, hiddenModsOf, resolveOptions } from '@ord/core';
+import {
+  acronymsInWrittenOrder,
+  clipReadsModIcons,
+  HIDEABLE_MODS,
+  hiddenModsOf,
+  resolveOptions,
+} from '@ord/core';
 import type { HideableMod } from '@ord/core';
 import type { SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
@@ -50,7 +56,7 @@ export function hiddenModsRows(
   if (cards.length === 0) return [];
   const ids = cards.map((card) => card.id);
   const lists = cards.map((card) => hiddenModsOf(card.hiddenMods));
-  const buttons = HIDEABLE_MODS.map((mod: HideableMod) => {
+  const buttons = acronymsInWrittenOrder(HIDEABLE_MODS).map((mod: HideableMod) => {
     const count = lists.filter((list) => list.includes(mod)).length;
     const pressed = count === lists.length ? 'true' : count === 0 ? 'false' : 'mixed';
     const button = el('button', {

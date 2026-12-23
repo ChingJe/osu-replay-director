@@ -227,7 +227,7 @@ function checkLocalRow(value: unknown, path: string): string {
       'grade',
       'pp',
     ],
-    ['scoreId', 'rateMods'],
+    ['scoreId', 'rateMods', 'rate'],
   );
   const id = pattern(fields.id, `${path}.id`, LOCAL_ID, 'r: and the start of a file’s SHA-256');
   text(fields.name, `${path}.name`, LOCAL_ROW_LIMITS.name);
@@ -245,6 +245,10 @@ function checkLocalRow(value: unknown, path: string): string {
   }
   for (const [index, mod] of list(fields.mods, `${path}.mods`, LOCAL_ROW_LIMITS.mods).entries()) {
     pattern(mod, `${path}.mods[${index}]`, ACRONYM, 'a mod acronym');
+  }
+  if (fields.rate !== undefined) {
+    const { rate } = LOCAL_ROW_LIMITS;
+    number(fields.rate, `${path}.rate`, rate.min, rate.max);
   }
   if (fields.rateMods !== undefined) {
     for (const [index, mod] of list(

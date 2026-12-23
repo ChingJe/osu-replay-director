@@ -93,6 +93,16 @@ describe('the export of the playback on screen', () => {
     expect(calls.openProjectExport.mock.calls[0]![0].drawsPlace).toBe(drawsPlace);
   });
 
+  it('has the requests that failed made again, however short ago', async () => {
+    const { ctx } = contextOf(
+      newTimeline(),
+      () => Promise.resolve(),
+      () => true,
+    );
+    await exportVideoOf(ctx)();
+    expect(calls.previewOnline.mock.calls[0]![3]).toMatchObject({ retryFailed: true });
+  });
+
   it('has nothing to judge in a project without cards', async () => {
     const { ctx } = contextOf(
       withoutCards(newTimeline()),

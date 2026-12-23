@@ -535,7 +535,8 @@ export class AssetLibrary {
         // The files before took a while, and the application was not stopped meanwhile.
         uses = await this.#usesNow(keep, uses).catch((error: unknown) => {
           this.#options.warn?.('What uses the files could not be read.', error);
-          return { ...uses, unsure: UNREAD_USES, version: null };
+          const unsure = error instanceof OrdError ? error.message : UNREAD_USES;
+          return { ...uses, unsure, version: null };
         });
         const why = await this.#whyKept(asset, uses, now);
         if (why !== null) {

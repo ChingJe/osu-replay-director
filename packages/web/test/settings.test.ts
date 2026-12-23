@@ -10,7 +10,7 @@ import {
 } from '@ord/core';
 import { describe, expect, it } from 'vitest';
 import { queryWords } from '../src/help/search.ts';
-import { helpTopic } from '../src/help/topics.ts';
+import { HELP_TOPICS, helpTopic } from '../src/help/topics.ts';
 import {
   SAMPLE_FILE_NAME_VALUES,
   fileNamePreview,
@@ -108,6 +108,17 @@ describe('the setting rows', () => {
     ]);
   });
 
+  it('call the cursor that follows the circles by its one name, here and in the manual', () => {
+    const row = SETTING_ROWS.find((entry) => entry.id === 'automatic-cursor-size')!;
+    expect(row.label).toBe('Follow circle size');
+    expect(helpTopic(row.help)?.title).toBe(row.label);
+    const texts = [
+      ...SETTING_ROWS.flatMap((entry) => [entry.label, entry.description]),
+      ...HELP_TOPICS.flatMap((topic) => [topic.title, ...topic.body, ...(topic.list ?? [])]),
+    ];
+    expect(texts.filter((text) => /automatic cursor size/i.test(text ?? ''))).toEqual([]);
+  });
+
   it('each have a "?" with a manual topic', () => {
     for (const row of SETTING_ROWS) expect(helpTopic(row.help), row.id).toBeDefined();
     expect(helpTopic('settings')).toBeDefined();
@@ -115,6 +126,11 @@ describe('the setting rows', () => {
 });
 
 describe('the settings search', () => {
+  it('finds Follow circle size by its name and by the words it had before', () => {
+    expect(search('follow circle size')).toEqual(['automatic-cursor-size']);
+    expect(search('automatic cursor size')).toEqual(['automatic-cursor-size']);
+  });
+
   it('finds rows in every category by label, description, keywords and category', () => {
     expect(search('fps')).toEqual(['fps', 'preview-rate']);
     expect(search('keychain')).toEqual(['api']);

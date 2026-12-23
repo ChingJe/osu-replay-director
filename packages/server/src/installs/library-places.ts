@@ -7,13 +7,10 @@ import { isFolder } from '../fs/is-folder.ts';
 import { isLink } from '../fs/reachable.ts';
 import { folderContains } from '../inside.ts';
 import { realPathOf, realPathOrGiven } from './folder-overlap.ts';
-import { within } from './questions.ts';
+import { PlaceQuestions, within } from './questions.ts';
 
 const LINK_LIMIT_MS = 30_000;
 const SLOW_MS = 3000;
-// Node has four file threads, and one that waits for a drive is taken: the last is for the files
-// of the library that opens instead.
-const MOST_ASKED = 3;
 
 interface Lead {
   real: string;
@@ -26,22 +23,12 @@ export interface LibraryPlace extends Lead {
   outward: boolean;
 }
 
-/** By where the link says it leads. One that does not answer is joined, not asked again. */
-const asking = new Map<string, Promise<Lead>>();
-const waiting: (() => void)[] = [];
-let asked = 0;
+/** By where the link says it leads. */
+const leads = new PlaceQuestions<Lead>();
 
 async function askLead(link: string, place: string): Promise<Lead> {
-  while (asked >= MOST_ASKED) await new Promise<void>((resolve) => waiting.push(resolve));
-  asked++;
-  try {
-    const real = await realPathOf(link).catch(() => place);
-    return { real, state: (await isFolder(link)) ? 'there' : 'missing' };
-  } finally {
-    asked--;
-    asking.delete(place);
-    waiting.shift()?.();
-  }
+  const real = await realPathOf(link).catch(() => place);
+  return { real, state: (await isFolder(link)) ? 'there' : 'missing' };
 }
 
 export type TellWait = (wait: LinkWait | null) => void;
@@ -66,11 +53,7 @@ function slowLinks(tell: TellWait) {
 
 async function leadOf(link: string, watch: ReturnType<typeof slowLinks>): Promise<Lead> {
   const place = path.resolve(path.dirname(link), await readlink(link));
-  let answer = asking.get(place);
-  if (answer === undefined) {
-    answer = askLead(link, place);
-    asking.set(place, answer);
-  }
+  const answer = leads.ask(place, () => askLead(link, place));
   const lead = within(answer, LINK_LIMIT_MS, { real: place, state: 'noAnswer' as const });
   return watch({ name: path.basename(link), place }, lead);
 }

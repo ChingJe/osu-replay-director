@@ -465,7 +465,7 @@ export const SETTING_ROWS: readonly SettingRow[] = [
   {
     id: 'automatic-cursor-size',
     category: 'playback',
-    label: 'Automatic cursor size',
+    label: 'Follow circle size',
     description: 'Shrinks the cursor on beatmaps with smaller circles.',
     keywords: 'cursor size scale automatic circle size cs',
     help: 'settings-automatic-cursor-size',

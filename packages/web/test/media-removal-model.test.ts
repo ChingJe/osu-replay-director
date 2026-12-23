@@ -89,6 +89,36 @@ describe('what a removal from the library says', () => {
     expect(both.kept).toBe(sentence);
   });
 
+  it('names the copies kept that use the files, each once', () => {
+    const only = ask({
+      usage: [usage(COPY.sha256, { keptIn: { projects: ['abc.json.damaged'] } })],
+    });
+    expect(only.kept).toBe(
+      'A copy kept of a project file uses it: abc.json.damaged in the projects folder of the library.',
+    );
+    const settings = { settings: ['settings.json.damaged'] };
+    const several = ask({
+      files: [COPY, LINKED],
+      usage: [
+        usage(COPY.sha256, { keptJobs: 1, keptIn: { exports: ['q.damaged'], ...settings } }),
+        usage(LINKED.sha256, { keptIn: { projects: ['a', 'b', 'c', 'd'], ...settings } }),
+      ],
+    });
+    expect(several.kept).toBe(
+      'Exports that this version cannot read were kept (q.damaged in the app’s settings folder), and they use them; one that a later version makes ends with a warning. ' +
+        'Copies kept of project files use them: a, b, c and 1 more in the projects folder of the library. ' +
+        'A copy kept of the settings uses them: settings.json.damaged in the library folder.',
+    );
+    const unnamed = ask({
+      files: [COPY, LINKED],
+      usage: [
+        usage(COPY.sha256, { keptJobs: 1, keptIn: { exports: ['q.damaged'] } }),
+        usage(LINKED.sha256, { keptJobs: 1 }),
+      ],
+    });
+    expect(unnamed.kept).not.toContain('q.damaged');
+  });
+
   it('says that uses may be missing, and why', () => {
     const note = 'The list of media files (media.json) is damaged, so any file may be in use.';
     expect(ask({ usage: [usage(COPY.sha256, { note })] }).unsure).toBe(note);

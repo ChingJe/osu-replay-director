@@ -8,6 +8,7 @@
  * only decides what is selected among its results. Pure.
  */
 
+import { acronymsInWrittenOrder } from '@ord/core';
 import type { LocalSourceStatus } from '@ord/core';
 import {
   EMPTY_FILTER,
@@ -188,7 +189,7 @@ export function conditionChips(filter: LibraryFilter, tab: LibraryTab): Conditio
       case 'onlyWithReplays':
         return { id, label: 'Has replays' };
       case 'mods':
-        return { id, label: `Mods: ${filter.mods.join(' + ')}` };
+        return { id, label: `Mods: ${acronymsInWrittenOrder(filter.mods).join(' + ')}` };
       default:
         return { id, label: `Player: ${filter.player ?? ''}` };
     }

@@ -197,6 +197,34 @@ describe('assetUsage', () => {
     expect(other!.unreadable).toBe(0);
   });
 
+  it('tells a link by the copies that name the library’s own copy of it', async () => {
+    const { read } = await sources();
+    const link = `link-${'c'.repeat(32)}`;
+    const copy = (name: string) => [{ name, keys: new Set([OTHER]) }];
+    const [usage] = await assetUsage(
+      {
+        ...read,
+        alsoNamed: async (key) => (key === link ? [OTHER] : []),
+        keptJobs: async () => [{ hashes: [OTHER], copy: 'q.damaged' }],
+        copies: async () => ({
+          projects: copy('p.damaged'),
+          layoutPresets: copy('l.v1-backup'),
+          settings: copy('s.damaged'),
+        }),
+      },
+      [link],
+    );
+    expect(usage).toMatchObject({
+      keptJobs: 1,
+      keptIn: {
+        exports: ['q.damaged'],
+        projects: ['p.damaged'],
+        layoutPresets: ['l.v1-backup'],
+        settings: ['s.damaged'],
+      },
+    });
+  });
+
   it('reads each project and layout preset once for all the files asked for', async () => {
     const { projects, layoutPresets, read } = await sources();
     await projects.save('aaaaaaaaaaaa', { ...META, name: 'One' }, { media: [HASH, OTHER] }, true);

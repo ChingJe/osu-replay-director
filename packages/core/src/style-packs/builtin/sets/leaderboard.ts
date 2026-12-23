@@ -19,7 +19,9 @@ import {
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
 import { leaderboardBrackets } from './leaderboard-brackets.ts';
 import { leaderboardLines } from './leaderboard-lines.ts';
+import { MODS_ON_ONE_LINE, ONE_LINE_OF_MODS, modLines } from './leaderboard-mods.ts';
 import { modIconsGroup } from './mod-icons.ts';
+import type { ModBadgeLook } from './mod-icons.ts';
 import { leaderboardSlabs } from './leaderboard-slabs.ts';
 import { leaderboardPaper } from './paper-leaderboard.ts';
 import { CUT_COLOURS, cutPlate } from '../cut-draw.ts';
@@ -204,6 +206,18 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
               fill: 'item.live ? theme.text : theme.surface',
             },
           ];
+  const modBadge: ModBadgeLook = {
+    fill: platePalette(tokens).raised,
+    text: (spec) =>
+      setText(tokens, {
+        ...spec,
+        align: 'center',
+        size: 10,
+        weight: 800,
+        shrink: 'both',
+        colour: tokens.palette.neutral,
+      }),
+  };
   return rowContent(tokens, [
     ...plates,
     dimmedPart([
@@ -316,23 +330,14 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         y: (row.height - mods.height) / 2,
         column: mods.width,
         height: mods.height,
-        badge: {
-          fill: platePalette(tokens).raised,
-          text: (spec) =>
-            setText(tokens, {
-              ...spec,
-              align: 'center',
-              size: 10,
-              weight: 800,
-              shrink: 'both',
-              colour: tokens.palette.neutral,
-            }),
-        },
+        visible: `item.hasModIcons and ${ONE_LINE_OF_MODS}`,
+        max: MODS_ON_ONE_LINE,
+        badge: modBadge,
       }),
       {
         type: 'group',
         id: 'mods',
-        visible: "item.mods != '' and item.hasModIcons != true",
+        visible: `item.mods != '' and item.hasModIcons != true and ${ONE_LINE_OF_MODS}`,
         x: `var(--contentWidth) - ${fromRight.mods}`,
         y: (row.height - mods.height) / 2,
         width: mods.width,
@@ -362,6 +367,27 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
           }),
         ],
       },
+      ...modLines({
+        x: `var(--contentWidth) - ${fromRight.mods}`,
+        width: mods.width,
+        inner: mods.width - 2 * mods.padding,
+        align: 'center',
+        lines: 4,
+        middle: 23,
+        size: 10,
+        text: (spec) => setText(tokens, { ...spec, weight: 800, colour: tokens.palette.neutral }),
+        plate: (spec) => ({
+          type: 'rect',
+          id: 'mod-lines-plate',
+          ...spec,
+          width: mods.width,
+          fill: platePalette(tokens).raised,
+        }),
+        plateHeight: plain ? 43 : 40,
+        iconsHeight: 41,
+        badge: modBadge,
+        speedInk: muted,
+      }),
     ]),
   ]);
 }

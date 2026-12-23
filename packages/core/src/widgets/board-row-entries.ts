@@ -12,7 +12,7 @@
  */
 
 import type { OsuScore } from '../api-osu.ts';
-import { changedRateAcronyms } from '../mods.ts';
+import { changedRate, changedRateAcronyms } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import { NO_VALUE, rowEntries } from '../scores/row-entries.ts';
 import type { RowEntry, RowStart } from '../scores/row-entries.ts';
@@ -91,16 +91,18 @@ function localBoardRow(
     misses: row.misses,
     mods: [...row.mods],
     ...(row.rateMods === undefined ? {} : { rateMods: [...row.rateMods] }),
+    ...(row.rate === undefined ? {} : { rate: row.rate }),
     grade: row.grade,
     live: false,
     ...(pictureOf === undefined ? {} : { pictureOf }),
   };
 }
 
-/** `rateMods` of a row whose mods include some set to a rate of their own; nothing otherwise. */
-function rateModsOf(mods: readonly AppliedMod[]): { rateMods?: string[] } {
+/** `rateMods` and `rate` of a row whose mods include some set to a rate of their own; nothing otherwise. */
+function rateModsOf(mods: readonly AppliedMod[]): { rateMods?: string[]; rate?: number } {
   const rates = changedRateAcronyms(mods);
-  return rates.length === 0 ? {} : { rateMods: rates };
+  const rate = changedRate(mods);
+  return rates.length === 0 || rate === null ? {} : { rateMods: rates, rate };
 }
 
 function websiteRow(score: OsuScore, value: number, stablePlay: boolean): LeaderboardRow {
@@ -170,6 +172,7 @@ function typedRow(
     next.mods = modsOfText(edit.mods);
     // The mods typed for the row are written as they are: none is set to a rate of its own.
     delete next.rateMods;
+    delete next.rate;
   }
   if (edit.grade !== undefined) next.grade = edit.grade;
   else if (start.gradeFollowsAccuracy) next.grade = gradeOfAccuracy(next.accuracy);

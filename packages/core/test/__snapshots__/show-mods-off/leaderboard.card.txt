@@ -25,6 +25,12 @@ long-mods | pessimistic | c926b6b0dd267d60
 row-mod-icons | default | 92fc49d94cedc83b
 row-mod-icons | real fonts | 9a83f50f2c8093ea
 row-mod-icons | pessimistic | c926b6b0dd267d60
+row-mod-lines | default | 92fc49d94cedc83b
+row-mod-lines | real fonts | 9a83f50f2c8093ea
+row-mod-lines | pessimistic | c926b6b0dd267d60
+row-mod-icon-lines | default | 92fc49d94cedc83b
+row-mod-icon-lines | real fonts | 9a83f50f2c8093ea
+row-mod-icon-lines | pessimistic | c926b6b0dd267d60
 follow-top | default | 54448046b0e976f4
 follow-top | real fonts | 2f02048cdfd8f974
 follow-top | pessimistic | 4e43b8cd3ab66e7a

@@ -110,7 +110,8 @@ export interface LeaderboardSource {
  * The leaderboard the query names: the website's scores ranked as the query says, which every
  * clip that shows the play's place asks for with its own query. The same query gives the same
  * object while the scores are the same; null without a leaderboard (no API, a beatmap that is not
- * ranked, the answers not in yet).
+ * ranked, the answers not in yet). A query with ticked rows of the clip's own has a board of those
+ * where the website has none.
  */
 export type BoardLookup = (query: Readonly<BoardQuery>) => LeaderboardSource | null;
 
@@ -221,6 +222,8 @@ export interface LeaderboardRow {
    * only the acronym, and a skin's icon would hide the rate, so those mods have none. Absent: none.
    */
   rateMods?: string[];
+  /** The clock rate the mods run at when it is one of their own (`rateMods`). Absent: the usual one. */
+  rate?: number;
   /** The website's grade of the score; the live row's grade so far (`F` once it failed). */
   grade: ReplayGrade;
   /** The live row of the play being shown. */

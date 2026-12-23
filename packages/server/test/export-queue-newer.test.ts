@@ -281,6 +281,14 @@ describe('a queue file that cannot be used', () => {
     expect(await idsIn('queue.json')).toHaveLength(1);
   });
 
+  it('is not taken back from where it was moved, even when it can be read', async () => {
+    const text = queueOf([entryOf('old')]);
+    await writeFile(file, queueOf([entryOf('own')]));
+    await writeFile(`${file}.damaged`, text);
+    expect(idsOf(await open())).toEqual(['own']);
+    expect(await readFile(`${file}.damaged`, 'utf8')).toBe(text);
+  });
+
   it.each([
     ['cut short', '{"version":1,"entries":['],
     ['empty', ''],

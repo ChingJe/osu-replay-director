@@ -47,26 +47,26 @@ group#card 0,0 1920x1080
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
         rect#stars-slot-span 0,24 1x158 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,109.9 300x36 translate 40,0 opacity 0
+        group#mods-row 962,109.9 300x36 translate 40,0 opacity 0
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "HD" body 26 w500 left/middle #ffd36e
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
         rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,150 0x0 translate 0,8 opacity 0
+        group#ranked 762,150 0x0 translate 0,8 opacity 0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
@@ -197,26 +197,26 @@ group#card 0,0 1920x1080
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
         rect#stars-slot-span 0,24 1x158 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,109.9 300x36 translate 0.06,0 opacity 1
+        group#mods-row 962,109.9 300x36 translate 0.06,0 opacity 1
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "HD" body 26 w500 left/middle #ffd36e
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
         rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,150 0x0 translate 0,8 opacity 0
+        group#ranked 762,150 0x0 translate 0,8 opacity 0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
@@ -347,26 +347,26 @@ group#card 0,0 1920x1080
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
         rect#stars-slot-span 0,24 1x158 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,109.9 300x36
+        group#mods-row 962,109.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "HD" body 26 w500 left/middle #ffd36e
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
         rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,150 0x0 translate 0,2.37 opacity 0.7
+        group#ranked 762,150 0x0 translate 0,2.37 opacity 0.7
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
@@ -497,26 +497,26 @@ group#card 0,0 1920x1080
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
         rect#stars-slot-span 0,24 1x158 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,109.9 300x36
+        group#mods-row 962,109.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "HD" body 26 w500 left/middle #ffd36e
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
         rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,150 0x0
+        group#ranked 762,150 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
@@ -647,26 +647,26 @@ group#card 0,0 1920x1080
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
         rect#stars-slot-span 0,24 1x158 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,109.9 300x36
+        group#mods-row 962,109.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "HD" body 26 w500 left/middle #ffd36e
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
         rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,150 0x0
+        group#ranked 762,150 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
@@ -799,26 +799,26 @@ group#card 0,0 1920x1080
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
         rect#stars-slot-span 0,24 1x158 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,109.9 300x36
+        group#mods-row 962,109.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "HD" body 26 w500 left/middle #ffd36e
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
         rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,150 0x0
+        group#ranked 762,150 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
@@ -949,21 +949,21 @@ group#card 0,0 1920x1080
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
         rect#stars-slot-span 0,42 1x122 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,127.9 300x36
+        group#mods-row 962,127.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "HD" body 26 w500 left/middle #ffd36e
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
         rect#mods-slot-span 0,41.9 1x122 fill none
@@ -1082,21 +1082,21 @@ group#card 0,0 1920x1080
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
         rect#stars-slot-span 0,42 1x122 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,127.9 300x36
+        group#mods-row 962,127.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "HD" body 26 w500 left/middle #ffd36e
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
         rect#mods-slot-span 0,41.9 1x122 fill none
@@ -1215,26 +1215,26 @@ group#card 0,0 1920x1080
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
         rect#stars-slot-span 0,24 1x158 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,109.9 300x36
+        group#mods-row 962,109.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "HD" body 26 w500 left/middle #ffd36e
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
         rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,150 0x0
+        group#ranked 762,150 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
@@ -1323,10 +1323,10 @@ group#card 0,0 1920x1080
             polygon#thumb-frame-bl 0,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,19 origin 0,0
             polygon#thumb-frame-br 247,149 0x0 3 points 18,1..1,18 #2727a8c65e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 19,19 origin 0,0
         rect#thumb-slot-span 0,27 1x152 fill none
-      group#titles 312,22 648x182
-        group#title-block 0,0 648x82
+      group#titles 312,22 626x182
+        group#title-block 0,0 626x82
           rect#title-block-strut 0,0 1x82 fill none
-          text#title 0,4 648x0 "Velvet Horizon" display 64 w700 left/top #e6fff8
+          text#title 0,4 626x0 "Velvet Horizon" display 64 w700 left/top #e6fff8
         group#artist-row 0,82 0x42
           rect#artist-row-strut 0,0 1x42 fill none
           text#artist 0,0 0x0 "Lumen Drift" body 30 w500 left/top #8fb9b0
@@ -1347,26 +1347,26 @@ group#card 0,0 1920x1080
               polygon#rating-br-br 34,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
         rect#stars-slot-span 0,24 1x158 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,109.9 300x36
+        group#mods-row 962,109.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "HD" body 26 w500 left/middle #ffd36e
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
         rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,150 0x0
+        group#ranked 762,150 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
@@ -1461,9 +1461,9 @@ group#card 0,0 1920x1080
         group#mapper-slot 0,180 0x36
           rect#mapper-slot-strut 0,0 1x36 fill none
           group#mapper-row 0,0 0x0
-            text#version 0,28 0x0 "[Somebody's Extra I…" body 28 w500 left/baseline #3ee8c4
-            text#mapped-by 215,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
-            text#creator 351,28 0x0 "ALongMapperName" body 28 w500 left/baseline #e6fff8
+            text#version 0,28 0x0 "[Somebody's Ex…" body 28 w500 left/baseline #3ee8c4
+            text#mapped-by 165.24,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
+            text#creator 301.24,28 0x0 "ALongMapperName" body 28 w500 left/baseline #e6fff8
       group#stars-slot 0,0 1320x260
         group#stars -300,51 0x0
           group#rating-row 1142,0 420x0
@@ -1478,26 +1478,26 @@ group#card 0,0 1920x1080
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
         rect#stars-slot-span 0,51 1x158 fill none
       group#mods-slot 0,0 1320x260
-        group#mods-row 984,136.9 300x36
+        group#mods-row 962,136.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "HD" body 26 w500 left/middle #ffd36e
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
         rect#mods-slot-span 0,86.9 1x86 fill none
       group#ranked-slot 0,0 1320x260
-        group#ranked 784,177 0x0
+        group#ranked 762,177 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
@@ -1611,9 +1611,9 @@ group#card 0,0 1920x1080
         group#mapper-slot 0,180 0x36
           rect#mapper-slot-strut 0,0 1x36 fill none
           group#mapper-row 0,0 0x0
-            text#version 0,28 0x0 "[Somebody's Extra I…" body 28 w500 left/baseline #3ee8c4
-            text#mapped-by 215,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
-            text#creator 351,28 0x0 "ALongMapperName" body 28 w500 left/baseline #e6fff8
+            text#version 0,28 0x0 "[Somebody's Ex…" body 28 w500 left/baseline #3ee8c4
+            text#mapped-by 165.24,28 0x0 "mapped by" body 28 w500 left/baseline #8fb9b0
+            text#creator 301.24,28 0x0 "ALongMapperName" body 28 w500 left/baseline #e6fff8
       group#stars-slot 0,0 1320x260
         group#stars -300,51 0x0
           group#rating-row 1142,0 420x0
@@ -1628,26 +1628,26 @@ group#card 0,0 1920x1080
               polygon#rating-br-br 229,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
         rect#stars-slot-span 0,51 1x158 fill none
       group#mods-slot 0,0 1320x260
-        group#mods-row 984,136.9 300x36
+        group#mods-row 962,136.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "HD" body 26 w500 left/middle #ffd36e
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
         rect#mods-slot-span 0,86.9 1x86 fill none
       group#ranked-slot 0,0 1320x260
-        group#ranked 784,177 0x0
+        group#ranked 762,177 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
@@ -1778,19 +1778,19 @@ group#card 0,0 1920x1080
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
         rect#stars-slot-span 0,24 1x158 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,109.9 300x36
+        group#mods-row 962,109.9 300x36
           group#beatmap-mods-fit 253.2,-0.2 46.8x36.4
             group#beatmap-mods -253.2,0.2 300x36
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ff7a6e scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "HR" body 26 w500 left/middle #ff7a6e
         rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,150 0x0
+        group#ranked 762,150 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
@@ -1920,19 +1920,19 @@ group#card 0,0 1920x1080
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
         rect#stars-slot-span 0,24 1x158 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,109.9 300x36
+        group#mods-row 962,109.9 300x36
           group#beatmap-mods-fit 253.2,-0.2 46.8x36.4
             group#beatmap-mods -253.2,0.2 300x36
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #8fe3a5
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #8fe3a5 translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #8fe3a5 scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #8fe3a5 scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #8fe3a5 scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #8fe3a5 scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "EZ" body 26 w500 left/middle #8fe3a5
         rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,150 0x0
+        group#ranked 762,150 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
@@ -2062,19 +2062,19 @@ group#card 0,0 1920x1080
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
         rect#stars-slot-span 0,24 1x158 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,109.9 300x36
+        group#mods-row 962,109.9 300x36
           group#beatmap-mods-fit 253.2,-0.2 46.8x36.4
             group#beatmap-mods -253.2,0.2 300x36
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
         rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,150 0x0
+        group#ranked 762,150 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
@@ -2205,26 +2205,26 @@ group#card 0,0 1920x1080
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
         rect#stars-slot-span 0,24 1x158 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,109.9 300x36
+        group#mods-row 962,109.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "HD" body 26 w500 left/middle #ffd36e
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
         rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,150 0x0
+        group#ranked 762,150 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round
@@ -2312,26 +2312,26 @@ group#card 0,0 1920x1080
               polygon#rating-br-br 202,82 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 origin 0,0
         rect#stars-slot-span 0,24 1x158 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,109.9 300x36
+        group#mods-row 962,109.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #ffd36e scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "HD" body 26 w500 left/middle #ffd36e
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
                 rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
-                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff
+                polygon#beatmap-mods-br-tl 10.4,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff translate -10.4,0
                 polygon#beatmap-mods-br-tr 46.8,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,1 origin 0,0
-                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate 0,9 origin 0,0
+                polygon#beatmap-mods-br-bl 10.4,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale 1,-1 translate -10.4,9 origin 0,0
                 polygon#beatmap-mods-br-br 46.8,27.4 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #c79cff scale -1,-1 translate 0,9 origin 0,0
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w500 left/middle #c79cff
         rect#mods-slot-span 0,59.9 1x86 fill none
       group#ranked-slot 0,0 1320x206
-        group#ranked 784,150 0x0
+        group#ranked 762,150 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 207.16,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #3ee8c4 cap round join round

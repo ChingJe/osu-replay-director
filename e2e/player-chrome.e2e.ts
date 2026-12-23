@@ -74,7 +74,7 @@ describe("the player's top bar and window", () => {
     });
     expect(await page.inputValue('[data-field="auto-speed"]')).toBe('1.25');
     await playAuto();
-    expect(await page.textContent('[data-player="auto-mods"]')).toBe('+HRDT 1.25×');
+    expect(await page.textContent('[data-player="auto-mods"]')).toBe('+DTHR 1.25×');
     await waitForPlayback(page, (state) => state.playing);
     await page.keyboard.press('Digit6');
     const end = await waitForPlayback(

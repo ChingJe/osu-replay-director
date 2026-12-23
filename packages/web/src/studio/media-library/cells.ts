@@ -6,8 +6,9 @@
 
 import { formatBytes, plural } from '../../text-format.ts';
 import { formatLength } from '../../ui/time-format.ts';
+import { exportCopiesText, otherCopies } from '../media/kept-copies.ts';
 import { usedByText, usedByTip } from './model.ts';
-import type { LibraryFile } from './model.ts';
+import type { LibraryFile, LibraryKeep } from './model.ts';
 
 /** How long a file plays: `46:12`, `3.5 s`; a dash for a picture. */
 export function lengthText(file: LibraryFile): string {
@@ -54,6 +55,32 @@ function agoText(sinceMs: number, now: number): string {
   return minutes < 1 ? 'just now' : `${minutes} min ago`;
 }
 
+/** What a file is kept by: which copies, where they are, and how to let it go. */
+function keptCell(keep: Extract<LibraryKeep, { kind: 'kept' }>): UsedByCell {
+  const inCopies = exportCopiesText(keep.in);
+  const uses = otherCopies(keep.in);
+  if (keep.exports) {
+    const where = inCopies === null ? '' : `: ${inCopies}`;
+    const sentence = `Exports that this version cannot read use it${where}.`;
+    uses.unshift({ label: 'Kept exports', sentence });
+  }
+  const copies = Object.values(keep.in).flat().length;
+  const release =
+    copies === 1
+      ? 'Once you move that copy to another folder, it no longer counts as using this file.'
+      : 'Once you move those copies to another folder, they no longer count as using this file.';
+  const allNamed = !keep.exports || inCopies !== null;
+  return {
+    text: uses.length === 1 ? uses[0]!.label : 'Kept copies',
+    muted: true,
+    tip: [
+      ...uses.map((use) => use.sentence),
+      ...(allNamed ? [release] : []),
+      'Remove unused files leaves it.',
+    ].join(' '),
+  };
+}
+
 /**
  * The Used by cell of `file` at `now` (ms since the epoch): the projects and layout presets that
  * use it, or "Unused" when the removal of the unused files would take it, or why it is kept when
@@ -88,11 +115,7 @@ export function usedByCell(file: LibraryFile, now: number): UsedByCell {
         tip: `${plural(file.queuedJobs, 'job')} in the export queue ${file.queuedJobs === 1 ? 'uses' : 'use'} it. Remove unused files leaves it.`,
       };
     case 'kept':
-      return {
-        text: 'Kept exports',
-        muted: true,
-        tip: 'Exports that this version cannot read were kept, and they use it. Remove unused files leaves it.',
-      };
+      return keptCell(keep);
     case 'unsure':
       return {
         text: 'May be in use',

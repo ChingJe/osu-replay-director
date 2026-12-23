@@ -72,7 +72,7 @@ export interface ModsBracket {
 }
 
 /**
- * The speed after the mods: `ink` writes it in the set's ink, `accent` in the accent colour,
+ * The speed after its mod: `ink` writes it in the set's ink, `accent` in the accent colour,
  * `block` on a block in the accent. `lead` is the space before it; `weight` its weight.
  */
 export interface ModsSpeed {

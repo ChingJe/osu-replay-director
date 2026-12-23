@@ -15,6 +15,7 @@ import type {
 } from '@ord/core';
 import { dataPaths } from '../data-dir.ts';
 import type { DataPaths } from '../data-dir.ts';
+import type { NamedKeys } from '../fs/used-keys.ts';
 import type { TrashItem } from '../fs/trash.ts';
 import { checkedId, checkedMeta } from './checks.ts';
 import { ProjectStore } from './store.ts';
@@ -138,6 +139,11 @@ export class ProjectService {
    */
   unreadableUses(): Promise<Set<string>[]> {
     return this.#store.unreadableHashes();
+  }
+
+  /** The files that each copy kept of a project file names (what `assets.usage` tells of the copies). */
+  copyUses(): Promise<NamedKeys[]> {
+    return this.#store.copies();
   }
 
   /** Writes the project file `id` as the `.ordproject` file `file` (see `projects.exportFile`). */

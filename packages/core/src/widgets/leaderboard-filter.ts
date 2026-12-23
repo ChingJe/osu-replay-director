@@ -10,6 +10,7 @@
  * every leaderboard style.
  */
 
+import { acronymsInWrittenOrder } from '../mods.ts';
 import type { OptionValue } from '../styles/option-schema.ts';
 
 /**
@@ -85,7 +86,7 @@ export function effectiveModsFilter(
 }
 
 /** The text of a combination as the stored list writes it; NM for none. */
-export function combinationName(combination: string): string {
+function combinationName(combination: string): string {
   return combination === '' ? 'NM' : combination;
 }
 
@@ -151,6 +152,11 @@ export function modsFilterToOptions(filter: LeaderboardModsFilter): Record<strin
     [MODS_OPTION_KEYS.sd]: filter.sd,
     [MODS_OPTION_KEYS.pf]: filter.pf,
   };
+}
+
+/** The name of `mods` as a person reads it: in the order players write them, NM for none. */
+export function combinationLabel(mods: readonly string[]): string {
+  return combinationName(acronymsInWrittenOrder(mods).join(''));
 }
 
 /** The mods of a combination text, one acronym each. */
@@ -285,9 +291,7 @@ export function modsFilterLabel(
   filter: Readonly<LeaderboardModsFilter>,
   replayMods: readonly string[],
 ): string {
-  return combinationsOf(filter, replayMods)
-    .map((combination) => combinationName(combination.join('')))
-    .join(', ');
+  return combinationsOf(filter, replayMods).map(combinationLabel).join(', ');
 }
 
 /** A mods combination as one comparable text: the acronyms in the order the filter writes them. */

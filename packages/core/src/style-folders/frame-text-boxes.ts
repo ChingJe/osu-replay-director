@@ -100,7 +100,7 @@ export const OVERSHOOT = 0.025;
  * to 4 % of the box past the capital `H`: a text in it is held by its box. The slash is not here: it
  * dips under the baseline and rises over the capital height in most fonts.
  */
-export const FLAT_GLYPHS = /^[A-IK-PR-Z0-9 .:#%+\-x]+$/u;
+export const FLAT_GLYPHS = /^[A-IK-PR-Z0-9 .:#%+\-x×]+$/u;
 
 /** How far a comma reaches under the baseline at a weight up to 400, 700 and 900, in sizes of the text. */
 const COMMA_DEPTH: Readonly<Record<string, readonly [number, number, number]>> = {

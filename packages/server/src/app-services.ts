@@ -488,6 +488,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       ...(await layoutPresets.assetHashes()),
       ...(await projects.assetHashes()),
       ...(await settings.hashes()),
+      ...(await settings.copies()).flatMap((copy) => [...copy.keys]),
       ...(await keysInQueueFiles(settingsFile('exportQueue'))),
       // A finished item no longer keeps its job, so what it drew is not held for it.
       ...exports
@@ -639,6 +640,11 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
             const ids = new Set(exports.state().items.map((item) => item.id));
             return keysOfKeptJobs(settingsFile('exportQueue'), ids);
           },
+          copies: async () => ({
+            projects: await projects.copyUses(),
+            layoutPresets: await layoutPresets.copyUses(),
+            settings: await settings.copies(),
+          }),
           places: (kind, id, hashes) =>
             kind === 'project' ? projects.placesOf(id, hashes) : layoutPresets.placesOf(id, hashes),
           alsoNamed: async (key) => {
@@ -665,6 +671,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
           MOVE_RECORD_FILE,
           ...(options.shellSettingsFiles ?? []),
         ],
+        keepEveryCopyOf: [SETTINGS_FILES.exportQueue],
         now: Date.now(),
         warn: (message, error) => log.warn(message, error),
       });

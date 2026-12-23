@@ -1,5 +1,5 @@
 /** The thumbnail and the text written beside a video, from the moment it is queued. */
-import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportJob, ExportQueueItem } from '@ord/core';
@@ -163,6 +163,33 @@ describe('the thumbnail and the text beside a video', () => {
     await rm(path.join(root, 'settings', 'export-queue.json'));
     await openQueue();
     expect(await kept()).toEqual([]);
+  });
+
+  it('stay as long as a damaged queue is kept, through every start', async () => {
+    const file = path.join(root, 'settings', 'export-queue.json');
+    const first = await openQueue();
+    const { id } = await first.enqueue(job(), [], YOUTUBE);
+    await writeFile(file, (await readFile(file, 'utf8')).slice(0, -5));
+    const waiting = [`${id}.png`, `${id}.txt`];
+    for (let start = 0; start < 2; start++) {
+      const queue = await openQueue();
+      expect(queue.state().items).toEqual([]);
+      expect((await kept()).sort()).toEqual([...waiting, 'export-queue.json.damaged'].sort());
+    }
+    await mkdir(path.join(root, 'elsewhere'));
+    await rename(`${file}.damaged`, path.join(root, 'elsewhere', 'export-queue.json.damaged'));
+    await openQueue();
+    expect(await kept()).toEqual([]);
+  });
+
+  it('are deleted at the start when they are left over beside a queue that is fine', async () => {
+    const first = await openQueue();
+    const { id } = await first.enqueue(job(), [], YOUTUBE);
+    const folder = path.join(root, 'settings', 'export-youtube');
+    await writeFile(path.join(folder, 'gone.png'), PNG);
+    await writeFile(path.join(folder, 'gone.txt'), TEXT);
+    await openQueue();
+    expect((await kept()).sort()).toEqual([`${id}.png`, `${id}.txt`]);
   });
 
   it('say so when they cannot be written, and the video is done', async () => {

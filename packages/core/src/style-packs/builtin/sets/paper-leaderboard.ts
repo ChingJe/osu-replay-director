@@ -16,7 +16,9 @@ import {
   setBoardRoot,
   rowContent,
 } from './leaderboard-board.ts';
+import { MODS_ON_ONE_LINE, ONE_LINE_OF_MODS, modLines } from './leaderboard-mods.ts';
 import { modIconsGroup } from './mod-icons.ts';
+import type { ModBadgeLook } from './mod-icons.ts';
 import { paperLabel, paperNumber } from './paper.ts';
 import { inkRect, rect } from '../paper-draw.ts';
 import { CLEAR } from '../shared.ts';
@@ -81,6 +83,17 @@ function content(tokens: SetTokens, shape: LeaderboardPaper): StyleNode {
   const detailsRoom = `var(--contentWidth) - ${details.right} - var(--nameX)`;
   const modsY = mods.y;
   const outline = { width: 1.5, colour: 'theme.text' };
+  const modBadge: ModBadgeLook = {
+    plate: (spec) =>
+      rect(spec.id, {
+        width: spec.width,
+        height: spec.height,
+        fill: 'alpha(theme.surface, 0)',
+        stroke: outline,
+      }),
+    text: (spec) =>
+      paperNumber(tokens, { ...spec, align: 'center', size: mods.size, shrink: 'both' }),
+  };
   return rowContent(tokens, [
     dimmedPart([
       {
@@ -213,28 +226,15 @@ function content(tokens: SetTokens, shape: LeaderboardPaper): StyleNode {
           y: modsY,
           column: mods.width,
           height: mods.height,
-          badge: {
-            plate: (spec) =>
-              rect(spec.id, {
-                width: spec.width,
-                height: spec.height,
-                fill: 'alpha(theme.surface, 0)',
-                stroke: outline,
-              }),
-            text: (spec) =>
-              paperNumber(tokens, {
-                ...spec,
-                align: 'center',
-                size: mods.size,
-                shrink: 'both',
-              }),
-          },
+          visible: `item.hasModIcons and ${ONE_LINE_OF_MODS}`,
+          max: MODS_ON_ONE_LINE,
+          badge: modBadge,
         }),
       },
       {
         type: 'group',
         id: 'mods',
-        visible: "item.mods != '' and item.hasModIcons != true",
+        visible: `item.mods != '' and item.hasModIcons != true and ${ONE_LINE_OF_MODS}`,
         x: right(mods.fromRight),
         y: modsY,
         width: mods.width,
@@ -260,6 +260,33 @@ function content(tokens: SetTokens, shape: LeaderboardPaper): StyleNode {
           }),
         ],
       },
+      ...modLines({
+        x: right(mods.fromRight),
+        width: mods.width,
+        inner: mods.width - 5,
+        align: 'center',
+        lines: 4,
+        middle: 23,
+        // Four lines end above the paper's lower edge, which has the second ink under it.
+        middleOfFour: 22.5,
+        middleOfIcons: 22,
+        pitches: [12, 11.4, 9.1],
+        size: mods.size,
+        text: (spec) => paperNumber(tokens, spec),
+        plate: (spec) => ({
+          ...rect('mod-lines-plate', {
+            width: mods.width,
+            height: mods.height,
+            fill: 'alpha(theme.surface, 0)',
+            stroke: outline,
+          }),
+          ...spec,
+        }),
+        plateHeight: 38,
+        iconsHeight: 38,
+        badge: modBadge,
+        speedInk: `${ink}theme.muted`,
+      }),
     ]),
   ]);
 }

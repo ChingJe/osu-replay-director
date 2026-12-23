@@ -3,19 +3,19 @@ import { OrdError } from '../errors.ts';
 /** What the action that failed did to files, which decides how the refusal is worded. */
 export type FileAccess = 'read' | 'write' | 'both';
 
-/** The refusal in words, for the kind of access the action made. */
+/** What is said of the file refused, for the kind of access the action made. */
 const REFUSED: Readonly<Record<FileAccess, string>> = {
-  read: 'A file could not be read (permission denied)',
-  write: 'A file could not be written (permission denied or a read-only folder)',
-  both: 'A file could not be read or written (permission denied or a read-only folder)',
+  read: 'could not be read (permission denied)',
+  write: 'could not be written (permission denied or a read-only folder)',
+  both: 'could not be read or written (permission denied or a read-only folder)',
 };
 
 /** Windows gives these also for a file another program holds open. */
 const REFUSED_ON_WINDOWS: Readonly<Record<FileAccess, string>> = {
-  read: 'A file could not be read (permission denied, or it is open in another program)',
+  read: 'could not be read (permission denied, or it is open in another program)',
   write:
-    'A file could not be written (permission denied, a read-only folder, or it is open in another program)',
-  both: 'A file could not be read or written (permission denied, a read-only folder, or it is open in another program)',
+    'could not be written (permission denied, a read-only folder, or it is open in another program)',
+  both: 'could not be read or written (permission denied, a read-only folder, or it is open in another program)',
 };
 
 const PLACE: Readonly<Record<FileAccess, string>> = {
@@ -40,6 +40,8 @@ const UNREACHABLE: ReadonlySet<unknown> = new Set([
 export interface FailureWords {
   /** What cannot be reached, as a sentence starts: "The folder for videos". */
   place?: string;
+  /** The file that was refused or is open elsewhere, as a sentence starts; "A file" when absent. */
+  file?: string;
   platform?: NodeJS.Platform;
 }
 
@@ -59,20 +61,21 @@ export function filesystemFailure(
   words: FailureWords = {},
 ): OrdError | null {
   const code = (error as NodeJS.ErrnoException | null)?.code;
+  const file = words.file ?? 'A file';
   if (code === 'ENOSPC') {
     return new OrdError('NO_SPACE', `The drive ran out of space; ${done}.`, error);
   }
   if (code === 'EBUSY') {
     return new OrdError(
       'IN_USE',
-      `A file is open in another program; ${done}. Close it there, then try again.`,
+      `${file} is open in another program; ${done}. Close it there, then try again.`,
       error,
     );
   }
   if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS') {
     const windows = (words.platform ?? process.platform) === 'win32' && code !== 'EROFS';
     const refused = (windows ? REFUSED_ON_WINDOWS : REFUSED)[access];
-    return new OrdError('WRITE_FAILED', `${refused}; ${done}.`, error);
+    return new OrdError('WRITE_FAILED', `${file} ${refused}; ${done}.`, error);
   }
   if (UNREACHABLE.has(code) || (code === 'ENOENT' && access !== 'read')) {
     return unreachable(words.place ?? PLACE[access], done, error);

@@ -251,7 +251,9 @@ With several clips selected the section edits all of them: a value that differs 
 and what you set goes to every one of them in one step. Choosing a style of one of the seven sets
 (Arc, Block, Hairline, Arcade, Riso, Visor, Facet) also brings that set's theme when the clip's theme has not been
 edited, and keeps it when it has. A clip you add starts with the theme of the first clip of the
-video, and each clip keeps its own after that. The thumbnail has a theme of its own too: its
+video, and each clip keeps its own after that. To change the main colour of the whole video, select
+every clip (Ctrl+A) and change the colour in **Theme**. A colour option set to **Custom**, the clips on
+a locked track and the thumbnail's **Accent** stay as they are. The thumbnail has a theme of its own too: its
 **Theme** section is in the style's **Properties**, and its **Accent** (in the thumbnail's header)
 is the same value; neither changes the video.
 
@@ -279,7 +281,9 @@ on or off in the card's options.
 A beatmap card has a **Beatmap** section with what the osu! website says of the beatmap: its
 **Status** (Ranked, Loved, Graveyard…), **Favourites**, **Plays** and **Ranked date** (typed as
 `2024-02-29`). Each field shows the website's value as a hint until you type your own over it, and
-the button beside it, or emptying the field, goes back to the website's. What you type is drawn
+the button beside it, or emptying the field, goes back to the website's. A status of Pending, WIP or
+Graveyard that you type is drawn without the website's date; a date you type is drawn with any
+status. What you type is drawn
 without the osu! API too, so a card of a beatmap the website does not have can show these values as
 well. They belong to that card: another card keeps its own, splitting a card copies them to both
 halves, and a layout preset does not keep them. With several cards selected an edit sets the value
@@ -341,7 +345,9 @@ and cannot be changed here: its
 name and picture are the clip's Player values, and so are those of the player's other scores unless
 you type them in the row. The rows belong to the leaderboard clip: another leaderboard, a layout
 preset and a project that never touched them keep the website's scores, and a split copies them
-into both halves. With several leaderboards selected the list holds the rows of all of them and a
+into both halves. Where the website has no leaderboard to give (the osu! API is not set up, the website
+cannot be reached, or the beatmap has none), a leaderboard draws the rows you added and the replay's own,
+ranked among themselves; without added rows it draws nothing. With several leaderboards selected the list holds the rows of all of them and a
 change is written to the leaderboards that list the row.
 
 A results card has a **Top plays** section that lists the player's best scores the card shows, with this play among them in the place its pp gives it (its own line, **This play**, is always listed). It works like the leaderboard's Rows: untick a score to leave it off, select one (Ctrl or Shift for more) to change its beatmap name, difficulty, cover, grade, mods, accuracy, combo, pp and date (typed as `2024-02-29`), with the same greyed fields and reset buttons (the built-in cards draw no difficulty, accuracy or combo), and add a score of your own with the **+** button: it starts with this play's grade, mods, accuracy, combo and pp, right below this play, with no difficulty, cover or date until you give it one. The pp the play adds to the player's total is worked out from exactly the scores the card lists (the best first, each counting 95% of the one above it, up to the hundredth) and this play's pp, so leaving a score off or typing a pp changes it (the bonus pp, which osu! raises slightly with more scores, is left as it is: the figure is an approximation, by about 2 pp at most); a style that shows the player's total pp with this play also gets a **pp gain** row in the Player section, where you can type the gain yourself. No request is made for any of this: the best scores come from the one request the card already makes, and the covers of the scores in view are pictures downloaded from the website's picture host. The scores belong to the card, like a leaderboard's rows. A player card's Player section can also take a badge off (or add a picture of your own as a badge) and change the number of plays in each of the last twelve months; what you do not change follows the website.
@@ -377,9 +383,9 @@ has been missed; **Best notch** and **FC tag** turn those two off. The Arc look 
 **Histogram** (the hit error) shows every hit of the play from early to late. The built-in layout
 presets use none of them.
 
-The **Mods** element writes the mods of the play, one mark each in the order the game lists them, and
-after them the speed (`1.30×`) when the play's speed mod runs at a rate of its own. It draws nothing
-for a play with no mods (no "NM"), and no speed when it is the usual one of the speed mod. **Speed**
+The **Mods** element writes the mods of the play, one mark each in the order players write them (HDDTHR), and
+after the speed mod its speed (`1.30×`) when that is not the usual one. It draws nothing
+for a play with no mods (no "NM"). **Speed**
 turns the speed off, and **Align** (Left, Center or Right; Right by default) says which edge of its
 box the marks keep. A clip that has a skin chosen under **Mod icons** draws that skin's icons
 instead of the marks; a mod the skin has no icon for keeps a mark of the style's own. A row wider

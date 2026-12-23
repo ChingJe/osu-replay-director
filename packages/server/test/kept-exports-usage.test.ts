@@ -135,7 +135,12 @@ it('lets a copy go that holds only exports of an earlier version', async () => {
 it('does not say who uses a file while a kept copy cannot be read, so that it is not removed', async () => {
   services = await rig.start();
   await mkdir(`${file()}.newer`);
-  await expect(services.assetUsage([A], true)).rejects.toMatchObject({ code: 'IN_USE' });
+  await expect(services.assetUsage([A], true)).rejects.toMatchObject({
+    code: 'IN_USE',
+    message: expect.stringMatching(
+      /^The file export-queue\.json\.newer in the app’s settings folder could not be read; .*try again\.$/,
+    ),
+  });
 });
 
 it('takes a file for used that a damaged queue names anywhere in its text', async () => {
@@ -148,6 +153,29 @@ it('takes a file for used that a damaged queue names anywhere in its text', asyn
     expect(await keysInQueueFiles(file())).toEqual(new Set([A, B]));
     await services.close();
   }
+});
+
+it('names the copies that need a file, each once', async () => {
+  await writeFile(`${file()}.damaged`, `cut "${A}" and "${B}" off`);
+  await writeFile(`${file()}.damaged-2`, `cut "${A}" off`);
+  const later = (id: string) => entryOf(id, EXPORT_JOB_VERSION + 1, A);
+  await writeFile(`${file()}.newer`, queueOf([later('one'), later('two')]));
+  services = await rig.start();
+  const uses = await services.assetUsage([A, B, FREE], true);
+  expect(uses.map((usage) => usage.keptIn?.exports)).toEqual([
+    ['export-queue.json.newer', 'export-queue.json.damaged', 'export-queue.json.damaged-2'],
+    ['export-queue.json.damaged'],
+    undefined,
+  ]);
+});
+
+it('names no copy while the queue’s own file needs the file too', async () => {
+  services = await rig.start();
+  await writeFile(file(), queueOf([entryOf('later', EXPORT_JOB_VERSION + 1, A)]));
+  await writeFile(`${file()}.damaged`, `cut "${A}" off`);
+  const [usage] = await services.assetUsage([A], true);
+  expect(usage).toMatchObject({ keptJobs: 2 });
+  expect(usage).not.toHaveProperty('keptIn');
 });
 
 it.each(['export-queue.json', 'export-queue.json.newer', 'export-queue.json.damaged'])(

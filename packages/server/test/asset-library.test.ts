@@ -661,7 +661,10 @@ describe('the hashes the layout presets use', () => {
       await writeFile(locked, `"${hashA}"`);
       await chmod(locked, 0o000);
       try {
-        await expect(store().hashes()).rejects.toMatchObject({ code: 'EACCES' });
+        await expect(store().hashes()).rejects.toMatchObject({
+          code: 'WRITE_FAILED',
+          message: expect.stringContaining('locked.json'),
+        });
       } finally {
         await chmod(locked, 0o600);
       }

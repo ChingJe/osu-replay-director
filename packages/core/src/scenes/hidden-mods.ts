@@ -5,7 +5,7 @@
  */
 
 import { fail, list, text } from '../field-checks.ts';
-import { modAcronyms } from '../mods.ts';
+import { inWrittenOrder, modAcronyms } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 
 /**
@@ -95,6 +95,8 @@ export function shownMods(mods: readonly AppliedMod[], hidden: readonly string[]
   const gone = new Set(hiddenModsOf(hidden));
   return {
     labels: modAcronyms(mods).filter((label) => !gone.has(acronymOf(label) as HideableMod)),
-    mods: mods.filter((mod) => !gone.has(mod.acronym.toUpperCase() as HideableMod)),
+    mods: inWrittenOrder(mods, (mod) => mod.acronym).filter(
+      (mod) => !gone.has(mod.acronym.toUpperCase() as HideableMod),
+    ),
   };
 }

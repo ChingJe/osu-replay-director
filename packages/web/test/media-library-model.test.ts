@@ -361,22 +361,96 @@ describe('Used by and the removal of the unused files judge as one', () => {
     expect(usedByCell(other[0]!, 0).text).toBe('In use');
   });
 
-  it('tell a file that only exports this version cannot read name', () => {
-    const [row] = libraryFiles(
-      [{ ...COPIED, sha256: HASH(8) }],
-      [{ ...usage(HASH(8), [], []), keptJobs: 1 }],
-      status,
-      {
-        ...KEEP,
-        files: [],
-        kept: new Map([
-          [HASH(8), { sha256: HASH(8), reason: 'used', sinceMs: null, untilMs: null }],
-        ]),
-      },
-    );
-    expect(usedByCell(row!, 0)).toMatchObject({
-      text: 'Kept exports',
-      tip: 'Exports that this version cannot read were kept, and they use it. Remove unused files leaves it.',
+  describe('kept by copies of files this version could not use', () => {
+    const LEFT = 'Remove unused files leaves it.';
+    const ONE =
+      'Once you move that copy to another folder, it no longer counts as using this file.';
+    const MORE =
+      'Once you move those copies to another folder, they no longer count as using this file.';
+    const cellOf = (over: Partial<AssetUsage>) => {
+      const [row] = libraryFiles(
+        [{ ...COPIED, sha256: HASH(8) }],
+        [{ ...usage(HASH(8), [], []), ...over }],
+        status,
+        {
+          ...KEEP,
+          files: [],
+          kept: new Map([
+            [HASH(8), { sha256: HASH(8), reason: 'used', sinceMs: null, untilMs: null }],
+          ]),
+        },
+      );
+      return usedByCell(row!, 0);
+    };
+
+    it.each<[string, Partial<AssetUsage>, string, string]>([
+      [
+        'exports in no named copy',
+        { keptJobs: 1 },
+        'Kept exports',
+        `Exports that this version cannot read use it. ${LEFT}`,
+      ],
+      [
+        'one copy of the queue',
+        { keptJobs: 2, keptIn: { exports: ['q.damaged'] } },
+        'Kept exports',
+        `Exports that this version cannot read use it: q.damaged in the app’s settings folder. ${ONE} ${LEFT}`,
+      ],
+      [
+        'three copies of the queue',
+        { keptJobs: 3, keptIn: { exports: ['q.newer', 'q.damaged', 'q.damaged-2'] } },
+        'Kept exports',
+        `Exports that this version cannot read use it: q.newer, q.damaged and q.damaged-2 in the app’s settings folder. ${MORE} ${LEFT}`,
+      ],
+      [
+        'five copies of the queue',
+        { keptJobs: 5, keptIn: { exports: ['a', 'b', 'c', 'd', 'e'] } },
+        'Kept exports',
+        `Exports that this version cannot read use it: a, b, c and 2 more in the app’s settings folder. ${MORE} ${LEFT}`,
+      ],
+      [
+        'a copy of a layout preset',
+        { keptIn: { layoutPresets: ['look.json.v1-backup'] } },
+        'Kept layout preset',
+        `A copy kept of a layout preset uses it: look.json.v1-backup in the layout-presets folder of the library. ${ONE} ${LEFT}`,
+      ],
+      [
+        'one copy of a project',
+        { keptIn: { projects: ['abc.json.damaged'] } },
+        'Kept project',
+        `A copy kept of a project file uses it: abc.json.damaged in the projects folder of the library. ${ONE} ${LEFT}`,
+      ],
+      [
+        'two copies of projects',
+        { keptIn: { projects: ['abc.json.damaged', 'def.json.v1-backup'] } },
+        'Kept projects',
+        `Copies kept of project files use it: abc.json.damaged and def.json.v1-backup in the projects folder of the library. ${MORE} ${LEFT}`,
+      ],
+      [
+        'a copy of the settings',
+        { keptIn: { settings: ['settings.json.damaged'] } },
+        'Kept settings',
+        `A copy kept of the settings uses it: settings.json.damaged in the library folder. ${ONE} ${LEFT}`,
+      ],
+      [
+        'copies of the queue and of a project',
+        { keptJobs: 1, keptIn: { exports: ['q.damaged'], projects: ['abc.json.damaged'] } },
+        'Kept copies',
+        `Exports that this version cannot read use it: q.damaged in the app’s settings folder. A copy kept of a project file uses it: abc.json.damaged in the projects folder of the library. ${MORE} ${LEFT}`,
+      ],
+      [
+        'exports in no named copy and a copy of a project',
+        { keptJobs: 1, keptIn: { projects: ['abc.json.damaged'] } },
+        'Kept copies',
+        `Exports that this version cannot read use it. A copy kept of a project file uses it: abc.json.damaged in the projects folder of the library. ${LEFT}`,
+      ],
+    ])('says so of %s', (_case, over, text, tip) => {
+      expect(cellOf(over)).toEqual({ text, muted: true, tip });
+    });
+
+    it('does not offer to let go of a file that the settings in use name too', () => {
+      const keptIn = { settings: ['settings.json.damaged'] };
+      expect(cellOf({ unreadable: 1, keptIn }).text).toBe('In use');
     });
   });
 

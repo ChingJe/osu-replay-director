@@ -1,6 +1,6 @@
 import { STYLE_PACK_LIMITS } from '../../../../styles/style-pack-limits.ts';
 import type { StyleNode } from '../../../types.ts';
-import { OWN_SPEED, SPEED_TEXT, oneLine, standInPicture, starPoints } from '../../shared.ts';
+import { SETS_SPEED, SPEED_TEXT, oneLine, standInPicture, starPoints } from '../../shared.ts';
 import { displayFace, inkText, platePalette, setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import { onBaseline } from './geometry.ts';
@@ -192,9 +192,6 @@ export function playerPicture(
     ],
   };
 }
-
-/** Whether the mod of the item sets the speed of the play, to one of its own. */
-const SETS_SPEED = `${OWN_SPEED} and (item.acronym == 'DT' or item.acronym == 'NC' or item.acronym == 'HT' or item.acronym == 'DC')`;
 
 export function playerMods(
   tokens: SetTokens,

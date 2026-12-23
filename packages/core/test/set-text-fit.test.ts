@@ -411,29 +411,22 @@ function modsInRow(tokens: SetTokens): boolean {
 describe('the mods of a leaderboard row', () => {
   // The most a row can plausibly carry: six mods (twelve characters), more than a play has.
   const LONG = 'HDHRDTFLSOPF';
-  /** The width the mods have in their plate or between the columns, by the set's row shape. */
-  function room(tokens: SetTokens): number {
-    const shape = tokens.leaderboard.shape;
-    if (shape.kind === 'lines') return shape.fromRight.pp - shape.fromRight.mods - 4;
-    if (shape.kind === 'bracket') return shape.modsText.room;
-    if (shape.kind === 'slabs') return shape.mods.width - 2 * shape.mods.lean;
-    return shape.mods.width - 2 * ('padding' in shape.mods ? shape.mods.padding : 3);
-  }
   for (const { tokens } of CHECKED_SETS) {
     for (const [label, measurer] of [
       ['fixed-width', undefined],
       ['pessimistic', PESSIMISTIC_MEASURER],
     ] as const) {
-      it(`shrinks a long combination evenly to a floor, then ends it with an ellipsis, in the ${tokens.id} set, ${label}`, () => {
-        const mods = leaderboardRow(tokens, { mods: LONG }, measurer);
-        const frame = modsInRow(tokens) ? mods('mods') : mods('mods-text');
-        // Not squeezed below the floor: what does not fit there is cut and marked.
-        expect(frame.text).not.toBe(LONG);
-        expect(frame.text.endsWith('…')).toBe(true);
-        expect(LONG.startsWith(frame.text.slice(0, -1))).toBe(true);
-        expect(frame.textWidth).toBeLessThanOrEqual(room(tokens) + 1e-6);
-        expect(frame.shrink).toBeGreaterThanOrEqual(MODS_TEXT_FLOOR);
-        expect(frame.shrink).toBeLessThan(1);
+      it(`writes every mod of a long combination on lines, squeezed no further than the floor, in the ${tokens.id} set, ${label}`, () => {
+        const row = leaderboardRow(tokens, { mods: LONG }, measurer);
+        const lines = (
+          tokens.leaderboard.shape.kind === 'slabs' ? ['0', 'last'] : ['0', '1', 'last']
+        ).map((line) => row(`mod-line-${line}-text`));
+        expect(lines.map((line) => line.text).join('')).toBe(LONG);
+        for (const line of lines) {
+          expect(line.shrink).toBeGreaterThanOrEqual(MODS_TEXT_FLOOR);
+          // Squeezed in width only: the letters keep their height.
+          expect(line.shrinkBoth).not.toBe(true);
+        }
       });
     }
 

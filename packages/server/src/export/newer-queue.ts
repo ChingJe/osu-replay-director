@@ -1,11 +1,11 @@
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { assetKeysIn } from '@ord/core';
-import { OrdError } from '../errors.ts';
+import type { KeptJob } from '../assets/asset-usage.ts';
 import { asideCopies, keepCopy, setAside } from '../fs/aside.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
-import { scanHashesIfThere } from '../fs/hash-scan.ts';
 import { requireReachable } from '../fs/reachable.ts';
+import { scanUses, unreadUses } from '../fs/used-keys.ts';
 import { queueText, readQueue, writeQueue } from './queue-store.ts';
 import type { QueueEntry, QueueFile, StoredQueue } from './queue-store.ts';
 
@@ -23,18 +23,24 @@ export interface OpenedQueue extends StoredQueue {
   unsaved: boolean;
 }
 
-/** The files that name what exports still to be made need: the queue's own, the copies of `openQueueFile`, and damaged ones. */
+/** The files that name what exports still to be made need: the queue's own and the copies beside it. */
 export async function queueFiles(file: string): Promise<string[]> {
-  return [file, ...(await keptCopies(file)), ...(await asideCopies(file, 'damaged'))];
+  return [file, ...(await keptCopies(file))];
 }
 
-/** The copies beside `file` that hold exports this version could not read. */
+/** The copies beside `file` of what a version could not read of it. */
 export async function keptCopies(file: string): Promise<string[]> {
+  return [...(await copiesToTakeBack(file)), ...(await asideCopies(file, 'damaged'))];
+}
+
+async function copiesToTakeBack(file: string): Promise<string[]> {
   return [...(await asideCopies(file, 'newer')), ...(await asideCopies(file, 'unreadable'))];
 }
 
+const SETTINGS_FOLDER = 'the app’s settings folder';
+
 const scanQueueFile = (file: string, keys: Set<string>): Promise<void> =>
-  scanHashesIfThere(file, keys, () =>
+  scanUses(file, keys, SETTINGS_FOLDER, () =>
     requireReachable(file, 'The settings folder', 'the exports that wait were not read'),
   );
 
@@ -46,30 +52,27 @@ export async function keysInQueueFiles(file: string): Promise<Set<string>> {
 }
 
 /**
- * The keys that each export in these files names, without those of the queue that is open
+ * The exports in these files with the keys they name, without those of the queue that is open
  * (`queued`: their ids). A file that this version cannot read counts as one export that needs
  * everything it names. Throws when one of them cannot be read now.
  */
 export async function keysOfKeptJobs(
   file: string,
   queued: ReadonlySet<string>,
-): Promise<string[][]> {
-  const jobs: string[][] = [];
+): Promise<KeptJob[]> {
+  const jobs: KeptJob[] = [];
   for (const one of await queueFiles(file)) {
+    const copy = one === file ? null : path.basename(one);
     const { state, entries, laterEntries, unknownEntries, error } = await readQueue(one);
-    if (state === 'unread') {
-      const message =
-        'The exports that wait cannot be read, so which files they need is not known. Try again.';
-      throw new OrdError('IN_USE', message, error);
-    }
+    if (state === 'unread') throw unreadUses(one, SETTINGS_FOLDER, error);
     if (state === 'later' || state === 'damaged') {
       const keys = new Set<string>();
       await scanQueueFile(one, keys);
-      jobs.push([...keys]);
+      jobs.push({ hashes: [...keys], copy });
     }
     const own = entries.filter(({ item }) => item.job !== undefined && !queued.has(item.id));
     for (const entry of [...own, ...laterEntries, ...unknownEntries]) {
-      jobs.push(assetKeysIn(JSON.stringify(entry)));
+      jobs.push({ hashes: assetKeysIn(JSON.stringify(entry)), copy });
     }
   }
   return jobs;
@@ -117,7 +120,7 @@ async function takeBack(
   const added: QueueEntry[] = [];
   const ids = new Set(own.entries.map((entry) => entry.item.id));
   let { droppedOldJobs } = own;
-  for (const copy of await keptCopies(file)) {
+  for (const copy of await copiesToTakeBack(file)) {
     const read = await readQueue(copy);
     const left = [...read.laterEntries, ...read.unknownEntries];
     const cut = read.entries.length > 0 || read.droppedOldJobs > 0;

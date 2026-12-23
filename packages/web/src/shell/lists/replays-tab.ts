@@ -7,6 +7,7 @@
  * instead, and with the osu! API set up a button that looks the beatmap up on the website.
  */
 
+import { acronymsInWrittenOrder } from '@ord/core';
 import { READING_REPLAYS } from '../screen/library-state.ts';
 import { el } from '../../dom.ts';
 import { beatmapSetFileUrl } from '../../library/files.ts';
@@ -310,8 +311,7 @@ export class ReplaysTab {
       ['Max combo', `${formatCount(info.maxCombo)}x`],
       [
         'Mods',
-        info.mods
-          .map((mod) => mod.acronym)
+        acronymsInWrittenOrder(info.mods.map((mod) => mod.acronym))
           .filter((a) => a !== 'CL')
           .join(' ') || 'None',
       ],

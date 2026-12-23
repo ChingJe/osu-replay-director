@@ -561,6 +561,15 @@ describe('the fields of a row of a leaderboard', () => {
     ).toBe(true);
     const own = (): FakeElement[] => rowsSection(state, [boards[0]], ['a:mine']).lines;
     expect(placeholderOf(fieldOf(own(), 'mods'))).toBe('HD');
+    expect(
+      state.edit({
+        op: 'addRows',
+        clips: [boards[0]],
+        row: { id: 'many', ...AT_PLAY_END, mods: 'HRDTHD' },
+      }).ok,
+    ).toBe(true);
+    const many = rowsSection(state, [boards[0]], ['a:many']).lines;
+    expect(placeholderOf(fieldOf(many, 'mods'))).toBe('HDDTHR');
     type(fieldOf(own(), 'mods'), 'nm');
     expect(boardOf(state, boards[0]).rows!.edits['a:mine']).toEqual({ mods: '' });
     expect(typedOf(fieldOf(own(), 'mods'))).toBe('NM');

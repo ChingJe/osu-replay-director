@@ -489,7 +489,9 @@ describe('a link to a drive that is slow to answer', () => {
     await rig.choose();
     await timed(started, NEVER);
     expect(opened[0]!.libraryLocation.path).toBe(rig.defaultDir);
-    expect([...drive.waiting].sort()).toEqual(links.sort());
+    // The third waits for its turn.
+    expect(drive.waiting.size).toBe(2);
+    expect(links).toEqual(expect.arrayContaining([...drive.waiting]));
   });
 
   describe('while the start waits for it', () => {
