@@ -126,6 +126,12 @@ async function run(): Promise<{
   return { library, sources, ask: async (id) => (await library.skinPresence([id]))[0]! };
 }
 
+/** Waits until the record of the application's own skins is written and has `text`. */
+async function recordHas(text: string): Promise<void> {
+  const file = path.join(root, 'cache', 'local', 'imported-skins.json');
+  await until(async () => (await readFile(file, 'utf-8').catch(() => '')).includes(text));
+}
+
 /** An earlier run that read both installations to the end. */
 async function earlierRun(): Promise<void> {
   const { sources } = await run();
@@ -538,11 +544,7 @@ describe('a folder that lists no skin at all', () => {
       await library.rereadImported();
       expect(await ask('imported:Own')).toEqual(away);
     }
-    await until(async () =>
-      (await readFile(path.join(root, 'cache', 'local', 'imported-skins.json'), 'utf-8')).includes(
-        '"own"',
-      ),
-    );
+    await recordHas('"own"');
     expect(await (await run()).ask('imported:Own')).toEqual(away);
     await rm(skins, { recursive: true });
     await rename(path.join(root, 'parked'), skins);
@@ -755,11 +757,7 @@ describe('the application’s own skins', () => {
     await first.library.rereadImported();
     expect(await first.ask('imported:Own')).toEqual({ state: 'gone', name: 'Own' });
     await rm(path.join(dataDir, 'skins', 'Other'), { recursive: true });
-    await until(async () =>
-      (await readFile(path.join(root, 'cache', 'local', 'imported-skins.json'), 'utf-8')).includes(
-        '"own":{"id":"Own","name":"Own","folders":[]}',
-      ),
-    );
+    await recordHas('"own":{"id":"Own","name":"Own","folders":[]}');
     const second = await run();
     expect(await second.ask('imported:Own')).toEqual({ state: 'gone', name: 'Own' });
     expect(await second.ask('imported:Other')).toEqual({ state: 'gone', name: 'Other' });
