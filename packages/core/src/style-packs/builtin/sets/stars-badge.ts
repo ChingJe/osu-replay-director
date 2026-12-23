@@ -75,7 +75,7 @@ export function starsBadgeSet(tokens: SetTokens, shape: BadgeShape): StylePackMa
     tokens,
     'stars',
     {
-      description: 'The star rating on a plate in the colour of the difficulty.',
+      description: 'The star rating with the colour of its difficulty.',
       ...boxAndPlace('stars'),
       params: [
         {
@@ -83,7 +83,7 @@ export function starsBadgeSet(tokens: SetTokens, shape: BadgeShape): StylePackMa
           kind: 'boolean',
           label: 'Difficulty colour',
           default: true,
-          help: 'The plate in the colour of the star rating; off, in the theme accent.',
+          help: 'The colour of the star rating; off, the theme accent.',
         },
       ],
       vars: { plate: PLATE },

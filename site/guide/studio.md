@@ -348,9 +348,9 @@ Some elements have a second way to be drawn, listed right after the look's own s
 **Rank chase** (the leaderboard, in every look) adds how far the player is behind the row above and
 ahead of the row below; a gap under **Near level** stands out. **Chips** turns the two marks off,
 and they are not drawn when a board of many rows leaves no room for them. **Difficulty badge** (the
-stars, in every look but Hairline) puts the rating on the colour of its difficulty, or on the theme's
-accent with **Difficulty colour** off. The Arc look has two more: **Combo track** (the combo) shows
-the combo against the full combo of the beatmap, with a mark at the best so far and **FC** while
+stars, in every look but Hairline) shows the rating with the colour of its difficulty, or with the
+theme's accent with **Difficulty colour** off. The Arc look has two more: **Combo track** (the combo)
+shows the combo against the full combo of the beatmap, with a mark at the best so far and **FC** while
 nothing has been missed, and **Histogram** (the hit error) shows every hit of the play from early to
 late. The built-in layout presets use none of them.
 
