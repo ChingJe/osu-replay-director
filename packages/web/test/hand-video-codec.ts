@@ -6,12 +6,15 @@ export function handCodec() {
   const decoded: number[] = [];
   /** The frames not closed. */
   const open = new Set<object>();
+  /** Each decoder not closed: decodes its next chunk; false when it has none. */
+  const decoders = new Set<() => boolean>();
   let resets = 0;
-  let step = (): boolean => false;
+  let made = 0;
   const factory: CodecFactory = ({ output, dequeue }) => {
+    made++;
     let queue: { type: string; timestamp: number }[] = [];
     let needKey = true;
-    step = () => {
+    const step = (): boolean => {
       const chunk = queue.shift();
       if (chunk === undefined) return false;
       if (needKey && chunk.type !== 'key') throw new Error('A key frame is needed.');
@@ -23,6 +26,7 @@ export function handCodec() {
       dequeue();
       return true;
     };
+    decoders.add(step);
     return {
       get decodeQueueSize() {
         return queue.length;
@@ -38,17 +42,22 @@ export function handCodec() {
         resets++;
         queue = [];
       },
-      close: () => {},
+      close: () => void decoders.delete(step),
     };
   };
   return {
     factory,
     decoded,
     open,
+    decoders,
     get resets() {
       return resets;
     },
-    /** Decodes the next chunk; false when none is queued. */
-    step: () => step(),
+    /** How many decoders were made. */
+    get made() {
+      return made;
+    },
+    /** Decodes the next chunk of each decoder; false when none has one. */
+    step: () => [...decoders].map((step) => step()).includes(true),
   };
 }

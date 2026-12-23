@@ -6,8 +6,10 @@
 
 /** What owns decoded frames: a picture's animation or a video. */
 export interface FrameOwner {
-  /** The frame it showed last; never forgotten (it may be on screen). */
-  readonly shownFrame: number | null;
+  /** Whether it showed frame `index` last, in some place: never forgotten (it may be on screen). */
+  shows(index: number): boolean;
+  /** Whether it is about to show frame `index`: forgotten only when no other frame is left to go. */
+  awaits?(index: number): boolean;
   /** Forgets its decoded frame `index` (the cache's choice). */
   forget(index: number): void;
 }
@@ -78,12 +80,16 @@ export class FrameCache {
   /** Forgets old frames while the cache is over its budget (the budget was lowered). */
   trim(): void {
     const budget = this.budget;
-    for (const [key, entry] of this.entries) {
-      if (this.used <= budget) break;
-      if (this.pinned.has(key) || entry.owner.shownFrame === entry.index) continue;
-      this.entries.delete(key);
-      this.used -= entry.bytes;
-      entry.owner.forget(entry.index);
+    for (const awaited of [false, true]) {
+      for (const [key, entry] of this.entries) {
+        if (this.used <= budget) return;
+        const { owner, index } = entry;
+        if (this.pinned.has(key) || owner.shows(index)) continue;
+        if (!awaited && owner.awaits?.(index) === true) continue;
+        this.entries.delete(key);
+        this.used -= entry.bytes;
+        owner.forget(index);
+      }
     }
   }
 }
