@@ -11,6 +11,7 @@
       "!packages/builtin-skin/skins",
       "!packages/builtin-skin/manifest.json",
       "!**/dist",
+      "!packages/core/test/__snapshots__/frame-tree-hashes.json",
     ],
   },
   "formatter": {
