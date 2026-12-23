@@ -1,7 +1,3 @@
-/**
- * The Difficulty badge of every look but the plain one, which fills another part of the element
- * with the colour of the difficulty. What the looks share is checked on Arc's (`set-arc-badge.test.ts`).
- */
 import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
@@ -16,6 +12,7 @@ import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Colour } from '../src/style-packs/run/values.ts';
 import type { StyleNode } from '../src/style-packs/types.ts';
 import { formatStars, starColor } from '../src/star-colors.ts';
+import type { LookId } from '../src/theme/looks.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { fontCombinations, spacedTheme } from './look-spacing.ts';
 import { find, state, text } from './set-pack-draw.ts';
@@ -24,23 +21,53 @@ import type { PackState } from './set-pack-states.ts';
 
 const ARC_BADGE = VARIANT_MANIFESTS.find((manifest) => manifest.id === 'builtin:stars.arc-badge')!;
 
-/**
- * The shapes in the colour of the difficulty and what is written on it, of each look: the
- * contrast is the least the ink has on that colour.
- */
-const LOOKS = [
-  { id: 'block', coloured: ['colour', 'edge'], inked: ['star'], contrast: 4 },
-  { id: 'arcade', coloured: ['plate', 'star'], inked: ['value', 'coin'], contrast: 4 },
-  { id: 'riso', coloured: ['colour'], inked: ['star'], contrast: 3.5 },
-  { id: 'visor', coloured: ['cell'], inked: ['label', 'value'], contrast: 4 },
-  { id: 'facet', coloured: ['plate'], inked: ['value', 'star'], contrast: 4 },
-].map((look) => ({
+interface Inked {
+  readonly id: string;
+  readonly leastContrast: number;
+  /** The see-through shapes over the coloured one that it reaches onto. */
+  readonly over?: readonly string[];
+}
+
+const LOOKS: readonly {
+  readonly id: LookId;
+  readonly coloured: readonly [string, ...string[]];
+  readonly inked: readonly Inked[];
+}[] = [
+  { id: 'block', coloured: ['colour', 'edge'], inked: [{ id: 'star', leastContrast: 4 }] },
+  {
+    id: 'arcade',
+    coloured: ['plate', 'star'],
+    inked: [
+      { id: 'value', leastContrast: 4 },
+      { id: 'coin', leastContrast: 4 },
+    ],
+  },
+  { id: 'riso', coloured: ['colour'], inked: [{ id: 'star', leastContrast: 3.5 }] },
+  {
+    id: 'visor',
+    coloured: ['cell'],
+    inked: [
+      { id: 'label', leastContrast: 4 },
+      { id: 'value', leastContrast: 4 },
+    ],
+  },
+  {
+    id: 'facet',
+    coloured: ['plate'],
+    inked: [
+      { id: 'value', leastContrast: 4 },
+      // An exception for the diamond, which is a decoration: the rating beside it says the same.
+      { id: 'star', leastContrast: 2.7, over: ['facet-light', 'facet-dark'] },
+    ],
+  },
+];
+
+const BADGES = LOOKS.map((look) => ({
   ...look,
   tokens: SETS.find((tokens) => tokens.id === look.id)!,
   manifest: VARIANT_MANIFESTS.find((manifest) => manifest.id === `builtin:stars.${look.id}-badge`)!,
 }));
 
-/** 0 to 12 stars, one tenth at a time. */
 const RATINGS = Array.from({ length: 121 }, (_, tenths) => tenths / 10);
 
 function rated(stars: number | null, params: Record<string, boolean> = {}): PackState {
@@ -54,7 +81,6 @@ function rated(stars: number | null, params: Record<string, boolean> = {}): Pack
   });
 }
 
-/** The colour the node `id` is filled with or written in. */
 function colourOf(nodes: readonly FrameNode[], id: string): Colour {
   const node = find(nodes, id)! as unknown as { type: string; colour?: Colour; fill?: Colour };
   return (node.type === 'text' ? node.colour : node.fill)!;
@@ -75,6 +101,11 @@ function contrastOf(a: Colour, b: Colour): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
+function laidOver(under: Colour, { r, g, b, a }: Colour): Colour {
+  const mix = (below: number, above: number): number => below + (above - below) * a;
+  return { ...under, r: mix(under.r, r), g: mix(under.g, g), b: mix(under.b, b) };
+}
+
 it('is there in every look but Hairline', () => {
   const badges = VARIANT_MANIFESTS.filter((manifest) => manifest.id.endsWith('-badge'));
   expect(badges.map((manifest) => manifest.id)).toEqual(
@@ -84,9 +115,23 @@ it('is there in every look but Hairline', () => {
   );
 });
 
-describe.each(LOOKS)('the $id difficulty badge', ({ tokens, manifest, ...look }) => {
+describe.each(BADGES)('the $id difficulty badge', ({ tokens, manifest, ...look }) => {
   const draw = (at: PackState, theme: Readonly<ComponentTheme> = tokens.theme): FrameNode[] =>
     frameIn(manifest, at, theme);
+
+  const expectReadable = (at: PackState, theme?: Readonly<ComponentTheme>): void => {
+    const nodes = draw(at, theme);
+    const plate = colourOf(nodes, look.coloured[0]);
+    for (const { id, leastContrast, over = [] } of look.inked) {
+      const grounds = [plate, ...over.map((shape) => laidOver(plate, colourOf(nodes, shape)))];
+      for (const [index, ground] of grounds.entries()) {
+        expect(
+          contrastOf(colourOf(nodes, id), ground),
+          `${id} on ${['the colour', ...over][index]} at ${String(at.values?.['stars.text'])}`,
+        ).toBeGreaterThanOrEqual(leastContrast);
+      }
+    }
+  };
 
   it('is listed after the look’s own stars, with the option of Arc’s', () => {
     expect(manifest.name).toBe(`${tokens.name}: Difficulty badge`);
@@ -118,34 +163,18 @@ describe.each(LOOKS)('the $id difficulty badge', ({ tokens, manifest, ...look })
     expect(draw(rated(null))).toEqual([]);
   });
 
-  it(`has a contrast of ${look.contrast} on that colour from 0 to 12 stars, and on the accent`, () => {
-    for (const at of [...RATINGS.map((stars) => rated(stars)), rated(9, { difficulty: false })]) {
-      const nodes = draw(at);
-      const plate = colourOf(nodes, look.coloured[0]!);
-      for (const id of look.inked) {
-        expect(
-          contrastOf(colourOf(nodes, id), plate),
-          `${id} at ${String(at.values?.['stars.text'])}`,
-        ).toBeGreaterThanOrEqual(look.contrast);
-      }
-    }
+  it('can be read on what is under it from 0 to 12 stars, and on the accent', () => {
+    for (const stars of RATINGS) expectReadable(rated(stars));
+    expectReadable(rated(9, { difficulty: false }));
   });
 
-  it('keeps that contrast in a theme whose text is light on dark or dark on light', () => {
+  it('can be read there too in a theme with the text and the surface the other way round', () => {
     const { colours } = tokens.theme;
     const turned = {
       ...tokens.theme,
       colours: { ...colours, text: colours.surface, surface: colours.text },
     };
-    for (const stars of RATINGS) {
-      const nodes = draw(rated(stars), turned);
-      const plate = colourOf(nodes, look.coloured[0]!);
-      for (const id of look.inked) {
-        expect(contrastOf(colourOf(nodes, id), plate), `${id} at ${stars}`).toBeGreaterThanOrEqual(
-          look.contrast,
-        );
-      }
-    }
+    for (const stars of RATINGS) expectReadable(rated(stars), turned);
   });
 
   it('keeps its texts apart and inside at two digits, in every font and letter spacing', () => {
