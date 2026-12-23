@@ -150,6 +150,12 @@ export class StudioState {
     return this.whose;
   }
 
+  /** Another project takes the place of this one, in a state of its own: work begun for this one is not of it. */
+  replaced(): void {
+    this.whose = {};
+    dropHalfDone();
+  }
+
   close(): void {
     this.left = true;
   }

@@ -63,6 +63,16 @@ export interface FileIdentity {
   storedAt: number | null;
 }
 
+/** The project is a draft from now on: it has no file. */
+export function becomeDraft(ident: FileIdentity): void {
+  ident.id = null;
+  ident.name = null;
+  ident.createdAt = null;
+  ident.hasFile = false;
+  ident.unusable = null;
+  ident.storedAt = null;
+}
+
 /** What the operations need of the project host. */
 export interface VersionOpsHost {
   readonly play: ProjectPlay;
@@ -78,6 +88,10 @@ export interface VersionOpsHost {
   /** Has what no write has taken yet written, unless a Save as is under way. */
   writeUnwritten(state: StudioState): void;
   created(project: StudioProject): void;
+  /** What a new project of the play starts with. */
+  beginNew(): Promise<OpenedProject>;
+  /** Puts the new project `opened` in place of the open one, with no file; the play is loaded for it. */
+  startOver(opened: OpenedProject): void;
   /** Runs `run`, a change of the project that is no edit to keep (the state is fitted or replaced). */
   asFitting(run: () => void): void;
   /** A listing of the library was read: the names of the play's versions, and this one's own. */
@@ -247,6 +261,29 @@ export class VersionOps {
     return goesOn();
   }
 
+  /**
+   * Writes the edits of the open version before another project takes its place; false when `goesOn`
+   * ended meanwhile. Nothing may be awaited between this and the change: an edit made there would
+   * be in no file.
+   */
+  private async writtenBefore(state: StudioState, goesOn: Asked): Promise<boolean> {
+    for (let round = 0; this.hasUnwritten(); round++) {
+      if (!(await this.writeRound(round, goesOn))) return false;
+    }
+    // A drag begun meanwhile would go on in the other project.
+    if (state.dragging) throw new Error(DRAGGING);
+    return true;
+  }
+
+  async startHorizontal(asked?: Asked): Promise<boolean> {
+    const state = this.ready();
+    const goesOn = asked ?? this.ask();
+    const opened = await this.h.beginNew();
+    if (!goesOn() || !(await this.writtenBefore(state, goesOn))) return false;
+    this.h.startOver(opened);
+    return true;
+  }
+
   async createVertical(start: VerticalStart, asked?: Asked): Promise<VerticalVersion | null> {
     this.ready();
     const goesOn = asked ?? this.ask();
@@ -330,13 +367,7 @@ export class VersionOps {
     if (opened.kept === null) {
       throw new Error('That version could not be used; its file is left as it is.');
     }
-    // Nothing is awaited between the last check and the change of the state: an edit made there
-    // would be in no file.
-    for (let round = 0; this.hasUnwritten(); round++) {
-      if (!(await this.writeRound(round, goesOn))) return false;
-    }
-    // A drag begun while the other version was read would go on in that version.
-    if (state.dragging) throw new Error(DRAGGING);
+    if (!(await this.writtenBefore(state, goesOn))) return false;
     const { project, origin } = this.fitted(opened);
     this.h.asFitting(() => state.reset(project));
     ident.id = id;
