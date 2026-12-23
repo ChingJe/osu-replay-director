@@ -67,10 +67,14 @@ A layout preset is made for one shape of video: that of the project it was saved
   frame. A blurred background fills the rest, with the song and the difficulty above the picture and
   the player and the mods below it; these are ordinary clips you can change or delete. The message
   that appears has an **Undo**, and the layout preset's own file does not change.
-- The built-in ones made for vertical videos have the song and the player at the top, a wide
-  playfield, and the combo, the pp and your place on the leaderboard under it, with a beatmap card
-  and a results card of the same look. A speed mod that runs at a rate of its own has it written
-  after it (`DT 1.15×`):
+- The built-in ones made for vertical videos have the song and the player at the top, the
+  playfield under them, and then the hit error, the combo, the pp, the accuracy and your place on
+  the leaderboard, with a beatmap card and a results card of the same look. A column on the left
+  counts the 100s, 50s, misses and slider breaks. One on the right shows the keys the play uses,
+  with each press rising from its key; it is dark, as the buttons of YouTube Shorts, TikTok and
+  Reels are drawn over it. In the strain graph the part already played is darker (**Dim the part
+  played**), for the title of the video that a phone writes there. A speed mod that runs at a rate
+  of its own has it written after it (`DT 1.15×`):
   - **Arc Vertical**: leaning plates with a thin rule, the song and the player on none. **Dark edge**,
     which this layout preset turns on, keeps those two and the accuracy readable on a bright
     background.
@@ -82,7 +86,8 @@ A layout preset is made for one shape of video: that of the project it was saved
   - **Arcade Vertical**: slanted plates either side of a round picture that pulses with the beat, and
     the largest combo.
   - **Riso Vertical**: sheets of paper printed in pink and blue, the combo and the pp on tickets whose
-    stub has the highest combo and the pp of a full combo.
+    stub has the highest combo and the pp of a full combo. **Dark paper**, which this layout preset
+    turns on, prints the strain graph on darker paper.
   - **Visor Vertical**: brackets and thin scales on no plates. The letters and lines have a dark
     edge, so that they also read on a bright background. On the health bar, the hit error and the
     accuracy it is the option **Dark edge**, which this layout preset turns on; on the strain graph
@@ -91,7 +96,9 @@ A layout preset is made for one shape of video: that of the project it was saved
     diamond on the results card.
 - When the style of a card or an element has a vertical version (see
   [Style packs](/guide/style-packs)), it is drawn in that instead of being made smaller: a card
-  fills the frame, and an element goes to the place its vertical style has.
+  fills the frame, and an element goes to the place its vertical style has. An element whose vertical
+  style has its place over the picture, like the hit error and the keys of the built-in looks, stays
+  in the picture as it was.
 - In a **horizontal** project vertical layout presets cannot be applied. They are not listed; the
   last line of the tab says how many there are. You can still import one: it is kept for your 9:16
   projects.

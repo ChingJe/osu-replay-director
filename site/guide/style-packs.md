@@ -213,15 +213,15 @@ Vertical** are there in the same way (`--from block-vertical`).
 
 - Set `"formatVersion": 5` and `"orientation": "vertical"`, and measure `box` and `place` in the
   1080 × 1920 frame.
-- Keep what must be read inside x 60 to 960 and y 210 to 1600: the buttons and texts of YouTube
-  Shorts, TikTok and Reels cover the rest. **Safe areas**, above the
-  monitor, shows it when it is set to **All platforms**. The song, the player and the health of the
-  built-in ones, over the playfield, are wider, x 40 to 1040: the buttons on the right are lower.
-- Write larger than for a horizontal video. The smallest text of the built-in vertical styles is 28
-  pixels high.
+- Keep what must be read inside x 72 to 1008 and y 230 to 1590, and under the playfield left of x
+  880: a tall phone cuts off the sides of the video, and the buttons and texts of YouTube Shorts,
+  TikTok and Reels cover the rest. **Safe areas**, above the monitor, shows what they cover.
+- Write larger than for a horizontal video. The smallest text of the built-in vertical styles is 26
+  pixels high, but for the names of the keys when a play uses three or four, which are 24.
 - To have your style take over when a horizontal layout is put in a vertical project, give it the id
-  of your horizontal one followed by `-vertical`. The options with the same `key` in both keep the
-  values the user chose, so give the same option the same `key` and `kind`.
+  of your horizontal one followed by `-vertical`. A style whose `place` is over the picture in the
+  middle of the frame (y 656 to 1264) does not take over. The options with the same `key` in both
+  keep the values the user chose, so give the same option the same `key` and `kind`.
 
 ### A leaderboard that follows the play
 
