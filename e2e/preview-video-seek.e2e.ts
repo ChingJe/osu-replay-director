@@ -4,8 +4,8 @@
 // way to catch up from its key frame. While it plays the test seeks the playhead (far forward,
 // far back, within the group of pictures it is in) and reads the picture many times a second:
 // until the frame of the new time is decoded the picture must stay on the frame it was on, not for
-// long, then it plays on from the new time. A frame decoded on the way from the key frame to the target must
-// never be seen. A seek while paused must show the frame of the new time.
+// long, then it plays on from the new time. A frame decoded on the way from the key frame to the
+// target must never be seen. A seek while paused must show the frame of the new time.
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { ElementClip } from '@ord/core/edit';
