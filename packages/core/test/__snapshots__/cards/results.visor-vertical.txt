@@ -188,7 +188,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "0.00%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90 translate 0,26 opacity 0
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "0x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "0x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "0" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -457,7 +457,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "0.00%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90 translate 0,26 opacity 0
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "0x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "0x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "0" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -726,7 +726,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "62.74%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90 translate 0,18.26 opacity 0.3
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "763x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "763x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "33,315,402" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -995,7 +995,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -1264,7 +1264,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -1533,7 +1533,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -1802,7 +1802,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -2071,7 +2071,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -2341,7 +2341,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -2608,7 +2608,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "80.29%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90 translate 0,7.7 opacity 0.7
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "174x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "174x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "42,637,602" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -2875,7 +2875,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "214x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "214x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -3144,7 +3144,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -3407,7 +3407,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -3669,7 +3669,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -3938,7 +3938,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -4207,7 +4207,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -4476,7 +4476,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -4743,7 +4743,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "214x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "214x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -5012,7 +5012,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -5277,7 +5277,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "214x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "214x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -5540,7 +5540,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -5809,7 +5809,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -6075,7 +6075,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -6344,7 +6344,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -6613,7 +6613,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -7003,7 +7003,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -7266,7 +7266,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -7535,7 +7535,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75
@@ -7804,7 +7804,7 @@ group#card 0,0 1080x1920
     text#accuracy 635,98 0x0 "98.71%" numbers 78 w600 center/baseline #e6fff8
   group#combo-score 120,1168 840x90
     text#combo-label 0,58 0x0 "COMBO" body 28 w500 left/baseline #bbdcd4
-    text#combo 126,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
+    text#combo 148,61 0x0 "1,201x" numbers 46 w600 left/baseline #e6fff8
     text#score-label 424,58 0x0 "SCORE" body 28 w500 left/baseline #bbdcd4
     text#score 840,61 0x0 "52,418,270" numbers 44 w600 right/baseline #e6fff8
     rect#combo-score-rule-edge 0,84 840x7 fill #03120f@0.75

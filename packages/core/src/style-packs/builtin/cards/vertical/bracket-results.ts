@@ -190,7 +190,7 @@ function comboAndScore(context: PartContext): StyleNode {
     { x: LEFT, y: 1168, width: WIDTH, height: 90 },
     [
       figureName(context, 'combo', { ...name, x: 0 }),
-      figure(context, 'combo', { ...value, x: 126, align: 'left', size: 46, room: 196 }),
+      figure(context, 'combo', { ...value, x: 148, align: 'left', size: 46, room: 196 }),
       figureName(context, 'score', { ...name, x: 424 }),
       figure(context, 'score', { ...value, x: WIDTH, align: 'right', size: 44, room: 286 }),
       ...rule('combo-score-rule', 86),
