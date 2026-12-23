@@ -1,11 +1,12 @@
 /**
  * The views an export makes of a job's card clips draw what each clip says: the mods a clip hides
- * are left out of what the card reads of the play. The card is a made-up pack that writes the
- * play's mods as one text.
+ * are left out of what the card reads of the play, and its own beatmap values stand in place of
+ * the website's. The card is a made-up pack that writes the mods and the plays as texts.
  */
 import { validateStylePack } from '@ord/core';
 import type { StylePackManifest } from '@ord/core';
 import { cardClipsOf, cardLookKey } from '@ord/core/edit';
+import type { SceneClip } from '@ord/core/edit';
 import { Text } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { afterAll, describe, expect, it, vi } from 'vitest';
@@ -39,7 +40,10 @@ const MANIFEST = {
   box: { width: 1920, height: 1080, resize: 'scale' },
   place: { x: 0, y: 0 },
   scene: { natural: 4000 },
-  root: [{ type: 'text', id: 'mods', text: "mods:{play.mods.text ?? ''}", x: 0, y: 0, size: 20 }],
+  root: [
+    { type: 'text', id: 'mods', text: "mods:{play.mods.text ?? ''}", x: 0, y: 0, size: 20 },
+    { type: 'text', id: 'plays', text: 'plays:{beatmap.playCount.text}', x: 0, y: 40, size: 20 },
+  ],
 } as unknown as StylePackManifest;
 
 let source: ReturnType<typeof scenePackOf>;
@@ -48,8 +52,11 @@ afterAll(() => {
   setInstalledPacks([]);
 });
 
-/** What the card of a job writes for a play with HD and HR, the clip hiding `hidden`. */
-async function written(hidden: string[] | undefined): Promise<string> {
+/** The text beginning with `start` that the card of a job writes, for a play with HD and HR. */
+async function written(
+  start: 'mods:' | 'plays:',
+  own: Pick<SceneClip, 'hiddenMods' | 'beatmap'>,
+): Promise<string> {
   const checked = validateStylePack(JSON.parse(JSON.stringify(MANIFEST)), [], {
     allowBuiltin: false,
   });
@@ -63,8 +70,8 @@ async function written(hidden: string[] | undefined): Promise<string> {
   const card = cardClipsOf(job.timeline).find((clip) => clip.scene === 'beatmapCard')!;
   card.styleId = MANIFEST.id;
   card.options = {};
-  if (hidden === undefined) delete card.hiddenMods;
-  else card.hiddenMods = hidden;
+  delete card.hiddenMods;
+  Object.assign(card, own);
   const data = sampleSceneData({ online: true, failed: false });
   data.play.mods = [{ acronym: 'HD' }, { acronym: 'HR' }] as never;
   const views = await createCardViews({
@@ -81,15 +88,19 @@ async function written(hidden: string[] | undefined): Promise<string> {
   };
   walk(view.display as unknown as Container);
   for (const entry of views.values()) entry.destroy();
-  return texts.find((text) => text.startsWith('mods:')) ?? '';
+  return texts.find((text) => text.startsWith(start)) ?? '';
 }
 
 describe('the beatmap card an export makes of a card clip', () => {
   it('reads every mod of the play when the clip hides none', async () => {
-    expect(await written(undefined)).toBe('mods:HD HR');
+    expect(await written('mods:', {})).toBe('mods:HD HR');
   });
 
   it('leaves out the mod the clip hides', async () => {
-    expect(await written(['HD'])).toBe('mods:HR');
+    expect(await written('mods:', { hiddenMods: ['HD'] })).toBe('mods:HR');
+  });
+
+  it('writes the clip’s own beatmap value', async () => {
+    expect(await written('plays:', { beatmap: { playCount: 7 } })).toBe('plays:7');
   });
 });
