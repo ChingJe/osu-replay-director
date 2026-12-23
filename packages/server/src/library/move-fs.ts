@@ -26,8 +26,8 @@ export interface Tree {
   others: string[];
 }
 
-/** `songs/<Songs folder>/<beatmap set>/<file>.osu`: an imported set lies one level higher. */
-const SONGS_FILE_DEPTH = 4;
+/** `songs/<beatmap set>/<file>.osu`; a set in a Songs folder of osu! lies deeper. */
+const SET_FILE_DEPTH = 3;
 const SCRATCH = path.basename(dataPaths('').scratch);
 
 function byName(a: Dirent, b: Dirent): number {
@@ -110,18 +110,29 @@ export async function ownNameIn(folder: string, copied?: Tree): Promise<string |
   return null;
 }
 
+/** Whether macOS packed `names` along with the files of an archive. */
+function isMacExtra(names: readonly string[]): boolean {
+  return names.includes('__MACOSX') || names.at(-1)!.startsWith('._');
+}
+
 /**
  * The first folder in one of the application's own that holds folders with beatmaps, as a Songs
- * folder of osu! does.
+ * folder of osu! does. One such folder beside beatmaps is part of a set, such as its older files.
  */
-function songsInTree({ dirs, files }: Tree): string | null {
-  const holders = [...dirs, ...files.map((file) => file.path)]
-    .filter((entry) => /\.osu$/i.test(entry))
-    .map((entry) => entry.split(path.sep))
-    .filter(([own, name]) => own !== SCRATCH || !isWorkDir(name!))
-    .filter((names) => names.length >= SONGS_FILE_DEPTH)
-    .map((names) => names.slice(0, 2).join(path.sep));
-  return holders.sort()[0] ?? null;
+function songsInTree({ files }: Tree): string | null {
+  const holders = new Map<string, Set<string>>();
+  for (const file of files) {
+    const names = file.path.split(path.sep);
+    const [own, name] = names;
+    if (!/\.osu$/i.test(file.path) || names.length < SET_FILE_DEPTH || isMacExtra(names)) continue;
+    if (own === SCRATCH && isWorkDir(name!)) continue;
+    const holder = path.join(own!, name!);
+    holders.set(holder, (holders.get(holder) ?? new Set()).add(path.dirname(file.path)));
+  }
+  const songs = [...holders].filter(
+    ([holder, folders]) => !folders.has(holder) || folders.size > 2,
+  );
+  return songs.map(([holder]) => holder).sort()[0] ?? null;
 }
 
 /**
