@@ -137,8 +137,8 @@ describe('StoryboardTextures', () => {
 
 describe('fitWithin', () => {
   it('scales a picture over the side down to it, keeping its shape, and leaves others as they are', () => {
-    expect(fitWithin(10_000, 5000, 8192)).toEqual({ width: 8192, height: 4096, factor: 0.8192 });
-    expect(fitWithin(3000, 9000, 4096)).toMatchObject({ width: 1365, height: 4096 });
+    expect(fitWithin(10_000, 5000, 8192)).toEqual({ width: 8192, height: 4096 });
+    expect(fitWithin(3000, 9000, 4096)).toEqual({ width: 1365, height: 4096 });
     expect(fitWithin(8192, 100, 8192)).toBeNull();
   });
 });

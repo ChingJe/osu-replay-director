@@ -12,6 +12,7 @@
 
 import { boardQueryOf, readsBoard, resolveStoredOptions, resolveStyle } from '@ord/core';
 import type {
+  BeatmapOverrides,
   BoardOwner,
   BoardQuery,
   ComponentTheme,
@@ -55,6 +56,8 @@ export interface ClipDrawInput {
   readonly skin: { skinId: string | null; ignoreBeatmapSkin: boolean | null } | null;
   /** The player values the clip shows in place of the data's (a card or an element); null when it has none. */
   readonly player: PlayerOverrides | null;
+  /** The website's beatmap values a card shows in place of the data's; null when it has none. */
+  readonly beatmap: BeatmapOverrides | null;
   /** The best scores a results card lists in place of the website's; null when it has none. */
   readonly topPlays: TopPlays | null;
   /** The skin whose mod icons the clip draws (an element or a card); null for text badges. */
@@ -142,6 +145,7 @@ export function clipDrawInputs(
           ? { skinId: clip.skinId ?? null, ignoreBeatmapSkin: clip.ignoreBeatmapSkin ?? null }
           : null,
     player: clip.kind === 'element' || clip.kind === 'scene' ? (clip.player ?? null) : null,
+    beatmap: clip.kind === 'scene' ? (clip.beatmap ?? null) : null,
     topPlays: clip.kind === 'scene' ? (clip.topPlays ?? null) : null,
     modIconsSkinId: clip.kind === 'element' || clip.kind === 'scene' ? (clip.skinId ?? null) : null,
     hiddenMods: clip.kind === 'scene' ? (clip.hiddenMods ?? null) : null,

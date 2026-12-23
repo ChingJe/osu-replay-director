@@ -104,7 +104,7 @@ function starsBox(tokens: CardTokens): { above: number; reach: number } {
   return { above: PLATE_PAD, reach: Math.ceil(STARS_SIZE * FONT_BOX) + PLATE_PAD };
 }
 
-/** The status row is drawn when the website knows the beatmap's status. */
+/** The status row is drawn when the beatmap has a status: the website's, or one typed for the card. */
 const STATUS_SHOWN = 'beatmap.status.text != null';
 /** The chips are drawn when `Show mods` is on and the play has a mod to show (`NM` is one unless hidden). */
 const CHIPS_SHOWN = 'var(--showMods) and length(play.modBadges) > 0';
@@ -354,8 +354,8 @@ function rankedStatus(context: PartContext, y: string): StyleNode {
         ],
       },
     ],
-    // The status is the beatmap's own data: drawn when the website knows the beatmap, whether or not
-    // it gave a player or a board.
+    // The status is the beatmap's own data: drawn when the website gave it or it was typed
+    // for the card, whether or not there is a player or a board.
     {
       visible: STATUS_SHOWN,
       motion: motions.from(0, 8, { delay: 1300, duration: 600 }),

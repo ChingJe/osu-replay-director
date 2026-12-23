@@ -4,16 +4,19 @@
  * selection of several clips, and what the clips keep while their settings are off. Each clip is
  * judged from its own look, options and values only.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   BOARD_DATA_KEYS,
   BUILTIN_STYLES,
   SAMPLE_SCENE_DATA,
   sceneDataForCard,
   sceneValues,
+  validateStylePack,
 } from '@ord/core';
 import type { SceneData } from '@ord/core';
 import type { EditContext, EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
+import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
+import { drawsPlace } from '../src/scenes/card-places.ts';
 import { dataOffTip, fieldsToReset, placeOffTip } from '../src/studio/panel/place-use.ts';
 import { clipsOf, contextFor, pairOf, run } from './clip-independence-pairs.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
@@ -229,5 +232,45 @@ describe('the Player section’s reset', () => {
     expect(fieldsToReset([card], ONLINE)).toContain('place');
     // No clip shows a place: nothing to leave out.
     expect(fieldsToReset([], ONLINE)).toContain('place');
+  });
+});
+
+describe('a results card whose style shows the place for some beatmaps', () => {
+  afterEach(() => setInstalledPacks([]));
+
+  it('is judged with the beatmap values of the card', () => {
+    const checked = validateStylePack(
+      {
+        format: 'osu-replay-director/style',
+        formatVersion: 3,
+        id: 'test:results.gated',
+        type: 'results',
+        name: 'Gated',
+        version: '1.0.0',
+        author: 'tester',
+        license: 'CC0-1.0',
+        box: { width: 1920, height: 1080, resize: 'scale' },
+        place: { x: 0, y: 0 },
+        scene: { natural: 4000, settle: 1000 },
+        root: [
+          {
+            type: 'text',
+            id: 'place',
+            text: '{online.leaderboardRank.text}',
+            x: 0,
+            y: 0,
+            size: 20,
+            visible: 'beatmap.favourites == 5',
+          },
+        ],
+      },
+      [],
+    );
+    if (!checked.ok) throw new Error('the made-up pack is not sound');
+    const { manifest, needs } = checked.pack;
+    setInstalledPacks([{ sha256: 'b'.repeat(64), manifest, needs }]);
+    const base = { ...results().card, styleId: manifest.id, options: {} };
+    expect(drawsPlace({ ...base, beatmap: { favourites: 5 } }, ONLINE)).toBe(true);
+    expect(drawsPlace({ ...base, beatmap: { favourites: 4 } }, ONLINE)).toBe(false);
   });
 });

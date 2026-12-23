@@ -47,3 +47,81 @@
   color: var(--vp-c-text-2);
   font-size: 0.875rem;
 }
+
+/* The animation of the steps to an osu! API key. */
+.key-steps {
+  --key-steps-fill: #2a62c9;
+  --key-steps-fill-hot: #3f74d6;
+  max-width: 440px;
+  margin: 1.5rem 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.key-steps__picture > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.key-steps__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  padding: 0.25rem 0.75rem;
+  border-top: 1px solid var(--vp-c-divider);
+  font-size: 0.875rem;
+}
+
+.key-steps__caption {
+  display: flex;
+  flex: 1 1 200px;
+  align-items: center;
+  /* Room for the longest caption, so that nothing below moves as they change. */
+  min-height: 2lh;
+  min-width: 0;
+}
+
+.key-steps__play {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+
+.key-steps__play::before {
+  content: '';
+  width: 10px;
+  height: 12px;
+  background: var(--vp-c-text-1);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.key-steps__play.is-playing::before {
+  clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.key-steps__steps {
+  display: flex;
+}
+
+.key-steps__step {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 28px;
+}
+
+.key-steps__step::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--vp-c-text-3);
+}
+
+.key-steps__step[aria-current='step']::before {
+  background: var(--vp-c-brand-1);
+}

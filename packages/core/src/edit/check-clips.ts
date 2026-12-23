@@ -20,6 +20,7 @@ import type { Fields } from '../field-checks.ts';
 import { ANCHORS, LAYOUT_RECT_LIMITS } from '../styles/reference-frame.ts';
 import { ELEMENT_TYPES } from '../styles/element-types.ts';
 import type { StyledType } from '../styles/element-types.ts';
+import { checkBeatmapOverrides } from '../styles/beatmap-overrides.ts';
 import { checkPlayerOverrides } from '../styles/player-overrides.ts';
 import { checkLibraryId } from '../library/check-library-id.ts';
 import { checkBoardRows } from '../widgets/board-rows.ts';
@@ -264,9 +265,9 @@ export function checkVideoClip(
     path,
     [...CLIP_KEYS, ...extra],
     kind === 'scene'
-      ? ['player', 'topPlays', 'skinId', 'hiddenMods', 'behind', 'replay', 'finalTag']
+      ? ['player', 'beatmap', 'topPlays', 'skinId', 'hiddenMods', 'behind', 'replay', 'finalTag']
       : kind === 'element'
-        ? ['player', 'rows', 'skinId', 'ignoreBeatmapSkin']
+        ? ['player', 'beatmap', 'rows', 'skinId', 'ignoreBeatmapSkin']
         : kind === 'fail'
           ? ['look']
           : kind === 'storyboard'
@@ -275,6 +276,7 @@ export function checkVideoClip(
   );
   checkClipBase(fields, path);
   if (fields.player !== undefined) checkPlayerOverrides(fields.player, `${path}.player`);
+  if (fields.beatmap !== undefined) checkBeatmapOverrides(fields.beatmap, `${path}.beatmap`);
   if (fields.skinId !== undefined) checkLibraryId(fields.skinId, `${path}.skinId`);
   if (fields.hiddenMods !== undefined) checkHiddenMods(fields.hiddenMods, `${path}.hiddenMods`);
   if (fields.behind !== undefined) checkCardBehind(fields.behind, `${path}.behind`);

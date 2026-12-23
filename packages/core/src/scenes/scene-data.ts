@@ -13,7 +13,9 @@ import type { ReplayGrade } from '../api-library.ts';
 import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts';
 import type { StrainPeaks } from '../api-performance.ts';
 import { clampUnit } from '../math.ts';
+import type { BeatmapOverrides } from '../styles/beatmap-overrides.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
+import { beatmapValues } from './beatmap-values.ts';
 import { playerValues, shownPlace } from './player-values.ts';
 import { shownTopPlays } from './top-plays-shown.ts';
 import type { TopPlays } from './top-plays.ts';
@@ -22,7 +24,7 @@ import type { AppliedMod } from '../mods.ts';
 import { formatAccuracy, gradeLetter } from '../grades.ts';
 import { formatStars } from '../star-colors.ts';
 import type { HitCounts } from '../rules/results.ts';
-import { formatClockTime, formatWholeNumber, localDateToken, zonedDateToken } from '../text.ts';
+import { formatClockTime, formatWholeNumber, zonedDateToken } from '../text.ts';
 import type { RulesClient } from '../types.ts';
 
 // ---------------------------------------------------------------------------
@@ -90,6 +92,8 @@ export interface SceneData {
     /** The library's `ord://` URL of the background; null when it has none. */
     backgroundUrl: string | null;
     online: OsuBeatmap | null;
+    /** What the card shows of the website's values in place of `online`'s; read through `beatmapValues`. */
+    overrides?: BeatmapOverrides;
   };
   play: {
     client: RulesClient;
@@ -281,6 +285,7 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
   const user = player.online;
   const shown = playerValues(player.overrides, { name: player.name, online: user });
   const website = beatmap.online;
+  const known = beatmapValues(beatmap.overrides, website);
   switch (field) {
     case 'player.name':
       return shown.name;
@@ -353,17 +358,17 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'beatmap.base.length':
       return formatDuration(beatmap.base.lengthMs);
     case 'beatmap.favourites':
-      return website ? formatWholeNumber(website.favouriteCount) : null;
+      return known.favourites === null ? null : formatWholeNumber(known.favourites);
     case 'beatmap.playCount':
-      return website ? formatWholeNumber(website.playCount) : null;
+      return known.playCount === null ? null : formatWholeNumber(known.playCount);
     case 'beatmap.passRate':
       return website && website.playCount > 0
         ? formatPercent(website.passCount / website.playCount)
         : null;
     case 'beatmap.rankedDate':
-      return website?.rankedDate == null ? null : localDateToken(website.rankedDate);
+      return known.rankedDate;
     case 'beatmap.status':
-      return website ? RANK_STATUS_NAMES[website.status] : null;
+      return known.status === null ? null : BEATMAP_STATUS_NAMES[known.status];
     case 'play.score':
       return formatWholeNumber(play.score);
     case 'play.accuracy':
@@ -407,7 +412,7 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
   }
 }
 
-const RANK_STATUS_NAMES: Readonly<Record<OsuRankStatus, string>> = {
+export const BEATMAP_STATUS_NAMES: Readonly<Record<OsuRankStatus, string>> = {
   graveyard: 'Graveyard',
   wip: 'WIP',
   pending: 'Pending',

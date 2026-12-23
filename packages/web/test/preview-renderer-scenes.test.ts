@@ -102,11 +102,15 @@ vi.mock('../src/scenes/create-scene-view.ts', () => ({
 }));
 // Each card is one look: its style names the board it ranks the play among.
 vi.mock('../src/studio/preview/card-looks.ts', () => ({
-  cardLooks: (timeline: { cards: string[] }) =>
+  cardLooks: (timeline: { cards: string[]; own?: object }) =>
     new Map(
       timeline.cards.map((style) => [
         `look-${style}`,
-        { kind: 'results', look: { styleId: style, options: {}, theme: null }, own: {} },
+        {
+          kind: 'results',
+          look: { styleId: style, options: {}, theme: null },
+          own: timeline.own ?? {},
+        },
       ]),
     ),
   cardLookKeys: (timeline: { cards: string[] }) => timeline.cards.map((style) => `look-${style}`),
@@ -228,6 +232,25 @@ describe('the cards of the preview when the scene data is made again', () => {
     expect(shown('global')).toBe(global);
     expect(global?.destroyed).toBe(false);
     expect(fakes.made.slice(made).map((view) => view.style)).not.toContain('global');
+  });
+
+  it('make a card again when its own beatmap values change, and not when they are the same', async () => {
+    const { project, renderer } = await twoCards();
+    const scenes = scenesOf({ global: 5, country: 2 });
+    const typed = (favourites: number): Project => {
+      const timeline = { ...project.timeline, own: { beatmap: { favourites } } };
+      return { ...project, timeline } as unknown as Project;
+    };
+    const old = shown('global');
+    renderer.sync(typed(1), scenes);
+    await until(() => renderer.scenesPrepared, { what: 'the new views' });
+    await renderer.draw(1, how);
+    const made = shown('global');
+    expect(made).not.toBe(old);
+    renderer.sync(typed(1), scenes);
+    await until(() => renderer.scenesPrepared, { what: 'the same views' });
+    await renderer.draw(2, how);
+    expect(shown('global')).toBe(made);
   });
 
   it('show the card’s old view while its new one is made, then the new one', async () => {

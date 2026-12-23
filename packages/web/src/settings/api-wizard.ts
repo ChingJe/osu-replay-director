@@ -13,13 +13,12 @@ import { helpButton } from '../help/help-button.ts';
 import { confirmDialog } from '../ui/confirm-dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
+import { apiKeyGuide } from './api-key-guide.ts';
 import { actionButton, note, statusBadge } from './settings-context.ts';
 import type { SettingsContext, WizardState } from './settings-context.ts';
 
 /** The page of the website where OAuth applications are made. */
 const OAUTH_PAGE = 'https://osu.ppy.sh/home/account/edit#oauth';
-/** What to enter if the website insists on a callback URL (client credentials need none). */
-const CALLBACK_URL = 'http://localhost';
 
 const STEPS = ['Create an OAuth application', 'Paste the client id and secret', 'Test'] as const;
 
@@ -59,6 +58,8 @@ function failureText(code: string, message: string): string {
 }
 
 export function apiControl(ctx: SettingsContext): HTMLElement {
+  ctx.wizard.endKeySteps?.();
+  ctx.wizard.endKeySteps = null;
   const status = ctx.data.api;
   if (status === null) return el('span', { class: 'spinner' });
   if (status.state === 'keychainUnavailable') {
@@ -251,38 +252,27 @@ function wizardView(ctx: SettingsContext): HTMLElement {
 function go(ctx: SettingsContext, step: 1 | 2 | 3): void {
   ctx.wizard.step = step;
   if (step < 3) ctx.wizard.result = null;
+  ctx.wizard.keySteps = null;
   ctx.refreshRow('api');
 }
 
+function withBold(text: string): (Node | string)[] {
+  return text.split('**').map((part, i) => (i % 2 === 1 ? el('b', { text: part }) : part));
+}
+
+const KEY_INSTRUCTIONS = [
+  'Open the osu! account settings: the button below, or your picture → **Settings** on the website.',
+  'Under **OAuth**, press **New OAuth Application**. Any name will do; leave **Application Callback URLs** empty.',
+  'Press **Show client secret** and copy the **Client ID** and the **Client Secret**. The website shows the secret only right after registering; if you missed it, press **Reset client secret** there.',
+] as const;
+
 function stepOne(ctx: SettingsContext, body: HTMLElement, foot: HTMLElement): void {
-  const copy = actionButton([icon('copy'), 'Copy'], 'api-copy-callback', () => {
-    navigator.clipboard.writeText(CALLBACK_URL).then(
-      () => showToast('Copied.', 'success'),
-      () => showToast('Copying is not possible here; type it in.', 'warning'),
-    );
-  });
-  body.append(
-    el('ol', { class: 'setting-wizard__list' }, [
-      el('li', {}, [
-        'On the osu! website, sign in and open ',
-        el('b', { text: 'Account settings → OAuth' }),
-        '.',
-      ]),
-      el('li', {}, [
-        'Press ',
-        el('b', { text: 'New OAuth Application' }),
-        ' and give it any name, for example “osu-replay-director (my PC)”.',
-      ]),
-      el('li', {}, [
-        'The ',
-        el('b', { text: 'Application Callback URL' }),
-        ' can stay empty. If the website asks for one, enter:',
-      ]),
-    ]),
-    el('div', { class: 'setting-path-row' }, [
-      el('code', { class: 'setting-path mono', text: CALLBACK_URL }),
-      copy,
-    ]),
+  const text = el('div', { class: 'setting-wizard__text' }, [
+    el(
+      'ol',
+      { class: 'setting-wizard__list' },
+      KEY_INSTRUCTIONS.map((line) => el('li', {}, withBold(line))),
+    ),
     el(
       'a',
       {
@@ -296,7 +286,8 @@ function stepOne(ctx: SettingsContext, body: HTMLElement, foot: HTMLElement): vo
       },
       [icon('external-link'), 'Open the osu! account settings'],
     ),
-  );
+  ]);
+  body.append(el('div', { class: 'setting-wizard__guide' }, [text, apiKeyGuide(ctx)]));
   foot.append(
     el('span', { class: 'faint', text: 'Step 1 of 3' }),
     el('span', { class: 'setting-card__spacer' }),

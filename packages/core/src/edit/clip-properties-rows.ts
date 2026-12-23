@@ -1,6 +1,6 @@
 /**
  * The properties of the catalogue (see `clip-properties.ts`) that are values of the data a clip
- * shows: the player values of a clip whose style shows the player, the rows of a leaderboard and
+ * shows: the player and beatmap values of a clip whose style shows them, the rows of a leaderboard and
  * the best scores of a results card (which are ticked, typed for and added), what a card does to
  * the picture under it, and where a clip reads the replay from. The values of a row
  * are listed from the list's own fields, so a value a row gains is in the catalogue without
@@ -11,6 +11,8 @@
 import { readsFinalTag } from '../styles/final-tag-reads.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { DEFAULT_PICTURE_FRAME } from '../styles/picture-frame.ts';
+import { BEATMAP_FIELDS } from '../styles/beatmap-overrides.ts';
+import type { BeatmapField, BeatmapOverrides } from '../styles/beatmap-overrides.ts';
 import { PLAYER_FIELDS } from '../styles/player-overrides.ts';
 import type { FramedPicture, PlayerField, PlayerOverrides } from '../styles/player-overrides.ts';
 import { rowIdOfAdded } from '../scores/score-rows.ts';
@@ -24,7 +26,7 @@ import type { ElementClip, SceneClip } from './edit-timeline.ts';
 import type { ReplayPatch, TimelineEdit } from './ops/timeline-edit.ts';
 import { REPLAY_ELEMENT_TYPES } from './clips.ts';
 import { readsReplay, replayInPoint } from './replay.ts';
-import { playerFieldsOf } from '../scenes/stored-options.ts';
+import { beatmapFieldsOf, playerFieldsOf } from '../scenes/stored-options.ts';
 
 /** What the catalogue shares with these properties (a module cannot import its own importer's values). */
 interface SharedSamples {
@@ -95,6 +97,33 @@ function playerProperties(shared: SharedSamples): ClipProperty[] {
       clips: [target.clip.id],
       field,
       value: value as PlayerOverrides[PlayerField],
+    }),
+  }));
+}
+
+/** Values of each beatmap field to set: the first is one a clip surely does not have. */
+const BEATMAP_SAMPLES: Readonly<Record<BeatmapField, readonly unknown[]>> = {
+  status: ['graveyard', 'loved'],
+  favourites: [123_456, 0],
+  playCount: [7_654_321, 0],
+  rankedDate: ['2011-12-13', '2024-02-29'],
+};
+
+function beatmapProperties(shared: SharedSamples): ClipProperty[] {
+  return BEATMAP_FIELDS.map((field) => ({
+    id: `beatmap:${field}`,
+    row: `beatmap:${field}`,
+    owners: shared.styledOwners,
+    applies: (clip, registry) =>
+      clip.kind === 'scene' &&
+      beatmapFieldsOf(registry, { type: clip.scene, styleId: clip.styleId }).includes(field),
+    samples: (clip) =>
+      BEATMAP_SAMPLES[field].filter((value) => value !== (clip as SceneClip).beatmap?.[field]),
+    edit: (target, value) => ({
+      op: 'setBeatmap',
+      clips: [target.clip.id],
+      field,
+      value: value as BeatmapOverrides[BeatmapField],
     }),
   }));
 }
@@ -359,6 +388,7 @@ function behindProperties(): ClipProperty[] {
 export function shownProperties(shared: SharedSamples): ClipProperty[] {
   return [
     ...playerProperties(shared),
+    ...beatmapProperties(shared),
     ...rowProperties(shared),
     ...topPlayProperties(shared),
     ...behindProperties(),

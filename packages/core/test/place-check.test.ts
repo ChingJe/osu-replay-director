@@ -221,6 +221,17 @@ describe('whether a card draws the place', () => {
     expect(check.evaluations).toBe(1);
   });
 
+  it('is judged with the beatmap values of the card, each set by itself', () => {
+    const check = new PlaceCheck();
+    const pack = placeStyle('beatmap.favourites == 5');
+    const drawn = (favourites: number): boolean =>
+      check.drawsPlace(inputOf(pack, ONLINE, {}, { beatmap: { favourites } }));
+    expect(drawn(4)).toBe(false);
+    expect(drawn(5)).toBe(true);
+    expect(drawn(4)).toBe(false);
+    expect(check.evaluations).toBe(2);
+  });
+
   it('keeps a bounded number of answers', () => {
     const check = new PlaceCheck();
     const pack = RESULTS[0]!;

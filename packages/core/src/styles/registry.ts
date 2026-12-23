@@ -16,6 +16,7 @@ import { ELEMENT_TYPE_INFO, isElementType } from './element-types.ts';
 import type { StyledType, ThumbnailType } from './element-types.ts';
 import { schemaProblem } from './option-schema.ts';
 import type { OptionSchema } from './option-schema.ts';
+import type { BeatmapField } from './beatmap-overrides.ts';
 import type { PlayerField } from './player-overrides.ts';
 
 /** `<namespace>:<type>.<name>`; the namespace of the application's own styles is `builtin`. */
@@ -76,6 +77,8 @@ export interface StyleDefinition {
    * in what it reads: the fields a clip drawn in it can override. Absent or empty: it reads none.
    */
   players?: readonly PlayerField[];
+  /** The website's beatmap values the style shows, found and used as `players`. */
+  beatmapFields?: readonly BeatmapField[];
   /**
    * What the style reads of the items of its lists. Every style that is a style pack has it (the
    * application's own packs too); a style the renderer draws itself has none.

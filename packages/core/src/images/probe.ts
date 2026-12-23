@@ -77,15 +77,19 @@ export function probeImage(bytes: Uint8Array): ImageProbe {
  * the page), or it is of no kind a browser would show here or its header cannot be read. Only the
  * size its header states is judged (see {@link statedSize}), so a picture that a browser still
  * shows (a JPEG cut short, a BMP, a wrong checksum in a PNG's colour profile) is not refused.
+ * `side` is the longest side taken.
  */
-export function imageSizeProblem(bytes: Uint8Array): string | null {
+export function imageSizeProblem(
+  bytes: Uint8Array,
+  side: number = IMAGE_LIMITS.side,
+): string | null {
   if (bytes.length > IMAGE_LIMITS.bytes) {
     return `The picture is larger than ${IMAGE_LIMITS.bytes / 1024 / 1024} MB.`;
   }
   const stated = statedSize(bytes);
   if (stated === null) return "The picture's header cannot be read.";
   try {
-    checkImageLimits({ type: 'png', ...stated, frames: 1, durations: [], plays: 1 });
+    checkImageLimits({ type: 'png', ...stated, frames: 1, durations: [], plays: 1 }, side);
     return null;
   } catch (error) {
     if (error instanceof ImageProblem) return error.message;

@@ -10,7 +10,13 @@
  * is there before any board is loaded.
  */
 
-import { PlaceCheck, paramValues, resolveStoredOptions, resolveStyle } from '@ord/core';
+import {
+  PlaceCheck,
+  cardChangesOf,
+  paramValues,
+  resolveStoredOptions,
+  resolveStyle,
+} from '@ord/core';
 import type { CardPlaceJudge, SceneData } from '@ord/core';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { currentStyles } from '../render/pack/installed-packs.ts';
@@ -32,7 +38,7 @@ export function drawsPlace(clip: ElementClip | SceneClip, data: SceneData | null
       params: paramValues(pack.manifest, options, clip.theme),
       theme: clip.theme,
       data,
-      own: { player: clip.player, topPlays: clip.topPlays },
+      own: cardChangesOf(clip),
     });
   } catch {
     // What cannot be worked out is not left out.

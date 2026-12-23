@@ -77,6 +77,18 @@ describe('the looks of the cards of a time line', () => {
     ).toHaveLength(1);
   });
 
+  it('has a look of its own for a card with beatmap values, drawn from them', () => {
+    const typed = edited(newTimeline(), {
+      op: 'setBeatmap',
+      clips: [cardClipsOf(newTimeline()).find((card) => card.scene === 'beatmapCard')!.id],
+      field: 'favourites',
+      value: 7,
+    });
+    const [only] = [...cardLooks(typed).values()].filter((entry) => entry.kind === 'beatmapCard');
+    expect(only!.own.beatmap).toEqual({ favourites: 7 });
+    expect(cardLookKeys(typed)).not.toEqual(cardLookKeys(newTimeline()));
+  });
+
   it('is drawn in the scene’s default for a style this version does not have', () => {
     const base = newTimeline();
     const [first] = cardClipsOf(base).filter((card) => card.scene === 'results');

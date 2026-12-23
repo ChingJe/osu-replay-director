@@ -393,17 +393,23 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
   };
 
   steps['getting-started-api'] = async () => {
-    // Before: the wizard's first step; after: the connected state, side by side in one picture.
+    // Before: the wizard's first step; after: the connected state, one above the other in one picture.
     await openSettings('api');
     await page.waitForSelector('[data-api="wizard"][data-step="1"]');
-    await settle(['.settings']);
-    const part = async (): Promise<Buffer> => {
-      const box = (await page.locator('.settings__content').boundingBox())!;
-      return page.screenshot({
-        clip: { x: box.x, y: box.y, width: 720, height: 320 },
-      });
+    // The animation stands still, on its second step.
+    await page.click('[data-action="key-steps-play"][aria-label="Pause"]');
+    await page.click('[data-key-step="2"]');
+    const part = async (height: number) => {
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      const row = page.locator('[data-setting="api"]');
+      await row.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+      await settle(['.settings']);
+      const box = (await row.boundingBox())!;
+      const clip = { x: box.x, y: box.y, width: Math.round(box.width), height };
+      const png = (await page.screenshot({ clip })).toString('base64');
+      return { png, width: clip.width, height };
     };
-    const before = await part();
+    const before = await part(460);
     await page.click('[data-action="api-next"]');
     await page.fill('#api-client-id', '12345');
     await page.fill('#api-secret', 'x'.repeat(40));
@@ -413,33 +419,29 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.waitForSelector('[data-api="wizard"] [data-note="success"]');
     await page.click('[data-action="api-finish"]');
     await page.waitForSelector('[data-api="connected"]');
-    await settle(['.settings']);
-    const after = await part();
+    const after = await part(240);
     const images = [
       ['Before connecting', before],
       ['After connecting', after],
     ] as const;
-    await page.evaluate(
-      (pictures) => {
-        const cover = document.createElement('div');
-        cover.id = 'site-shots-cover';
-        cover.style.cssText =
-          'position:fixed;left:0;top:0;z-index:99999;display:flex;gap:20px;padding:20px;background:#17181c;color:#cfd2da;font:600 13px sans-serif';
-        for (const [label, data] of pictures) {
-          const column = document.createElement('div');
-          const caption = document.createElement('div');
-          caption.textContent = label;
-          caption.style.cssText = 'margin-bottom:8px';
-          const img = new Image();
-          img.src = `data:image/png;base64,${data}`;
-          img.style.cssText = 'display:block;width:720px;height:320px;border:1px solid #333';
-          column.append(caption, img);
-          cover.append(column);
-        }
-        document.body.append(cover);
-      },
-      images.map(([label, png]) => [label, png.toString('base64')] as const),
-    );
+    await page.evaluate((pictures) => {
+      const cover = document.createElement('div');
+      cover.id = 'site-shots-cover';
+      cover.style.cssText =
+        'position:fixed;left:0;top:0;z-index:99999;display:flex;flex-direction:column;gap:20px;padding:20px;background:#17181c;color:#cfd2da;font:600 13px sans-serif';
+      for (const [label, { png, width, height }] of pictures) {
+        const column = document.createElement('div');
+        const caption = document.createElement('div');
+        caption.textContent = label;
+        caption.style.cssText = 'margin-bottom:8px';
+        const img = new Image();
+        img.src = `data:image/png;base64,${png}`;
+        img.style.cssText = `display:block;width:${width}px;height:${height}px;border:1px solid #333`;
+        column.append(caption, img);
+        cover.append(column);
+      }
+      document.body.append(cover);
+    }, images);
     await page.evaluate(async () => {
       await Promise.all(
         [...document.querySelectorAll<HTMLImageElement>('#site-shots-cover img')].map((img) =>
