@@ -8,7 +8,9 @@ import { BOARD_SCORES_FROM_OPTION, boardDataOptionsFor } from './board-data-opti
 import { LEADERBOARD_FILTER_OPTIONS } from './leaderboard-filter-options.ts';
 import type { OptionSpec } from '../styles/option-schema.ts';
 import { paramSpec } from './param-spec.ts';
+import { packBeatmapFields } from './beatmap-reads.ts';
 import { packPlayerFields } from './player-reads.ts';
+import type { BeatmapField } from '../styles/beatmap-overrides.ts';
 import type { PlayerField } from '../styles/player-overrides.ts';
 import type { StyleDefinition, StyleNeed } from '../styles/registry.ts';
 import type { BuiltinPack } from './builtin/index.ts';
@@ -46,6 +48,11 @@ function playersOf(manifest: StylePackManifest): Pick<StyleDefinition, 'players'
   return players.length === 0 ? {} : { players };
 }
 
+function beatmapFieldsIn(manifest: StylePackManifest): Pick<StyleDefinition, 'beatmapFields'> {
+  const beatmapFields = packBeatmapFields(manifest);
+  return beatmapFields.length === 0 ? {} : { beatmapFields };
+}
+
 function orientationOf({
   orientation,
 }: Pick<StylePackManifest, 'orientation'>): Pick<StyleDefinition, 'orientation'> {
@@ -67,6 +74,7 @@ export function packStyleDefinition(
     options: styleOptions(manifest, fonts, needs),
     needs,
     ...playersOf(manifest),
+    ...beatmapFieldsIn(manifest),
     reads: packReads(manifest),
     pack: {
       sha256,
@@ -94,6 +102,7 @@ export function builtinPackStyle(pack: BuiltinPack): StyleDefinition {
   const { manifest } = pack;
   let options: OptionSpec[] | null = null;
   let players: PlayerField[] | null = null;
+  let beatmapFields: BeatmapField[] | null = null;
   const style: StyleDefinition = {
     id: manifest.id,
     type: manifest.type,
@@ -109,6 +118,10 @@ export function builtinPackStyle(pack: BuiltinPack): StyleDefinition {
     get players() {
       players ??= packPlayerFields(manifest);
       return players;
+    },
+    get beatmapFields() {
+      beatmapFields ??= packBeatmapFields(manifest);
+      return beatmapFields;
     },
     get reads() {
       return pack.reads;

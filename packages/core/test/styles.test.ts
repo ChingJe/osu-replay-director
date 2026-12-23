@@ -211,6 +211,7 @@ describe('the style registry', () => {
       name: 'Picture',
       needs: [],
       players: [],
+      beatmapFields: [],
       options: [
         {
           key: 'file',

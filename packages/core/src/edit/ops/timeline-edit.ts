@@ -10,6 +10,7 @@
 
 import type { Anchor, BoxOnStyleChange, LayoutRect } from '../../styles/reference-frame.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';
+import type { BeatmapField, BeatmapOverrides } from '../../styles/beatmap-overrides.ts';
 import type { FramedPicture, PlayerField, PlayerOverrides } from '../../styles/player-overrides.ts';
 import type { AddedRow, RowEdit, RowId } from '../../widgets/board-rows.ts';
 import type { CardBehind } from '../../scenes/card-behind.ts';
@@ -281,6 +282,14 @@ export type TimelineEdit =
     }
   /** Put player values back to the data's on clips: the fields given, else all of them. */
   | { op: 'resetPlayer'; clips: string[]; fields?: PlayerField[] }
+  /** As `setPlayer`, for one of the website's beatmap values. */
+  | {
+      op: 'setBeatmap';
+      clips: string[];
+      field: BeatmapField;
+      value: BeatmapOverrides[BeatmapField];
+    }
+  | { op: 'resetBeatmap'; clips: string[]; fields: BeatmapField[] }
   /**
    * Change rows of leaderboards. Each change names a leaderboard clip and one of its rows: what
    * to set on it (`set`: whether it is listed, the values typed for it) and which of its fields

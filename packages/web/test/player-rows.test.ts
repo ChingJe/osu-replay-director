@@ -1,0 +1,64 @@
+/** The rows of the inspector's Player section, typed into on a stand-in document. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { builtinSceneLooks } from '@ord/core';
+import { cardClipsOf } from '@ord/core/edit';
+import type { SceneClip } from '@ord/core/edit';
+import type { PanelContext } from '../src/studio/panel/context.ts';
+import { clipPlayerRows } from '../src/studio/panel/player-data.ts';
+import { FakeElement, installFakeDom } from './fake-dom.ts';
+import { FACTS, loadProject, newState } from './project-fixtures.ts';
+
+beforeEach(() => installFakeDom());
+afterEach(() => vi.unstubAllGlobals());
+
+function panel(player?: SceneClip['player']) {
+  const state = newState(loadProject('k', builtinSceneLooks(), null, FACTS));
+  const card = cardClipsOf(state.timeline).find((clip) => clip.scene === 'playerCard')!;
+  if (player !== undefined) card.player = player;
+  const edit = vi.spyOn(state, 'edit').mockReturnValue({ ok: true } as never);
+  const rows = clipPlayerRows({ state, sceneData: null, files: {} } as unknown as PanelContext, [
+    card,
+  ]) as unknown as FakeElement[];
+  FakeElement.body.append(...rows);
+  const field = (name: string) => FakeElement.body.querySelector(`[data-field="player-${name}"]`)!;
+  const type = (name: string, text: string): void => {
+    (field(name) as unknown as { value: string }).value = text;
+    field(name).dispatch('change');
+    field(name).dispatch('blur');
+  };
+  return { id: card.id, edit, field, type };
+}
+
+describe('a value typed in the Player section', () => {
+  it('is written once, though the field is left twice', () => {
+    const { id, edit, type } = panel();
+    type('name', '  Someone ');
+    expect(edit.mock.calls).toEqual([
+      [{ op: 'setPlayer', clips: [id], field: 'name', value: 'Someone' }],
+    ]);
+  });
+
+  it('is put back when it is not one of the field, and a rank may be none', () => {
+    const { id, edit, field, type } = panel({ globalRank: 12 });
+    type('globalRank', '１２');
+    expect((field('globalRank') as unknown as { value: string }).value).toBe('12');
+    expect(field('globalRank').getAttribute('aria-invalid')).toBe('true');
+    type('level', 'none');
+    expect(edit).not.toHaveBeenCalled();
+    type('globalRank', 'none');
+    expect(edit).toHaveBeenLastCalledWith({
+      op: 'setPlayer',
+      clips: [id],
+      field: 'globalRank',
+      value: null,
+    });
+  });
+
+  it('goes back to the data when the field is emptied or reset', () => {
+    const { id, edit, type } = panel({ name: 'Someone' });
+    const back = { op: 'resetPlayer', clips: [id], fields: ['name'] };
+    type('name', ' ');
+    FakeElement.body.querySelector('[data-studio="player-reset-name"]')!.click();
+    expect(edit.mock.calls).toEqual([[back], [back]]);
+  });
+});

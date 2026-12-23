@@ -17,6 +17,7 @@ import { resolveOptions } from '../styles/option-schema.ts';
 import { isPlainObject } from '../field-checks.ts';
 import { PLAYER_FIELDS } from '../styles/player-overrides.ts';
 import { playerFieldsOfNames, playerNamesInText } from '../styles/player-names.ts';
+import type { BeatmapField } from '../styles/beatmap-overrides.ts';
 import type { PlayerField } from '../styles/player-overrides.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleDefinition, StyleRegistry } from '../styles/registry.ts';
@@ -104,6 +105,14 @@ export function playerFieldsOf(styles: StyleRegistry, owner: BoardOwner): Player
   }
   const fields = new Set([...(style.players ?? []), ...playerFieldsOfNames(names)]);
   return PLAYER_FIELDS.filter((field) => fields.has(field));
+}
+
+/** The website's beatmap values the clip `owner` shows: the fields it can have of its own. */
+export function beatmapFieldsOf(
+  styles: StyleRegistry,
+  owner: Readonly<Pick<BoardOwner, 'type' | 'styleId'>>,
+): readonly BeatmapField[] {
+  return resolveStyle(styles, owner.type, owner.styleId).style?.beatmapFields ?? [];
 }
 
 /**

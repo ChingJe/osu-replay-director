@@ -14,6 +14,7 @@ import type { TopPlays } from './top-plays.ts';
 import type { PictureFrame } from '../styles/picture-frame.ts';
 import { shownBadges, shownMonthly } from '../styles/player-lists.ts';
 import type { MonthCount, ShownBadge } from '../styles/player-lists.ts';
+import type { BeatmapOverrides } from '../styles/beatmap-overrides.ts';
 import type { PlayerField, PlayerOverrides } from '../styles/player-overrides.ts';
 
 /** What the data says of the player: the replay's name and the website's profile. */
@@ -172,22 +173,30 @@ export function typedWebsiteValues(
   return player.monthly !== undefined && Object.keys(player.monthly).length > 0;
 }
 
-/** What a card changed of what the data says: its own player values and best scores. */
+/** What a card changed of what the data says: its own player values, beatmap values and best scores. */
 export interface CardChanges {
   readonly player?: Readonly<PlayerOverrides> | undefined;
+  readonly beatmap?: Readonly<BeatmapOverrides> | undefined;
   readonly topPlays?: Readonly<TopPlays> | undefined;
 }
 
+export const cardChangesOf = ({ player, beatmap, topPlays }: CardChanges): CardChanges => ({
+  player,
+  beatmap,
+  topPlays,
+});
+
 /**
- * `data` as a card with `own` shows it: the card's own values for the player and its own best
- * scores. The data itself is shared between cards and is not changed.
+ * `data` as a card with `own` shows it: the card's own values for the player and the beatmap and its
+ * own best scores. The data itself is shared between cards and is not changed.
  */
 export function sceneDataForCard(data: SceneData, own: Readonly<CardChanges>): SceneData {
-  const { player, topPlays } = own;
-  if (player === undefined && topPlays === undefined) return data;
+  const { player, beatmap, topPlays } = own;
+  if (player === undefined && beatmap === undefined && topPlays === undefined) return data;
   return {
     ...data,
     player: player === undefined ? data.player : { ...data.player, overrides: player },
+    beatmap: beatmap === undefined ? data.beatmap : { ...data.beatmap, overrides: beatmap },
     ...(topPlays === undefined ? {} : { topPlays: topPlays as TopPlays }),
   };
 }

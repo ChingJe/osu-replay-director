@@ -281,6 +281,7 @@ export type { PlayIdentity } from './widgets/uploaded-score.ts';
 export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
 export * from './widgets/leaderboard-filter.ts';
 export {
+  beatmapFieldsOf,
   boardQueriesOf,
   boardQueryOf,
   keptBoardData,
@@ -317,7 +318,13 @@ export * from './scenes/scene-data.ts';
 export { sceneOnline, scenePlace } from './scenes/scene-online.ts';
 export { HIDEABLE_MODS, hiddenModsOf } from './scenes/hidden-mods.ts';
 export type { HideableMod } from './scenes/hidden-mods.ts';
-export { countryNameOf, playerValues, sceneDataForCard } from './scenes/player-values.ts';
+export { beatmapValues } from './scenes/beatmap-values.ts';
+export {
+  cardChangesOf,
+  countryNameOf,
+  playerValues,
+  sceneDataForCard,
+} from './scenes/player-values.ts';
 export type { CardChanges, PlayerPicture, PlayerValues } from './scenes/player-values.ts';
 export * from './scenes/top-plays.ts';
 export {
@@ -358,6 +365,7 @@ export type {
 } from './styles/reference-frame.ts';
 export { ELEMENT_TYPES, ELEMENT_TYPE_INFO, THUMBNAIL_TYPE } from './styles/element-types.ts';
 export type { StyledType } from './styles/element-types.ts';
+export * from './styles/beatmap-overrides.ts';
 export * from './styles/player-overrides.ts';
 export * from './styles/picture-frame.ts';
 export * from './styles/picture-framing.ts';

@@ -32,6 +32,13 @@ export function withFocusTip<T extends HTMLElement>(node: T, text: string, label
   return node;
 }
 
+/** The tip of a section of values each clip has of its own. */
+export function ownValuesTip(several: boolean): string {
+  return several
+    ? 'One edit sets the value in every selected clip that shows it. The clips stay independent: change one later and the others keep theirs.'
+    : 'This clip’s own values: no other clip follows them.';
+}
+
 /** A note under a row. */
 export function note(text: string): HTMLElement {
   return el('p', { class: 'studio-note', text });
