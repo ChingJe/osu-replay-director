@@ -144,9 +144,10 @@ export class LibraryProjects {
 
   /** Told in one place: the notice above the lists, else the tab, else a toast. */
   private async tellAway(error: IpcCallError): Promise<void> {
-    const problem = await call('library.problem', {}).catch(() => null);
+    const problem = await call('library.problem', {}).catch(() => undefined);
     if (this.disposed) return;
-    this.options.onProblem(problem);
+    // A question that failed says nothing against the notice that is there.
+    if (problem !== undefined) this.options.onProblem(problem);
     if (!this.unread || !this.shown) return;
     const told = problem?.kind === 'folderAway' ? problem : null;
     const folder = told?.away.find((each) => baseName(each) === 'projects');
