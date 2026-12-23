@@ -54,6 +54,14 @@ function agoText(sinceMs: number, now: number): string {
   return minutes < 1 ? 'just now' : `${minutes} min ago`;
 }
 
+/** Where the exports are that keep a file, and how to let it go; empty when no copy is known. */
+function copiesText(copies: readonly string[]): string {
+  if (copies.length === 0) return '';
+  const names = [copies.slice(0, -1).join(', '), ...copies.slice(-1)].filter(Boolean).join(' and ');
+  const them = copies.length === 1 ? 'that copy' : 'those copies';
+  return ` They are kept in ${names} in the app’s settings folder; this file is no longer needed for them once you move ${them} to another folder.`;
+}
+
 /**
  * The Used by cell of `file` at `now` (ms since the epoch): the projects and layout presets that
  * use it, or "Unused" when the removal of the unused files would take it, or why it is kept when
@@ -91,7 +99,7 @@ export function usedByCell(file: LibraryFile, now: number): UsedByCell {
       return {
         text: 'Kept exports',
         muted: true,
-        tip: 'Exports that this version cannot read were kept, and they use it. Remove unused files leaves it.',
+        tip: `Exports that this version cannot read use it.${copiesText(keep.copies)} Remove unused files leaves it.`,
       };
     case 'unsure':
       return {

@@ -8,6 +8,13 @@
 import { isLinkKey } from '@ord/core';
 import type { AssetUsage } from '@ord/core';
 
+export interface KeptJob {
+  /** The hashes it names. */
+  readonly hashes: readonly string[];
+  /** The name of the copy of the queue's file it is in; null for the file itself. */
+  readonly copy: string | null;
+}
+
 /** Where the uses are read from. */
 export interface AssetUsageSources {
   /** The projects (the most recently changed first) with the hashes their files hold. */
@@ -20,8 +27,8 @@ export interface AssetUsageSources {
   unsure?(): Promise<string | null>;
   /** The hashes each unfinished job of the export queue lists. */
   queuedJobs(): readonly (readonly string[])[];
-  /** The hashes each export that this version cannot read names. */
-  keptJobs?(): Promise<readonly (readonly string[])[]>;
+  /** The exports that this version cannot read. */
+  keptJobs?(): Promise<readonly KeptJob[]>;
   /**
    * Where in the project or layout preset `id` each of the files `hashes` is used (reads its
    * file once for all of them).
@@ -60,7 +67,7 @@ export async function assetUsage(
       ...projects.flatMap((project) => [...project.hashes]),
       ...layoutPresets.flatMap((preset) => [...preset.hashes]),
       ...jobs.flat(),
-      ...kept.flat(),
+      ...kept.flatMap((job) => job.hashes),
     ]),
   ];
   // The hashes a file is named by: its own, and the library's copy of a link.
@@ -89,11 +96,14 @@ export async function assetUsage(
   };
   const names = (sha256: string, hashes: ReadonlySet<string>): boolean =>
     aliases.get(sha256)!.some((hash) => hashes.has(hash));
-  const jobsNaming = (sha256: string, among: readonly (readonly string[])[]): number =>
-    among.filter((hashes) => names(sha256, new Set(hashes))).length;
-  const keptJobs = (sha256: string): { keptJobs?: number } => {
-    const count = jobsNaming(sha256, kept);
-    return count === 0 ? {} : { keptJobs: count };
+  const keptJobs = (sha256: string): Pick<AssetUsage, 'keptJobs' | 'keptIn'> => {
+    const naming = kept.filter((job) => names(sha256, new Set(job.hashes)));
+    if (naming.length === 0) return {};
+    const copies = naming.flatMap((job) => job.copy ?? []);
+    return {
+      keptJobs: naming.length,
+      ...(copies.length < naming.length ? {} : { keptIn: [...new Set(copies)] }),
+    };
   };
   return Promise.all(
     files.map(async (sha256) => ({
@@ -112,7 +122,7 @@ export async function assetUsage(
           .map(({ id, name }) => ({ id, name })),
         sha256,
       ),
-      queuedJobs: jobsNaming(sha256, jobs),
+      queuedJobs: jobs.filter((hashes) => names(sha256, new Set(hashes))).length,
       ...keptJobs(sha256),
       unreadable: unreadable.filter((hashes) => names(sha256, hashes)).length,
       ...(unsure === null || isLinkKey(sha256) ? {} : { note: unsure }),

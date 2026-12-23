@@ -64,6 +64,8 @@ export interface AssetUsage {
   queuedJobs: number;
   /** How many exports that this version cannot read name it (the queue does not show them; a file that cannot be read counts as one); absent for none. */
   keptJobs?: number;
+  /** The names of the copies of the queue those are in, in the settings folder; absent when not all of them are in a copy. */
+  keptIn?: string[];
   /**
    * How many files that cannot be listed by name name it: a project file or layout preset file
    * that cannot be read as one (damaged, or made by another version), and the settings.

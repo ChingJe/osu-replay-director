@@ -150,6 +150,29 @@ it('takes a file for used that a damaged queue names anywhere in its text', asyn
   }
 });
 
+it('names the copies that need a file, each once', async () => {
+  await writeFile(`${file()}.damaged`, `cut "${A}" and "${B}" off`);
+  await writeFile(`${file()}.damaged-2`, `cut "${A}" off`);
+  const later = (id: string) => entryOf(id, EXPORT_JOB_VERSION + 1, A);
+  await writeFile(`${file()}.newer`, queueOf([later('one'), later('two')]));
+  services = await rig.start();
+  const uses = await services.assetUsage([A, B, FREE], true);
+  expect(uses.map((usage) => usage.keptIn)).toEqual([
+    ['export-queue.json.newer', 'export-queue.json.damaged', 'export-queue.json.damaged-2'],
+    ['export-queue.json.damaged'],
+    undefined,
+  ]);
+});
+
+it('names no copy while the queue’s own file needs the file too', async () => {
+  services = await rig.start();
+  await writeFile(file(), queueOf([entryOf('later', EXPORT_JOB_VERSION + 1, A)]));
+  await writeFile(`${file()}.damaged`, `cut "${A}" off`);
+  const [usage] = await services.assetUsage([A], true);
+  expect(usage).toMatchObject({ keptJobs: 2 });
+  expect(usage).not.toHaveProperty('keptIn');
+});
+
 it.each(['export-queue.json', 'export-queue.json.newer', 'export-queue.json.damaged'])(
   'does not take what the queue needs for unused while %s is a link to a drive that is not there',
   async (name) => {

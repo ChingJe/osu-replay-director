@@ -361,10 +361,29 @@ describe('Used by and the removal of the unused files judge as one', () => {
     expect(usedByCell(other[0]!, 0).text).toBe('In use');
   });
 
-  it('tell a file that only exports this version cannot read name', () => {
+  const OF_KEPT = 'Exports that this version cannot read use it.';
+  const LEFT = 'Remove unused files leaves it.';
+  it.each([
+    ['no file is named', undefined, `${OF_KEPT} ${LEFT}`],
+    [
+      'one copy names it',
+      ['export-queue.json.damaged'],
+      `${OF_KEPT} They are kept in export-queue.json.damaged in the app’s settings folder; this file is no longer needed for them once you move that copy to another folder. ${LEFT}`,
+    ],
+    [
+      'two copies name it',
+      ['export-queue.json.newer', 'export-queue.json.damaged-2'],
+      `${OF_KEPT} They are kept in export-queue.json.newer and export-queue.json.damaged-2 in the app’s settings folder; this file is no longer needed for them once you move those copies to another folder. ${LEFT}`,
+    ],
+    [
+      'three copies name it',
+      ['a.newer', 'a.damaged', 'a.damaged-2'],
+      `${OF_KEPT} They are kept in a.newer, a.damaged and a.damaged-2 in the app’s settings folder; this file is no longer needed for them once you move those copies to another folder. ${LEFT}`,
+    ],
+  ])('tell a file that only exports this version cannot read name: %s', (_case, keptIn, tip) => {
     const [row] = libraryFiles(
       [{ ...COPIED, sha256: HASH(8) }],
-      [{ ...usage(HASH(8), [], []), keptJobs: 1 }],
+      [{ ...usage(HASH(8), [], []), keptJobs: 2, ...(keptIn === undefined ? {} : { keptIn }) }],
       status,
       {
         ...KEEP,
@@ -376,7 +395,7 @@ describe('Used by and the removal of the unused files judge as one', () => {
     );
     expect(usedByCell(row!, 0)).toMatchObject({
       text: 'Kept exports',
-      tip: 'Exports that this version cannot read were kept, and they use it. Remove unused files leaves it.',
+      tip,
     });
   });
 
