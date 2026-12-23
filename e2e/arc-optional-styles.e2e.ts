@@ -132,7 +132,7 @@ describe('an optional style chosen in the inspector', () => {
 
   for (const [owner, styleId, look] of [
     ['element:combo', 'builtin:combo.riso-track', 'riso'],
-    ['element:hitError', 'builtin:hitError.arc-histogram', 'arc'],
+    ['element:hitError', 'builtin:hitError.riso-histogram', 'riso'],
     ['element:leaderboard', 'builtin:leaderboard.riso-chase', 'riso'],
     ['element:stars', 'builtin:stars.riso-badge', 'riso'],
   ] as const) {
@@ -177,6 +177,8 @@ describe('an optional style chosen in the inspector', () => {
   it.each([
     ['builtin:combo.riso-track', 'element:combo', 'a', 'notch'],
     ['builtin:combo.visor-track', 'element:combo', 'b', 'notch'],
+    ['builtin:hitError.riso-histogram', 'element:hitError', 'a', 'counts'],
+    ['builtin:hitError.visor-histogram', 'element:hitError', 'b', 'counts'],
     ['builtin:stars.riso-badge', 'element:stars', 'a', 'difficulty'],
     ['builtin:stars.visor-badge', 'element:stars', 'b', 'difficulty'],
   ] as const)(
