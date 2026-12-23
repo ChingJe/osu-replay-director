@@ -130,10 +130,7 @@ describe('the switch between the shapes', () => {
     expect(FakeElement.body.querySelector('.menu__header')!.textContent).toBe(
       'New vertical version — start from',
     );
-    expect(menu().map((item) => item.textContent)).toEqual([
-      'First',
-      'Second',
-    ]);
+    expect(menu().map((item) => item.textContent)).toEqual(['First', 'Second']);
     expect(FakeElement.focused).toBe(menu()[0]);
     menu()[1]!.click();
     await settle();
