@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BUILTIN_LAYOUT_PRESETS,
+  DEFAULT_SKIN_ID,
   builtinSceneLooks,
   layoutPresetOfShape,
   withBuiltinTheme,
@@ -516,42 +517,42 @@ describe('the skins of a layout preset the user saved', () => {
 describe('what the studio offers', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it.each(['away', 'gone'])(
-    'is the layout preset chosen, with its skin that is %s',
-    async (state) => {
-      const parts = withSkinnedAccuracy(await tallParts(), 'Unlisted');
-      const asked: unknown[] = [];
-      const answers: Record<string, unknown> = {
-        'library.listSkins': [HERE],
-        'library.unlistedSkins': [{ id: 'imported:unlisted', name: 'Unlisted', state }],
-        'layoutPresets.get': { layoutPreset: saved(parts) },
-      };
-      vi.stubGlobal('window', {
-        ord: {
-          invoke: async (channel: string, request: unknown) => {
-            asked.push([channel, request]);
-            return { ok: true, value: answers[channel] };
-          },
+  it.each([
+    ['away', 'imported:unlisted', 0],
+    ['gone', DEFAULT_SKIN_ID, 1],
+  ])('is the layout preset chosen, with its skin that is %s', async (state, skinId, told) => {
+    const parts = withSkinnedAccuracy(await tallParts(), 'Unlisted');
+    const asked: unknown[] = [];
+    const answers: Record<string, unknown> = {
+      'library.listSkins': [HERE],
+      'library.unlistedSkins': [{ id: 'imported:unlisted', name: 'Unlisted', state }],
+      'layoutPresets.get': { layoutPreset: saved(parts) },
+    };
+    vi.stubGlobal('window', {
+      ord: {
+        invoke: async (channel: string, request: unknown) => {
+          asked.push([channel, request]);
+          return { ok: true, value: answers[channel] };
         },
-      });
-      rememberLayoutPreset({ id: 'layoutPreset:3', name: 'Wide sample' });
-      rememberLayoutPreset(MINE, 'vertical');
-      const source = {
-        fitter: applying(PASSED).fitter,
-        prefs: () => DEFAULT_PREFS,
-        context: () => editContext(PASSED),
-      };
-      const { starts: offered } = await studioStarts(source, null);
-      const was = horizontal(PASSED);
-      await offered[0]!.prepare(was);
-      const { project, notes } = offered[0]!.make(was)!;
-      expect(asked).toContainEqual(['layoutPresets.get', { id: '7' }]);
-      expect(notes).toEqual([]);
-      const accuracy = elementClipsOf(project.timeline).find(({ type }) => type === 'accuracy');
-      expect(accuracy!.skinId).toBe('imported:unlisted');
-      forgetLayoutPreset();
-    },
-  );
+      },
+    });
+    rememberLayoutPreset({ id: 'layoutPreset:3', name: 'Wide sample' });
+    rememberLayoutPreset(MINE, 'vertical');
+    const source = {
+      fitter: applying(PASSED).fitter,
+      prefs: () => DEFAULT_PREFS,
+      context: () => editContext(PASSED),
+    };
+    const { starts: offered } = await studioStarts(source, null);
+    const was = horizontal(PASSED);
+    await offered[0]!.prepare(was);
+    const { project, notes } = offered[0]!.make(was)!;
+    expect(asked).toContainEqual(['layoutPresets.get', { id: '7' }]);
+    expect(notes.filter((note) => note.includes('“Unlisted”'))).toHaveLength(told);
+    const accuracy = elementClipsOf(project.timeline).find(({ type }) => type === 'accuracy');
+    expect(accuracy!.skinId).toBe(skinId);
+    forgetLayoutPreset();
+  });
 });
 
 describe('the colours of the texts of the horizontal project', () => {

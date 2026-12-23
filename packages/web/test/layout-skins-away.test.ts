@@ -86,8 +86,8 @@ afterEach(() => {
 });
 
 describe('a new project started from a layout preset whose skin', () => {
-  it.each(['away', 'gone'] as const)('is %s keeps the choice everywhere', async (state) => {
-    library([{ ...FAR, state }]);
+  it('is away keeps the choice everywhere', async () => {
+    library([{ ...FAR, state: 'away' }]);
     const { project, started } = await newProject();
     expect(started.notice).toBeNull();
     expect(skinsNamedBy(project, BUILTIN_STYLES)).toEqual([FAR.id]);
@@ -98,8 +98,11 @@ describe('a new project started from a layout preset whose skin', () => {
     expect(project.scenes.results[0]!.skinId).toBe(FAR.id);
   });
 
-  it('was never known starts in the default skin, and says so', async () => {
-    library([]);
+  it.each([
+    ['is gone', [{ ...FAR, state: 'gone' }]],
+    ['was never known', []],
+  ] as const)('%s starts in the default skin, and says so', async (_, unlisted) => {
+    library(unlisted);
     const { project, started } = await newProject();
     expect(started.notice).toContain('“Far Away”');
     expect(skinsNamedBy(project, BUILTIN_STYLES)).toEqual([]);

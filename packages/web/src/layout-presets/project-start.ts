@@ -294,6 +294,6 @@ export function startStudioProject(
   return startNewProject(opened, inputs, {
     source,
     forgetsGone: true,
-    skins: () => skinsToName(true),
+    skins: skinsToName,
   });
 }

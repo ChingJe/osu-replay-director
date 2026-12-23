@@ -4,7 +4,7 @@
  */
 
 import { DEFAULT_SKIN_ID } from '@ord/core';
-import type { SkinInfo, SkinPresence, UnlistedSkin } from '@ord/core';
+import type { SkinInfo, SkinPresence } from '@ord/core';
 import { call } from '../ipc.ts';
 
 export type AbsentSkin = Exclude<SkinPresence, { state: 'here' }>;
@@ -56,16 +56,13 @@ export function defaultSkinName(): string {
 
 /**
  * The skins a name in a layout preset can stand for: those of the library, then those that are
- * away. `withGone` adds those that are gone, for a project that has them replaced as it opens.
+ * away.
  */
-export async function skinsToName(withGone = false): Promise<SkinInfo[]> {
+export async function skinsToName(): Promise<SkinInfo[]> {
   const [listed, unlisted] = await Promise.all([
     call('library.listSkins', {}),
     call('library.unlistedSkins', {}),
   ]);
-  const of = (wanted: UnlistedSkin['state']): SkinInfo[] =>
-    unlisted.flatMap(({ id, name, state }) =>
-      state === wanted ? [{ id, name, author: '', builtin: false }] : [],
-    );
-  return [...listed, ...of('away'), ...(withGone ? of('gone') : [])];
+  const away = unlisted.filter(({ state }) => state === 'away');
+  return [...listed, ...away.map(({ id, name }) => ({ id, name, author: '', builtin: false }))];
 }

@@ -234,7 +234,7 @@ export function studioStarts(
   layoutPresetId: string | null,
 ): Promise<VerticalStarts> {
   return askedStarts(
-    { ...source, listSkins: () => skinsToName(true) },
+    { ...source, listSkins: skinsToName },
     layoutPresetId,
     selectedLayoutPreset('vertical'),
     readLayoutPreset,
