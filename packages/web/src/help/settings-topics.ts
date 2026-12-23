@@ -166,7 +166,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
       '“Follow the last applied layout preset” (on by default) makes applying a layout preset to a project in the studio also set this list: a click on its row in the Layouts tab, Apply… with every part ticked, or Import with Apply ticked. Saving a layout preset, Save as new…, Revert, applying only some of its parts, a layout preset without tracks and one applied to a 9:16 project never change it. Switch it off and only this list does.',
       'A layout preset that was deleted shows as Default here, and the next new project starts from the default look.',
       'Music under the intro cards and Loudness normalisation in Video export are greyed while the layout preset chosen here has rules of its own: change them in a project and save the layout preset.',
-      'The same goes for the rows of Playback that a layout preset’s skin gives new projects (Default skin, Show 300s, Cursor size, Automatic cursor size, Skip intro automatically and the three Ignore beatmap rows) and for Default Auto cursor when it has a cursor of its own.',
+      'The same goes for the rows of Playback that a layout preset’s skin gives new projects (Default skin, Show 300s, Cursor size, Follow circle size, Skip intro automatically and the three Ignore beatmap rows) and for Default Auto cursor when it has a cursor of its own.',
     ],
     ['layout preset', 'template', 'start', 'new project', 'apply', 'follow', 'default'],
   ),
@@ -243,7 +243,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
   ),
   topic(
     'settings-automatic-cursor-size',
-    'Automatic cursor size',
+    'Follow circle size',
     [
       'Scales the cursor, its middle and its trail with the beatmap’s circle size, as the same option in osu! does: the cursor keeps its size at CS 4 and gets smaller as the circles do. The circle size counts after Hard Rock, Easy and difficulty changes. Off by default.',
       'It multiplies the cursor size above. A new project takes it and keeps its own after that.',

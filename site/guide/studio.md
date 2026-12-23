@@ -251,7 +251,9 @@ With several clips selected the section edits all of them: a value that differs 
 and what you set goes to every one of them in one step. Choosing a style of one of the seven sets
 (Arc, Block, Hairline, Arcade, Riso, Visor, Facet) also brings that set's theme when the clip's theme has not been
 edited, and keeps it when it has. A clip you add starts with the theme of the first clip of the
-video, and each clip keeps its own after that. The thumbnail has a theme of its own too: its
+video, and each clip keeps its own after that. To change the main colour of the whole video, select
+every clip (Ctrl+A) and change the colour in **Theme**. A colour option set to **Custom**, the clips on
+a locked track and the thumbnail's **Accent** stay as they are. The thumbnail has a theme of its own too: its
 **Theme** section is in the style's **Properties**, and its **Accent** (in the thumbnail's header)
 is the same value; neither changes the video.
 

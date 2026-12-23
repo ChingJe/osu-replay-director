@@ -15,7 +15,13 @@ import { button } from './view-parts.ts';
 function renameInput(id: string, value: string): HTMLInputElement {
   const input = el('input', {
     class: 'tl-rename',
-    attrs: { 'data-rename': id, spellcheck: 'false', maxlength: '40', 'aria-label': 'Name' },
+    attrs: {
+      'data-rename': id,
+      'data-takes-esc': '',
+      spellcheck: 'false',
+      maxlength: '40',
+      'aria-label': 'Name',
+    },
   });
   input.value = value;
   return input;

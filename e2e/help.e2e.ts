@@ -1,7 +1,7 @@
 // End-to-end checks of the help: every "?" on the library screen has a section
 // in the manual and opens it there; the manual's search; Esc; and the shortcut
 // list, which must show exactly the rows of the tables the key handling uses;
-// and the manual beside the player, whose Space and Esc must stay in the drawer.
+// and the manual beside the screens, whose Space must stay in the drawer and which Esc closes first.
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -310,5 +310,54 @@ describe('the help', () => {
     expect(await playbackSnapshot(page)).not.toBeNull();
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  });
+
+  it('closes the manual at the first Esc with the focus on the screen behind it', async () => {
+    const drawer = '[data-manual="drawer"]';
+    const openManual = async (help: string): Promise<void> => {
+      await page.locator(`button[data-help="${help}"]`).filter({ visible: true }).first().click();
+      await page.click(`[data-help-manual="${help}"]`);
+      await page.waitForSelector(`${drawer}:not([hidden])`);
+    };
+    const escapeManual = async (): Promise<void> => {
+      await page.keyboard.press('Escape');
+      await page.waitForSelector(drawer, { state: 'hidden' });
+    };
+
+    // The library's search: the key empties it first.
+    await openManual('search-syntax');
+    await page.fill('#library-search', 'ar>1');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => page.inputValue('#library-search')).toBe('');
+    expect(await page.isVisible(drawer)).toBe(true);
+    await escapeManual();
+
+    await page.click('#settings-button');
+    await page.click('[data-category="playback"]');
+    await page.waitForSelector('.settings__page[data-category="playback"]');
+    await openManual('settings-cursor-size');
+    await page.focus('.settings__cat[data-category="playback"]');
+    await escapeManual();
+    expect(await page.isVisible('.settings')).toBe(true);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.settings', { state: 'detached' });
+
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await waitForPlayback(page, (state) => state.playing);
+    await page.keyboard.press('Space');
+    await waitForPlayback(page, (state) => !state.playing);
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    await openManual('studio');
+    const clip = page.locator('.tl-clip[data-clip="results"]');
+    await clip.click();
+    await expect.poll(() => clip.getAttribute('aria-selected')).toBe('true');
+    await escapeManual();
+    expect(await clip.getAttribute('aria-selected')).toBe('true');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => clip.getAttribute('aria-selected')).toBe('false');
+    expect(await page.locator('.playback[data-studio]').count()).toBe(1);
   });
 });
