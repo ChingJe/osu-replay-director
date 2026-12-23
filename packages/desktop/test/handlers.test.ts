@@ -680,7 +680,9 @@ describe('library files', () => {
     const { handlers, libraryLocation, context } = setup();
     const folder = await mkdtemp(path.join(tmpdir(), 'ord-left-'));
     try {
-      libraryLocation.leftBehind.mockResolvedValueOnce([{ folder, names: ['osu!'], count: 1 }]);
+      libraryLocation.leftBehind.mockResolvedValueOnce([
+        { what: 'old', folder, names: ['osu!'], count: 1 },
+      ]);
       const [left] = await handlers['library.leftBehind']({});
       expect(left).toMatchObject({ folder, names: ['osu!'], count: 1 });
       await handlers['library.openLeft']({ token: left!.token });

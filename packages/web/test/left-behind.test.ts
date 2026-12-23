@@ -1,8 +1,15 @@
+import type { OfferedLeftBehind } from '@ord/core';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { leftBehindText, tellLeftBehind } from '../src/shell/screen/left-behind.ts';
 import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
 
-const left = { folder: '/old', names: ['osu!', 'maps', 'a.txt'], count: 5, token: 't' };
+const left: OfferedLeftBehind = {
+  what: 'old',
+  folder: '/old',
+  names: ['osu!', 'maps', 'a.txt'],
+  count: 5,
+  token: 't',
+};
 let calls: [string, unknown][];
 let found: unknown[];
 
@@ -34,6 +41,15 @@ afterEach(() => {
 it('names a few things, the number of the others and the folder', () => {
   expect(leftBehindText(left)).toContain('/old: osu!, maps, a.txt and 2 more.');
   expect(leftBehindText({ ...left, count: 3 })).toContain('/old: osu!, maps, a.txt.');
+});
+
+it('says what else may be left where', () => {
+  expect(leftBehindText({ ...left, what: 'library' })).toMatch(
+    /^Your earlier library is still in \/old\. .*Use an existing folder/,
+  );
+  expect(leftBehindText({ ...left, what: 'copies' })).toMatch(
+    /^Left in the new folder .* failed, \/old: osu!, maps, a\.txt and 2 more\./,
+  );
 });
 
 it('tells of it with a way to the folder, and says that it did', async () => {

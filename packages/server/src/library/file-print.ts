@@ -17,24 +17,22 @@ function samePrint(a: FilePrint, b: FilePrint): boolean {
   return a.every((value, i) => value === b[i]);
 }
 
-export interface PairPrint {
-  old: FilePrint;
-  copy: FilePrint;
-}
+/** Of an original and its copy, or the other way round. */
+export type PairPrint = readonly [FilePrint, FilePrint];
 
 /** Null unless both are plain files, and not one and the same. */
-export async function printPair(old: string, copy: string): Promise<PairPrint | null> {
+export async function printPair(one: string, other: string): Promise<PairPrint | null> {
   const look = (file: string) => lstat(file, { bigint: true }).catch(() => null);
-  const [a, b] = [await look(old), await look(copy)];
+  const [a, b] = [await look(one), await look(other)];
   if (a?.isFile() !== true || b?.isFile() !== true) return null;
   if (a.dev === b.dev && a.ino === b.ino) return null;
-  return { old: printOf(a), copy: printOf(b) };
+  return [printOf(a), printOf(b)];
 }
 
 export function samePair(a: PairPrint, b: PairPrint): boolean {
-  return samePrint(a.old, b.old) && samePrint(a.copy, b.copy);
+  return samePrint(a[0], b[0]) && samePrint(a[1], b[1]);
 }
 
-export async function sameContents(old: string, copy: string): Promise<boolean> {
-  return (await hashFile(old)).sha256 === (await hashFile(copy)).sha256;
+export async function sameContents(one: string, other: string): Promise<boolean> {
+  return (await hashFile(one)).sha256 === (await hashFile(other)).sha256;
 }

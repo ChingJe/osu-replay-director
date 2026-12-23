@@ -52,8 +52,14 @@ export interface LibraryLocation {
   problem: LibraryProblem | null;
 }
 
-/** What a move of the library left in the old folder: things of the user, or changed meanwhile. */
+/** Files that a move of the library left where the user may not look for them. */
 export interface LeftBehind {
+  /**
+   * `old`: things of the user, or changed meanwhile, in the old folder. `copies`: what a move that
+   * failed made in the new folder and may not remove. `library`: the old folder whole, when the user
+   * gave the new one up.
+   */
+  what: 'old' | 'copies' | 'library';
   /** Where it is now, absolute. */
   folder: string;
   /** The first few of them, relative to `folder`. */

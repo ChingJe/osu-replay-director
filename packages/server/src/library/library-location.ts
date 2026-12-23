@@ -65,6 +65,8 @@ import { CopyMade } from './copy-made.ts';
 import { printPair, sameContents } from './file-print.ts';
 import type { PairPrint } from './file-print.ts';
 import { OldLibrary } from './old-library.ts';
+import { placeAt, placeRenamed } from './remove-twin.ts';
+import type { Place } from './remove-twin.ts';
 import { problemError } from './move-problem.ts';
 import { LibraryProblems, stillError } from './library-problem.ts';
 import type { LibraryProblemsOptions } from './library-problem.ts';
@@ -314,8 +316,8 @@ export class LibraryLocationService {
     return this.#change(
       async () => {
         const setting = await readLibrarySettings(settingsFile);
-        await this.#write({ ...withoutMove(setting), dir: null });
         await this.#old.giveUp(setting);
+        await this.#write({ ...withoutMove(setting), dir: null });
       },
       () => false,
     );
@@ -536,8 +538,12 @@ export class LibraryLocationService {
     const previousSetting = await readLibrarySettings(settingsFile);
     const copy = await CopyMade.at(to);
     const copied = new Map<string, PairPrint>();
+    const unflushed = new Set<string>();
+    const places = { from: await placeAt(from), to: { folder: to, real: null } as Place };
+    const removeCopy = () => copy.remove(places, tree, copied, this.#options.warn);
     try {
       await mkdir(to, { recursive: true });
+      places.to = await placeAt(to);
       for (const dir of tree.dirs) await mkdir(path.join(to, dir), { recursive: true });
 
       const copying = new PhaseReporter('copy', total, tree.bytes, onProgress);
@@ -557,7 +563,7 @@ export class LibraryLocationService {
       for (const file of tree.files) {
         await beforeStep?.('verify', file.path);
         const pair = [path.join(from, file.path), path.join(to, file.path)] as const;
-        await flushFile(pair[1]);
+        if (!(await flushFile(pair[1]))) unflushed.add(file.path);
         // Before the contents are read: a file that changes from here on is not removed.
         const print = await printPair(...pair);
         if (!(await sameContents(...pair)))
@@ -568,7 +574,7 @@ export class LibraryLocationService {
       }
       verifying.end();
     } catch (error) {
-      await copy.remove(tree, this.#options.warn);
+      await this.#old.tell(await removeCopy());
       throw moveError(error);
     }
 
@@ -587,7 +593,10 @@ export class LibraryLocationService {
       // The setting names the verified copy before the old folder goes away: if the application
       // ends from here on, it opens a complete library (and removes the old folder at start).
       await beforeStep?.('settings');
-      await this.#old.record({ id, from, to, aside, files: copied, dirs: new Set(tree.dirs) });
+      const { real: asideReal } = await placeRenamed(places.from, aside);
+      const real = { from: places.from.real, to: places.to.real, aside: asideReal };
+      const dirs = new Set(tree.dirs);
+      await this.#old.record({ id, from, to, real, aside, files: copied, dirs }, unflushed);
       await this.#write(next);
       await flushFile(settingsFile);
       await beforeStep?.('switch');
@@ -598,8 +607,8 @@ export class LibraryLocationService {
       this.#options.onSwitch(await this.#options.library.relocate(to, 'move'), 'move');
     } catch (error) {
       if (await this.#rollBack(from, renamed ? aside : null, previousSetting)) {
-        await copy.remove(tree, this.#options.warn);
         await this.#old.record(null).catch(() => {});
+        await this.#old.tell(await removeCopy());
         throw moveError(error);
       }
       // The old folder is not back in place, or the setting does not name it: the verified copy

@@ -10,17 +10,20 @@ import type { PairPrint } from './file-print.ts';
 export const MOVE_RECORD_FILE = 'library-move.json';
 
 const VERSION = 1;
+const NAMES_TOLD = 3;
 
 export interface MoveRecord {
   /** The settings name the same (`moveId`). */
   id: string;
   from: string;
   to: string;
+  /** The real paths of the three when the move began (see `Place`). */
+  real: { from: string | null; to: string | null; aside: string | null };
   /** The name `from` may have been given instead (see `asideName`). */
   aside: string;
   /**
-   * By path relative to the library folder, as `dirs`: how the original and its copy were when they
-   * were compared.
+   * By path relative to the library folder, as `dirs`: how the original and its copy (in this
+   * order) were when they were compared.
    */
   files: ReadonlyMap<string, PairPrint>;
   dirs: ReadonlySet<string>;
@@ -41,24 +44,45 @@ function isText(value: unknown): value is string {
 function parseLeft(value: unknown): LeftBehind | null {
   if (!isRecord(value) || !isText(value.folder) || !Array.isArray(value.names)) return null;
   if (typeof value.count !== 'number') return null;
-  return { folder: value.folder, names: value.names.filter(isText), count: value.count };
+  const { what, folder, count } = value;
+  const names = value.names.filter(isText);
+  return { what: what === 'copies' || what === 'library' ? what : 'old', folder, names, count };
+}
+
+/** Null when nothing of it stays. */
+export function leftIn(
+  what: LeftBehind['what'],
+  folder: string,
+  names: readonly string[],
+): LeftBehind | null {
+  if (names.length === 0) return null;
+  return { what, folder, names: names.slice(0, NAMES_TOLD), count: names.length };
+}
+
+function parseReal(value: unknown): MoveRecord['real'] | null {
+  if (!isRecord(value)) return null;
+  const { from, to, aside } = value;
+  const isReal = (real: unknown): real is string | null => real === null || isText(real);
+  return isReal(from) && isReal(to) && isReal(aside) ? { from, to, aside } : null;
 }
 
 function parseMove(value: unknown): MoveRecord | null {
   if (!isRecord(value) || !isText(value.id) || !isText(value.from)) return null;
   if (!isText(value.to) || !isText(value.aside)) return null;
+  const real = parseReal(value.real);
+  if (real === null) return null;
   if (!Array.isArray(value.files) || !Array.isArray(value.dirs)) return null;
   const files = new Map<string, PairPrint>();
   for (const file of value.files as unknown[]) {
     if (!Array.isArray(file)) return null;
     const [name, old, copy] = file as unknown[];
     if (!isText(name) || !isPrint(old) || !isPrint(copy)) return null;
-    files.set(name, { old, copy });
+    files.set(name, [old, copy]);
   }
   const told = parseLeft(value.told) ?? undefined;
   const dirs = new Set(value.dirs.filter(isText));
   const { id, from, to, aside } = value;
-  return { id, from, to, aside, files, dirs, told };
+  return { id, from, to, real, aside, files, dirs, told };
 }
 
 function parse(value: unknown): MoveRecords | null {
@@ -68,7 +92,7 @@ function parse(value: unknown): MoveRecords | null {
 }
 
 function textOf({ move, left }: MoveRecords): string {
-  const files = [...(move?.files ?? [])].map(([name, { old, copy }]) => [name, old, copy]);
+  const files = [...(move?.files ?? [])].map(([name, pair]) => [name, ...pair]);
   const written = move === null ? null : { ...move, files, dirs: [...move.dirs] };
   return JSON.stringify({ version: VERSION, move: written, left });
 }

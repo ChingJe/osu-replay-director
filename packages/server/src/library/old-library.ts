@@ -1,7 +1,7 @@
 // Removes the old files after a library move: only next to a copy that is the same now. The rest
 // stays and is told once. `library-move.json` records the move, so that a start can go on with it.
 
-import { lstat, readdir, rename, rmdir, unlink } from 'node:fs/promises';
+import { lstat, readdir, rename } from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -18,14 +18,13 @@ import {
   withoutMove,
 } from './library-setting.ts';
 import type { LibrarySetting } from './library-setting.ts';
-import { printPair, sameContents, samePair } from './file-print.ts';
 import { ignoresCaseIn } from './move-fs.ts';
-import { MoveRecordFile } from './move-record.ts';
+import { MoveRecordFile, leftIn } from './move-record.ts';
 import type { MoveRecord } from './move-record.ts';
 import { PhaseReporter } from './move-progress.ts';
 import { ownName } from './own-names.ts';
-
-const NAMES_TOLD = 3;
+import { placeAt, removeEmptyFolder, removeTwin } from './remove-twin.ts';
+import type { Place } from './remove-twin.ts';
 
 export interface OldLibraryOptions {
   settingsFile: string;
@@ -42,6 +41,8 @@ export interface OldLibraryOptions {
 
 interface OldFolder {
   folder: string;
+  /** See `Place`; undefined without a record of it. */
+  real: string | null | undefined;
   aside: string;
   /** Null for a move by an earlier version, or when the record cannot be read. */
   move: MoveRecord | null;
@@ -59,18 +60,41 @@ type Old =
 export class OldLibrary {
   readonly #options: OldLibraryOptions;
   readonly #record: MoveRecordFile;
+  /** Copies that may not be on the disk yet: their old files stay until the next start. */
+  #unflushed: ReadonlySet<string> = new Set();
 
   constructor(options: OldLibraryOptions) {
     this.#options = options;
     this.#record = new MoveRecordFile(options.settingsFile, options.warn);
   }
 
-  record(move: MoveRecord | null): Promise<void> {
+  record(move: MoveRecord | null, unflushed: ReadonlySet<string> = new Set()): Promise<void> {
+    this.#unflushed = unflushed;
     return this.#record.update(({ left }) => ({ move, left }));
   }
 
   async leftBehind(): Promise<LeftBehind[]> {
-    return (await this.#record.read()).left;
+    const { left } = await this.#record.read();
+    const open = this.#options.openLibrary();
+    const there = await Promise.all(
+      left.map(async ({ what, folder }) => {
+        if (!(await isFolder(folder))) return false;
+        return what !== 'library' || !(await sameFolder(folder, open));
+      }),
+    );
+    return left.filter((_, i) => there[i]);
+  }
+
+  /** Never fails: it comes with an error of its own to tell. */
+  async tell(found: LeftBehind | null): Promise<void> {
+    if (found === null) return;
+    await this.#tell(found).catch((error: unknown) =>
+      this.#options.warn(`What stays in ${found.folder} could not be noted.`, error),
+    );
+  }
+
+  #tell(found: LeftBehind): Promise<void> {
+    return this.#record.update(({ move, left }) => ({ move, left: withLeft(left, found) }));
   }
 
   told(): Promise<void> {
@@ -91,8 +115,8 @@ export class OldLibrary {
         return;
       }
       if (found.state === 'ready' && (await this.#empty(found.old, inMove))) return;
+      if (found.state !== 'ready') await this.giveUp(setting);
       await writeSetting(withoutMove(setting));
-      if (found.state !== 'ready') await this.record(null);
     } catch (error) {
       warn('The old library folder could not be tidied.', error);
     }
@@ -112,6 +136,12 @@ export class OldLibrary {
       );
     }
     if (found.state !== 'ready') return;
+    if (this.#unflushed.size > 0) {
+      throw new OrdError(
+        'RESTART_REQUIRED',
+        'The old files of the last move are removed at the next start.',
+      );
+    }
     const { folder } = found.old;
     this.#options.warn(`The old folder of an earlier library move is still there: ${folder}`);
     throw new OrdError(
@@ -120,19 +150,32 @@ export class OldLibrary {
     );
   }
 
-  /** The user chose another library than the one `setting` names: its move is not gone on with. */
+  /** Ends the move `setting` names for good, noting where the old library is for the user. */
   async giveUp(setting: LibrarySetting): Promise<void> {
     if (setting.movedFrom === null) return;
-    await this.record(null).catch((error: unknown) =>
-      this.#options.warn('The record of a library move could not be removed.', error),
-    );
+    const open = this.#options.openLibrary();
+    for (const { folder } of await this.#foldersOf(setting, setting.movedFrom)) {
+      if (!(await isFolder(folder)) || (await overlapsAny([folder], open))) continue;
+      const found = leftIn('library', folder, await readdir(folder));
+      if (found !== null) await this.#tell(found);
+    }
+    await this.record(null);
+  }
+
+  /** Where the old library may be. */
+  async #foldersOf(setting: LibrarySetting, aside: string): Promise<OldFolder[]> {
+    const { move: recorded } = await this.#record.read();
+    const move = recorded !== null && recorded.id === setting.moveId ? recorded : null;
+    const set = { folder: aside, real: move?.real.aside, aside, move };
+    if (setting.moveId === undefined) return [set];
+    return [set, { ...set, folder: move?.from ?? nameBeforeAside(aside), real: move?.real.from }];
   }
 
   async #look(setting: LibrarySetting, aside: string): Promise<Old> {
     const { defaultDir, fixed, openLibrary } = this.#options;
     const open = openLibrary();
-    const { move: recorded } = await this.#record.read();
-    const move = recorded !== null && recorded.id === setting.moveId ? recorded : null;
+    const folders = await this.#foldersOf(setting, aside);
+    const { move } = folders[0]!;
     const from = move?.from ?? nameBeforeAside(aside);
     const reopened = await overlapsAny([from], open);
     // An empty library is made at the old name while the new place is away.
@@ -143,30 +186,28 @@ export class OldLibrary {
     if (fixed || away || reopened || !(await sameFolder(open, to)))
       return { state: 'waiting', to, away, reopened };
     if (move !== null && !(await sameFolder(move.to, to))) return { state: 'void' };
-    for (const folder of setting.moveId === undefined ? [aside] : [aside, from]) {
-      if (await isFolder(folder)) return { state: 'ready', old: { folder, aside, move } };
-    }
+    for (const old of folders) if (await isFolder(old.folder)) return { state: 'ready', old };
     return { state: 'gone' };
   }
 
-  /** True when files are left only because another program holds them open. */
+  /** True when files are left that go later: another program holds them, or see `#unflushed`. */
   async #empty(old: OldFolder, inMove: boolean): Promise<boolean> {
     const { move, aside } = old;
-    const removal = new Removal(old, this.#options, inMove);
+    const removal = new Removal(old, this.#options, inMove, this.#unflushed);
     await removal.run();
-    const { kept, locked } = removal;
+    const { kept, later } = removal;
     if (kept.length === 0) {
-      await this.#record.update(({ left }) => ({ move: locked ? move : null, left }));
-      return locked;
+      await this.#record.update(({ left }) => ({ move: later ? move : null, left }));
+      return later;
     }
     const folder = old.folder === aside ? await this.#nameBack(aside) : old.folder;
-    const found = { folder, names: kept.slice(0, NAMES_TOLD), count: kept.length };
+    const found = leftIn('old', folder, kept)!;
     const known = isDeepStrictEqual(found, move?.told);
     await this.#record.update(({ left }) => ({
-      move: locked && move !== null ? { ...move, told: found } : null,
-      left: known ? left : [...left, found],
+      move: later && move !== null ? { ...move, told: found } : null,
+      left: known ? left : withLeft(left, found),
     }));
-    return locked;
+    return later;
   }
 
   async #nameBack(aside: string): Promise<string> {
@@ -187,31 +228,47 @@ export class OldLibrary {
   }
 }
 
+function withLeft(left: LeftBehind[], found: LeftBehind): LeftBehind[] {
+  return left.some((other) => isDeepStrictEqual(other, found)) ? left : [...left, found];
+}
+
 /** One pass over an old folder. */
 class Removal {
   readonly kept: string[] = [];
-  locked = false;
+  later = false;
   readonly #old: OldFolder;
   readonly #options: OldLibraryOptions;
   readonly #library: string;
+  readonly #unflushed: ReadonlySet<string>;
   readonly #inMove: boolean;
   readonly #reporter: PhaseReporter | null;
+  #doomed: Place = { folder: '', real: null };
+  #keeper: Place = { folder: '', real: null };
   #failed = false;
 
-  constructor(old: OldFolder, options: OldLibraryOptions, inMove: boolean) {
+  constructor(
+    old: OldFolder,
+    options: OldLibraryOptions,
+    inMove: boolean,
+    unflushed: ReadonlySet<string>,
+  ) {
     this.#old = old;
     this.#options = options;
     this.#library = options.openLibrary();
     this.#inMove = inMove;
+    this.#unflushed = unflushed;
     const files = [...(old.move?.files.values() ?? [])];
-    const bytes = files.reduce((sum, { copy: [size] }) => sum + Number(size), 0);
+    const bytes = files.reduce((sum, [, [size]]) => sum + Number(size), 0);
     this.#reporter = inMove
       ? new PhaseReporter('remove', files.length, bytes, options.onProgress)
       : null;
   }
 
   async run(): Promise<void> {
-    const { folder } = this.#old;
+    const { folder, real, move } = this.#old;
+    this.#doomed = real === undefined ? await placeAt(folder) : { folder, real };
+    const library = this.#library;
+    this.#keeper = move === null ? await placeAt(library) : { folder: library, real: move.real.to };
     const ignoresCase = await ignoresCaseIn(folder);
     const own: [Dirent, string][] = [];
     for (const entry of await readdir(folder, { withFileTypes: true })) {
@@ -221,7 +278,7 @@ class Removal {
     }
     for (const [entry, name] of own) await this.#remove(entry, name);
     this.#reporter?.end();
-    if (this.kept.length === 0 && !this.locked) await this.#removeFolder('');
+    if (this.kept.length === 0 && !this.later) await this.#removeFolder('');
   }
 
   async #remove(entry: Dirent, name: string): Promise<void> {
@@ -234,58 +291,48 @@ class Removal {
       return;
     }
     const before = this.kept.length;
-    const lockedBefore = this.locked;
-    this.locked = false;
+    const laterBefore = this.later;
+    this.later = false;
     try {
       const entries = await readdir(path.join(this.#old.folder, name), { withFileTypes: true });
       for (const child of entries) await this.#remove(child, path.join(name, child.name));
-      if (this.kept.length === before && !this.locked) await this.#removeFolder(name);
+      if (this.kept.length === before && !this.later) await this.#removeFolder(name);
     } catch (error) {
       this.#keep(name, error);
     }
-    this.locked ||= lockedBefore;
+    this.later ||= laterBefore;
   }
 
   async #removeFolder(name: string): Promise<void> {
-    const folder = path.join(this.#old.folder, name);
     try {
-      await rmdir(folder);
+      if (!(await removeEmptyFolder(name, this.#doomed)) && name !== '') this.kept.push(name);
     } catch (error) {
-      const held = await readdir(folder);
+      const held = await readdir(path.join(this.#old.folder, name));
       if (name === '' && held.length > 0) this.kept.push(...held);
       else if (name !== '' || isLockError(error)) this.#keep(name, error, held.length === 0);
     }
   }
 
   async #removeFile(name: string): Promise<void> {
-    const copied = this.#old.move?.files.get(name);
+    const { move } = this.#old;
+    const compared = move?.files.get(name) ?? null;
     try {
       await this.#options.beforeRemove(name);
-      if (await this.#isCopied(name)) await unlink(path.join(this.#old.folder, name));
-      else this.kept.push(name);
+      if (this.#unflushed.has(name)) this.later = true;
+      else if (move !== null && compared === null) this.kept.push(name);
+      else {
+        const sides = { doomed: this.#doomed, keeper: this.#keeper };
+        const why = await removeTwin(name, sides, { compared, again: !this.#inMove });
+        if (why !== null) this.#keep(name, why, false);
+      }
     } catch (error) {
       this.#keep(name, error);
     }
-    if (copied !== undefined) this.#reporter?.step(Number(copied.copy[0]));
-  }
-
-  async #isCopied(name: string): Promise<boolean> {
-    const files = [path.join(this.#old.folder, name), path.join(this.#library, name)] as const;
-    const now = await printPair(...files);
-    if (now === null) return false;
-    if (this.#old.move !== null) {
-      const compared = this.#old.move.files.get(name);
-      if (compared === undefined || !samePair(compared, now)) return false;
-      if (this.#inMove) return true;
-    }
-    // Times can be set, and a copy the disk had not taken yet may be lost when the power goes.
-    if (!(await sameContents(...files))) return false;
-    const after = await printPair(...files);
-    return after !== null && samePair(after, now);
+    if (compared !== null) this.#reporter?.step(Number(compared[1][0]));
   }
 
   #keep(name: string, error: unknown, mayBeLocked = true): void {
-    if (mayBeLocked && isLockError(error)) this.locked = true;
+    if (mayBeLocked && isLockError(error)) this.later = true;
     else this.kept.push(name);
     if (this.#failed) return;
     this.#failed = true;
