@@ -1,0 +1,1985 @@
+## with the best scores, 0 (0 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74 opacity 0
+  group#grade-circle 334,284 412x412 scale 0.86,0.86 opacity 0 origin 206,206
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15 scale 1.5,1.5 opacity 0 origin 0,0
+  group#grade-mods 240,712 600x56 translate 0,26 opacity 0
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0 translate 0,26 opacity 0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 0x2 fill #f2efe8@0.45
+  group#main 120,942 840x164 translate 0,26 opacity 0
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 136x144
+        text#pp 0,115.2 0x0 "0" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 82,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "0.00%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 0x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92 translate 0,26 opacity 0
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "0x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "0" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 0x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158 translate 0,26 opacity 0
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 0x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0 translate 0,26 opacity 0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8 opacity 0
+
+## with the best scores, 400 (400 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74 opacity 0.99
+  group#grade-circle 334,284 412x412 scale 1,1 opacity 0.88 origin 206,206
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15 scale 1.29,1.29 opacity 0.42 origin 0,0
+  group#grade-mods 240,712 600x56 translate 0,26 opacity 0
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0 translate 0,26 opacity 0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 0x2 fill #f2efe8@0.45
+  group#main 120,942 840x164 translate 0,26 opacity 0
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 136x144
+        text#pp 0,115.2 0x0 "0" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 82,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "0.00%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 0x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92 translate 0,26 opacity 0
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "0x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "0" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 0x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158 translate 0,26 opacity 0
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 0x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0 translate 0,26 opacity 0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8 opacity 0
+
+## with the best scores, 800 (800 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56 translate 0,0.29 opacity 0.99
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0 translate 0,0.96 opacity 0.96
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 735x2 fill #f2efe8@0.45
+  group#main 120,942 840x164 translate 0,4.46 opacity 0.83
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "371" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "62.74%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 591.11x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92 translate 0,12.23 opacity 0.53
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "763x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "33,315,402" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 353.89x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158 translate 0,26 opacity 0
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 0x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0 translate 0,26 opacity 0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8 opacity 0
+
+## with the best scores, 1500 (1500 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8 opacity 0.96
+
+## with the best scores, 1800 (1800 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## with the best scores, 1925 (1925 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## with the best scores, settle (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## with the best scores, exit (6800 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## with the pictures, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      image#grade-picture 0,0 372x372 beatmap:background cover
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## failed, entering (900 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #3c080c@0.75
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #ff6b6b
+  text#grade-letter 540,490 0x0 "F" display 300 w400 italic center/middle #ff6b78 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0 translate 0,0.04 opacity 1
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 808.89x2 fill #f2efe8@0.45
+  group#main 120,942 840x164 translate 0,0.96 opacity 0.96
+    text#failed 0,96 0x0 "FAILED" numbers 88 w400 left/baseline #ff6b6b
+    text#failed-at 0,142 0x0 "at 0:58" body 36 w700 left/baseline #ff6b6b
+    text#accuracy 840,129 0x0 "80.29%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 735x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92 translate 0,4.46 opacity 0.83
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "174x" numbers 54 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "42,637,602" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 591.11x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158 translate 0,12.23 opacity 0.53
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "301" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "31" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "6" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "14" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 353.89x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0 translate 0,26 opacity 0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8 opacity 0
+
+## failed, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #3c080c@0.75
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #ff6b6b
+  text#grade-letter 540,490 0x0 "F" display 300 w400 italic center/middle #ff6b78 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    text#failed 0,96 0x0 "FAILED" numbers 88 w400 left/baseline #ff6b6b
+    text#failed-at 0,142 0x0 "at 0:58" body 36 w700 left/baseline #ff6b6b
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "214x" numbers 54 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "301" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "31" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "6" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "14" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## Auto, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 361x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "SS pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      rect#result-avatar-standin 0,0 124x124 fill #8a845a
+      text#result-avatar-initial 62,62 0x0 "A" display 62 w400 italic center/middle #ffffff
+    text#player-name 152,54 0x0 "Auto" display 58 w400 italic left/baseline #f2efe8
+    text#player-auto 152,106 0x0 "Auto · HD DT" body 36 w700 left/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## without the osu! API, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      rect#result-avatar-standin 0,0 124x124 fill #5a7a62
+      text#result-avatar-initial 62,62 0x0 "N" display 62 w400 italic center/middle #ffffff
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    text#player-played 152,106 0x0 "played 2026-10-12" body 36 w700 left/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## without the strain and the pp, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 72x144
+        text#pp 0,115.2 0x0 "—" numbers 144 w300 left/baseline #f2efe8
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## first place of the best scores, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## the hundredth place, inserting (1925 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## the hundredth place, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## failed with a place among the best, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #3c080c@0.75
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #ff6b6b
+  text#grade-letter 540,490 0x0 "F" display 300 w400 italic center/middle #ff6b78 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    text#failed 0,96 0x0 "FAILED" numbers 88 w400 left/baseline #ff6b6b
+    text#failed-at 0,142 0x0 "at 0:58" body 36 w700 left/baseline #ff6b6b
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "214x" numbers 54 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "301" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "31" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "6" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "14" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## Auto with typed values, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 361x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "SS pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 library:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa cover
+    text#player-name 152,54 0x0 "Auto" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,234" body 36 w700 left/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## failed without the osu! API, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #3c080c@0.75
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #ff6b6b
+  text#grade-letter 540,490 0x0 "F" display 300 w400 italic center/middle #ff6b78 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    text#failed 0,96 0x0 "FAILED" numbers 88 w400 left/baseline #ff6b6b
+    text#failed-at 0,142 0x0 "at 0:58" body 36 w700 left/baseline #ff6b6b
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "214x" numbers 54 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "301" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "31" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "6" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "14" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      rect#result-avatar-standin 0,0 124x124 fill #5a7a62
+      text#result-avatar-initial 62,62 0x0 "N" display 62 w400 italic center/middle #ffffff
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    text#player-played 152,106 0x0 "played 2026-10-12" body 36 w700 left/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## no place among the best, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## no place on the leaderboard, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## the website data without pp, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 72x144
+        text#pp 0,115.2 0x0 "—" numbers 144 w300 left/baseline #f2efe8
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## a title with braces, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Song {x} Mix" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## long names, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "A Title So Long That It Has To B…" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Somebody's Extra Insane Difficulty Name That Goes On]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "AVeryLongNameOk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,234,567" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## 32 mods, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 65.1,16.1 30.6x23.8
+        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-strut 6.8,0 0x23.8 fill none
+        text#result-mods-text 6.8,11.9 0x0 "MA" body 17 w900 left/middle #b4bccb
+      group#result-mods-chip 101.7,16.1 30.6x23.8
+        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-strut 6.8,0 0x23.8 fill none
+        text#result-mods-text 6.8,11.9 0x0 "MB" body 17 w900 left/middle #b4bccb
+      group#result-mods-chip 138.3,16.1 30.6x23.8
+        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-strut 6.8,0 0x23.8 fill none
+        text#result-mods-text 6.8,11.9 0x0 "MC" body 17 w900 left/middle #b4bccb
+      group#result-mods-chip 174.9,16.1 30.6x23.8
+        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-strut 6.8,0 0x23.8 fill none
+        text#result-mods-text 6.8,11.9 0x0 "MD" body 17 w900 left/middle #b4bccb
+      group#result-mods-chip 211.5,16.1 30.6x23.8
+        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-strut 6.8,0 0x23.8 fill none
+        text#result-mods-text 6.8,11.9 0x0 "ME" body 17 w900 left/middle #b4bccb
+      group#result-mods-chip 248.1,16.1 30.6x23.8
+        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-strut 6.8,0 0x23.8 fill none
+        text#result-mods-text 6.8,11.9 0x0 "MF" body 17 w900 left/middle #b4bccb
+      group#result-mods-chip 284.7,16.1 30.6x23.8
+        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-strut 6.8,0 0x23.8 fill none
+        text#result-mods-text 6.8,11.9 0x0 "MG" body 17 w900 left/middle #b4bccb
+      group#result-mods-chip 321.3,16.1 30.6x23.8
+        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-strut 6.8,0 0x23.8 fill none
+        text#result-mods-text 6.8,11.9 0x0 "MH" body 17 w900 left/middle #b4bccb
+      group#result-mods-chip 357.9,16.1 30.6x23.8
+        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-strut 6.8,0 0x23.8 fill none
+        text#result-mods-text 6.8,11.9 0x0 "MI" body 17 w900 left/middle #b4bccb
+      group#result-mods-chip 394.5,16.1 30.6x23.8
+        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-strut 6.8,0 0x23.8 fill none
+        text#result-mods-text 6.8,11.9 0x0 "MJ" body 17 w900 left/middle #b4bccb
+      group#result-mods-chip 431.1,16.1 30.6x23.8
+        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-strut 6.8,0 0x23.8 fill none
+        text#result-mods-text 6.8,11.9 0x0 "MK" body 17 w900 left/middle #b4bccb
+      group#result-mods-chip 467.7,16.1 30.6x23.8
+        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-strut 6.8,0 0x23.8 fill none
+        text#result-mods-text 6.8,11.9 0x0 "ML" body 17 w900 left/middle #b4bccb
+      group#result-mods-chip 504.3,16.1 30.6x23.8
+        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-strut 6.8,0 0x23.8 fill none
+        text#result-mods-text 6.8,11.9 0x0 "MM" body 17 w900 left/middle #b4bccb
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      rect#result-avatar-standin 0,0 124x124 fill #5a7a62
+      text#result-avatar-initial 62,62 0x0 "N" display 62 w400 italic center/middle #ffffff
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    text#player-played 152,106 0x0 "played 2026-10-12" body 36 w700 left/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## the best scores off, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## a custom accent, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4
+  text#credit 540,1576 0x0 "made with osu-replay-director" body 28 w700 center/baseline #f2efe8
+
+## the credit off, settled (1700 ms)
+group#card 0,0 1080x1920
+  rect#veil 0,0 1080x1920 fill #000000@0.74
+  group#grade-circle 334,284 412x412
+    ellipse#grade-outer 0,0 412x412 fill none stroke 2 #f2efe8@0.5
+    group#grade-inside 20,20 372x372 clip
+      rect#grade-base 0,0 372x372 fill #000000
+      rect#grade-cover 0,0 372x372 fill #080a10@0.58
+    ellipse#grade-line 20,20 372x372 fill none stroke 3 #f2efe8
+  text#grade-letter 540,490 0x0 "S" display 300 w400 italic center/middle #d5dbe6 cap 210 shift 0,15
+  group#grade-mods 240,712 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#song 0,0 0x0
+    text#title 540,852 0x0 "Velvet Horizon" display 72 w500 italic center/baseline #f2efe8
+    text#version 540,906 0x0 "[Crimson Insane]" body 36 w400 center/baseline #f2efe8
+  rect#rule-main 120,942 840x2 fill #f2efe8@0.45
+  group#main 120,942 840x164
+    group#pp-line 0,0 440x164
+      group#pp-fit 0,13.8 280x144
+        text#pp 0,115.2 0x0 "584" numbers 144 w300 left/baseline #f2efe8
+        text#pp-unit 226,115.2 0x0 "pp" numbers 54 w300 left/baseline #ff4f1f
+    text#accuracy 840,129 0x0 "98.71%" numbers 96 w300 right/baseline #f2efe8
+  rect#rule-figures 120,1106 840x2 fill #f2efe8@0.45
+  group#combo-score 120,1108 840x92
+    text#combo-label 0,62 0x0 "COMBO" body 28 w800 left/baseline #f2efe8
+    text#combo 150,65 0x0 "1,201x" numbers 53.22 w400 left/baseline #f2efe8
+    text#score-label 400,62 0x0 "SCORE" body 28 w800 left/baseline #f2efe8
+    text#score 840,65 0x0 "52,418,270" numbers 49.14 w400 right/baseline #f2efe8
+  rect#rule-counts 120,1200 840x2 fill #f2efe8@0.45
+  group#counts 120,1202 840x158
+    group#counts-cells 0,0 0x0
+      group#counts-cell 0,0 210x158
+        text#counts-name 105,52 0x0 "300" body 34 w500 center/baseline #62b8ff
+        text#counts-count 105,126 0x0 "912" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 210,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "100" body 34 w500 center/baseline #7fdc8a
+        text#counts-count 105,126 0x0 "18" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 420,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "50" body 34 w500 center/baseline #e8c23a
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+      group#counts-cell 630,0 210x158
+        rect#counts-rule 0,24 2x110 fill #a8a59f@0.24
+        text#counts-name 105,52 0x0 "Miss" body 34 w500 center/baseline #ff6b6b
+        text#counts-count 105,126 0x0 "0" numbers 72 w300 center/baseline #f2efe8
+  rect#rule-player 120,1360 840x2 fill #f2efe8@0.45
+  group#player-row 120,1388 0x0
+    group#player-picture 0,0 124x124
+      rect#result-avatar-base 0,0 124x124 fill #000000
+      image#result-avatar-picture 0,0 124x124 avatar:4242 cover
+    text#player-name 152,54 0x0 "nightwhisk" display 58 w400 italic left/baseline #f2efe8
+    group#player-globe 153,82 24x24
+      ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f2efe8
+      ellipse#globe-dot 8,8 8x8 fill #f2efe8
+    text#player-rank 188,106 0x0 "#1,284" body 36 w700 left/baseline #cdcac4
+    text#place 840,62 0x0 "#1" numbers 80 w300 right/baseline #ff4f1f
+    text#place-label 840,106 0x0 "on this map" body 30 w700 right/baseline #cdcac4

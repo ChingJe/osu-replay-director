@@ -9,7 +9,7 @@
  *   top with the player, the numbers either side of it, the strain graph and the leaderboard in
  *   the left column, the keys in the right one, and the combo, the hit error module and the pp
  *   along the bottom; none of them inside the playfield.
- * - **Arc Vertical**: for vertical videos, in Arc's vertical styles.
+ * - **Arc Vertical** and those after it: for vertical videos, in the vertical styles of a set.
  * - **No HUD**: the playfield and the cursor alone, for map showcases and edits. The beatmap's
  *   countdown stays, as part of the map; the skip button, a prompt of the game, does not.
  *
@@ -29,10 +29,14 @@ import { verticalStyleOf } from '../styles/style-shape.ts';
 import { LAYOUT_BOXES, PRESET_ELEMENT_TYPES } from '../style-packs/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-packs/builtin/sets/geometry.ts';
 import type { LookId } from '../theme/looks.ts';
+import { ARC_TOKENS } from '../style-packs/builtin/sets/arc.ts';
+import { ARCADE_TOKENS } from '../style-packs/builtin/sets/arcade.ts';
+import { BLOCK_TOKENS } from '../style-packs/builtin/sets/block.ts';
+import { HAIRLINE_TOKENS } from '../style-packs/builtin/sets/hairline.ts';
 import { SETS } from '../style-packs/builtin/sets/index.ts';
 import type { SetTokens } from '../style-packs/builtin/sets/token-types.ts';
 import { LOOK_IDS } from '../theme/looks.ts';
-import { ARC_THEME, CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
+import { CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { BuiltinLayoutPreset } from './builtin-layout-preset.ts';
 import type { LayoutPresetParts } from './layout-preset.ts';
@@ -232,35 +236,85 @@ function setPreset(tokens: SetTokens): Readonly<BuiltinLayoutPreset> {
 /** One preset for each set of styles, in the order of `SETS`. */
 const SET_PRESETS = SETS.map(setPreset);
 
-/** The osu! playfield (512 × 384) of `Arc Vertical`: 80 px from either side, clear of what is over and under it. */
+/** The osu! playfield (512 × 384) of the vertical presets: 80 px from either side, clear of what is over and under it. */
 const VERTICAL_PLAYFIELD = box(80, 446, 920, 690);
 
-const ARC_VERTICAL = preset(
-  'builtin:arc-vertical',
-  'Arc Vertical',
-  'For vertical videos: the song and the player over a wide playfield, the counters under it.',
-  () => ({
-    tracks: builtinTracks(
-      [
-        ...GAME_PROMPTS,
-        element('map-info', 'mapInfo', 'arc-vertical', null),
-        element('player-info', 'playerInfo', 'arc-vertical', null),
-        element('health', 'health', 'arc', box(120, 304, 840, 53.76), { thickness: 12 }),
-        element('hit-error', 'hitError', 'arc', box(208.8, 1222, 662.4, 128.8)),
-        element('combo', 'combo', 'arc-vertical', null),
-        element('pp', 'pp', 'arc-vertical', null),
-        element('accuracy', 'accuracy', 'arc', box(128, 1509, 260, 72)),
-        element('leaderboard', 'leaderboard', 'arc-vertical', null),
-        element('strain-graph', 'strainGraph', 'arc', box(120, 1650, 840, 130), { legend: false }),
-      ],
-      ARC_THEME,
-      VERTICAL_PLAYFIELD,
-    ),
-    scenes: cardScenes('arc', ARC_THEME, 'vertical'),
-    thumb: setThumbnail('arc', ARC_THEME),
-  }),
-  'vertical',
-);
+/** What a look's vertical preset draws in the look's horizontal styles, and where. */
+interface VerticalPlaces {
+  readonly health: { readonly rect: LayoutRect; readonly options: OptionValues };
+  readonly accuracy: LayoutRect;
+}
+
+/** The vertical preset of a set: its vertical styles in their own places, the rest of it round them. */
+function verticalPreset(
+  tokens: SetTokens,
+  description: string,
+  { health, accuracy }: VerticalPlaces,
+): Readonly<BuiltinLayoutPreset> {
+  const { id, name, theme } = tokens;
+  const vertical = `${id}-vertical`;
+  return preset(
+    `builtin:${vertical}`,
+    `${name} Vertical`,
+    description,
+    () => ({
+      tracks: builtinTracks(
+        [
+          ...GAME_PROMPTS,
+          element('map-info', 'mapInfo', vertical, null),
+          element('player-info', 'playerInfo', vertical, null),
+          element('health', 'health', id, health.rect, health.options),
+          element('hit-error', 'hitError', id, box(208.8, 1222, 662.4, 128.8)),
+          element('combo', 'combo', vertical, null),
+          element('pp', 'pp', vertical, null),
+          element('accuracy', 'accuracy', id, accuracy),
+          element('leaderboard', 'leaderboard', vertical, null),
+          element('strain-graph', 'strainGraph', id, box(120, 1650, 840, 130), { legend: false }),
+        ],
+        theme,
+        VERTICAL_PLAYFIELD,
+      ),
+      scenes: cardScenes(id, theme, 'vertical'),
+      thumb: setThumbnail(id, theme),
+    }),
+    'vertical',
+  );
+}
+
+const VERTICAL_PRESETS = [
+  verticalPreset(
+    ARC_TOKENS,
+    'For vertical videos: the song and the player over a wide playfield, the counters under it.',
+    {
+      health: { rect: box(120, 304, 840, 53.76), options: { thickness: 12 } },
+      accuracy: box(128, 1509, 260, 72),
+    },
+  ),
+  verticalPreset(
+    BLOCK_TOKENS,
+    'For vertical videos: square blocks over and under a wide playfield, the combo and the pp the largest.',
+    {
+      health: { rect: box(120, 337, 840, 53.76), options: { gap: 124 } },
+      accuracy: box(700, 1513, 260, 72),
+    },
+  ),
+  verticalPreset(
+    HAIRLINE_TOKENS,
+    'For vertical videos: light type and thin lines over and under a wide playfield, on no plates.',
+    {
+      health: { rect: box(120, 250.75, 840, 96), options: { gap: 186 } },
+      accuracy: box(700, 1517, 260, 72),
+    },
+  ),
+  verticalPreset(
+    ARCADE_TOKENS,
+    'For vertical videos: slanted plates either side of a round picture over a wide playfield, a large combo under it.',
+    {
+      health: { rect: box(96, 316.5, 888, 56.832), options: { gap: 200 } },
+      accuracy: box(700, 1521, 260, 72),
+    },
+  ),
+];
 
 const NO_HUD = preset(
   'builtin:no-hud',
@@ -281,7 +335,7 @@ export const BUILTIN_LAYOUT_PRESETS: readonly Readonly<BuiltinLayoutPreset>[] = 
   SHOWCASE,
   ...SET_PRESETS,
   NO_HUD,
-  ARC_VERTICAL,
+  ...VERTICAL_PRESETS,
 ]);
 
 /**

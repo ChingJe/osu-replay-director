@@ -1,13 +1,12 @@
 /** Leaning plates with a rule along the top; the song and the player stand on none. */
 
 import type { StyleNode } from '../../../types.ts';
-import { starPoints } from '../../shared.ts';
-import { platePalette, setText, slantedPlate } from '../tokens.ts';
+import { platePalette, slantedPlate } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalPlain } from '../variant-token-types.ts';
 import { counterNumber, counterSecond } from './counters.ts';
 import type { VerticalCounter, VerticalDrawing } from './drawing.ts';
-import { fittedRow, onBaseline } from './geometry.ts';
+import { fittedRow } from './geometry.ts';
 import type { VerticalBoxes } from './geometry.ts';
 import {
   GAP_KNOWN,
@@ -26,6 +25,8 @@ import {
   playerName,
   playerPicture,
   songDifficulty,
+  songStar,
+  songStars,
   songTitle,
   starsRoom,
 } from './top-parts.ts';
@@ -51,24 +52,8 @@ function song(tokens: SetTokens): StyleNode[] {
       id: 'rating',
       visible: STARS_SHOWN,
       children: [
-        {
-          type: 'polygon',
-          id: 'star',
-          x: STAR.radius,
-          y: 84,
-          points: starPoints(STAR.radius),
-          fill: 'var(--accent)',
-        },
-        onBaseline(
-          setText(tokens, {
-            id: 'stars',
-            text: '{beatmap.stars.text}',
-            x: STAR.numberX,
-            y: 95,
-            size: STAR.size,
-            weight: tokens.numberWeight,
-          }),
-        ),
+        songStar(STAR.radius, 84, STAR.radius, 'var(--accent)'),
+        songStars(tokens, { x: STAR.numberX, y: 95, size: STAR.size }),
       ],
     },
     songDifficulty(tokens, {

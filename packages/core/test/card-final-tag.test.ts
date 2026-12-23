@@ -72,25 +72,32 @@ describe.each(RESULTS)('$id', ({ id, manifest, theme }) => {
   });
 });
 
-describe('the results card for vertical videos', () => {
+describe.each([
+  ['arc', 226, 278],
+  ['block', 214, 266],
+  ['hairline', 218, 270],
+  ['arcade', 212, 262],
+] as const)('the results card of %s for vertical videos', (look, top, bottom) => {
   const { manifest } = BUILTIN_PACKS.find(
-    (pack) => pack.manifest.id === 'builtin:results.arc-vertical',
+    (pack) => pack.manifest.id === `builtin:results.${look}-vertical`,
   )!;
-  const { theme } = CHECKED_LOOKS.find(({ tokens }) => tokens.id === 'arc')!;
+  const { theme } = CHECKED_LOOKS.find(({ tokens }) => tokens.id === look)!;
   const frame = (finalTag: boolean, data: SceneData, measurer?: TextMeasurer): FrameNode[] =>
     cardFrame(manifest, data, {}, manifest.scene!.natural, theme, measurer, null, [], {
       'scene.finalTag': finalTag,
     });
 
-  it('has the tag in the middle over the ring, clear of everything else', () => {
+  it('has the tag in the middle over the grade, clear of everything else', () => {
     expect(byId(frame(false, ONLINE), 'final-tag')).toBeUndefined();
     for (const measurer of [undefined, PESSIMISTIC_MEASURER]) {
       const nodes = frame(true, ONLINE, measurer);
       const { node, x, y } = byId(nodes, 'final-tag')!;
       expect(x + node.width / 2).toBeCloseTo(540, 3);
-      expect([y, y + node.height]).toEqual([226, 278]);
+      expect([y, y + node.height]).toEqual([top, bottom]);
       expect(node.width).toBeLessThan(840);
-      const texts = placed(nodes).filter((entry) => entry.node.type === 'text' && entry.y < 290);
+      const texts = placed(nodes).filter(
+        (entry) => entry.node.type === 'text' && entry.y < bottom + 12,
+      );
       expect(texts.map((entry) => entry.node.id)).toEqual(['final-tag-text']);
       expect(checkTextBoxes(nodes, manifest.box).violations).toEqual([]);
     }

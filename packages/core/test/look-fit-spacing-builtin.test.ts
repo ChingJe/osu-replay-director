@@ -30,6 +30,7 @@ import { LOOK_IDS } from '../src/theme/looks.ts';
 import type { LookId } from '../src/theme/looks.ts';
 import { BUILTIN_THEME_IDS } from '../src/theme/theme.ts';
 import { lookOfPack } from '../../../test-support/look-of-pack.ts';
+import { VERTICAL_LOOKS } from './vertical-fixtures.ts';
 
 const FITTING = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
   (manifest) => fittingNodes(manifest.root).length > 0,
@@ -37,24 +38,25 @@ const FITTING = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
 
 /** How many packs of each look (and standalone ones) write a fitSpacing, and how many packs of the sets read the theme's letter spacing. */
 const FITTING_BY_LOOK: Record<LookId | 'standalone', number> = {
-  // Its vertical results card too.
+  // The vertical results card of the looks that have one too.
   arc: 4,
-  block: 5,
-  hairline: 7,
-  arcade: 4,
+  block: 6,
+  hairline: 8,
+  arcade: 5,
   riso: 5,
   visor: 3,
   facet: 4,
   standalone: 7,
 };
 /** The results card; the beatmap card for vertical videos has no spaced label. */
-const VERTICAL_CARDS = 1;
+const VERTICAL_CARDS = VERTICAL_LOOKS.length;
 const SETS_BY_LOOK: Record<LookId, number> = {
-  // With its optional Rank chase, Combo track and Histogram, and its vertical combo and pp.
+  // With its optional Rank chase, Combo track and Histogram, and the vertical combo and pp of the
+  // looks that have them.
   arc: 9,
-  block: 7,
-  hairline: 11,
-  arcade: 3,
+  block: 9,
+  hairline: 13,
+  arcade: 5,
   riso: 8,
   visor: 10,
   facet: 8,

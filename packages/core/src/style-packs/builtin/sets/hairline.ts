@@ -165,5 +165,12 @@ export const HAIRLINE_TOKENS: SetTokens = {
         gap: 5,
       },
     },
+    vertical: {
+      shape: {
+        kind: 'lines',
+        edge: 3,
+        edgeColour: '(luma(var(--ink)) > 0.18 ? #000000 : #ffffff)',
+      },
+    },
   },
 };

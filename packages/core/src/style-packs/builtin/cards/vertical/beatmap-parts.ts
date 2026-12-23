@@ -17,6 +17,7 @@ export function cardTitle(
     readonly floor: number;
     readonly align?: 'center';
     readonly colour?: string;
+    readonly shadow?: CardTextSpec['shadow'];
   },
 ): StyleNode {
   return cardText(context, {
@@ -29,7 +30,7 @@ export function cardTitle(
     weight: 800,
     colour: at.colour ?? 'theme.text',
     font: 'display',
-    flat: true,
+    ...(at.shadow === undefined ? { flat: true } : { shadow: at.shadow }),
     wrapped: { floor: at.floor, maxHeight: at.maxHeight },
   });
 }
@@ -76,6 +77,7 @@ export function cardCredits(
     readonly room: number;
     readonly mappedBy: number;
     readonly mapper: number;
+    readonly weight?: number;
     readonly colour?: string;
   },
 ): StyleNode {
@@ -94,7 +96,7 @@ export function cardCredits(
       y: size,
       valign: 'baseline',
       size,
-      weight: 700,
+      weight: at.weight ?? 700,
       colour: at.colour ?? 'theme.muted',
       flat: true,
       ...fit,

@@ -6,7 +6,9 @@
  * are in px of the element's box in the 1920 by 1080 reference frame.
  */
 
+import type { BreakBurst } from './counter-token-types.ts';
 import type { ChaseTokens } from './chase-token-types.ts';
+import type { PlayerRing } from './player-token-types.ts';
 import type { PlateInk } from './token-types.ts';
 
 /** The optional styles a set has, by the part of their ids after the set's (`track` of `combo.arc-track`). */
@@ -20,7 +22,7 @@ export interface SetVariants {
 
 /** The styles for vertical videos: the song, the player, the combo, the pp and the place on the leaderboard. */
 export interface VerticalTokens {
-  readonly shape: VerticalPlain;
+  readonly shape: VerticalPlain | VerticalBlocks | VerticalLines | VerticalSlabs;
 }
 
 /** Leaning plates with a rule along the top, the mods on plates of their own. */
@@ -30,6 +32,34 @@ export interface VerticalPlain {
   readonly rule: number;
   readonly pictureRadius: number;
   readonly modRadius: number;
+}
+
+/** Square blocks set edge to edge, the pp and the star rating on the accent. */
+export interface VerticalBlocks {
+  readonly kind: 'blocks';
+  /** The ink on a block in the accent or in the text colour. */
+  readonly ink: PlateInk;
+}
+
+/** Type and thin lines on no plate, each with an edge so that it reads on a picture of any brightness. */
+export interface VerticalLines {
+  readonly kind: 'lines';
+  /** The edge round the letters and the lines, px, and its colour. */
+  readonly edge: number;
+  readonly edgeColour: string;
+}
+
+/** Leaning slabs either side of a round picture, on hard shadows. */
+export interface VerticalSlabs {
+  readonly kind: 'slabs';
+  /** How far down and right the hard shadow of a slab is, px. */
+  readonly drop: number;
+  readonly textShadow: { readonly x: number; readonly y: number };
+  /** The ink on a slab in the accent or in the text colour. */
+  readonly ink: PlateInk;
+  readonly ring: PlayerRing;
+  /** What a combo break does to the combo. */
+  readonly burst: BreakBurst;
 }
 
 /** The combo over a track as long as the beatmap's full combo, with a notch at the highest combo. */

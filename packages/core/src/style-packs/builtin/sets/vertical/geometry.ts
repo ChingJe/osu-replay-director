@@ -29,7 +29,7 @@ export function fittedRow(spec: {
   readonly fitId: string;
   readonly x?: number;
   readonly y?: number;
-  readonly width: number;
+  readonly width: number | string;
   readonly height: number;
   readonly room: number | string;
   readonly gap: number;

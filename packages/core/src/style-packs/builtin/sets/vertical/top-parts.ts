@@ -1,16 +1,48 @@
 import { STYLE_PACK_LIMITS } from '../../../../styles/style-pack-limits.ts';
 import type { StyleNode } from '../../../types.ts';
-import { oneLine, standInPicture } from '../../shared.ts';
-import { platePalette, setText } from '../tokens.ts';
+import { oneLine, standInPicture, starPoints } from '../../shared.ts';
+import { displayFace, platePalette, setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import { onBaseline } from './geometry.ts';
 
 /** Whether the star rating is there. */
 export const STARS_SHOWN = 'var(--stars) and beatmap.stars.text != null';
+/** Whether the name of the difficulty is there. */
+export const DIFFICULTY_SHOWN = "var(--difficulty) and (beatmap.version ?? '') != ''";
 
 /** The room of a star rating of `size` px: at most 0.7 of the size to a character. */
 export function starsRoom(size: number): string {
   return `length(beatmap.stars.text ?? '') * ${size * 0.7}`;
+}
+
+/** The star of the star rating, its middle at (`x`, `y`). */
+export function songStar(x: number | string, y: number, radius: number, fill: string): StyleNode {
+  return { type: 'polygon', id: 'star', x, y, points: starPoints(radius), fill };
+}
+
+/** The star rating on the baseline `y`. */
+export function songStars(
+  tokens: SetTokens,
+  at: {
+    readonly x: number;
+    readonly y: number;
+    readonly size: number;
+    readonly colour?: string;
+    readonly room?: number;
+  },
+): StyleNode {
+  return onBaseline(
+    setText(tokens, {
+      id: 'stars',
+      text: '{beatmap.stars.text}',
+      x: at.x,
+      y: at.y,
+      size: at.size,
+      weight: tokens.numberWeight,
+      ...(at.colour === undefined ? {} : { colour: at.colour, shadow: false }),
+      ...(at.room === undefined ? {} : { maxWidth: at.room, shrink: 'both' }),
+    }),
+  );
 }
 
 export function songTitle(
@@ -33,6 +65,7 @@ export function songTitle(
       y: at.y,
       ...(at.align === undefined ? {} : { align: at.align }),
       font: 'theme.display',
+      ...displayFace(tokens),
       size: at.size,
       weight: at.weight,
       ...oneLine(at.room, at.floor),
@@ -58,7 +91,7 @@ export function songDifficulty(
   return onBaseline(
     setText(tokens, {
       id: 'difficulty',
-      visible: "var(--difficulty) and (beatmap.version ?? '') != ''",
+      visible: DIFFICULTY_SHOWN,
       text: at.bare === true ? '{beatmap.version}' : '[{beatmap.version}]',
       x: at.x,
       y: at.y,
@@ -92,6 +125,7 @@ export function playerName(
       y: at.y,
       ...(at.align === undefined ? {} : { align: at.align }),
       font: 'theme.display',
+      ...displayFace(tokens),
       size: at.size,
       weight: at.weight,
       maxWidth: at.room,
@@ -173,11 +207,13 @@ export function playerMods(
     readonly size: number;
     readonly weight: number;
     readonly ink?: string;
+    /** How much wider than `width` the plate is, for plates that lean over the next one. */
+    readonly overhang?: number;
     /** What is under the acronym of a mod without an icon; the ids and when it shows are given here. */
     readonly plate: StyleNode;
   },
 ): StyleNode {
-  const { width, height, gap } = spec;
+  const { width, height, gap, overhang = 0 } = spec;
   return {
     type: 'group',
     id: 'mods',
@@ -216,7 +252,7 @@ export function playerMods(
                 id: 'mod-acronym',
                 visible: 'item.icon == null',
                 text: '{item.acronym}',
-                x: width / 2,
+                x: (width + overhang) / 2,
                 y: height / 2,
                 align: 'center',
                 size: spec.size,
@@ -245,11 +281,14 @@ export function globalRank(
     readonly ink?: string;
     /** The ring: its radius and its line, and the gap before the number. */
     readonly globe: { readonly radius: number; readonly line: number; readonly gap: number };
+    /** A line round the ring and in it, for a look without plates. */
+    readonly edge?: { readonly width: number; readonly colour: string };
   },
 ): StyleNode {
   const { height, globe } = spec;
   const ink = spec.ink ?? 'theme.text';
   const middle = height / 2;
+  const { edge } = spec;
   return {
     type: 'group',
     id: 'global-rank',
@@ -257,6 +296,19 @@ export function globalRank(
     hug: true,
     height,
     children: [
+      ...(edge === undefined
+        ? []
+        : [
+            {
+              type: 'ellipse',
+              id: 'globe-edge',
+              x: -edge.width,
+              y: middle - globe.radius - edge.width,
+              width: 2 * (globe.radius + edge.width),
+              height: 2 * (globe.radius + edge.width),
+              fill: edge.colour,
+            } as const,
+          ]),
       {
         type: 'ellipse',
         id: 'globe-ring',
@@ -282,7 +334,7 @@ export function globalRank(
           y: spec.y,
           size: spec.size,
           weight: tokens.numberWeight,
-          ...(spec.ink === undefined ? {} : { colour: spec.ink }),
+          ...(spec.ink === undefined ? {} : { colour: spec.ink, shadow: false }),
         }),
       ),
     ],

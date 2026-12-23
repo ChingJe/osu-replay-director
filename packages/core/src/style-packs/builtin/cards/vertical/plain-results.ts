@@ -15,8 +15,8 @@ import {
   figure,
   figureName,
   finalTag,
+  gradeDisc,
   gradeLetter,
-  gradePicture,
   judgementCells,
   judgementText,
   placeTexts,
@@ -94,8 +94,6 @@ function accuracyRing(fill: string): StyleNode {
 
 function grade(context: PartContext): StyleNode[] {
   const { motions } = context;
-  const inset = RING.radius - DISC;
-  const disc = { width: 2 * DISC, height: 2 * DISC, radius: DISC };
   return [
     {
       type: 'group',
@@ -106,15 +104,7 @@ function grade(context: PartContext): StyleNode[] {
       height: 2 * RING.radius,
       opacity: motions.progress({ delay: 100, duration: 400 }),
       children: [
-        {
-          type: 'group',
-          id: 'grade-inside',
-          x: inset,
-          y: inset,
-          ...disc,
-          clip: true,
-          children: gradePicture(disc),
-        },
+        gradeDisc(RING.radius - DISC, DISC),
         arc('grade-track', 'mix(theme.surfaceSolid, theme.text, 0.12)'),
       ],
     },

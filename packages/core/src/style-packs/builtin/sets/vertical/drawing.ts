@@ -1,4 +1,4 @@
-import type { StyleNode } from '../../../types.ts';
+import type { StyleNode, StylePackManifest, StyleParam } from '../../../types.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalBoxes } from './geometry.ts';
 
@@ -25,6 +25,9 @@ export interface VerticalDrawing {
   readonly boxes: VerticalBoxes;
   /** What the packs say about themselves. */
   readonly describes: Readonly<Record<keyof VerticalBoxes, string>>;
+  /** More options of the player, and more animations of the combo, for a drawing that moves more. */
+  readonly playerParams?: readonly StyleParam[];
+  readonly comboKeyframes?: NonNullable<StylePackManifest['keyframes']>;
   song(tokens: SetTokens): StyleNode[];
   player(tokens: SetTokens): StyleNode[];
   counter(tokens: SetTokens, counter: VerticalCounter): StyleNode[];

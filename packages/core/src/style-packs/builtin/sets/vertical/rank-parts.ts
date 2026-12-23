@@ -1,6 +1,6 @@
 import type { StyleNode } from '../../../types.ts';
 import { NAME_TEXT } from '../../leaderboard-shared.ts';
-import { inkMuted, inkText, setText } from '../tokens.ts';
+import { displayFace, inkMuted, inkText, setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import { onBaseline } from './geometry.ts';
 
@@ -122,6 +122,7 @@ export function rivalName(
       y: at.y,
       align: at.align,
       font: 'theme.body',
+      ...displayFace(tokens),
       size: at.size,
       weight: at.weight,
       colour: tokens.palette.neutral,
@@ -143,6 +144,10 @@ export function ownPlace(
     readonly weight: number;
     readonly colour: string;
     readonly room: number;
+    /** No shadow: on a light plate. */
+    readonly flat?: true;
+    /** Room round the glyphs, for slanted ones. */
+    readonly bleed?: number;
   },
 ): StyleNode {
   return {
@@ -150,20 +155,25 @@ export function ownPlace(
     id: 'place',
     each: 'slice(follow.rows, -1, 200)',
     max: 1,
-    item: onBaseline(
-      setText(tokens, {
-        id: 'rank',
-        text: "{item.rank == null ? '—' : '#' + item.rank.text}",
-        x: at.x,
-        y: at.y,
-        ...(at.align === undefined ? {} : { align: at.align }),
-        size: at.size,
-        weight: at.weight,
-        colour: at.colour,
-        maxWidth: at.room,
-        shrink: 'both',
-      }),
-    ),
+    item: {
+      ...(at.bleed === undefined ? {} : { bleed: at.bleed }),
+      ...onBaseline(
+        setText(tokens, {
+          id: 'rank',
+          text: "{item.rank == null ? '—' : '#' + item.rank.text}",
+          x: at.x,
+          y: at.y,
+          ...(at.align === undefined ? {} : { align: at.align }),
+          ...displayFace(tokens),
+          size: at.size,
+          weight: at.weight,
+          colour: at.colour,
+          ...(at.flat === true ? { shadow: false } : {}),
+          maxWidth: at.room,
+          shrink: 'both',
+        }),
+      ),
+    },
   };
 }
 

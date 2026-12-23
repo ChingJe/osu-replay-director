@@ -1,0 +1,107 @@
+## normal
+group#known 0,0 500x140
+  rect#plate 0,0 500x140 fill #0b0b0c
+  rect#rule 0,0 500x8 fill #ffd200
+  group#numbers 0,0 342x140
+    group#main-line 0,0 342x140
+      group#main-fit 67,22.2 208x116
+        text#value 174,92.8 0x0 "412" numbers 116 w800 right/baseline #f4f4f0
+        text#unit 178,92.8 0x0 "X" numbers 60 w800 left/baseline #ffd200
+  group#second 342,0 158x140
+    rect#second-block 0,12 150x124 fill #26262a
+    group#label-line 0,0 158x140
+      group#label-fit 44.28,32.6 69.44x28
+        text#second-label 0,22.4 0x0 "BEST" body 28 w800 left/baseline #c9ced4
+    group#best-line 0,0 158x140
+      group#best-fit 35,73.8 88x44
+        text#second-value 0,35.2 0x0 "520X" numbers 44 w800 left/baseline #f4f4f0
+
+## low-health
+group#known 0,0 500x140
+  rect#plate 0,0 500x140 fill #0b0b0c
+  rect#rule 0,0 500x8 fill #ffd200
+  group#numbers 0,0 342x140
+    group#main-line 0,0 342x140
+      group#main-fit 67,22.2 208x116
+        text#value 174,92.8 0x0 "412" numbers 116 w800 right/baseline #f4f4f0
+        text#unit 178,92.8 0x0 "X" numbers 60 w800 left/baseline #ffd200
+  group#second 342,0 158x140
+    rect#second-block 0,12 150x124 fill #26262a
+    group#label-line 0,0 158x140
+      group#label-fit 44.28,32.6 69.44x28
+        text#second-label 0,22.4 0x0 "BEST" body 28 w800 left/baseline #c9ced4
+    group#best-line 0,0 158x140
+      group#best-fit 35,73.8 88x44
+        text#second-value 0,35.2 0x0 "520X" numbers 44 w800 left/baseline #f4f4f0
+
+## after-break
+group#known 0,0 500x140
+  rect#plate 0,0 500x140 fill #bf5252
+  rect#rule 0,0 500x8 fill #ffd200
+  group#numbers 0,0 342x140
+    group#main-line 0,0 342x140
+      group#main-fit 125,22.2 92x116
+        text#value 58,92.8 0x0 "0" numbers 116 w800 right/baseline #f4f4f0
+        text#unit 62,92.8 0x0 "X" numbers 60 w800 left/baseline #ffd200
+  group#second 342,0 158x140
+    rect#second-block 0,12 150x124 fill #26262a
+    group#label-line 0,0 158x140
+      group#label-fit 44.28,32.6 69.44x28
+        text#second-label 0,22.4 0x0 "BEST" body 28 w800 left/baseline #c9ced4
+    group#best-line 0,0 158x140
+      group#best-fit 35,73.8 88x44
+        text#second-value 0,35.2 0x0 "520X" numbers 44 w800 left/baseline #f4f4f0
+
+## kiai-beat
+group#known 0,0 500x140
+  rect#plate 0,0 500x140 fill #0b0b0c
+  rect#rule 0,0 500x8 fill #ffd200
+  group#numbers 0,0 342x140
+    group#main-line 0,0 342x140
+      group#main-fit 67,22.2 208x116
+        text#value 174,92.8 0x0 "412" numbers 116 w800 right/baseline #f4f4f0
+        text#unit 178,92.8 0x0 "X" numbers 60 w800 left/baseline #ffd200
+  group#second 342,0 158x140
+    rect#second-block 0,12 150x124 fill #26262a
+    group#label-line 0,0 158x140
+      group#label-fit 44.28,32.6 69.44x28
+        text#second-label 0,22.4 0x0 "BEST" body 28 w800 left/baseline #c9ced4
+    group#best-line 0,0 158x140
+      group#best-fit 35,73.8 88x44
+        text#second-value 0,35.2 0x0 "520X" numbers 44 w800 left/baseline #f4f4f0
+
+## no-api
+group#known 0,0 500x140
+  rect#plate 0,0 500x140 fill #0b0b0c
+  rect#rule 0,0 500x8 fill #ffd200
+  group#numbers 0,0 342x140
+    group#main-line 0,0 342x140
+      group#main-fit 67,22.2 208x116
+        text#value 174,92.8 0x0 "412" numbers 116 w800 right/baseline #f4f4f0
+        text#unit 178,92.8 0x0 "X" numbers 60 w800 left/baseline #ffd200
+  group#second 342,0 158x140
+    rect#second-block 0,12 150x124 fill #26262a
+    group#label-line 0,0 158x140
+      group#label-fit 44.28,32.6 69.44x28
+        text#second-label 0,22.4 0x0 "BEST" body 28 w800 left/baseline #c9ced4
+    group#best-line 0,0 158x140
+      group#best-fit 35,73.8 88x44
+        text#second-value 0,35.2 0x0 "520X" numbers 44 w800 left/baseline #f4f4f0
+
+## no-performance
+group#known 0,0 500x140
+  rect#plate 0,0 500x140 fill #0b0b0c
+  rect#rule 0,0 500x8 fill #ffd200
+  group#numbers 0,0 342x140
+    group#main-line 0,0 342x140
+      group#main-fit 67,22.2 208x116
+        text#value 174,92.8 0x0 "412" numbers 116 w800 right/baseline #f4f4f0
+        text#unit 178,92.8 0x0 "X" numbers 60 w800 left/baseline #ffd200
+  group#second 342,0 158x140
+    rect#second-block 0,12 150x124 fill #26262a
+    group#label-line 0,0 158x140
+      group#label-fit 44.28,32.6 69.44x28
+        text#second-label 0,22.4 0x0 "BEST" body 28 w800 left/baseline #c9ced4
+    group#best-line 0,0 158x140
+      group#best-fit 35,73.8 88x44
+        text#second-value 0,35.2 0x0 "520X" numbers 44 w800 left/baseline #f4f4f0

@@ -12,8 +12,11 @@ import { PP_GLIDE, setManifest } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalTokens } from '../variant-token-types.ts';
 import type { VerticalDrawing } from './drawing.ts';
+import { blocksDrawing } from './blocks.ts';
 import { VERTICAL, verticalPlace } from './geometry.ts';
+import { linesDrawing } from './lines.ts';
 import { plainDrawing } from './plain.ts';
+import { slabsDrawing } from './slabs.ts';
 
 function known(children: StyleNode[]): StyleNode[] {
   return [
@@ -59,6 +62,7 @@ function playerStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackMani
         { key: 'ranks', kind: 'boolean', label: 'Global rank', default: true },
         SHOW_MODS_PARAM,
         { key: 'shake', kind: 'boolean', label: 'Shake on a miss', default: true },
+        ...(drawing.playerParams ?? []),
       ],
       keyframes: {
         shake: {
@@ -86,6 +90,7 @@ function comboStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManif
       keyframes: {
         pop: { '0%': { scale: pop.scale }, '100%': { scale: 1 } },
         ...breakKeyframes(tokens),
+        ...drawing.comboKeyframes,
       },
       root: known(
         drawing.counter(tokens, {
@@ -159,6 +164,12 @@ function drawingOf({ shape }: VerticalTokens): VerticalDrawing {
   switch (shape.kind) {
     case 'plain':
       return plainDrawing(shape);
+    case 'blocks':
+      return blocksDrawing(shape);
+    case 'lines':
+      return linesDrawing(shape);
+    case 'slabs':
+      return slabsDrawing(shape);
   }
 }
 

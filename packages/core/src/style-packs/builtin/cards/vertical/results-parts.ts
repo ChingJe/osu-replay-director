@@ -7,7 +7,7 @@ import type { CardTextSpec, PartContext } from '../parts/index.ts';
 
 export const DANGER = 'theme.judgement.miss';
 export const FAILED = 'play.failedAt != null';
-const RANKED = 'online.leaderboardRank != null and not play.auto';
+export const RANKED = 'online.leaderboardRank != null and not play.auto';
 
 /** The numbers of the card run up together. */
 const COUNTING = { delay: 600, duration: 700 } as const;
@@ -74,6 +74,20 @@ export function gradePicture(box: {
   ];
 }
 
+/** The picture of the grade in a circle of `radius` px, its box's corner at (`at`, `at`). */
+export function gradeDisc(at: number, radius: number): StyleNode {
+  const disc = { width: 2 * radius, height: 2 * radius, radius };
+  return {
+    type: 'group',
+    id: 'grade-inside',
+    x: at,
+    y: at,
+    ...disc,
+    clip: true,
+    children: gradePicture(disc),
+  };
+}
+
 /** The grade's letter, which grows into place; `SS` is wider than the other grades and smaller. */
 export function gradeLetter(
   context: PartContext,
@@ -100,7 +114,7 @@ export function songText(
   context: PartContext,
   id: 'title' | 'version',
   at: Pick<CardTextSpec, 'x' | 'y' | 'align' | 'size' | 'weight' | 'colour' | 'flat' | 'font'> & {
-    readonly room: number;
+    readonly room: number | string;
   },
 ): StyleNode {
   const { room, ...text } = at;
@@ -135,6 +149,8 @@ export function ppLine(
     readonly colour: string;
     readonly unitColour?: string;
     readonly flat?: boolean;
+    /** The unit follows the digits, and moves with them while they run up. */
+    readonly close?: true;
   },
 ): StyleNode {
   const { motions, tokens } = context;
@@ -169,7 +185,7 @@ export function ppLine(
             }),
             colour,
             ...flat,
-            extra: { tabular: true },
+            ...(at.close === undefined ? { extra: { tabular: true } } : {}),
           }),
           cardText(context, {
             id: 'pp-unit',

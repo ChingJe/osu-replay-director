@@ -250,6 +250,9 @@ describe('the overlay styles', () => {
         const inWholePixels = preset.id === 'builtin:showcase' && element.type === 'leaderboard';
         if (inWholePixels) {
           expect(Math.abs(element.rect.height / height / scale - 1), label).toBeLessThan(0.002);
+        } else if (preset.id === 'builtin:hairline-vertical' && element.type === 'health') {
+          // As wide as the others and higher: its line, 1 px of the style, is thicker so.
+          expect(element.rect.height / height, label).toBe(1.5);
         } else {
           expect(element.rect.height / height, label).toBeCloseTo(scale, 9);
         }

@@ -1,0 +1,111 @@
+## normal
+group#board 0,0 560x84
+  group#place 0,0 0x0
+    text#rank 4,52 0x0 "#4" display 62 w500 italic left/baseline #ff4f1f
+  group#strip 0,0 560x66 clip
+    group#rows 0,0 0x0
+      group#row 0,0 0x0
+        group#gap-part 0,0 0x0
+          polygon#arrow 154,25 0x0 3 points 0,20..12,0 #a8127951e7 closed fill #ff4f1f
+          group#gap-fit 190,14.8 110x44
+            text#gap 0,35.2 0x0 "1.54M" numbers 44 w400 left/baseline #f2efe8
+        text#rival 554,50 0x0 "Cedar" display 40 w500 italic right/baseline #f2efe8
+  rect#track-edge 0,72 560x8 fill #000000
+  rect#track 0,74 560x4 fill #f2efe8@0.45
+  group#bars 0,0 0x0
+    rect#bar 0,74 451.24x4 fill #ff4f1f
+  group#flashes 0,0 0x0
+
+## low-health
+group#board 0,0 560x84
+  group#place 0,0 0x0
+    text#rank 4,52 0x0 "#4" display 62 w500 italic left/baseline #ff4f1f
+  group#strip 0,0 560x66 clip
+    group#rows 0,0 0x0
+      group#row 0,0 0x0
+        group#gap-part 0,0 0x0
+          polygon#arrow 154,25 0x0 3 points 0,20..12,0 #a8127951e7 closed fill #ff4f1f
+          group#gap-fit 190,14.8 110x44
+            text#gap 0,35.2 0x0 "1.54M" numbers 44 w400 left/baseline #f2efe8
+        text#rival 554,50 0x0 "Cedar" display 40 w500 italic right/baseline #f2efe8
+  rect#track-edge 0,72 560x8 fill #000000
+  rect#track 0,74 560x4 fill #f2efe8@0.45
+  group#bars 0,0 0x0
+    rect#bar 0,74 451.24x4 fill #ff4f1f
+  group#flashes 0,0 0x0
+
+## after-break
+group#board 0,0 560x84
+  group#place 0,0 0x0
+    text#rank 4,52 0x0 "#4" display 62 w500 italic left/baseline #ff4f1f
+  group#strip 0,0 560x66 clip
+    group#rows 0,0 0x0
+      group#row 0,0 0x0
+        group#gap-part 0,0 0x0
+          polygon#arrow 154,25 0x0 3 points 0,20..12,0 #a8127951e7 closed fill #ff4f1f
+          group#gap-fit 190,14.8 110x44
+            text#gap 0,35.2 0x0 "1.54M" numbers 44 w400 left/baseline #f2efe8
+        text#rival 554,50 0x0 "Cedar" display 40 w500 italic right/baseline #f2efe8
+  rect#track-edge 0,72 560x8 fill #000000
+  rect#track 0,74 560x4 fill #f2efe8@0.45
+  group#bars 0,0 0x0
+    rect#bar 0,74 451.24x4 fill #ff4f1f
+  group#flashes 0,0 0x0
+
+## kiai-beat
+group#board 0,0 560x84
+  group#place 0,0 0x0
+    text#rank 4,52 0x0 "#4" display 62 w500 italic left/baseline #ff4f1f
+  group#strip 0,0 560x66 clip
+    group#rows 0,0 0x0
+      group#row 0,0 0x0
+        group#gap-part 0,0 0x0
+          polygon#arrow 154,25 0x0 3 points 0,20..12,0 #a8127951e7 closed fill #ff4f1f
+          group#gap-fit 190,14.8 110x44
+            text#gap 0,35.2 0x0 "1.54M" numbers 44 w400 left/baseline #f2efe8
+        text#rival 554,50 0x0 "Cedar" display 40 w500 italic right/baseline #f2efe8
+  rect#track-edge 0,72 560x8 fill #000000
+  rect#track 0,74 560x4 fill #f2efe8@0.45
+  group#bars 0,0 0x0
+    rect#bar 0,74 451.24x4 fill #ff4f1f
+  group#flashes 0,0 0x0
+
+## no-api
+
+## no-performance
+
+## long-mods
+group#board 0,0 560x84
+  group#place 0,0 0x0
+    text#rank 4,52 0x0 "#4" display 62 w500 italic left/baseline #ff4f1f
+  group#strip 0,0 560x66 clip
+    group#rows 0,0 0x0
+      group#row 0,0 0x0
+        group#gap-part 0,0 0x0
+          polygon#arrow 154,25 0x0 3 points 0,20..12,0 #a8127951e7 closed fill #ff4f1f
+          group#gap-fit 190,14.8 110x44
+            text#gap 0,35.2 0x0 "1.54M" numbers 44 w400 left/baseline #f2efe8
+        text#rival 554,50 0x0 "Cedar" display 40 w500 italic right/baseline #f2efe8
+  rect#track-edge 0,72 560x8 fill #000000
+  rect#track 0,74 560x4 fill #f2efe8@0.45
+  group#bars 0,0 0x0
+    rect#bar 0,74 451.24x4 fill #ff4f1f
+  group#flashes 0,0 0x0
+
+## row-mod-icons
+group#board 0,0 560x84
+  group#place 0,0 0x0
+    text#rank 4,52 0x0 "#4" display 62 w500 italic left/baseline #ff4f1f
+  group#strip 0,0 560x66 clip
+    group#rows 0,0 0x0
+      group#row 0,0 0x0
+        group#gap-part 0,0 0x0
+          polygon#arrow 154,25 0x0 3 points 0,20..12,0 #a8127951e7 closed fill #ff4f1f
+          group#gap-fit 190,14.8 110x44
+            text#gap 0,35.2 0x0 "1.54M" numbers 44 w400 left/baseline #f2efe8
+        text#rival 554,50 0x0 "Cedar" display 40 w500 italic right/baseline #f2efe8
+  rect#track-edge 0,72 560x8 fill #000000
+  rect#track 0,74 560x4 fill #f2efe8@0.45
+  group#bars 0,0 0x0
+    rect#bar 0,74 451.24x4 fill #ff4f1f
+  group#flashes 0,0 0x0

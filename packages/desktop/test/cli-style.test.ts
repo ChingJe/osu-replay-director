@@ -388,6 +388,9 @@ describe('what --style-preview draws', () => {
   it.each([
     ['arc', 'horizontal'],
     ['arc-vertical', 'vertical'],
+    ['block-vertical', 'vertical'],
+    ['hairline-vertical', 'vertical'],
+    ['arcade-vertical', 'vertical'],
   ])('draws the whole picture of the look %s in a %s frame', async (from, shape) => {
     const made = newFolder(from);
     if ('error' in made) throw new Error(made.error);
