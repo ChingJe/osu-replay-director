@@ -251,7 +251,8 @@ export function setLabel(
       size,
       weight: spec.weight ?? tokens.labelWeight,
       colour: spec.colour ?? inkMuted(tokens),
-      letterSpacing: `theme.letterSpacing * ${size * tracking}`,
+      // Rounded: a spacing a hair wider than `fitSpacing` would be drawn smaller.
+      letterSpacing: `theme.letterSpacing * ${Number((size * tracking).toFixed(4))}`,
     }),
     uppercase: 'theme.uppercase',
     ...(spec.fitsSpacing === true
