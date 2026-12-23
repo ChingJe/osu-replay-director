@@ -1,7 +1,7 @@
 /** The strain graph on a plate of paper: aim and speed printed over each other, reading as a line. */
 
 import type { StyleNode, StyleParam } from '../../types.ts';
-import { HAS_SECTIONS, curveNode } from '../strain-shared.ts';
+import { DIM_PLAYED, HAS_SECTIONS, curveNode } from '../strain-shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { STRAIN_GRAPH_HEIGHT as HEIGHT } from './geometry.ts';
 import { paperLabel, paperPlate } from './paper.ts';
@@ -75,11 +75,16 @@ export function paperStrain(
       { key: 'title', kind: 'boolean', label: 'Title', default: true },
       { key: 'legend', kind: 'boolean', label: 'Legend', default: true },
       { key: 'dim', kind: 'boolean', label: 'Dim the part not played', default: true },
+      // On dark paper the whole graph is dimmed already.
+      { ...DIM_PLAYED, enabledIf: 'not var(--darkPaper)' },
+      { key: 'darkPaper', kind: 'boolean', label: 'Dark paper', default: false },
       { key: 'showReading', kind: 'boolean', label: 'Show reading', default: true },
     ],
     vars: {
       graphWidth: `${FIT_WIDTH} - ${2 * chart.x + off}`,
       graphHeight: String(chart.height),
+      // How far over the chart the part played is dimmed: up to the texts, or the whole plate.
+      above: `(var(--title) or var(--legend)) ? 2 : ${chart.y}`,
       right: 'round((strains.position ?? 0) * var(--graphWidth) * 2) / 2',
     },
     root: [
@@ -141,6 +146,14 @@ export function paperStrain(
                 width: 'max(0, var(--graphWidth) - var(--right) + 1)',
                 height: 'var(--graphHeight) + 3',
                 fill: `alpha(theme.surface, ${shape.cover})`,
+              }),
+              rect('dim-played', {
+                visible: 'var(--dimPlayed) or var(--darkPaper)',
+                x: -chart.x,
+                y: `-var(--above)`,
+                width: `var(--darkPaper) ? ${plateWidth} : var(--right) + ${chart.x}`,
+                height: `${HEIGHT - off - chart.y} + var(--above)`,
+                fill: 'alpha(theme.text, 0.6)',
               }),
               rect('marker', {
                 visible: 'var(--right) > 0 and var(--right) < var(--graphWidth)',

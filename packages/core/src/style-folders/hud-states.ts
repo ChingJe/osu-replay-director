@@ -108,12 +108,12 @@ function strains(): Item[] {
 }
 
 /** The key presses of the last seconds: a few on each key, the second key held at the end. */
-function presses(now: number): Item[] {
+function presses(now: number, place: 'key' | 'lane'): Item[] {
   const list: Item[] = [];
   for (let index = 0; index < 12; index++) {
     const start = now - 4000 + index * 300;
     const end = index === 11 ? now : start + 120;
-    list.push({ key: (index % 2) + 1, start, end, beatmapStart: start, beatmapEnd: end });
+    list.push({ [place]: (index % 2) + 1, start, end, beatmapStart: start, beatmapEnd: end });
   }
   return list;
 }
@@ -193,7 +193,12 @@ export function middle(): Record<string, Value> {
     'player.globalRank': 12,
     'play.modList': [{ acronym: 'HD' }, { acronym: 'DT' }],
     'play.mods': 'HDDT',
-    'keys.presses': presses(TIME),
+    'keys.presses': presses(TIME, 'key'),
+    'keys.used': [
+      { key: 1, label: 'K1', pressed: false },
+      { key: 2, label: 'K2', pressed: true },
+    ],
+    'keys.usedPresses': presses(TIME, 'lane'),
     'k1.pressed': false,
     'k2.pressed': true,
     'k1.count': 760,

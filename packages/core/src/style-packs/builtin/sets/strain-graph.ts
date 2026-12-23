@@ -2,7 +2,7 @@ import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { barMath, barsBox } from './bar-math.ts';
 import { shardGraph } from './shard-strain.ts';
 import { linesGraph } from './lines-strain.ts';
-import { HAS_SECTIONS, curveNode } from '../strain-shared.ts';
+import { DIM_PLAYED, HAS_SECTIONS, curveNode, dimmedIf } from '../strain-shared.ts';
 import { fitSpacingIn } from '../shared.ts';
 import { edgeRoom } from '../switched-edge.ts';
 import { FIT_WIDTH } from './fit.ts';
@@ -54,10 +54,11 @@ function barsGraph(
   const room = edgeRoom(tokens.edges?.strainGraph);
   const chart = barsBox(inset, room);
   const { side } = chart;
-  const { width, left, barWidth, top, readingBottom, bottom, played, position } = barMath({
+  const { width, left, barWidth, top, readingBottom, bottom, played, passed, position } = barMath({
     ...chart,
     gap: bars.gap,
   });
+  const inPlay = (colour: string): string => dimmedIf(passed, colour, 0.58);
   return {
     params: [
       {
@@ -71,6 +72,7 @@ function barsGraph(
       },
       { key: 'legend', kind: 'boolean', label: 'Title', default: true },
       { key: 'dim', kind: 'boolean', label: 'Dim the part not played', default: true },
+      DIM_PLAYED,
       { key: 'reading', kind: 'colour', label: 'Reading colour', default: bars.reading },
       { key: 'showReading', kind: 'boolean', label: 'Show reading', default: true },
     ],
@@ -183,7 +185,7 @@ function barsGraph(
           y: `(${played} and var(--showReading) and item.readingPart > 0) ? ${readingBottom} : ${top}`,
           width: barWidth,
           height: `${bottom} - ((${played} and var(--showReading) and item.readingPart > 0) ? ${readingBottom} : ${top})`,
-          fill: `${played} ? ${bars.fill} : ${bars.unplayed}`,
+          fill: `${played} ? ${inPlay(bars.fill)} : ${bars.unplayed}`,
         },
       },
       {
@@ -200,7 +202,7 @@ function barsGraph(
           y: top,
           width: barWidth,
           height: `${readingBottom} - ${top}`,
-          fill: `${played} ? var(--reading) : alpha(var(--reading), 0.4)`,
+          fill: `${played} ? ${inPlay('var(--reading)')} : alpha(var(--reading), 0.4)`,
         },
       },
       {
@@ -297,6 +299,7 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
       { key: 'reading', kind: 'colour', label: 'Reading colour', default: shape.reading },
       { key: 'legend', kind: 'boolean', label: 'Legend', default: true },
       { key: 'dim', kind: 'boolean', label: 'Dim the part not played', default: true },
+      DIM_PLAYED,
       { key: 'showReading', kind: 'boolean', label: 'Show reading', default: true },
     ],
     vars: {
@@ -350,6 +353,14 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
             width: 'max(0, var(--graphWidth) - var(--right))',
             height: 'var(--graphHeight)',
             fill: shape.dim,
+          },
+          {
+            type: 'rect',
+            id: 'dim-played',
+            visible: 'var(--dimPlayed)',
+            width: 'min(var(--right), var(--graphWidth))',
+            height: 'var(--graphHeight)',
+            fill: 'alpha(#000000, 0.35)',
           },
           {
             type: 'rect',

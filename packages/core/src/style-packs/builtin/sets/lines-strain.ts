@@ -5,6 +5,7 @@
 
 import type { StyleNode, StyleParam } from '../../types.ts';
 import { brackets } from '../bracket-draw.ts';
+import { DIM_PLAYED, dimmedIf } from '../strain-shared.ts';
 import { tickRow } from '../tick-scale.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { STRAIN_GRAPH_HEIGHT as HEIGHT } from './geometry.ts';
@@ -28,7 +29,11 @@ function skillLine(shape: StrainLines, skill: Skill, suffix: string): StyleNode 
       : {}),
     pointX: '(index + 0.5) * var(--graphWidth) / count',
     pointY: `1 + (1 - item.${skill}) * (var(--graphHeight) - 2)`,
-    stroke: { width, colour: `var(--${skill})`, join: 'round' },
+    stroke: {
+      width,
+      colour: suffix === 'played' ? dimmedIf('true', `var(--${skill})`, 0.4) : `var(--${skill})`,
+      join: 'round',
+    },
     close: 'none',
   };
 }
@@ -85,6 +90,7 @@ export function linesGraph(
       { key: 'title', kind: 'boolean', label: 'Title', default: true },
       { key: 'legend', kind: 'boolean', label: 'Legend', default: true },
       { key: 'dim', kind: 'boolean', label: 'Dim the part not played', default: true },
+      DIM_PLAYED,
       { key: 'showReading', kind: 'boolean', label: 'Show reading', default: true },
     ],
     vars: {
@@ -162,9 +168,26 @@ export function linesGraph(
             type: 'group',
             id: 'played',
             clip: true,
-            width: 'var(--dim) ? var(--right) : var(--graphWidth)',
+            width: '(var(--dim) or var(--dimPlayed)) ? var(--right) : var(--graphWidth)',
             height: 'var(--graphHeight) + 4',
             children: lines(shape, 'played'),
+          },
+          {
+            type: 'group',
+            id: 'ahead',
+            visible: 'var(--dimPlayed) and not var(--dim)',
+            clip: true,
+            x: 'var(--right)',
+            width: 'max(0, var(--graphWidth) - var(--right))',
+            height: 'var(--graphHeight) + 4',
+            children: [
+              {
+                type: 'group',
+                id: 'ahead-lines',
+                x: '-var(--right)',
+                children: lines(shape, 'ahead'),
+              },
+            ],
           },
           {
             type: 'rect',

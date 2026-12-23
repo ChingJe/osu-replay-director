@@ -1,0 +1,161 @@
+## normal
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 24,4 2x328 fill #3ee8c4@0.32
+  group#tracks-lane 54,0 0x0
+    rect#track 24,4 2x328 fill #3ee8c4@0.32
+group#trail 0,4 104x328 clip
+  group#presses 0,0 0x0
+    group#press 54,34 0x0
+      rect#press-edge 18,0 14x294 fill #03120f
+      rect#press-bar 20,0 10x294 fill #289780
+      rect#press-tick-edge 0,0 50x7 fill #03120f
+      rect#press-tick 2,2 46x3 fill #289780
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#key 0,340 50x35 fill #03120f@0.8
+    group#key-corners 0,0 0x0
+      group#key-frame 0,340 50x35
+        polygon#key-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780
+        polygon#key-frame-tr 41,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780 scale -1,1 translate 9,0 origin 0,0
+        polygon#key-frame-bl 0,26 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780 scale 1,-1 translate 0,9 origin 0,0
+        polygon#key-frame-br 41,26 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780 scale -1,-1 translate 9,9 origin 0,0
+    text#name 25,367.5 0x0 "K1" numbers 26 w500 center/baseline #e6fff8
+  group#keys-lane 54,0 0x0
+    rect#key 0,340 50x35 fill #1d6c5b
+    text#name 25,367.5 0x0 "K2" numbers 26 w500 center/baseline #e6fff8
+
+## low-health
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 24,4 2x328 fill #3ee8c4@0.32
+  group#tracks-lane 54,0 0x0
+    rect#track 24,4 2x328 fill #3ee8c4@0.32
+group#trail 0,4 104x328 clip
+  group#presses 0,0 0x0
+    group#press 54,34 0x0
+      rect#press-edge 18,0 14x294 fill #03120f
+      rect#press-bar 20,0 10x294 fill #289780
+      rect#press-tick-edge 0,0 50x7 fill #03120f
+      rect#press-tick 2,2 46x3 fill #289780
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#key 0,340 50x35 fill #03120f@0.8
+    group#key-corners 0,0 0x0
+      group#key-frame 0,340 50x35
+        polygon#key-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780
+        polygon#key-frame-tr 41,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780 scale -1,1 translate 9,0 origin 0,0
+        polygon#key-frame-bl 0,26 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780 scale 1,-1 translate 0,9 origin 0,0
+        polygon#key-frame-br 41,26 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780 scale -1,-1 translate 9,9 origin 0,0
+    text#name 25,367.5 0x0 "K1" numbers 26 w500 center/baseline #e6fff8
+  group#keys-lane 54,0 0x0
+    rect#key 0,340 50x35 fill #1d6c5b
+    text#name 25,367.5 0x0 "K2" numbers 26 w500 center/baseline #e6fff8
+
+## after-break
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 24,4 2x328 fill #3ee8c4@0.32
+  group#tracks-lane 54,0 0x0
+    rect#track 24,4 2x328 fill #3ee8c4@0.32
+group#trail 0,4 104x328 clip
+  group#presses 0,0 0x0
+    group#press 54,-8 0x0 opacity 0.92
+      rect#press-edge 18,0 14x294 fill #03120f
+      rect#press-bar 20,0 10x294 fill #1b6857
+      rect#press-tick-edge 0,0 50x7 fill #03120f
+      rect#press-tick 2,2 46x3 fill #1b6857
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#key 0,340 50x35 fill #03120f@0.8
+    group#key-corners 0,0 0x0
+      group#key-frame 0,340 50x35
+        polygon#key-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780
+        polygon#key-frame-tr 41,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780 scale -1,1 translate 9,0 origin 0,0
+        polygon#key-frame-bl 0,26 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780 scale 1,-1 translate 0,9 origin 0,0
+        polygon#key-frame-br 41,26 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780 scale -1,-1 translate 9,9 origin 0,0
+    text#name 25,367.5 0x0 "K1" numbers 26 w500 center/baseline #e6fff8
+  group#keys-lane 54,0 0x0
+    rect#key 0,340 50x35 fill #1d6c5b
+    text#name 25,367.5 0x0 "K2" numbers 26 w500 center/baseline #e6fff8
+
+## kiai-beat
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 24,4 2x328 fill #3ee8c4@0.32
+  group#tracks-lane 54,0 0x0
+    rect#track 24,4 2x328 fill #3ee8c4@0.32
+group#trail 0,4 104x328 clip
+  group#presses 0,0 0x0
+    group#press 54,34 0x0
+      rect#press-edge 18,0 14x294 fill #03120f
+      rect#press-bar 20,0 10x294 fill #289780
+      rect#press-tick-edge 0,0 50x7 fill #03120f
+      rect#press-tick 2,2 46x3 fill #289780
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#key 0,340 50x35 fill #03120f@0.8
+    group#key-corners 0,0 0x0
+      group#key-frame 0,340 50x35
+        polygon#key-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780
+        polygon#key-frame-tr 41,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780 scale -1,1 translate 9,0 origin 0,0
+        polygon#key-frame-bl 0,26 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780 scale 1,-1 translate 0,9 origin 0,0
+        polygon#key-frame-br 41,26 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780 scale -1,-1 translate 9,9 origin 0,0
+    text#name 25,367.5 0x0 "K1" numbers 26 w500 center/baseline #e6fff8
+  group#keys-lane 54,0 0x0
+    rect#key 0,340 50x35 fill #1d6c5b
+    text#name 25,367.5 0x0 "K2" numbers 26 w500 center/baseline #e6fff8
+
+## no-api
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 24,4 2x328 fill #3ee8c4@0.32
+  group#tracks-lane 54,0 0x0
+    rect#track 24,4 2x328 fill #3ee8c4@0.32
+group#trail 0,4 104x328 clip
+  group#presses 0,0 0x0
+    group#press 54,34 0x0
+      rect#press-edge 18,0 14x294 fill #03120f
+      rect#press-bar 20,0 10x294 fill #289780
+      rect#press-tick-edge 0,0 50x7 fill #03120f
+      rect#press-tick 2,2 46x3 fill #289780
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#key 0,340 50x35 fill #03120f@0.8
+    group#key-corners 0,0 0x0
+      group#key-frame 0,340 50x35
+        polygon#key-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780
+        polygon#key-frame-tr 41,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780 scale -1,1 translate 9,0 origin 0,0
+        polygon#key-frame-bl 0,26 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780 scale 1,-1 translate 0,9 origin 0,0
+        polygon#key-frame-br 41,26 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780 scale -1,-1 translate 9,9 origin 0,0
+    text#name 25,367.5 0x0 "K1" numbers 26 w500 center/baseline #e6fff8
+  group#keys-lane 54,0 0x0
+    rect#key 0,340 50x35 fill #1d6c5b
+    text#name 25,367.5 0x0 "K2" numbers 26 w500 center/baseline #e6fff8
+
+## no-performance
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 24,4 2x328 fill #3ee8c4@0.32
+  group#tracks-lane 54,0 0x0
+    rect#track 24,4 2x328 fill #3ee8c4@0.32
+group#trail 0,4 104x328 clip
+  group#presses 0,0 0x0
+    group#press 54,34 0x0
+      rect#press-edge 18,0 14x294 fill #03120f
+      rect#press-bar 20,0 10x294 fill #289780
+      rect#press-tick-edge 0,0 50x7 fill #03120f
+      rect#press-tick 2,2 46x3 fill #289780
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#key 0,340 50x35 fill #03120f@0.8
+    group#key-corners 0,0 0x0
+      group#key-frame 0,340 50x35
+        polygon#key-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780
+        polygon#key-frame-tr 41,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780 scale -1,1 translate 9,0 origin 0,0
+        polygon#key-frame-bl 0,26 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780 scale 1,-1 translate 0,9 origin 0,0
+        polygon#key-frame-br 41,26 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #289780 scale -1,-1 translate 9,9 origin 0,0
+    text#name 25,367.5 0x0 "K1" numbers 26 w500 center/baseline #e6fff8
+  group#keys-lane 54,0 0x0
+    rect#key 0,340 50x35 fill #1d6c5b
+    text#name 25,367.5 0x0 "K2" numbers 26 w500 center/baseline #e6fff8

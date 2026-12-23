@@ -9,6 +9,9 @@ export type VerticalBoxes = Readonly<Record<VerticalType, SetBox>>;
 
 export const VERTICAL: SetVariant = { id: 'vertical', name: 'Vertical' };
 
+/** Over the counters and as wide as the pair. */
+export const VERTICAL_HIT_ERROR = { x: 200, y: 1183, width: 680 } as const;
+
 export function verticalPlace(
   box: SetBox,
 ): Pick<StylePackManifest, 'orientation' | 'box' | 'place'> {

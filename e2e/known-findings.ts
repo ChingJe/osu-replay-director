@@ -47,6 +47,8 @@ export const KNOWN_STYLE_FINDINGS: string[] = [
   'builtin:pp.classic, big-numbers: outside-pack: fc: "FC 1,300" [122.4, 40.0] to [188.0, 58.0] sticks out of 190x40 by 16.2',
   'builtin:pp.classic, cjk-names: outside-pack: fc: "FC 1,477" [123.9, 40.0] to [188.0, 58.0] sticks out of 190x40 by 16.2',
   'builtin:leaderboard.avatar, long-names: same-row: grade and value: "S" and "9,996,999" overlap by 1.7 across',
+  'builtin:playerInfo.arc-vertical, long-names: squashed: name: "WWWWWWWWWWWWWWW" [144.0, 32.5] to [535.0, 60.4] is shrunk to 0.53',
+  'builtin:playerInfo.hairline-vertical, long-names: squashed: name: "WWWWWWWWWWWWWWW" [92.0, 33.0] to [426.0, 60.4] is shrunk to 0.48',
   'builtin:playerInfo.arcade-vertical, long-names: squashed: name: "WWWWWWWWWWWWWWW" [#, #] to [#, #] is shrunk to #',
   'builtin:playerInfo.riso-vertical, long-names: squashed: name: "WWWWWWWWWWWWWWW" [160.0, 41.0] to [408.0, 58.9] is shrunk to 0.37',
   'builtin:playerCard.arc, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1129.3, 304.2] is shrunk to 0.47',

@@ -13,9 +13,14 @@ import { savedElementClips } from '../../core/src/edit/preset-tracks.ts';
 import type { LookId } from '../../core/src/theme/looks.ts';
 import { shapeBounds } from '../../core/src/style-folders/shape-bounds.ts';
 
-/** Where the elements over the playfield are, from left to right. */
-const SIDES_OVER_PLAYFIELD = { x0: 40, x1: 1040 } as const;
-const PLAYFIELD_TOP = 446;
+/** Where the texts stay, from left to right: a tall phone cuts off the sides of the video. */
+const SIDES_OVER_PLAYFIELD = { x0: 72, x1: 1008 } as const;
+/** The buttons of the platforms are at the right of the rest. */
+const LEFT_OF_BUTTONS = { x0: 200, x1: 880 } as const;
+const COUNTS_COLUMN = { x0: 72, x1: 176 } as const;
+/** The buttons stand over the names of the keys, which are there on purpose. */
+const KEYS_COLUMN = { x0: 904, x1: 1008 } as const;
+const PLAYFIELD_TOP = 467;
 
 interface Box {
   readonly x0: number;
@@ -28,15 +33,12 @@ const VERTICAL = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
   (manifest) => manifest.orientation === 'vertical',
 );
 const CASES = lookCases();
-/** The styles whose texts are still to move out of what the platforms cover, and how far they go until then. */
-const WAITING = new Set([
-  ...['arc', 'block', 'hairline', 'arcade', 'riso', 'visor', 'facet'].flatMap((look) =>
-    ['mapInfo', 'playerInfo', 'pp', 'beatmapCard', 'results'].map(
-      (type) => `builtin:${type}.${look}-vertical`,
-    ),
+/** The cards whose texts are still to move out of what the platforms cover, and how far they go until then. */
+const WAITING = new Set(
+  ['arc', 'block', 'hairline', 'arcade', 'riso', 'visor', 'facet'].flatMap((look) =>
+    ['beatmapCard', 'results'].map((type) => `builtin:${type}.${look}-vertical`),
   ),
-  ...['arc', 'riso', 'visor', 'facet'].map((look) => `builtin:leaderboard.${look}-vertical`),
-]);
+);
 const WAITING_WITHIN: Box = { x0: 60, y0: 210, x1: 960, y1: 1600 };
 const PRESETS = BUILTIN_LAYOUT_PRESETS.filter(({ shape }) => shape === 'vertical');
 const themeOf = (id: string) => BUILTIN_THEMES[/([a-z]+)-vertical$/u.exec(id)![1] as LookId];
@@ -71,7 +73,13 @@ describe.each(VERTICAL.map((manifest) => [manifest.id, manifest] as const))(
       const outside: string[] = [];
       const covered: string[] = [];
       const isOver = rect.y + rect.height <= PLAYFIELD_TOP;
-      const limits = { ...WAITING_WITHIN, ...(isOver ? SIDES_OVER_PLAYFIELD : {}) };
+      const column =
+        { keys: KEYS_COLUMN, judgements: COUNTS_COLUMN }[manifest.type as string] ??
+        LEFT_OF_BUTTONS;
+      const limits =
+        manifest.scene === undefined
+          ? { ...(isOver ? SIDES_OVER_PLAYFIELD : column), y0: 230, y1: 1590 }
+          : WAITING_WITHIN;
       for (const [measured, measurer] of [
         ['fixed-width', MEASURER],
         ['pessimistic', PESSIMISTIC_MEASURER],
@@ -96,10 +104,10 @@ describe.each(VERTICAL.map((manifest) => [manifest.id, manifest] as const))(
         }
       }
       expect(cases.length).toBeGreaterThan(0);
+      expect(new Set(outside)).toEqual(new Set());
       if (WAITING.has(id)) {
-        expect(new Set(outside)).toEqual(new Set());
         expect(covered, 'take it off the list of those that wait').not.toEqual([]);
-      } else {
+      } else if (manifest.type !== 'keys') {
         expect(new Set(covered)).toEqual(new Set());
       }
     });

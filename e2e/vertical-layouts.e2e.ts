@@ -351,7 +351,10 @@ describe.each(VERTICAL_LOOKS)('the vertical layout of %s', (look) => {
     const timeline = await applyRow(`builtin:${look}-vertical`);
     expect(elementClipsOf(timeline).filter(({ type }) => type === 'text')).toEqual([]);
     const styles = elementClipsOf(timeline).map(({ styleId }) => styleId);
-    expect(styles.filter((id) => id.endsWith(`.${look}-vertical`))).toHaveLength(5);
+    const withOwnAccuracy = look === 'riso';
+    expect(styles.filter((id) => id.endsWith(`.${look}-vertical`))).toHaveLength(
+      withOwnAccuracy ? 9 : 8,
+    );
     const at = momentsOf(timeline)[1]!;
     const frame = await previewPixels(page, at);
     const { width, height } = REFERENCE_FRAMES.vertical;
@@ -594,6 +597,6 @@ describe('the first 9:16 of a project in a look', () => {
       (saved) => saved.project.timeline.shape === 'vertical',
     );
     const styles = elementClipsOf(project.timeline).map(({ styleId }) => styleId);
-    expect(styles.filter((id) => id.endsWith('.block-vertical'))).toHaveLength(5);
+    expect(styles.filter((id) => id.endsWith('.block-vertical'))).toHaveLength(8);
   }, 300_000);
 });

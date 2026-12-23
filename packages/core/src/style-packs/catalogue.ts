@@ -361,6 +361,24 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'keys.presses': only('keys', 'list', 'The key presses of the last 10 seconds, oldest first.', {
     need: 'keys',
   }),
+  'keys.used': {
+    ...only(
+      'keys',
+      'list',
+      'The keys the play uses, one to four: the left and the right key, then the mouse buttons of a play on the keyboard. A key is in it when the game counts a press of it anywhere in the play; when it counts none, the left and the right key are.',
+      { need: 'keys' },
+    ),
+    since: FORMAT_VERSION_5,
+  },
+  'keys.usedPresses': {
+    ...only(
+      'keys',
+      'list',
+      'The presses of the last 10 seconds of every key in `keys.used`, oldest first.',
+      { need: 'keys' },
+    ),
+    since: FORMAT_VERSION_5,
+  },
   strains: only('strainGraph', 'list', 'The strain graph, one item per section.', {
     need: 'performance',
   }),

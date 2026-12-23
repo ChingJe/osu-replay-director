@@ -1,0 +1,137 @@
+## normal
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 0,0 50x319 fill #111111
+  group#tracks-lane 54,0 0x0
+    rect#track 0,0 50x319 fill #111111
+group#trail 0,0 104x319 clip
+  group#presses 0,0 0x0
+    group#press 54,25 0x0
+      polygon#press-bar 0,0 0x0 4 points 4,7..4,294 #6d963954bb closed fill #77931e
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#rule 0,0 50x4 fill #c6f432 opacity 0.4
+    group#button 0,325 50x50
+      rect#button-ring 0,0 50x50 fill #77931e
+      rect#button-face 3,3 44x44 fill #111111
+    text#name 25,360 0x0 "K1" numbers 28 w900 center/baseline #ffffff
+  group#keys-lane 54,0 0x0
+    rect#rule 0,0 50x4 fill #c6f432 opacity 0.4
+    group#button 0,325 50x50 scale 0.9,0.9 origin 25,25
+      rect#button-ring 0,0 50x50 fill #556915
+    text#name 25,360 0x0 "K2" numbers 28 w900 center/baseline #ffffff
+
+## low-health
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 0,0 50x319 fill #111111
+  group#tracks-lane 54,0 0x0
+    rect#track 0,0 50x319 fill #111111
+group#trail 0,0 104x319 clip
+  group#presses 0,0 0x0
+    group#press 54,25 0x0
+      polygon#press-bar 0,0 0x0 4 points 4,7..4,294 #6d963954bb closed fill #77931e
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#rule 0,0 50x4 fill #c6f432 opacity 0.4
+    group#button 0,325 50x50
+      rect#button-ring 0,0 50x50 fill #77931e
+      rect#button-face 3,3 44x44 fill #111111
+    text#name 25,360 0x0 "K1" numbers 28 w900 center/baseline #ffffff
+  group#keys-lane 54,0 0x0
+    rect#rule 0,0 50x4 fill #c6f432 opacity 0.4
+    group#button 0,325 50x50 scale 0.9,0.9 origin 25,25
+      rect#button-ring 0,0 50x50 fill #556915
+    text#name 25,360 0x0 "K2" numbers 28 w900 center/baseline #ffffff
+
+## after-break
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 0,0 50x319 fill #111111
+  group#tracks-lane 54,0 0x0
+    rect#track 0,0 50x319 fill #111111
+group#trail 0,0 104x319 clip
+  group#presses 0,0 0x0
+    group#press 54,-17 0x0 opacity 0.92
+      polygon#press-bar 0,0 0x0 4 points 4,7..4,294 #6d963954bb closed fill #5d5d5d
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#rule 0,0 50x4 fill #c6f432 opacity 0.4
+    group#button 0,325 50x50
+      rect#button-ring 0,0 50x50 fill #77931e
+      rect#button-face 3,3 44x44 fill #111111
+    text#name 25,360 0x0 "K1" numbers 28 w900 center/baseline #ffffff
+  group#keys-lane 54,0 0x0
+    rect#rule 0,0 50x4 fill #c6f432 opacity 0.4
+    group#button 0,325 50x50 scale 0.9,0.9 origin 25,25
+      rect#button-ring 0,0 50x50 fill #556915
+    text#name 25,360 0x0 "K2" numbers 28 w900 center/baseline #ffffff
+
+## kiai-beat
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 0,0 50x319 fill #111111
+  group#tracks-lane 54,0 0x0
+    rect#track 0,0 50x319 fill #111111
+group#trail 0,0 104x319 clip
+  group#presses 0,0 0x0
+    group#press 54,25 0x0
+      polygon#press-bar 0,0 0x0 4 points 4,7..4,294 #6d963954bb closed fill #77931e
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#rule 0,0 50x4 fill #c6f432 opacity 0.4
+    group#button 0,325 50x50
+      rect#button-ring 0,0 50x50 fill #77931e
+      rect#button-face 3,3 44x44 fill #111111
+    text#name 25,360 0x0 "K1" numbers 28 w900 center/baseline #ffffff
+  group#keys-lane 54,0 0x0
+    rect#rule 0,0 50x4 fill #c6f432 opacity 0.4
+    group#button 0,325 50x50 scale 0.9,0.9 origin 25,25
+      rect#button-ring 0,0 50x50 fill #556915
+    text#name 25,360 0x0 "K2" numbers 28 w900 center/baseline #ffffff
+
+## no-api
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 0,0 50x319 fill #111111
+  group#tracks-lane 54,0 0x0
+    rect#track 0,0 50x319 fill #111111
+group#trail 0,0 104x319 clip
+  group#presses 0,0 0x0
+    group#press 54,25 0x0
+      polygon#press-bar 0,0 0x0 4 points 4,7..4,294 #6d963954bb closed fill #77931e
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#rule 0,0 50x4 fill #c6f432 opacity 0.4
+    group#button 0,325 50x50
+      rect#button-ring 0,0 50x50 fill #77931e
+      rect#button-face 3,3 44x44 fill #111111
+    text#name 25,360 0x0 "K1" numbers 28 w900 center/baseline #ffffff
+  group#keys-lane 54,0 0x0
+    rect#rule 0,0 50x4 fill #c6f432 opacity 0.4
+    group#button 0,325 50x50 scale 0.9,0.9 origin 25,25
+      rect#button-ring 0,0 50x50 fill #556915
+    text#name 25,360 0x0 "K2" numbers 28 w900 center/baseline #ffffff
+
+## no-performance
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 0,0 50x319 fill #111111
+  group#tracks-lane 54,0 0x0
+    rect#track 0,0 50x319 fill #111111
+group#trail 0,0 104x319 clip
+  group#presses 0,0 0x0
+    group#press 54,25 0x0
+      polygon#press-bar 0,0 0x0 4 points 4,7..4,294 #6d963954bb closed fill #77931e
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#rule 0,0 50x4 fill #c6f432 opacity 0.4
+    group#button 0,325 50x50
+      rect#button-ring 0,0 50x50 fill #77931e
+      rect#button-face 3,3 44x44 fill #111111
+    text#name 25,360 0x0 "K1" numbers 28 w900 center/baseline #ffffff
+  group#keys-lane 54,0 0x0
+    rect#rule 0,0 50x4 fill #c6f432 opacity 0.4
+    group#button 0,325 50x50 scale 0.9,0.9 origin 25,25
+      rect#button-ring 0,0 50x50 fill #556915
+    text#name 25,360 0x0 "K2" numbers 28 w900 center/baseline #ffffff

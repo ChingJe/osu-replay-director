@@ -44,23 +44,30 @@ const PRESETS = BUILTIN_LAYOUT_PRESETS.filter(({ shape }) => shape === 'vertical
 
 /**
  * What falls short, by element: texts and marks that stand on the picture itself (the health and the strain of Arc, the marks of
- * Hairline, the bars of Arcade), and colours of a look that are close to its own plate.
+ * Hairline, the bars of Arcade), colours of a look that are close to its own plate, and the part of
+ * a strain graph that is played, dimmed for the white title a phone writes over it.
  */
 const KNOWN: Readonly<Record<string, readonly string[]>> = {
   'health.arc': ['fill-left', 'fill-right'],
-  'strainGraph.arc': ['speed-area'],
+  'strainGraph.arc': ['reading-area', 'speed-area'],
+  'strainGraph.block': ['rect'],
+  'strainGraph.hairline': ['rect'],
   'mapInfo.hairline-vertical': ['star'],
   'playerInfo.hairline-vertical': ['mod-line'],
   'leaderboard.hairline-vertical': ['arrow'],
   'health.arcade': ['polygon'],
-  'strainGraph.arcade': ['playhead', 'rect'],
+  'strainGraph.arcade': ['rect'],
   'mapInfo.riso-vertical': ['difficulty'],
   'health.riso': ['fill-left', 'fill-right'],
-  'hitError.riso': ['mean', 'mean-tick', 'ur-label'],
+  'hitError.riso-vertical': ['mean', 'mean-tick', 'ur-label'],
   'combo.riso-vertical': ['unit'],
   'pp.riso-vertical': ['unit'],
-  'accuracy.riso': ['over', 'under'],
+  'accuracy.riso-vertical': ['over', 'under'],
+  'strainGraph.riso': ['speed-area'],
+  'strainGraph.visor': ['aim-played', 'speed-played'],
   'strainGraph.facet': ['polygon'],
+  // The room the presses rise in, dark on a black picture.
+  'keys.facet-vertical': ['track'],
 };
 
 interface Drawn {
@@ -198,7 +205,7 @@ const clipsOf = (preset: (typeof PRESETS)[number]) =>
 
 it.each(PRESETS)('every element of $name can be read on white, grey and black', (preset) => {
   const clips = clipsOf(preset);
-  expect(clips.length).toBeGreaterThanOrEqual(9);
+  expect(clips.length).toBeGreaterThanOrEqual(11);
   for (const clip of clips) {
     const lost = STATES.flatMap((state) =>
       GROUNDS.flatMap((ground) => [...unread(drawn(clip, state)!, ground)]),

@@ -68,7 +68,12 @@ describeWithLocalData(
           const first = frames[0]?.position;
           const game = createGame(beatmap, { rules, ...(first ? { cursor: first } : {}) });
           const { events, record } = recordPlay(game, frames);
-          const keys = { presses: [[], []], other: [[], []], labels: ['K1', 'K2'] } as KeyRecord;
+          const keys: KeyRecord = {
+            presses: [[], []],
+            other: [[], []],
+            labels: ['K1', 'K2'],
+            used: [],
+          };
           const data = buildPackPlayData({
             record,
             keys,

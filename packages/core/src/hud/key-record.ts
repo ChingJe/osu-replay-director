@@ -64,6 +64,14 @@ export interface KeyPress {
 /** The presses of a left and a right key, each in order. */
 export type KeyPairPresses = readonly [readonly KeyPress[], readonly KeyPress[]];
 
+/** A key of the play that has a lane of its own where every key is shown. */
+export interface UsedKey {
+  /** 1 and 2: the left and the right key; 3 and 4: the other pair's. */
+  readonly key: number;
+  readonly label: string;
+  readonly presses: readonly KeyPress[];
+}
+
 export interface KeyRecord {
   /** The presses of the play's left key and of its right key. */
   readonly presses: KeyPairPresses;
@@ -74,6 +82,8 @@ export interface KeyRecord {
   readonly other: KeyPairPresses;
   /** `K1`, `K2` or `M1`, `M2`. */
   readonly labels: readonly [string, string];
+  /** The keys of both pairs with a counted press; the left and the right key when none has one. */
+  readonly used: readonly UsedKey[];
 }
 
 type MutablePress = { -readonly [K in keyof KeyPress]: KeyPress[K] };
@@ -127,10 +137,17 @@ export function recordKeys(
 
   const labels: [string, string] =
     play.client === 'stable' && !keyboard ? ['M1', 'M2'] : ['K1', 'K2'];
+  const keys = [...labels, 'M1', 'M2'].map((label, index): UsedKey => ({
+    key: index + 1,
+    label,
+    presses: presses[index]!,
+  }));
+  const used = keys.filter((_, index) => counts[index]! > 0);
   return {
     presses: [presses[0]!, presses[1]!],
     other: [presses[2]!, presses[3]!],
     labels,
+    used: used.length === 0 ? keys.slice(0, 2) : used,
   };
 }
 

@@ -46,7 +46,10 @@ export function barMath(chart: {
   readonly top: string;
   readonly readingBottom: string;
   readonly bottom: string;
+  /** Whether the bar is drawn as played: every one is while the part not played is not dimmed. */
   readonly played: string;
+  /** Whether the play is past the bar. */
+  readonly passed: string;
   readonly position: string;
 } {
   const { side, bottom, height, gap } = chart;
@@ -66,6 +69,7 @@ export function barMath(chart: {
   // A bar is at least one unit high, and so is a reading segment.
   const top = `min(${bottom} - 1, round(${bottom} - item.total * ${height}))`;
   const readingBottom = `min(${bottom}, max(${top} + 1, round(${top} + item.readingPart * ${height})))`;
-  const played = `(not var(--dim) or (index + 0.5) / count <= ${position})`;
-  return { width, left, barWidth, top, readingBottom, bottom, played, position };
+  const passed = `(index + 0.5) / count <= ${position}`;
+  const played = `(not var(--dim) or ${passed})`;
+  return { width, left, barWidth, top, readingBottom, bottom, played, passed, position };
 }

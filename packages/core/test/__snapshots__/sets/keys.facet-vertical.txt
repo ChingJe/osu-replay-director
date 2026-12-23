@@ -1,0 +1,119 @@
+## normal
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    polygon#track 0,0 0x0 5 points 0.75,9.75..0.75,335.25 #24dcde9795 closed fill #15111f stroke 1.5 #5a48a0
+  group#tracks-lane 54,0 0x0
+    polygon#track 0,0 0x0 5 points 0.75,9.75..0.75,335.25 #24dcde9795 closed fill #15111f stroke 1.5 #5a48a0
+group#trail 0,0 104x336 clip
+  group#presses 0,0 0x0
+    group#press 54,42 0x0
+      polygon#press-bar 0,0 0x0 6 points 5,7..5,287 #e4b7a7dd97 closed fill #9c77f2
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    group#key 0,340 0x0
+      polygon#key-plate 0,0 0x0 5 points 0.75,0.75..0.75,34.25 #a3c178bd28 closed fill #2c2342 stroke 1.5 #5a48a0
+    text#name 25,367.5 0x0 "K1" numbers 28 w800 center/baseline #f3efff
+  group#keys-lane 54,0 0x0
+    group#key 0,340 0x0
+      polygon#key-plate 0,0 0x0 5 points 0.75,0.75..0.75,34.25 #a3c178bd28 closed fill #6f55ad stroke 1.5 #5a48a0
+    text#name 25,367.5 0x0 "K2" numbers 28 w800 center/baseline #f3efff
+
+## low-health
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    polygon#track 0,0 0x0 5 points 0.75,9.75..0.75,335.25 #24dcde9795 closed fill #15111f stroke 1.5 #5a48a0
+  group#tracks-lane 54,0 0x0
+    polygon#track 0,0 0x0 5 points 0.75,9.75..0.75,335.25 #24dcde9795 closed fill #15111f stroke 1.5 #5a48a0
+group#trail 0,0 104x336 clip
+  group#presses 0,0 0x0
+    group#press 54,42 0x0
+      polygon#press-bar 0,0 0x0 6 points 5,7..5,287 #e4b7a7dd97 closed fill #9c77f2
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    group#key 0,340 0x0
+      polygon#key-plate 0,0 0x0 5 points 0.75,0.75..0.75,34.25 #a3c178bd28 closed fill #2c2342 stroke 1.5 #5a48a0
+    text#name 25,367.5 0x0 "K1" numbers 28 w800 center/baseline #f3efff
+  group#keys-lane 54,0 0x0
+    group#key 0,340 0x0
+      polygon#key-plate 0,0 0x0 5 points 0.75,0.75..0.75,34.25 #a3c178bd28 closed fill #6f55ad stroke 1.5 #5a48a0
+    text#name 25,367.5 0x0 "K2" numbers 28 w800 center/baseline #f3efff
+
+## after-break
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    polygon#track 0,0 0x0 5 points 0.75,9.75..0.75,335.25 #24dcde9795 closed fill #15111f stroke 1.5 #5a48a0
+  group#tracks-lane 54,0 0x0
+    polygon#track 0,0 0x0 5 points 0.75,9.75..0.75,335.25 #24dcde9795 closed fill #15111f stroke 1.5 #5a48a0
+group#trail 0,0 104x336 clip
+  group#presses 0,0 0x0
+    group#press 54,0 0x0 opacity 0.93
+      polygon#press-bar 0,0 0x0 6 points 5,7..5,287 #e4b7a7dd97 closed fill #4a3d6a
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    group#key 0,340 0x0
+      polygon#key-plate 0,0 0x0 5 points 0.75,0.75..0.75,34.25 #a3c178bd28 closed fill #2c2342 stroke 1.5 #5a48a0
+    text#name 25,367.5 0x0 "K1" numbers 28 w800 center/baseline #f3efff
+  group#keys-lane 54,0 0x0
+    group#key 0,340 0x0
+      polygon#key-plate 0,0 0x0 5 points 0.75,0.75..0.75,34.25 #a3c178bd28 closed fill #6f55ad stroke 1.5 #5a48a0
+    text#name 25,367.5 0x0 "K2" numbers 28 w800 center/baseline #f3efff
+
+## kiai-beat
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    polygon#track 0,0 0x0 5 points 0.75,9.75..0.75,335.25 #24dcde9795 closed fill #15111f stroke 1.5 #5a48a0
+  group#tracks-lane 54,0 0x0
+    polygon#track 0,0 0x0 5 points 0.75,9.75..0.75,335.25 #24dcde9795 closed fill #15111f stroke 1.5 #5a48a0
+group#trail 0,0 104x336 clip
+  group#presses 0,0 0x0
+    group#press 54,42 0x0
+      polygon#press-bar 0,0 0x0 6 points 5,7..5,287 #e4b7a7dd97 closed fill #9c77f2
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    group#key 0,340 0x0
+      polygon#key-plate 0,0 0x0 5 points 0.75,0.75..0.75,34.25 #a3c178bd28 closed fill #2c2342 stroke 1.5 #5a48a0
+    text#name 25,367.5 0x0 "K1" numbers 28 w800 center/baseline #f3efff
+  group#keys-lane 54,0 0x0
+    group#key 0,340 0x0
+      polygon#key-plate 0,0 0x0 5 points 0.75,0.75..0.75,34.25 #a3c178bd28 closed fill #6f55ad stroke 1.5 #5a48a0
+    text#name 25,367.5 0x0 "K2" numbers 28 w800 center/baseline #f3efff
+
+## no-api
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    polygon#track 0,0 0x0 5 points 0.75,9.75..0.75,335.25 #24dcde9795 closed fill #15111f stroke 1.5 #5a48a0
+  group#tracks-lane 54,0 0x0
+    polygon#track 0,0 0x0 5 points 0.75,9.75..0.75,335.25 #24dcde9795 closed fill #15111f stroke 1.5 #5a48a0
+group#trail 0,0 104x336 clip
+  group#presses 0,0 0x0
+    group#press 54,42 0x0
+      polygon#press-bar 0,0 0x0 6 points 5,7..5,287 #e4b7a7dd97 closed fill #9c77f2
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    group#key 0,340 0x0
+      polygon#key-plate 0,0 0x0 5 points 0.75,0.75..0.75,34.25 #a3c178bd28 closed fill #2c2342 stroke 1.5 #5a48a0
+    text#name 25,367.5 0x0 "K1" numbers 28 w800 center/baseline #f3efff
+  group#keys-lane 54,0 0x0
+    group#key 0,340 0x0
+      polygon#key-plate 0,0 0x0 5 points 0.75,0.75..0.75,34.25 #a3c178bd28 closed fill #6f55ad stroke 1.5 #5a48a0
+    text#name 25,367.5 0x0 "K2" numbers 28 w800 center/baseline #f3efff
+
+## no-performance
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    polygon#track 0,0 0x0 5 points 0.75,9.75..0.75,335.25 #24dcde9795 closed fill #15111f stroke 1.5 #5a48a0
+  group#tracks-lane 54,0 0x0
+    polygon#track 0,0 0x0 5 points 0.75,9.75..0.75,335.25 #24dcde9795 closed fill #15111f stroke 1.5 #5a48a0
+group#trail 0,0 104x336 clip
+  group#presses 0,0 0x0
+    group#press 54,42 0x0
+      polygon#press-bar 0,0 0x0 6 points 5,7..5,287 #e4b7a7dd97 closed fill #9c77f2
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    group#key 0,340 0x0
+      polygon#key-plate 0,0 0x0 5 points 0.75,0.75..0.75,34.25 #a3c178bd28 closed fill #2c2342 stroke 1.5 #5a48a0
+    text#name 25,367.5 0x0 "K1" numbers 28 w800 center/baseline #f3efff
+  group#keys-lane 54,0 0x0
+    group#key 0,340 0x0
+      polygon#key-plate 0,0 0x0 5 points 0.75,0.75..0.75,34.25 #a3c178bd28 closed fill #6f55ad stroke 1.5 #5a48a0
+    text#name 25,367.5 0x0 "K2" numbers 28 w800 center/baseline #f3efff

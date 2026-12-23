@@ -1,6 +1,7 @@
 import type { StyleNode } from '../../../types.ts';
 import { inkRect, rect } from '../../paper-draw.ts';
 import { paperChip, paperPlate } from '../paper.ts';
+import { accuracyParts } from '../paper-top-row.ts';
 import { platePalette } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalPaper } from '../variant-token-types.ts';
@@ -19,6 +20,19 @@ import {
   rivalName,
 } from './rank-parts.ts';
 import {
+  COUNTS,
+  HELD,
+  QUIET_ACCENT,
+  QUIET_PLATE,
+  SIDE,
+  countTexts,
+  keyName,
+  lanes,
+  pressBar,
+  risingPresses,
+} from './sides.ts';
+import type { LaneShape } from './sides.ts';
+import {
   MODS_SHOWN,
   STARS_SHOWN,
   globalRank,
@@ -33,12 +47,46 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 588, y: 212, width: 452, height: 130 },
-  playerInfo: { x: 28, y: 200, width: 548, height: 150 },
-  combo: { x: 120, y: 1395, width: 415, height: 120 },
-  pp: { x: 545, y: 1395, width: 415, height: 120 },
-  leaderboard: { x: 392, y: 1525, width: 568, height: 75 },
+  mapInfo: { x: 576, y: 242, width: 432, height: 130 },
+  playerInfo: { x: 60, y: 230, width: 508, height: 150 },
+  combo: { x: 200, y: 1324, width: 335, height: 182 },
+  pp: { x: 545, y: 1324, width: 335, height: 182 },
+  leaderboard: { x: 464, y: 1514, width: 416, height: 76 },
 } as const satisfies VerticalBoxes;
+
+const ACCURACY_BOX = { x: 200, y: 1516, width: 260, height: 72 } as const;
+
+/** One size for the whole play: at this one `100.00%` with `SS` fits, and `SSH` is drawn smaller. */
+const ACCURACY = { size: 36, letter: 24, shift: 8, gap: 14, under: 3, margin: 20 } as const;
+
+function accuracy(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
+  const { off, secondInk } = shape;
+  const width = ACCURACY_BOX.width - off;
+  const height = ACCURACY_BOX.height - off;
+  const middle = String(height / 2);
+  return [
+    paperPlate(shape, 'plate', { width, height, off }),
+    fittedRow({
+      id: 'line',
+      fitId: 'line-fit',
+      width,
+      height,
+      room: width - 2 * ACCURACY.margin,
+      gap: ACCURACY.gap,
+      align: 'center',
+      keeps: '50%',
+      children: accuracyParts(tokens, {
+        y: middle,
+        size: ACCURACY.size,
+        letter: ACCURACY.letter,
+        shift: ACCURACY.shift,
+        secondInk,
+        off: ACCURACY.under,
+        height: String(height),
+      }),
+    }),
+  ];
+}
 
 const STARS = { height: 42, pad: 12, star: 13, numberX: 34, size: 31, gap: 12 } as const;
 
@@ -185,34 +233,33 @@ function player(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
   ];
 }
 
-const STUB = 142;
-const HOLES = { count: 8, width: 4, height: 7 } as const;
+const STUB = 52;
+const HOLES = { count: 22, width: 7, height: 4 } as const;
 
 function counter(tokens: SetTokens, shape: VerticalPaper, spec: VerticalCounter): StyleNode[] {
   const { off } = shape;
   const width = BOXES.combo.width - off;
   const height = BOXES.combo.height - off;
-  const main = width - STUB;
-  const { value, unit } = counterNumber(tokens, spec, { y: 86, size: 84, unitSize: 38 });
-  const second = counterSecond(tokens, spec, { y: 0, size: 33, labelSize: 28 });
-  const onStub = { x: STUB / 2, align: 'center', maxWidth: STUB - 20, shrink: 'both' } as const;
+  const main = height - STUB;
+  const { value, unit } = counterNumber(tokens, spec, { y: 98, size: 96, unitSize: 36 });
+  const second = counterSecond(tokens, spec, { y: height - 15, size: 34, labelSize: 28 });
   return [
     paperPlate(shape, 'plate', { width, height, off }),
     {
       type: 'group',
       id: 'numbers',
-      x: `${spec.second} ? 0 : ${STUB / 2}`,
-      width: main,
-      height,
+      y: `${spec.second} ? 0 : ${STUB / 2}`,
+      width,
+      height: main,
       origin: ['50%', '50%'],
       ...(spec.pop === undefined ? {} : { animations: [spec.pop] }),
       children: [
         fittedRow({
           id: 'main-line',
           fitId: 'main-fit',
-          width: main,
-          height,
-          room: main - 28,
+          width,
+          height: main,
+          room: width - 28,
           gap: 3,
           align: 'center',
           keeps: '50%',
@@ -224,11 +271,10 @@ function counter(tokens: SetTokens, shape: VerticalPaper, spec: VerticalCounter)
       type: 'group',
       id: 'stub',
       visible: spec.second,
-      x: main,
-      width: STUB,
+      width,
       height,
       children: [
-        rect('stub-plate', { width: STUB, height, fill: 'theme.accent' }),
+        rect('stub-plate', { y: main, width, height: STUB, fill: 'theme.accent' }),
         {
           type: 'repeat',
           id: 'stub-holes',
@@ -237,15 +283,27 @@ function counter(tokens: SetTokens, shape: VerticalPaper, spec: VerticalCounter)
           item: {
             type: 'rect',
             id: 'stub-hole',
-            x: -HOLES.width / 2,
-            y: `(index + 0.5) * ${height / HOLES.count} - ${HOLES.height / 2}`,
+            x: `(index + 0.5) * ${width / HOLES.count} - ${HOLES.width / 2}`,
+            y: main - HOLES.height / 2,
             width: HOLES.width,
             height: HOLES.height,
             fill: shape.secondInk,
           },
         },
-        { ...second.label, ...onStub, y: 45, colour: 'theme.text' },
-        { ...second.value, ...onStub, y: 86, colour: 'theme.text' },
+        fittedRow({
+          id: 'second-line',
+          fitId: 'second-fit',
+          width,
+          height,
+          room: width - 28,
+          gap: 10,
+          align: 'center',
+          keeps: '85%',
+          children: [
+            { ...second.label, colour: 'theme.text' },
+            { ...second.value, colour: 'theme.text' },
+          ],
+        }),
       ],
     },
   ];
@@ -255,9 +313,9 @@ function rank(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
   const { off } = shape;
   const width = BOXES.leaderboard.width - off;
   const height = BOXES.leaderboard.height - off;
-  const place = 130;
-  const bar = 8;
-  const gap = gapTexts(tokens, { y: 44, size: 38, unitSize: 28 });
+  const place = 122;
+  const bar = 7;
+  const gap = gapTexts(tokens, { y: 29, size: 32, unitSize: 28 });
   return [
     paperPlate(shape, 'plate', { width, height, off }),
     rankFlash({ type: 'rect', width, height, fill: 'theme.accent' }),
@@ -268,21 +326,21 @@ function rank(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
       height,
       clip: true,
       children: [
-        nextRow(40, [
+        nextRow(height, [
           {
             type: 'group',
             id: 'gap-part',
             visible: GAP_KNOWN,
             children: [
-              rankArrow(tokens, { x: place + 16, y: 21, width: 22, height: 18 }, shape.secondInk),
+              rankArrow(tokens, { x: place + 14, y: 10, width: 20, height: 17 }, shape.secondInk),
               {
                 type: 'group',
                 id: 'gap-fit',
-                x: place + 46,
+                x: place + 42,
                 height,
                 hug: true,
-                fitWidth: 122,
-                origin: [0, '62%'],
+                fitWidth: width - place - 56,
+                origin: [0, '30%'],
                 layout: { direction: 'row', gap: 2 },
                 children: [gap.value, gap.unit],
               },
@@ -290,12 +348,12 @@ function rank(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
           },
           {
             ...rivalName(tokens, {
-              x: width - 16,
-              y: 43,
-              align: 'right',
-              size: 33,
+              x: place + 14,
+              y: 59,
+              align: 'left',
+              size: 28,
               weight: 700,
-              room: 216,
+              room: width - place - 28,
             }),
             colour: 'theme.text',
           },
@@ -303,7 +361,7 @@ function rank(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
         rect('place-block', { width: place, height, fill: 'theme.accent' }),
         ownPlace(tokens, {
           x: place / 2,
-          y: 51,
+          y: 52,
           align: 'center',
           size: 46,
           weight: 900,
@@ -317,6 +375,69 @@ function rank(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
       platePalette(tokens).raised,
       shape.secondInk,
     ),
+  ];
+}
+
+/** A ticket of four parts, the name of each on a strip in the colour of its judgement. */
+function counts(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
+  const { off } = shape;
+  const width = SIDE.width - off;
+  const height = SIDE.height - off;
+  const cell = height / COUNTS.length;
+  const strip = 34;
+  return [
+    paperPlate(shape, 'plate', { width, height, off }),
+    ...COUNTS.flatMap((count, index): StyleNode[] => {
+      const y = index * cell;
+      return [
+        rect(`${count.id}-strip`, {
+          y,
+          width,
+          height: strip,
+          fill: count.colour ?? platePalette(tokens).raised,
+        }),
+        ...countTexts(tokens, count, {
+          x: width / 2,
+          label: y + 27,
+          value: y + strip + 45,
+          size: 50,
+          room: width - 10,
+          labelInk: 'theme.text',
+          valueInk: 'theme.text',
+          flat: true,
+        }),
+      ];
+    }),
+  ];
+}
+
+const LANES: LaneShape = { top: 0, foot: 4 };
+
+/** Printed the other way round, light on the ink: paper would be a bright plate at this side. */
+function keys(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
+  const width = 'var(--lane)';
+  const ink = 'theme.text';
+  const paper = 'theme.surface';
+  return [
+    lanes('tracks', [
+      rect('track', { width, height: 'var(--travel)', fill: ink }),
+      rect('track-line', { width, height: 4, fill: shape.secondInk }),
+    ]),
+    risingPresses(LANES.top, (press) => [
+      pressBar(press, {
+        inset: 6,
+        fill: `${press.held} ? ${QUIET_ACCENT} : mix(${paper}, ${ink}, 0.6)`,
+      }),
+    ]),
+    lanes('keys', [
+      rect('key', {
+        y: 'var(--keyTop)',
+        width,
+        height: 'var(--keyHeight)',
+        fill: `${HELD} ? ${QUIET_PLATE} : ${ink}`,
+      }),
+      ...keyName(tokens, { colour: paper }),
+    ]),
   ];
 }
 
@@ -337,5 +458,13 @@ export function paperDrawing(shape: VerticalPaper): VerticalDrawing {
     player: (tokens) => player(tokens, shape),
     counter: (tokens, spec) => counter(tokens, shape, spec),
     rank: (tokens) => rank(tokens, shape),
+    accuracy: {
+      box: ACCURACY_BOX,
+      describes: 'The accuracy with the grade after it, on a sheet of paper.',
+      draw: (tokens) => accuracy(tokens, shape),
+    },
+    counts: (tokens) => counts(tokens, shape),
+    lanes: LANES,
+    keys: (tokens) => keys(tokens, shape),
   };
 }

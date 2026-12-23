@@ -1,0 +1,95 @@
+## normal
+group#known 0,0 104x375
+  rect#ok-block 0,0 104x90.75 fill #0b0b0c
+  text#ok-label 52,36 0x0 "100" body 28 w800 center/baseline #7fdc8a
+  text#ok-value 52,80 0x0 "14" numbers 50 w800 center/baseline #f4f4f0
+  rect#meh-block 0,94.75 104x90.75 fill #0b0b0c
+  text#meh-label 52,126.75 0x0 "50" body 28 w800 center/baseline #e8c23a
+  text#meh-value 52,174.75 0x0 "2" numbers 50 w800 center/baseline #f4f4f0
+  rect#miss-block 0,189.5 104x90.75 fill #0b0b0c
+  text#miss-label 52,221.5 0x0 "MISS" body 28 w800 center/baseline #ff6b6b
+  text#miss-value 52,269.5 0x0 "1" numbers 50 w800 center/baseline #f4f4f0
+  rect#break-block 0,284.25 104x90.75 fill #0b0b0c
+  text#break-label 52,316.25 0x0 "SB" body 28 w800 center/baseline #c9ced4
+  text#break-value 52,364.25 0x0 "1" numbers 50 w800 center/baseline #f4f4f0
+  rect#rule 0,0 104x8 fill #ffd200
+
+## low-health
+group#known 0,0 104x375
+  rect#ok-block 0,0 104x90.75 fill #0b0b0c
+  text#ok-label 52,36 0x0 "100" body 28 w800 center/baseline #7fdc8a
+  text#ok-value 52,80 0x0 "14" numbers 50 w800 center/baseline #f4f4f0
+  rect#meh-block 0,94.75 104x90.75 fill #0b0b0c
+  text#meh-label 52,126.75 0x0 "50" body 28 w800 center/baseline #e8c23a
+  text#meh-value 52,174.75 0x0 "2" numbers 50 w800 center/baseline #f4f4f0
+  rect#miss-block 0,189.5 104x90.75 fill #0b0b0c
+  text#miss-label 52,221.5 0x0 "MISS" body 28 w800 center/baseline #ff6b6b
+  text#miss-value 52,269.5 0x0 "1" numbers 50 w800 center/baseline #f4f4f0
+  rect#break-block 0,284.25 104x90.75 fill #0b0b0c
+  text#break-label 52,316.25 0x0 "SB" body 28 w800 center/baseline #c9ced4
+  text#break-value 52,364.25 0x0 "1" numbers 50 w800 center/baseline #f4f4f0
+  rect#rule 0,0 104x8 fill #ffd200
+
+## after-break
+group#known 0,0 104x375
+  rect#ok-block 0,0 104x90.75 fill #0b0b0c
+  text#ok-label 52,36 0x0 "100" body 28 w800 center/baseline #7fdc8a
+  text#ok-value 52,80 0x0 "14" numbers 50 w800 center/baseline #f4f4f0
+  rect#meh-block 0,94.75 104x90.75 fill #0b0b0c
+  text#meh-label 52,126.75 0x0 "50" body 28 w800 center/baseline #e8c23a
+  text#meh-value 52,174.75 0x0 "2" numbers 50 w800 center/baseline #f4f4f0
+  rect#miss-block 0,189.5 104x90.75 fill #0b0b0c
+  text#miss-label 52,221.5 0x0 "MISS" body 28 w800 center/baseline #ff6b6b
+  text#miss-value 52,269.5 0x0 "2" numbers 50 w800 center/baseline #f4f4f0
+  rect#break-block 0,284.25 104x90.75 fill #0b0b0c
+  text#break-label 52,316.25 0x0 "SB" body 28 w800 center/baseline #c9ced4
+  text#break-value 52,364.25 0x0 "1" numbers 50 w800 center/baseline #f4f4f0
+  rect#rule 0,0 104x8 fill #ffd200
+
+## kiai-beat
+group#known 0,0 104x375
+  rect#ok-block 0,0 104x90.75 fill #0b0b0c
+  text#ok-label 52,36 0x0 "100" body 28 w800 center/baseline #7fdc8a
+  text#ok-value 52,80 0x0 "14" numbers 50 w800 center/baseline #f4f4f0
+  rect#meh-block 0,94.75 104x90.75 fill #0b0b0c
+  text#meh-label 52,126.75 0x0 "50" body 28 w800 center/baseline #e8c23a
+  text#meh-value 52,174.75 0x0 "2" numbers 50 w800 center/baseline #f4f4f0
+  rect#miss-block 0,189.5 104x90.75 fill #0b0b0c
+  text#miss-label 52,221.5 0x0 "MISS" body 28 w800 center/baseline #ff6b6b
+  text#miss-value 52,269.5 0x0 "1" numbers 50 w800 center/baseline #f4f4f0
+  rect#break-block 0,284.25 104x90.75 fill #0b0b0c
+  text#break-label 52,316.25 0x0 "SB" body 28 w800 center/baseline #c9ced4
+  text#break-value 52,364.25 0x0 "1" numbers 50 w800 center/baseline #f4f4f0
+  rect#rule 0,0 104x8 fill #ffd200
+
+## no-api
+group#known 0,0 104x375
+  rect#ok-block 0,0 104x90.75 fill #0b0b0c
+  text#ok-label 52,36 0x0 "100" body 28 w800 center/baseline #7fdc8a
+  text#ok-value 52,80 0x0 "14" numbers 50 w800 center/baseline #f4f4f0
+  rect#meh-block 0,94.75 104x90.75 fill #0b0b0c
+  text#meh-label 52,126.75 0x0 "50" body 28 w800 center/baseline #e8c23a
+  text#meh-value 52,174.75 0x0 "2" numbers 50 w800 center/baseline #f4f4f0
+  rect#miss-block 0,189.5 104x90.75 fill #0b0b0c
+  text#miss-label 52,221.5 0x0 "MISS" body 28 w800 center/baseline #ff6b6b
+  text#miss-value 52,269.5 0x0 "1" numbers 50 w800 center/baseline #f4f4f0
+  rect#break-block 0,284.25 104x90.75 fill #0b0b0c
+  text#break-label 52,316.25 0x0 "SB" body 28 w800 center/baseline #c9ced4
+  text#break-value 52,364.25 0x0 "1" numbers 50 w800 center/baseline #f4f4f0
+  rect#rule 0,0 104x8 fill #ffd200
+
+## no-performance
+group#known 0,0 104x375
+  rect#ok-block 0,0 104x90.75 fill #0b0b0c
+  text#ok-label 52,36 0x0 "100" body 28 w800 center/baseline #7fdc8a
+  text#ok-value 52,80 0x0 "14" numbers 50 w800 center/baseline #f4f4f0
+  rect#meh-block 0,94.75 104x90.75 fill #0b0b0c
+  text#meh-label 52,126.75 0x0 "50" body 28 w800 center/baseline #e8c23a
+  text#meh-value 52,174.75 0x0 "2" numbers 50 w800 center/baseline #f4f4f0
+  rect#miss-block 0,189.5 104x90.75 fill #0b0b0c
+  text#miss-label 52,221.5 0x0 "MISS" body 28 w800 center/baseline #ff6b6b
+  text#miss-value 52,269.5 0x0 "1" numbers 50 w800 center/baseline #f4f4f0
+  rect#break-block 0,284.25 104x90.75 fill #0b0b0c
+  text#break-label 52,316.25 0x0 "SB" body 28 w800 center/baseline #c9ced4
+  text#break-value 52,364.25 0x0 "1" numbers 50 w800 center/baseline #f4f4f0
+  rect#rule 0,0 104x8 fill #ffd200
