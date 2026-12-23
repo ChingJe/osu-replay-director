@@ -492,8 +492,9 @@ Reels. Each is a version of its own: a change of one never changes the other.
      as it is when anything of your own is before the play, a picture or a song too, when a card of
      the opening is on the track of the play or reaches into it, and when a track with clips is
      locked. The end stays as it is when you moved the results card, when it is on the track of the
-     play, or when a clip of yours would lose a part of itself; only a sound that runs under the
-     whole video is cut, and fades out with it.
+     play, or when a clip of yours would lose a part of itself. Only one that runs along the
+     whole video, such as a watermark or music, is cut where the video ends now, unless its track is
+     locked.
    - **Shrink this layout** puts the whole picture, smaller, in the middle of the frame, over a
      blurred background, with the cards, elements, cuts and sound as they are now. A style that has a
      vertical version is drawn in that instead.

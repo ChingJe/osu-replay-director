@@ -251,19 +251,13 @@ interface NewEnd {
   endOf(track: Readonly<AnyTrack>, clip: Readonly<AnyClip>): number | null;
 }
 
-/** A sound under the whole video, which ends with it: from before `over` to the end of `card` at least. */
-function runsUnder(
-  track: Readonly<AnyTrack>,
+/** A clip along the whole video, which ends with it: from before `over` to the end of `card` at least. */
+function runsAlong(
   clip: Readonly<AnyClip>,
   over: number,
   { rate, cardEnd, frameMs }: { rate: number; cardEnd: number; frameMs: number },
 ): boolean {
-  return (
-    track.kind === 'audio' &&
-    (clip.kind === 'media' || clip.kind === 'song') &&
-    clip.start < over - TIME_EPSILON &&
-    clipEnd(clip, rate) >= cardEnd - frameMs
-  );
+  return clip.start < over - TIME_EPSILON && clipEnd(clip, rate) >= cardEnd - frameMs;
 }
 
 /** Whether something of the user's, so all that is not surely the play's or the card's, loses a part of itself. */
@@ -291,7 +285,7 @@ function losesClips(
       const to = newEndOf(track, clip);
       if (to !== null && to >= end - TIME_EPSILON) return false;
       if (belongsToPlay(clip, plays) && end <= card.start + frameMs) return false;
-      return !runsUnder(track, clip, over, { rate, cardEnd, frameMs });
+      return !runsAlong(clip, over, { rate, cardEnd, frameMs });
     }),
   );
 }
@@ -318,11 +312,17 @@ function resultsAfterFailure(
   return timelineOf(
     applyToDraft(timeline, context, (draft) => {
       shorten(draft, found);
-      for (const { clips } of timeline.audio) {
+      for (const { kind, clips } of tracksOf(timeline)) {
         for (const was of clips) {
-          if (found.with.has(was.id) || clipEnd(was, rate) <= newEnd + TIME_EPSILON) continue;
+          if (
+            was.id === card.id ||
+            found.with.has(was.id) ||
+            clipEnd(was, rate) <= newEnd + TIME_EPSILON
+          )
+            continue;
           const { clip } = touch(draft, was.id);
           trimClip(draft, clip, 'end', newEnd, 'own');
+          if (kind === 'video') continue;
           const room = newEnd - clip.start - clip.fadeInMs;
           clip.fadeOutMs = Math.max(clip.fadeOutMs, Math.min(fade, room));
         }

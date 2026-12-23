@@ -17,6 +17,7 @@ import {
   media,
   scene,
   song,
+  transition,
   videoTrack,
 } from '../../core/test/edit-fixtures.ts';
 import type { StudioProject } from '../src/project/project.ts';
@@ -295,7 +296,6 @@ describe('what of the user keeps the ending', () => {
 
   it.each([
     ['a text on the track of the cards', element('mine', 'text', 37_000, 2500), 'cards'],
-    ['a picture over the whole video', element('mine', 'image', 12_000, 37_000), 'user'],
     ['a text that ends with the results', element('mine', 'text', 41_000, 8000), 'user'],
     ['a background under the results', background('mine', 39_000, 8000), 'user'],
   ] as const)('is %s', async (_, clip, where) => {
@@ -333,15 +333,46 @@ describe('what of the user keeps the ending', () => {
     expect(find(made.timeline, 'mine')).toMatchObject({ duration: 7000 });
   });
 
-  it('is a locked track that goes on past the new end', async () => {
+  it.each([
+    ['a text', element('mine', 'text', 41_000, 6000)],
+    ['a watermark', element('mine', 'image', 12_000, 37_000)],
+  ])('is a locked track with %s that goes on past the new end', async (_, clip) => {
     const was = changed((timeline) => {
-      const track = videoTrack('user', [element('mine', 'text', 41_000, 6000)]);
+      const track = videoTrack('user', [clip]);
       timeline.video.push({ ...track, locked: true });
     });
     // A locked track keeps the opening as well.
     const made = await vertical(was, PASSED);
     expectEndingKept(made, 0);
-    expect(find(made.timeline, 'mine')).toMatchObject({ start: 41_000, duration: 6000 });
+    expect(find(made.timeline, 'mine')).toMatchObject({
+      start: clip.start,
+      duration: clip.duration,
+    });
+  });
+});
+
+describe('a clip along the whole video', () => {
+  it.each([
+    ['a watermark', 'image', PASSED, OVER + 5000],
+    ['a watermark on a failed play', 'image', FAILED, 27_500],
+    ['a video', 'video', PASSED, OVER + 5000],
+    ['a text', 'text', PASSED, OVER + 5000],
+  ] as const)('ends with the results: %s', async (_, type, facts, end) => {
+    const last = timelineEnd(horizontal(facts).timeline);
+    const clip = element('mine', type, 12_000, last - 12_000, { fadeOutMs: 700 });
+    const fade = transition('fade', 'crossDissolve', 500, { edge: 'end', clip: 'mine' });
+    const was = changed(({ video }) => {
+      video.push({ ...videoTrack('user', [clip]), transitions: [fade] });
+    }, facts);
+    const { timeline } = await vertical(was, facts);
+    const mine = clipsOf(timeline).find(({ id }) => id === 'mine')!;
+    expectSpan(span(timeline, mine), 2000, end, FRAME);
+    expect(mine.fadeOutMs).toBe(700);
+    expect(trackOf(timeline, 'mine').transitions).toMatchObject([
+      { kind: fade.kind, durationMs: 500, at: { edge: 'end', clip: 'mine' } },
+    ]);
+    expect(cardsOf(timeline, 'results')[0]!.duration).toBeCloseTo(5000, 3);
+    expect(timelineEnd(timeline)).toBeCloseTo(clipEnd(cardsOf(timeline, 'results')[0]!, 1), 3);
   });
 });
 
