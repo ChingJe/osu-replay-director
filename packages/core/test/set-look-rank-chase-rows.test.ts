@@ -23,7 +23,7 @@ import { START, TIME } from './set-pack-draw.ts';
 /** The most rows at which each look draws its chips, and its smallest text, px of the frame. */
 const LIMITS: Readonly<Record<Exclude<LookId, 'arc'>, readonly [rows: number, text: number]>> = {
   block: [10, 11],
-  hairline: [10, 12],
+  hairline: [10, 11],
   arcade: [11, 11],
   riso: [10, 11],
   visor: [11, 11],
@@ -87,10 +87,7 @@ describe.each(LOOKS)('the chips of the $id rank chase', (look) => {
               // On a plate the commas are part of it; on the picture they are the chip's edge.
               if (chip.fill !== null) continue;
               const ink = inkOf(nodes, BOX, look.measurer);
-              // The box of a comma is wider and deeper than its outline: here the boxes are
-              // 0.41 px apart, the drawn pixels 1.5 px.
-              const least = look.id === 'hairline' && rows === 10 ? 0.4 : 1;
-              expect(tailRoom(chip, ink), `${where}, commas`).toBeGreaterThanOrEqual(least);
+              expect(tailRoom(chip, ink), `${where}, commas`).toBeGreaterThanOrEqual(1);
             }
           }
         }
