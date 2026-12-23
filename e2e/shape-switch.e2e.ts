@@ -35,6 +35,8 @@ const DISTINCT_TIME_MS = 30;
 let launched: LaunchedApp;
 let page: Page;
 let replayFile: string;
+/** The picture of the play as it was first opened, a second into the play. */
+let firstPicture = '';
 let horizontal = '';
 let vertical = '';
 
@@ -83,10 +85,17 @@ const verticalIds = async (): Promise<string[]> =>
     .filter((project) => project.shape === 'vertical')
     .map((project) => project.id);
 
+async function playPicture(): Promise<string> {
+  await page.waitForFunction(() => window.__ordTestPreview !== undefined);
+  const { timeline } = (await savedProject(page)).project;
+  return previewHash(page, onFrameGrid(playStart(timeline) + 1000));
+}
+
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
   replayFile = await openReplayInStudio(launched);
+  firstPicture = await playPicture();
   await addElement(page, 'text');
   horizontal = (await savedProject(page)).id!;
   expect(horizontal).not.toBeNull();
@@ -268,8 +277,7 @@ describe('a horizontal and a vertical version of a replay', () => {
       await shapeOpen('horizontal');
       const draft = await savedProject(page);
       expect([draft.id, draft.project.timeline.shape]).toEqual([null, undefined]);
-      expect(clipsOf(draft.project.timeline).map((clip) => clip.kind)).toContain('playfield');
-      expect(await previewLevel(page, playStart(draft.project.timeline) + 1000)).toBeGreaterThan(5);
+      expect(await playPicture()).toBe(firstPicture);
       if (round === 0) await saveShot(page, 'shape-switch-new-horizontal');
       await page.click(side('vertical'));
       await shapeOpen('vertical');
