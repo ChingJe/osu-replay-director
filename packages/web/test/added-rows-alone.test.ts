@@ -65,8 +65,8 @@ function website() {
   return { ask, answer };
 }
 
-function poolOf(beatmap: OsuBeatmap | null, ask: Ask | null = null): BoardPool {
-  const pool = new BoardPool(beatmap, [], 'lazer', ask);
+function poolOf(beatmap: OsuBeatmap | null, ask: Ask | null = null, now?: () => number): BoardPool {
+  const pool = new BoardPool(beatmap, [], 'lazer', ask, null, now);
   pool.setPlay({ client: 'lazer', hasPp: true });
   return pool;
 }
@@ -207,10 +207,12 @@ describe('the rows a clip added, where the website has no board', () => {
   it('stay while the website is asked again, until it answers', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { ask, answer } = website();
-    const pool = poolOf(RANKED, ask);
+    let time = 0;
+    const pool = poolOf(RANKED, ask, () => time);
     const first = pool.ensure([PLAIN]);
     await answer('', null);
     await first;
+    time = 30_000;
     const again = pool.ensure([PLAIN]);
     // Another change of the pool makes the boards again.
     pool.setPlay({ client: 'lazer', hasPp: true });
