@@ -3,14 +3,26 @@ import { READY, hitWindowVars } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { panelBacking } from './hit-error.ts';
 import {
+  blocksHistogram,
+  bracketHistogram,
+  cutHistogram,
+  linesHistogram,
+  paperHistogram,
+  slabsHistogram,
+} from './hit-histogram-bars.ts';
+import {
   JUDGED,
   barColour,
   countColours,
   countRow,
   filledBars,
   meanLine,
+  windowBands,
+  windowRect,
 } from './hit-histogram-parts.ts';
+import type { DrawnHistogram } from './hit-histogram-parts.ts';
 import type { HistogramPlain, HistogramShape, HistogramTitle } from './histogram-token-types.ts';
+import { paperPlate } from './paper.ts';
 import { inkMuted, setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
@@ -19,7 +31,7 @@ const ARROW_DEPTH = 0.7;
 
 function titleArrow(
   tokens: SetTokens,
-  { half, y }: HistogramTitle['arrow'],
+  { half, y }: NonNullable<HistogramTitle['arrow']>,
   spec: { readonly id: string; readonly x: number; readonly way: 1 | -1 },
 ): StyleNode {
   const reach = half * ARROW_DEPTH * spec.way;
@@ -37,20 +49,31 @@ function titleArrow(
   };
 }
 
-function titleNodes(tokens: SetTokens, title: HistogramTitle): StyleNode[] {
+function titleNodes(tokens: SetTokens, title: HistogramTitle, width: number): StyleNode[] {
   const { arrow, edgeY: y, size } = title;
+  const fitsSpacing = title.fitsSpacing === true;
+  const pointing = (id: string, at: 'early' | 'late', way: 1 | -1): StyleNode[] =>
+    arrow === null ? [] : [titleArrow(tokens, arrow, { id, x: arrow[at], way })];
   return [
-    titleArrow(tokens, arrow, { id: 'early-arrow', x: arrow.early, way: -1 }),
-    setLabel(tokens, { id: 'early', text: 'EARLY', x: title.early, y, size }),
-    titleArrow(tokens, arrow, { id: 'late-arrow', x: arrow.late, way: 1 }),
-    setLabel(tokens, { id: 'late', text: 'LATE', x: title.late, y, align: 'right', size }),
+    ...pointing('early-arrow', 'early', -1),
+    setLabel(tokens, { id: 'early', text: 'EARLY', x: title.early, y, size, fitsSpacing }),
+    ...pointing('late-arrow', 'late', 1),
+    setLabel(tokens, {
+      id: 'late',
+      text: 'LATE',
+      x: title.late,
+      y,
+      align: 'right',
+      size,
+      fitsSpacing,
+    }),
     {
       type: 'group',
       id: 'ur',
-      width: 'box.width',
+      width,
       layout: { direction: 'row', gap: title.gap, align: 'center' },
       children: [
-        setLabel(tokens, { id: 'ur-label', text: 'UR', y: title.urLabelY, size }),
+        setLabel(tokens, { id: 'ur-label', text: 'UR', y: title.urLabelY, size, fitsSpacing }),
         setText(tokens, {
           id: 'ur-value',
           text: "{hitError.unstableRate == null ? '—' : fixed(hitError.unstableRate, 0)}",
@@ -66,44 +89,42 @@ function titleNodes(tokens: SetTokens, title: HistogramTitle): StyleNode[] {
   ];
 }
 
-function plainHistogram(tokens: SetTokens, shape: HistogramPlain): StyleNode[] {
-  const { bars, windows } = shape;
-  const middle = bars.x + bars.width / 2;
-  const band = (
-    id: string,
-    x: string | number,
-    width: string | number,
-    fill: string,
-  ): StyleNode => ({
-    type: 'rect',
-    id,
-    ...windows,
-    x,
-    width,
-    fill,
-  });
-  return [
-    filledBars(bars, {
-      fill: barColour(JUDGED),
-      lit: { height: shape.lit, fill: tokens.palette.mean },
-    }),
-    band('band-50', bars.x, bars.width, JUDGED.meh),
-    band('band-100', `${middle} - var(--w100)`, '2 * var(--w100)', JUDGED.ok),
-    band('band-300', `${middle} - var(--w300)`, '2 * var(--w300)', JUDGED.great),
-    meanLine(bars, shape.mean, tokens.palette.mean),
-    countRow(tokens, bars, shape.counts, countColours(tokens)),
-  ];
+function plainHistogram(tokens: SetTokens, shape: HistogramPlain): DrawnHistogram {
+  const { mean } = tokens.palette;
+  return {
+    nodes: [
+      filledBars(shape, { fill: barColour(JUDGED), light: mean }),
+      ...windowBands(shape.bars, JUDGED, windowRect(shape.windows)),
+      meanLine(shape.bars, shape.mean, mean),
+      countRow(tokens, shape, { names: countColours(tokens) }),
+    ],
+  };
 }
 
-function drawnHistogram(tokens: SetTokens, shape: HistogramShape): StyleNode[] {
+function drawnHistogram(tokens: SetTokens, shape: HistogramShape): DrawnHistogram {
   switch (shape.kind) {
     case 'plain':
       return plainHistogram(tokens, shape);
+    case 'blocks':
+      return blocksHistogram(tokens, shape);
+    case 'lines':
+      return linesHistogram(tokens, shape);
+    case 'slabs':
+      return slabsHistogram(tokens, shape);
+    case 'paper':
+      return paperHistogram(tokens, shape);
+    case 'bracket':
+      return bracketHistogram(tokens, shape);
+    case 'cut':
+      return cutHistogram(tokens, shape);
   }
 }
 
 export function hitHistogramSet(tokens: SetTokens, shape: HistogramShape): StylePackManifest {
   const { width, height } = boxAndPlace('hitError').box;
+  const { backing } = tokens;
+  const paper = backing.kind === 'paper' ? backing : null;
+  const { nodes, vars } = drawnHistogram(tokens, shape);
   return setManifest(
     tokens,
     'hitError',
@@ -115,7 +136,7 @@ export function hitHistogramSet(tokens: SetTokens, shape: HistogramShape): Style
         { key: 'meanLine', kind: 'boolean', label: 'Mean line', default: true },
         { key: 'counts', kind: 'boolean', label: 'Counts', default: true },
       ],
-      vars: hitWindowVars(`${shape.bars.width / 2}`),
+      vars: { ...hitWindowVars(`${shape.bars.width / 2}`), ...vars },
       root: [
         {
           type: 'group',
@@ -124,9 +145,17 @@ export function hitHistogramSet(tokens: SetTokens, shape: HistogramShape): Style
           width: 'box.width',
           height: 'box.height',
           children: [
-            ...panelBacking(tokens, width, height),
-            ...titleNodes(tokens, shape.title),
-            ...drawnHistogram(tokens, shape),
+            ...(paper === null
+              ? panelBacking(tokens, width, height)
+              : [
+                  paperPlate(paper, 'plate', {
+                    width: width - paper.off,
+                    height: height - paper.off,
+                    off: paper.off,
+                  }),
+                ]),
+            ...titleNodes(tokens, shape.title, width - (paper?.off ?? 0)),
+            ...nodes,
           ],
         },
       ],
