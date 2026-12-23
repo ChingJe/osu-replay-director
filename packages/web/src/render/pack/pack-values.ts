@@ -207,6 +207,9 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'beatmap.artist': (f: Frame) => f.sources?.playText?.artist ?? null,
     'beatmap.version': (f: Frame) => f.sources?.playText?.diff ?? null,
     'beatmap.creator': (f: Frame) => f.sources?.playText?.mapper ?? null,
+    'beatmap.stars': (f: Frame) => f.sources?.difficulty?.starRating ?? null,
+    'beatmap.stars.text': (f: Frame) =>
+      f.sources?.difficulty == null ? null : formatStars(f.sources.difficulty.starRating),
     'beatmap.bpm': (f: Frame) => f.widgets?.bpm ?? null,
     'beatmap.length': (f: Frame) => f.beatmap?.lengthMs(f.rate) ?? null,
     'beatmap.cs': (f: Frame) => f.beatmap?.settings(f.rate).cs ?? null,

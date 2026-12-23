@@ -11,17 +11,19 @@ import { CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
 import { contentBox } from '../src/style-packs/run/frame-fit.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { StyleNode, StylePackManifest } from '../src/style-packs/types.ts';
+import { lookOfPack } from '../../../test-support/look-of-pack.ts';
 import type { LookId } from '../src/theme/looks.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import {
   AUTO,
-  CHECKED_LOOKS,
+  HORIZONTAL_CARDS,
   OFFLINE,
   ONLINE,
   byId,
   cardFrame,
   placed,
   withoutOnline,
+  lookOfCard,
 } from './card-fixtures.ts';
 import {
   FAILED,
@@ -35,8 +37,7 @@ import {
 import type { SceneData } from '../src/scenes/scene-data.ts';
 
 /** The look of a pack: the last part of its id. */
-const look = (manifest: StylePackManifest): LookId =>
-  manifest.id.slice(manifest.id.lastIndexOf('.') + 1) as LookId;
+const look = (manifest: StylePackManifest): LookId => lookOfPack(manifest.id)!;
 
 /**
  * The px between the right edge of a cell's counts and the edge of the cell that its figures may
@@ -61,8 +62,7 @@ function withoutInk(nodes: readonly FrameNode[]): FrameNode[] {
     );
 }
 
-const themeOf = (manifest: StylePackManifest) =>
-  CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!.theme;
+const themeOf = (manifest: StylePackManifest) => lookOfCard(manifest.id).theme;
 
 /** The node counts, depth and longest expression of a pack's frame. */
 function sizeOf(manifest: StylePackManifest): { nodes: number; depth: number; longest: number } {
@@ -129,14 +129,14 @@ describe('the new cards as packs', () => {
       expect(manifest.scene?.in, manifest.id).toBe(0);
       expect(manifest.scene?.out, manifest.id).toBe(400);
       expect(manifest.scene?.background, manifest.id).toEqual(
-        CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!.tokens.background,
+        lookOfCard(manifest.id).tokens.background,
       );
       expect(manifest.scene?.natural, manifest.id).toBe(manifest.type === 'results' ? 7000 : 4500);
     }
     // The last entrance of the player card is the highest month's dot, of the beatmap card the
     // chart, of the results the footer; the looks of a card share them.
     const settle = { playerCard: 2320, beatmapCard: 2150, results: 2200 };
-    for (const manifest of CARD_MANIFESTS) {
+    for (const manifest of HORIZONTAL_CARDS) {
       expect(manifest.scene?.settle, manifest.id).toBe(
         settle[manifest.type as keyof typeof settle],
       );
@@ -162,21 +162,22 @@ describe('the new cards as packs', () => {
           facet: 800,
         }[look(manifest)];
         expect(nodes.length, `${manifest.id} ${state.name}`).toBeLessThanOrEqual(limit);
-        // Every picture, plate and line is drawn inside the 1920 × 1080 frame.
+        // Every picture, plate and line is drawn inside the card's frame.
+        const { width, height } = manifest.box;
         for (const { node, x, y } of nodes) {
           if (node.type === 'group' || node.type === 'text' || node.width === 0) continue;
           const where = `${manifest.id} ${state.name} ${node.id}`;
           expect(x, where).toBeGreaterThanOrEqual(-0.01);
           expect(y, where).toBeGreaterThanOrEqual(-0.01);
-          expect(x + node.width, where).toBeLessThanOrEqual(1920.01);
-          expect(y + node.height, where).toBeLessThanOrEqual(1080.01);
+          expect(x + node.width, where).toBeLessThanOrEqual(width + 0.01);
+          expect(y + node.height, where).toBeLessThanOrEqual(height + 0.01);
         }
       }
     }
   });
 
   it('stay centred on what is drawn of them, whatever data they lack', () => {
-    for (const manifest of CARD_MANIFESTS.filter((entry) => entry.type !== 'results')) {
+    for (const manifest of HORIZONTAL_CARDS.filter((entry) => entry.type !== 'results')) {
       for (const state of statesOf(manifest)) {
         const time = timeOf(state, manifest);
         const frame = cardFrame(manifest, state.data, state.options, time, themeOf(manifest));
@@ -581,7 +582,7 @@ describe('the results card', () => {
       },
       beatmap: { ...ONLINE.beatmap, maxCombo: 1_234_567 },
     };
-    for (const manifest of CARD_MANIFESTS.filter((entry) => entry.type === 'results')) {
+    for (const manifest of HORIZONTAL_CARDS.filter((entry) => entry.type === 'results')) {
       // Measured on the bundled font files (Chromium canvas, 100 px): the widest digit and the
       // comma of the weight each look draws its figures in; not read from the look's tokens.
       const measured = {
@@ -662,7 +663,7 @@ describe('the results card', () => {
   });
 
   it('keeps the plate of the pp the same width while it counts, in every look', () => {
-    for (const manifest of CARD_MANIFESTS.filter((entry) => entry.type === 'results')) {
+    for (const manifest of HORIZONTAL_CARDS.filter((entry) => entry.type === 'results')) {
       const width = (time: number): number | undefined =>
         byId(cardFrame(manifest, ONLINE, {}, time, themeOf(manifest)), 'pp-label')?.node.width;
       expect(width(640), manifest.id).toBe(width(2200));
@@ -711,7 +712,7 @@ describe('the results card', () => {
   });
 
   it('titles the charts in italic for Arc and as captions in the other looks', () => {
-    for (const manifest of CARD_MANIFESTS.filter((entry) => entry.type !== 'results')) {
+    for (const manifest of HORIZONTAL_CARDS.filter((entry) => entry.type !== 'results')) {
       const title = byId(
         cardFrame(manifest, ONLINE, {}, 2400, themeOf(manifest)),
         'chart-title',

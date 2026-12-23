@@ -15,7 +15,7 @@ import {
   previewFindings,
   shrinkFloors,
 } from '@ord/core/style-commands';
-import type { ComponentTheme, LayoutRect, StylePackManifest } from '@ord/core';
+import type { ComponentTheme, FrameShape, LayoutRect, StylePackManifest } from '@ord/core';
 import type { LookRequest } from '@ord/core/style-commands';
 import { loadHudFont } from '../render/hud/font.ts';
 import { placeInBox } from '../render/hud/placement.ts';
@@ -61,6 +61,8 @@ export interface PreviewJob {
   readonly cases: readonly PreviewJobCase[];
   /** The elements of the whole picture, back to front; none: no whole picture. */
   readonly whole: readonly PreviewPlaced[];
+  /** The frame of the whole picture. */
+  readonly shape: FrameShape;
 }
 
 /** A text that does not fit or overlaps another, in words. */
@@ -118,17 +120,14 @@ async function drawCase(
 
 /**
  * The frame of a video with every element of `placed` drawn in it, as the studio places them, as a
- * PNG data URL: the vertical frame when all their styles are made for it (exported for the look
- * checks' harness, which draws it the same way).
+ * PNG data URL (exported for the look checks' harness, which draws it the same way).
  */
 export async function drawWhole(
   styles: ReadonlyMap<string, PreviewStyle>,
   placed: readonly PreviewPlaced[],
+  shape: FrameShape,
 ): Promise<string> {
-  const vertical = placed.every(
-    ({ style }) => styles.get(style)!.manifest.orientation === 'vertical',
-  );
-  const frame = REFERENCE_FRAMES[vertical ? 'vertical' : 'horizontal'];
+  const frame = REFERENCE_FRAMES[shape];
   const stage = new Container();
   const ground = new Graphics().rect(0, 0, frame.width, frame.height).fill(GROUND.hud);
   stage.addChild(ground);
@@ -216,7 +215,7 @@ export function startStylePreview(): void {
       let whole: string | null = null;
       if (job.whole.length > 0) {
         try {
-          whole = await drawWhole(styles, job.whole);
+          whole = await drawWhole(styles, job.whole, job.shape);
         } catch (error) {
           problems.push(
             `the whole picture: ${error instanceof Error ? error.message : String(error)}`,

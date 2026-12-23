@@ -1,6 +1,7 @@
-import { mkdir, readlink, rename, rm } from 'node:fs/promises';
+import { mkdir, readlink, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { moveFolder } from '../../../test-support/move-folder.ts';
 import { osrFile } from '../../../test-support/osr.ts';
 import type { AppServices } from '../src/app-services.ts';
 import { dataPaths } from '../src/data-dir.ts';
@@ -39,8 +40,8 @@ afterEach(async () => {
   await removeTempRoot(root);
 });
 
-const unplug = () => rename(disk, path.join(root, 'unplugged'));
-const plugIn = () => rename(path.join(root, 'unplugged'), disk);
+const unplug = () => moveFolder(disk, path.join(root, 'unplugged'));
+const plugIn = () => moveFolder(path.join(root, 'unplugged'), disk);
 
 /** A folder of the library that is a link into `disk`. */
 async function linked(name: string): Promise<{ link: string; place: string }> {

@@ -3,7 +3,7 @@ import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { folderContains } from '../inside.ts';
 import type { DetectHost } from './detect.ts';
-import { insideAny, realPathOrGiven, sameFolder } from './folder-overlap.ts';
+import { caseInsensitiveAt, insideAny, realPathOrGiven, sameFolder } from './folder-overlap.ts';
 import { libraryPlaces } from './library-places.ts';
 import { within } from './questions.ts';
 import type { LocalSourceSettings } from './settings.ts';
@@ -91,22 +91,34 @@ async function isSongsNow(folder: string): Promise<boolean> {
   return (await within(looksLikeSongs(folder), ANSWER_LIMIT_MS, true)) === true;
 }
 
-async function isAnyOf(folders: readonly string[], folder: string): Promise<boolean> {
-  for (const each of folders) if (await sameFolder(each, folder)) return true;
-  return false;
+/**
+ * Which of the remembered (`known`) folders to look into: those within the library's own folders
+ * `own`. Those folders themselves are no Songs folder of osu!, whatever they hold.
+ * @internal Exported for tests.
+ */
+export function mayBeSongs(
+  own: readonly string[],
+  known: readonly string[],
+  ignoresCase: boolean,
+): string[] {
+  const contains = (a: string, b: string): boolean => folderContains(a, b, ignoresCase);
+  return known.filter(
+    (songs) =>
+      own.some((folder) => contains(folder, songs)) &&
+      !own.some((folder) => contains(folder, songs) && contains(songs, folder)),
+  );
 }
 
-/**
- * A remembered (`known`) Songs folder within the library's own folders `own`. Those folders
- * themselves are none, whatever they hold.
- */
+/** A remembered (`known`) Songs folder within the library's own folders `own`. */
 export async function songsWithin(
   own: readonly string[],
   known: readonly string[],
 ): Promise<string | null> {
-  for (const songs of known) {
-    if (!(await insideAny(own, songs)) || (await isAnyOf(own, songs))) continue;
-    if (await isSongsNow(songs)) return songs;
+  const folders = await Promise.all(own.map(realPathOrGiven));
+  const songs = await Promise.all(known.map(realPathOrGiven));
+  const ignoresCase = (await Promise.all(folders.map(caseInsensitiveAt))).includes(true);
+  for (const folder of mayBeSongs(folders, songs, ignoresCase)) {
+    if (await isSongsNow(folder)) return folder;
   }
   return null;
 }

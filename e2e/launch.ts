@@ -129,7 +129,10 @@ export async function launchApp(
 
 /** The app's executable (Electron) and the folder of its package, for starting it. */
 export const appLaunch = {
-  executablePath: electronExecutable(),
+  // A getter: asking downloads Electron when it is missing, and unit tests import this module.
+  get executablePath() {
+    return electronExecutable();
+  },
   appDir: desktopDir,
   cwd: repoRoot,
 };

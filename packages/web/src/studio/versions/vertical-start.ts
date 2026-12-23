@@ -4,7 +4,12 @@ import {
   backgroundsOfCards,
   behindField,
   cardClipsOf,
+  fitTimelineToPlay,
+  holdsPlay,
   newClipTheme,
+  openedOnPlay,
+  resultsOverPlay,
+  timelineEnd,
   withClipTheme,
 } from '@ord/core/edit';
 import type { EditContext, EditTimeline } from '@ord/core/edit';
@@ -12,8 +17,8 @@ import type { PresetFitter } from '../../layout-presets/fit-preset.ts';
 import { withPreset } from '../../layout-presets/preset-on-project.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import { unreadSkinNotes } from '../../project/look-fit.ts';
-import { cardBackgroundOf } from '../../project/project.ts';
-import type { StudioProject } from '../../project/project.ts';
+import { cardBackgroundOf, marksThrough } from '../../project/project.ts';
+import type { InOut, StudioProject } from '../../project/project.ts';
 import type { VerticalMade, VerticalStart } from './file-host.ts';
 
 export interface VerticalStartSource {
@@ -27,11 +32,38 @@ export interface VerticalStartSource {
 function withBehindResults(timeline: Readonly<EditTimeline>): EditTimeline {
   const result = structuredClone(timeline) as EditTimeline;
   const own = backgroundsOfCards(result);
-  for (const card of cardClipsOf(result)) {
+  const over = { ...result, video: result.video.filter((track) => !holdsPlay(track)) };
+  for (const card of cardClipsOf(over)) {
     if (card.scene !== 'results' || card.behind !== undefined || own.has(card.id)) continue;
     Object.assign(card, behindField(cardBackgroundOf('results', card)));
   }
   return result;
+}
+
+/** The sides of a storyboard, where its texts often are, are cut off when it fills the frame. */
+function withStoryboardOff(timeline: Readonly<EditTimeline>): EditTimeline {
+  const result = structuredClone(timeline) as EditTimeline;
+  for (const { clips } of result.video) {
+    for (const clip of clips) if (clip.kind === 'storyboard') clip.disabled = true;
+  }
+  return result;
+}
+
+/** The video from the play's first frame to the end of the results, as far as the user's cut allows it. */
+function overPlay(
+  timeline: Readonly<EditTimeline>,
+  marks: InOut,
+  context: EditContext,
+): Pick<StudioProject, 'timeline' | 'inOut'> {
+  const ended = resultsOverPlay(timeline, context, (card) => cardBackgroundOf('results', card));
+  const cards = withStoryboardOff(withBehindResults(ended ?? timeline));
+  const opened = openedOnPlay(cards, context);
+  // As opening its file does: a last bit off would make the saved project a changed one.
+  const made = fitTimelineToPlay(opened?.timeline ?? cards, context.facts);
+  const taken = opened?.taken ?? 0;
+  const out = marks.out !== null && marks.out <= taken ? null : marks.out;
+  const map = (time: number): number => Math.max(0, time - taken);
+  return { timeline: made, inOut: marksThrough({ ...marks, out }, map, timelineEnd(made)) };
 }
 
 /** The styles and places of `preset`, in the project's own colours; its skins and sounds stay. */
@@ -53,7 +85,7 @@ function inPreset(
   const theme = newClipTheme(project.timeline, on.context.fallbackTheme);
   const timeline = withClipTheme(made.timeline, theme, ['element', 'scene', 'fail']);
   return {
-    project: { ...made, timeline: withBehindResults(timeline) },
+    project: { ...made, ...overPlay(timeline, made.inOut, on.context) },
     notes: [...notes, ...said],
   };
 }

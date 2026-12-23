@@ -21,6 +21,8 @@ export interface ShrinkContext {
   placeOf(styleId: string): StylePlace | undefined;
   /** The box in the horizontal frame of an element that has none of its own; null when nothing says. */
   boxOf(clip: ShrinkableElement): Readonly<LayoutRect> | null;
+  /** The box in the vertical frame of an element in a vertical style that has none of its own. */
+  verticalBoxOf(clip: Readonly<ElementLook>): Readonly<LayoutRect> | null;
   readonly playfield: Readonly<LayoutRect>;
 }
 

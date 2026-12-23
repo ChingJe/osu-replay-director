@@ -385,6 +385,22 @@ describe('what --style-preview draws', () => {
     await rm(folder, { recursive: true, force: true });
   });
 
+  it.each([
+    ['arc', 'horizontal'],
+    ['arc-vertical', 'vertical'],
+  ])('draws the whole picture of the look %s in a %s frame', async (from, shape) => {
+    const made = newFolder(from);
+    if ('error' in made) throw new Error(made.error);
+    for (const [name, text] of made.files) {
+      const file = path.join(folder, ...name.split('/'));
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(file, text);
+    }
+    const check = await checkStyleTarget(folder, true);
+    expect(check.problems).toEqual([]);
+    expect(previewPlan(check.folder!, null).job.shape).toBe(shape);
+  });
+
   it('plans every state of every style of a look, with the files it serves from memory', async () => {
     const made = newFolder('arc');
     if ('error' in made) throw new Error(made.error);

@@ -12,6 +12,7 @@ import { CHECKED_LOOKS } from '../packages/core/test/card-fixtures.ts';
 import { previewCases, previewFindings, shrinkFloors } from '@ord/core/style-commands';
 import { AUDIO_SWITCHES } from '../test-support/audio-clock.ts';
 import { displaySwitches } from '../test-support/e2e-display.ts';
+import { lookOfPack } from '../test-support/look-of-pack.ts';
 import { openHarness } from './harness-page.ts';
 import type { HarnessPage } from './harness-page.ts';
 import {
@@ -44,7 +45,7 @@ describe('the findings of the built-in styles', () => {
     for (const { manifest, needs } of BUILTIN_PACKS) {
       const options = defaultOptions(packStyleDefinition(manifest, needs, '0'.repeat(64)).options);
       // A style made for a look is drawn in that look's theme, any other in the classic one.
-      const own = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`));
+      const own = CHECKED_LOOKS.find((look) => look.tokens.id === lookOfPack(manifest.id));
       for (const entry of previewCases(manifest, own?.theme ?? CLASSIC_THEME, options)) {
         const moments = await harness.page.evaluate(
           ([asked, drawOptions]) => window.__lookChecks!.run(asked, drawOptions),

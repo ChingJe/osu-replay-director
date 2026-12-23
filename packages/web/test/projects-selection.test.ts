@@ -197,6 +197,16 @@ describe('while the projects cannot be read', () => {
     expect(tab.toasts()).toEqual([]);
   });
 
+  it('leaves the notice as it is when what is wrong cannot be asked', async () => {
+    const tab = await openProjects(false, awayWith(PROJECTS));
+    const before = [...tab.problems];
+    tab.failures.set('library.problem undefined', ['INTERNAL', 'No answer.']);
+    await tab.listAgain();
+    expect(tab.called('library.problem').length).toBeGreaterThan(before.length);
+    expect(tab.problems).toEqual(before);
+    expect(tab.toasts()).toHaveLength(1);
+  });
+
   it('tells of a library that is gone altogether, once', async () => {
     const tab = await openProjects(false, awayWith('/mine/assets'));
     await tab.listAgain();

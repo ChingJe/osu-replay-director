@@ -18,7 +18,7 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 - Version 2 adds `item.score.total` of `leaderboard.rows`, `follow` of a leaderboard pack with the values it opens (`follow.rows`, `follow.height`, `follow.liveSlot`, `follow.scrolled`, `follow.gap.slot`, `follow.gap.opacity`) and the fields of `follow.rows`.
 - Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, `rate.normal`, `play.hasModIcons`, `leaderboard.rowMods`, `theme.displayFont`, `theme.bodyFont`, `theme.numbersFont`, the font `jetbrains-mono`, the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text, `slant` of its `plate` and `stepped` of a polygon; a pack of this version needs osu-replay-director 0.3.0 or later.
 - Version 4 adds `hitError.bins`; a pack of this version needs a release of osu-replay-director after 0.3.0.
-- Version 5 adds `scene.finalTag`, `orientation` of a style made for vertical videos; a pack of this version needs a release of osu-replay-director after 0.3.0.
+- Version 5 adds `beatmap.stars`, `beatmap.stars.text`, `scene.finalTag`, `orientation` of a style made for vertical videos; a pack of this version needs a release of osu-replay-director after 0.3.0.
 
 ## Values
 
@@ -45,6 +45,8 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `beatmap.length` | `number` | ms | - | Length from the first object to the end of the last, in real time. |
 | `beatmap.maxCombo` | `number` | - | - | Combo of a full combo on this beatmap. |
 | `beatmap.od` | `number` | - | - | Overall difficulty under the play’s mods, as the clock rate makes it feel. |
+| `beatmap.stars` | `number` | - | `performance` | Star rating of the whole beatmap under the play’s mods, the same all through the play (`stars` follows the play). Needs `formatVersion` 5. |
+| `beatmap.stars.text` | `text` | - | `performance` | `beatmap.stars` as written, rounded down to two decimals, with no star (`5.99` for 5.996). Needs `formatVersion` 5. |
 | `beatmap.title` | `text` | - | - | Title of the beatmap. |
 | `beatmap.version` | `text` | - | - | Difficulty name of the beatmap. |
 | `beatmapTime` | `number` | ms | - | Time in the beatmap (real time times the clock rate). |

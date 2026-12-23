@@ -20,6 +20,7 @@ import {
 } from '../field-checks.ts';
 import { isLaterVersion } from '../newer-version.ts';
 import { TRANSFORM_LIMITS } from '../edit/limits.ts';
+import { drawnPlayfieldBox } from '../edit/playfield-box.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { checkOptionShape } from '../styles/option-schema.ts';
@@ -86,12 +87,17 @@ export interface LayoutFile {
   shape?: 'vertical';
   /** Only in a vertical layout: the play and its background are a horizontal picture in the middle. */
   horizontalPicture?: true;
+  /** Only in a vertical layout without a horizontal picture: where the osu! playfield is, 4:3; absent: its usual place. */
+  playfield?: LayoutRect;
   /** The theme the styles share (the colours, fonts and plates their `theme.*` values read). */
   theme: ComponentTheme;
   elements: Partial<Record<LookElementType, FolderElement>>;
   cards: Partial<Record<SceneKind, FolderStyleChoice>>;
   thumbnail?: FolderStyleChoice;
 }
+
+/** How far the height of a `playfield` may be from 4:3, px: a person writes whole numbers. */
+const PLAYFIELD_ROUNDING = 1;
 
 /** One thing wrong in a file: where in it, and what. */
 export interface FileProblem {
@@ -253,6 +259,22 @@ export function readLayoutFile(
       );
     }
   });
+  collect(problems, () => {
+    if (!Object.hasOwn(json, 'playfield')) return;
+    if (json.shape !== 'vertical' || Object.hasOwn(json, 'horizontalPicture')) {
+      throw new Invalid(
+        'playfield must be left out, except in a layout whose shape is "vertical" without horizontalPicture',
+      );
+    }
+    checkBox(json.playfield, 'playfield');
+    const { width, height } = json.playfield as LayoutRect;
+    const drawn = drawnPlayfieldBox(json.playfield as LayoutRect).height;
+    if (Math.abs(height - drawn) > PLAYFIELD_ROUNDING) {
+      throw new Invalid(
+        `playfield must be 4:3, as the playfield is (a width of ${width} goes with a height of ${drawn})`,
+      );
+    }
+  });
   collect(problems, () => checkComponentTheme(json.theme, 'theme'));
   const known = [
     '$schema',
@@ -263,6 +285,7 @@ export function readLayoutFile(
     'description',
     'shape',
     'horizontalPicture',
+    'playfield',
     'theme',
     'elements',
     'cards',

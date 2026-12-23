@@ -18,6 +18,7 @@ interface Setup {
   readonly keys: StudioKeys;
   readonly runTimeline: ReturnType<typeof vi.fn>;
   readonly act: ReturnType<typeof vi.fn>;
+  readonly host: StudioKeysHost;
 }
 
 function setup(
@@ -37,7 +38,7 @@ function setup(
     act,
     runTimeline,
   } as unknown as StudioKeysHost;
-  return { keys: new StudioKeys(host), runTimeline, act };
+  return { keys: new StudioKeys(host), runTimeline, act, host };
 }
 
 function arrow(code: string, shiftKey = false, target: object | null = null) {
@@ -70,6 +71,25 @@ describe('a studio key held down', () => {
     expect(runTimeline.mock.calls.length + act.mock.calls.length).toBe(1);
     expect(again.stopPropagation).toHaveBeenCalled();
     expect(again.preventDefault).toHaveBeenCalled();
+  });
+});
+
+describe('Esc held down in the studio', () => {
+  it('takes a drag back and does nothing more until it is pressed again', () => {
+    const { keys, host } = setup({ selected: ['a'] });
+    const deselectAll = vi.fn();
+    const cancel = vi.fn(() => true);
+    Object.assign(host.state, { deselectAll, hasSelection: true });
+    Object.assign(host.timeline, { cancel });
+    keys.key(arrow('Escape') as unknown as KeyboardEvent);
+    cancel.mockReturnValue(false);
+    const again = { ...arrow('Escape'), repeat: true };
+    keys.key(again as unknown as KeyboardEvent);
+    expect(again.stopPropagation).toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(deselectAll).not.toHaveBeenCalled();
+    keys.key(arrow('Escape') as unknown as KeyboardEvent);
+    expect(deselectAll).toHaveBeenCalledTimes(1);
   });
 });
 

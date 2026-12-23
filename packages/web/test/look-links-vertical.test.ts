@@ -6,6 +6,8 @@ import type { LayoutSpec, VersionSpec } from '../../../test-support/look-follow-
 import { until } from '../../../test-support/timing.ts';
 import { layoutPresetOfShape } from '@ord/core';
 import type { LayoutPreset, StoredLayoutPreset, StyleFolderState } from '@ord/core';
+import { layoutPresetTracksOf, playfieldClipsOf } from '@ord/core/edit';
+import { presetToLookFolder } from '@ord/core/style-folders';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
 import { putLookIn } from '../src/layout-presets/look-put-in.ts';
@@ -836,6 +838,161 @@ describe('a vertical look folder', () => {
     }));
     expect(links.modified(LOOK_LINK)).toEqual({ items: [], lines: [], reshaped: true });
     links.dispose();
+  });
+});
+
+describe('the playfield of a vertical look folder', () => {
+  const A = { x: 80, y: 446, width: 920, height: 690 };
+  const B = { x: 200, y: 800, width: 640, height: 480 };
+  const MOVED = { x: 0, y: 0, width: 400, height: 300 };
+  const at = (playfield: LayoutSpec['playfield'], more: Partial<LayoutSpec> = {}) => ({
+    shape: 'vertical' as const,
+    ...(playfield === undefined ? {} : { playfield }),
+    ...more,
+  });
+  const plays = ({ timeline }: StudioProject) => playfieldClipsOf(timeline);
+  const boxes = (project: StudioProject) => plays(project).map(({ transform }) => transform.rect);
+  const LINE = 'Playfield: position and size';
+
+  async function opened() {
+    const made = await open('vertical', at(A));
+    const before = made.state.committed;
+    await made.put();
+    return { ...made, before };
+  }
+  function move({ state }: Awaited<ReturnType<typeof opened>>, index = 0): void {
+    const { id } = plays(state.committed)[index]!;
+    editClip(state, id, (clip) => ({
+      ...clip,
+      transform: { ...clip.transform, rect: MOVED },
+    }));
+  }
+
+  it('goes with a new version, alone and with the styles, without a step of its own', async () => {
+    const { state, links, emit, save, before } = await opened();
+    expect(boxes(state.committed)).toEqual([A]);
+    await save(at(B, { accent: '#445566' }));
+    expect(boxes(state.committed)).toEqual([B]);
+    await emit(at({ ...B, x: 10 }, { accent: '#445566' }));
+    expect(boxes(state.committed)).toEqual([{ ...B, x: 10 }]);
+    expect(links.modified(LOOK_LINK).lines).toEqual([]);
+    state.undo();
+    expect(state.committed.timeline).toEqual(before.timeline);
+    links.dispose();
+  });
+
+  it('goes to its usual place when the file no longer says one', async () => {
+    const { state, links, emit } = await opened();
+    await emit(at(undefined));
+    expect(boxes(state.committed)).toEqual([null]);
+    expect(links.modified(LOOK_LINK).lines).toEqual([]);
+    links.dispose();
+  });
+
+  it('stays where the person moved it, which is listed, until Apply folder changes', async () => {
+    const made = await opened();
+    const { folder, state, links, emit } = made;
+    move(made);
+    expect(links.modified(LOOK_LINK).lines).toEqual([LINE]);
+    await emit(at(B));
+    expect(boxes(state.committed)).toEqual([MOVED]);
+    expect(links.modified(LOOK_LINK).lines).toEqual([LINE]);
+    expect(applyFolderChanges(links, state, folder.state)).toBeNull();
+    expect(boxes(state.committed)).toEqual([B]);
+    expect(links.modified(LOOK_LINK).lines).toEqual([]);
+    state.undo();
+    expect(boxes(state.committed)).toEqual([MOVED]);
+    links.dispose();
+  });
+
+  it('is not moved by a box of another height, which is drawn the same', async () => {
+    const { state, links, emit } = await opened();
+    const { id } = plays(state.committed)[0]!;
+    editClip(state, id, (clip) => ({
+      ...clip,
+      transform: { ...clip.transform, rect: { ...A, height: 400 } },
+    }));
+    expect(links.modified(LOOK_LINK).lines).toEqual([]);
+    await emit(at(B));
+    expect(boxes(state.committed)).toEqual([B]);
+    expect(links.modified(LOOK_LINK).lines).toEqual([]);
+    links.dispose();
+  });
+
+  it('is each clip’s own where the play is cut', async () => {
+    const made = await opened();
+    const { state, links, emit } = made;
+    const { id, start } = plays(state.committed)[0]!;
+    await state.edit({ op: 'split', clips: [id], at: start + 2000, alone: true });
+    expect(boxes(state.committed)).toEqual([A, A]);
+    move(made, 1);
+    await emit(at(B));
+    expect(boxes(state.committed)).toEqual([B, MOVED]);
+    expect(links.modified(LOOK_LINK).lines).toEqual([LINE]);
+    links.dispose();
+  });
+
+  it('keeps the keyframes of the person and moves its box, as with an element', async () => {
+    const { state, links, emit } = await opened();
+    const { id } = plays(state.committed)[0]!;
+    const position = {
+      value: [0, 0] as [number, number],
+      keys: [{ id: 'k1', at: 0, value: [40, 0] as [number, number], curve: 'hold' as const }],
+    };
+    editClip(state, id, (clip) => ({ ...clip, transform: { ...clip.transform, position } }));
+    await emit(at(B));
+    expect(boxes(state.committed)).toEqual([B]);
+    expect(plays(state.committed)[0]!.transform.position).toEqual(position);
+    links.dispose();
+  });
+
+  it('is left alone once the project has another look', async () => {
+    const { state, links, emit } = await opened();
+    const other = studioProjectIn(new LookFolder().save(spec()));
+    const timeline = { ...other.timeline, shape: 'vertical' as const };
+    state.commit({ ...other, timeline }, 'Other');
+    const before = boxes(state.committed);
+    await emit(at(B));
+    expect(boxes(state.committed)).toEqual(before);
+    expect(links.modified(LOOK_LINK).lines).toEqual([]);
+    links.dispose();
+  });
+
+  it('is written to the folder as the project has it', async () => {
+    const made = await opened();
+    const { folder, state, links, emit } = made;
+    const written: LayoutPreset[] = [];
+    const invoke = async (_channel: string, { preset }: { preset: LayoutPreset }) => {
+      written.push(preset);
+      return { ok: true, value: { status: 'cancelled' } };
+    };
+    (globalThis as unknown as { window: unknown }).window = { ord: { invoke } };
+    const parts = async () => ({
+      tracks: layoutPresetTracksOf(
+        state.committed.timeline,
+        state.editContext().facts.play.start,
+        () => null,
+      ),
+    });
+    const input = { state, links, parts, appVersion: () => '1.0.0' };
+    const saved = async () => {
+      await saveLayout(input as unknown as Parameters<typeof saveLayout>[0], folder.state);
+      return presetToLookFolder(written.at(-1)!).layout.playfield;
+    };
+    await emit(at(B));
+    expect(await saved()).toEqual(B);
+    move(made);
+    expect(await saved()).toEqual(MOVED);
+    delete (globalThis as unknown as { window?: unknown }).window;
+    links.dispose();
+  });
+
+  it('is nothing a horizontal look says', async () => {
+    const made = await open('vertical');
+    await made.put();
+    move({ ...made, before: made.state.committed });
+    expect(made.links.modified(LOOK_LINK).lines).toEqual([]);
+    made.links.dispose();
   });
 });
 

@@ -7,15 +7,14 @@
 import { describe, expect, it } from 'vitest';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
 import { TALL_BOX_MEASURER } from '../../../test-support/tall-box-measurer.ts';
-import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import type { FrameNode, GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
-import { CHECKED_LOOKS, ONLINE, byId, cardFrame, placed } from './card-fixtures.ts';
+import { HORIZONTAL_CARDS, ONLINE, byId, cardFrame, placed, lookOfCard } from './card-fixtures.ts';
 import type { Placed } from './card-fixtures.ts';
 
-const BEATMAP_CARDS = CARD_MANIFESTS.filter((manifest) => manifest.type === 'beatmapCard');
+const BEATMAP_CARDS = HORIZONTAL_CARDS.filter((manifest) => manifest.type === 'beatmapCard');
 
 /** A title of the 80 characters osu! allows, and as wide as Latin text gets. */
 const LATIN_80 = 'Lorem Ipsum Dolor Sit Amet Consectetur Adipiscing Elit Sed Do Eiusmod Tempor Inc';
@@ -61,7 +60,7 @@ function draw(
   options: Record<string, boolean | string> = {},
 ): Drawn {
   const manifest = BEATMAP_CARDS[index]!;
-  const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
+  const { theme } = lookOfCard(manifest.id);
   const frame = cardFrame(
     manifest,
     data,
@@ -299,7 +298,7 @@ describe('the title of the beatmap card', () => {
           expect(panel.y).toBeCloseTo(banner.y + banner.height, 3);
           // What the card is centred on: from the banner's top (or the line above it) to the
           // panel's foot. The card is in the middle of the 1080 px frame within a pixel.
-          const look = CHECKED_LOOKS.find((entry) => manifest.id.endsWith(`.${entry.tokens.id}`))!;
+          const look = lookOfCard(manifest.id);
           // The paper frame of a paper look stands 10 px above the banner.
           const top =
             banner.y -

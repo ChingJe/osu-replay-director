@@ -7,13 +7,19 @@
 import { describe, expect, it } from 'vitest';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
 import { TALL_BOX_MEASURER } from '../../../test-support/tall-box-measurer.ts';
-import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { ONE_LINE_FLOOR } from '../src/style-packs/builtin/shared.ts';
 import type { TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
-import { CHECKED_LOOKS, OFFLINE, ONLINE, cardFrame, placed } from './card-fixtures.ts';
+import {
+  HORIZONTAL_CARDS,
+  OFFLINE,
+  ONLINE,
+  cardFrame,
+  placed,
+  lookOfCard,
+} from './card-fixtures.ts';
 import type { Placed } from './card-fixtures.ts';
 
 /** A title of the 80 characters osu! allows (the most a title has), and as wide as it gets. */
@@ -120,8 +126,8 @@ const MEASURERS: readonly [string, TextMeasurer][] = [
 ];
 
 describe('the long texts of the cards', () => {
-  for (const manifest of CARD_MANIFESTS) {
-    const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
+  for (const manifest of HORIZONTAL_CARDS) {
+    const { theme } = lookOfCard(manifest.id);
     for (const [measurerName, measurer] of MEASURERS) {
       for (const state of STATES[manifest.type] ?? []) {
         const where = `${manifest.id} (${state.offline ? 'offline' : 'online'}, ${measurerName})`;
@@ -192,8 +198,8 @@ describe('the long texts of the cards', () => {
   }
 
   it('shows an ordinary title whole, as before', () => {
-    for (const manifest of CARD_MANIFESTS) {
-      const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
+    for (const manifest of HORIZONTAL_CARDS) {
+      const { theme } = lookOfCard(manifest.id);
       const frame = cardFrame(manifest, ONLINE, {}, manifest.scene!.settle!, theme);
       for (const entry of placed(frame)) {
         if (entry.node.type === 'text') expect(entry.node.text, manifest.id).not.toMatch(/…$/);

@@ -8,14 +8,13 @@ import { describe, expect, it } from 'vitest';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
 import { TALL_BOX_MEASURER } from '../../../test-support/tall-box-measurer.ts';
-import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
-import { CHECKED_LOOKS, ONLINE, byId, cardFrame } from './card-fixtures.ts';
+import { HORIZONTAL_CARDS, ONLINE, byId, cardFrame, lookOfCard } from './card-fixtures.ts';
 
-const RESULTS = CARD_MANIFESTS.filter((manifest) => manifest.type === 'results');
+const RESULTS = HORIZONTAL_CARDS.filter((manifest) => manifest.type === 'results');
 const MEASURERS: readonly [string, TextMeasurer][] = [
   ['fixed-width', MEASURER],
   ['pessimistic', PESSIMISTIC_MEASURER],
@@ -40,7 +39,7 @@ function dataWith(names: Partial<SceneData['beatmap']>, player?: string): SceneD
 
 function draw(index: number, data: SceneData, measurer: TextMeasurer): FrameNode[] {
   const manifest = RESULTS[index]!;
-  const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
+  const { theme } = lookOfCard(manifest.id);
   return cardFrame(manifest, data, {}, manifest.scene!.settle!, theme, measurer);
 }
 

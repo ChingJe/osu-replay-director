@@ -7,9 +7,7 @@ import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-pre
 import { builtinSceneChoices, resolveSceneLooks } from '../src/style-packs/scene-styles.ts';
 
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
-import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
-import { ONLINE, byId, cardFrame } from './card-fixtures.ts';
-import { CHECKED_LOOKS } from './card-fixtures.ts';
+import { HORIZONTAL_CARDS, ONLINE, byId, cardFrame, lookOfCard } from './card-fixtures.ts';
 
 const RESULTS = BUILTIN_STYLES.stylesOf('results');
 
@@ -24,10 +22,10 @@ describe('the credit option of the results cards', () => {
     expect(builtinSceneChoices().results.options.credit).toBe(true);
   });
 
-  it.each(CARD_MANIFESTS.filter((manifest) => manifest.type === 'results'))(
+  it.each(HORIZONTAL_CARDS.filter((manifest) => manifest.type === 'results'))(
     '$id draws the line bottom left, as the pp source on the right, and only when it is on',
     (manifest) => {
-      const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
+      const { theme } = lookOfCard(manifest.id);
       const frame = (options: Record<string, boolean>) =>
         cardFrame(manifest, ONLINE, options, manifest.scene!.natural, theme);
       const credit = byId(frame({}), 'credit');

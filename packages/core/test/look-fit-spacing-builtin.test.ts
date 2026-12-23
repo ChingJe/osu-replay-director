@@ -37,7 +37,8 @@ const FITTING = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
 
 /** How many packs of each look (and standalone ones) write a fitSpacing, and how many packs of the sets read the theme's letter spacing. */
 const FITTING_BY_LOOK: Record<LookId | 'standalone', number> = {
-  arc: 3,
+  // Its vertical results card too.
+  arc: 4,
   block: 5,
   hairline: 7,
   arcade: 4,
@@ -46,9 +47,11 @@ const FITTING_BY_LOOK: Record<LookId | 'standalone', number> = {
   facet: 4,
   standalone: 7,
 };
+/** The results card; the beatmap card for vertical videos has no spaced label. */
+const VERTICAL_CARDS = 1;
 const SETS_BY_LOOK: Record<LookId, number> = {
-  // With its optional Rank chase, and Arc's Combo track and Histogram.
-  arc: 7,
+  // With its optional Rank chase, Combo track and Histogram, and its vertical combo and pp.
+  arc: 9,
   block: 7,
   hairline: 11,
   arcade: 3,
@@ -93,6 +96,8 @@ describe('the letter spacing the built-in styles were made for', () => {
       if (themes === undefined) continue;
       const widest = Math.max(...[...themes.values()].map((theme) => theme.text.letterSpacing));
       expect(designSpacingOf(manifest.id), manifest.id).toBeGreaterThanOrEqual(widest);
+      // Its look's: the horizontal card is drawn in wider themes too.
+      if (manifest.orientation === 'vertical') continue;
       // Not wider than it has to be: a wider one would leave a label larger than it can be.
       expect(designSpacingOf(manifest.id), manifest.id).toBe(widest);
       checked += 1;
@@ -126,7 +131,7 @@ describe('the styles looked at with the letters spaced wide', () => {
       'builtin:strainGraph.area',
     ]);
     expect(ids.filter((id) => /^builtin:(playerCard|beatmapCard|results)\./.test(id))).toHaveLength(
-      3 * LOOK_IDS.length,
+      3 * LOOK_IDS.length + VERTICAL_CARDS,
     );
     const sets = ids.filter(
       (id) => lookOfPack(id) !== null && !/^builtin:(playerCard|beatmapCard|results)\./.test(id),

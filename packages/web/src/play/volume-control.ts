@@ -6,11 +6,13 @@
  */
 
 import type { VolumeChannel, VolumeSettings } from '../audio/volume.ts';
+import { currentMutes, setMuted } from '../audio/volume-sync.ts';
 import { VOLUME_CHANNELS } from '../audio/volume.ts';
 import { el } from '../dom.ts';
 import { controlUsesKey } from '../keys/control-keys.ts';
 import { closeWhenLeft } from '../ui/dismiss.ts';
 import { icon } from '../ui/icons.ts';
+import { onSlider } from '../ui/slider-press.ts';
 
 const LABELS: Readonly<Record<VolumeChannel, string>> = {
   master: 'Master',
@@ -70,10 +72,22 @@ export class VolumeControl {
         class: 'volume-popover__value num',
         attrs: { 'aria-hidden': 'true' },
       });
-      input.addEventListener('input', () => {
-        this.volume = { ...this.volume, [channel]: Number(input.value) };
+      const set = (percent: number): void => {
+        this.volume = { ...this.volume, [channel]: percent };
         this.render();
         config.onChange(this.volume);
+      };
+      let muted = false;
+      input.addEventListener('pointerdown', () => (muted = currentMutes().master));
+      const takeBack = (was: number): void => {
+        set(was);
+        setMuted('master', muted);
+      };
+      onSlider(input, {
+        at: () => this.volume[channel],
+        move: set,
+        takeBack,
+        drop: takeBack,
       });
       this.sliders.set(channel, { input, value });
       return el('div', { class: 'volume-popover__row' }, [

@@ -56,7 +56,8 @@ describe('the format the built-in style packs are written in', () => {
 
   it('needs version 3 for them like any pack: a built-in pack that said 2 would be refused', () => {
     const { manifest } = BUILTIN_PACKS.find(
-      (entry) => holders(entry.manifest.root, 'textEdge').length > 0,
+      ({ manifest: { orientation, root } }) =>
+        orientation === undefined && holders(root, 'textEdge').length > 0,
     )!;
     const result = validateStylePack(
       { ...structuredClone(manifest), formatVersion: 2 },

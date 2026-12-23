@@ -115,7 +115,9 @@ describe('the layout presets of the sets', () => {
   it('draw the side blocks at the scale their height gives them, the other elements at their own', () => {
     for (const { manifest } of checkedPacks()) {
       const type = manifest.type;
-      const fills = ['strainGraph', 'leaderboard', 'keys', 'mods'].includes(type);
+      const fills =
+        manifest.orientation === undefined &&
+        ['strainGraph', 'leaderboard', 'keys', 'mods'].includes(type);
       expect(manifest.box.resize === 'fill', manifest.id).toBe(fills);
     }
   });
@@ -126,6 +128,7 @@ describe('the layout presets of the sets', () => {
     const KNOWN_OVERLAPS = new Set(['builtin:showcase hit-error']);
     const crossing: string[] = [];
     for (const preset of BUILTIN_LAYOUT_PRESETS) {
+      if (preset.shape === 'vertical') continue;
       for (const element of presetElements(preset)) {
         const box = element.rect;
         if (GAME_ELEMENTS.has(element.id) || box === null) continue;

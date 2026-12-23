@@ -9,6 +9,8 @@ export interface ScrubHandlers {
   scrubStart(): void;
   scrub(time: number): void;
   scrubEnd(): void;
+  /** The drag ends instead where it began, playing or paused as before it. */
+  scrubTakeBack(): void;
 }
 
 /** `PointerEvent.buttons` bit of the primary (left) button. */
@@ -54,5 +56,11 @@ export class TimelineDrag {
     if (!this.dragging) return;
     this.dragging = false;
     this.handlers.scrubEnd();
+  }
+
+  takeBack(): void {
+    if (!this.dragging) return;
+    this.dragging = false;
+    this.handlers.scrubTakeBack();
   }
 }

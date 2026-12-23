@@ -67,6 +67,9 @@ A layout preset is made for one shape of video: that of the project it was saved
   frame. A blurred background fills the rest, with the song and the difficulty above the picture and
   the player and the mods below it; these are ordinary clips you can change or delete. The message
   that appears has an **Undo**, and the layout preset's own file does not change.
+- **Arc Vertical** is the built-in one made for vertical videos: the song and the player at the top,
+  a wide playfield, and the combo, the pp and your place on the leaderboard under it, with a beatmap
+  card and a results card of the same look.
 - When the style of a card or an element has a vertical version (see
   [Style packs](/guide/style-packs)), it is drawn in that instead of being made smaller: a card
   fills the frame, and an element goes to the place its vertical style has.

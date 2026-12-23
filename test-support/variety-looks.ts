@@ -250,6 +250,8 @@ function hudValues(
     'pp.ss': play.ssPp,
     stars,
     'stars.text': scene$('beatmap.stars.text'),
+    'beatmap.stars': stars,
+    'beatmap.stars.text': scene$('beatmap.stars.text'),
     'stars.colour': stars === null ? null : colourOfHex(starColor(stars)),
     'progress.total': beatmap.lengthMs,
     'progress.elapsed': beatmap.lengthMs / 2,

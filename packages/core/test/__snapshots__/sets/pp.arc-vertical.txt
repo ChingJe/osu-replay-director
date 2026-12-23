@@ -1,0 +1,79 @@
+## normal
+group#known 0,0 415x136
+  polygon#plate 0,0 0x0 4 points 0,0..30,136 #7fc6d12716 closed fill #16181b@0.92
+  rect#rule 0,0 385x6 fill #4aa3df
+  group#numbers 0,0 415x136
+    group#main-line 0,0 415x136
+      group#main-fit 115.26,17.6 184.47x88
+        text#value 0,70.4 0x0 "515" numbers 88 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#unit 138.24,70.4 0x0 "pp" numbers 44 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+  group#second-line 0,0 415x136
+    group#second-fit 105.06,95.4 204.87x32
+      text#second-label 0,25.6 0x0 "if FC" body 28 w800 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+      text#second-value 90.64,25.6 0x0 "1,477pp" numbers 32 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
+
+## low-health
+group#known 0,0 415x136
+  polygon#plate 0,0 0x0 4 points 0,0..30,136 #7fc6d12716 closed fill #16181b@0.92
+  rect#rule 0,0 385x6 fill #4aa3df
+  group#numbers 0,0 415x136
+    group#main-line 0,0 415x136
+      group#main-fit 115.26,17.6 184.47x88
+        text#value 0,70.4 0x0 "515" numbers 88 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#unit 138.24,70.4 0x0 "pp" numbers 44 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+  group#second-line 0,0 415x136
+    group#second-fit 105.06,95.4 204.87x32
+      text#second-label 0,25.6 0x0 "if FC" body 28 w800 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+      text#second-value 90.64,25.6 0x0 "1,477pp" numbers 32 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
+
+## after-break
+group#known 0,0 415x136
+  polygon#plate 0,0 0x0 4 points 0,0..30,136 #7fc6d12716 closed fill #16181b@0.92
+  rect#rule 0,0 385x6 fill #4aa3df
+  group#numbers 0,0 415x136
+    group#main-line 0,0 415x136
+      group#main-fit 115.26,17.6 184.47x88
+        text#value 0,70.4 0x0 "515" numbers 88 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#unit 138.24,70.4 0x0 "pp" numbers 44 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+  group#second-line 0,0 415x136
+    group#second-fit 105.06,95.4 204.87x32
+      text#second-label 0,25.6 0x0 "if FC" body 28 w800 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+      text#second-value 90.64,25.6 0x0 "1,477pp" numbers 32 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
+
+## kiai-beat
+group#known 0,0 415x136
+  polygon#plate 0,0 0x0 4 points 0,0..30,136 #7fc6d12716 closed fill #16181b@0.92
+  rect#rule 0,0 385x6 fill #4aa3df
+  group#numbers 0,0 415x136
+    group#main-line 0,0 415x136
+      group#main-fit 115.26,17.6 184.47x88
+        text#value 0,70.4 0x0 "515" numbers 88 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#unit 138.24,70.4 0x0 "pp" numbers 44 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+  group#second-line 0,0 415x136
+    group#second-fit 105.06,95.4 204.87x32
+      text#second-label 0,25.6 0x0 "if FC" body 28 w800 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+      text#second-value 90.64,25.6 0x0 "1,477pp" numbers 32 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
+
+## no-api
+group#known 0,0 415x136
+  polygon#plate 0,0 0x0 4 points 0,0..30,136 #7fc6d12716 closed fill #16181b@0.92
+  rect#rule 0,0 385x6 fill #4aa3df
+  group#numbers 0,0 415x136
+    group#main-line 0,0 415x136
+      group#main-fit 115.26,17.6 184.47x88
+        text#value 0,70.4 0x0 "515" numbers 88 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#unit 138.24,70.4 0x0 "pp" numbers 44 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+  group#second-line 0,0 415x136
+    group#second-fit 105.06,95.4 204.87x32
+      text#second-label 0,25.6 0x0 "if FC" body 28 w800 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+      text#second-value 90.64,25.6 0x0 "1,477pp" numbers 32 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
+
+## no-performance
+group#known 0,0 415x136
+  polygon#plate 0,0 0x0 4 points 0,0..30,136 #7fc6d12716 closed fill #16181b@0.92
+  rect#rule 0,0 385x6 fill #4aa3df
+  group#numbers 0,0 415x136
+    group#main-line 0,0 415x136
+      group#main-fit 159.26,32.6 96.47x88
+        text#value 0,70.4 0x0 "—" numbers 88 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#unit 50.24,70.4 0x0 "pp" numbers 44 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000

@@ -139,7 +139,8 @@ const LOOK_LINES = lookLines();
 /** The part of `--help` about folders of styles. */
 const STYLE_USAGE = `Styles in a folder (they work while the application is open):
   osu-replay-director --style-new <folder> --from <look|style> [--json]
-${LOOK_LINES}) or one built-in style (builtin:combo.arc), with GUIDE.md, VALUES.md and schema/
+${LOOK_LINES})
+      or one built-in style (builtin:combo.arc), with GUIDE.md, VALUES.md and schema/
   osu-replay-director --style-check <folder|.ordstyle|.ordlayout> [--json]
       checks it as installing would and lists every problem with its file; exit 0 when it is
       sound, 1 when it has problems

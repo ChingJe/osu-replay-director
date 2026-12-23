@@ -33,6 +33,7 @@ import type { ResolvedTrackEntry, TracksPlacing } from '../layout-presets/builti
 import { restingTransform } from '../edit/element-tracks.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
 import { HORIZONTAL_PLAYFIELD } from '../edit/shrink-frame.ts';
+import { drawnPlayfieldBox, withDrawnPlayfield } from '../edit/playfield-box.ts';
 import { shrunkPlay } from '../edit/shrink-transform.ts';
 import type { ElementClipType } from '../edit/edit-timeline.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
@@ -109,12 +110,15 @@ const HORIZONTAL_PICTURE: TracksPlacing = {
 };
 
 function tracksOfLayout(
-  { horizontalPicture }: Pick<LayoutFile, 'horizontalPicture'>,
+  { horizontalPicture, playfield }: Pick<LayoutFile, 'horizontalPicture' | 'playfield'>,
   entries: readonly ResolvedTrackEntry[],
 ): LayoutPresetTracks {
   return horizontalPicture === true
     ? { ...lookTracks(entries, HORIZONTAL_PICTURE), horizontalPicture }
-    : lookTracks(entries);
+    : lookTracks(entries, {
+        anchor: 'auto',
+        playfield: restingTransform(playfield === undefined ? null : { ...playfield }),
+      });
 }
 
 /** The layout preset a look folder describes (an ordinary one, with the parts the form holds). */
@@ -298,12 +302,16 @@ function choiceOf(
 
 function shapeFields(
   preset: Readonly<LayoutPreset>,
-): Pick<LayoutFile, 'shape' | 'horizontalPicture'> {
+): Pick<LayoutFile, 'shape' | 'horizontalPicture' | 'playfield'> {
   if (shapeOfLayoutPreset(preset) === 'horizontal') return {};
-  return {
-    shape: 'vertical',
-    ...(preset.parts.tracks?.horizontalPicture === true ? { horizontalPicture: true } : {}),
-  };
+  if (preset.parts.tracks?.horizontalPicture === true) {
+    return { shape: 'vertical', horizontalPicture: true };
+  }
+  const place = preset.parts.tracks?.video.find(
+    (entry) => 'role' in entry && entry.role === 'playfield',
+  );
+  const box = place !== undefined && 'transform' in place ? place.transform?.rect : null;
+  return { shape: 'vertical', ...(box ? { playfield: drawnPlayfieldBox(box) } : {}) };
 }
 
 /**
@@ -480,9 +488,7 @@ function whatIsLost(
 }
 
 /** The name the studio gives a track of a layout preset: its element, or what it is. */
-function trackName(
-  track: LayoutPresetTracks['video'][number] | LayoutPresetTracks['audio'][number],
-): string {
+function trackName(track: SavedTrack): string {
   if ('role' in track) {
     return (
       {
@@ -497,6 +503,13 @@ function trackName(
   const first = track.clips[0];
   if (first !== undefined && 'type' in first) return elementName(first.type);
   return track.name;
+}
+
+type SavedTrack = LayoutPresetTracks['video'][number] | LayoutPresetTracks['audio'][number];
+
+function asDrawn(track: SavedTrack): SavedTrack {
+  if (!('role' in track) || track.transform === undefined) return track;
+  return { ...track, transform: withDrawnPlayfield(track.transform) };
 }
 
 function tracksLost(
@@ -523,7 +536,7 @@ function tracksLost(
     if (rebuilt === undefined) missing.push(name);
     else {
       held.add(name);
-      if (!sameData(track, rebuilt)) differ.push(name);
+      if (!sameData(asDrawn(track), rebuilt)) differ.push(name);
     }
   }
   // An element of a kind the folder holds, that there is another of: the second (a folder has
