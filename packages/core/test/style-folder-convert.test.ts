@@ -36,6 +36,8 @@ describe('a layout preset as a look folder and back', () => {
       return presetToLookFolder(preset).unheld;
     };
     expect(unheld({ dim: 0, blur: 0 })).toEqual([]);
+    expect(unheld({ dim: 0, blur: 10 })).toEqual([]);
+    expect(unheld({ dim: 0.7, blur: 28 })).toEqual(['details of the look of Results']);
     expect(unheld({ dim: 0.1, blur: 3 })).toEqual(['details of the look of Results']);
   });
 

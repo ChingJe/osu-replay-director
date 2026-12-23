@@ -57,6 +57,7 @@ export {
 } from './card-look.ts';
 export { backgroundsOfCards } from './card-backgrounds.ts';
 export { behindField } from '../scenes/card-behind.ts';
+export type { CardBehind } from '../scenes/card-behind.ts';
 export { clipsShowingPlayer } from './player-clips.ts';
 export {
   newClipTheme,

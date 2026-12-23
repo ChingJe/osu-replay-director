@@ -38,10 +38,11 @@ import { shrunkPlay } from '../edit/shrink-transform.ts';
 import type { ElementClipType } from '../edit/edit-timeline.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { packStyleDefinition } from '../style-packs/pack-style.ts';
 import type { SceneChoice, SceneLooks } from '../style-packs/scene-styles.ts';
-import { builtinBehind } from '../style-packs/scene-style-timing.ts';
+import { newCardBehind } from '../style-packs/scene-style-timing.ts';
 import type { StylePackManifest } from '../style-packs/types.ts';
 import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
 import type { OptionSchema, OptionValues } from '../styles/option-schema.ts';
@@ -481,7 +482,7 @@ function whatIsLost(
   }
   lost.push(...tracksLost(preset.parts.tracks, again.parts.tracks));
   if (parts.length > 0) lost.push(partsPhrase(parts));
-  lost.push(...scenesLost(preset.parts.scenes, again.parts.scenes));
+  lost.push(...scenesLost(preset.parts.scenes, again.parts.scenes, shapeOfLayoutPreset(preset)));
   if (preset.parts.thumb !== undefined && !sameData(preset.parts.thumb, again.parts.thumb)) {
     lost.push('the thumbnail’s layers, typed values and hidden style');
   }
@@ -561,24 +562,29 @@ function tracksLost(
   return lost;
 }
 
-/** `look` as a folder can give it back: without what the card does to the play under it, where that is nothing or its style's own. */
-function withoutUsualBehind({ behind, ...look }: Readonly<SceneChoice>): SceneChoice {
+/** `look` as a folder can give it back: without what the card does to the play under it, where that is nothing or what a new card does. */
+function withoutUsualBehind(
+  { behind, ...look }: Readonly<SceneChoice>,
+  scene: SceneKind,
+  shape: FrameShape,
+): SceneChoice {
   const usual =
     behind === undefined ||
     sameData(behind, { dim: 0, blur: 0 }) ||
-    sameData(behind, builtinBehind(look.styleId));
+    sameData(behind, newCardBehind({ scene, styleId: look.styleId }, shape, []));
   return usual ? look : { ...look, behind };
 }
 
 function scenesLost(
   before: LayoutPresetParts['scenes'],
   after: LayoutPresetParts['scenes'],
+  shape: FrameShape,
 ): string[] {
   if (before === undefined) return [];
   const more: string[] = [];
   const differ: string[] = [];
   for (const kind of SCENE_KINDS) {
-    const was = (before[kind] ?? []).map(withoutUsualBehind);
+    const was = (before[kind] ?? []).map((look) => withoutUsualBehind(look, kind, shape));
     if (was.length > 1) more.push(sceneName(kind));
     else if (!sameData(was, after?.[kind])) differ.push(sceneName(kind));
   }

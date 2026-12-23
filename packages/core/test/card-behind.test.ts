@@ -202,6 +202,18 @@ describe('the look of a card', () => {
     expect(ownOf(made)).toMatchObject(behind);
   });
 
+  it('is not taken from the start of vertical results by a background clip of their own', () => {
+    const style = { dim: 0.7, blur: 28, colour: '#102030' };
+    const start = { dim: 0, blur: 10 };
+    const looks = { ...builtinSceneLooks() };
+    looks.results = [{ ...looks.results[0]!, behind: start }];
+    const tall = { ...built(), shape: 'vertical' as const };
+    expect(ownOf(applyLayoutPresetScenes(tall, looks, () => style))).toMatchObject(style);
+    expect(ownOf(applyLayoutPresetScenes(built(), looks, () => style))).toMatchObject(start);
+    looks.results = [{ ...looks.results[0]!, behind: { dim: 0, blur: 11 } }];
+    expect(ownOf(applyLayoutPresetScenes(tall, looks, () => style))).toMatchObject({ blur: 11 });
+  });
+
   it('is compared as a change of the look, where both say', () => {
     const made = built();
     made.video[0]!.clips = made.video[0]!.clips.filter(({ id }) => id !== ownOf(made).id);

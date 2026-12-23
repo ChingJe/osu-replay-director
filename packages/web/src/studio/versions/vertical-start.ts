@@ -24,7 +24,7 @@ import { selectedLayoutPreset } from '../../prefs/prefs-store.ts';
 import type { SelectedLayoutPreset } from '../../prefs/prefs-store.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import { unreadSkinNotes } from '../../project/look-fit.ts';
-import { cardBackgroundOf, marksThrough } from '../../project/project.ts';
+import { cardBehindOf, marksThrough } from '../../project/project.ts';
 import type { InOut, StudioProject } from '../../project/project.ts';
 import { skinsToName } from '../../skin/absent-skins.ts';
 import type { VerticalMade, VerticalStart, VerticalStarts } from './file-host.ts';
@@ -45,7 +45,7 @@ interface VerticalLook {
 
 type Laying = Omit<Parameters<typeof withPreset>[2], 'warn'>;
 type ChosenStart = Exclude<ReadStart, { kind: 'none' }>;
-type BehindOf = (card: Readonly<SceneClip>) => ReturnType<typeof cardBackgroundOf>;
+type BehindOf = (card: Readonly<SceneClip>) => ReturnType<typeof cardBehindOf>;
 
 /** A results card over the play, with no background clip of its own, darkens what is under it. */
 function withBehindResults(timeline: Readonly<EditTimeline>, behindOf: BehindOf): EditTimeline {
@@ -134,7 +134,9 @@ function inLook(
     project: {
       ...made,
       ...(layoutPresetId === null ? {} : { layoutPresetId }),
-      ...overPlay(timeline, made.inOut, on.context, (card) => cardBackgroundOf('results', card)),
+      ...overPlay(timeline, made.inOut, on.context, (card) =>
+        cardBehindOf('results', card, 'vertical'),
+      ),
     },
     notes,
   };
