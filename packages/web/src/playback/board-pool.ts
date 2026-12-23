@@ -573,9 +573,13 @@ export class BoardPool {
   /**
    * The boards of `queries` as an export job keeps them: each filter once (and, for a filtered
    * one, each order), with the scores merged from the answers; a board of the library's replays
-   * alone has none of the website's to keep.
+   * alone has none of the website's to keep. Without the `beatmap` no board could be asked for: one
+   * that is lost leaves them incomplete.
    */
-  exported(queries: readonly Readonly<BoardQuery>[]): ExportBoard[] {
+  exported(
+    queries: readonly Readonly<BoardQuery>[],
+    beatmap: WebsiteRead<unknown> | null = null,
+  ): ExportBoard[] {
     const boards = new Map<string, ExportBoard>();
     for (const query of websiteQueries(queries)) {
       const { filter, order } = exportBoardKey(query);
@@ -583,7 +587,7 @@ export class BoardPool {
       if (boards.has(key)) continue;
       const loaded = this.merged(query) ?? {
         scores: null,
-        incomplete: this.readsOf(query).some((read) => read === null || isLost(read)),
+        incomplete: [beatmap, ...this.readsOf(query)].some(isLost),
         limits: [],
       };
       boards.set(key, {

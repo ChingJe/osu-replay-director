@@ -1,7 +1,7 @@
 /** What the osu! website tells of a play for a job of it, waited for as long as the job waits in all. */
 
 import { EXPORT_WEBSITE_WAIT_MS, clockRate, isMd5Hex } from '@ord/core';
-import type { CardPlaceJudge, ExportLocal, ExportOnline, IpcRequest, IpcResponse } from '@ord/core';
+import type { CardPlaceJudge, ExportLocal, ExportOnline } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { bridge } from '../ipc.ts';
@@ -12,10 +12,11 @@ import {
   askThrough,
   loadAvatars,
   loadTopPlays,
+  notingLost,
   onlineReads,
 } from '../playback/online-play.ts';
 import type { Ask } from '../playback/online-play.ts';
-import { PlayWebsite, isLost } from '../playback/play-website.ts';
+import { PlayWebsite } from '../playback/play-website.ts';
 import { projectBoardQueries } from '../playback/project-boards.ts';
 import { loadPlayValues, widgetSources } from '../playback/widget-load.ts';
 import type { WidgetPlayInput } from '../playback/widget-load.ts';
@@ -41,21 +42,13 @@ export interface JobOnline {
   readonly lacks: readonly string[];
 }
 
-/** `ask` for the pictures of a job asking `website`, in the time it has left; `lost` gets the addresses of those not had. */
-function pictureAsk(ask: Ask, website: PlayWebsite, lost: Set<string>): Ask {
-  return async (channel, request) => {
-    if (channel !== 'osuApi.pictures') return ask(channel, request);
+/** `ask`, which waits for pictures no longer than `website` has left. */
+function inTimeOf(website: PlayWebsite, ask: Ask): Ask {
+  return (channel, request) => {
     const { leftMs } = website;
-    const answer = await ask(channel, {
-      ...request,
-      ...(leftMs === undefined ? {} : { withinMs: leftMs }),
-    });
-    const { urls } = request as IpcRequest<'osuApi.pictures'>;
-    const hashes = answer as IpcResponse<'osuApi.pictures'> | null;
-    urls.forEach((url, index) => {
-      if ((hashes?.[index] ?? null) === null) lost.add(url);
-    });
-    return answer;
+    return channel !== 'osuApi.pictures' || leftMs === undefined
+      ? ask(channel, request)
+      : ask(channel, { ...request, withinMs: leftMs });
   };
 }
 
@@ -81,13 +74,9 @@ async function loadJobOnline(
   const bestScores = () => loadTopPlays(website, parts.player);
   await Promise.all([pool.ensure(queries), timelineNeedsScenes(timeline) ? bestScores() : null]);
   const reads = onlineReads(website, asked);
-  const boards = pool.exported(queries).map((board) => ({
-    ...board,
-    // Without the difficulty no board can be asked for.
-    incomplete: board.incomplete || isLost(reads.beatmap),
-  }));
+  const boards = pool.exported(queries, reads.beatmap);
   const lostPictures = new Set<string>();
-  const ask = pictureAsk(askThrough(input.bridge), website, lostPictures);
+  const ask = notingLost(inTimeOf(website, askThrough(input.bridge)), lostPictures);
   const faces = drawnFaces(timeline);
   const [avatars, told] = await Promise.all([
     loadAvatars(ask, {

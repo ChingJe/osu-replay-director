@@ -1,5 +1,6 @@
 /** A replay of the made-up website's player, as the player opens it and as an export loads it. */
 
+import { vi } from 'vitest';
 import { DEFAULT_BOARD_QUERY, createGame, createRules, parseBeatmap } from '@ord/core';
 import { processBeatmap, recordPlay } from '@ord/core';
 import type { Replay } from '@ord/core';
@@ -69,4 +70,30 @@ export function exportPlay(): ExportPlay {
     events,
     result,
   } as unknown as ExportPlay;
+}
+
+const turn = () =>
+  new Promise<void>((resolve) =>
+    (globalThis as unknown as { setImmediate(done: () => void): void }).setImmediate(resolve),
+  );
+
+/** The longest any way in may wait, by the test's timers. */
+const LONGEST_MS = 400_000;
+
+/** What `asked` gives, and how many seconds it takes by the test's timers, which it moves. */
+export async function timed<T>(asked: Promise<T>): Promise<{ value: T; seconds: number }> {
+  let ended = false;
+  const over = asked.finally(() => (ended = true));
+  over.catch(() => {});
+  const began = performance.now();
+  while (!ended && performance.now() - began < LONGEST_MS) {
+    // What is worked out in between takes some turns and a millisecond or two.
+    for (let turns = 0; turns < 10; turns++) {
+      await turn();
+      await vi.advanceTimersByTimeAsync(1);
+    }
+    if (!ended) await vi.advanceTimersByTimeAsync(200);
+  }
+  if (!ended) throw new Error('It takes longer than any way in may wait.');
+  return { value: await over, seconds: Math.round((performance.now() - began) / 1000) };
 }

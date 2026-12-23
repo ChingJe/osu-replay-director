@@ -13,10 +13,9 @@ import { previewJobOnline, replayOnline } from '../src/export/play-online.ts';
 import type { JobOnline } from '../src/export/play-online.ts';
 import { INCOMPLETE_LEADERBOARD_MESSAGE } from '../src/playback/widget-sources.ts';
 import { newTimeline } from './project-fixtures.ts';
-import { MD5, PLAYER, ROUTES, TARGET, exportPlay, openPlay, serve } from './website-play.ts';
+import { MD5, PLAYER, ROUTES, TARGET, exportPlay, openPlay, serve, timed } from './website-play.ts';
 
 const MONTH = 31 * 24 * 3600_000;
-const LONGEST_MS = 400_000;
 const BEATMAP = { setId: TARGET.setId, md5: MD5 };
 let app: ClientSetup;
 
@@ -33,29 +32,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
-
-const turn = () =>
-  new Promise<void>((resolve) =>
-    (globalThis as unknown as { setImmediate(done: () => void): void }).setImmediate(resolve),
-  );
-
-/** What `asked` gives, and how many seconds it takes. */
-async function timed<T>(asked: Promise<T>): Promise<{ value: T; seconds: number }> {
-  let ended = false;
-  const over = asked.finally(() => (ended = true));
-  over.catch(() => {});
-  const began = performance.now();
-  while (!ended && performance.now() - began < LONGEST_MS) {
-    // What is worked out in between takes some turns and a millisecond or two.
-    for (let turns = 0; turns < 10; turns++) {
-      await turn();
-      await vi.advanceTimersByTimeAsync(1);
-    }
-    if (!ended) await vi.advanceTimersByTimeAsync(200);
-  }
-  if (!ended) throw new Error('It takes longer than any way in may wait.');
-  return { value: await over, seconds: Math.round((performance.now() - began) / 1000) };
-}
 
 async function dialog(timeline = newTimeline()): Promise<JobOnline> {
   const told = await previewJobOnline(openPlay().feed, {
@@ -227,6 +203,23 @@ describe.each(['dialog', 'command line'] as const)('a job from the %s', (way) =>
 
   it('lacks nothing while the osu! API is not connected', async () => {
     await app.store.clear();
+    const { value } = await timed(job());
+    expect(value.lacks).toEqual([]);
+    expect(app.website.sent).toEqual([]);
+  });
+
+  it('lacks nothing while only a newer version can read the credentials', async () => {
+    const ord = bridgeTo(app);
+    vi.stubGlobal('window', {
+      ord: {
+        invoke: async (channel: 'osuApi.status', request: never) => {
+          const answer = await ord.invoke(channel, request);
+          return channel === 'osuApi.status' && answer.ok
+            ? { ok: true, value: { ...answer.value, state: 'newerFile' } }
+            : answer;
+        },
+      },
+    });
     const { value } = await timed(job());
     expect(value.lacks).toEqual([]);
     expect(app.website.sent).toEqual([]);

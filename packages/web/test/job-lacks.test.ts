@@ -102,7 +102,7 @@ describe('what a job lacks', () => {
     expect(lacksOf(plain, all)).toEqual([]);
   });
 
-  it.each(['notConfigured', 'keychainUnavailable'] as const)(
+  it.each(['notConfigured', 'keychainUnavailable', 'newerFile'] as const)(
     'is nothing where the osu! API is %s, or the website has none',
     (reason) => {
       const missing = { state: 'missing', reason } as const;

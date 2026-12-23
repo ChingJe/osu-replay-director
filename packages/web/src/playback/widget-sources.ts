@@ -37,6 +37,7 @@ import {
   askThrough,
   loadAvatars,
   loadTopPlays,
+  notingLost,
   onlineReads,
 } from './online-play.ts';
 import type { Ask, OnlineParts, OnlinePlay, OnlineReads } from './online-play.ts';
@@ -144,6 +145,8 @@ export class WidgetFeed {
   private done = false;
   private finish = () => {};
   private ask: Ask | null = null;
+  /** The addresses of the pictures that could not be had when they were last asked for. */
+  readonly lostPictures = new Set<string>();
   /** The API cache the pictures were downloaded into (`apiCacheGeneration`). */
   private generation = apiCacheGeneration();
   /** The pictures being downloaded again for `generation`, which callers meanwhile wait for. */
@@ -318,7 +321,7 @@ export class WidgetFeed {
 
   /** The boards of `queries` as an export job keeps them (see {@link BoardPool.exported}). */
   exportedBoards(queries: readonly Readonly<BoardQuery>[]): ExportBoard[] {
-    return this.pool?.exported(queries) ?? [];
+    return this.pool?.exported(queries, this.reads?.beatmap) ?? [];
   }
 
   /**
@@ -339,7 +342,7 @@ export class WidgetFeed {
   ): void {
     this.sources = sources;
     this.online = online;
-    this.ask = ask;
+    this.ask = notingLost(ask, this.lostPictures);
     this.play = play;
     this.pool = play.pool;
     this.wanted = play.wanted;

@@ -96,11 +96,7 @@ function newer(known: WebsiteRead<unknown> | null, told: WebsiteRead<unknown>): 
 
 /** Whether `read` is missing though the osu! API is set up. */
 export function isLost(read: WebsiteRead<unknown> | null): boolean {
-  return (
-    read?.state === 'missing' &&
-    read.reason !== 'notConfigured' &&
-    read.reason !== 'keychainUnavailable'
-  );
+  return read?.state === 'missing' && !BARRING.has(read.reason);
 }
 
 /** The questions asked for one play, each once: whoever asks it again gets the same answer. */

@@ -39,6 +39,22 @@ export function askThrough(bridge: Pick<OrdBridge, 'invoke'>): Ask {
   };
 }
 
+/** `ask`, which keeps in `lost` the addresses of the pictures that could not be had when last asked for. */
+export function notingLost(ask: Ask, lost: Set<string>): Ask {
+  return async (channel, request) => {
+    const answer = await ask(channel, request);
+    if (channel === 'osuApi.pictures') {
+      const { urls } = request as IpcRequest<'osuApi.pictures'>;
+      const hashes = answer as IpcResponse<'osuApi.pictures'> | null;
+      urls.forEach((url, index) => {
+        if ((hashes?.[index] ?? null) === null) lost.add(url);
+        else lost.delete(url);
+      });
+    }
+    return answer;
+  };
+}
+
 /** Whose play it is, on what. */
 export interface OnlinePlay {
   /** The MD5 of the difficulty's `.osu`; nothing is asked of a difficulty without one. */
