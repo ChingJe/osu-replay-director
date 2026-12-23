@@ -1,5 +1,6 @@
 import { TIME_EPSILON, clipEnd } from '../clips.ts';
 import type { EditTimeline } from '../edit-timeline.ts';
+import { shown } from '../card-backgrounds.ts';
 import { linkOf } from '../links.ts';
 import { lengthLimits } from '../length-limits.ts';
 import { ELEMENT_TYPE_INFO } from '../../styles/element-types.ts';
@@ -7,6 +8,7 @@ import { playfieldClipsOf } from '../playfield-look.ts';
 import { startsBeforePlayIsOver } from '../final-tag.ts';
 import { followSound, replayedEnd } from './card-song.ts';
 import {
+  dropLinksOf,
   endOf,
   placeOf,
   refuse,
@@ -14,7 +16,6 @@ import {
   snap,
   touch,
   trackLabel,
-  dropLinksOf,
 } from './draft.ts';
 import type { AnyClip, AnyTrack, Draft } from './draft.ts';
 import { trimClip } from './geometry.ts';
@@ -43,9 +44,6 @@ export const tracksOf = (timeline: Readonly<EditTimeline>): readonly AnyTrack[] 
   ...timeline.video,
   ...timeline.audio,
 ];
-
-export const shown = (track: Readonly<AnyTrack>, clip: Readonly<AnyClip>): boolean =>
-  !clip.disabled && !(track.kind === 'video' && track.disabled);
 
 /** What of the card's link goes with it: a play can be linked too, and stays. */
 function companions(timeline: Readonly<EditTimeline>, card: Carried['card']): Set<string> {

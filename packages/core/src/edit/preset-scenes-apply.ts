@@ -8,7 +8,7 @@ import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneChoice } from '../style-packs/scene-styles.ts';
 import type { BackgroundLook } from './build-timeline.ts';
-import { backgroundsOfCards, layBehind } from './card-backgrounds.ts';
+import { backgroundsOfCards, darkeningBackgrounds, layBehind } from './card-backgrounds.ts';
 import { orderedCardsOf } from './card-look.ts';
 import type { EditTimeline, VideoClip } from './edit-timeline.ts';
 import { structureTracks } from './structure-tracks.ts';
@@ -25,10 +25,10 @@ export type PresetSceneLookOf = (clip: Readonly<VideoClip>) => VideoClip | null;
  * n-th card takes the n-th look and the cards past the last look take the last; style, options
  * and theme as the layout preset has them (not resolved; a style this version lacks is drawn in
  * the scene's default). Times, cuts, transforms, names and the enabled state stay. The background
- * clip under each card (see `backgroundsOfCards`) takes the colour `backgroundOf` gives for the
- * card's scene and new look, and the dimming and blur the look says, else those `backgroundOf`
- * gives; a card without one takes them itself, and keeps its own when the look does not say. The
- * failure effect takes the theme of the first look of the results card.
+ * clip under each card (see `backgroundsOfCards`) takes the dimming, blur and colour `backgroundOf`
+ * gives for the card's scene and new look. The dimming and blur the look itself says go to what
+ * darkens the picture under the card (see `darkeningBackgrounds`): that clip, else the card, which
+ * keeps its own when the look does not say. The failure effect takes the theme of the first look of the results card.
  *
  * Told one clip at a time (see `PresetSceneLookOf`): a card, the background clip under a card, or
  * the failure effect. `applyLayoutPresetScenes` puts these on the time line.
@@ -39,6 +39,7 @@ export function presetScenesLookOf(
   backgroundOf: (scene: SceneKind, choice: Readonly<SceneChoice>) => Readonly<BackgroundLook>,
 ): PresetSceneLookOf {
   const twins = backgroundsOfCards(timeline);
+  const darkening = darkeningBackgrounds(timeline);
   const work = copyData(timeline) as EditTimeline;
   /** The clips applying changes, by id, as it leaves them. */
   const changed = new Map<string, VideoClip>();
@@ -58,7 +59,8 @@ export function presetScenesLookOf(
       else card.hiddenMods = [...choice.hiddenMods];
       changed.set(card.id, card);
       const twin = pictures?.clips.find((clip) => clip.id === twins.get(card.id));
-      layBehind(card, twin, choice.behind, () => backgroundOf(kind, choice));
+      const under = { own: twin, darkens: darkening.has(card.id) };
+      layBehind(card, under, choice.behind, () => backgroundOf(kind, choice));
       if (twin !== undefined) changed.set(twin.id, twin);
     }
   }

@@ -5,7 +5,12 @@ import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { backgroundsOfCards } from '../src/edit/card-backgrounds.ts';
 import { cardLookKey, cardLooksOf, newCardLooksOf } from '../src/edit/card-look.ts';
 import { clipProperties } from '../src/edit/clip-properties.ts';
-import type { BackgroundClip, EditTimeline, SceneClip } from '../src/edit/edit-timeline.ts';
+import type {
+  BackgroundClip,
+  EditTimeline,
+  PlayfieldClip,
+  SceneClip,
+} from '../src/edit/edit-timeline.ts';
 import { sceneClip } from '../src/edit/media-clips.ts';
 import { applyLayoutPresetScenes } from '../src/edit/preset-scenes-apply.ts';
 import { timelineStructure } from '../src/edit/preset-tracks.ts';
@@ -155,7 +160,7 @@ describe('the look of a card', () => {
   const ownOf = (value: EditTimeline): BackgroundClip =>
     clipOf(value, backgroundsOfCards(value).get('results')!) as BackgroundClip;
 
-  it('is that of its own background clip when it has one, never both', () => {
+  it('is that of its own background clip, where no play is under it and it has none set', () => {
     const style = { dim: 0.7, blur: 28, colour: '#102030' };
     const laid = (value: EditTimeline, said: typeof behind | undefined) => {
       const looks = builtinSceneLooks();
@@ -163,17 +168,35 @@ describe('the look of a card', () => {
       const made = applyLayoutPresetScenes(value, looks, () => style);
       const { dim, blur, colour } = ownOf(made);
       expect(colour).toBe(style.colour);
-      expect(Object.hasOwn(card(made, 'results'), 'behind')).toBe(false);
-      return { dim, blur };
+      return { card: card(made, 'results').behind, own: { dim, blur } };
     };
-    const both = built();
-    card(both, 'results').behind = { dim: 0.5, blur: 5 };
-    for (const value of [built(), both]) {
-      expect(laid(value, undefined)).toEqual({ dim: 0.7, blur: 28 });
-      expect(laid(value, behind)).toEqual(behind);
-      expect(laid(value, OFF)).toEqual(OFF);
-      expect(cardLooksOf(value, builtinSceneLooks()).results).toEqual(builtinSceneLooks().results);
-    }
+    const own = { dim: 0.7, blur: 28 };
+    const said = (value: EditTimeline) =>
+      cardLooksOf(value, builtinSceneLooks()).results.map((look) => look.behind);
+    expect(laid(built(), undefined)).toEqual({ card: undefined, own });
+    expect(laid(built(), behind)).toEqual({ card: undefined, own: behind });
+    expect(laid(built(), OFF)).toEqual({ card: undefined, own: OFF });
+    expect(said(built())).toEqual([undefined]);
+    const set = built();
+    const mine = { dim: 0.5, blur: 5 };
+    card(set, 'results').behind = mine;
+    expect(laid(set, undefined)).toEqual({ card: mine, own });
+    expect(laid(set, behind)).toEqual({ card: behind, own });
+    expect(laid(set, OFF)).toEqual({ card: undefined, own });
+    expect(said(set)).toEqual([mine]);
+    // The play goes on under the card, on a track below it.
+    const over = built();
+    const play = clipOf(over, 'playfield-1') as PlayfieldClip;
+    play.outPoint += 2000;
+    expect(laid(over, undefined)).toEqual({ card: undefined, own });
+    expect(laid(over, behind)).toEqual({ card: behind, own });
+    expect(said(over)).toEqual([undefined]);
+    play.disabled = true;
+    expect(laid(over, behind)).toEqual({ card: undefined, own: behind });
+    play.disabled = false;
+    over.video.push(over.video.splice(1, 1)[0]!);
+    expect(over.video.at(-1)!.clips).toContain(play);
+    expect(laid(over, behind)).toEqual({ card: undefined, own: behind });
     const made = built({ behind });
     expect(card(made, 'results').behind).toBeUndefined();
     expect(ownOf(made)).toMatchObject(behind);

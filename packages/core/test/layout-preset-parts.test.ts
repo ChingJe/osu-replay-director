@@ -224,10 +224,11 @@ describe('applyLayoutPresetToJob', () => {
     expect(job.output.fileNameTemplate).toBe('{player} - {title}');
   });
 
-  it('darkens what is under a card once: its own background when it has one, else the card', () => {
+  it('lays what a look says of the picture under a card on what darkens it, as the studio does', () => {
     const behind = { dim: 0.3, blur: 5 };
     const layoutPreset = layoutPresetWithParts(sampleLayoutPreset(), ['scenes']);
-    const laid = (own: boolean, said: typeof behind | undefined) => {
+    const mine = { dim: 0.9, blur: 9 };
+    const laid = (own: boolean, set: boolean, said: typeof behind | undefined) => {
       const job = sampleExportJob();
       const card = cardClipsOf(job.timeline).find(({ scene }) => scene === 'results')!;
       const id = backgroundsOfCards(job.timeline).get(card.id);
@@ -236,7 +237,7 @@ describe('applyLayoutPresetToJob', () => {
         for (const track of job.timeline.video)
           track.clips = track.clips.filter((clip) => clip.id !== id);
       }
-      card.behind = { dim: 0.9, blur: 9 };
+      if (set) card.behind = mine;
       const scenes = structuredClone(layoutPreset.parts.scenes!);
       for (const look of scenes.results) {
         delete look.behind;
@@ -250,12 +251,14 @@ describe('applyLayoutPresetToJob', () => {
       const of = under?.kind === 'background' ? { dim: under.dim, blur: under.blur } : undefined;
       return { on, of, style: { dim: style.dim, blur: style.blur } };
     };
-    expect(laid(true, behind)).toMatchObject({ on: undefined, of: behind });
-    const silent = laid(true, undefined);
+    expect(laid(true, false, behind)).toMatchObject({ on: undefined, of: behind });
+    const silent = laid(true, false, undefined);
     expect(silent).toMatchObject({ on: undefined, of: silent.style });
-    expect(laid(false, behind)).toMatchObject({ on: behind, of: undefined });
-    expect(laid(false, undefined).on).toEqual({ dim: 0.9, blur: 9 });
-    expect(laid(false, { dim: 0, blur: 0 }).on).toBeUndefined();
+    expect(laid(true, true, behind)).toMatchObject({ on: behind, of: silent.style });
+    expect(laid(true, true, undefined)).toMatchObject({ on: mine, of: silent.style });
+    expect(laid(false, false, behind)).toMatchObject({ on: behind, of: undefined });
+    expect(laid(false, true, undefined).on).toEqual(mine);
+    expect(laid(false, true, { dim: 0, blur: 0 }).on).toBeUndefined();
   });
 
   it('refuses a layout preset whose frame rate is not the job’s, as its time line is cut at the job’s frames', () => {

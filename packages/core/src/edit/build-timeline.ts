@@ -164,7 +164,7 @@ function backgroundClips(
     if (clip.kind === 'scene') {
       const look = looks.cards[clip.scene];
       const own = add(sceneBackgroundId(clip.id), clip.start, clip.duration, look);
-      layBehind(clip, own, clip.behind, () => look);
+      layBehind(clip, { own, darkens: true }, clip.behind, () => look);
     } else if (clip.kind === 'playfield') {
       const failure = sequence.find((other) => other.kind === 'fail');
       const end = failure === undefined ? clipEnd(clip, rate) : clipEnd(failure, rate);

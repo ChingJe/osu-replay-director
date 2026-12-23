@@ -2,7 +2,7 @@
 
 import { behindField } from '../../scenes/card-behind.ts';
 import type { CardBehind } from '../../scenes/card-behind.ts';
-import { backgroundsOfCards } from '../card-backgrounds.ts';
+import { backgroundsOfCards, shown } from '../card-backgrounds.ts';
 import { TIME_EPSILON, clipEnd, fitFades } from '../clips.ts';
 import type {
   EditTimeline,
@@ -26,14 +26,7 @@ import type { AnyClip, AnyTrack, Draft } from './draft.ts';
 import { trimClip } from './geometry.ts';
 import { takeOut } from './ripple.ts';
 import type { EditContext, EditResult } from './timeline-edit.ts';
-import {
-  belongsToPlay,
-  cardFadeOut,
-  endPlan,
-  resultsCards,
-  shown,
-  tracksOf,
-} from './video-ends.ts';
+import { belongsToPlay, cardFadeOut, endPlan, resultsCards, tracksOf } from './video-ends.ts';
 import type { Carried } from './video-ends.ts';
 
 const BEATMAP_CARD_MS = 2000;
