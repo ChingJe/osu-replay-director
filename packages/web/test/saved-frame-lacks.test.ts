@@ -88,7 +88,10 @@ function previewOf(timeline: EditTimeline, judge?: CardPlaceJudge) {
     waiting: () => {},
   } as unknown as FrameHost;
   return {
-    opened: async () => (await timed(cache.playScenes())).value!,
+    async opened() {
+      await timed(feed.settled);
+      return (await timed(cache.playScenes())).value!;
+    },
     async frameAt(ms: number) {
       const { warnings, scenes } = (await timed(loadFrame(host, ms))).value!;
       return { warnings, scenes: scenes as PlayScenes | null };

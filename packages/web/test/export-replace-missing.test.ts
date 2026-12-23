@@ -108,6 +108,16 @@ describe('replacing a missing file before an export', () => {
     expect(state.undoLabel).toBe('Replace file');
   });
 
+  it('replaces it in the video alone when the studio’s project no longer has it', async () => {
+    const { state, host } = await open();
+    call.mockResolvedValue(CHOSEN);
+    state.commit({ timeline: newTimeline() }, 'Delete');
+    const edited = state.committed;
+    expect(await host.replace(MISSING)).toEqual({ made: [PICTURE] });
+    expect(state.committed).toBe(edited);
+    expect(state.undoLabel).toBe('Delete');
+  });
+
   it('waits for the edit in progress, and keeps it', async () => {
     const { state, host } = await open();
     call.mockResolvedValue(CHOSEN);

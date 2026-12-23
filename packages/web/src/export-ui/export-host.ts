@@ -25,11 +25,11 @@ import { replaceMissingFile } from './replace-missing.ts';
 import type { YoutubeFilesMaker } from './youtube-row.ts';
 
 /**
- * The dialog's host for the job of `project`, opened in the studio as `state`; `remake` makes the
- * job again with a file replaced in both.
+ * The dialog's host for the job of the project `exported` gives, opened in the studio as `state`;
+ * `remake` makes the job again with a file replaced in the former.
  */
 function exportDialogHost(
-  project: StudioProject,
+  exported: () => StudioProject,
   state: StudioState,
   remake: (replaced: string, by: AssetRef) => ExportJob,
   remember: ExportDialogHost['remember'],
@@ -37,13 +37,15 @@ function exportDialogHost(
   openMixer: () => void,
 ): ExportDialogHost {
   const files = libraryFileChooser((message, kind) => showToast(message, kind), state);
+  const { inOut, timeline } = exported();
   return {
-    marks: { ...project.inOut, end: timelineEnd(project.timeline) },
+    marks: { ...inOut, end: timelineEnd(timeline) },
     remember,
     youtube,
     openMixer,
     missing: (job) => findOfflineMedia(job, hasAsset),
-    replace: (sha256) => replaceMissingFile(state, files, sha256, (by) => remake(sha256, by)),
+    replace: (sha256) =>
+      replaceMissingFile(exported().timeline, state, files, sha256, (by) => remake(sha256, by)),
   };
 }
 
@@ -102,7 +104,7 @@ export async function openProjectExport(input: ProjectExport): Promise<void> {
   await openExportDialog(
     makeJob(project),
     exportDialogHost(
-      project,
+      () => project,
       input.state,
       remake,
       remember,
