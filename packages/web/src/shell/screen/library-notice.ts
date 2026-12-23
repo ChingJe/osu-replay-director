@@ -3,6 +3,7 @@ import { el } from '../../dom.ts';
 import { IpcCallError, call } from '../../ipc.ts';
 import { libraryProblemWords } from '../../library/library-problem.ts';
 import { describeError } from '../../messages.ts';
+import { settleSaves } from '../../project/save-guard.ts';
 import { openSettings } from '../../settings/settings-screen.ts';
 import { note } from '../../settings/settings-context.ts';
 import { icon } from '../../ui/icons.ts';
@@ -20,9 +21,18 @@ function actionButton(label: string, action: string, run: () => void): HTMLButto
   return button;
 }
 
-export async function openChosenLibrary(): Promise<boolean> {
+/** `reread` hears of the folder that is still away: others may be back, so the lists are read again. */
+export async function openChosenLibrary(
+  reread: (problem: LibraryProblem) => void = () => {},
+): Promise<boolean> {
   // Lets the folders be written again that are out of osu! now, before what waits is saved.
-  await call('library.problem', { again: true });
+  const problem = await call('library.problem', { again: true });
+  if (problem?.kind === 'folderAway') {
+    await settleSaves();
+    reread(problem);
+    showToast(`${problem.folder} still leads to a place that is not there.`, 'warning');
+    return false;
+  }
   return switchLibrary(
     () => call('library.openChosen', {}),
     () =>
@@ -35,11 +45,15 @@ export async function openChosenLibrary(): Promise<boolean> {
   );
 }
 
-export function libraryNotice(problem: LibraryProblem, move: () => void): HTMLElement {
+export function libraryNotice(
+  problem: LibraryProblem,
+  move: () => void,
+  reread: (problem: LibraryProblem) => void,
+): HTMLElement {
   const words = libraryProblemWords(problem);
   const retry = actionButton('Try again', 'retry-library', () => {
     retry.disabled = true;
-    openChosenLibrary().then(
+    openChosenLibrary(reread).then(
       (opened) => {
         retry.disabled = opened;
       },

@@ -23,6 +23,7 @@ import { mergeBeatmapSets, mergeReplays } from '../installs/merge.ts';
 import type { LocalSources, SourceConfiguration } from '../installs/sources.ts';
 import { deleteImportedItems } from './delete-items.ts';
 import type { TrashItem } from '../fs/trash.ts';
+import { folderOfImport } from '../import/importer.ts';
 import type { ImportOptions } from '../import/importer.ts';
 import { importedItemPath, openImportedItems, rereadImportedItems } from './imported.ts';
 import { SkinRecord, skinRecordPath } from '../model/skin-record.ts';
@@ -157,7 +158,8 @@ export interface LibraryOptions {
    * drop cached directory listings of the folders being served.
    */
   onChange?: () => void;
-  refuseWrites?: () => Promise<void>;
+  /** Rejects while the folder of one of `kinds` must not, or cannot, be written. */
+  refuseWrites?: (kinds: readonly LibraryKind[]) => Promise<void>;
   /** The local osu! installations to list along with the imported items (started by the caller). */
   local?: LocalSources | null;
 }
@@ -218,11 +220,11 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
   let changing = 0;
   const unchanged: (() => void)[] = [];
   /** Runs a change of the library's files, refused while a task has the library to itself. */
-  const change = async <T>(task: () => Promise<T>): Promise<T> => {
+  const change = async <T>(kinds: readonly LibraryKind[], task: () => Promise<T>): Promise<T> => {
     refuseWhileExclusive();
     changing++;
     try {
-      await options.refuseWrites?.();
+      await options.refuseWrites?.(kinds);
       return await task();
     } finally {
       changing--;
@@ -310,7 +312,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
     rescan: async (sources) => (local === null ? [] : local.rescan(sources)),
     rereadImported: async () => {
       if (halted || exclusive) return [];
-      const kinds = await change(() =>
+      const kinds = await change(['songs', 'skins', 'replays'], () =>
         imported.importer.exclusive(() => rereadImportedItems(imported, warn)),
       );
       if (kinds.length > 0) options.onChange?.();
@@ -344,7 +346,9 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
             type,
             id,
             change: result,
-          } = await change(() => imported.importer.importFile(filePath, importOptions));
+          } = await change([folderOfImport(filePath)], () =>
+            imported.importer.importFile(filePath, importOptions),
+          );
           options.onChange?.();
           results.push({ path: filePath, ok: true, type, id: importedId(id), change: result });
         } catch (error) {
@@ -361,7 +365,9 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
           type,
           id,
           change: result,
-        } = await change(() => imported.importer.importReplayBytes(bytes, fileName, apiScoreId));
+        } = await change(['replays'], () =>
+          imported.importer.importReplayBytes(bytes, fileName, apiScoreId),
+        );
         options.onChange?.();
         return { path: fileName, ok: true, type, id: importedId(id), change: result };
       } catch (error) {
@@ -379,7 +385,9 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
         );
         return items.map((item) => ({ kind: item.kind, id: item.id, ok: false, error }));
       }
-      const results = await change(() => deleteImportedItems(imported, items, trash, warn));
+      const results = await change([...new Set(items.map(({ kind }) => kind))], () =>
+        deleteImportedItems(imported, items, trash, warn),
+      );
       if (results.some((result) => result.ok)) options.onChange?.();
       return results;
     },

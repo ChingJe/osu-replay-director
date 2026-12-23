@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import type { Stats } from 'node:fs';
 import { copyFile, mkdir, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ImportChange, ImportKind } from '@ord/core';
+import type { ImportChange, ImportKind, LibraryKind } from '@ord/core';
 import type { DataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
 import { sanitizeId } from '../ids.ts';
@@ -58,6 +58,13 @@ function importKindOf(fileName: string): ImportKind {
     );
   }
   return kind;
+}
+
+/** The folder of the library that the file goes into; rejects what is no kind that is imported. */
+export function folderOfImport(fileName: string): LibraryKind {
+  return ({ beatmapset: 'songs', skin: 'skins', replay: 'replays' } as const)[
+    importKindOf(fileName)
+  ];
 }
 
 /**

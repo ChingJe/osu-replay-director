@@ -3,6 +3,12 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 const askUnsaved = vi.fn<() => Promise<boolean>>();
 vi.mock('../src/shell/projects/unsaved-dialog.ts', () => ({ askUnsaved: () => askUnsaved() }));
 
+const showToast = vi.hoisted(() => vi.fn());
+vi.mock('../src/ui/toast.ts', async (original) => ({
+  ...(await original<typeof import('../src/ui/toast.ts')>()),
+  showToast,
+}));
+
 const blocked = vi.hoisted(() => ({ now: false }));
 vi.mock('../src/ui/block-input.ts', () => ({
   blockInput: () => {
@@ -28,11 +34,18 @@ const META = {
   createdAt: 0,
 };
 const ID = '111111111111';
+const AWAY = {
+  kind: 'folderAway',
+  folder: '/library/assets',
+  place: '/d',
+  away: ['/library/assets'],
+};
 
 let log: string[];
 let leadsIntoOsu: boolean;
 let linkReplaced: boolean;
 let drive: 'there' | 'missing' | 'unconfirmed';
+let folderAway: boolean;
 let whileOpening: () => void;
 let leave: () => Promise<void>;
 
@@ -48,6 +61,7 @@ beforeEach(async () => {
   leadsIntoOsu = true;
   linkReplaced = false;
   drive = 'there';
+  folderAway = false;
   blocked.now = false;
   whileOpening = () => {};
   leave = async () => {};
@@ -64,6 +78,7 @@ beforeEach(async () => {
       return refuse(channel === 'library.openChosen' ? code : 'WRITE_FAILED');
     }
     if (channel === 'library.openChosen') leadsIntoOsu = false;
+    if (channel === 'library.problem' && folderAway) return { ok: true, value: AWAY };
     return { ok: true, value: null };
   };
   const reload = () => {
@@ -76,6 +91,7 @@ beforeEach(async () => {
 afterEach(() => {
   vi.unstubAllGlobals();
   askUnsaved.mockReset();
+  showToast.mockReset();
 });
 
 it('stays, with nothing lost, when the user does not want to lose what cannot be saved', async () => {
@@ -85,6 +101,23 @@ it('stays, with nothing lost, when the user does not want to lose what cannot be
   leadsIntoOsu = false;
   await flushProjects();
   expect(log.at(-1)).toBe('projects.save');
+});
+
+it('asks nothing and keeps what waits while a folder of the open library is still away', async () => {
+  folderAway = true;
+  expect(await openChosenLibrary()).toBe(false);
+  expect(log).toEqual(['library.problem', 'projects.save!']);
+  expect(showToast).toHaveBeenCalledWith(expect.stringContaining('/library/assets'), 'warning');
+  expect(askUnsaved).not.toHaveBeenCalled();
+  folderAway = false;
+  leadsIntoOsu = false;
+  expect(await openChosenLibrary()).toBe(true);
+  expect(log.slice(2)).toEqual([
+    'library.problem',
+    'projects.save',
+    'library.openChosen',
+    'reload',
+  ]);
 });
 
 it.each(['missing', 'unconfirmed'] as const)(
@@ -122,4 +155,15 @@ it('saves what waits once the folder is out of osu!, without asking', async () =
   expect(await openChosenLibrary()).toBe(true);
   expect(log).toEqual(['library.problem', 'projects.save', 'library.openChosen', 'reload']);
   expect(askUnsaved).not.toHaveBeenCalled();
+});
+
+it('writes what can be written, and reads the lists again, when one of two folders is back', async () => {
+  folderAway = true;
+  leadsIntoOsu = false;
+  const reread = vi.fn(() => log.push('reread'));
+  expect(await openChosenLibrary(reread)).toBe(false);
+  expect(log).toEqual(['library.problem', 'projects.save', 'reread']);
+  expect(reread).toHaveBeenCalledWith(AWAY);
+  await flushProjects();
+  expect(log).toHaveLength(3);
 });

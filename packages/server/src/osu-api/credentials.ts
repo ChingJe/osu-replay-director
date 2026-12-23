@@ -6,12 +6,13 @@
  * `basic_text` fallback on Linux), nothing is stored and the API cannot be set up.
  */
 
-import { mkdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { OsuApiCredentials } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { isRecord } from '../fs/json-guards.ts';
+import { readOwnJson, refuseLater } from '../fs/own-json.ts';
 
 /** What the system's keychain is, as far as the application can tell. */
 export interface KeychainInfo {
@@ -21,7 +22,10 @@ export interface KeychainInfo {
   readonly name: string;
 }
 
-/** Stored credentials; `load` resolves null when there are none (or they cannot be decrypted). */
+/**
+ * Stored credentials; `load` resolves null when there are none (or they cannot be decrypted). Those
+ * of a newer version are never changed: every method but `keychain` rejects with NEWER_VERSION.
+ */
 export interface CredentialStore {
   /** The keychain the secret is kept in; asking it may take a moment the first time. */
   keychain(): Promise<KeychainInfo>;
@@ -51,6 +55,17 @@ export interface Encryption {
   decrypt(data: Buffer): Promise<Decrypted>;
 }
 
+const FILE_VERSION = 1;
+
+/** `secret` is encrypted, in base64. */
+function storedFromJson(value: unknown): { clientId: number; secret: string } | null {
+  refuseLater(value, FILE_VERSION, 'The file with your osu! API credentials');
+  if (!isRecord(value) || value.version !== FILE_VERSION) return null;
+  const { clientId, secret } = value;
+  if (typeof clientId !== 'number' || !Number.isSafeInteger(clientId) || clientId < 1) return null;
+  return typeof secret === 'string' && secret.length > 0 ? { clientId, secret } : null;
+}
+
 /**
  * A {@link CredentialStore} in one file (`file`, absolute, in the application's own settings
  * folder): JSON `{ version: 1, clientId, secret }` where `secret` is the base64 of
@@ -73,21 +88,21 @@ export class EncryptedFileCredentialStore implements CredentialStore {
   async load(): Promise<OsuApiCredentials | null> {
     try {
       if (!(await this.encryption.keychain()).available) return null;
-      const parsed: unknown = JSON.parse(await readFile(this.file, 'utf-8'));
-      if (!isRecord(parsed) || parsed.version !== FILE_VERSION) return null;
-      const { clientId, secret } = parsed;
-      if (!Number.isSafeInteger(clientId) || (clientId as number) < 1) return null;
-      if (typeof secret !== 'string' || secret.length === 0) return null;
+      const read = await readOwnJson(this.file, storedFromJson);
+      if (read.state === 'newer') throw read.error;
+      if (read.state !== 'ok') return null;
+      const { clientId, secret } = read.value;
       const { text: clientSecret, reEncrypt } = await this.encryption.decrypt(
         Buffer.from(secret, 'base64'),
       );
       if (clientSecret.length === 0) return null;
-      const credentials = { clientId: clientId as number, clientSecret };
+      const credentials = { clientId, clientSecret };
       // Best effort: the file as it is still decrypts, so a failure here costs nothing.
       if (reEncrypt) await this.save(credentials).catch(() => {});
       return credentials;
-    } catch {
-      // Missing, damaged, or encrypted by another user, machine or keychain.
+    } catch (error) {
+      if (error instanceof OrdError && error.code === 'NEWER_VERSION') throw error;
+      // Not to be read now, or encrypted by another user, machine or keychain.
       return null;
     }
   }
@@ -99,6 +114,7 @@ export class EncryptedFileCredentialStore implements CredentialStore {
         'This system offers no keychain to keep the osu! API secret in.',
       );
     }
+    await this.refuseNewer();
     const secret = (await this.encryption.encrypt(credentials.clientSecret)).toString('base64');
     await mkdir(path.dirname(this.file), { recursive: true });
     // Readable by the user only (on POSIX systems): the secret is encrypted, but it is still
@@ -111,9 +127,12 @@ export class EncryptedFileCredentialStore implements CredentialStore {
   }
 
   async clear(): Promise<void> {
+    await this.refuseNewer();
     await rm(this.file, { force: true });
   }
-}
 
-/** The version of the credentials file. */
-const FILE_VERSION = 1;
+  private async refuseNewer(): Promise<void> {
+    const read = await readOwnJson(this.file, storedFromJson);
+    if (read.state === 'newer') throw read.error;
+  }
+}

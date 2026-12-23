@@ -22,7 +22,7 @@ import { swapsSides } from '@ord/core';
 import type { Orientation, VideoIndexTrack } from '@ord/core';
 import type { MediaFile } from './media-file.ts';
 import { orientTransform, shownSize } from './orient.ts';
-import { TrackDecoder } from './track-decoder.ts';
+import { TrackDecoder, keyFrameOf } from './track-decoder.ts';
 import type { CodecFactory, DecodedFrame } from './track-decoder.ts';
 import { BROWSER_VIDEO_BACKEND, videoReorder } from './video-clip.ts';
 import type { VideoBackend } from './video-clip.ts';
@@ -285,15 +285,6 @@ export class SourceFrames {
     return this.file.frameAt(ms, false);
   }
 
-  /** The first frame of the key frame at or before frame `index`: where a decoder starts for it. */
-  private async keyOf(index: number): Promise<number> {
-    const source = this.file.frameSource();
-    const sample = await source.decodeIndexOf(index);
-    const { before } = await source.startsAround(sample);
-    const [first] = await source.samples(before, before + 1);
-    return first === undefined ? index : first.presentation;
-  }
-
   private frame(bitmap: ImageBitmap, index: number, exact: boolean): SourceFrame {
     const orientation = this.video.orientation as Orientation;
     const size = shownSize(orientation, bitmap.width, bitmap.height);
@@ -331,7 +322,7 @@ export class SourceFrames {
   keyFrameAt(ms: number, height: number, request: FrameRequest = {}): Promise<SourceFrame> {
     return this.keys.run(
       async (signal) => {
-        const key = await this.keyOf(await this.indexAt(ms));
+        const key = await keyFrameOf(this.file.frameSource(), await this.indexAt(ms));
         signal.throwIfAborted();
         const id = `key:${key}:${height}`;
         let bitmap = this.recall(id);

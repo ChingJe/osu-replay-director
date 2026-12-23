@@ -7,6 +7,8 @@ import type { EditTimeline, ElementClip, SceneClip, VideoClip } from '../src/edi
 import { followLook } from '../src/edit/look-follow.ts';
 import { EDIT_LIMITS } from '../src/edit/limits.ts';
 import { KEPT_BOX_KEY } from '../src/styles/kept-options.ts';
+import { boxAfterStyleChange } from '../src/styles/reference-frame.ts';
+import { CTX, ok } from './edit-ops-fixtures.ts';
 import type { SceneChoice } from '../src/style-packs/scene-styles.ts';
 import type { LookProject } from '../src/edit/look-follow.ts';
 import {
@@ -236,6 +238,216 @@ describe('what the person changed stays theirs', () => {
     expect(combo(out.project).transform.rect).toEqual(BOX);
   });
 
+  it('leaves a clip nobody moved at the box the layout gives when only the style’s natural size changes', () => {
+    const boxed = spec((s) => (s.layout.boxes = { combo: BOX }));
+    const wide = structuredClone(boxed);
+    wide.places['styles/combo'].box = 300;
+    const moved = structuredClone(wide);
+    moved.layout.boxes = { combo: { ...BOX, x: 90 } };
+    const [a, b, c] = [boxed, wide, moved].map((one, index) => versionOf('a', index + 1, one)) as [
+      Version,
+      Version,
+      Version,
+    ];
+    const versions = [a, b, c];
+    const resized = follow(projectIn(a), versions, a, b);
+    expect(combo(resized.project).transform.rect).toEqual(BOX);
+    expect(combo(resized.project).options[KEPT_BOX_KEY]).toBeUndefined();
+    expect(follow(resized.project, versions, b, b, 'compare').modified).toEqual([]);
+    const next = follow(resized.project, versions, b, c);
+    expect(combo(next.project).transform.rect).toEqual({ ...BOX, x: 90 });
+  });
+
+  it('does the same for a clip of an older version than the one applied last', () => {
+    const sized = (n: number, box: number) =>
+      versionOf(
+        'a',
+        n,
+        spec((s) => {
+          s.layout.boxes = { combo: BOX };
+          s.places['styles/combo'].box = box;
+        }),
+      );
+    const versions = [sized(1, 200), sized(2, 300), sized(3, 300)];
+    // As pasted from before version 2: versions 2 and 3 are alike, version 1 is not.
+    const out = follow(projectIn(versions[0]!), versions, versions[1]!, versions[2]!);
+    expect(combo(out.project).transform.rect).toEqual(BOX);
+  });
+
+  it('does not make a clip bigger that the person moved but did not size', () => {
+    const boxed = spec((s) => (s.layout.boxes = { combo: BOX }));
+    const wide = structuredClone(boxed);
+    wide.places['styles/combo'].box = 300;
+    const [a, b] = [versionOf('a', 1, boxed), versionOf('a', 2, wide)];
+    const base = projectIn(a);
+    const position = { value: [70, 30] as [number, number], keys: [] };
+    const mine = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      transform: { ...clip.transform, position },
+    }));
+    const out = follow(mine, [a, b], a, b);
+    expect(combo(out.project).transform).toMatchObject({ rect: BOX, position });
+    expect(out.modified).toEqual(['place']);
+  });
+
+  it.each<[string, [number, number | null][], number[]]>([
+    [
+      'one version changes both',
+      [
+        [200, 200],
+        [300, 400],
+      ],
+      [1, 0, 1],
+    ],
+    [
+      'one version takes the box out',
+      [
+        [200, 200],
+        [300, null],
+      ],
+      [1, 0, 1],
+    ],
+    [
+      'the box changes before the style',
+      [
+        [200, 200],
+        [200, 400],
+        [300, 400],
+      ],
+      [1, 2, 1, 0, 2],
+    ],
+    [
+      'the box goes before the style changes',
+      [
+        [200, 200],
+        [200, null],
+        [300, null],
+      ],
+      [1, 2, 0],
+    ],
+  ])(
+    'keeps the size of a clip the person only moved over many versions: %s',
+    (_name, sizes, trip) => {
+      const versions = sizes.map(([natural, width], index) =>
+        versionOf(
+          'a',
+          index + 1,
+          spec((s) => {
+            s.places['styles/combo'].box = natural;
+            s.layout.boxes = width === null ? {} : { combo: { ...BOX, width } };
+          }),
+        ),
+      );
+      const first = projectIn(versions[0]!);
+      const position = { value: [70, 30] as [number, number], keys: [] };
+      let project = edit(first, combo(first).id, (clip) => ({
+        ...clip,
+        transform: { ...clip.transform, position },
+      }));
+      let at = versions[0]!;
+      for (const index of trip) {
+        const to = versions[index]!;
+        project = follow(project, versions, at, to).project;
+        expect(combo(project).transform, `version ${to.n}`).toMatchObject({ rect: BOX, position });
+        at = to;
+      }
+      // From here on the size is the person's too.
+      const sized = edit(project, combo(project).id, (clip) => ({
+        ...clip,
+        transform: { ...clip.transform, rect: { ...BOX, width: 120 } },
+      }));
+      const other = versions.find(
+        ({ spec: { places } }) => places['styles/combo'].box !== at.spec.places['styles/combo'].box,
+      )!;
+      const natural = (version: Version) => version.spec.places['styles/combo'].box;
+      expect(combo(follow(sized, versions, at, other).project).transform.rect?.width).toBe(
+        (120 * natural(other)) / natural(at),
+      );
+    },
+  );
+
+  it.each([
+    ['its options are reset', { resetOptions: true }],
+    ['its style is chosen again', { styleId: draftId('a', 'styles/combo', 2) }],
+  ] as const)('keeps the size of a clip the person only moved after %s', (_name, change) => {
+    const boxed = versionOf(
+      'a',
+      1,
+      spec((s) => (s.layout.boxes = { combo: BOX })),
+    );
+    const wide = versionOf(
+      'a',
+      2,
+      spec((s) => {
+        s.places['styles/combo'].box = 300;
+        s.layout.boxes = { combo: { ...BOX, width: 400 } };
+      }),
+    );
+    const versions = [boxed, wide];
+    const position = { value: [70, 30] as [number, number], keys: [] };
+    const base = projectIn(boxed);
+    const moved = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      transform: { ...clip.transform, position },
+    }));
+    const { project } = follow(moved, versions, boxed, wide);
+    const { styles, placeOf } = inputOf(versions, boxed, wide).context;
+    const boxOnStyleChange = (from: string, to: string) =>
+      boxAfterStyleChange(placeOf(from), placeOf(to));
+    const { timeline } = ok(
+      project.timeline,
+      { op: 'setLook', clips: [combo(project).id], ...change },
+      { ...CTX, styles, boxOnStyleChange },
+    );
+    const back = follow({ ...project, timeline }, versions, wide, boxed).project;
+    expect(combo(back).transform).toMatchObject({ rect: BOX, position });
+    const other = ok(
+      project.timeline,
+      {
+        op: 'setLook',
+        clips: [combo(project).id],
+        styleId: boxed.styles['styles/combo'].manifest.id,
+      },
+      { ...CTX, styles, boxOnStyleChange },
+    );
+    expect(combo({ ...project, timeline: other.timeline }).options).not.toHaveProperty(
+      KEPT_BOX_KEY,
+    );
+  });
+
+  it('keeps what the layout says of an option when only the style’s default changes', () => {
+    const said = spec((s) => {
+      for (const place of PLACES) s.layout.sizes[place] = 10;
+    });
+    const other = structuredClone(said);
+    for (const place of PLACES) other.places[place].sizeDefault = 20;
+    const [a, b] = [versionOf('a', 1, said), versionOf('a', 2, other)];
+    const { project } = follow(projectIn(a), [a, b], a, b);
+    const looks = [combo(project), results(project), project.scenes.results[0]!, project.thumbnail];
+    expect(looks.map(({ options }) => options.size)).toEqual([10, 10, 10, 10]);
+  });
+
+  it.each([
+    ['another default', 20],
+    ['the default the person’s value is', 10],
+  ])('keeps a value the person set to the style’s default when the style gets %s', (_name, now) => {
+    const said = spec((s) => (s.layout.sizes = { 'styles/combo': 30, thumbnail: 30 }));
+    const later = structuredClone(said);
+    for (const place of PLACES) later.places[place].sizeDefault = now;
+    later.layout.sizes = { 'styles/combo': 35, thumbnail: 35 };
+    const [a, b] = [versionOf('a', 1, said), versionOf('a', 2, later)];
+    const base = projectIn(a);
+    const mine = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      options: { ...clip.options, size: 10 },
+    }));
+    mine.thumbnail = { ...mine.thumbnail, options: { ...mine.thumbnail.options, size: 10 } };
+    const out = follow(mine, [a, b], a, b);
+    expect(combo(out.project).options.size).toBe(10);
+    expect(out.project.thumbnail.options.size).toBe(10);
+    expect(out.modified).toEqual(['options.size']);
+  });
+
   it('tells nothing of a value the person changed to what the new version gives', () => {
     const v2 = versionOf(
       'a',
@@ -269,6 +481,32 @@ describe('what the person changed stays theirs', () => {
     expect(combo(there.project).options.size).toBe(10);
     const back = follow(there.project, [v1, v2], v1, v2);
     expect(combo(back.project).options.size).toBe(30);
+  });
+
+  it('forgets such a value also at a version that cannot take it', () => {
+    const said = (n: number, change: (copy: VersionSpec) => void) =>
+      versionOf('a', n, spec(change));
+    const large = said(2, (s) => (s.layout.sizes = { 'styles/combo': 30 }));
+    const narrow = said(3, (s) => {
+      s.places['styles/combo'].sizeDefault = 5;
+      s.places['styles/combo'].sizeMax = 8;
+    });
+    const versions = [v1, large, narrow];
+    const base = projectIn(large);
+    let project = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      options: { ...clip.options, size: 10 },
+    }));
+    const sizes = [];
+    for (const [from, to] of [
+      [large, v1],
+      [v1, narrow],
+      [narrow, large],
+    ] as const) {
+      project = follow(project, versions, from, to).project;
+      sizes.push(combo(project).options.size);
+    }
+    expect(sizes).toEqual([10, 5, 30]);
   });
 
   it('tells a value of the person’s that the style shown cannot take as theirs, and returns it when one can', () => {

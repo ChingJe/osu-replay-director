@@ -133,6 +133,8 @@ export class StableAdapter implements SourceAdapter {
       state: result.problem === 'busy' ? 'stale' : 'ready',
       apply: () => {
         this.#items = stableItems(result.index);
+        const { counts, songsPath } = result.index;
+        if (counts.beatmapSets > 0) this.#context.songsFound(request.root, songsPath);
       },
       ...(tasks.length === 0
         ? {}
