@@ -6,10 +6,12 @@ import { ACCENT, inkOn } from '../expr.ts';
 import { avatar, modChips, placed } from '../parts/index.ts';
 import type { PartContext } from '../parts/index.ts';
 import { KIND_COLOUR } from '../parts/judgements.ts';
+import { CENTRE, CENTRED_ROOM, LEFT, TEXT_WIDTH, WIDTH } from './drawing.ts';
 import type { VerticalCardDrawing } from './drawing.ts';
 import {
   DANGER,
   FAILED,
+  PLACE_ROOM,
   accuracyText,
   besidePlace,
   creditLine,
@@ -28,10 +30,7 @@ import {
   songText,
 } from './results-parts.ts';
 
-const LEFT = 120;
-const WIDTH = 840;
-const CENTRE = LEFT + WIDTH / 2;
-const HALF = { width: 415, height: 150, lean: 30 } as const;
+const HALF = { width: 343, height: 156, lean: 30 } as const;
 
 const RING = { cy: 540, radius: 236, line: 14, from: 0.72 * Math.PI, sweep: 1.56 * Math.PI };
 const DISC = RING.radius - 18;
@@ -130,14 +129,14 @@ function grade(context: PartContext): StyleNode[] {
 }
 
 function song(context: PartContext): StyleNode {
-  const line = { x: CENTRE, align: 'center', room: WIDTH } as const;
+  const line = { x: CENTRE, align: 'center', room: CENTRED_ROOM } as const;
   return placed(
     'song',
     { x: 0, y: 0 },
     onPicture([
       songText(context, 'title', {
         ...line,
-        y: 886,
+        y: 880,
         size: 60,
         weight: 800,
         colour: 'theme.text',
@@ -145,8 +144,8 @@ function song(context: PartContext): StyleNode {
       }),
       songText(context, 'version', {
         ...line,
-        y: 938,
-        size: 38,
+        y: 934,
+        size: 40,
         weight: 700,
         colour: SECONDARY_TEXT,
       }),
@@ -177,7 +176,7 @@ function leaningPlate(id: string, side: 'left' | 'right', fill: string): StyleNo
 function ppPlate(context: PartContext): StyleNode {
   return placed(
     'pp-plate',
-    { x: LEFT, y: 974 },
+    { x: LEFT, y: 968 },
     [
       { ...leaningPlate('pp-fill', 'left', ACCENT), visible: `not (${FAILED})` },
       { ...leaningPlate('failed-fill', 'left', DANGER), visible: FAILED },
@@ -185,24 +184,24 @@ function ppPlate(context: PartContext): StyleNode {
         width: HALF.width,
         height: HALF.height,
         align: 'center',
-        y: 111,
+        y: 114,
         size: 104,
-        unitSize: 52,
+        unitSize: 50,
         gap: 4,
-        room: 330,
-        numberRoom: 262,
+        room: 284,
+        numberRoom: 222,
         weight: 800,
         colour: inkOn(ACCENT),
       }),
       ...failedTexts(context, {
         x: HALF.width / 2,
         align: 'center',
-        y: 88,
+        y: 92,
         size: 72,
         weight: 900,
-        timeY: 130,
+        timeY: 134,
         timeSize: 34,
-        room: 330,
+        room: 290,
         colour: inkOn(DANGER),
       }),
     ],
@@ -213,7 +212,7 @@ function ppPlate(context: PartContext): StyleNode {
 function accuracyPlate(context: PartContext): StyleNode {
   return placed(
     'accuracy-plate',
-    { x: LEFT + WIDTH - HALF.width, y: 974 },
+    { x: LEFT + WIDTH - HALF.width, y: 968 },
     [
       leaningPlate('accuracy-fill', 'right', 'theme.surface'),
       {
@@ -225,13 +224,13 @@ function accuracyPlate(context: PartContext): StyleNode {
       },
       accuracyText(context, {
         x: HALF.width / 2,
-        y: 106,
+        y: 109,
         align: 'center',
         size: 84,
         weight: 800,
         colour: 'theme.text',
         flat: true,
-        room: 340,
+        room: 280,
       }),
     ],
     { motion: rise(context, 650) },
@@ -239,32 +238,32 @@ function accuracyPlate(context: PartContext): StyleNode {
 }
 
 function comboAndScore(context: PartContext): StyleNode {
-  const name = { y: 58, size: 28, colour: 'theme.muted', flat: true } as const;
-  const value = { y: 63, weight: 800, colour: 'theme.text', flat: true } as const;
+  const name = { y: 38, size: 28, colour: 'theme.muted', flat: true } as const;
+  const value = { y: 96, weight: 800, colour: 'theme.text', flat: true } as const;
   return placed(
     'combo-score',
-    { x: LEFT, y: 1138, width: WIDTH, height: 92 },
+    { x: LEFT, y: 1134, width: WIDTH, height: 112 },
     [
       {
         type: 'rect',
         id: 'combo-score-plate',
         width: WIDTH,
-        height: 92,
+        height: 112,
         fill: 'theme.surface',
       },
-      figureName(context, 'combo', { ...name, x: 28 }),
-      figure(context, 'combo', { ...value, x: 150, align: 'left', size: 50, room: 190 }),
-      figureName(context, 'score', { ...name, x: 440 }),
-      figure(context, 'score', { ...value, x: 812, align: 'right', size: 46, room: 232 }),
+      figureName(context, 'combo', { ...name, x: 24 }),
+      figure(context, 'combo', { ...value, x: 24, align: 'left', size: 58, room: 220 }),
+      figureName(context, 'score', { ...name, x: 294 }),
+      figure(context, 'score', { ...value, x: 294, align: 'left', size: 58, room: 372 }),
     ],
     { motion: rise(context, 750) },
   );
 }
 
 function judgements(context: PartContext): StyleNode {
-  const cell = { width: 207, height: 122 } as const;
+  const cell = { width: 171, height: 128 } as const;
   return judgementCells(
-    { x: LEFT, y: 1246, width: WIDTH, height: cell.height, cell: cell.width, step: 211 },
+    { x: LEFT, y: 1254, width: WIDTH, height: cell.height, cell: cell.width, step: 175 },
     rise(context, 850),
     [
       { type: 'rect', id: 'counts-plate', ...cell, fill: 'theme.surface' },
@@ -277,23 +276,23 @@ function judgements(context: PartContext): StyleNode {
         fill: KIND_COLOUR,
       },
       judgementText(context, 'name', {
-        x: 18,
-        y: 42,
+        x: 16,
+        y: 44,
         size: 32,
         weight: 800,
         colour: KIND_COLOUR,
         flat: true,
       }),
       judgementText(context, 'count', {
-        x: 189,
-        y: 100,
+        x: 155,
+        y: 104,
         align: 'right',
         size: 58,
         weight: 800,
         colour: 'theme.text',
         font: 'numbers',
         flat: true,
-        room: 171,
+        room: 139,
       }),
     ],
   );
@@ -301,10 +300,9 @@ function judgements(context: PartContext): StyleNode {
 
 function player(context: PartContext): StyleNode {
   const nameX = 140;
-  const placeRoom = 290;
   return placed(
     'player-row',
-    { x: LEFT, y: 1402 },
+    { x: LEFT, y: 1404 },
     [
       placed(
         'player-picture',
@@ -318,16 +316,16 @@ function player(context: PartContext): StyleNode {
           secondY: 98,
           size: 48,
           secondSize: 34,
-          room: besidePlace(WIDTH - nameX, placeRoom + 20),
+          room: besidePlace(TEXT_WIDTH - nameX),
         }),
         ...placeTexts(context, {
-          x: WIDTH,
+          x: TEXT_WIDTH,
           align: 'right',
           y: 58,
           labelY: 100,
           size: 72,
           labelSize: 30,
-          room: placeRoom,
+          room: PLACE_ROOM,
         }),
       ]),
     ],
@@ -341,7 +339,7 @@ export const PLAIN_RESULTS: VerticalCardDrawing = {
   resultsParams: [{ ...EDGE_PARAM, default: true }],
   nodes: (context) => [
     // Clear of the ring, whose line starts at 297.
-    finalTag(context, { x: LEFT, y: 226, width: WIDTH, height: 52, size: 32 }),
+    finalTag(context, { x: LEFT, y: 232, width: WIDTH, height: 52, size: 32 }),
     ...grade(context),
     placed(
       'grade-mods',

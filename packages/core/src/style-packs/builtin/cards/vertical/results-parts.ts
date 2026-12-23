@@ -4,6 +4,7 @@ import { ACCENT, fitSize, lengthOf, present } from '../expr.ts';
 import { lookFigures } from '../look-faces.ts';
 import { cardText, label, placed } from '../parts/index.ts';
 import type { CardTextSpec, LabelSpec, PartContext } from '../parts/index.ts';
+import { cutFloor } from './drawing.ts';
 
 export const DANGER = 'theme.judgement.miss';
 export const FAILED = 'play.failedAt != null';
@@ -109,7 +110,8 @@ export function gradeLetter(
 export function songText(
   context: PartContext,
   id: 'title' | 'version',
-  at: Pick<CardTextSpec, 'x' | 'y' | 'align' | 'size' | 'weight' | 'colour' | 'flat' | 'font'> & {
+  at: Pick<CardTextSpec, 'x' | 'y' | 'align' | 'weight' | 'colour' | 'flat' | 'font'> & {
+    readonly size: number;
     readonly room: number | string;
   },
 ): StyleNode {
@@ -121,6 +123,7 @@ export function songText(
     ...text,
     valign: 'baseline',
     cut: room,
+    extra: cutFloor(text.size),
   });
 }
 
@@ -365,8 +368,13 @@ export function judgementText(
   });
 }
 
-export function besidePlace(width: number, placeRoom: number): string {
-  return `(${RANKED} ? ${width - placeRoom} : ${width})`;
+/** The room of the play's place and the line under it, px: more where that names a board of mods. */
+export const placeRoom = (named: number): string =>
+  `(online.leaderboardFilter != null ? ${named} : 180)`;
+export const PLACE_ROOM = placeRoom(256);
+
+export function besidePlace(width: number, place = PLACE_ROOM): string {
+  return `(${RANKED} ? ${width - 20} - ${place} : ${width})`;
 }
 
 export function playerTexts(
@@ -462,13 +470,13 @@ export function playerTexts(
 export function placeTexts(
   context: PartContext,
   at: {
-    readonly x: number;
+    readonly x: number | string;
     readonly align: 'center' | 'right';
     readonly y: number;
     readonly labelY: number;
     readonly size: number;
     readonly labelSize: number;
-    readonly room: number;
+    readonly room: string;
     readonly colour?: string;
     readonly labelColour?: string;
     readonly flat?: boolean;
@@ -499,6 +507,7 @@ export function placeTexts(
       colour: at.labelColour ?? SECONDARY_TEXT,
       cut: at.room,
       ...flat,
+      extra: cutFloor(at.labelSize),
     }),
   ];
 }
