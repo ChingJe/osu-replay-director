@@ -53,6 +53,7 @@ import type {
 } from '@ord/core';
 import { call } from '../ipc.ts';
 import { apiCacheGeneration } from './api-cache.ts';
+import { askApiUsable } from './api-usable.ts';
 import { watchLibraryReplays } from './library-replays.ts';
 import { askOnlineParts, askThrough, loadAvatars } from './online-play.ts';
 import type { Ask, OnlineParts } from './online-play.ts';
@@ -674,10 +675,7 @@ export function feedWidgets(
     if (lookup !== null) feed.lookedUp(play.target, lookup);
     const [md5, online, names] = await Promise.all([
       replay?.beatmapMd5 ?? lookup,
-      call('osuApi.status', {}).then(
-        (status) => status.state === 'connected',
-        () => false,
-      ),
+      askApiUsable(),
       skinNames(),
     ]);
     const playerName = replay === null ? 'Auto' : (replay.playerName ?? '');

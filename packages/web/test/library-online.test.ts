@@ -7,7 +7,7 @@
 import { LEADERBOARD_SIZE } from '@ord/core';
 import type { OsuBeatmap, OsuLeaderboard } from '@ord/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isApiUsable } from '../src/shell/online/api-access.ts';
+import { isApiUsable } from '../src/playback/api-usable.ts';
 import {
   LeaderboardLoads,
   RATE_LIMITED_KEEP_MS,
