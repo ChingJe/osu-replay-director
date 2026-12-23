@@ -119,6 +119,30 @@ describe('the decoders of the clips of one video', () => {
     await close();
   });
 
+  it.each([
+    ['0.8 s', 40],
+    ['1.5 s', 75],
+    ['10 s', 500],
+  ])(
+    'go on with the clips they were for when both are split at a pause, %s apart',
+    async (_, apart) => {
+      const start = [110, 110 + apart] as const;
+      const played = async (split: boolean) => {
+        const { codec, settle, draw, play, close } = await openStudio();
+        const [a, b] = start;
+        await settle({ a, b });
+        const ids = split ? ['c', 'd'] : ['a', 'b'];
+        const clocks = Object.fromEntries(ids.map((id, i) => [id, start[i]!]));
+        expect(draw(clocks)).toEqual(clocks);
+        const { resets } = codec;
+        const pictures = await play(clocks, 60, 2);
+        await close();
+        return { shown: ids.map((id) => shownBy(pictures, id)), resets: codec.resets - resets };
+      };
+      expect(await played(true)).toEqual(await played(false));
+    },
+  );
+
   it('is one for clips at the same time, which part without losing their picture', async () => {
     const { codec, media, settle, play, draw, close } = await openStudio();
     await settle({ a: 110, mirrored: 110 });

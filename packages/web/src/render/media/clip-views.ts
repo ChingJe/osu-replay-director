@@ -76,9 +76,8 @@ export class ClipViews {
     }
     const starting = places.filter((place) => !seats.has(place.clip));
     while (starting.length > 0) {
-      const joined = starting.find((place) => companion(place) !== undefined);
-      const next = joined === undefined ? this.nearest(starting, taken) : null;
-      const place = joined ?? next?.place ?? starting[0]!;
+      const next = this.nearest(starting, taken);
+      const place = next?.place ?? starting[0]!;
       starting.splice(starting.indexOf(place), 1);
       if (!seats.has(place.clip)) seat(place, companion(place) ?? next?.view ?? this.make());
     }
@@ -103,7 +102,7 @@ export class ClipViews {
       if (taken.has(view)) continue;
       for (const place of starting) {
         const distance = Math.abs(place.time - at);
-        const goesOn = place.time > at && distance <= CATCH_UP_MS;
+        const goesOn = place.time >= at && distance <= CATCH_UP_MS;
         const better =
           best === null || (goesOn === best.goesOn ? distance < best.distance : goesOn);
         if (better) best = { place, view, goesOn, distance };
