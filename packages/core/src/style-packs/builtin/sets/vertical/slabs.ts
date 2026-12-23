@@ -64,7 +64,7 @@ function slab(
 function song(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
   const { width } = BOXES.mapInfo;
   const ink = plateInk('var(--accent)', shape.ink);
-  const stars = `(132 + 18 * max(0, length(beatmap.stars.text ?? '') - 4))`;
+  const stars = `(110 + 17 * max(0, length(beatmap.stars.text ?? '') - 4))`;
   const { y, height, lean } = LOWER;
   const left = `(${STARS_SHOWN} ? ${stars} - ${lean - 6} : 0)`;
   const lower = width - UPPER.lean - 6;
@@ -99,9 +99,9 @@ function song(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
       y: y + 33,
       align: 'center',
       size: 29,
-      weight: 800,
+      weight: 700,
       colour: inkText(tokens),
-      room: `${lower - 2 * lean} - ${left}`,
+      room: `${lower - 26} - ${left}`,
       floor: 0.97,
       bare: true,
     }),
@@ -116,8 +116,8 @@ function song(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
           { y },
           { side: 'left', width: stars, height, lean, fill: 'var(--accent)' },
         ),
-        songStar(29, y + 22, 12, ink),
-        songStars(tokens, { x: 46, y: y + 33, size: 32, colour: ink }),
+        songStar(19, y + 22, 9, ink),
+        songStars(tokens, { x: 32, y: y + 32, size: 28, colour: ink }),
       ],
     },
   ];
