@@ -20,6 +20,7 @@ import {
   skinsNamedBy,
   skinsOfVideo,
   withoutSkins,
+  withoutThumbnailSkin,
 } from '../project/skin-replacement.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { windowModIcons } from '../render/media/mod-icon-store.ts';
@@ -96,8 +97,8 @@ export class ProjectSkins {
   private followOwed = false;
   /** The skins the user exports without, as long as the playback is held. */
   private readonly agreed = new Set<string>();
-  /** The projects with skins replaced that were not seen to be saved since. */
-  private readonly unkept = new WeakSet<object>();
+  /** The projects with skins replaced that were not seen to be saved since, and what had them. */
+  private readonly unkept = new WeakMap<object, ReadonlySet<MadeWithSkins>>();
   /** Why the project did not take the last replacement; null when it did, or none was due. */
   private refused: string | null = null;
   private looking = false;
@@ -169,14 +170,16 @@ export class ProjectSkins {
 
   /**
    * As the studio opens: a skin that is gone is replaced, and the user is told of those that are
-   * away. `forExport` replaces also those an undo brought back, and leaves the telling to the
-   * question.
+   * away. Before `made` is exported those an undo brought back are replaced too (for a thumbnail
+   * only its own), and the telling is left to the question.
    */
-  async settle(forExport = false): Promise<Found | null> {
+  async settle(made: MadeWithSkins | null = null): Promise<Found | null> {
     const state = this.host.state();
     if (state === null) return null;
     this.refused = null;
-    const found = await askForSkins(this.named());
+    const { skinId } = state.committed.thumbnail;
+    const ids = made !== 'thumbnail' ? this.named() : skinId === undefined ? [] : [skinId];
+    const found = await askForSkins(ids);
     if (found === null || (await new LaterEdit(state).ready()) !== 'here' || this.disposed) {
       return null;
     }
@@ -189,15 +192,22 @@ export class ProjectSkins {
       this.watch();
     } else this.take(found);
     const replaced = this.replaced.get(state.lineage);
-    const gone = skinsIn(found, 'gone').filter(({ id }) => forExport || !replaced?.has(id));
-    this.replace(state, gone);
-    if (!forExport) this.tellAway(state, skinsIn(found, 'away'));
+    const gone = skinsIn(found, 'gone').filter(({ id }) => made !== null || !replaced?.has(id));
+    this.replace(state, gone, made);
+    if (made === null) this.tellAway(state, skinsIn(found, 'away'));
     return found;
   }
 
-  private replace(state: StudioState, gone: readonly NamedSkin[]): void {
+  private replace(
+    state: StudioState,
+    gone: readonly NamedSkin[],
+    made: MadeWithSkins | null,
+  ): void {
     const lost = new Set(gone.map(({ id }) => id));
-    const replacement = withoutSkins(state.project, lost, currentStyles());
+    const replacement =
+      made === 'thumbnail'
+        ? withoutThumbnailSkin(state.project, lost)
+        : withoutSkins(state.project, lost, currentStyles());
     if (replacement === null) return;
     const name = defaultSkinName();
     const outcome = state.commit(replacement.changes, replacementLabel(replacement, name));
@@ -205,11 +215,18 @@ export class ProjectSkins {
       this.refused = outcome.reason;
       return;
     }
-    this.unkept.add(state.lineage);
-    this.replaced.set(
-      state.lineage,
-      new Set([...(this.replaced.get(state.lineage) ?? []), ...lost]),
+    const { lineage } = state;
+    this.unkept.set(
+      lineage,
+      new Set<MadeWithSkins>([
+        ...(this.unkept.get(lineage) ?? []),
+        'video',
+        ...(replacement.icons.thumbnail ? (['thumbnail'] as const) : []),
+      ]),
     );
+    const named = new Set(this.named());
+    const replaced = [...lost].filter((id) => !named.has(id));
+    this.replaced.set(lineage, new Set([...(this.replaced.get(lineage) ?? []), ...replaced]));
     this.say(goneMessage(gone, replacement, name), 'warning');
   }
 
@@ -273,7 +290,7 @@ export class ProjectSkins {
       const state = this.host.state();
       if (state === null) return null;
       const without =
-        state.committed.thumbnail.skinId === undefined
+        state.committed.thumbnail.skinId === undefined && !this.waitsToBeKept(state, 'thumbnail')
           ? new Set<string>()
           : await this.before('thumbnail');
       if (without === null) return null;
@@ -290,7 +307,7 @@ export class ProjectSkins {
     if (state === null) return new Set();
     const asked = new LaterEdit(state);
     const gone = (): boolean => this.disposed || asked.status !== 'here';
-    const found = await this.settle(true);
+    const found = await this.settle(made);
     if (gone() || !(await this.keptReplacement(state, made)) || gone()) return null;
     // Without an answer, what was found last counts.
     const away: readonly NamedSkin[] = found === null ? this.absentNow() : skinsIn(found, 'away');
@@ -309,6 +326,10 @@ export class ProjectSkins {
     return lost;
   }
 
+  private waitsToBeKept({ lineage }: StudioState, made: MadeWithSkins): boolean {
+    return this.unkept.get(lineage)?.has(made) === true;
+  }
+
   /** Whether the project is kept without the skins that are gone; says so when it is not. */
   private async keptReplacement(state: StudioState, made: MadeWithSkins): Promise<boolean> {
     if (this.refused !== null) {
@@ -318,7 +339,7 @@ export class ProjectSkins {
       );
       return false;
     }
-    if (!this.unkept.has(state.lineage)) return true;
+    if (!this.waitsToBeKept(state, made)) return true;
     if (!(await settleProject(() => this.host.projectId()))) {
       this.say(
         whyNotSaved(`The change of the skins is not kept, so the ${made} was not exported.`),
