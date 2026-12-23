@@ -40,6 +40,7 @@ function shown(...versions: ProjectSummary[]) {
     onOpen: (project) => opened.push(project.meta!.name),
     menu: () => [],
     onSelect: (id) => selected.push(id),
+    heard: () => selected.at(-1) ?? null,
     onImport: () => {},
     onExport: () => {},
     onDelete: () => {},

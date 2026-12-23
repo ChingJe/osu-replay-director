@@ -168,6 +168,11 @@ const PLACES: readonly Place[] = [
     fonts: ['body=inter'],
   },
   {
+    name: 'the labels of the histogram in blocks and slabs',
+    ids: /^(early|late|ur-label|(ok|meh|miss|break)-label)$/,
+    expect: [{ pack: 'builtin:hitError.arcade-histogram', rule: 'squashed', a: 'miss-label' }],
+  },
+  {
     name: 'the label of the difficulty badge in brackets',
     ids: /^label$/,
     // The states rate the play under 10 stars; set-look-badge.test.ts holds it with two digits.

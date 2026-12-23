@@ -8,7 +8,7 @@ import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { brackets } from '../bracket-draw.ts';
 import { inkRect } from '../paper-draw.ts';
 import { cardPack } from './card-pack.ts';
-import { ACCENT, anyOf, cornerRadius } from './expr.ts';
+import { ACCENT, anyOf, cornerRadius, num } from './expr.ts';
 import { ATTRIBUTE_BARS, BANNER_RIGHT, CARD_WIDTH as WIDTH, CARD_X as X0 } from './geometry.ts';
 import {
   attributeBar,
@@ -69,7 +69,7 @@ const NAME_MOST = 260;
 
 /**
  * The mod chips stand under the star rating (a play with no mods shows `NM`), the website's
- * status under them, all at the banner's right edge. `MODS_SIZE` is the size of the text of a chip
+ * status under them, all ending where the rating ends. `MODS_SIZE` is the size of the text of a chip
  * (a chip is 1.4 times as high) and `MODS_WIDTH` the most the row takes.
  */
 const MODS_SIZE = 26;
@@ -77,8 +77,21 @@ const MODS_WIDTH = 300;
 const MODS_ROW = Math.round(MODS_SIZE * 1.4);
 /** The space between the rating and the chips, and between the chips and the status row. */
 const COLUMN_GAP = 4;
-/** The status row's height. */
+/** The status row's height, and its text's size. */
 const STATUS_ROW = 32;
+const STATUS_SIZE = 22;
+/** The room of the chevrons, and the gap between them and the status. */
+const CHEVRONS = 34;
+const CHEVRONS_GAP = 12;
+/**
+ * The average capital of a status and the whole ` 2024-04-04` behind it, as shares of the size:
+ * the widest of the looks whose rating stands on no plate.
+ */
+const STATUS_GLYPH = 0.71;
+const DATE_GLYPHS = 6.6;
+const DATE_CHARS = 11;
+/** The gap kept between the row of the mapper and the status. */
+const STATUS_GAP = 10;
 /** How far the plate of a rating reaches above and below its text. */
 const PLATE_PAD = 4;
 /** How far the line under the rating of a look without plates reaches below its text's box. */
@@ -104,6 +117,13 @@ function starsBox(tokens: CardTokens): { above: number; reach: number } {
   return { above: PLATE_PAD, reach: Math.ceil(STARS_SIZE * FONT_BOX) + PLATE_PAD };
 }
 
+/** Whether the rating is a text on a plate, which reaches past the text by `STARS_PADDING`. */
+const drawsPlate = (tokens: CardTokens): boolean =>
+  !drawsPlainStars(tokens) && tokens.starChip.kind !== 'cut';
+
+/** How far left of `RIGHT` the rating ends, with whatever it is drawn on. */
+const starsInset = (tokens: CardTokens): number => (drawsPlate(tokens) ? 0 : STARS_PADDING);
+
 /** The status row is drawn when the beatmap has a status: the website's, or one typed for the card. */
 const STATUS_SHOWN = 'beatmap.status.text != null';
 /** The chips are drawn when `Show mods` is on and the play has a mod to show (`NM` is one unless hidden). */
@@ -116,8 +136,25 @@ const CHIPS_SHOWN = 'var(--showMods) and length(play.modBadges) > 0';
 function titleRoom(context: PartContext): string {
   const plate = `(length(beatmap.stars.text ?? '') + 2) * ${STARS_SIZE * STARS_GLYPH} + ${2 * STARS_PADDING}`;
   // With no rating the chips stand in its place.
-  const column = `beatmap.stars.text == null and ${CHIPS_SHOWN} ? ${MODS_WIDTH} : ${plate}`;
+  const column = `beatmap.stars.text == null and ${CHIPS_SHOWN} ? ${MODS_WIDTH + starsInset(context.tokens)} : ${plate}`;
   return context.tests.use(`${RIGHT} - ${TITLES_X} - ${TITLES_GAP} - (${column})`);
+}
+
+/**
+ * The width of the row of the mapper. Where the status ends with a rating on no plate it reaches
+ * further left, so the row gives way to the width it is estimated to have at the look's spacing.
+ */
+function mapperWidth(context: PartContext): number | string {
+  const inset = starsInset(context.tokens);
+  if (inset === 0) return MAPPER_WIDTH;
+  const spacing = context.tokens.fitSpacing;
+  const letter = num(STATUS_SIZE * (STATUS_GLYPH + spacing));
+  const date = num(STATUS_SIZE * (DATE_GLYPHS + DATE_CHARS * spacing));
+  const room = RIGHT - inset - TITLES_X - STATUS_GAP - CHEVRONS - CHEVRONS_GAP;
+  const text = `length(beatmap.status.text ?? '') * ${letter} + (beatmap.rankedDate.text != null ? ${date} : 0)`;
+  return context.tests.use(
+    `${STATUS_SHOWN} ? min(${MAPPER_WIDTH}, ${room} - (${text})) : ${MAPPER_WIDTH}`,
+  );
 }
 
 const HAS_CHART = 'var(--chart) and length(beatmap.strainCurve) >= 2';
@@ -307,7 +344,7 @@ function factsRow(context: PartContext): PanelRow {
   };
 }
 
-/** Two chevrons and the ranked status with its date, at the right edge, `y` px down the banner. */
+/** Two chevrons and the ranked status with its date, ending where the rating ends, `y` px down the banner. */
 function rankedStatus(context: PartContext, y: string): StyleNode {
   const { motions } = context;
   const chevron = (id: string, y: number): StyleNode => ({
@@ -323,7 +360,7 @@ function rankedStatus(context: PartContext, y: string): StyleNode {
   });
   return placed(
     'ranked',
-    { x: RIGHT - 500 - X0, y },
+    { x: RIGHT - starsInset(context.tokens) - 500 - X0, y },
     [
       {
         type: 'group',
@@ -332,12 +369,12 @@ function rankedStatus(context: PartContext, y: string): StyleNode {
         y: 0,
         width: 500,
         height: 30,
-        layout: { direction: 'row', gap: 12, align: 'end' },
+        layout: { direction: 'row', gap: CHEVRONS_GAP, align: 'end' },
         children: [
           {
             type: 'group',
             id: 'ranked-icon',
-            width: 34,
+            width: CHEVRONS,
             height: 30,
             children: [chevron('ranked-top', 0), chevron('ranked-bottom', 11)],
           },
@@ -345,7 +382,7 @@ function rankedStatus(context: PartContext, y: string): StyleNode {
             id: 'ranked-text',
             text: "{beatmap.status.text + (beatmap.rankedDate.text != null ? ' ' + beatmap.rankedDate.text : '')}",
             y: 2,
-            size: 22,
+            size: STATUS_SIZE,
             weight: 700,
             colour: 'theme.muted',
             onPicture: PRINTED.muted,
@@ -411,7 +448,7 @@ function header(context: PartContext): StyleNode {
         strut('mapper-slot-strut', 1, MAPPER_ROW),
         mapperRow(context, {
           size: 28,
-          width: MAPPER_WIDTH,
+          width: mapperWidth(context),
           nameMost: NAME_MOST,
           onPicture: PRINTED,
         }),
@@ -485,7 +522,12 @@ function columnRows(
 function modsRow(context: PartContext, at: string): StyleNode {
   return placed(
     'mods-row',
-    { x: RIGHT - MODS_WIDTH - X0, y: at, width: MODS_WIDTH, height: MODS_ROW },
+    {
+      x: RIGHT - starsInset(context.tokens) - MODS_WIDTH - X0,
+      y: at,
+      width: MODS_WIDTH,
+      height: MODS_ROW,
+    },
     modChips(context, {
       id: 'beatmap-mods',
       size: MODS_SIZE,
@@ -580,7 +622,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
     [
       // The plate is sized by the final text, kept clear, so that it does not grow while the
       // number counts up.
-      ...(plain || tokens.starChip.kind === 'cut'
+      ...(!drawsPlate(tokens)
         ? []
         : [
             cardText(context, {

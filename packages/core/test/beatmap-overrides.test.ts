@@ -22,7 +22,11 @@ import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
 import { sceneValues } from '../src/style-packs/run/scene-values.ts';
 import { builtinSceneLooks } from '../src/style-packs/scene-styles.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
-import { BEATMAP_FIELDS, checkBeatmapOverrides } from '../src/styles/beatmap-overrides.ts';
+import {
+  BEATMAP_FIELDS,
+  BEATMAP_STATUSES,
+  checkBeatmapOverrides,
+} from '../src/styles/beatmap-overrides.ts';
 import type { BeatmapField, BeatmapOverrides } from '../src/styles/beatmap-overrides.ts';
 import { ELEMENT_TYPES, THUMBNAIL_TYPE } from '../src/styles/element-types.ts';
 import type { StyledType } from '../src/styles/element-types.ts';
@@ -291,6 +295,20 @@ describe('a beatmap card', () => {
     expect(sceneValues(ONLINE).get('beatmap.playCount')).toBe(ONLINE.beatmap.online!.playCount);
   });
 
+  it.each(CHECKED_LOOKS)(
+    'writes a typed status with no date of the website in $tokens.id',
+    (look) => {
+      const typed = sceneDataForCard(ONLINE, { beatmap: { status: 'graveyard' } });
+      const frame = settled(look, typed);
+      expect(textOf(frame, 'ranked-text')).toBe('graveyard');
+      const day = sceneText(ONLINE, 'beatmap.rankedDate')!;
+      const written = (from: typeof frame): boolean =>
+        placed(from).some(({ node }) => node.type === 'text' && node.text.includes(day));
+      expect(written(frame)).toBe(false);
+      expect(written(settled(look, ONLINE))).toBe(true);
+    },
+  );
+
   it('does not make a profile of them', () => {
     const typed = sceneValues(sceneDataForCard(OFFLINE, { beatmap: TYPED }));
     expect(typed.get('scene.online')).toBe(false);
@@ -304,6 +322,44 @@ describe('a beatmap card', () => {
       beatmap: TYPED,
       topPlays: undefined,
     });
+  });
+});
+
+describe('the date of a status', () => {
+  const WEBSITE_DAY = sceneText(ONLINE, 'beatmap.rankedDate')!;
+  const OWN_DAY = '2019-03-05';
+  const UNDATED: readonly unknown[] = ['pending', 'wip', 'graveyard'];
+  const rows = [undefined, ...BEATMAP_STATUSES].flatMap((status) =>
+    [undefined, OWN_DAY].flatMap((rankedDate) =>
+      [true, false].map((website) => {
+        const fromWebsite = website && !UNDATED.includes(status) ? WEBSITE_DAY : null;
+        return { status, rankedDate, website, shown: rankedDate ?? fromWebsite };
+      }),
+    ),
+  );
+
+  it.each(rows)(
+    'typed $status and $rankedDate, a date of the website $website: $shown',
+    ({ status, rankedDate, website, shown }) => {
+      const beatmap: BeatmapOverrides = {
+        ...(status === undefined ? {} : { status }),
+        ...(rankedDate === undefined ? {} : { rankedDate }),
+      };
+      const online = { ...ONLINE.beatmap.online! };
+      if (!website) online.rankedDate = null;
+      const base = { ...ONLINE, beatmap: { ...ONLINE.beatmap, online } };
+      const data = sceneDataForCard(base, { beatmap });
+      expect(sceneText(data, 'beatmap.rankedDate')).toBe(shown);
+      expect(sceneValues(data).get('beatmap.rankedDate.text')).toBe(shown);
+    },
+  );
+
+  it('is the website’s for a status of the website’s, whichever it is', () => {
+    for (const status of BEATMAP_STATUSES) {
+      const online = { ...ONLINE.beatmap.online!, status };
+      const data = { ...ONLINE, beatmap: { ...ONLINE.beatmap, online } };
+      expect(sceneText(data, 'beatmap.rankedDate'), status).toBe(WEBSITE_DAY);
+    }
   });
 });
 

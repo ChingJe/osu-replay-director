@@ -3,7 +3,7 @@
  * chips under it and the website's status under them. In every look and under each measurer: the
  * column runs into no text of the titles or of itself, the banner is as high as the column with
  * its padding, a status or chips that are not drawn leave no gap, and with `Show mods` off the
- * card is the one drawn before the option (its digest is pinned in a snapshot file).
+ * card is the recorded one (its digest is pinned in a snapshot file).
  */
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
@@ -201,7 +201,7 @@ describe.each(BEATMAP_CARDS)('$id with mod chips', (manifest) => {
 
 describe('the beatmap cards with Show mods off', () => {
   for (const manifest of BEATMAP_CARDS) {
-    it(`${manifest.id} draws as it did before the option`, async () => {
+    it(`${manifest.id} draws the recorded card`, async () => {
       const { theme } = lookOfCard(manifest.id);
       const lines = statesOf(manifest).flatMap((state) =>
         MEASURERS.map(([measuring, measurer]) => {
