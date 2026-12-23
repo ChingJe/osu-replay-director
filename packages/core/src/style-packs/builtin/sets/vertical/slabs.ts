@@ -25,6 +25,7 @@ import {
 } from './rank-parts.ts';
 import {
   DIFFICULTY_SHOWN,
+  RANK_LENGTH,
   STARS_SHOWN,
   globalRank,
   playerMods,
@@ -123,7 +124,7 @@ function song(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
 }
 
 const PICTURE = { x: 28, y: 28, side: 112 } as const;
-const MOD = { width: 60, height: LOWER.height, gap: 0, overhang: LOWER.lean - 6 } as const;
+const MOD = { width: 56, height: LOWER.height, gap: 0, overhang: LOWER.lean - 6 } as const;
 
 function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
   const { width: whole } = BOXES.playerInfo;
@@ -133,7 +134,7 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
   const top = 6;
   const width = whole - x;
   const { height, lean } = LOWER;
-  const rankWidth = 164;
+  const rankWidth = `max(164, ${RANK_LENGTH} * 13 + 82)`;
   const lower = width - UPPER.lean - 6;
   return [
     {
@@ -168,7 +169,7 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
           type: 'group',
           id: 'rank-part',
           visible: 'var(--ranks) and player.globalRank != null',
-          width: rankWidth - MOD.overhang,
+          width: `${rankWidth} - ${MOD.overhang}`,
           height,
           children: [
             slab(
@@ -182,7 +183,7 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
               fitId: 'rank-fit',
               width: rankWidth,
               height,
-              room: rankWidth - 2 * lean - 6,
+              room: `${rankWidth} - ${2 * lean + 6}`,
               gap: 0,
               align: 'center',
               keeps: '50%',

@@ -271,6 +271,11 @@ export function playerMods(
   };
 }
 
+const GLOBAL_RANK = "'#' + thousands(player.globalRank)";
+
+/** How many characters the global rank has. */
+export const RANK_LENGTH = `length(${GLOBAL_RANK})`;
+
 /** The global rank after a ring with a dot, `height` px high with the number on the baseline `y`. */
 export function globalRank(
   tokens: SetTokens,
@@ -329,7 +334,7 @@ export function globalRank(
       onBaseline(
         setText(tokens, {
           id: 'global-number',
-          text: "{'#' + thousands(player.globalRank)}",
+          text: `{${GLOBAL_RANK}}`,
           x: 2 * globe.radius + globe.gap,
           y: spec.y,
           size: spec.size,

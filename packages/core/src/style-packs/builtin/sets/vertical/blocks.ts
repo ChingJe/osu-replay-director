@@ -21,6 +21,7 @@ import {
 } from './rank-parts.ts';
 import {
   DIFFICULTY_SHOWN,
+  RANK_LENGTH,
   STARS_SHOWN,
   globalRank,
   playerMods,
@@ -112,14 +113,14 @@ const PLAYER = {
   side: 96,
   frame: 8,
   row: 46,
-  rank: 168,
   mod: { width: 58, height: 46, gap: GAP },
 } as const;
 
 /** The name left of the picture, the global rank and the mods right of it, all along the top. */
 function player(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
   const { width } = BOXES.playerInfo;
-  const { top, side, frame, row, rank, mod } = PLAYER;
+  const { top, side, frame, row, mod } = PLAYER;
+  const rank = `max(168, ${RANK_LENGTH} * 10 + 100)`;
   const half = (width - side) / 2 - GAP;
   const inner = side - 2 * frame;
   const light = plateInk(LIGHT, shape.ink);
@@ -189,7 +190,7 @@ function player(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
               fitId: 'rank-fit',
               width: rank,
               height: row,
-              room: rank - 20,
+              room: `${rank} - 20`,
               gap: 0,
               align: 'center',
               keeps: '50%',
