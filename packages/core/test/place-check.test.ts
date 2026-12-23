@@ -21,9 +21,9 @@ import { minimalPack } from './style-pack-fixtures.ts';
 type ScenePack = StylePackManifest & { readonly scene: SceneTiming };
 
 const RESULTS = HORIZONTAL_CARDS.filter((manifest) => manifest.type === 'results') as ScenePack[];
-const VERTICAL = CARD_MANIFESTS.find(
-  ({ id }) => id === 'builtin:results.arc-vertical',
-) as ScenePack;
+const VERTICAL = CARD_MANIFESTS.filter(
+  ({ type, orientation }) => type === 'results' && orientation === 'vertical',
+) as ScenePack[];
 
 /** The parameters of a pack with `options` over its defaults, as the renderer fills them in. */
 function paramsOf(
@@ -154,10 +154,12 @@ describe('whether a card draws the place', () => {
 
   it('says yes for the vertical card, which has it with the player, except for Auto', () => {
     const check = new PlaceCheck();
-    expect(check.drawsPlace(inputOf(VERTICAL, ONLINE))).toBe(true);
-    // The place can come from the scores on this computer.
-    expect(check.drawsPlace(inputOf(VERTICAL, OFFLINE))).toBe(true);
-    expect(check.drawsPlace(inputOf(VERTICAL, AUTO))).toBe(false);
+    for (const pack of VERTICAL) {
+      expect(check.drawsPlace(inputOf(pack, ONLINE)), pack.id).toBe(true);
+      // The place can come from the scores on this computer.
+      expect(check.drawsPlace(inputOf(pack, OFFLINE)), pack.id).toBe(true);
+      expect(check.drawsPlace(inputOf(pack, AUTO)), pack.id).toBe(false);
+    }
   });
 
   it('says yes for a style that writes the place as a text', () => {

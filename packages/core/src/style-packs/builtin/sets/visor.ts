@@ -241,6 +241,7 @@ export const VISOR_TOKENS: SetTokens = {
   },
   scoreSeparator: 'space',
   variants: {
+    vertical: { shape: { kind: 'bracket', arm: 24, stroke: 3, edge: VISOR_INKS.edge } },
     chase: {
       shape: {
         kind: 'bracket',

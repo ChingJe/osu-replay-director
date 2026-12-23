@@ -11,8 +11,11 @@ import { BREAK_FLASH, breakKeyframes } from '../counters.ts';
 import { PP_GLIDE, setManifest } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalTokens } from '../variant-token-types.ts';
+import { bracketDrawing } from './brackets.ts';
+import { cutDrawing } from './cut.ts';
 import type { VerticalDrawing } from './drawing.ts';
 import { VERTICAL, verticalPlace } from './geometry.ts';
+import { paperDrawing } from './paper.ts';
 import { plainDrawing } from './plain.ts';
 
 function known(children: StyleNode[]): StyleNode[] {
@@ -159,6 +162,12 @@ function drawingOf({ shape }: VerticalTokens): VerticalDrawing {
   switch (shape.kind) {
     case 'plain':
       return plainDrawing(shape);
+    case 'paper':
+      return paperDrawing(shape);
+    case 'bracket':
+      return bracketDrawing(shape);
+    case 'cut':
+      return cutDrawing(shape);
   }
 }
 

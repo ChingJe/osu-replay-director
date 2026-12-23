@@ -26,7 +26,7 @@ const LABEL_RUNS_IN =
   'The wide measurer draws the label with wide letters and a four-digit pp is as wide as the box allows; the label and the value share a baseline and touch. The values of ordinary plays do not.';
 
 export const ALLOWED: readonly Allowed[] = [
-  ...allow('builtin:results', ['riso'], {
+  ...allow('builtin:results', ['riso', 'riso-vertical'], {
     rule: 'same-row',
     a: 'grade-letter-ink',
     b: 'grade-letter',

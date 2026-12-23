@@ -32,6 +32,7 @@ import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { layoutPresetChanges } from '../src/layout-presets/layout-preset-changes.ts';
 import { facts } from './edit-fixtures.ts';
 import { projectOf } from './project-fixtures.ts';
+import { VERTICAL_LOOKS } from './vertical-fixtures.ts';
 
 /** The saved element clip of the track `id` of a preset's tracks. */
 function clipOfTrack(tracks: Readonly<LayoutPresetTracks>, id: string) {
@@ -41,13 +42,13 @@ function clipOfTrack(tracks: Readonly<LayoutPresetTracks>, id: string) {
 }
 
 describe('the built-in presets', () => {
-  it('are Stable+, Showcase, a preset for each set of styles, No HUD and Arc Vertical, with tracks that keep the playfield', () => {
+  it('are Stable+, Showcase, a preset for each set of styles, No HUD and the vertical ones, with tracks that keep the playfield', () => {
     expect(BUILTIN_LAYOUT_PRESETS.map((preset) => preset.id)).toEqual([
       'builtin:stable-plus',
       'builtin:showcase',
       ...SETS.map((tokens) => `builtin:${tokens.id}`),
       'builtin:no-hud',
-      'builtin:arc-vertical',
+      ...VERTICAL_LOOKS.map((look) => `builtin:${look}-vertical`),
     ]);
     for (const preset of BUILTIN_LAYOUT_PRESETS) {
       const { tracks, scenes } = preset.parts;

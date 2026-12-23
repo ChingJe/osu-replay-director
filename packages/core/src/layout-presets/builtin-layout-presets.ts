@@ -9,7 +9,7 @@
  *   top with the player, the numbers either side of it, the strain graph and the leaderboard in
  *   the left column, the keys in the right one, and the combo, the hit error module and the pp
  *   along the bottom; none of them inside the playfield.
- * - **Arc Vertical**: for vertical videos, in Arc's vertical styles.
+ * - **Arc Vertical** and the like: for vertical videos, in the vertical styles of a look.
  * - **No HUD**: the playfield and the cursor alone, for map showcases and edits. The beatmap's
  *   countdown stays, as part of the map; the skip button, a prompt of the game, does not.
  *
@@ -29,6 +29,10 @@ import { verticalStyleOf } from '../styles/style-shape.ts';
 import { LAYOUT_BOXES, PRESET_ELEMENT_TYPES } from '../style-packs/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-packs/builtin/sets/geometry.ts';
 import type { LookId } from '../theme/looks.ts';
+import { ARC_TOKENS } from '../style-packs/builtin/sets/arc.ts';
+import { FACET_TOKENS } from '../style-packs/builtin/sets/facet.ts';
+import { RISO_TOKENS } from '../style-packs/builtin/sets/riso.ts';
+import { VISOR_TOKENS } from '../style-packs/builtin/sets/visor.ts';
 import { SETS } from '../style-packs/builtin/sets/index.ts';
 import type { SetTokens } from '../style-packs/builtin/sets/token-types.ts';
 import { LOOK_IDS } from '../theme/looks.ts';
@@ -232,35 +236,98 @@ function setPreset(tokens: SetTokens): Readonly<BuiltinLayoutPreset> {
 /** One preset for each set of styles, in the order of `SETS`. */
 const SET_PRESETS = SETS.map(setPreset);
 
-/** The osu! playfield (512 × 384) of `Arc Vertical`: 80 px from either side, clear of what is over and under it. */
+/** The osu! playfield (512 × 384) of the vertical presets: 80 px from either side, clear of what is over and under it. */
 const VERTICAL_PLAYFIELD = box(80, 446, 920, 690);
 
-const ARC_VERTICAL = preset(
-  'builtin:arc-vertical',
-  'Arc Vertical',
-  'For vertical videos: the song and the player over a wide playfield, the counters under it.',
-  () => ({
-    tracks: builtinTracks(
-      [
-        ...GAME_PROMPTS,
-        element('map-info', 'mapInfo', 'arc-vertical', null),
-        element('player-info', 'playerInfo', 'arc-vertical', null),
-        element('health', 'health', 'arc', box(120, 304, 840, 53.76), { thickness: 12 }),
-        element('hit-error', 'hitError', 'arc', box(208.8, 1222, 662.4, 128.8)),
-        element('combo', 'combo', 'arc-vertical', null),
-        element('pp', 'pp', 'arc-vertical', null),
-        element('accuracy', 'accuracy', 'arc', box(128, 1509, 260, 72)),
-        element('leaderboard', 'leaderboard', 'arc-vertical', null),
-        element('strain-graph', 'strainGraph', 'arc', box(120, 1650, 840, 130), { legend: false }),
-      ],
-      ARC_THEME,
-      VERTICAL_PLAYFIELD,
-    ),
-    scenes: cardScenes('arc', ARC_THEME, 'vertical'),
-    thumb: setThumbnail('arc', ARC_THEME),
-  }),
-  'vertical',
-);
+/** The styles a vertical preset takes from its horizontal look, each where its look has room for it. */
+interface VerticalPlaces {
+  readonly health: readonly [rect: LayoutRect, options: OptionValues];
+  readonly hitError: LayoutRect;
+  readonly accuracy: readonly [rect: LayoutRect, options: OptionValues];
+  readonly strainGraph: LayoutRect;
+}
+
+function verticalPreset(
+  { id, name, theme }: SetTokens,
+  description: string,
+  places: VerticalPlaces,
+): Readonly<BuiltinLayoutPreset> {
+  const own = `${id}-vertical`;
+  return preset(
+    `builtin:${own}`,
+    `${name} Vertical`,
+    description,
+    () => ({
+      tracks: builtinTracks(
+        [
+          ...GAME_PROMPTS,
+          element('map-info', 'mapInfo', own, null),
+          element('player-info', 'playerInfo', own, null),
+          element('health', 'health', id, ...places.health),
+          element('hit-error', 'hitError', id, places.hitError),
+          element('combo', 'combo', own, null),
+          element('pp', 'pp', own, null),
+          element('accuracy', 'accuracy', id, ...places.accuracy),
+          element('leaderboard', 'leaderboard', own, null),
+          element('strain-graph', 'strainGraph', id, places.strainGraph, { legend: false }),
+        ],
+        theme,
+        VERTICAL_PLAYFIELD,
+      ),
+      scenes: cardScenes(id, theme, 'vertical'),
+      thumb: setThumbnail(id, theme),
+    }),
+    'vertical',
+  );
+}
+
+const VERTICAL_ACCURACY = box(120, 1528, 260, 72);
+/** As wide as the counters under it, so that its smallest text is read on a phone. */
+const VERTICAL_HIT_ERROR = box(120, 1222, 840, 163 + 1 / 3);
+const VERTICAL_STRAIN = box(120, 1650, 840, 130);
+
+const VERTICAL_PRESETS = [
+  verticalPreset(
+    ARC_TOKENS,
+    'For vertical videos: the song and the player over a wide playfield, the counters under it.',
+    {
+      health: [box(120, 304, 840, 53.76), { thickness: 12 }],
+      hitError: box(208.8, 1222, 662.4, 128.8),
+      accuracy: [box(128, 1509, 260, 72), {}],
+      strainGraph: VERTICAL_STRAIN,
+    },
+  ),
+  verticalPreset(
+    RISO_TOKENS,
+    'For vertical videos: the player and the song on paper over a wide playfield, the counters on tickets under it.',
+    {
+      health: [box(120, 342, 840, 53.76), { gap: 60 }],
+      hitError: VERTICAL_HIT_ERROR,
+      accuracy: [VERTICAL_ACCURACY, {}],
+      strainGraph: VERTICAL_STRAIN,
+    },
+  ),
+  verticalPreset(
+    VISOR_TOKENS,
+    'For vertical videos: the song and the player in brackets over a wide playfield, the counters under it.',
+    {
+      health: [box(120, 340, 840, 53.76), { gap: 60 }],
+      hitError: VERTICAL_HIT_ERROR,
+      accuracy: [VERTICAL_ACCURACY, { label: false }],
+      strainGraph: VERTICAL_STRAIN,
+    },
+  ),
+  verticalPreset(
+    FACET_TOKENS,
+    'For vertical videos: cut plates either side of the player over a wide playfield, the counters under it.',
+    {
+      health: [box(120, 261.7, 840, 53.76), { gap: 172 }],
+      hitError: VERTICAL_HIT_ERROR,
+      accuracy: [VERTICAL_ACCURACY, {}],
+      strainGraph: VERTICAL_STRAIN,
+    },
+  ),
+];
 
 const NO_HUD = preset(
   'builtin:no-hud',
@@ -281,7 +348,7 @@ export const BUILTIN_LAYOUT_PRESETS: readonly Readonly<BuiltinLayoutPreset>[] = 
   SHOWCASE,
   ...SET_PRESETS,
   NO_HUD,
-  ARC_VERTICAL,
+  ...VERTICAL_PRESETS,
 ]);
 
 /**

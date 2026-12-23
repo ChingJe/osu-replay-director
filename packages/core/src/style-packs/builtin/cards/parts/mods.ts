@@ -6,6 +6,7 @@
 import { STYLE_PACK_LIMITS } from '../../../../styles/style-pack-limits.ts';
 import type { StyleNode } from '../../../types.ts';
 import { cornerBrackets } from '../../bracket-draw.ts';
+import type { BracketLine } from '../../bracket-draw.ts';
 import { inkRect } from '../../paper-draw.ts';
 import { cornerRadius, num } from '../expr.ts';
 import { cardText, strut, unhandled } from './common.ts';
@@ -50,6 +51,8 @@ export interface ModChipsSpec {
    * is never reached.
    */
   readonly fitsWidth?: boolean;
+  /** Brackets of this line instead of the look's, round the whole chip with the room at its left. */
+  readonly brackets?: BracketLine;
 }
 
 /** What a chip takes up of a row, as a share of the text's size, for the size that fits many. */
@@ -191,8 +194,9 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode[] 
               ]),
           strut(`${id}-strut`, 0, chipHeight),
           ...cornerBrackets(`${id}-br`, {
-            arm: style.arm,
-            stroke: style.stroke,
+            ...(spec.brackets === undefined
+              ? { arm: style.arm, stroke: style.stroke }
+              : { ...spec.brackets, padLeft: `${size} * 0.4` }),
             colour,
             height: chipHeight,
           }),

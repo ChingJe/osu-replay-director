@@ -131,6 +131,8 @@ export function ppLine(
     readonly gap: number;
     readonly room: number;
     readonly numberRoom: number;
+    /** Holds the number at the unit when its digits are narrower than the room they take. */
+    readonly numberAlign?: 'right';
     readonly weight: number;
     readonly colour: string;
     readonly unitColour?: string;
@@ -169,6 +171,7 @@ export function ppLine(
             }),
             colour,
             ...flat,
+            ...(at.numberAlign === undefined ? {} : { align: at.numberAlign }),
             extra: { tabular: true },
           }),
           cardText(context, {

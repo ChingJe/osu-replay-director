@@ -184,6 +184,13 @@ builtin:leaderboard.riso-chase
   follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
   leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total
+builtin:mapInfo.riso-vertical
+builtin:playerInfo.riso-vertical
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:combo.riso-vertical
+builtin:pp.riso-vertical
+builtin:leaderboard.riso-vertical
+  follow.rows: item.live item.name item.pp item.rank item.rank.text item.score item.slot
 builtin:health.visor
 builtin:playerInfo.visor
 builtin:stars.visor
@@ -208,6 +215,13 @@ builtin:leaderboard.visor-chase
   follow.rows: item.accuracy.text item.combo.max item.count.miss item.fade item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.score item.score.total item.slot
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
   leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.score item.score.total
+builtin:mapInfo.visor-vertical
+builtin:playerInfo.visor-vertical
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:combo.visor-vertical
+builtin:pp.visor-vertical
+builtin:leaderboard.visor-vertical
+  follow.rows: item.live item.name item.pp item.rank item.rank.text item.score item.slot
 builtin:health.facet
 builtin:playerInfo.facet
 builtin:stars.facet
@@ -232,6 +246,13 @@ builtin:leaderboard.facet-chase
   follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.slot
   leaderboard.rowMods: item.acronym item.icon item.icon.aspect
   leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total
+builtin:mapInfo.facet-vertical
+builtin:playerInfo.facet-vertical
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:combo.facet-vertical
+builtin:pp.facet-vertical
+builtin:leaderboard.facet-vertical
+  follow.rows: item.live item.name item.pp item.rank item.rank.text item.score item.slot
 builtin:playerCard.arc
   play.modBadges: item.acronym item.icon item.icon.aspect
   player.badgeImages: item.image
@@ -354,6 +375,21 @@ builtin:results.facet (reads online.topPlays.mods)
 builtin:beatmapCard.arc-vertical
   play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:results.arc-vertical
+  play.judgements: item.kind item.name item.text
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:beatmapCard.riso-vertical
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.riso-vertical
+  play.judgements: item.kind item.name item.text
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:beatmapCard.visor-vertical
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.visor-vertical
+  play.judgements: item.kind item.name item.text
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:beatmapCard.facet-vertical
+  play.modBadges: item.acronym item.icon item.icon.aspect
+builtin:results.facet-vertical
   play.judgements: item.kind item.name item.text
   play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:thumbnail.arc

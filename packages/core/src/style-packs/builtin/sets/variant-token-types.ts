@@ -7,6 +7,7 @@
  */
 
 import type { ChaseTokens } from './chase-token-types.ts';
+import type { PaperInk } from './paper-token-types.ts';
 import type { PlateInk } from './token-types.ts';
 
 /** The optional styles a set has, by the part of their ids after the set's (`track` of `combo.arc-track`). */
@@ -20,7 +21,7 @@ export interface SetVariants {
 
 /** The styles for vertical videos: the song, the player, the combo, the pp and the place on the leaderboard. */
 export interface VerticalTokens {
-  readonly shape: VerticalPlain;
+  readonly shape: VerticalPlain | VerticalPaper | VerticalBracket | VerticalCut;
 }
 
 /** Leaning plates with a rule along the top, the mods on plates of their own. */
@@ -30,6 +31,27 @@ export interface VerticalPlain {
   readonly rule: number;
   readonly pictureRadius: number;
   readonly modRadius: number;
+}
+
+/** Plates of paper, the second ink `off` px beside each. */
+export interface VerticalPaper extends PaperInk {
+  readonly kind: 'paper';
+  readonly off: number;
+}
+
+/** Corner brackets and no plates, texts and marks in an edge of the colour `edge`. */
+export interface VerticalBracket {
+  readonly kind: 'bracket';
+  readonly arm: number;
+  readonly stroke: number;
+  readonly edge: string;
+}
+
+/** Plates with cut corners, those of the counters cut by `counterCut`. */
+export interface VerticalCut {
+  readonly kind: 'cut';
+  readonly cut: number;
+  readonly counterCut: number;
 }
 
 /** The combo over a track as long as the beatmap's full combo, with a notch at the highest combo. */

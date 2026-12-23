@@ -233,6 +233,7 @@ export const RISO_TOKENS: SetTokens = {
     plates: { raised: RISO_INKS.flat, smallInk: INK, onLight: INK },
   },
   variants: {
+    vertical: { shape: { kind: 'paper', secondInk: SECOND_INK, off: 6 } },
     chase: {
       shape: {
         kind: 'paper',

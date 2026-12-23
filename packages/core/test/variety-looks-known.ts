@@ -11,7 +11,7 @@ import { OVERPRINT, allow } from '../../../test-support/look-allowlist.ts';
 import type { Allowed } from '../../../test-support/look-allowlist.ts';
 
 export const VARIETY_KNOWN: readonly Allowed[] = [
-  ...allow('builtin:results', ['riso'], {
+  ...allow('builtin:results', ['riso', 'riso-vertical'], {
     rule: 'same-row',
     a: 'grade-letter-ink',
     b: 'grade-letter',

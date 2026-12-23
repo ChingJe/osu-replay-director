@@ -179,6 +179,7 @@ export const FACET_TOKENS: SetTokens = {
     plates: { raised: CUT_COLOURS.raised, smallInk: '#f4f4f0', onLight: '#15111f' },
   },
   variants: {
+    vertical: { shape: { kind: 'cut', cut: 14, counterCut: 24 } },
     chase: {
       shape: {
         kind: 'cut',

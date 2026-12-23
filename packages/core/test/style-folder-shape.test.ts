@@ -19,6 +19,7 @@ import type { LayoutFile } from '../src/style-folders/layout-file.ts';
 import { guideText } from '../src/style-folders/guide.ts';
 import { newFolder } from '../src/style-folders/new-folder.ts';
 import { LAYOUT_SCHEMA_TEXT } from '../src/style-folders/schemas.ts';
+import { VERTICAL_LOOKS } from './vertical-fixtures.ts';
 
 const MADE = { appVersion: 'test', createdAt: '2026-01-01T00:00:00.000Z' };
 const SCHEMA = JSON.parse(LAYOUT_SCHEMA_TEXT) as Record<string, unknown>;
@@ -80,7 +81,7 @@ describe.each(BUILTIN_LAYOUT_PRESETS.map((preset) => [preset.name, preset] as co
         const { again, unheld } = backFrom(preset);
         expect(unheld).toEqual([
           // The vertical player info says what the second text would.
-          `Text (a folder has no place for ${builtin.id === 'builtin:arc' ? 'it' : 'them'})`,
+          `Text (a folder has no place for ${VERTICAL_LOOKS.some((look) => builtin.id === `builtin:${look}`) ? 'it' : 'them'})`,
         ]);
         expect(again.parts.tracks!.horizontalPicture).toBe(true);
         expect(again.parts.tracks).toEqual(withoutTexts(preset.parts.tracks));
@@ -91,7 +92,7 @@ describe.each(BUILTIN_LAYOUT_PRESETS.map((preset) => [preset.name, preset] as co
 
 describe('the shape in layout.json', () => {
   it('is not written for a horizontal layout', () => {
-    for (const name of builtinLookNames().filter((look) => look !== 'arc-vertical')) {
+    for (const name of builtinLookNames().filter((look) => !look.endsWith('-vertical'))) {
       const made = newFolder(name);
       if ('error' in made) throw new Error(made.error);
       const layout = JSON.parse(made.files.get('layout.json')!) as object;
