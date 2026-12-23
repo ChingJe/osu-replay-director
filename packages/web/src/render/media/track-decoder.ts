@@ -117,6 +117,7 @@ export class TrackDecoder {
   /** Whether the frame asked for came out before the codec was told of its window. */
   private missed = false;
   private failure: unknown = null;
+  private started = false;
   private waiters: (() => void)[] = [];
   private closed = false;
 
@@ -132,6 +133,7 @@ export class TrackDecoder {
     this.codec = factory({
       output: (frame) => this.output(frame),
       skipped: (index) => {
+        this.started = true;
         this.emitted.add(index);
         if (index === this.windowStart && this.windowLength > 0) this.missed = true;
         this.wake();
@@ -142,6 +144,11 @@ export class TrackDecoder {
       },
       dequeue: () => this.wake(),
     });
+  }
+
+  /** Whether the codec failed before a frame came out. */
+  get neverStarted(): boolean {
+    return this.failure !== null && !this.started;
   }
 
   private wake(): void {
@@ -156,6 +163,7 @@ export class TrackDecoder {
 
   private output(frame: DecodedFrame): void {
     const index = frame.timestamp;
+    this.started = true;
     this.emitted.add(index);
     const offset = index - this.windowStart;
     if (!this.closed && offset >= 0 && offset < this.windowLength) this.onFrame(index, frame);
@@ -243,6 +251,8 @@ export class TrackDecoder {
         const batch = await this.source.samples(this.next, stop);
         if (this.closed) throw new Error('The video was closed.');
         signal?.throwIfAborted();
+        // A worker that broke during the read tells nothing more: there would be no progress to wait for.
+        if (this.failure !== null) throw this.failure;
         for (const item of batch) this.feed(item);
         this.next = stop;
         await this.progress();

@@ -37,7 +37,7 @@ export interface VideoBackend {
   unsupported(video: VideoIndexTrack): Promise<string | null>;
   /** The decoder of `video`. */
   codec(video: VideoIndexTrack): CodecFactory;
-  /** The same decoder away from the page's thread, for the player; `codec` when absent. */
+  /** The same decoder away from the page's thread, for the player; `codec` when absent or when it cannot start. */
   playerCodec?(video: VideoIndexTrack): CodecFactory;
   /** A frame of `video` as a texture, turned upright as the file's tag asks (the frame is closed). */
   texture(frame: DecodedFrame, video: VideoIndexTrack): Promise<Texture>;
@@ -168,6 +168,8 @@ export class VideoClip implements FrameOwner, PooledDecoder {
   holds = 0;
   /** Made when a frame is first asked for, and closed when the decoders are over their share and this one is idle. */
   private decoder: TrackDecoder | null = null;
+  private inWorker = false;
+  private workerBroken = false;
   /** The decodes that are running, and when the decoder was last used (`performance.now`). */
   private decoding = 0;
   private usedAt = 0;
@@ -238,16 +240,32 @@ export class VideoClip implements FrameOwner, PooledDecoder {
     if (this.decoder === null) {
       const { backend } = this;
       const info = this.info!;
+      const { playerCodec } = backend;
+      this.inWorker = playerCodec !== undefined && this.holds === 0 && !this.workerBroken;
       this.decoder = new TrackDecoder(
         this.file!.frameSource(),
         videoReorder(info),
-        (this.holds === 0 ? backend.playerCodec?.(info) : undefined) ?? backend.codec(info),
+        this.inWorker ? playerCodec!(info) : backend.codec(info),
         (index, frame) => this.keep(index, frame),
       );
       this.usedAt = performance.now();
       this.pool.settle();
     }
     return this.decoder;
+  }
+
+  /** Decodes frame `index` as `TrackDecoder.decode` does, in the page once a worker could not start. */
+  private async decode(index: number, keep: number, signal?: AbortSignal): Promise<void> {
+    try {
+      await this.decoderOf().decode(index, keep, signal);
+    } catch (error) {
+      const started = this.decoder?.neverStarted === false;
+      if (this.closed || !this.inWorker || started) throw error;
+      this.decoder?.close();
+      this.decoder = null;
+      this.workerBroken = true;
+      await this.decoderOf().decode(index, keep, signal);
+    }
   }
 
   get shownFrame(): number | null {
@@ -376,7 +394,7 @@ export class VideoClip implements FrameOwner, PooledDecoder {
       if (!this.converting.has(index)) {
         try {
           this.decoding++;
-          await this.decoderOf().decode(index, keep, signal);
+          await this.decode(index, keep, signal);
         } catch (error) {
           if (!this.closed && signal?.aborted !== true) this.fail(error);
           throw error;

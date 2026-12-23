@@ -88,6 +88,82 @@ describe('the decoder of a video', () => {
   });
 });
 
+describe('a worker that cannot decode', () => {
+  const idle: ReturnType<CodecFactory> = {
+    decodeQueueSize: 0,
+    configure: () => {},
+    decode: () => {},
+    flush: async () => {},
+    reset: () => {},
+    close: () => {},
+  };
+
+  it.each<[string, CodecFactory]>([
+    [
+      'cannot be made',
+      () => {
+        throw new Error('No worker.');
+      },
+    ],
+    [
+      'breaks before anything is sent to it',
+      ({ error }) => {
+        queueMicrotask(() => error(new Error('No script.')));
+        return idle;
+      },
+    ],
+    [
+      'breaks while the first samples are read',
+      ({ error }) => ({
+        ...idle,
+        configure: () => queueMicrotask(() => error(new Error('No script.'))),
+      }),
+    ],
+    [
+      'fails at its first frame',
+      ({ error }) => ({ ...idle, decode: () => void setTimeout(() => error(new Error('No.')), 0) }),
+    ],
+  ])('is replaced by the page when it %s', async (_, worker) => {
+    const { media, made } = setUp(worker);
+    const { video, shown } = await play(media);
+    await until(() => shown(3) === '3');
+    expect(video.status).toBe('ready');
+    expect(made).toEqual(['worker', 'page']);
+    // A decoder closed for memory is opened again in the page, too.
+    await until(() => video.releaseDecoder());
+    await until(() => shown(20) === '20');
+    expect(made).toEqual(['worker', 'page', 'page']);
+    media.releaseVideo(video, false);
+  });
+
+  it('fails the video when it had given frames', async () => {
+    const { media, made, inWorker } = setUp();
+    inWorker.failOn(15);
+    const { video, shown } = await play(media);
+    await until(() => shown(3) === '3');
+    await until(() => {
+      shown(15);
+      return video.status === 'failed';
+    });
+    expect(made).toEqual(['worker']);
+    media.releaseVideo(video, false);
+  });
+
+  it('fails the video when the page cannot decode it either', async () => {
+    const { media, made, inPage, inWorker } = setUp();
+    inWorker.failOn(0);
+    inPage.failOn(0);
+    const { video, shown } = await play(media);
+    await until(() => {
+      shown(0);
+      return video.status === 'failed';
+    });
+    expect(video.problem).toBe('The frame is damaged.');
+    expect(made).toEqual(['worker', 'page']);
+    media.releaseVideo(video, false);
+  });
+});
+
 describe('the frames a video is given', () => {
   it('are closed when their picture is being made already', async () => {
     const waiting: (() => void)[] = [];
