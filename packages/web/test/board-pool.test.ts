@@ -15,7 +15,7 @@ import {
   modsFilterFromOptions,
 } from '@ord/core';
 import type { BoardQuery, IpcChannel, IpcResult, OrdBridge, OsuScore } from '@ord/core';
-import { replyOn } from '../../../test-support/website-answer.ts';
+import { replyOn, websiteAnswer } from '../../../test-support/website-answer.ts';
 import { BoardPool } from '../src/playback/board-pool.ts';
 import { askOnlineParts } from '../src/playback/online-play.ts';
 import { PlayWebsite } from '../src/playback/play-website.ts';
@@ -224,6 +224,23 @@ describe('a leaderboard with a mods filter', () => {
     const { bridge } = bridgeOf({ DT: [score(1, 900)] });
     expect((await load(bridge, custom('DT'))).leaderboardIncomplete).toBe(false);
     expect((await load(bridge)).leaderboardIncomplete).toBe(false);
+  });
+
+  it.each([
+    [
+      'an expired answer',
+      () => ({ ok: true, value: websiteAnswer({ scores: [] }, 1, 'API_ERROR') }),
+    ],
+    ['none', () => ({ ok: false, error: { code: 'NOT_FOUND', message: 'x' } })],
+  ])('is complete when the website’s answer to one of the requests is %s', async (_, reply) => {
+    const { bridge } = bridgeOf({ DT: [score(1, 900)] });
+    const invoke = ((channel: IpcChannel, request: { mods?: string[] }) =>
+      request.mods?.includes('NC') === true
+        ? Promise.resolve(reply())
+        : bridge.invoke(channel, request as never)) as OrdBridge['invoke'];
+    const parts = await load({ invoke }, custom('DT'));
+    expect(parts.leaderboard?.map((entry) => entry.user.userId)).toEqual([1]);
+    expect(parts.leaderboardIncomplete).toBe(false);
   });
 
   it('has no leaderboard when every request fails', async () => {

@@ -181,9 +181,12 @@ describe.each(READS)('$name', (read) => {
   describe('that the website is asked for and has not given for 10 s', () => {
     it('is the expired one until then, and the newer one after without another request', async () => {
       const { client, website, clock, had, before, value } = await expired();
-      const newer = Promise.withResolvers<void>();
+      let answerNow = (): void => {};
+      const newer = new Promise<void>((resolve) => {
+        answerNow = resolve;
+      });
       website.on(read.route, async () => {
-        await newer.promise;
+        await newer;
         return { json: read.json() };
       });
       const heard = vi.fn();
@@ -198,7 +201,7 @@ describe.each(READS)('$name', (read) => {
       expect(await asked).toEqual({ value, fetchedAt: had, expired: 'API_UNREACHABLE' });
       const { length } = website.sent;
       const patient = read.ask(client);
-      newer.resolve();
+      answerNow();
       expect(await patient).toMatchObject({ expired: null });
       expect(await read.ask(client, ALLOWED)).toMatchObject({ expired: null });
       expect(
