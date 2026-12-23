@@ -115,11 +115,6 @@
   height: 100%;
 }
 
-.api-adds__picture > .studio-scene-thumb {
-  border: 0;
-  border-radius: 0;
-}
-
 .api-adds__link {
   display: flex;
   flex-direction: column;

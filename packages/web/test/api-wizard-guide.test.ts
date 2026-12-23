@@ -10,9 +10,10 @@ import {
 import type { FrameNode } from '@ord/core';
 import { ESTIMATED_MEASURER } from '../../core/src/style-packs/run/estimated-measurer.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
-import { boardRequest } from '../src/settings/api-adds.ts';
+import { boardRequest, playerRequest } from '../src/settings/api-adds.ts';
 import type { SettingsContext } from '../src/settings/settings-context.ts';
 import { SettingsPage } from '../src/settings/settings-page.ts';
+import type { StillRequest } from '../src/render/pack/still-pack.ts';
 import { FakeElement, allOf, documentListeners, installFakeDom } from './fake-dom.ts';
 import { stubFrames } from './key-steps-frames.ts';
 
@@ -67,6 +68,34 @@ function open(api: object | null = NOT_CONNECTED, options: { reducedMotion?: boo
   };
   return { frames, closed, ctx, page, root, one };
 }
+
+/** Every node a still picture draws, the groups' children after them. */
+function nodesOf({ pack, options, theme, fill }: StillRequest): FrameNode[] {
+  const { manifest } = pack;
+  const program = compilePack(manifest);
+  const scope = new FrameScope(program.vars);
+  scope.params = paramValues(manifest, options, theme);
+  scope.theme = themeValues(theme);
+  scope.box = { width: manifest.box.width, height: manifest.box.height };
+  scope.beginFrame();
+  fill(scope);
+  const flat = (nodes: readonly FrameNode[]): FrameNode[] =>
+    nodes.flatMap((node) => [node, ...(node.type === 'group' ? flat(node.children) : [])]);
+  return flat(
+    evaluateFrame(program, scope, ESTIMATED_MEASURER, {
+      colour: colourOfHex(theme.colours.text)!,
+      font: 'body',
+      size: 16,
+      weight: 400,
+    }),
+  );
+}
+
+const textsOf = (request: StillRequest) => {
+  const nodes = nodesOf(request);
+  return (id: string): string[] =>
+    nodes.flatMap((node) => (node.type === 'text' && node.id === id ? [node.text] : []));
+};
 
 const current = (root: FakeElement): (string | null)[] =>
   allOf(root, '[data-key-step]')
@@ -196,36 +225,24 @@ describe('the pictures of what the osu! API adds', () => {
     expect(allOf(open(CONNECTED).root, '.api-adds')).toEqual([]);
   });
 
-  it('draw the made-up play among names no osu! account can have', () => {
-    const { pack, options, theme, fill } = boardRequest()!;
-    const { manifest } = pack;
-    const program = compilePack(manifest);
-    const scope = new FrameScope(program.vars);
-    scope.params = paramValues(manifest, options, theme);
-    scope.theme = themeValues(theme);
-    scope.box = { width: manifest.box.width, height: manifest.box.height };
-    scope.beginFrame();
-    fill(scope);
-    const nodes = evaluateFrame(program, scope, ESTIMATED_MEASURER, {
-      colour: colourOfHex(theme.colours.text)!,
-      font: 'body',
-      size: 16,
-      weight: 400,
-    });
-    const texts = (list: readonly FrameNode[], id: string): string[] =>
-      list.flatMap((node) => {
-        if (node.type === 'group') return texts(node.children, id);
-        return node.type === 'text' && node.id === id ? [node.text] : [];
-      });
-    expect(texts(nodes, 'rank')).toEqual(['#1', '#2', '#3', '#4', '#5']);
-    expect(texts(nodes, 'name')).toEqual([
-      'Maya R.',
-      'Oliver K.',
-      'Hana S.',
-      'nightwhisk',
-      'Lucas B.',
-    ]);
-    expect(texts(nodes, 'value')).toEqual(['642pp', '611pp', '599pp', '584pp', '571pp']);
-    expect(texts(nodes, 'mods')).toEqual(['HDDT', 'DT', 'HDDT', 'HDDT', 'HR']);
+  it('draw the made-up play among four other rows', () => {
+    const texts = textsOf(boardRequest()!);
+    expect(texts('rank')).toEqual(['#1', '#2', '#3', '#4', '#5']);
+    expect(texts('name')).toEqual(['Maya R.', 'Oliver K.', 'Hana S.', 'nightwhisk', 'Lucas B.']);
+    expect(texts('value')).toEqual(['642pp', '611pp', '599pp', '584pp', '571pp']);
+    expect(texts('mods')).toEqual(['HDDT', 'DT', 'HDDT', 'HDDT', 'HR']);
+  });
+
+  it('draw the made-up player with a picture, the country and the rank, at 11 px or more', () => {
+    const request = playerRequest()!;
+    const texts = textsOf(request);
+    expect(texts('name')).toEqual(['nightwhisk']);
+    expect(texts('country-text')).toEqual(['FI']);
+    expect(texts('rank')).toEqual(['#1,284']);
+    expect(nodesOf(request).filter((node) => node.type === 'image')).toHaveLength(1);
+    // A picture of 640 px is shown 259 px wide in a window of 1280.
+    const scale = (request.size.width / request.pack.manifest.box.width) * (259 / 640);
+    for (const node of nodesOf(request))
+      if (node.type === 'text') expect(node.size * scale, node.text).toBeGreaterThanOrEqual(11);
   });
 });

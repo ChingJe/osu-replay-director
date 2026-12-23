@@ -959,7 +959,10 @@ describe('the settings screen', () => {
         );
       };
       return (
-        drawn('[data-api-adds="cards"] canvas', [[0.5, 0.5]]) &&
+        drawn('[data-api-adds="cards"] canvas', [
+          [0.13, 0.31],
+          [0.5, 0.7],
+        ]) &&
         drawn('[data-api-adds="leaderboard"] canvas', [
           [0.4, 0.1],
           [0.83, 0.27],
@@ -987,11 +990,14 @@ describe('the settings screen', () => {
       ['narrow', 640],
     ] as const) {
       await page.setViewportSize({ width, height: 720 });
+      const heights = new Set<number>();
       for (const [i, words] of captions.entries()) {
         await page.click(`[data-key-step="${i + 1}"][aria-label="Step ${i + 1}: ${words}"]`);
         expect(await caption()).toBe(`${i + 1}. ${words}`);
+        heights.add((await box('.key-steps')).height);
         await shot(`settings-api-step-${i + 1}-${size}.png`);
       }
+      expect([...heights], `the heights of the animation, ${size}`).toHaveLength(1);
       const text = await box('.setting-wizard__text');
       const animation = await box('.key-steps');
       if (size === 'wide') expect(animation.x).toBeGreaterThanOrEqual(text.x + text.width);
