@@ -16,7 +16,7 @@ import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import { placed } from './card-fixtures.ts';
 import { element, timeline, videoTrack } from './edit-fixtures.ts';
 import { clipOf, ok } from './edit-ops-fixtures.ts';
-import { contrast, over, paintedOf } from './painted-frame.ts';
+import { contrast, over, paintedOf, pointsOf, toFrame } from './painted-frame.ts';
 import type { Rgb } from './painted-frame.ts';
 import { outline } from './set-pack-outline.ts';
 import { frameIn } from './set-pack-states.ts';
@@ -108,18 +108,86 @@ const accuracyOf = ([text, grade]: (typeof ACCURACIES)[number]): Record<string, 
   grade,
 });
 
-describe.each(['arc'] as const)('the accuracy and the place of %s side by side', (look) => {
-  it.each(ACCURACIES)('have 12 px between them at %s%% %s', (...shown) => {
-    const values = accuracyOf(shown);
-    const [accuracy, board] = [inkIn(look, 'accuracy', values), inkIn(look, 'leaderboard', values)];
-    const span = (ink: typeof accuracy) => ({
-      from: Math.min(...ink.map(({ x0 }) => x0)),
-      to: Math.max(...ink.map(({ x1 }) => x1)),
+type Box = Pick<ReturnType<typeof inkIn>[number], 'x0' | 'x1' | 'y0' | 'y1'>;
+
+/** How far apart two boxes are, along the axis that keeps them apart; negative where they meet. */
+const apart = (a: Box, b: Box): number =>
+  Math.max(b.x0 - a.x1, a.x0 - b.x1, b.y0 - a.y1, a.y0 - b.y1);
+
+describe('the brackets of visor', () => {
+  const BRACKET = /-(tl|tr|bl|br)(-edge)?$/u;
+  /** The two arms of every bracket, each a box of its own, in px of the frame. */
+  const arms = (nodes: readonly FrameNode[]): Box[] =>
+    paintedOf(nodes).flatMap(({ node, map }) => {
+      if (node.type !== 'polygon' || !BRACKET.test(node.id ?? '')) return [];
+      const points = pointsOf(node.points).map((point) => toFrame(map, point));
+      const half = node.stroke!.width / 2;
+      return points.slice(1).map((to, at) => {
+        const from = points[at]!;
+        return {
+          x0: Math.min(from[0], to[0]) - half,
+          x1: Math.max(from[0], to[0]) + half,
+          y0: Math.min(from[1], to[1]) - half,
+          y1: Math.max(from[1], to[1]) + half,
+        };
+      });
     });
-    const [left, right] = [span(accuracy), span(board)].sort((a, b) => a.from - b.from);
-    expect(right!.from - left!.to).toBeGreaterThanOrEqual(12);
+  const LONG: Record<string, Value> = {
+    'beatmap.title': 'The Long Way Home at Midnight',
+    'beatmap.version': 'Hollow Lighthouse Extra',
+    'beatmap.stars': 9.84,
+    'beatmap.stars.text': '9.84',
+  };
+
+  it.each([
+    ['of the usual size', LONG],
+    ['that are cut short', FULLEST],
+  ])('are 8 px from the letters and the star of a song with names %s', (_, values) => {
+    const preset = BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === 'builtin:visor-vertical')!;
+    const clip = savedElementClips(preset.parts.tracks).find((found) => found.type === 'mapInfo')!;
+    const manifest = manifestOf(clip.styleId);
+    const measurer = fontMeasurer(BUILTIN_THEMES.visor.fonts);
+    const frame = frameIn(
+      manifest,
+      { name: 'brackets', values, params: clip.options as Params, measurer },
+      BUILTIN_THEMES.visor,
+    );
+    const rect = clip.transform.rect ?? { ...manifest.place!, ...manifest.box };
+    const scale = rect.width / manifest.box.width;
+    const inFrame = (box: Box): Box => ({
+      x0: rect.x + box.x0 * scale,
+      x1: rect.x + box.x1 * scale,
+      y0: rect.y + box.y0 * scale,
+      y1: rect.y + box.y1 * scale,
+    });
+    const letters = inkIn('visor', 'mapInfo', values).filter(
+      (ink) => ink.letters || ink.id?.startsWith('star'),
+    );
+    const found = arms(frame).map(inFrame);
+    expect(letters.length).toBeGreaterThan(2);
+    expect(found.length).toBeGreaterThan(8);
+    expect(letters.filter((ink) => found.some((arm) => apart(ink, arm) < 8))).toEqual([]);
   });
 });
+
+describe.each(['arc', 'visor'] as const)(
+  'the accuracy and the place of %s side by side',
+  (look) => {
+    it.each(ACCURACIES)('have 12 px between them at %s%% %s', (...shown) => {
+      const values = accuracyOf(shown);
+      const [accuracy, board] = [
+        inkIn(look, 'accuracy', values),
+        inkIn(look, 'leaderboard', values),
+      ];
+      const span = (ink: typeof accuracy) => ({
+        from: Math.min(...ink.map(({ x0 }) => x0)),
+        to: Math.max(...ink.map(({ x1 }) => x1)),
+      });
+      const [left, right] = [span(accuracy), span(board)].sort((a, b) => a.from - b.from);
+      expect(right!.from - left!.to).toBeGreaterThanOrEqual(12);
+    });
+  },
+);
 
 const TOP = ['mapInfo', 'playerInfo', 'health'];
 const MIDDLE = ['hitError', 'combo', 'pp', 'accuracy', 'leaderboard'];

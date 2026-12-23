@@ -43,11 +43,11 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 72, y: 240, width: 406, height: 120 },
+  mapInfo: { x: 72, y: 240, width: 410, height: 120 },
   playerInfo: { x: 486, y: 230, width: 532, height: 140 },
   combo: { x: 200, y: 1324, width: 335, height: 182 },
   pp: { x: 545, y: 1324, width: 335, height: 182 },
-  leaderboard: { x: 464, y: 1514, width: 416, height: 76 },
+  leaderboard: { x: 472, y: 1514, width: 408, height: 76 },
 } as const satisfies VerticalBoxes;
 
 function frame(shape: VerticalBracket, box: { width: number; height: number }): StyleNode[] {
@@ -57,11 +57,11 @@ function frame(shape: VerticalBracket, box: { width: number; height: number }): 
 
 function song(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
   const { width } = BOXES.mapInfo;
-  const margin = 12;
+  const margin = 20;
   const room = width - 2 * margin;
-  const star = { radius: 14, numberX: 30, size: 30, gap: 8 } as const;
+  const star = { radius: 14, numberX: 30, size: 28, gap: 6 } as const;
   const starsWidth = `(${STARS_SHOWN} ? ${star.numberX + star.gap} + ${starsRoom(star.size, 0.6)} : 0)`;
-  const baseline = 98;
+  const baseline = 95;
   return [
     ...frame(shape, BOXES.mapInfo),
     ...[
