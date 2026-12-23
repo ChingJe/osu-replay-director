@@ -1,6 +1,5 @@
-// One file of a watched look folder changes, twice, while the studio runs or while it is closed:
-// what nobody touched is as in a project the version is put in new, what the person set stays, and
-// nothing else is told as modified.
+// A watched look folder in which one file changes at a time, the studio open or closed, against a
+// project the version is put in new; and one in which two change, looked at back and forth.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cardClipsOf, playfieldClipsOf } from '@ord/core/edit';
 import { PLACES } from '../../../test-support/look-follow-fixtures.ts';
@@ -88,7 +87,6 @@ const withoutReserved = <T>(value: T): T =>
     return key.startsWith('zKept') ? undefined : entry;
   }) as T;
 
-/** What the project holds of the folder. */
 function held(project: StudioProject) {
   const looks = [comboOf(project), ppOf(project)].map((clip) => ({
     styleId: clip.styleId,
@@ -204,7 +202,7 @@ describe.each(Object.entries(LAYOUTS))('with %s', (_name, layout) => {
       run.change(spec, step);
       if (isClosed) {
         page.links.dispose();
-        const saved = withoutReserved(page.state.committed);
+        const saved = structuredClone(page.state.committed);
         folder = folder.restarted(spec);
         setInstalledPacks([]);
         page = await follow(folder, saved, true);
@@ -225,6 +223,77 @@ describe.each(Object.entries(LAYOUTS))('with %s', (_name, layout) => {
       expect([...links.modified(LOOK_LINK).items].sort(), `save ${step}`).toEqual(
         isTouched ? ['options.size', 'place', 'theme.accent'] : [],
       );
+    }
+    page.links.dispose();
+  });
+});
+
+describe('a clip the person only moved', () => {
+  const said = baseOf(LAYOUTS['a layout.json that says every size and box']!);
+  const versionWith = (box: number, width: number | null): VersionSpec => {
+    const spec = structuredClone(said);
+    spec.places['styles/combo'].box = box;
+    spec.layout.boxes = width === null ? {} : { combo: { ...BOX, width } };
+    return spec;
+  };
+  const position = { value: [70, 30] as [number, number], keys: [] };
+  const LATER: [string, VersionSpec[]][] = [
+    ['both files change at once', [versionWith(300, 600), versionWith(250, 500)]],
+    ['both change, and the box is taken out', [versionWith(300, null), versionWith(250, null)]],
+    ['layout.json changes, then style.json', [versionWith(200, 600), versionWith(300, 600)]],
+    ['style.json changes, then layout.json', [versionWith(300, 400), versionWith(300, 600)]],
+  ];
+
+  it.each(LATER)('keeps its size when %s, back and forth', async (_name, later) => {
+    const folder = new LookFolder();
+    const first = folder.save(said);
+    folder.applied = folder.appliedAs(1);
+    const { link, state, links } = await follow(folder, studioProjectIn(first), false);
+    editClip(state, comboOf(state.committed).id, (clip) => ({
+      ...clip,
+      transform: { ...clip.transform, position },
+    }));
+    const check = async (): Promise<void> => {
+      link.emit(folder.state);
+      const { shown } = folder;
+      const draft = folder.draft('styles/combo', shown);
+      await until(() => comboOf(state.committed).styleId === draft, { what: `${shown} drawn` });
+      await settle();
+      expect(comboOf(state.committed).transform, `version ${shown}`).toMatchObject({
+        rect: BOX,
+        position,
+      });
+    };
+    for (const spec of later) {
+      folder.save(spec);
+      await check();
+    }
+    for (const number of [1, 3, 2, 1, 2, 3]) {
+      folder.show(number);
+      await check();
+    }
+    links.dispose();
+  });
+
+  it.each(LATER)('keeps its size when %s, the studio closed', async (_name, later) => {
+    let folder = new LookFolder();
+    const first = folder.save(said);
+    folder.applied = folder.appliedAs(1);
+    let page = await follow(folder, studioProjectIn(first), false);
+    editClip(page.state, comboOf(page.state.committed).id, (clip) => ({
+      ...clip,
+      transform: { ...clip.transform, position },
+    }));
+    for (const spec of [...later, said]) {
+      page.links.dispose();
+      const saved = structuredClone(page.state.committed);
+      folder = folder.restarted(spec);
+      setInstalledPacks([]);
+      page = await follow(folder, saved, true);
+      const { state } = page;
+      const draft = folder.draft('styles/combo', 1);
+      await until(() => comboOf(state.committed).styleId === draft, { what: 'the save drawn' });
+      expect(comboOf(state.committed).transform).toMatchObject({ rect: BOX, position });
     }
     page.links.dispose();
   });

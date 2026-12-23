@@ -364,7 +364,6 @@ function mergeSetup(input: LookFollowInput): {
   return { mode: input.mode, baseParts: input.base };
 }
 
-/** Whether drawing `before` in another style (`after`) changed more than its style: a size it scaled, a default it followed. */
 function swapChangedValues(
   before: Readonly<{ styleId: string }>,
   after: Readonly<{ styleId: string }>,

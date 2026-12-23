@@ -106,7 +106,6 @@ function asLook(side: Valued & Partial<Place>, options: OptionValues): MergedLoo
   };
 }
 
-/** The options of a clip and of the base in the space of the style the clip comes to, and what the clip keeps. */
 interface OptionSides {
   given: OptionValues;
   fromBase: Record<string, OptionValue>;
