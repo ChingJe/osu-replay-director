@@ -141,7 +141,7 @@ function openingOf(timeline: Readonly<EditTimeline>): Opening | null {
   return { start, card: { ...kept, length }, out, gone };
 }
 
-/** Nothing leads into the play any more, so its first frame is whole. */
+/** The play's first frame is whole; the elements keep their way in, as the card is not over them yet. */
 function startWhole(draft: Draft): void {
   const { tl } = draft;
   const ways: number[] = [];
@@ -150,10 +150,7 @@ function startWhole(draft: Draft): void {
       track.clips
         .filter(
           (clip) =>
-            clip.start <= TIME_EPSILON &&
-            (clip.kind === 'playfield' ||
-              clip.kind === 'background' ||
-              (clip.kind === 'element' && clip.replay !== null)),
+            clip.start <= TIME_EPSILON && (clip.kind === 'playfield' || clip.kind === 'background'),
         )
         .map((clip) => clip.id),
     );

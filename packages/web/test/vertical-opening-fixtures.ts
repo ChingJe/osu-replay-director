@@ -129,7 +129,7 @@ function expectInStep(timeline: EditTimeline): void {
   expect(sound).toMatchObject({ start: play!.start, inPoint: play!.inPoint, fadeInMs: 0 });
 }
 
-/** The first frame is the play itself: nothing leads into it, and nothing of the opening is left. */
+/** The first frame is the play itself: nothing but the elements fades in, and nothing of the opening is left. */
 export function expectOpensOnPlay(timeline: EditTimeline, inPoint: number): void {
   const [play] = playfieldClipsOf(timeline);
   expect([play!.start, play!.inPoint]).toEqual([0, inPoint]);
@@ -137,7 +137,9 @@ export function expectOpensOnPlay(timeline: EditTimeline, inPoint: number): void
   expect(cardsOf(timeline, 'playerCard')).toEqual([]);
   for (const track of timeline.video) {
     for (const { at } of track.transitions) {
-      if (at.edge === 'start') expect(find(timeline, at.clip)!.start, at.clip).toBeGreaterThan(0);
+      if (at.edge !== 'start') continue;
+      const clip = clipsOf(timeline).find(({ id }) => id === at.clip)!;
+      if (clip.kind !== 'element') expect(clip.start, at.clip).toBeGreaterThan(0);
     }
   }
 }
