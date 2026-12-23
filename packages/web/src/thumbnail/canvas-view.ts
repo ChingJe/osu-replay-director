@@ -611,7 +611,12 @@ export class ThumbnailCanvas {
     this.config.select(id);
     const field = el('textarea', {
       class: 'thumb-inline',
-      attrs: { 'data-thumb': 'inline', spellcheck: 'false', 'aria-label': 'Text' },
+      attrs: {
+        'data-thumb': 'inline',
+        'data-takes-esc': '',
+        spellcheck: 'false',
+        'aria-label': 'Text',
+      },
     });
     field.maxLength = element.type === 'text' ? THUMBNAIL_LIMITS.text : THUMBNAIL_LIMITS.badgeText;
     // A text, or a badge saying what the user wrote, is typed with its tokens; a badge saying a

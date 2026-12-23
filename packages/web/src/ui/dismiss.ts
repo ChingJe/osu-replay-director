@@ -8,6 +8,18 @@
 /** What made the user leave the popup. */
 export type LeaveCause = 'pointer' | 'blur';
 
+export interface Popup {
+  isInside(target: Node): boolean;
+  close(cause: LeaveCause): void;
+}
+
+const open = new Set<Popup>();
+
+/** The popup opened last of those still open. */
+export function topPopup(): Popup | null {
+  return [...open].at(-1) ?? null;
+}
+
 /**
  * Calls `close` when the pointer is pressed outside the popup (`isInside` says what is in
  * it) or the window loses the focus, until `signal` aborts.
@@ -17,6 +29,9 @@ export function closeWhenLeft(
   close: (cause: LeaveCause) => void,
   signal: AbortSignal,
 ): void {
+  const popup = { isInside, close };
+  open.add(popup);
+  signal.addEventListener('abort', () => open.delete(popup), { once: true });
   document.addEventListener(
     'pointerdown',
     (event) => {
