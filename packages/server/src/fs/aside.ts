@@ -9,8 +9,8 @@ import { constants, copyFile, readFile, readdir, rename, rm, stat } from 'node:f
 import path from 'node:path';
 import { writeFileAtomic } from './atomic-write.ts';
 
-/** Why a file is kept beside its place: it cannot be read, or a newer version made it. */
-type AsideReason = 'damaged' | 'newer';
+/** Why it is kept: it cannot be read, a newer version made it, or it is the unreadable part of a file in use. */
+type AsideReason = 'damaged' | 'newer' | 'unreadable';
 
 const asideNameOf = (file: string, n: number, reason: AsideReason = 'damaged'): string =>
   n === 1 ? `${file}.${reason}` : `${file}.${reason}-${n}`;

@@ -3,7 +3,7 @@
  * folder the video went to, the `.part` and audio files a job may have left), and whether it is
  * paused. Written atomically after every change; read back leniently: a missing or damaged file
  * is an empty queue, and an entry that is not a valid item (a job `parseExportJob` rejects, an
- * unknown state) is dropped. The files an entry names are deleted later, so a `.part` file that
+ * unknown state) is given apart from the items, as it is. The files an entry names are deleted later, so a `.part` file that
  * is not one is read as none; the audio file is checked by the queue, which knows its folder.
  */
 
@@ -23,6 +23,7 @@ import type {
 } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isFiniteNumber, isRecord, isString } from '../fs/json-guards.ts';
+import { isLink } from '../fs/reachable.ts';
 
 const STORE_VERSION = 1;
 
@@ -170,7 +171,7 @@ function readItem(value: unknown): StoredItem | null {
     ...(kept === undefined ? {} : { youtubeFiles: kept }),
   };
   // A job in the file is read by the same check as ever, for a finished item too: one this
-  // version cannot read drops the item, as before. A finished item is then kept without it
+  // version cannot read refuses the item. A finished item is then kept without it
   // (files written by earlier versions hold it), and an unfinished one needs it.
   const parsed = job === undefined ? null : parseExportJob(job);
   if (parsed !== null && !('job' in parsed)) return null;
@@ -246,7 +247,7 @@ export async function readQueue(file: string): Promise<QueueFile> {
   try {
     text = await readFile(file, 'utf8');
   } catch (error) {
-    const missing = (error as NodeJS.ErrnoException).code === 'ENOENT';
+    const missing = (error as NodeJS.ErrnoException).code === 'ENOENT' && !(await isLink(file));
     return missing ? { ...nothing, state: 'missing' } : { ...nothing, state: 'unread', error };
   }
   let data: unknown;

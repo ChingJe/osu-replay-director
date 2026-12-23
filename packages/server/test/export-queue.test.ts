@@ -750,7 +750,7 @@ describe('ExportQueue: across restarts', () => {
     expect((await openQueue()).state()).toEqual({ items: [], paused: false });
     const file = options().file;
     await writeFile(file, '{ not json');
-    expect((await openQueue()).state()).toEqual({ items: [], paused: false });
+    expect((await openQueue()).state()).toMatchObject({ items: [], paused: false });
 
     const queue = await openQueue();
     await queue.enqueue(jobNamed('kept'));

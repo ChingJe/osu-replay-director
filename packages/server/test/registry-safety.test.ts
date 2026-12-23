@@ -125,7 +125,7 @@ describe('a registry that cannot be read', () => {
     expect(await readFile(path.join(folder, aside[0]!), 'utf8')).toBe(odd);
   });
 
-  it('keeps a record whose sound choice is not of this shape as an entry it does not understand', async () => {
+  it('reads a record whose sound choice is not of this shape without one', async () => {
     const file = path.join(folder, 'media.json');
     const bad = [
       { mode: 'each' },
@@ -154,7 +154,8 @@ describe('a registry that cannot be read', () => {
     const assets = library();
     expect((await assets.links.fileRecord(SHA))?.sounds).toEqual({ tracks: [0, 2], mix: true });
     for (let place = 0; place < bad.length; place += 1) {
-      expect(await assets.links.fileRecord(String(place).repeat(64))).toBeNull();
+      const { sounds: _sounds, ...rest } = record(null);
+      expect(await assets.links.fileRecord(String(place).repeat(64))).toEqual(rest);
     }
   });
 

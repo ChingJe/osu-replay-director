@@ -78,17 +78,15 @@ describe('what a removal from the library says', () => {
     expect(facts.users).toHaveLength(1);
   });
 
-  it('tells the exports a newer version left from the jobs of the queue', () => {
+  it('tells the exports that cannot be read from the jobs of the queue', () => {
     const only = ask({ usage: [usage(COPY.sha256, { keptJobs: 1 })] });
     expect(only.queued).toBeNull();
-    expect(only.kept).toBe(
-      '1 export left by a newer version of osu-replay-director uses it; it ends with a warning once that version makes it.',
-    );
+    const sentence =
+      'Exports that this version cannot read were kept, and they use it; one that a later version makes ends with a warning.';
+    expect(only.kept).toBe(sentence);
     const both = ask({ usage: [usage(COPY.sha256, { queuedJobs: 1, keptJobs: 2 })] });
     expect(both.queued).toBe('1 job in the export queue uses it; it ends with a warning.');
-    expect(both.kept).toBe(
-      '2 exports left by a newer version of osu-replay-director use it; they end with a warning once that version makes them.',
-    );
+    expect(both.kept).toBe(sentence);
   });
 
   it('says that uses may be missing, and why', () => {
