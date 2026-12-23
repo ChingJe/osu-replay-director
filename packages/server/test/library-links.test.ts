@@ -445,6 +445,15 @@ describe('a link to a drive that is slow to answer', () => {
     expect(questions[0]!.links.map(({ name }) => name)).toEqual(['skins']);
   });
 
+  it('counts as away when it stops answering while the library is open', async () => {
+    const link = await slowLink('projects', disk);
+    await rig.choose({ linkedFolders: [disk] });
+    const { libraryLocation } = await start();
+    expect(await libraryLocation.problem()).toBeNull();
+    const { result } = await timed(() => libraryLocation.problem(), NEVER);
+    expect(result).toMatchObject({ value: { kind: 'folderAway', folder: link, away: [link] } });
+  });
+
   it('does not start with the default library on it, and says why', async () => {
     await rig.makeLibrary(rig.defaultDir);
     await slowLink('songs', disk, rig.defaultDir);
