@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { PROJECT_FORMAT } from '@ord/core';
 import { afterEach, expect, it } from 'vitest';
+import { moveFolder } from '../test-support/move-folder.ts';
 import { makeFakeLibrary } from './fake-library.ts';
 import { answerImportDialog, importFiles, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -284,7 +285,7 @@ it('says that the drive with the projects is away, not that there are none, unti
     await symlink(disk, path.join(mine, 'projects'), 'junction');
     const linkedFolders = [await realpath(disk)];
     await writeFile(path.join(disk, `${PROJECT_ID}.json`), PROJECT_FILE);
-    await rename(path.join(dir, 'disk'), path.join(dir, 'unplugged'));
+    await moveFolder(path.join(dir, 'disk'), path.join(dir, 'unplugged'));
     return JSON.stringify({ version: 1, libraryDir: mine, linkedFolders });
   });
   const link = path.join(tempDir, 'mine', 'projects');
@@ -302,7 +303,7 @@ it('says that the drive with the projects is away, not that there are none, unti
   expect(await page.isVisible('.toast--error')).toBe(false);
   expect(await page.isEnabled(retry)).toBe(true);
 
-  await rename(path.join(tempDir, 'unplugged'), path.join(tempDir, 'disk'));
+  await moveFolder(path.join(tempDir, 'unplugged'), path.join(tempDir, 'disk'));
   await page.click(retry);
   await page.waitForSelector(`${NOTICE} > *`, { state: 'detached' });
   await page.click('button[data-tab="projects"]');
@@ -320,12 +321,12 @@ it('goes on with the folder that is still away when another is back, and tells o
       await symlink(disk, path.join(mine, name), 'junction');
       linkedFolders.push(await realpath(disk));
       if (name === 'projects') await writeFile(path.join(disk, `${PROJECT_ID}.json`), PROJECT_FILE);
-      await rename(disk, `${disk}, unplugged`);
+      await moveFolder(disk, `${disk}, unplugged`);
     }
     return JSON.stringify({ version: 1, libraryDir: mine, linkedFolders });
   });
   const disk = (name: string) => path.join(tempDir, `disk of ${name}`);
-  const plugIn = (name: string) => rename(`${disk(name)}, unplugged`, disk(name));
+  const plugIn = (name: string) => moveFolder(`${disk(name)}, unplugged`, disk(name));
   const noticeOf = (name: string) =>
     `${NOTICE} [data-library-problem="folderAway"]:has-text("${path.join(tempDir, 'mine', name)}")`;
   await page.click('button[data-tab="projects"]');
@@ -351,7 +352,7 @@ it('goes on with the folder that is still away when another is back, and tells o
   await page.click(`${NOTICE} [data-action="retry-library"]`);
   await page.waitForSelector(`${NOTICE} > *`, { state: 'detached' });
 
-  await rename(disk('projects'), `${disk('projects')}, unplugged`);
+  await moveFolder(disk('projects'), `${disk('projects')}, unplugged`);
   await page.click('button[data-tab="projects"]');
   await page.waitForSelector(noticeOf('projects'));
 });

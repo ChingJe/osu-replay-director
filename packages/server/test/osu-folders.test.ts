@@ -1,6 +1,7 @@
-import { mkdir, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { moveFolder } from '../../../test-support/move-folder.ts';
 import type { LocalSourceMode } from '@ord/core';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { makeFakeStableInstall } from '../../../test-support/stable-install.ts';
@@ -184,14 +185,14 @@ describe('the folders of osu!', () => {
       first = await makeStable(path.join(root, 'games', 'first'));
       songs = path.join(root, 'disk2', 'Beatmaps');
       await mkdir(path.dirname(songs));
-      await rename(path.join(first, 'Songs'), songs);
+      await moveFolder(path.join(first, 'Songs'), songs);
     });
 
     it('keep it, and that of every one before it, also after a restart', async () => {
       const second = await makeStable(path.join(root, 'games', 'second'));
       const others = path.join(root, 'disk3', 'Beatmaps');
       await mkdir(path.dirname(others));
-      await rename(path.join(second, 'Songs'), others);
+      await moveFolder(path.join(second, 'Songs'), others);
       const third = await makeStable(path.join(root, 'games', 'third'));
       await choose(first, songs);
       await sources.idle();
@@ -236,7 +237,7 @@ describe('the folders of osu!', () => {
       await sources.idle();
       await choose(await makeStable(path.join(root, 'games', 'second')));
       expect(await sources.osuFolders.contain(path.join(videos, 'a.mp4'))).toBe(false);
-      await rename(songs, path.join(root, 'moved'));
+      await moveFolder(songs, path.join(root, 'moved'));
       expect(await sources.osuFolders.contain(path.join(songs, 'a.mp4'))).toBe(false);
     });
 

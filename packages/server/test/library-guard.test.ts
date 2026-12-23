@@ -11,6 +11,7 @@ import {
 } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { moveFolder } from '../../../test-support/move-folder.ts';
 import { makePng } from '../../../test-support/images.ts';
 import { makeFakeStableInstall } from '../../../test-support/stable-install.ts';
 import { dataPaths } from '../src/data-dir.ts';
@@ -567,7 +568,7 @@ describe('a Songs folder that was found before', () => {
     const { local, libraryLocation } = await start();
     await local.start();
     await local.idle();
-    await rename(path.join(stable, 'Songs'), path.join(root, 'aside'));
+    await moveFolder(path.join(stable, 'Songs'), path.join(root, 'aside'));
     // It lists the folders set aside, without which Songs would count as missing.
     await rm(path.join(stable, 'osu!.db'));
     await symlink(own, path.join(stable, 'Songs'), 'junction');
