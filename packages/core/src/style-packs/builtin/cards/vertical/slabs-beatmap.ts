@@ -11,20 +11,20 @@ import {
   cardTitle,
   cardVersion,
 } from './beatmap-parts.ts';
+import { LEFT, WIDTH } from './drawing.ts';
 import type { VerticalCardDrawing } from './drawing.ts';
 import { slab } from './slab.ts';
 
-const PLATE = { x: 104, y: 1222, width: 872, height: 368 } as const;
-const LEAN = 14;
+const LEAN = 10;
 const DROP = 10;
-const MARGIN = 46;
+const PLATE = { x: LEFT, y: 1204, width: WIDTH - DROP, height: 384 } as const;
+const MARGIN = 38;
 const ROOM = PLATE.width - 2 * MARGIN;
-const CHIP = { x: 14, y: -26, width: 262, height: 96, lean: 28 } as const;
+const CHIP = { x: 8, y: -26, width: 236, height: 96, lean: 28 } as const;
 
 function top(context: PartContext): StyleNode {
-  const bpm = 210;
-  const modsX = CHIP.x + CHIP.width + 20;
-  const mods = PLATE.width - MARGIN - bpm - 16 - modsX;
+  const modsX = CHIP.x + CHIP.width + 14;
+  const mods = PLATE.width - MARGIN - modsX;
   return placed('top', { x: 0, y: 0, width: PLATE.width, height: 76 }, [
     placed(
       'mods',
@@ -38,15 +38,6 @@ function top(context: PartContext): StyleNode {
       }),
       { visible: 'var(--showMods)' },
     ),
-    cardTempo(context, {
-      x: PLATE.width - MARGIN,
-      y: 57,
-      align: 'right',
-      size: 44,
-      weight: 900,
-      colour: 'theme.text',
-      room: bpm,
-    }),
   ]);
 }
 
@@ -63,8 +54,8 @@ function chip(context: PartContext): StyleNode {
         height,
         plate: [slab('stars-plate', size, ACCENT)],
         ink: inkOn(ACCENT),
-        star: { x: 66, y: 50, radius: 24 },
-        number: { x: 98, y: 72, size: 66, room: width - 98 - lean },
+        star: { x: 56, y: 50, radius: 21 },
+        number: { x: 84, y: 71, size: 60, room: width - 84 - lean },
       }),
     ],
     { motion: context.motions.pop(1.8, { delay: 250, duration: 450 }) },
@@ -72,7 +63,18 @@ function chip(context: PartContext): StyleNode {
 }
 
 function heading(context: PartContext): StyleNode {
-  const y = 78;
+  const y = 74;
+  const credits = { height: 42, size: 34 } as const;
+  const bpm = 170;
+  const tempo = cardTempo(context, {
+    x: ROOM,
+    y: credits.size,
+    align: 'right',
+    size: 40,
+    weight: 900,
+    colour: 'theme.text',
+    room: bpm,
+  });
   return placed(
     'heading',
     { x: MARGIN, y, width: ROOM, height: PLATE.height - y - 4 },
@@ -98,7 +100,7 @@ function heading(context: PartContext): StyleNode {
           cardRow('heading-version', 58, [
             cardVersion(context, { y: 46, size: 46, weight: 900, colour: ACCENT, room: ROOM }),
           ]),
-          cardCredits(context, { height: 42, size: 34, room: ROOM, mappedBy: 236, mapper: 270 }),
+          ...cardCredits(context, { ...credits, room: ROOM, end: { room: bpm + 28, node: tempo } }),
         ],
         { extra: { hug: true, layout: { direction: 'column', gap: 0 } } },
       ),

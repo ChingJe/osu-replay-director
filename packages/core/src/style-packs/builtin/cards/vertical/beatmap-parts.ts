@@ -1,8 +1,9 @@
 import type { StyleNode } from '../../../types.ts';
 import { starPoints } from '../../shared.ts';
-import { lengthOf, present } from '../expr.ts';
+import { present } from '../expr.ts';
 import { cardText, placed, strut } from '../parts/index.ts';
 import type { CardTextSpec, PartContext } from '../parts/index.ts';
+import { cutFloor } from './drawing.ts';
 
 /** The colour `theme.surface` has over black, opaque: the elements of the play stand behind the card. */
 export const OPAQUE_SURFACE = 'mix(#000000, theme.surfaceSolid, theme.surfaceAlpha)';
@@ -48,7 +49,8 @@ export function cardRow(
 
 export function cardVersion(
   context: PartContext,
-  at: Pick<CardTextSpec, 'x' | 'y' | 'align' | 'size' | 'weight' | 'colour' | 'font'> & {
+  at: Pick<CardTextSpec, 'x' | 'y' | 'align' | 'weight' | 'colour' | 'font'> & {
+    readonly size: number;
     readonly room: number | string;
   },
 ): StyleNode {
@@ -61,33 +63,27 @@ export function cardVersion(
     valign: 'baseline',
     flat: true,
     cut: room,
+    extra: cutFloor(text.size),
   });
 }
 
-/** `mappedBy` is the room of the words between the artist and the mapper, with the gaps, px. */
+/** The artist over the mapper, each on a row of `height` px: one long name leaves the other its room. */
 export function cardCredits(
   context: PartContext,
   at: {
     readonly height: number;
     readonly size: number;
     readonly room: number;
-    readonly mappedBy: number;
-    readonly mapper: number;
+    /** What stands at the right of the mapper's row, which is there without a mapper then. */
+    readonly end?: { readonly room: number; readonly node: StyleNode };
     readonly weight?: number;
     readonly colour?: string;
   },
-): StyleNode {
-  const { height, size, room, mappedBy } = at;
-  const mapperRoom = `min(${at.mapper}, ${lengthOf('beatmap.creator.text')} * ${size * 0.8})`;
-  const text = (
-    id: string,
-    template: string,
-    visible: string,
-    fit: { cut?: string; evenFit?: string | number },
-  ) =>
+): StyleNode[] {
+  const { height, size, room, end } = at;
+  const text = (id: string, template: string, extra: Partial<CardTextSpec> = {}): StyleNode =>
     cardText(context, {
       id,
-      visible,
       text: template,
       y: size,
       valign: 'baseline',
@@ -95,26 +91,34 @@ export function cardCredits(
       weight: at.weight ?? 700,
       colour: at.colour ?? 'theme.muted',
       flat: true,
-      ...fit,
+      ...extra,
     });
-  const artist = present('beatmap.artist.text');
   const mapper = present('beatmap.creator.text');
-  return cardRow('credits', height, [
-    placed(
-      'credits-line',
-      { x: 0, y: 0, height },
-      [
-        text('artist', '{beatmap.artist.text}', artist, {
-          cut: `${room} - (${mapper} ? ${mappedBy} + ${mapperRoom} : 0)`,
-        }),
-        text('mapped-by', `{${artist} ? '· ' : ''}mapped by`, mapper, {
-          evenFit: mappedBy - 20,
-        }),
-        text('mapper', '{beatmap.creator.text}', mapper, { evenFit: mapperRoom }),
-      ],
-      { extra: { layout: { direction: 'row', gap: 10 } } },
-    ),
-  ]);
+  return [
+    {
+      ...cardRow('artist-row', height, [
+        text('artist', '{beatmap.artist.text}', { cut: room, extra: cutFloor(size) }),
+      ]),
+      visible: present('beatmap.artist.text'),
+    },
+    {
+      ...cardRow('mapper-row', height, [
+        {
+          type: 'group',
+          id: 'mapper-line',
+          visible: mapper,
+          height,
+          hug: true,
+          fitWidth: end === undefined ? room : room - end.room,
+          origin: [0, size],
+          layout: { direction: 'row', gap: 10 },
+          children: [text('mapped-by', 'mapped by'), text('mapper', '{beatmap.creator.text}')],
+        },
+        ...(end === undefined ? [] : [end.node]),
+      ]),
+      ...(end === undefined ? { visible: mapper } : {}),
+    },
+  ];
 }
 
 export function cardStars(

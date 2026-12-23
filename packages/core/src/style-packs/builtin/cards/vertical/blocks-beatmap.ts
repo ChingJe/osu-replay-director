@@ -11,11 +11,12 @@ import {
   cardTitle,
   cardVersion,
 } from './beatmap-parts.ts';
+import { LEFT, WIDTH } from './drawing.ts';
 import type { VerticalCardDrawing } from './drawing.ts';
 
-const PLATE = { x: 120, y: 1222, width: 840, height: 378 } as const;
+const PLATE = { x: LEFT, y: 1184, width: WIDTH, height: 410 } as const;
 const GAP = 6;
-const TOP = { height: 88, stars: 236, bpm: 236 } as const;
+const TOP = { height: 88, stars: 176, bpm: 176 } as const;
 const MARGIN = 28;
 const ROOM = PLATE.width - 2 * MARGIN;
 const BAR = 14;
@@ -38,18 +39,18 @@ function top(context: PartContext): StyleNode {
       height,
       plate: [fill(stars, ACCENT, 'stars-plate')],
       ink: inkOn(ACCENT),
-      star: { x: 48, y: 45, radius: 22 },
-      number: { x: 82, y: 65, size: 60, room: stars - 82 - 16 },
+      star: { x: 34, y: 45, radius: 18 },
+      number: { x: 60, y: 62, size: 50, room: stars - 60 - 12 },
     }),
     placed('mods-block', { x: modsX, y: 0, width: modsWidth, height }, [
       fill(modsWidth, RAISED, 'mods-plate'),
       placed(
         'mods',
-        { x: 14, y: 13, width: modsWidth - 28, height: 62 },
+        { x: 10, y: 13, width: modsWidth - 20, height: 62 },
         modChips(context, {
           id: 'mod-chips',
           size: 44,
-          width: modsWidth - 28,
+          width: modsWidth - 20,
           align: 'center',
           fitsWidth: true,
         }),
@@ -60,12 +61,12 @@ function top(context: PartContext): StyleNode {
       fill(bpm, 'theme.text', 'bpm-plate'),
       cardTempo(context, {
         x: bpm / 2,
-        y: 61,
+        y: 60,
         align: 'center',
-        size: 48,
+        size: 44,
         weight: 800,
         colour: inkOn('theme.text'),
-        room: bpm - 28,
+        room: bpm - 24,
       }),
     ]),
   ]);
@@ -90,7 +91,7 @@ function heading(context: PartContext): StyleNode {
           cardRow('heading-version', 58, [
             cardVersion(context, { y: 46, size: 48, weight: 800, colour: ACCENT, room: ROOM }),
           ]),
-          cardCredits(context, { height: 42, size: 34, room: ROOM, mappedBy: 236, mapper: 270 }),
+          ...cardCredits(context, { height: 42, size: 34, room: ROOM }),
         ],
         { extra: { hug: true, layout: { direction: 'column', gap: 0 } } },
       ),

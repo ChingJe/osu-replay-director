@@ -34,7 +34,7 @@ export function cardHeading(
             extra: { hug: true },
           }),
           cardRow('heading-version', height, [cardVersion(context, { ...version, room: width })]),
-          cardCredits(context, { ...spec.credits, room: width }),
+          ...cardCredits(context, { ...spec.credits, room: width }),
         ],
         { extra: { hug: true, layout: { direction: 'column', gap: 0 } } },
       ),

@@ -7,12 +7,13 @@ import { placed } from '../parts/index.ts';
 import type { PartContext } from '../parts/index.ts';
 import { cardStars } from './beatmap-parts.ts';
 import { cardFoot, cardHeading } from './beatmap-rows.ts';
+import { LEFT, WIDTH } from './drawing.ts';
 import type { VerticalCardDrawing } from './drawing.ts';
 
-const SCREEN = { x: 112, y: 1208, width: 856, height: 398 } as const;
-const MARGIN = 38;
+const SCREEN = { x: LEFT, y: 1180, width: WIDTH, height: 414 } as const;
+const MARGIN = 32;
 const ROOM = SCREEN.width - 2 * MARGIN;
-const FOOT = { y: 316, height: 56, stars: 166 } as const;
+const FOOT = { y: 338, height: 56, stars: 158 } as const;
 const TICKS = 60;
 
 function stars(context: PartContext): StyleNode {
@@ -23,8 +24,8 @@ function stars(context: PartContext): StyleNode {
       brackets('stars-frame', { width: FOOT.stars, height: FOOT.height, arm: 14, stroke: 3 }),
     ],
     ink: ACCENT,
-    star: { x: 32, y: 28, radius: 15 },
-    number: { x: 56, y: 42, size: 40, room: 98 },
+    star: { x: 29, y: 28, radius: 14 },
+    number: { x: 50, y: 42, size: 40, room: 98 },
   });
 }
 
@@ -52,11 +53,11 @@ export const BRACKET_BEATMAP: VerticalCardDrawing = {
         }),
         cardHeading(
           context,
-          { x: MARGIN, y: 22, width: ROOM, height: 258 },
+          { x: MARGIN, y: 18, width: ROOM, height: 292 },
           {
             title: { size: 82, maxHeight: 152, floor: 0.62 },
             version: { height: 56, y: 43, size: 44, weight: 600, colour: ACCENT },
-            credits: { height: 42, size: 32, mappedBy: 250, mapper: 260 },
+            credits: { height: 42, size: 32 },
           },
         ),
         tickRow({
@@ -67,12 +68,12 @@ export const BRACKET_BEATMAP: VerticalCardDrawing = {
           long: 14,
           short: 7,
           x: `${MARGIN} + index * ${(ROOM - 1) / TICKS}`,
-          y: (_isLong, height) => `300 - (${height})`,
+          y: (_isLong, height) => `322 - (${height})`,
           fill: 'theme.muted',
         }),
         rect('scale-line', {
           x: MARGIN,
-          y: 300,
+          y: 322,
           ...context.motions.wipe(ROOM, { delay: 150, duration: 600 }),
           height: 3,
           fill: ACCENT,
@@ -83,9 +84,9 @@ export const BRACKET_BEATMAP: VerticalCardDrawing = {
           {
             stars: stars(context),
             starsWidth: FOOT.stars,
-            gap: 20,
+            gap: 14,
             mods: { size: 38, brackets: { arm: 11, stroke: 3 } },
-            tempo: { y: 42, size: 36, weight: 600, colour: 'theme.text', room: 190 },
+            tempo: { y: 42, size: 36, weight: 600, colour: 'theme.text', room: 156 },
           },
         ),
       ],

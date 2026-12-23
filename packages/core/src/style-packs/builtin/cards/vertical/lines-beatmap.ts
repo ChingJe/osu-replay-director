@@ -4,9 +4,10 @@ import { ACCENT } from '../expr.ts';
 import { cardText, modChips, placed } from '../parts/index.ts';
 import type { PartContext } from '../parts/index.ts';
 import { cardCredits, cardRow, cardTempo, cardTitle, cardVersion } from './beatmap-parts.ts';
+import { LEFT, WIDTH } from './drawing.ts';
 import type { VerticalCardDrawing } from './drawing.ts';
 
-const PLATE = { x: 120, y: 1222, width: 840, height: 378 } as const;
+const PLATE = { x: LEFT, y: 1196, width: WIDTH, height: 398 } as const;
 const MARGIN = 28;
 const ROOM = PLATE.width - 2 * MARGIN;
 const INK = 'theme.text';
@@ -34,8 +35,8 @@ const rule = (id: string, y: number, width: number | string, colour: string): St
 });
 
 function top(context: PartContext): StyleNode {
-  const stars = 190;
-  const bpm = 220;
+  const stars = 144;
+  const bpm = 160;
   const mods = ROOM - stars - bpm - 30;
   return placed('top', { x: MARGIN, y: 0, width: ROOM, height: TOP }, [
     placed(
@@ -103,7 +104,7 @@ function heading(context: PartContext): StyleNode {
             { x: 0, y: 0 },
             [
               {
-                ...cardTitle(context, { width: ROOM, size: 104, maxHeight: 166, floor: 0.56 }),
+                ...cardTitle(context, { width: ROOM, size: 100, maxHeight: 166, floor: 0.56 }),
                 bleed: 32,
               },
             ],
@@ -112,12 +113,10 @@ function heading(context: PartContext): StyleNode {
           cardRow('heading-version', 58, [
             cardVersion(context, { y: 44, size: 42, weight: 500, colour: ACCENT, room: ROOM }),
           ]),
-          cardCredits(context, {
+          ...cardCredits(context, {
             height: 42,
             size: 34,
             room: ROOM,
-            mappedBy: 236,
-            mapper: 270,
             weight: 400,
             colour: INK,
           }),

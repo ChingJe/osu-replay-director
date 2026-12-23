@@ -1,33 +1,35 @@
 ## online, 0 (0 ms)
 group#card 0,0 1080x1920
-  group#plate 120,1196 840x422 translate -46,0 opacity 0
-    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,421.25 #54af99b4f6 closed fill #15111f stroke 1.5 #5a48a0
+  group#plate 192,1186 696x432 translate -46,0 opacity 0
+    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,431.25 #61b1c41d42 closed fill #15111f stroke 1.5 #5a48a0
     polygon#plate-edge 0,0 0x0 3 points 0,0..0,24 #0bd4eafb87 closed fill #a47dff
-    group#heading 36,20 768x278
-      group#heading-rows 0,40.75 768x196.5
-        group#heading-title 0,0 768x94.5
-          text#title 0,0 768x0 "Velvet Horizon" display 90 w800 left/top #f3efff
-        group#heading-version 0,94.5 0x58
-          rect#heading-version-strut 0,0 1x58 fill none
+    group#heading 30,18 636x302
+      group#heading-rows 0,33.75 636x234.5
+        group#heading-title 0,0 636x94.5
+          text#title 0,0 636x0 "Velvet Horizon" display 90 w800 left/top #f3efff
+        group#heading-version 0,94.5 0x56
+          rect#heading-version-strut 0,0 1x56 fill none
           text#version 0,46 0x0 "[Crimson Insane]" body 48 w600 left/baseline #a47dff
-        group#credits 0,152.5 0x44
-          rect#credits-strut 0,0 1x44 fill none
-          group#credits-line 0,0 0x44
-            text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
-            text#mapped-by 197,34 0x0 "· mapped by" body 34 w700 left/baseline #a49dbb
-            text#mapper 394,34 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
-    rect#rule 36,306 0x2 fill #5a48a0
-    group#foot 36,328 768x58
+        group#artist-row 0,150.5 0x42
+          rect#artist-row-strut 0,0 1x42 fill none
+          text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
+        group#mapper-row 0,192.5 0x42
+          rect#mapper-row-strut 0,0 1x42 fill none
+          group#mapper-line 0,6.8 265x34
+            text#mapped-by 0,27.2 0x0 "mapped by" body 34 w700 left/baseline #a49dbb
+            text#mapper 163,27.2 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
+    rect#rule 30,322 0x2 fill #5a48a0
+    group#foot 30,338 636x58
       group#foot-left 0,0 0x58
-        group#stars 0,0 172x58
-          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #8e7f11fa57 closed fill #a47dff
-          group#stars-mark 20,14 0x0
+        group#stars 0,0 162x58
+          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #5d478dbc60 closed fill #a47dff
+          group#stars-mark 16,14 0x0
             polygon#stars-diamond 0,0 0x0 4 points 15,0..0,15 #b6fa3c6b29 closed fill #15111f
             polygon#stars-diamond-ring 0,0 0x0 4 points 15,6..6,15 #ac2ad0a639 closed fill none stroke 2.25 #a47dff
-          text#stars-number 62,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
-        group#mods 190,0 370x58
+          text#stars-number 56,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
+        group#mods 176,0 290x58
           group#mod-chips-fit 0,0 150x56
-            group#mod-chips 0,0 370x56
+            group#mod-chips 0,0 290x56
               group#mod-chips-chip 0,0 72x56
                 rect#mod-chips-plate 0,0 72x56 fill #ffd36e
                 rect#mod-chips-strut 16,0 0x56 fill none
@@ -36,38 +38,40 @@ group#card 0,0 1080x1920
                 rect#mod-chips-plate 0,0 72x56 fill #c79cff
                 rect#mod-chips-strut 16,0 0x56 fill none
                 text#mod-chips-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#bpm 768,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
+      text#bpm 636,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
 
 ## online, 700 (700 ms)
 group#card 0,0 1080x1920
-  group#plate 120,1196 840x422
-    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,421.25 #54af99b4f6 closed fill #15111f stroke 1.5 #5a48a0
+  group#plate 192,1186 696x432
+    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,431.25 #61b1c41d42 closed fill #15111f stroke 1.5 #5a48a0
     polygon#plate-edge 0,0 0x0 3 points 0,0..0,24 #0bd4eafb87 closed fill #a47dff
-    group#heading 36,20 768x278
-      group#heading-rows 0,40.75 768x196.5
-        group#heading-title 0,0 768x94.5
-          text#title 0,0 768x0 "Velvet Horizon" display 90 w800 left/top #f3efff
-        group#heading-version 0,94.5 0x58
-          rect#heading-version-strut 0,0 1x58 fill none
+    group#heading 30,18 636x302
+      group#heading-rows 0,33.75 636x234.5
+        group#heading-title 0,0 636x94.5
+          text#title 0,0 636x0 "Velvet Horizon" display 90 w800 left/top #f3efff
+        group#heading-version 0,94.5 0x56
+          rect#heading-version-strut 0,0 1x56 fill none
           text#version 0,46 0x0 "[Crimson Insane]" body 48 w600 left/baseline #a47dff
-        group#credits 0,152.5 0x44
-          rect#credits-strut 0,0 1x44 fill none
-          group#credits-line 0,0 0x44
-            text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
-            text#mapped-by 197,34 0x0 "· mapped by" body 34 w700 left/baseline #a49dbb
-            text#mapper 394,34 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
-    rect#rule 36,306 767.56x2 fill #5a48a0
-    group#foot 36,328 768x58
+        group#artist-row 0,150.5 0x42
+          rect#artist-row-strut 0,0 1x42 fill none
+          text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
+        group#mapper-row 0,192.5 0x42
+          rect#mapper-row-strut 0,0 1x42 fill none
+          group#mapper-line 0,6.8 265x34
+            text#mapped-by 0,27.2 0x0 "mapped by" body 34 w700 left/baseline #a49dbb
+            text#mapper 163,27.2 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
+    rect#rule 30,322 635.63x2 fill #5a48a0
+    group#foot 30,338 636x58
       group#foot-left 0,0 0x58
-        group#stars 0,0 172x58
-          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #8e7f11fa57 closed fill #a47dff
-          group#stars-mark 20,14 0x0
+        group#stars 0,0 162x58
+          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #5d478dbc60 closed fill #a47dff
+          group#stars-mark 16,14 0x0
             polygon#stars-diamond 0,0 0x0 4 points 15,0..0,15 #b6fa3c6b29 closed fill #15111f
             polygon#stars-diamond-ring 0,0 0x0 4 points 15,6..6,15 #ac2ad0a639 closed fill none stroke 2.25 #a47dff
-          text#stars-number 62,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
-        group#mods 190,0 370x58
+          text#stars-number 56,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
+        group#mods 176,0 290x58
           group#mod-chips-fit 0,0 150x56
-            group#mod-chips 0,0 370x56
+            group#mod-chips 0,0 290x56
               group#mod-chips-chip 0,0 72x56
                 rect#mod-chips-plate 0,0 72x56 fill #ffd36e
                 rect#mod-chips-strut 16,0 0x56 fill none
@@ -76,38 +80,40 @@ group#card 0,0 1080x1920
                 rect#mod-chips-plate 0,0 72x56 fill #c79cff
                 rect#mod-chips-strut 16,0 0x56 fill none
                 text#mod-chips-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#bpm 768,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
+      text#bpm 636,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
 
 ## online, 1500 (1500 ms)
 group#card 0,0 1080x1920
-  group#plate 120,1196 840x422
-    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,421.25 #54af99b4f6 closed fill #15111f stroke 1.5 #5a48a0
+  group#plate 192,1186 696x432
+    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,431.25 #61b1c41d42 closed fill #15111f stroke 1.5 #5a48a0
     polygon#plate-edge 0,0 0x0 3 points 0,0..0,24 #0bd4eafb87 closed fill #a47dff
-    group#heading 36,20 768x278
-      group#heading-rows 0,40.75 768x196.5
-        group#heading-title 0,0 768x94.5
-          text#title 0,0 768x0 "Velvet Horizon" display 90 w800 left/top #f3efff
-        group#heading-version 0,94.5 0x58
-          rect#heading-version-strut 0,0 1x58 fill none
+    group#heading 30,18 636x302
+      group#heading-rows 0,33.75 636x234.5
+        group#heading-title 0,0 636x94.5
+          text#title 0,0 636x0 "Velvet Horizon" display 90 w800 left/top #f3efff
+        group#heading-version 0,94.5 0x56
+          rect#heading-version-strut 0,0 1x56 fill none
           text#version 0,46 0x0 "[Crimson Insane]" body 48 w600 left/baseline #a47dff
-        group#credits 0,152.5 0x44
-          rect#credits-strut 0,0 1x44 fill none
-          group#credits-line 0,0 0x44
-            text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
-            text#mapped-by 197,34 0x0 "· mapped by" body 34 w700 left/baseline #a49dbb
-            text#mapper 394,34 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
-    rect#rule 36,306 768x2 fill #5a48a0
-    group#foot 36,328 768x58
+        group#artist-row 0,150.5 0x42
+          rect#artist-row-strut 0,0 1x42 fill none
+          text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
+        group#mapper-row 0,192.5 0x42
+          rect#mapper-row-strut 0,0 1x42 fill none
+          group#mapper-line 0,6.8 265x34
+            text#mapped-by 0,27.2 0x0 "mapped by" body 34 w700 left/baseline #a49dbb
+            text#mapper 163,27.2 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
+    rect#rule 30,322 636x2 fill #5a48a0
+    group#foot 30,338 636x58
       group#foot-left 0,0 0x58
-        group#stars 0,0 172x58
-          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #8e7f11fa57 closed fill #a47dff
-          group#stars-mark 20,14 0x0
+        group#stars 0,0 162x58
+          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #5d478dbc60 closed fill #a47dff
+          group#stars-mark 16,14 0x0
             polygon#stars-diamond 0,0 0x0 4 points 15,0..0,15 #b6fa3c6b29 closed fill #15111f
             polygon#stars-diamond-ring 0,0 0x0 4 points 15,6..6,15 #ac2ad0a639 closed fill none stroke 2.25 #a47dff
-          text#stars-number 62,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
-        group#mods 190,0 370x58
+          text#stars-number 56,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
+        group#mods 176,0 290x58
           group#mod-chips-fit 0,0 150x56
-            group#mod-chips 0,0 370x56
+            group#mod-chips 0,0 290x56
               group#mod-chips-chip 0,0 72x56
                 rect#mod-chips-plate 0,0 72x56 fill #ffd36e
                 rect#mod-chips-strut 16,0 0x56 fill none
@@ -116,38 +122,40 @@ group#card 0,0 1080x1920
                 rect#mod-chips-plate 0,0 72x56 fill #c79cff
                 rect#mod-chips-strut 16,0 0x56 fill none
                 text#mod-chips-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#bpm 768,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
+      text#bpm 636,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
 
 ## online, settle (750 ms)
 group#card 0,0 1080x1920
-  group#plate 120,1196 840x422
-    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,421.25 #54af99b4f6 closed fill #15111f stroke 1.5 #5a48a0
+  group#plate 192,1186 696x432
+    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,431.25 #61b1c41d42 closed fill #15111f stroke 1.5 #5a48a0
     polygon#plate-edge 0,0 0x0 3 points 0,0..0,24 #0bd4eafb87 closed fill #a47dff
-    group#heading 36,20 768x278
-      group#heading-rows 0,40.75 768x196.5
-        group#heading-title 0,0 768x94.5
-          text#title 0,0 768x0 "Velvet Horizon" display 90 w800 left/top #f3efff
-        group#heading-version 0,94.5 0x58
-          rect#heading-version-strut 0,0 1x58 fill none
+    group#heading 30,18 636x302
+      group#heading-rows 0,33.75 636x234.5
+        group#heading-title 0,0 636x94.5
+          text#title 0,0 636x0 "Velvet Horizon" display 90 w800 left/top #f3efff
+        group#heading-version 0,94.5 0x56
+          rect#heading-version-strut 0,0 1x56 fill none
           text#version 0,46 0x0 "[Crimson Insane]" body 48 w600 left/baseline #a47dff
-        group#credits 0,152.5 0x44
-          rect#credits-strut 0,0 1x44 fill none
-          group#credits-line 0,0 0x44
-            text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
-            text#mapped-by 197,34 0x0 "· mapped by" body 34 w700 left/baseline #a49dbb
-            text#mapper 394,34 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
-    rect#rule 36,306 768x2 fill #5a48a0
-    group#foot 36,328 768x58
+        group#artist-row 0,150.5 0x42
+          rect#artist-row-strut 0,0 1x42 fill none
+          text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
+        group#mapper-row 0,192.5 0x42
+          rect#mapper-row-strut 0,0 1x42 fill none
+          group#mapper-line 0,6.8 265x34
+            text#mapped-by 0,27.2 0x0 "mapped by" body 34 w700 left/baseline #a49dbb
+            text#mapper 163,27.2 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
+    rect#rule 30,322 636x2 fill #5a48a0
+    group#foot 30,338 636x58
       group#foot-left 0,0 0x58
-        group#stars 0,0 172x58
-          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #8e7f11fa57 closed fill #a47dff
-          group#stars-mark 20,14 0x0
+        group#stars 0,0 162x58
+          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #5d478dbc60 closed fill #a47dff
+          group#stars-mark 16,14 0x0
             polygon#stars-diamond 0,0 0x0 4 points 15,0..0,15 #b6fa3c6b29 closed fill #15111f
             polygon#stars-diamond-ring 0,0 0x0 4 points 15,6..6,15 #ac2ad0a639 closed fill none stroke 2.25 #a47dff
-          text#stars-number 62,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
-        group#mods 190,0 370x58
+          text#stars-number 56,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
+        group#mods 176,0 290x58
           group#mod-chips-fit 0,0 150x56
-            group#mod-chips 0,0 370x56
+            group#mod-chips 0,0 290x56
               group#mod-chips-chip 0,0 72x56
                 rect#mod-chips-plate 0,0 72x56 fill #ffd36e
                 rect#mod-chips-strut 16,0 0x56 fill none
@@ -156,38 +164,40 @@ group#card 0,0 1080x1920
                 rect#mod-chips-plate 0,0 72x56 fill #c79cff
                 rect#mod-chips-strut 16,0 0x56 fill none
                 text#mod-chips-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#bpm 768,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
+      text#bpm 636,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
 
 ## online, exit (4300 ms)
 group#card 0,0 1080x1920
-  group#plate 120,1196 840x422
-    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,421.25 #54af99b4f6 closed fill #15111f stroke 1.5 #5a48a0
+  group#plate 192,1186 696x432
+    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,431.25 #61b1c41d42 closed fill #15111f stroke 1.5 #5a48a0
     polygon#plate-edge 0,0 0x0 3 points 0,0..0,24 #0bd4eafb87 closed fill #a47dff
-    group#heading 36,20 768x278
-      group#heading-rows 0,40.75 768x196.5
-        group#heading-title 0,0 768x94.5
-          text#title 0,0 768x0 "Velvet Horizon" display 90 w800 left/top #f3efff
-        group#heading-version 0,94.5 0x58
-          rect#heading-version-strut 0,0 1x58 fill none
+    group#heading 30,18 636x302
+      group#heading-rows 0,33.75 636x234.5
+        group#heading-title 0,0 636x94.5
+          text#title 0,0 636x0 "Velvet Horizon" display 90 w800 left/top #f3efff
+        group#heading-version 0,94.5 0x56
+          rect#heading-version-strut 0,0 1x56 fill none
           text#version 0,46 0x0 "[Crimson Insane]" body 48 w600 left/baseline #a47dff
-        group#credits 0,152.5 0x44
-          rect#credits-strut 0,0 1x44 fill none
-          group#credits-line 0,0 0x44
-            text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
-            text#mapped-by 197,34 0x0 "· mapped by" body 34 w700 left/baseline #a49dbb
-            text#mapper 394,34 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
-    rect#rule 36,306 768x2 fill #5a48a0
-    group#foot 36,328 768x58
+        group#artist-row 0,150.5 0x42
+          rect#artist-row-strut 0,0 1x42 fill none
+          text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
+        group#mapper-row 0,192.5 0x42
+          rect#mapper-row-strut 0,0 1x42 fill none
+          group#mapper-line 0,6.8 265x34
+            text#mapped-by 0,27.2 0x0 "mapped by" body 34 w700 left/baseline #a49dbb
+            text#mapper 163,27.2 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
+    rect#rule 30,322 636x2 fill #5a48a0
+    group#foot 30,338 636x58
       group#foot-left 0,0 0x58
-        group#stars 0,0 172x58
-          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #8e7f11fa57 closed fill #a47dff
-          group#stars-mark 20,14 0x0
+        group#stars 0,0 162x58
+          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #5d478dbc60 closed fill #a47dff
+          group#stars-mark 16,14 0x0
             polygon#stars-diamond 0,0 0x0 4 points 15,0..0,15 #b6fa3c6b29 closed fill #15111f
             polygon#stars-diamond-ring 0,0 0x0 4 points 15,6..6,15 #ac2ad0a639 closed fill none stroke 2.25 #a47dff
-          text#stars-number 62,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
-        group#mods 190,0 370x58
+          text#stars-number 56,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
+        group#mods 176,0 290x58
           group#mod-chips-fit 0,0 150x56
-            group#mod-chips 0,0 370x56
+            group#mod-chips 0,0 290x56
               group#mod-chips-chip 0,0 72x56
                 rect#mod-chips-plate 0,0 72x56 fill #ffd36e
                 rect#mod-chips-strut 16,0 0x56 fill none
@@ -196,38 +206,40 @@ group#card 0,0 1080x1920
                 rect#mod-chips-plate 0,0 72x56 fill #c79cff
                 rect#mod-chips-strut 16,0 0x56 fill none
                 text#mod-chips-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#bpm 768,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
+      text#bpm 636,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
 
 ## online with the pictures, settled (750 ms)
 group#card 0,0 1080x1920
-  group#plate 120,1196 840x422
-    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,421.25 #54af99b4f6 closed fill #15111f stroke 1.5 #5a48a0
+  group#plate 192,1186 696x432
+    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,431.25 #61b1c41d42 closed fill #15111f stroke 1.5 #5a48a0
     polygon#plate-edge 0,0 0x0 3 points 0,0..0,24 #0bd4eafb87 closed fill #a47dff
-    group#heading 36,20 768x278
-      group#heading-rows 0,40.75 768x196.5
-        group#heading-title 0,0 768x94.5
-          text#title 0,0 768x0 "Velvet Horizon" display 90 w800 left/top #f3efff
-        group#heading-version 0,94.5 0x58
-          rect#heading-version-strut 0,0 1x58 fill none
+    group#heading 30,18 636x302
+      group#heading-rows 0,33.75 636x234.5
+        group#heading-title 0,0 636x94.5
+          text#title 0,0 636x0 "Velvet Horizon" display 90 w800 left/top #f3efff
+        group#heading-version 0,94.5 0x56
+          rect#heading-version-strut 0,0 1x56 fill none
           text#version 0,46 0x0 "[Crimson Insane]" body 48 w600 left/baseline #a47dff
-        group#credits 0,152.5 0x44
-          rect#credits-strut 0,0 1x44 fill none
-          group#credits-line 0,0 0x44
-            text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
-            text#mapped-by 197,34 0x0 "· mapped by" body 34 w700 left/baseline #a49dbb
-            text#mapper 394,34 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
-    rect#rule 36,306 768x2 fill #5a48a0
-    group#foot 36,328 768x58
+        group#artist-row 0,150.5 0x42
+          rect#artist-row-strut 0,0 1x42 fill none
+          text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
+        group#mapper-row 0,192.5 0x42
+          rect#mapper-row-strut 0,0 1x42 fill none
+          group#mapper-line 0,6.8 265x34
+            text#mapped-by 0,27.2 0x0 "mapped by" body 34 w700 left/baseline #a49dbb
+            text#mapper 163,27.2 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
+    rect#rule 30,322 636x2 fill #5a48a0
+    group#foot 30,338 636x58
       group#foot-left 0,0 0x58
-        group#stars 0,0 172x58
-          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #8e7f11fa57 closed fill #a47dff
-          group#stars-mark 20,14 0x0
+        group#stars 0,0 162x58
+          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #5d478dbc60 closed fill #a47dff
+          group#stars-mark 16,14 0x0
             polygon#stars-diamond 0,0 0x0 4 points 15,0..0,15 #b6fa3c6b29 closed fill #15111f
             polygon#stars-diamond-ring 0,0 0x0 4 points 15,6..6,15 #ac2ad0a639 closed fill none stroke 2.25 #a47dff
-          text#stars-number 62,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
-        group#mods 190,0 370x58
+          text#stars-number 56,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
+        group#mods 176,0 290x58
           group#mod-chips-fit 0,0 150x56
-            group#mod-chips 0,0 370x56
+            group#mod-chips 0,0 290x56
               group#mod-chips-chip 0,0 72x56
                 rect#mod-chips-plate 0,0 72x56 fill #ffd36e
                 rect#mod-chips-strut 16,0 0x56 fill none
@@ -236,38 +248,40 @@ group#card 0,0 1080x1920
                 rect#mod-chips-plate 0,0 72x56 fill #c79cff
                 rect#mod-chips-strut 16,0 0x56 fill none
                 text#mod-chips-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#bpm 768,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
+      text#bpm 636,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
 
 ## without the osu! API, settled (750 ms)
 group#card 0,0 1080x1920
-  group#plate 120,1196 840x422
-    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,421.25 #54af99b4f6 closed fill #15111f stroke 1.5 #5a48a0
+  group#plate 192,1186 696x432
+    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,431.25 #61b1c41d42 closed fill #15111f stroke 1.5 #5a48a0
     polygon#plate-edge 0,0 0x0 3 points 0,0..0,24 #0bd4eafb87 closed fill #a47dff
-    group#heading 36,20 768x278
-      group#heading-rows 0,40.75 768x196.5
-        group#heading-title 0,0 768x94.5
-          text#title 0,0 768x0 "Velvet Horizon" display 90 w800 left/top #f3efff
-        group#heading-version 0,94.5 0x58
-          rect#heading-version-strut 0,0 1x58 fill none
+    group#heading 30,18 636x302
+      group#heading-rows 0,33.75 636x234.5
+        group#heading-title 0,0 636x94.5
+          text#title 0,0 636x0 "Velvet Horizon" display 90 w800 left/top #f3efff
+        group#heading-version 0,94.5 0x56
+          rect#heading-version-strut 0,0 1x56 fill none
           text#version 0,46 0x0 "[Crimson Insane]" body 48 w600 left/baseline #a47dff
-        group#credits 0,152.5 0x44
-          rect#credits-strut 0,0 1x44 fill none
-          group#credits-line 0,0 0x44
-            text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
-            text#mapped-by 197,34 0x0 "· mapped by" body 34 w700 left/baseline #a49dbb
-            text#mapper 394,34 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
-    rect#rule 36,306 768x2 fill #5a48a0
-    group#foot 36,328 768x58
+        group#artist-row 0,150.5 0x42
+          rect#artist-row-strut 0,0 1x42 fill none
+          text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
+        group#mapper-row 0,192.5 0x42
+          rect#mapper-row-strut 0,0 1x42 fill none
+          group#mapper-line 0,6.8 265x34
+            text#mapped-by 0,27.2 0x0 "mapped by" body 34 w700 left/baseline #a49dbb
+            text#mapper 163,27.2 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
+    rect#rule 30,322 636x2 fill #5a48a0
+    group#foot 30,338 636x58
       group#foot-left 0,0 0x58
-        group#stars 0,0 172x58
-          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #8e7f11fa57 closed fill #a47dff
-          group#stars-mark 20,14 0x0
+        group#stars 0,0 162x58
+          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #5d478dbc60 closed fill #a47dff
+          group#stars-mark 16,14 0x0
             polygon#stars-diamond 0,0 0x0 4 points 15,0..0,15 #b6fa3c6b29 closed fill #15111f
             polygon#stars-diamond-ring 0,0 0x0 4 points 15,6..6,15 #ac2ad0a639 closed fill none stroke 2.25 #a47dff
-          text#stars-number 62,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
-        group#mods 190,0 370x58
+          text#stars-number 56,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
+        group#mods 176,0 290x58
           group#mod-chips-fit 0,0 150x56
-            group#mod-chips 0,0 370x56
+            group#mod-chips 0,0 290x56
               group#mod-chips-chip 0,0 72x56
                 rect#mod-chips-plate 0,0 72x56 fill #ffd36e
                 rect#mod-chips-strut 16,0 0x56 fill none
@@ -276,38 +290,40 @@ group#card 0,0 1080x1920
                 rect#mod-chips-plate 0,0 72x56 fill #c79cff
                 rect#mod-chips-strut 16,0 0x56 fill none
                 text#mod-chips-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#bpm 768,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
+      text#bpm 636,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
 
 ## Auto, settled (750 ms)
 group#card 0,0 1080x1920
-  group#plate 120,1196 840x422
-    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,421.25 #54af99b4f6 closed fill #15111f stroke 1.5 #5a48a0
+  group#plate 192,1186 696x432
+    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,431.25 #61b1c41d42 closed fill #15111f stroke 1.5 #5a48a0
     polygon#plate-edge 0,0 0x0 3 points 0,0..0,24 #0bd4eafb87 closed fill #a47dff
-    group#heading 36,20 768x278
-      group#heading-rows 0,40.75 768x196.5
-        group#heading-title 0,0 768x94.5
-          text#title 0,0 768x0 "Velvet Horizon" display 90 w800 left/top #f3efff
-        group#heading-version 0,94.5 0x58
-          rect#heading-version-strut 0,0 1x58 fill none
+    group#heading 30,18 636x302
+      group#heading-rows 0,33.75 636x234.5
+        group#heading-title 0,0 636x94.5
+          text#title 0,0 636x0 "Velvet Horizon" display 90 w800 left/top #f3efff
+        group#heading-version 0,94.5 0x56
+          rect#heading-version-strut 0,0 1x56 fill none
           text#version 0,46 0x0 "[Crimson Insane]" body 48 w600 left/baseline #a47dff
-        group#credits 0,152.5 0x44
-          rect#credits-strut 0,0 1x44 fill none
-          group#credits-line 0,0 0x44
-            text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
-            text#mapped-by 197,34 0x0 "· mapped by" body 34 w700 left/baseline #a49dbb
-            text#mapper 394,34 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
-    rect#rule 36,306 768x2 fill #5a48a0
-    group#foot 36,328 768x58
+        group#artist-row 0,150.5 0x42
+          rect#artist-row-strut 0,0 1x42 fill none
+          text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
+        group#mapper-row 0,192.5 0x42
+          rect#mapper-row-strut 0,0 1x42 fill none
+          group#mapper-line 0,6.8 265x34
+            text#mapped-by 0,27.2 0x0 "mapped by" body 34 w700 left/baseline #a49dbb
+            text#mapper 163,27.2 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
+    rect#rule 30,322 636x2 fill #5a48a0
+    group#foot 30,338 636x58
       group#foot-left 0,0 0x58
-        group#stars 0,0 172x58
-          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #8e7f11fa57 closed fill #a47dff
-          group#stars-mark 20,14 0x0
+        group#stars 0,0 162x58
+          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #5d478dbc60 closed fill #a47dff
+          group#stars-mark 16,14 0x0
             polygon#stars-diamond 0,0 0x0 4 points 15,0..0,15 #b6fa3c6b29 closed fill #15111f
             polygon#stars-diamond-ring 0,0 0x0 4 points 15,6..6,15 #ac2ad0a639 closed fill none stroke 2.25 #a47dff
-          text#stars-number 62,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
-        group#mods 190,0 370x58
+          text#stars-number 56,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
+        group#mods 176,0 290x58
           group#mod-chips-fit 0,0 150x56
-            group#mod-chips 0,0 370x56
+            group#mod-chips 0,0 290x56
               group#mod-chips-chip 0,0 72x56
                 rect#mod-chips-plate 0,0 72x56 fill #ffd36e
                 rect#mod-chips-strut 16,0 0x56 fill none
@@ -316,38 +332,40 @@ group#card 0,0 1080x1920
                 rect#mod-chips-plate 0,0 72x56 fill #c79cff
                 rect#mod-chips-strut 16,0 0x56 fill none
                 text#mod-chips-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#bpm 768,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
+      text#bpm 636,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
 
 ## without the strain, settled (750 ms)
 group#card 0,0 1080x1920
-  group#plate 120,1196 840x422
-    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,421.25 #54af99b4f6 closed fill #15111f stroke 1.5 #5a48a0
+  group#plate 192,1186 696x432
+    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,431.25 #61b1c41d42 closed fill #15111f stroke 1.5 #5a48a0
     polygon#plate-edge 0,0 0x0 3 points 0,0..0,24 #0bd4eafb87 closed fill #a47dff
-    group#heading 36,20 768x278
-      group#heading-rows 0,40.75 768x196.5
-        group#heading-title 0,0 768x94.5
-          text#title 0,0 768x0 "Velvet Horizon" display 90 w800 left/top #f3efff
-        group#heading-version 0,94.5 0x58
-          rect#heading-version-strut 0,0 1x58 fill none
+    group#heading 30,18 636x302
+      group#heading-rows 0,33.75 636x234.5
+        group#heading-title 0,0 636x94.5
+          text#title 0,0 636x0 "Velvet Horizon" display 90 w800 left/top #f3efff
+        group#heading-version 0,94.5 0x56
+          rect#heading-version-strut 0,0 1x56 fill none
           text#version 0,46 0x0 "[Crimson Insane]" body 48 w600 left/baseline #a47dff
-        group#credits 0,152.5 0x44
-          rect#credits-strut 0,0 1x44 fill none
-          group#credits-line 0,0 0x44
-            text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
-            text#mapped-by 197,34 0x0 "· mapped by" body 34 w700 left/baseline #a49dbb
-            text#mapper 394,34 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
-    rect#rule 36,306 768x2 fill #5a48a0
-    group#foot 36,328 768x58
+        group#artist-row 0,150.5 0x42
+          rect#artist-row-strut 0,0 1x42 fill none
+          text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
+        group#mapper-row 0,192.5 0x42
+          rect#mapper-row-strut 0,0 1x42 fill none
+          group#mapper-line 0,6.8 265x34
+            text#mapped-by 0,27.2 0x0 "mapped by" body 34 w700 left/baseline #a49dbb
+            text#mapper 163,27.2 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
+    rect#rule 30,322 636x2 fill #5a48a0
+    group#foot 30,338 636x58
       group#foot-left 0,0 0x58
-        group#stars 0,0 172x58
-          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #8e7f11fa57 closed fill #a47dff
-          group#stars-mark 20,14 0x0
+        group#stars 0,0 162x58
+          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #5d478dbc60 closed fill #a47dff
+          group#stars-mark 16,14 0x0
             polygon#stars-diamond 0,0 0x0 4 points 15,0..0,15 #b6fa3c6b29 closed fill #15111f
             polygon#stars-diamond-ring 0,0 0x0 4 points 15,6..6,15 #ac2ad0a639 closed fill none stroke 2.25 #a47dff
-          text#stars-number 62,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
-        group#mods 190,0 370x58
+          text#stars-number 56,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
+        group#mods 176,0 290x58
           group#mod-chips-fit 0,0 150x56
-            group#mod-chips 0,0 370x56
+            group#mod-chips 0,0 290x56
               group#mod-chips-chip 0,0 72x56
                 rect#mod-chips-plate 0,0 72x56 fill #ffd36e
                 rect#mod-chips-strut 16,0 0x56 fill none
@@ -356,32 +374,34 @@ group#card 0,0 1080x1920
                 rect#mod-chips-plate 0,0 72x56 fill #c79cff
                 rect#mod-chips-strut 16,0 0x56 fill none
                 text#mod-chips-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#bpm 768,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
+      text#bpm 636,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
 
 ## without the pp calculation, settled (750 ms)
 group#card 0,0 1080x1920
-  group#plate 120,1196 840x422
-    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,421.25 #54af99b4f6 closed fill #15111f stroke 1.5 #5a48a0
+  group#plate 192,1186 696x432
+    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,431.25 #61b1c41d42 closed fill #15111f stroke 1.5 #5a48a0
     polygon#plate-edge 0,0 0x0 3 points 0,0..0,24 #0bd4eafb87 closed fill #a47dff
-    group#heading 36,20 768x278
-      group#heading-rows 0,40.75 768x196.5
-        group#heading-title 0,0 768x94.5
-          text#title 0,0 768x0 "Velvet Horizon" display 90 w800 left/top #f3efff
-        group#heading-version 0,94.5 0x58
-          rect#heading-version-strut 0,0 1x58 fill none
+    group#heading 30,18 636x302
+      group#heading-rows 0,33.75 636x234.5
+        group#heading-title 0,0 636x94.5
+          text#title 0,0 636x0 "Velvet Horizon" display 90 w800 left/top #f3efff
+        group#heading-version 0,94.5 0x56
+          rect#heading-version-strut 0,0 1x56 fill none
           text#version 0,46 0x0 "[Crimson Insane]" body 48 w600 left/baseline #a47dff
-        group#credits 0,152.5 0x44
-          rect#credits-strut 0,0 1x44 fill none
-          group#credits-line 0,0 0x44
-            text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
-            text#mapped-by 197,34 0x0 "· mapped by" body 34 w700 left/baseline #a49dbb
-            text#mapper 394,34 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
-    rect#rule 36,306 768x2 fill #5a48a0
-    group#foot 36,328 768x58
+        group#artist-row 0,150.5 0x42
+          rect#artist-row-strut 0,0 1x42 fill none
+          text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
+        group#mapper-row 0,192.5 0x42
+          rect#mapper-row-strut 0,0 1x42 fill none
+          group#mapper-line 0,6.8 265x34
+            text#mapped-by 0,27.2 0x0 "mapped by" body 34 w700 left/baseline #a49dbb
+            text#mapper 163,27.2 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
+    rect#rule 30,322 636x2 fill #5a48a0
+    group#foot 30,338 636x58
       group#foot-left 0,0 0x58
-        group#mods 0,0 370x58
+        group#mods 0,0 290x58
           group#mod-chips-fit 0,0 150x56
-            group#mod-chips 0,0 370x56
+            group#mod-chips 0,0 290x56
               group#mod-chips-chip 0,0 72x56
                 rect#mod-chips-plate 0,0 72x56 fill #ffd36e
                 rect#mod-chips-strut 16,0 0x56 fill none
@@ -390,38 +410,40 @@ group#card 0,0 1080x1920
                 rect#mod-chips-plate 0,0 72x56 fill #c79cff
                 rect#mod-chips-strut 16,0 0x56 fill none
                 text#mod-chips-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#bpm 768,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
+      text#bpm 636,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
 
 ## long names, settled (750 ms)
 group#card 0,0 1080x1920
-  group#plate 120,1196 840x422
-    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,421.25 #54af99b4f6 closed fill #15111f stroke 1.5 #5a48a0
+  group#plate 192,1186 696x432
+    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,431.25 #61b1c41d42 closed fill #15111f stroke 1.5 #5a48a0
     polygon#plate-edge 0,0 0x0 3 points 0,0..0,24 #0bd4eafb87 closed fill #a47dff
-    group#heading 36,20 768x278
-      group#heading-rows 0,29.41 768x219.18
-        group#heading-title 0,0 768x117.18
-          text#title 0,0 768x0 "A Title So Long That It Has To Be Squeezed To Fit Besi…" display 90 w800 left/top #f3efff
-        group#heading-version 0,117.18 0x58
-          rect#heading-version-strut 0,0 1x58 fill none
-          text#version 0,46 0x0 "[Somebody's Extra Insane Difficulty Name Tha…" body 48 w600 left/baseline #a47dff
-        group#credits 0,175.18 0x44
-          rect#credits-strut 0,0 1x44 fill none
-          group#credits-line 0,0 0x44
-            text#artist 0,34 0x0 "An Artist With A Name…" body 34 w700 left/baseline #a49dbb
-            text#mapped-by 272,34 0x0 "· mapped by" body 34 w700 left/baseline #a49dbb
-            text#mapper 469,34 0x0 "ALongMapperName" body 34 w700 left/baseline #a49dbb
-    rect#rule 36,306 768x2 fill #5a48a0
-    group#foot 36,328 768x58
+    group#heading 30,18 636x302
+      group#heading-rows 0,22.41 636x257.18
+        group#heading-title 0,0 636x117.18
+          text#title 0,0 636x0 "A Title So Long That It Has To Be Squeezed…" display 90 w800 left/top #f3efff
+        group#heading-version 0,117.18 0x56
+          rect#heading-version-strut 0,0 1x56 fill none
+          text#version 0,46 0x0 "[Somebody's Extra Insane Difficulty…" body 48 w600 left/baseline #a47dff
+        group#artist-row 0,173.18 0x42
+          rect#artist-row-strut 0,0 1x42 fill none
+          text#artist 0,34 0x0 "An Artist With A Name Almost As Long As The Tit…" body 34 w700 left/baseline #a49dbb
+        group#mapper-row 0,215.18 0x42
+          rect#mapper-row-strut 0,0 1x42 fill none
+          group#mapper-line 0,6.8 418x34
+            text#mapped-by 0,27.2 0x0 "mapped by" body 34 w700 left/baseline #a49dbb
+            text#mapper 163,27.2 0x0 "ALongMapperName" body 34 w700 left/baseline #a49dbb
+    rect#rule 30,322 636x2 fill #5a48a0
+    group#foot 30,338 636x58
       group#foot-left 0,0 0x58
-        group#stars 0,0 172x58
-          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #8e7f11fa57 closed fill #a47dff
-          group#stars-mark 20,14 0x0
+        group#stars 0,0 162x58
+          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #5d478dbc60 closed fill #a47dff
+          group#stars-mark 16,14 0x0
             polygon#stars-diamond 0,0 0x0 4 points 15,0..0,15 #b6fa3c6b29 closed fill #15111f
             polygon#stars-diamond-ring 0,0 0x0 4 points 15,6..6,15 #ac2ad0a639 closed fill none stroke 2.25 #a47dff
-          text#stars-number 62,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
-        group#mods 190,0 370x58
+          text#stars-number 56,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
+        group#mods 176,0 290x58
           group#mod-chips-fit 0,0 150x56
-            group#mod-chips 0,0 370x56
+            group#mod-chips 0,0 290x56
               group#mod-chips-chip 0,0 72x56
                 rect#mod-chips-plate 0,0 72x56 fill #ffd36e
                 rect#mod-chips-strut 16,0 0x56 fill none
@@ -430,38 +452,40 @@ group#card 0,0 1080x1920
                 rect#mod-chips-plate 0,0 72x56 fill #c79cff
                 rect#mod-chips-strut 16,0 0x56 fill none
                 text#mod-chips-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#bpm 768,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
+      text#bpm 636,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
 
 ## long names and stars of two digits, settled (750 ms)
 group#card 0,0 1080x1920
-  group#plate 120,1196 840x422
-    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,421.25 #54af99b4f6 closed fill #15111f stroke 1.5 #5a48a0
+  group#plate 192,1186 696x432
+    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,431.25 #61b1c41d42 closed fill #15111f stroke 1.5 #5a48a0
     polygon#plate-edge 0,0 0x0 3 points 0,0..0,24 #0bd4eafb87 closed fill #a47dff
-    group#heading 36,20 768x278
-      group#heading-rows 0,29.41 768x219.18
-        group#heading-title 0,0 768x117.18
-          text#title 0,0 768x0 "A Title So Long That It Has To Be Squeezed To Fit Besi…" display 90 w800 left/top #f3efff
-        group#heading-version 0,117.18 0x58
-          rect#heading-version-strut 0,0 1x58 fill none
-          text#version 0,46 0x0 "[Somebody's Extra Insane Difficulty Name Tha…" body 48 w600 left/baseline #a47dff
-        group#credits 0,175.18 0x44
-          rect#credits-strut 0,0 1x44 fill none
-          group#credits-line 0,0 0x44
-            text#artist 0,34 0x0 "An Artist With A Name…" body 34 w700 left/baseline #a49dbb
-            text#mapped-by 272,34 0x0 "· mapped by" body 34 w700 left/baseline #a49dbb
-            text#mapper 469,34 0x0 "ALongMapperName" body 34 w700 left/baseline #a49dbb
-    rect#rule 36,306 768x2 fill #5a48a0
-    group#foot 36,328 768x58
+    group#heading 30,18 636x302
+      group#heading-rows 0,22.41 636x257.18
+        group#heading-title 0,0 636x117.18
+          text#title 0,0 636x0 "A Title So Long That It Has To Be Squeezed…" display 90 w800 left/top #f3efff
+        group#heading-version 0,117.18 0x56
+          rect#heading-version-strut 0,0 1x56 fill none
+          text#version 0,46 0x0 "[Somebody's Extra Insane Difficulty…" body 48 w600 left/baseline #a47dff
+        group#artist-row 0,173.18 0x42
+          rect#artist-row-strut 0,0 1x42 fill none
+          text#artist 0,34 0x0 "An Artist With A Name Almost As Long As The Tit…" body 34 w700 left/baseline #a49dbb
+        group#mapper-row 0,215.18 0x42
+          rect#mapper-row-strut 0,0 1x42 fill none
+          group#mapper-line 0,6.8 418x34
+            text#mapped-by 0,27.2 0x0 "mapped by" body 34 w700 left/baseline #a49dbb
+            text#mapper 163,27.2 0x0 "ALongMapperName" body 34 w700 left/baseline #a49dbb
+    rect#rule 30,322 636x2 fill #5a48a0
+    group#foot 30,338 636x58
       group#foot-left 0,0 0x58
-        group#stars 0,0 172x58
-          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #8e7f11fa57 closed fill #a47dff
-          group#stars-mark 20,14 0x0
+        group#stars 0,0 162x58
+          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #5d478dbc60 closed fill #a47dff
+          group#stars-mark 16,14 0x0
             polygon#stars-diamond 0,0 0x0 4 points 15,0..0,15 #b6fa3c6b29 closed fill #15111f
             polygon#stars-diamond-ring 0,0 0x0 4 points 15,6..6,15 #ac2ad0a639 closed fill none stroke 2.25 #a47dff
-          text#stars-number 62,44 0x0 "10.23" numbers 42 w700 left/baseline #15111f
-        group#mods 190,0 370x58
+          text#stars-number 56,44 0x0 "10.23" numbers 42 w700 left/baseline #15111f
+        group#mods 176,0 290x58
           group#mod-chips-fit 0,0 150x56
-            group#mod-chips 0,0 370x56
+            group#mod-chips 0,0 290x56
               group#mod-chips-chip 0,0 72x56
                 rect#mod-chips-plate 0,0 72x56 fill #ffd36e
                 rect#mod-chips-strut 16,0 0x56 fill none
@@ -470,146 +494,154 @@ group#card 0,0 1080x1920
                 rect#mod-chips-plate 0,0 72x56 fill #c79cff
                 rect#mod-chips-strut 16,0 0x56 fill none
                 text#mod-chips-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#bpm 768,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
+      text#bpm 636,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
 
 ## HR: the bars have a tick (750 ms)
 group#card 0,0 1080x1920
-  group#plate 120,1196 840x422
-    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,421.25 #54af99b4f6 closed fill #15111f stroke 1.5 #5a48a0
+  group#plate 192,1186 696x432
+    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,431.25 #61b1c41d42 closed fill #15111f stroke 1.5 #5a48a0
     polygon#plate-edge 0,0 0x0 3 points 0,0..0,24 #0bd4eafb87 closed fill #a47dff
-    group#heading 36,20 768x278
-      group#heading-rows 0,40.75 768x196.5
-        group#heading-title 0,0 768x94.5
-          text#title 0,0 768x0 "Velvet Horizon" display 90 w800 left/top #f3efff
-        group#heading-version 0,94.5 0x58
-          rect#heading-version-strut 0,0 1x58 fill none
+    group#heading 30,18 636x302
+      group#heading-rows 0,33.75 636x234.5
+        group#heading-title 0,0 636x94.5
+          text#title 0,0 636x0 "Velvet Horizon" display 90 w800 left/top #f3efff
+        group#heading-version 0,94.5 0x56
+          rect#heading-version-strut 0,0 1x56 fill none
           text#version 0,46 0x0 "[Crimson Insane]" body 48 w600 left/baseline #a47dff
-        group#credits 0,152.5 0x44
-          rect#credits-strut 0,0 1x44 fill none
-          group#credits-line 0,0 0x44
-            text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
-            text#mapped-by 197,34 0x0 "· mapped by" body 34 w700 left/baseline #a49dbb
-            text#mapper 394,34 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
-    rect#rule 36,306 768x2 fill #5a48a0
-    group#foot 36,328 768x58
+        group#artist-row 0,150.5 0x42
+          rect#artist-row-strut 0,0 1x42 fill none
+          text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
+        group#mapper-row 0,192.5 0x42
+          rect#mapper-row-strut 0,0 1x42 fill none
+          group#mapper-line 0,6.8 265x34
+            text#mapped-by 0,27.2 0x0 "mapped by" body 34 w700 left/baseline #a49dbb
+            text#mapper 163,27.2 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
+    rect#rule 30,322 636x2 fill #5a48a0
+    group#foot 30,338 636x58
       group#foot-left 0,0 0x58
-        group#stars 0,0 172x58
-          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #8e7f11fa57 closed fill #a47dff
-          group#stars-mark 20,14 0x0
+        group#stars 0,0 162x58
+          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #5d478dbc60 closed fill #a47dff
+          group#stars-mark 16,14 0x0
             polygon#stars-diamond 0,0 0x0 4 points 15,0..0,15 #b6fa3c6b29 closed fill #15111f
             polygon#stars-diamond-ring 0,0 0x0 4 points 15,6..6,15 #ac2ad0a639 closed fill none stroke 2.25 #a47dff
-          text#stars-number 62,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
-        group#mods 190,0 370x58
+          text#stars-number 56,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
+        group#mods 176,0 290x58
           group#mod-chips-fit 0,0 72x56
-            group#mod-chips 0,0 370x56
+            group#mod-chips 0,0 290x56
               group#mod-chips-chip 0,0 72x56
                 rect#mod-chips-plate 0,0 72x56 fill #ff7a6e
                 rect#mod-chips-strut 16,0 0x56 fill none
                 text#mod-chips-text 16,28 0x0 "HR" body 40 w900 left/middle #141414
-      text#bpm 768,43 0x0 "180 bpm" numbers 38 w600 right/baseline #d9cbff
+      text#bpm 636,43 0x0 "180 bpm" numbers 38 w600 right/baseline #d9cbff
 
 ## EZ: the bars have a tick (750 ms)
 group#card 0,0 1080x1920
-  group#plate 120,1196 840x422
-    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,421.25 #54af99b4f6 closed fill #15111f stroke 1.5 #5a48a0
+  group#plate 192,1186 696x432
+    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,431.25 #61b1c41d42 closed fill #15111f stroke 1.5 #5a48a0
     polygon#plate-edge 0,0 0x0 3 points 0,0..0,24 #0bd4eafb87 closed fill #a47dff
-    group#heading 36,20 768x278
-      group#heading-rows 0,40.75 768x196.5
-        group#heading-title 0,0 768x94.5
-          text#title 0,0 768x0 "Velvet Horizon" display 90 w800 left/top #f3efff
-        group#heading-version 0,94.5 0x58
-          rect#heading-version-strut 0,0 1x58 fill none
+    group#heading 30,18 636x302
+      group#heading-rows 0,33.75 636x234.5
+        group#heading-title 0,0 636x94.5
+          text#title 0,0 636x0 "Velvet Horizon" display 90 w800 left/top #f3efff
+        group#heading-version 0,94.5 0x56
+          rect#heading-version-strut 0,0 1x56 fill none
           text#version 0,46 0x0 "[Crimson Insane]" body 48 w600 left/baseline #a47dff
-        group#credits 0,152.5 0x44
-          rect#credits-strut 0,0 1x44 fill none
-          group#credits-line 0,0 0x44
-            text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
-            text#mapped-by 197,34 0x0 "· mapped by" body 34 w700 left/baseline #a49dbb
-            text#mapper 394,34 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
-    rect#rule 36,306 768x2 fill #5a48a0
-    group#foot 36,328 768x58
+        group#artist-row 0,150.5 0x42
+          rect#artist-row-strut 0,0 1x42 fill none
+          text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
+        group#mapper-row 0,192.5 0x42
+          rect#mapper-row-strut 0,0 1x42 fill none
+          group#mapper-line 0,6.8 265x34
+            text#mapped-by 0,27.2 0x0 "mapped by" body 34 w700 left/baseline #a49dbb
+            text#mapper 163,27.2 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
+    rect#rule 30,322 636x2 fill #5a48a0
+    group#foot 30,338 636x58
       group#foot-left 0,0 0x58
-        group#stars 0,0 172x58
-          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #8e7f11fa57 closed fill #a47dff
-          group#stars-mark 20,14 0x0
+        group#stars 0,0 162x58
+          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #5d478dbc60 closed fill #a47dff
+          group#stars-mark 16,14 0x0
             polygon#stars-diamond 0,0 0x0 4 points 15,0..0,15 #b6fa3c6b29 closed fill #15111f
             polygon#stars-diamond-ring 0,0 0x0 4 points 15,6..6,15 #ac2ad0a639 closed fill none stroke 2.25 #a47dff
-          text#stars-number 62,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
-        group#mods 190,0 370x58
+          text#stars-number 56,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
+        group#mods 176,0 290x58
           group#mod-chips-fit 0,0 72x56
-            group#mod-chips 0,0 370x56
+            group#mod-chips 0,0 290x56
               group#mod-chips-chip 0,0 72x56
                 rect#mod-chips-plate 0,0 72x56 fill #8fe3a5
                 rect#mod-chips-strut 16,0 0x56 fill none
                 text#mod-chips-text 16,28 0x0 "EZ" body 40 w900 left/middle #141414
-      text#bpm 768,43 0x0 "180 bpm" numbers 38 w600 right/baseline #d9cbff
+      text#bpm 636,43 0x0 "180 bpm" numbers 38 w600 right/baseline #d9cbff
 
 ## DT: bpm and length before the mod (750 ms)
 group#card 0,0 1080x1920
-  group#plate 120,1196 840x422
-    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,421.25 #54af99b4f6 closed fill #15111f stroke 1.5 #5a48a0
+  group#plate 192,1186 696x432
+    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,431.25 #61b1c41d42 closed fill #15111f stroke 1.5 #5a48a0
     polygon#plate-edge 0,0 0x0 3 points 0,0..0,24 #0bd4eafb87 closed fill #a47dff
-    group#heading 36,20 768x278
-      group#heading-rows 0,40.75 768x196.5
-        group#heading-title 0,0 768x94.5
-          text#title 0,0 768x0 "Velvet Horizon" display 90 w800 left/top #f3efff
-        group#heading-version 0,94.5 0x58
-          rect#heading-version-strut 0,0 1x58 fill none
+    group#heading 30,18 636x302
+      group#heading-rows 0,33.75 636x234.5
+        group#heading-title 0,0 636x94.5
+          text#title 0,0 636x0 "Velvet Horizon" display 90 w800 left/top #f3efff
+        group#heading-version 0,94.5 0x56
+          rect#heading-version-strut 0,0 1x56 fill none
           text#version 0,46 0x0 "[Crimson Insane]" body 48 w600 left/baseline #a47dff
-        group#credits 0,152.5 0x44
-          rect#credits-strut 0,0 1x44 fill none
-          group#credits-line 0,0 0x44
-            text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
-            text#mapped-by 197,34 0x0 "· mapped by" body 34 w700 left/baseline #a49dbb
-            text#mapper 394,34 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
-    rect#rule 36,306 768x2 fill #5a48a0
-    group#foot 36,328 768x58
+        group#artist-row 0,150.5 0x42
+          rect#artist-row-strut 0,0 1x42 fill none
+          text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
+        group#mapper-row 0,192.5 0x42
+          rect#mapper-row-strut 0,0 1x42 fill none
+          group#mapper-line 0,6.8 265x34
+            text#mapped-by 0,27.2 0x0 "mapped by" body 34 w700 left/baseline #a49dbb
+            text#mapper 163,27.2 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
+    rect#rule 30,322 636x2 fill #5a48a0
+    group#foot 30,338 636x58
       group#foot-left 0,0 0x58
-        group#stars 0,0 172x58
-          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #8e7f11fa57 closed fill #a47dff
-          group#stars-mark 20,14 0x0
+        group#stars 0,0 162x58
+          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #5d478dbc60 closed fill #a47dff
+          group#stars-mark 16,14 0x0
             polygon#stars-diamond 0,0 0x0 4 points 15,0..0,15 #b6fa3c6b29 closed fill #15111f
             polygon#stars-diamond-ring 0,0 0x0 4 points 15,6..6,15 #ac2ad0a639 closed fill none stroke 2.25 #a47dff
-          text#stars-number 62,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
-        group#mods 190,0 370x58
+          text#stars-number 56,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
+        group#mods 176,0 290x58
           group#mod-chips-fit 0,0 72x56
-            group#mod-chips 0,0 370x56
+            group#mod-chips 0,0 290x56
               group#mod-chips-chip 0,0 72x56
                 rect#mod-chips-plate 0,0 72x56 fill #c79cff
                 rect#mod-chips-strut 16,0 0x56 fill none
                 text#mod-chips-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#bpm 768,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
+      text#bpm 636,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
 
 ## every switch off (750 ms)
 group#card 0,0 1080x1920
-  group#plate 120,1196 840x422
-    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,421.25 #54af99b4f6 closed fill #15111f stroke 1.5 #5a48a0
+  group#plate 192,1186 696x432
+    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,431.25 #61b1c41d42 closed fill #15111f stroke 1.5 #5a48a0
     polygon#plate-edge 0,0 0x0 3 points 0,0..0,24 #0bd4eafb87 closed fill #a47dff
-    group#heading 36,20 768x278
-      group#heading-rows 0,40.75 768x196.5
-        group#heading-title 0,0 768x94.5
-          text#title 0,0 768x0 "Velvet Horizon" display 90 w800 left/top #f3efff
-        group#heading-version 0,94.5 0x58
-          rect#heading-version-strut 0,0 1x58 fill none
+    group#heading 30,18 636x302
+      group#heading-rows 0,33.75 636x234.5
+        group#heading-title 0,0 636x94.5
+          text#title 0,0 636x0 "Velvet Horizon" display 90 w800 left/top #f3efff
+        group#heading-version 0,94.5 0x56
+          rect#heading-version-strut 0,0 1x56 fill none
           text#version 0,46 0x0 "[Crimson Insane]" body 48 w600 left/baseline #a47dff
-        group#credits 0,152.5 0x44
-          rect#credits-strut 0,0 1x44 fill none
-          group#credits-line 0,0 0x44
-            text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
-            text#mapped-by 197,34 0x0 "· mapped by" body 34 w700 left/baseline #a49dbb
-            text#mapper 394,34 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
-    rect#rule 36,306 768x2 fill #5a48a0
-    group#foot 36,328 768x58
+        group#artist-row 0,150.5 0x42
+          rect#artist-row-strut 0,0 1x42 fill none
+          text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
+        group#mapper-row 0,192.5 0x42
+          rect#mapper-row-strut 0,0 1x42 fill none
+          group#mapper-line 0,6.8 265x34
+            text#mapped-by 0,27.2 0x0 "mapped by" body 34 w700 left/baseline #a49dbb
+            text#mapper 163,27.2 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
+    rect#rule 30,322 636x2 fill #5a48a0
+    group#foot 30,338 636x58
       group#foot-left 0,0 0x58
-        group#stars 0,0 172x58
-          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #8e7f11fa57 closed fill #a47dff
-          group#stars-mark 20,14 0x0
+        group#stars 0,0 162x58
+          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #5d478dbc60 closed fill #a47dff
+          group#stars-mark 16,14 0x0
             polygon#stars-diamond 0,0 0x0 4 points 15,0..0,15 #b6fa3c6b29 closed fill #15111f
             polygon#stars-diamond-ring 0,0 0x0 4 points 15,6..6,15 #ac2ad0a639 closed fill none stroke 2.25 #a47dff
-          text#stars-number 62,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
-        group#mods 190,0 370x58
+          text#stars-number 56,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
+        group#mods 176,0 290x58
           group#mod-chips-fit 0,0 150x56
-            group#mod-chips 0,0 370x56
+            group#mod-chips 0,0 290x56
               group#mod-chips-chip 0,0 72x56
                 rect#mod-chips-plate 0,0 72x56 fill #ffd36e
                 rect#mod-chips-strut 16,0 0x56 fill none
@@ -618,38 +650,40 @@ group#card 0,0 1080x1920
                 rect#mod-chips-plate 0,0 72x56 fill #c79cff
                 rect#mod-chips-strut 16,0 0x56 fill none
                 text#mod-chips-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#bpm 768,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
+      text#bpm 636,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
 
 ## a custom accent (750 ms)
 group#card 0,0 1080x1920
-  group#plate 120,1196 840x422
-    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,421.25 #54af99b4f6 closed fill #15111f stroke 1.5 #5a48a0
+  group#plate 192,1186 696x432
+    polygon#plate-fill 0,0 0x0 6 points 0.75,28.75..0.75,431.25 #61b1c41d42 closed fill #15111f stroke 1.5 #5a48a0
     polygon#plate-edge 0,0 0x0 3 points 0,0..0,24 #0bd4eafb87 closed fill #a47dff
-    group#heading 36,20 768x278
-      group#heading-rows 0,40.75 768x196.5
-        group#heading-title 0,0 768x94.5
-          text#title 0,0 768x0 "Velvet Horizon" display 90 w800 left/top #f3efff
-        group#heading-version 0,94.5 0x58
-          rect#heading-version-strut 0,0 1x58 fill none
+    group#heading 30,18 636x302
+      group#heading-rows 0,33.75 636x234.5
+        group#heading-title 0,0 636x94.5
+          text#title 0,0 636x0 "Velvet Horizon" display 90 w800 left/top #f3efff
+        group#heading-version 0,94.5 0x56
+          rect#heading-version-strut 0,0 1x56 fill none
           text#version 0,46 0x0 "[Crimson Insane]" body 48 w600 left/baseline #a47dff
-        group#credits 0,152.5 0x44
-          rect#credits-strut 0,0 1x44 fill none
-          group#credits-line 0,0 0x44
-            text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
-            text#mapped-by 197,34 0x0 "· mapped by" body 34 w700 left/baseline #a49dbb
-            text#mapper 394,34 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
-    rect#rule 36,306 768x2 fill #5a48a0
-    group#foot 36,328 768x58
+        group#artist-row 0,150.5 0x42
+          rect#artist-row-strut 0,0 1x42 fill none
+          text#artist 0,34 0x0 "Lumen Drift" body 34 w700 left/baseline #a49dbb
+        group#mapper-row 0,192.5 0x42
+          rect#mapper-row-strut 0,0 1x42 fill none
+          group#mapper-line 0,6.8 265x34
+            text#mapped-by 0,27.2 0x0 "mapped by" body 34 w700 left/baseline #a49dbb
+            text#mapper 163,27.2 0x0 "Kaelin" body 34 w700 left/baseline #a49dbb
+    rect#rule 30,322 636x2 fill #5a48a0
+    group#foot 30,338 636x58
       group#foot-left 0,0 0x58
-        group#stars 0,0 172x58
-          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #8e7f11fa57 closed fill #a47dff
-          group#stars-mark 20,14 0x0
+        group#stars 0,0 162x58
+          polygon#stars-plate 0,0 0x0 6 points 0,14..0,58 #5d478dbc60 closed fill #a47dff
+          group#stars-mark 16,14 0x0
             polygon#stars-diamond 0,0 0x0 4 points 15,0..0,15 #b6fa3c6b29 closed fill #15111f
             polygon#stars-diamond-ring 0,0 0x0 4 points 15,6..6,15 #ac2ad0a639 closed fill none stroke 2.25 #a47dff
-          text#stars-number 62,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
-        group#mods 190,0 370x58
+          text#stars-number 56,44 0x0 "7.21" numbers 42 w700 left/baseline #15111f
+        group#mods 176,0 290x58
           group#mod-chips-fit 0,0 150x56
-            group#mod-chips 0,0 370x56
+            group#mod-chips 0,0 290x56
               group#mod-chips-chip 0,0 72x56
                 rect#mod-chips-plate 0,0 72x56 fill #ffd36e
                 rect#mod-chips-strut 16,0 0x56 fill none
@@ -658,4 +692,4 @@ group#card 0,0 1080x1920
                 rect#mod-chips-plate 0,0 72x56 fill #c79cff
                 rect#mod-chips-strut 16,0 0x56 fill none
                 text#mod-chips-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#bpm 768,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
+      text#bpm 636,43 0x0 "270 bpm" numbers 38 w600 right/baseline #d9cbff
