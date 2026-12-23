@@ -218,7 +218,7 @@ function player(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
           children: [
             playerMods(tokens, {
               ...mod,
-              speed: { lead: 6, width: 68 },
+              speed: { lead: 6, width: 78 },
               size: 30,
               weight: 800,
               ink: inkText(tokens),

@@ -112,6 +112,14 @@ describe.each(LOOKS)('the texts of %s in its own fonts', (look) => {
     }
   });
 
+  it.each(['0.50×', '0.60×', '0.88×', '0.90×', '1.15×', '2.00×'])('have room for %s', (speed) => {
+    const { texts, found } = speeds(false, ['HD', 'DT'], Number.parseFloat(speed));
+    expect(found.violations).toEqual([]);
+    const { text, size } = new Map(texts).get('mod-speed-text')!;
+    expect(text).toBe(speed);
+    expect(size).toBeGreaterThanOrEqual(28 - TOLERANCE);
+  });
+
   it('write the speed once, where its mod is, and not the usual one', () => {
     const shown = (mods: readonly string[], rate: number, normal?: number) =>
       speeds(false, mods, rate, normal)

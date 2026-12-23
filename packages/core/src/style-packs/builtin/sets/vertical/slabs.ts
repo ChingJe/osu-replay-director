@@ -118,7 +118,7 @@ function song(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
 }
 
 const PICTURE = { x: 28, y: 28, side: 112 } as const;
-const SPEED_WIDTH = 80;
+const SPEED_WIDTH = 81;
 const MOD = { width: 52, height: LOWER.height, gap: 0, overhang: LOWER.lean - 6 } as const;
 
 function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
