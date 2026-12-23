@@ -187,9 +187,12 @@ describe('a project whose skin was deleted from the osu! folder', () => {
 
   it('is exported with the default skin at the first press, as one step', async () => {
     await page.waitForSelector('.playback[data-studio][data-state="ready"]', { timeout: 60_000 });
+    const before = await page.waitForSelector('.playback[data-studio]');
     const job = await playerJob(page);
     expect(skinsIn(job.timeline)).toEqual([DEFAULT_SKIN]);
     await savedWhen(page, (saved) => skinsIn(saved).join() === DEFAULT_SKIN);
+    // The screen the export was asked on gives way to one drawn with the default skin.
+    await before.waitForElementState('hidden', { timeout: 60_000 });
     await page.waitForSelector('.playback[data-studio][data-state="ready"]', { timeout: 60_000 });
     await page.keyboard.press('Control+KeyZ');
     await savedWhen(page, (saved) => skinsIn(saved).join() === SKIN);
@@ -207,9 +210,11 @@ describe('a new project from a layout preset whose skin is in an osu! folder tha
     await untilValue(presence, (state) => state === 'here', { timeoutMs: 60_000 });
     launched = await launched.restart(() => rename(osu, `${osu}-unplugged`));
     page = launched.page;
-    await page.waitForSelector('#beatmap-sets[data-count="1"]');
     for (const { id } of await invoke(page, 'projects.list', {}))
       await invoke(page, 'projects.delete', { id });
+    // The library opens on the tab it was left on, which is the projects'.
+    await page.click('.tabs [data-tab="beatmaps"]');
+    await page.waitForSelector('#beatmap-sets[data-count="1"]');
     await page.click('#beatmap-sets [data-set-id]');
     await page.click('#play-button');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
