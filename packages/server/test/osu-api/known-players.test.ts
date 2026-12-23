@@ -126,6 +126,33 @@ describe('the list of players looked up before', () => {
     expect(await names()).toEqual(['Invented 1']);
   });
 
+  it('looks up the pictures of the list in groups, not all at once', async () => {
+    for (let id = 1; id <= 70; id++) {
+      await cache.set('user', `id:${id}`, user(id, { avatarUrl: `${AVATAR}?${id}` }));
+      clock += 1;
+    }
+    let under = 0;
+    let most = 0;
+    const counted = new KnownPlayers({
+      cache,
+      assets,
+      pictures: {
+        keptBytes: (url) => pictures.keptBytes(url),
+        kept: async (url) => {
+          most = Math.max(most, ++under);
+          const found = await pictures.kept(url);
+          under--;
+          return found;
+        },
+      },
+    });
+    const list = await counted.list();
+    expect(list.map((player) => player.userId)).toEqual(
+      Array.from({ length: 70 }, (_, index) => 70 - index),
+    );
+    expect(most).toBe(32);
+  });
+
   it('gives the avatar only when its picture is kept', async () => {
     await cache.set('user', 'id:1', user(1, { avatarUrl: AVATAR }));
     await cache.set('user', 'id:2', user(2, { avatarUrl: 'https://a.ppy.sh/62?1.png' }));

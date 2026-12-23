@@ -41,8 +41,20 @@ export interface KeptEntry<T> extends CacheEntry<T> {
 
 /** An entry's file name: the SHA-256 of its key. Temporary files have other names. */
 const ENTRY_FILE = /^[0-9a-f]{64}$/;
-/** Entry files read at once when a kind is listed. */
-const LISTED_AT_ONCE = 32;
+/** Files read at once when many entries are looked at. */
+const READ_AT_ONCE = 32;
+
+/** `of` each of `items`, in order, no more than {@link READ_AT_ONCE} of them at once. */
+export async function inGroups<T, R>(
+  items: readonly T[],
+  of: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const done: R[] = [];
+  for (let at = 0; at < items.length; at += READ_AT_ONCE) {
+    done.push(...(await Promise.all(items.slice(at, at + READ_AT_ONCE).map(of))));
+  }
+  return done;
+}
 
 /**
  * The format of each kind's files: bumped when the file layout or the shape of a kind's values
@@ -134,14 +146,11 @@ export class ApiCache {
     // The order `set` writes: the other kinds are passed over without being read whole.
     const start = Buffer.from(`{"version":${CACHE_VERSIONS[kind]},"key":"${kind}:`);
     const found: CacheEntry<T>[] = [];
-    for (let at = 0; at < files.length; at += LISTED_AT_ONCE) {
-      const read = files.slice(at, at + LISTED_AT_ONCE).map(async (name) => {
-        const entry = await entryStartingWith(path.join(this.folder, name), start);
-        if (entry === null || this.fileOf(entry.key) !== path.join(this.folder, name)) return;
-        found.push({ value: entry.value as T, storedAt: entry.storedAt });
-      });
-      await Promise.all(read);
-    }
+    await inGroups(files, async (name) => {
+      const entry = await entryStartingWith(path.join(this.folder, name), start);
+      if (entry === null || this.fileOf(entry.key) !== path.join(this.folder, name)) return;
+      found.push({ value: entry.value as T, storedAt: entry.storedAt });
+    });
     return found;
   }
 

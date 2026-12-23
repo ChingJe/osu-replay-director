@@ -13,6 +13,7 @@ import type {
 } from '@ord/core';
 import type { AssetLibrary } from '../assets/asset-library.ts';
 import { OrdError } from '../errors.ts';
+import { inGroups } from './cache.ts';
 import type { ApiCache, CacheEntry } from './cache.ts';
 import type { PictureStore } from './pictures.ts';
 
@@ -43,19 +44,17 @@ export class KnownPlayers {
   /** Each player once, by their newest answer, the most recently looked up first. */
   async list(): Promise<OsuKnownPlayer[]> {
     const players = await this.newestOfEach();
-    return Promise.all(
-      players.map(async ({ value: user, storedAt }) => ({
-        userId: user.userId,
-        username: user.username,
-        countryCode: user.countryCode,
-        globalRank: user.globalRank,
-        avatar:
-          user.avatarUrl === null
-            ? null
-            : ((await this.options.pictures.kept(user.avatarUrl))?.sha256 ?? null),
-        lookedUpAt: storedAt,
-      })),
-    );
+    return inGroups(players, async ({ value: user, storedAt }) => ({
+      userId: user.userId,
+      username: user.username,
+      countryCode: user.countryCode,
+      globalRank: user.globalRank,
+      avatar:
+        user.avatarUrl === null
+          ? null
+          : ((await this.options.pictures.kept(user.avatarUrl))?.sha256 ?? null),
+      lookedUpAt: storedAt,
+    }));
   }
 
   /**
