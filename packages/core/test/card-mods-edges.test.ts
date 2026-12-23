@@ -1,6 +1,6 @@
 /**
- * The edges of the mods on the horizontal cards: Visor's brackets leave the same room left and
- * right of a mod.
+ * The edges of the mods on the horizontal cards: on the beatmap card the chips and the status end
+ * where the star rating ends, and Visor's brackets leave the same room left and right of a mod.
  */
 import { describe, expect, it } from 'vitest';
 import { IDENTITY, compose, corners, own } from '../../../test-support/frame-affine.ts';
@@ -63,6 +63,8 @@ function extents(
   });
 }
 
+const within = (all: readonly Extent[], id: string): Extent[] =>
+  all.filter((entry) => entry.path.includes(id));
 const rightOf = (all: readonly Extent[]): number => Math.max(...all.map((entry) => entry.right));
 const leftOf = (all: readonly Extent[]): number => Math.min(...all.map((entry) => entry.left));
 
@@ -70,6 +72,16 @@ const play = (base: SceneData, mods: readonly string[]): SceneData => ({
   ...base,
   play: { ...base.play, mods: mods.map((acronym) => ({ acronym })) },
 });
+
+const RIGHT_OF_COLUMN: Readonly<Record<string, number>> = {
+  arc: 1584,
+  block: 1584,
+  arcade: 1584,
+  riso: 1584,
+  hairline: 1562,
+  visor: 1562,
+  facet: 1562,
+};
 
 const card = (type: string, look: string) =>
   HORIZONTAL_CARDS.find(({ id }) => id === `builtin:${type}.${look}`)!;
@@ -79,13 +91,65 @@ function drawn(
   look: string,
   data: SceneData,
   icons: ModIconLookup | null = null,
+  options: Record<string, boolean> = {},
 ): Extent[] {
   const manifest = card(type, look);
   const { theme } = lookOfCard(manifest.id);
   const measurer = fontMeasurer(theme.fonts);
   const at = manifest.scene!.settle!;
-  return extents(cardFrame(manifest, data, {}, at, theme, measurer, icons));
+  return extents(cardFrame(manifest, data, options, at, theme, measurer, icons));
 }
+
+describe.each(Object.entries(RIGHT_OF_COLUMN))('the beatmap card of %s', (look, edge) => {
+  it('is one of the looks of the horizontal cards', () => {
+    expect(HORIZONTAL_CARDS.filter(({ type }) => type === 'beatmapCard')).toHaveLength(
+      Object.keys(RIGHT_OF_COLUMN).length,
+    );
+  });
+
+  it.each(COUNTS)('ends the chips and the status where the stars end, with %s', (_name, mods) => {
+    for (const icons of [null, SKIN]) {
+      const all = drawn('beatmapCard', look, play(ONLINE, mods), icons);
+      const stars = within(all, 'stars').filter(({ node }) => node.type !== 'text');
+      // A rating on a plate is a text with the plate, whose padding is 22 px.
+      const starsRight =
+        stars.length > 0 ? rightOf(stars) : rightOf(within(all, 'stars-plate')) + 22;
+      expect(starsRight).toBeCloseTo(edge, 1);
+      expect(rightOf(within(all, 'ranked-text'))).toBeCloseTo(edge, 1);
+      // The second ink of Riso's chips is a print slipped beside them, not their edge.
+      const row = within(all, 'mods-row').filter(({ node }) => node.id?.endsWith('-ink') !== true);
+      const chips = row.filter(({ node }) => node.type !== 'text');
+      if (look === 'arcade') {
+        // A slanted chip is the plate of its text, which reaches past the text at both ends.
+        expect(edge - rightOf(row)).toBeGreaterThan(-0.05);
+        expect(edge - rightOf(row)).toBeLessThan(12);
+      } else if (icons !== null && mods.length === EIGHT.length) {
+        // Icons too wide for the row are drawn smaller about its middle, so they end before it.
+        expect(rightOf(chips)).toBeLessThanOrEqual(edge + 0.05);
+      } else {
+        expect(rightOf(chips)).toBeCloseTo(edge, 1);
+      }
+    }
+  });
+
+  it('leaves the status where it was when no chip is drawn', () => {
+    const all = drawn('beatmapCard', look, play(ONLINE, ['HD']), null, { showMods: false });
+    expect(within(all, 'mods-row')).toEqual([]);
+    expect(rightOf(within(all, 'ranked-text'))).toBeCloseTo(1584, 1);
+  });
+
+  it('keeps the titles clear of the chips when the stars are not known', () => {
+    const data = play(ONLINE, EIGHT);
+    const long = 'Lorem Ipsum Dolor Sit Amet Consectetur Adipiscing Elit Sed Do Eiusmod';
+    const all = drawn('beatmapCard', look, {
+      ...data,
+      beatmap: { ...data.beatmap, stars: null, title: long, artist: long },
+    });
+    const titles = [...within(all, 'title'), ...within(all, 'artist')];
+    expect(titles).toHaveLength(2);
+    expect(leftOf(within(all, 'mods-row')) - rightOf(titles)).toBeGreaterThanOrEqual(12);
+  });
+});
 
 /** The room between the brackets of each chip and its text, left and right. */
 function rooms(all: readonly Extent[], chip: string): [number, number][] {

@@ -69,7 +69,7 @@ const NAME_MOST = 260;
 
 /**
  * The mod chips stand under the star rating (a play with no mods shows `NM`), the website's
- * status under them, all at the banner's right edge. `MODS_SIZE` is the size of the text of a chip
+ * status under them, all ending where the rating ends. `MODS_SIZE` is the size of the text of a chip
  * (a chip is 1.4 times as high) and `MODS_WIDTH` the most the row takes.
  */
 const MODS_SIZE = 26;
@@ -104,6 +104,13 @@ function starsBox(tokens: CardTokens): { above: number; reach: number } {
   return { above: PLATE_PAD, reach: Math.ceil(STARS_SIZE * FONT_BOX) + PLATE_PAD };
 }
 
+/** Whether the rating is a text on a plate, which reaches past the text by `STARS_PADDING`. */
+const drawsPlate = (tokens: CardTokens): boolean =>
+  !drawsPlainStars(tokens) && tokens.starChip.kind !== 'cut';
+
+/** How far left of `RIGHT` the rating ends, with whatever it is drawn on. */
+const starsInset = (tokens: CardTokens): number => (drawsPlate(tokens) ? 0 : STARS_PADDING);
+
 /** The status row is drawn when the beatmap has a status: the website's, or one typed for the card. */
 const STATUS_SHOWN = 'beatmap.status.text != null';
 /** The chips are drawn when `Show mods` is on and the play has a mod to show (`NM` is one unless hidden). */
@@ -116,7 +123,7 @@ const CHIPS_SHOWN = 'var(--showMods) and length(play.modBadges) > 0';
 function titleRoom(context: PartContext): string {
   const plate = `(length(beatmap.stars.text ?? '') + 2) * ${STARS_SIZE * STARS_GLYPH} + ${2 * STARS_PADDING}`;
   // With no rating the chips stand in its place.
-  const column = `beatmap.stars.text == null and ${CHIPS_SHOWN} ? ${MODS_WIDTH} : ${plate}`;
+  const column = `beatmap.stars.text == null and ${CHIPS_SHOWN} ? ${MODS_WIDTH + starsInset(context.tokens)} : ${plate}`;
   return context.tests.use(`${RIGHT} - ${TITLES_X} - ${TITLES_GAP} - (${column})`);
 }
 
@@ -307,7 +314,10 @@ function factsRow(context: PartContext): PanelRow {
   };
 }
 
-/** Two chevrons and the ranked status with its date, at the right edge, `y` px down the banner. */
+/**
+ * Two chevrons and the ranked status with its date, `y` px down the banner: at the right edge of
+ * the chips when they are drawn, else at the banner's.
+ */
 function rankedStatus(context: PartContext, y: string): StyleNode {
   const { motions } = context;
   const chevron = (id: string, y: number): StyleNode => ({
@@ -323,7 +333,10 @@ function rankedStatus(context: PartContext, y: string): StyleNode {
   });
   return placed(
     'ranked',
-    { x: RIGHT - 500 - X0, y },
+    {
+      x: `${RIGHT - 500 - X0} - (${context.tests.use(CHIPS_SHOWN)} ? ${starsInset(context.tokens)} : 0)`,
+      y,
+    },
     [
       {
         type: 'group',
@@ -485,7 +498,12 @@ function columnRows(
 function modsRow(context: PartContext, at: string): StyleNode {
   return placed(
     'mods-row',
-    { x: RIGHT - MODS_WIDTH - X0, y: at, width: MODS_WIDTH, height: MODS_ROW },
+    {
+      x: RIGHT - starsInset(context.tokens) - MODS_WIDTH - X0,
+      y: at,
+      width: MODS_WIDTH,
+      height: MODS_ROW,
+    },
     modChips(context, {
       id: 'beatmap-mods',
       size: MODS_SIZE,
@@ -580,7 +598,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
     [
       // The plate is sized by the final text, kept clear, so that it does not grow while the
       // number counts up.
-      ...(plain || tokens.starChip.kind === 'cut'
+      ...(!drawsPlate(tokens)
         ? []
         : [
             cardText(context, {
