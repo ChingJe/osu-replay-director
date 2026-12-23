@@ -9,12 +9,12 @@ group#known 0,0 396x120
     polygon#frame-bl 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
     polygon#frame-br-edge 364.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
     polygon#frame-br 364.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
-  text#title 16,52 0x0 "Sample Song" display 42 w700 left/baseline #e6fff8
-  group#rating 16,0 0x0
+  text#title 14,52 0x0 "Sample Song" display 42 w700 left/baseline #e6fff8
+  group#rating 14,0 0x0
     polygon#star-edge 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #03120f stroke 6 #03120f
     polygon#star 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-    text#stars 34,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
-  text#difficulty 126.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
+    text#stars 32,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
+  text#difficulty 130.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
 
 ## low-health
 group#known 0,0 396x120
@@ -27,12 +27,12 @@ group#known 0,0 396x120
     polygon#frame-bl 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
     polygon#frame-br-edge 364.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
     polygon#frame-br 364.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
-  text#title 16,52 0x0 "Sample Song" display 42 w700 left/baseline #e6fff8
-  group#rating 16,0 0x0
+  text#title 14,52 0x0 "Sample Song" display 42 w700 left/baseline #e6fff8
+  group#rating 14,0 0x0
     polygon#star-edge 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #03120f stroke 6 #03120f
     polygon#star 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-    text#stars 34,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
-  text#difficulty 126.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
+    text#stars 32,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
+  text#difficulty 130.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
 
 ## after-break
 group#known 0,0 396x120
@@ -45,12 +45,12 @@ group#known 0,0 396x120
     polygon#frame-bl 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
     polygon#frame-br-edge 364.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
     polygon#frame-br 364.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
-  text#title 16,52 0x0 "Sample Song" display 42 w700 left/baseline #e6fff8
-  group#rating 16,0 0x0
+  text#title 14,52 0x0 "Sample Song" display 42 w700 left/baseline #e6fff8
+  group#rating 14,0 0x0
     polygon#star-edge 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #03120f stroke 6 #03120f
     polygon#star 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-    text#stars 34,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
-  text#difficulty 126.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
+    text#stars 32,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
+  text#difficulty 130.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
 
 ## kiai-beat
 group#known 0,0 396x120
@@ -63,12 +63,12 @@ group#known 0,0 396x120
     polygon#frame-bl 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
     polygon#frame-br-edge 364.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
     polygon#frame-br 364.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
-  text#title 16,52 0x0 "Sample Song" display 42 w700 left/baseline #e6fff8
-  group#rating 16,0 0x0
+  text#title 14,52 0x0 "Sample Song" display 42 w700 left/baseline #e6fff8
+  group#rating 14,0 0x0
     polygon#star-edge 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #03120f stroke 6 #03120f
     polygon#star 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-    text#stars 34,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
-  text#difficulty 126.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
+    text#stars 32,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
+  text#difficulty 130.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
 
 ## no-api
 group#known 0,0 396x120
@@ -81,12 +81,12 @@ group#known 0,0 396x120
     polygon#frame-bl 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
     polygon#frame-br-edge 364.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
     polygon#frame-br 364.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
-  text#title 16,52 0x0 "Sample Song" display 42 w700 left/baseline #e6fff8
-  group#rating 16,0 0x0
+  text#title 14,52 0x0 "Sample Song" display 42 w700 left/baseline #e6fff8
+  group#rating 14,0 0x0
     polygon#star-edge 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #03120f stroke 6 #03120f
     polygon#star 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-    text#stars 34,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
-  text#difficulty 126.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
+    text#stars 32,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
+  text#difficulty 130.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
 
 ## no-performance
 group#known 0,0 396x120
@@ -99,8 +99,8 @@ group#known 0,0 396x120
     polygon#frame-bl 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
     polygon#frame-br-edge 364.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
     polygon#frame-br 364.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
-  text#title 16,52 0x0 "Sample Song" display 42 w700 left/baseline #e6fff8
-  text#difficulty 16,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
+  text#title 14,52 0x0 "Sample Song" display 42 w700 left/baseline #e6fff8
+  text#difficulty 14,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
 
 ## bar-mods
 group#known 0,0 396x120
@@ -113,12 +113,12 @@ group#known 0,0 396x120
     polygon#frame-bl 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
     polygon#frame-br-edge 364.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
     polygon#frame-br 364.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
-  text#title 16,52 0x0 "Sample Song" display 42 w700 left/baseline #e6fff8
-  group#rating 16,0 0x0
+  text#title 14,52 0x0 "Sample Song" display 42 w700 left/baseline #e6fff8
+  group#rating 14,0 0x0
     polygon#star-edge 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #03120f stroke 6 #03120f
     polygon#star 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-    text#stars 34,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
-  text#difficulty 126.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
+    text#stars 32,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
+  text#difficulty 130.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
 
 ## bar-mod-icons
 group#known 0,0 396x120
@@ -131,9 +131,9 @@ group#known 0,0 396x120
     polygon#frame-bl 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
     polygon#frame-br-edge 364.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
     polygon#frame-br 364.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
-  text#title 16,52 0x0 "Sample Song" display 42 w700 left/baseline #e6fff8
-  group#rating 16,0 0x0
+  text#title 14,52 0x0 "Sample Song" display 42 w700 left/baseline #e6fff8
+  group#rating 14,0 0x0
     polygon#star-edge 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #03120f stroke 6 #03120f
     polygon#star 14,87 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-    text#stars 34,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
-  text#difficulty 126.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
+    text#stars 32,98 0x0 "9.61" numbers 31 w600 left/baseline #e6fff8
+  text#difficulty 130.4,98 0x0 "Insane" body 30 w500 left/baseline #e6fff8
