@@ -1,8 +1,21 @@
-import { chmod, mkdir, readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  mkdir,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  stat,
+  symlink,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { sha256Hex } from '../../../test-support/hashes.ts';
 import { DraftStore } from '../src/index.ts';
 import { queueFiles } from '../src/export/newer-queue.ts';
+import { AppliedStore } from '../src/style-folders/applied-store.ts';
 import { UNUSED_KEPT_MS, sweepDrafts } from '../src/style-folders/draft-sweep.ts';
 import { comboManifest, readPack, writeStyleFiles } from './style-folder-helpers.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
@@ -214,6 +227,109 @@ describe('cleaning the drafts', () => {
     expect(await exists(fresh.directory(unnamed.sha256))).toBe(true);
     expect(await exists(path.join(fresh.folder, `${unnamed.sha256}.unused`))).toBe(false);
     expect(warnings.some((message) => message.includes('not cleaned'))).toBe(true);
+  });
+
+  it('stops the round while the folder of the projects is a link to a drive that is not there', async () => {
+    const kept = await keepDraft(store(), 1);
+    const drafts = store();
+    const drive = path.join(root, 'drive');
+    await nameIn(path.join(drive, 'p.json'), kept.id);
+    await symlink(drive, path.join(library(), 'projects'), 'junction');
+    expect(await sweep(drafts, 0)).toMatchObject({ stopped: false, marked: 0 });
+    await rename(drive, path.join(root, 'unplugged'));
+    expect(await sweep(drafts, 0)).toEqual({ stopped: true, marked: 0, unmarked: 0, deleted: 0 });
+    expect(warnings.some((message) => message.includes('not cleaned'))).toBe(true);
+  });
+
+  it.each(['projects/p.json', 'projects/archive/p.json', 'layout-presets/l.json'])(
+    'stops the round while %s is a link to a drive that is not there',
+    async (name) => {
+      await keepDraft(store(), 1);
+      const file = path.join(library(), name);
+      await mkdir(path.dirname(file), { recursive: true });
+      await symlink(path.join(root, 'unplugged', 'p.json'), file, 'junction');
+      expect(await sweep(store(), 0)).toEqual({
+        stopped: true,
+        marked: 0,
+        unmarked: 0,
+        deleted: 0,
+      });
+    },
+  );
+
+  it.each([
+    ['is a link to a drive that is not there', true],
+    ['went away with its folder', false],
+  ])('stops the round when the export queue %s', async (_name, linked) => {
+    await keepDraft(store(), 1);
+    const queue = path.join(root, 'settings', 'export-queue.json');
+    if (linked) {
+      await mkdir(path.dirname(queue));
+      await symlink(path.join(root, 'unplugged', 'queue.json'), queue, 'junction');
+    }
+    const result = await sweepDrafts({
+      drafts: store(),
+      scanFolders: [],
+      scanFiles: async () => [queue],
+      now: 0,
+      warn: (message) => warnings.push(message),
+    });
+    expect(result).toEqual({ stopped: true, marked: 0, unmarked: 0, deleted: 0 });
+  });
+
+  it.each(['projects', 'projects/aaaaaaaaaaaa.json'])(
+    'marks no record of an applied look while %s is a link to a drive that is not there',
+    async (name) => {
+      const applied = new AppliedStore({
+        folder: () => path.join(library(), 'style-drafts'),
+        warn: (message) => warnings.push(message),
+      });
+      const layout = '{}';
+      const id = 'draft-0123456789abcdef:combo.glow';
+      const record = { number: 1, layout, sha256: sha256Hex(Buffer.from(layout)), given: [] };
+      const kept = { ...record, drafts: ['0123456789abcdef'], styles: { 'styles/combo': id } };
+      expect(await applied.write(root, 'aaaaaaaaaaaa', kept)).toBe(true);
+      const options = {
+        drafts: store(),
+        applied,
+        projectFile: (project: string) => path.join(library(), 'projects', `${project}.json`),
+        scanFolders: [],
+        scanFiles: async () => [],
+        now: 0,
+        warn: (message: string) => warnings.push(message),
+      };
+      const place = path.join(library(), name);
+      await mkdir(path.dirname(place), { recursive: true });
+      await symlink(path.join(root, 'unplugged'), place, 'junction');
+      expect(await sweepDrafts(options)).toMatchObject({ stopped: true, marked: 0 });
+      expect(await readdir(applied.folder)).toHaveLength(1);
+      await rm(place);
+      expect(await sweepDrafts(options)).toMatchObject({ stopped: false, marked: 1 });
+    },
+  );
+
+  it('stops the round when the library is away for a moment, just as it is read', async () => {
+    const kept = await keepDraft(store(), 1);
+    const drafts = store();
+    await nameIn(path.join(library(), 'projects', 'p.json'), kept.id);
+    const listed = drafts.hashes.bind(drafts);
+    const away = path.join(root, 'away');
+    drafts.hashes = async () => {
+      const hashes = await listed();
+      await rename(library(), away);
+      return hashes;
+    };
+    const result = await sweepDrafts({
+      drafts,
+      scanFolders: [path.join(library(), 'projects'), path.join(library(), 'layout-presets')],
+      scanFiles: async () => {
+        await rename(away, library());
+        return [];
+      },
+      now: 0,
+      warn: (message) => warnings.push(message),
+    });
+    expect(result).toEqual({ stopped: true, marked: 0, unmarked: 0, deleted: 0 });
   });
 
   it('leaves alone a draft kept or listed in this run, whatever its mark says', async () => {

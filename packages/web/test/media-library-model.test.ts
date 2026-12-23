@@ -361,7 +361,7 @@ describe('Used by and the removal of the unused files judge as one', () => {
     expect(usedByCell(other[0]!, 0).text).toBe('In use');
   });
 
-  it('tell a file only the exports a newer version left name', () => {
+  it('tell a file that only exports this version cannot read name', () => {
     const [row] = libraryFiles(
       [{ ...COPIED, sha256: HASH(8) }],
       [{ ...usage(HASH(8), [], []), keptJobs: 1 }],
@@ -376,7 +376,7 @@ describe('Used by and the removal of the unused files judge as one', () => {
     );
     expect(usedByCell(row!, 0)).toMatchObject({
       text: 'Kept exports',
-      tip: '1 export left by a newer version of osu-replay-director uses it. Remove unused files leaves it.',
+      tip: 'Exports that this version cannot read were kept, and they use it. Remove unused files leaves it.',
     });
   });
 

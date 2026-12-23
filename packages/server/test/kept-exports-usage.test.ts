@@ -1,10 +1,11 @@
 /** The files that exports of a newer version need count as used, though this version cannot make them. */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { EXPORT_JOB_VERSION } from '@ord/core';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import type { AppServices } from '../src/app-services.ts';
+import { keysInQueueFiles } from '../src/export/newer-queue.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 import { LibraryRig } from './library-rig.ts';
 
@@ -111,6 +112,19 @@ it.each([
   }
 });
 
+it('keeps the files of an export of the queue that it cannot make out', async () => {
+  const { item, ...rest } = entryOf('odd', EXPORT_JOB_VERSION, A);
+  const odd = { ...rest, item: { ...item, queuedAt: 'yesterday' } };
+  await writeFile(file(), queueOf([odd, entryOf('own', EXPORT_JOB_VERSION, null)]));
+  for (let run = 0; run < 2; run++) {
+    services = await rig.start();
+    expect(await jobsUsing(A, FREE)).toEqual([1, 0]);
+    await services.exports.setPaused(false);
+    await services.exports.setPaused(true);
+    await services.close();
+  }
+});
+
 it('lets a copy go that holds only exports of an earlier version', async () => {
   await writeFile(`${file()}.newer`, queueOf([entryOf('old', 1, A)]));
   services = await rig.start();
@@ -123,3 +137,23 @@ it('does not say who uses a file while a kept copy cannot be read, so that it is
   await mkdir(`${file()}.newer`);
   await expect(services.assetUsage([A], true)).rejects.toMatchObject({ code: 'IN_USE' });
 });
+
+it('takes a file for used that a damaged queue names anywhere in its text', async () => {
+  const text = queueOf([entryOf('one', EXPORT_JOB_VERSION, A)]).slice(0, -5);
+  await writeFile(file(), `${text}\0\0`);
+  await writeFile(`${file()}.damaged`, `cut "${B}" off`);
+  for (let run = 0; run < 2; run++) {
+    services = await rig.start();
+    expect(await jobsUsing(A, B, FREE)).toEqual([1, 1, 0]);
+    expect(await keysInQueueFiles(file())).toEqual(new Set([A, B]));
+    await services.close();
+  }
+});
+
+it.each(['export-queue.json', 'export-queue.json.newer', 'export-queue.json.damaged'])(
+  'does not take what the queue needs for unused while %s is a link to a drive that is not there',
+  async (name) => {
+    await symlink(path.join(root, 'unplugged', 'queue.json'), rig.settingsFile(name), 'junction');
+    await expect(keysInQueueFiles(file())).rejects.toMatchObject({ code: 'FOLDER_UNREACHABLE' });
+  },
+);

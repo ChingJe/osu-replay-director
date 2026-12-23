@@ -240,7 +240,7 @@ export function describeRemoval(input: RemovalInput): RemovalFacts {
     kept:
       keptJobs === 0
         ? null
-        : `${plural(keptJobs, 'export')} left by a newer version of osu-replay-director ${wordFor(keptJobs, 'uses', 'use')} ${them}; ${wordFor(keptJobs, 'it ends', 'they end')} with a warning once that version makes ${wordFor(keptJobs, 'it', 'them')}.`,
+        : `Exports that this version cannot read were kept, and they use ${them}; one that a later version makes ends with a warning.`,
     held:
       held.length === 0
         ? null

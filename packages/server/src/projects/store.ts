@@ -42,11 +42,11 @@ import { setAside } from '../fs/aside.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { removeAtomicTemporaries } from '../fs/temporaries.ts';
 import { OrdError } from '../errors.ts';
-import { filesystemFailure, unreachable } from '../fs/failures.ts';
+import { filesystemFailure } from '../fs/failures.ts';
 import { isTrashLock } from '../fs/file-locks.ts';
-import { scanHashes } from '../fs/hash-scan.ts';
-import { isFolder } from '../fs/is-folder.ts';
+import { scanHashesIfThere } from '../fs/hash-scan.ts';
 import { isRecord } from '../fs/json-guards.ts';
+import { requireFileReachable, requireReachable } from '../fs/reachable.ts';
 import type { TrashItem } from '../fs/trash.ts';
 import { WriteTracker } from '../fs/write-tracker.ts';
 import { checkedName } from './checks.ts';
@@ -252,8 +252,8 @@ export class ProjectStore {
   }
 
   /** Without the library folder every project would look deleted; `done` says what was left undone. */
-  async #requireLibrary(done: string): Promise<void> {
-    if (!(await isFolder(path.dirname(this.#folder())))) throw unreachable(LIBRARY_FOLDER, done);
+  #requireLibrary(done: string): Promise<void> {
+    return requireReachable(this.#folder(), LIBRARY_FOLDER, done);
   }
 
   async #names(): Promise<string[]> {
@@ -631,13 +631,10 @@ export class ProjectStore {
   }
 
   /** Adds the hashes `file` holds; none for a project deleted meanwhile. */
-  async #scan(file: string, hashes: Set<string>): Promise<void> {
-    try {
-      await scanHashes(file, hashes);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-      await this.#requireLibrary(NOT_READ);
-    }
+  #scan(file: string, hashes: Set<string>): Promise<void> {
+    return scanHashesIfThere(file, hashes, () =>
+      requireFileReachable(file, LIBRARY_FOLDER, NOT_READ),
+    );
   }
 
   /** The SHA-256 hashes the file of the project `id` holds; none when the file is gone. */
@@ -645,6 +642,18 @@ export class ProjectStore {
     const hashes = new Set<string>();
     await this.#scan(this.#file(id), hashes);
     return hashes;
+  }
+
+  /** The hashes in the project files that cannot be read as projects, one set for each. */
+  async unreadableHashes(): Promise<Set<string>[]> {
+    const readable = new Set(
+      (await this.list()).filter((entry) => entry.meta !== null).map((entry) => entry.id),
+    );
+    const sets: Set<string>[] = [];
+    for (const id of await this.#ids()) {
+      if (!readable.has(id)) sets.push(await this.hashesOf(id));
+    }
+    return sets;
   }
 
   /**

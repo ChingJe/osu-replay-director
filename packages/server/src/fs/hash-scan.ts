@@ -29,15 +29,20 @@ export async function scanHashes(
   }
 }
 
-/** {@link scanHashes}, except that a file that is gone (deleted meanwhile) holds none. */
+/**
+ * {@link scanHashes}, except that a file that is gone (deleted meanwhile) holds none, unless
+ * `whenGone` throws because it may only be out of reach (`requireReachable`).
+ */
 export async function scanHashesIfThere(
   file: string,
   hashes: Set<string>,
+  whenGone: () => Promise<void>,
   find?: (text: string) => string[],
 ): Promise<void> {
   try {
     await scanHashes(file, hashes, find);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    await whenGone();
   }
 }

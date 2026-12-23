@@ -1,6 +1,6 @@
 /** The library folder goes away (its drive is taken out) while the projects are read or written. */
 import { renameSync, rmSync } from 'node:fs';
-import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -120,4 +120,15 @@ it('keeps the files of the projects from being listed as unused', async () => {
   // A project deleted at that moment uses nothing.
   injected.beforeScan = () => rmSync(path.join(library, 'projects', `${ID}.json`));
   expect((await assets.unusedFiles([])).files).toHaveLength(1);
+});
+
+it('does not take the files of one project for unused whose file is a link to a drive that is not there', async () => {
+  const projects = service();
+  await projects.save(ID, META, { picture: TINY_PNG_SHA256 }, true);
+  const file = path.join(library, 'projects', `${ID}.json`);
+  await rm(file);
+  await symlink(path.join(base, 'unplugged', 'project.json'), file, 'junction');
+  await expect(projects.assetHashes()).rejects.toMatchObject({ code: 'FOLDER_UNREACHABLE' });
+  await expect(projects.unreadableUses()).rejects.toMatchObject({ code: 'FOLDER_UNREACHABLE' });
+  expect(await projects.list()).toEqual([]);
 });
