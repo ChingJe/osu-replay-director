@@ -73,6 +73,7 @@ describe('isApiUsable', () => {
     expect(isApiUsable('unreachable')).toBe(true);
     expect(isApiUsable('notConfigured')).toBe(false);
     expect(isApiUsable('keychainUnavailable')).toBe(false);
+    expect(isApiUsable('newerFile')).toBe(false);
   });
 });
 

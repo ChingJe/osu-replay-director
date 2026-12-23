@@ -38,9 +38,16 @@ export const OSU_API_DOWNLOAD_INTERVAL_MS = 6500;
  * - `unreachable`: the website could not be reached the last time (offline, blocked).
  * - `keychainUnavailable`: the system offers no keychain to keep the secret in (some Linux
  *   desktops); the API cannot be set up.
+ * - `newerFile`: a newer version of the application stored the credentials; they are left as they
+ *   are, so the API cannot be set up either.
  */
 export type OsuApiState =
-  'notConfigured' | 'connected' | 'invalidCredentials' | 'unreachable' | 'keychainUnavailable';
+  | 'notConfigured'
+  | 'connected'
+  | 'invalidCredentials'
+  | 'unreachable'
+  | 'keychainUnavailable'
+  | 'newerFile';
 
 /** The answer of `osuApi.status`, and the payload of the `osuApi.changed` event. */
 export interface OsuApiStatus {
@@ -235,7 +242,7 @@ export interface OsuApiChannels {
   /**
    * Tests `credentials` by asking for a token; only when that works, stores them (the secret in
    * the keychain) in place of any stored before. Fails with API_UNAUTHORIZED (the website
-   * refused them), API_UNREACHABLE, or KEYCHAIN_UNAVAILABLE.
+   * refused them), API_UNREACHABLE, KEYCHAIN_UNAVAILABLE, or NEWER_VERSION.
    */
   'osuApi.connect': { request: OsuApiCredentials; response: OsuApiStatus };
   /** Asks for a fresh token with the stored credentials (the "Test again" button). */

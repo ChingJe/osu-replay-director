@@ -5,6 +5,7 @@
  * Credentials are stored only by a test that works (`osuApi.connect`).
  */
 
+import { madeByNewer } from '@ord/core';
 import { el } from '../dom.ts';
 import { IpcCallError, call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
@@ -65,6 +66,15 @@ export function apiControl(ctx: SettingsContext): HTMLElement {
       icon('triangle-alert'),
       el('span', {
         text: 'This system offers no keychain (such as GNOME Keyring or KWallet) to keep the secret in, so the osu! API cannot be set up. Everything else works without it.',
+      }),
+    ]);
+  }
+  if (status.state === 'newerFile') {
+    return note('warning', [
+      icon('triangle-alert'),
+      el('span', {
+        text: `${madeByNewer('The file with your osu! API credentials')} It is left as it is until then.`,
+        attrs: { 'data-field': 'api-newer' },
       }),
     ]);
   }

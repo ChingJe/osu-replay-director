@@ -61,6 +61,22 @@ describe('status and setup', () => {
     expect(store.stored).toBeNull();
   });
 
+  it('leaves the credentials of a newer version alone, without asking the website', async () => {
+    const { client, website, store } = setupClient(root);
+    const newer = new OrdError('NEWER_VERSION', 'Update the app.');
+    store.load = () => Promise.reject(newer);
+    store.clear = () => Promise.reject(newer);
+    expect(await client.status()).toMatchObject({ state: 'newerFile', clientId: null });
+    for (const act of [
+      () => client.connect({ clientId: CLIENT_ID, clientSecret: SECRET }),
+      () => client.disconnect(),
+    ]) {
+      await expect(act()).rejects.toMatchObject({ code: 'NEWER_VERSION' });
+    }
+    await expect(client.beatmap(MD5)).rejects.toMatchObject({ code: 'API_NOT_CONFIGURED' });
+    expect(website.sent).toEqual([]);
+  });
+
   it('does not follow a redirect of the token request, which carries the secret', async () => {
     const { client, website, store } = setupClient(root, { stored: null });
     const redirects: (string | undefined)[] = [];
