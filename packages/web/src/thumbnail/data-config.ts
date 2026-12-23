@@ -28,7 +28,7 @@ function boardLine(parts: DataTabParts, design: Readonly<ThumbnailDesign>): HTML
   if (design.fields.rank?.kind === 'manual') return null;
   const { styleId, options } = design;
   const query = boardQueryOf(currentStyles(), { type: 'thumbnail', styleId, options });
-  return parts.websiteLine('board', boardNeeds([query]));
+  return parts.websiteLine('board', () => boardNeeds([query]));
 }
 
 export function dataTabConfig(parts: DataTabParts): DataPanelConfig {
@@ -62,6 +62,7 @@ export function dataTabConfig(parts: DataTabParts): DataPanelConfig {
         ...thumbnailBoardInput(parts.styleHost()),
         line: boardLine(parts, state.project.thumbnail),
       }),
-    playerLine: () => parts.websiteLine('player', thumbnailPlayerNeeds(state.project.thumbnail)),
+    playerLine: () =>
+      parts.websiteLine('player', () => thumbnailPlayerNeeds(state.project.thumbnail)),
   };
 }

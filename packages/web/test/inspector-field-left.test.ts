@@ -18,7 +18,7 @@ vi.mock('../src/studio/panel/clip-panel.ts', () => ({
     const field = document.createElement('input');
     const width = document.createElement('p');
     width.textContent = `width ${ctx.boxes.get('playfield')?.width ?? 'none'}`;
-    const line = ctx.websiteLine('player', NO_NEEDS);
+    const line = ctx.websiteLine('player', () => NO_NEEDS);
     return [...(line === null ? [] : [line]), field, width];
   },
 }));
@@ -108,5 +108,29 @@ describe('a line about the website’s data that changes while a field has the f
     expect(line()).toBe('before');
     leave();
     expect(line()).toBe('after');
+  });
+});
+
+describe('an answer of the website', () => {
+  it('draws the panel again only when a line would say something else', () => {
+    let hint: WebsiteHint = { text: 'before', action: null, warning: false };
+    const website = { version: 0, retrying: false, hint: () => hint };
+    const { inspector, root, field } = shownInspector(website, () => 0);
+    const first = field();
+    website.version++;
+    hint = { ...hint };
+    inspector.update();
+    expect(field()).toBe(first);
+
+    website.version++;
+    hint = { ...hint, text: 'after' };
+    inspector.update();
+    expect(field()).not.toBe(first);
+    expect(root.querySelector('.website-line')!.textContent).toBe('after');
+
+    const second = field();
+    website.retrying = true;
+    inspector.update();
+    expect(field()).not.toBe(second);
   });
 });
