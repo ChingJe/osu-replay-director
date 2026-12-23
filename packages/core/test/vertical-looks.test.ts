@@ -555,6 +555,14 @@ describe.each(LOOKS)('the names on the vertical cards of %s', (look) => {
   );
 });
 
+/** What the room over and under the line of the health bar reaches into; the line itself does not. */
+const HEALTH_ROOM_OVER = {
+  arc: ['mapInfo', 'playerInfo'],
+  block: ['playerInfo'],
+  hairline: ['mapInfo', 'playerInfo'],
+  arcade: ['playerInfo'],
+} as const satisfies Record<(typeof LOOKS)[number], readonly string[]>;
+
 describe.each(LOOKS)('the vertical layout preset of %s', (look) => {
   const preset = BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === `builtin:${look}-vertical`)!;
 
@@ -597,7 +605,6 @@ describe.each(LOOKS)('the vertical layout preset of %s', (look) => {
         if (width > 0 && height > 0) crossing.push(`${type} ${other}`);
       }
     }
-    // The health bar has room over and under its line, which crosses nothing.
-    for (const pair of crossing) expect(['mapInfo health', 'playerInfo health']).toContain(pair);
+    expect(crossing).toEqual(HEALTH_ROOM_OVER[look].map((type) => `${type} health`));
   });
 });
