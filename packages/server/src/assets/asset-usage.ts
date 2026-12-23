@@ -7,7 +7,7 @@
 
 import { isLinkKey } from '@ord/core';
 import type { AssetUsage, KeptCopies } from '@ord/core';
-import type { NamedKeys } from '../fs/hash-scan.ts';
+import type { NamedKeys } from '../fs/used-keys.ts';
 
 export interface KeptJob {
   /** The hashes it names. */
@@ -15,6 +15,9 @@ export interface KeptJob {
   /** The name of the copy of the queue's file it is in; null for the file itself. */
   readonly copy: string | null;
 }
+
+const COPIED_KINDS = ['projects', 'layoutPresets', 'settings'] as const;
+type CopiedKind = (typeof COPIED_KINDS)[number];
 
 /** Where the uses are read from. */
 export interface AssetUsageSources {
@@ -30,8 +33,8 @@ export interface AssetUsageSources {
   queuedJobs(): readonly (readonly string[])[];
   /** The exports that this version cannot read. */
   keptJobs?(): Promise<readonly KeptJob[]>;
-  /** What the copies kept of project files and of the settings name. */
-  copies?(): Promise<Record<'projects' | 'settings', readonly NamedKeys[]>>;
+  /** What the copies kept of these files name. */
+  copies?(): Promise<Record<CopiedKind, readonly NamedKeys[]>>;
   /**
    * Where in the project or layout preset `id` each of the files `hashes` is used (reads its
    * file once for all of them).
@@ -62,7 +65,7 @@ export async function assetUsage(
     sources.layoutPresets(),
     sources.unreadable(),
     sources.keptJobs?.() ?? [],
-    sources.copies?.() ?? { projects: [], settings: [] },
+    sources.copies?.() ?? { projects: [], layoutPresets: [], settings: [] },
     sources.unsure?.() ?? null,
   ]);
   const jobs = sources.queuedJobs();
@@ -72,7 +75,7 @@ export async function assetUsage(
       ...layoutPresets.flatMap((preset) => [...preset.hashes]),
       ...jobs.flat(),
       ...kept.flatMap((job) => job.hashes),
-      ...[...copies.projects, ...copies.settings].flatMap((copy) => [...copy.keys]),
+      ...COPIED_KINDS.flatMap((kind) => copies[kind].flatMap((copy) => [...copy.keys])),
     ]),
   ];
   // The hashes a file is named by: its own, and the library's copy of a link.
@@ -104,16 +107,15 @@ export async function assetUsage(
   const keptUses = (sha256: string): Pick<AssetUsage, 'keptJobs' | 'keptIn'> => {
     const jobsNaming = kept.filter((job) => names(sha256, new Set(job.hashes)));
     const ofJobs = jobsNaming.flatMap((job) => job.copy ?? []);
-    const naming = (among: readonly NamedKeys[]): string[] =>
-      among.filter((copy) => names(sha256, copy.keys)).map((copy) => copy.name);
-    const [ofProjects, ofSettings] = [naming(copies.projects), naming(copies.settings)];
     const keptIn: KeptCopies = {
       ...(ofJobs.length === 0 || ofJobs.length < jobsNaming.length
         ? {}
         : { exports: [...new Set(ofJobs)] }),
-      ...(ofProjects.length === 0 ? {} : { projects: ofProjects }),
-      ...(ofSettings.length === 0 ? {} : { settings: ofSettings }),
     };
+    for (const kind of COPIED_KINDS) {
+      const naming = copies[kind].filter((copy) => names(sha256, copy.keys));
+      if (naming.length > 0) keptIn[kind] = naming.map((copy) => copy.name);
+    }
     return {
       ...(jobsNaming.length === 0 ? {} : { keptJobs: jobsNaming.length }),
       ...(Object.keys(keptIn).length === 0 ? {} : { keptIn }),

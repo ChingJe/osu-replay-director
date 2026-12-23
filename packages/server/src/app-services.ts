@@ -642,6 +642,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
           },
           copies: async () => ({
             projects: await projects.copyUses(),
+            layoutPresets: await layoutPresets.copyUses(),
             settings: await settings.copies(),
           }),
           places: (kind, id, hashes) =>

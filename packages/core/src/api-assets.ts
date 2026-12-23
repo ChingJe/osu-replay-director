@@ -59,6 +59,8 @@ export interface KeptCopies {
   exports?: string[];
   /** Of projects, in the projects folder of the library. */
   projects?: string[];
+  /** Of layout presets, in the layout-presets folder of the library. */
+  layoutPresets?: string[];
   /** Of the library's settings, in its folder. */
   settings?: string[];
 }

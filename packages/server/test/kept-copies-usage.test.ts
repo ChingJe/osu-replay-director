@@ -22,11 +22,25 @@ const META = {
   createdAt: 1,
 };
 
+/** The error that reading a file of each of these names fails with. */
+const failing = vi.hoisted(() => new Map<string, string>());
+
+vi.mock('node:fs', async (original) => {
+  const actual = await original<typeof import('node:fs')>();
+  const createReadStream = (...args: Parameters<typeof actual.createReadStream>) => {
+    const code = failing.get(String(args[0]).split(/[\\/]/).pop() ?? '');
+    if (code === undefined) return actual.createReadStream(...args);
+    throw Object.assign(new Error(`${code}: injected`), { code });
+  };
+  return { ...actual, createReadStream };
+});
+
 let root: string;
 let rig: LibraryRig;
 let services: AppServices;
 
 beforeEach(async () => {
+  failing.clear();
   root = await makeTempRoot();
   rig = new LibraryRig(root);
   await mkdir(rig.defaultDir);
@@ -58,10 +72,11 @@ const usageOf = async (sha256: string) => (await services.assetUsage([sha256], f
 
 describe.each([
   ['projects', 'projects', 'projects/', `${ID}.json`],
+  ['layout presets', 'layoutPresets', 'layout-presets/', 'look.json'],
   ['settings', 'settings', '', 'settings.json'],
 ] as const)('a copy kept of the %s', (_what, kind, folder, base) => {
   const suffixes = ['.damaged', '.damaged-2', '.newer', '.unreadable'];
-  it.each(kind === 'projects' ? [...suffixes, '.v1-backup'] : suffixes)(
+  it.each(kind === 'settings' ? suffixes : [...suffixes, '.v1-backup'])(
     'counts as a use when it ends in %s, until it is moved away',
     async (suffix) => {
       expect(await whyKept()).toBe('recent');
@@ -92,9 +107,32 @@ describe.each([
     await expect(usageOf(PICTURE)).rejects.toMatchObject({ code: 'FOLDER_UNREACHABLE' });
   });
 
+  it.each([
+    ['EACCES', 'could not be read (permission denied'],
+    ['EPERM', 'could not be read (permission denied'],
+    ['EBUSY', 'is open in another program'],
+    ['EISDIR', 'could not be read'],
+  ])('stops the cleaning and is named when reading it fails with %s', async (code, why) => {
+    const name = `${base}.damaged`;
+    await put(`${folder}${name}`, `cut "${PICTURE}" off`);
+    failing.set(name, code);
+    const told = {
+      code: code === 'EBUSY' || code === 'EISDIR' ? 'IN_USE' : 'WRITE_FAILED',
+      message: expect.stringMatching(
+        new RegExp(`^The file ${name} in the .*folder.* ${why.replace('(', '\\(')}.*try again\\.$`),
+      ),
+    };
+    await expect(services.assets.unusedFiles([])).rejects.toMatchObject(told);
+    await expect(usageOf(PICTURE)).rejects.toMatchObject(told);
+  });
+
   it('is only what the application itself names so', async () => {
     await put(`${folder}${base}.bak`, `"${PICTURE}"`);
+    await put(`${folder}${base}.damaged.txt`, `"${PICTURE}"`);
+    await put(`${folder}${base}.old.damaged`, `"${PICTURE}"`);
     await put(`${folder}notes.txt.damaged`, `"${PICTURE}"`);
+    await put(`${folder}notes.txt.v1-backup`, `"${PICTURE}"`);
+    if (kind === 'settings') await put('settings.json.v1-backup', `"${PICTURE}"`);
     expect(await whyKept()).toBe('recent');
     expect(await usageOf(PICTURE)).not.toHaveProperty('keptIn');
   });
@@ -119,5 +157,21 @@ it('names the copies of the queue, the projects and the settings that need one f
     exports: ['export-queue.json.damaged'],
     projects: [`${ID}.json.damaged`, 'bbbbbbbbbbbb.json.damaged'],
     settings: ['settings.json.damaged'],
+  });
+});
+
+it('says what to do when a folder has the name of a copy', async () => {
+  await mkdir(inLibrary('projects/abc.json.damaged'), { recursive: true });
+  await expect(services.assets.unusedFiles([])).rejects.toMatchObject({
+    message:
+      'The file abc.json.damaged in the projects folder of the library could not be read; which media files are in use is not known. Allow the app to read it, or move it to another folder if you no longer need it, then try again.',
+  });
+});
+
+it('offers to move only a copy that cannot be read, not the file in use', async () => {
+  await put('settings.json', '{}');
+  failing.set('settings.json', 'EACCES');
+  await expect(services.assets.unusedFiles([])).rejects.toMatchObject({
+    message: expect.not.stringContaining('another folder'),
   });
 });

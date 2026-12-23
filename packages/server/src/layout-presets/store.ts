@@ -25,19 +25,18 @@ import type {
 } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
+import { filesystemFailure } from '../fs/failures.ts';
 import { layoutPresetText, tooLargeTo } from './preset-json.ts';
-import { scanHashesIfThere } from '../fs/hash-scan.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { requireFileReachable, requireReachable } from '../fs/reachable.ts';
 import type { TrashItem } from '../fs/trash.ts';
+import { V1_BACKUP_SUFFIX, copiedFrom, keysByName, scanUses } from '../fs/used-keys.ts';
+import type { NamedKeys } from '../fs/used-keys.ts';
 
 const LIBRARY_FOLDER = 'The library folder';
 const NOT_READ = 'the layout presets were not read';
 
 const FILE = /^([a-z0-9][a-z0-9-]{0,63})\.json$/;
-
-/** The end of the name a version 1 file is kept under when it is written in the current format. */
-const V1_BACKUP_SUFFIX = '.v1-backup';
 
 /** `name` ordered as people read lists: case and accents aside, then as written. */
 function byName(a: StoredLayoutPreset, b: StoredLayoutPreset): number {
@@ -93,16 +92,18 @@ export class LayoutPresetStore {
     return requireReachable(this.#folder(), LIBRARY_FOLDER, done);
   }
 
-  async #ids(done?: string): Promise<string[]> {
-    let names: string[];
+  async #names(done?: string): Promise<string[]> {
     try {
-      names = await readdir(this.#folder());
+      return await readdir(this.#folder());
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
       await this.#requireLibrary(done);
       return [];
     }
-    return names.flatMap((name) => FILE.exec(name)?.[1] ?? []);
+  }
+
+  async #ids(done?: string): Promise<string[]> {
+    return (await this.#names(done)).flatMap((name) => FILE.exec(name)?.[1] ?? []);
   }
 
   /** The layout preset `id`, or null when there is no readable one. */
@@ -122,7 +123,10 @@ export class LayoutPresetStore {
       modifiedAt = info.mtimeMs;
       json = await readFile(file, 'utf-8');
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        const words = { file: `The layout preset file ${id}.json` };
+        throw filesystemFailure(error, NOT_READ, 'read', words) ?? error;
+      }
       await this.#requireLibrary();
       return null;
     }
@@ -261,10 +265,9 @@ export class LayoutPresetStore {
     return newer;
   }
 
-  /** Adds the hashes the file of `id` holds; none for a layout preset deleted meanwhile. */
-  #scan(id: string, hashes: Set<string>): Promise<void> {
-    const file = this.#file(id);
-    return scanHashesIfThere(file, hashes, () =>
+  /** Adds the hashes `file` holds; none for a layout preset deleted meanwhile. */
+  #scan(file: string, hashes: Set<string>): Promise<void> {
+    return scanUses(file, hashes, 'the layout-presets folder of the library', () =>
       requireFileReachable(file, LIBRARY_FOLDER, NOT_READ),
     );
   }
@@ -272,22 +275,29 @@ export class LayoutPresetStore {
   /** The SHA-256 hashes the file of the layout preset `id` holds; none when the file is gone. */
   async hashesOf(id: string): Promise<Set<string>> {
     const hashes = new Set<string>();
-    await this.#scan(id, hashes);
+    await this.#scan(this.#file(id), hashes);
     return hashes;
   }
 
   /**
    * Every SHA-256 the layout presets' files hold, read as text: the files the layout presets pack, those of
    * layout presets this version cannot read (made by a newer one, or larger than this one takes)
-   * included. Throws when a layout preset's file cannot be read, so that nothing is taken as unused
+   * included, and those of the copies kept. Throws when one of the files cannot be read, so that nothing is taken as unused
    * because of it.
    */
   async hashes(): Promise<Set<string>> {
     const hashes = new Set<string>();
-    for (const id of await this.#ids()) {
-      await this.#scan(id, hashes);
+    for (const name of await this.#names()) {
+      if (!FILE.test(copiedFrom(name) ?? name)) continue;
+      await this.#scan(path.join(this.#folder(), name), hashes);
     }
     return hashes;
+  }
+
+  /** What each copy kept of a layout preset's file names, by name. */
+  async copies(): Promise<NamedKeys[]> {
+    const names = (await this.#names()).filter((name) => FILE.test(copiedFrom(name) ?? ''));
+    return keysByName(this.#folder(), names, (file, keys) => this.#scan(file, keys));
   }
 
   /** The hashes in the layout preset files that cannot be read as layout presets, one set for each. */
