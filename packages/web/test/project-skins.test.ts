@@ -1,10 +1,19 @@
 /** A project whose skins cannot be read: one that is away changes nothing, one that is gone is replaced. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SKIN_ID, builtinSceneLooks } from '@ord/core';
-import type { ExportJob, ProjectMeta, ProjectPlay, SkinPresence } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES, clipSkinOf, skinClipsOf } from '@ord/core/edit';
+import { DEFAULT_SKIN_ID, builtinSceneLooks, withThumbnailSkin } from '@ord/core';
+import type { ExportJob, ProjectMeta, ProjectPlay, SkinPresence, ThumbnailDesign } from '@ord/core';
+import {
+  DEFAULT_TIMELINE_RULES,
+  clipSkinOf,
+  layoutPresetTracksOf,
+  skinClipsOf,
+} from '@ord/core/edit';
+import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { EMPTY_ONLINE } from '../../../test-support/scene-data.ts';
+import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
+import { startStudioProject } from '../src/layout-presets/project-start.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import { forgetLayoutPreset, rememberLayoutPreset } from '../src/prefs/prefs-store.ts';
 import { flushProjects } from '../src/project/project-files.ts';
 import type { StudioState } from '../src/project/studio-state.ts';
 import { absentSkin, readableSkinId, takeAbsentSkins } from '../src/skin/absent-skins.ts';
@@ -32,7 +41,11 @@ const world = vi.hoisted(() => ({
   tellQueue: new Set<(queue: unknown) => void>(),
   broken: false,
   answer: true,
+  unwritable: false,
+  unlisted: [] as unknown[],
+  preset: null as unknown,
   questions: [] as string[][],
+  made: [] as string[],
   jobs: [] as unknown[],
   announce: new Set<() => void>(),
 }));
@@ -44,7 +57,8 @@ vi.mock('../src/ui/toast.ts', () => ({
   },
 }));
 vi.mock('../src/export-ui/away-skins-question.ts', () => ({
-  askToExportWithout: (away: { id: string }[]) => {
+  askToExportWithout: (away: { id: string }[], _uses: unknown, _name: string, made: string) => {
+    world.made.push(made);
     world.questions.push(away.map(({ id }) => id));
     return Promise.resolve(world.answer);
   },
@@ -56,6 +70,7 @@ vi.mock('../src/export-ui/export-dialog.ts', () => ({
   },
 }));
 vi.mock('../src/ipc.ts', () => ({
+  IpcCallError: class extends Error {},
   call: (
     channel: string,
     request: { id: string; ids: string[]; project: unknown; meta: unknown },
@@ -67,6 +82,12 @@ vi.mock('../src/ipc.ts', () => ({
         return Promise.resolve(
           request.ids.map((id) => world.presence.get(id) ?? { state: 'here', name: id }),
         );
+      case 'library.listSkins':
+        return Promise.resolve([{ id: 'builtin:clean', name: 'Clean', author: '', builtin: true }]);
+      case 'library.unlistedSkins':
+        return Promise.resolve(world.unlisted);
+      case 'layoutPresets.get':
+        return Promise.resolve({ layoutPreset: world.preset });
       case 'library.skinManifest':
         return Promise.resolve({ id: request.id });
       case 'sources.findSkins':
@@ -96,6 +117,7 @@ vi.mock('../src/ipc.ts', () => ({
           ...world.files.get(request.id)!,
         });
       case 'projects.save':
+        if (world.unwritable) return Promise.reject(new Error('no space'));
         world.saves++;
         world.files.set(
           request.id,
@@ -157,8 +179,10 @@ async function open(id: string) {
   const skins = new ProjectSkins({ state: () => host.state, projectId: () => host.id });
   await skins.look();
   const reload = vi.fn();
+  const follow = vi.fn();
   let playing = false;
-  const show = () => skins.shown({ reload, studioOpen: () => true, playing: () => playing });
+  const show = () =>
+    skins.shown({ reload, follow, studioOpen: () => true, playing: () => playing });
   show();
   await skins.settle();
   return {
@@ -173,6 +197,7 @@ async function open(id: string) {
     state,
     skins,
     reload,
+    follow,
     close: async () => {
       await flushProjects();
       skins.dispose();
@@ -227,11 +252,15 @@ beforeEach(() => {
     asks: 0,
     broken: false,
     answer: true,
+    unwritable: false,
+    unlisted: [],
+    preset: null,
     exporting: false,
   });
   world.tellQueue.clear();
   world.toasts.length = 0;
   world.questions.length = 0;
+  world.made.length = 0;
   world.jobs.length = 0;
   world.announce.clear();
   world.presence.clear();
@@ -261,6 +290,7 @@ afterEach(() => {
   takeAbsentSkins(new Map([MINE, ICONS].map((skin) => [skin, HERE(skin)])));
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const file = () => structuredClone(world.files.get(id)!.project) as Record<string, unknown>;
@@ -643,6 +673,260 @@ describe('a skin that was gone and is there again', () => {
     await settled();
     expect(reload).toHaveBeenCalledTimes(1);
     await close();
+  });
+});
+
+describe('another version opened on the same screen', () => {
+  it('has its skins seen to, also those the version before it named', async () => {
+    world.presence.set(MINE, GONE);
+    const { state, skins, close } = await open(id);
+    const { project } = state;
+    state.undo();
+    const named = state.project;
+    state.redo();
+    expect(state.project).toBe(project);
+    expect(skins.unasked).toBe(false);
+    state.reset(named);
+    expect(skins.unasked).toBe(true);
+    await skins.lookAtNew();
+    expect(skins.unasked).toBe(false);
+    await skins.settle();
+    expect(skinsOf(state.timeline)).toEqual([DEFAULT_SKIN_ID]);
+    expect(state.undoLabel).toBe('Skin not found: using Clean');
+    await close();
+  });
+});
+
+describe('an export of a project whose skins are gone', () => {
+  it('goes on with the default skin, and the playback follows once it is over', async () => {
+    const { state, skins, follow, close } = await open(id);
+    world.presence.set(MINE, GONE);
+    const release = skins.hold();
+    expect(await skins.beforeExport()).toEqual(new Set());
+    expect(skinsOf(state.timeline)).toEqual([DEFAULT_SKIN_ID]);
+    expect(world.toasts).toEqual([expect.stringMatching(/ Undo brings your choice back\.$/)]);
+    expect(skins.held).toBe(true);
+    skins.followLater();
+    expect(skinsOf((await exportJob(state, new Set())).timeline)).toEqual([DEFAULT_SKIN_ID]);
+    expect(follow).not.toHaveBeenCalled();
+    release();
+    expect(follow).toHaveBeenCalledTimes(1);
+    expect(skins.held).toBe(false);
+    state.undo();
+    expect(skinsOf(state.timeline)).toEqual([MINE]);
+    expect(state.undoLabel).toBeNull();
+    await close();
+  });
+
+  it('does not follow when nothing was held back', async () => {
+    const { skins, follow, close } = await open(id);
+    skins.hold()();
+    expect(follow).not.toHaveBeenCalled();
+    await close();
+  });
+
+  it('is not made while the change cannot be saved, and says so', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { skins, close } = await open(id);
+    const release = skins.hold();
+    world.presence.set(MINE, GONE);
+    world.unwritable = true;
+    for (let press = 0; press < 2; press++) {
+      expect(await skins.beforeExport()).toBeNull();
+      expect(world.toasts.at(-1)).toMatch(/^Not saved .* the video was not exported\.$/);
+    }
+    world.unwritable = false;
+    expect(await skins.beforeExport()).toEqual(new Set());
+    release();
+    await close();
+    expect(skinsOf((file() as unknown as StudioState['project']).timeline)).toEqual([
+      DEFAULT_SKIN_ID,
+    ]);
+  });
+
+  it('is not made when the project refuses the change, and says why', async () => {
+    const { state, skins, close } = await open(id);
+    const release = skins.hold();
+    world.presence.set(MINE, GONE);
+    vi.spyOn(state, 'commit').mockReturnValue({ ok: false, reason: 'It is too long.' });
+    expect(await skins.beforeExport()).toBeNull();
+    expect(world.toasts.at(-1)).toMatch(/the video was not exported: It is too long\.$/);
+    release();
+    await close();
+  });
+});
+
+describe('the thumbnail saved as a picture', () => {
+  const save = vi.fn(async (design: Readonly<ThumbnailDesign>) => design);
+  beforeEach(() => void save.mockClear());
+
+  it('is asked about once while its skin is away, and drawn with text badges', async () => {
+    world.presence.set(ICONS, { state: 'away', name: 'Icons', reason: 'unreadable' });
+    const { state, skins, close } = await open(id);
+    const saved = await skins.saveThumbnail(save);
+    expect(world.questions).toEqual([[ICONS]]);
+    expect(world.made).toEqual(['thumbnail']);
+    expect(saved).not.toBeNull();
+    expect(saved!.skinId).toBeUndefined();
+    expect(state.committed.thumbnail.skinId).toBe(ICONS);
+    expect(state.undoLabel).toBeNull();
+    await close();
+  });
+
+  it('is not saved when the user cancels', async () => {
+    world.presence.set(ICONS, { state: 'away', name: 'Icons', reason: 'unreadable' });
+    world.answer = false;
+    const { skins, close } = await open(id);
+    expect(await skins.saveThumbnail(save)).toBeNull();
+    expect(save).not.toHaveBeenCalled();
+    await close();
+  });
+
+  it('takes text badges first, in one step, when its skin is gone', async () => {
+    const { state, skins, close } = await open(id);
+    world.presence.set(ICONS, GONE);
+    const saved = await skins.saveThumbnail(save);
+    expect(saved!.skinId).toBeUndefined();
+    expect(world.questions).toEqual([]);
+    expect(world.toasts).toEqual([expect.stringMatching(/ Undo brings your choice back\.$/)]);
+    expect(state.committed.thumbnail.skinId).toBeUndefined();
+    state.undo();
+    expect(state.committed.thumbnail.skinId).toBe(ICONS);
+    expect(state.undoLabel).toBeNull();
+    await close();
+  });
+
+  it('is never asked about for the skins of the video, nor without a skin', async () => {
+    world.presence.set(MINE, AWAY);
+    const { state, skins, close } = await open(id);
+    expect((await skins.saveThumbnail(save))!.skinId).toBe(ICONS);
+    const { thumbnail } = state.committed;
+    state.commit({ thumbnail: withThumbnailSkin(thumbnail, null) }, 'Mod icons');
+    world.presence.set(ICONS, { state: 'away', name: 'Icons', reason: 'unreadable' });
+    const { asks } = world;
+    await skins.saveThumbnail(save);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(world.asks).toBe(asks);
+    expect(world.questions).toEqual([]);
+    await close();
+  });
+
+  it('leaves the clips whose skin an undo brought back, though the project cannot be saved', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    world.presence.set(MINE, GONE);
+    const { state, skins, close } = await open(id);
+    state.undo();
+    expect(skinsOf(state.timeline)).toEqual([MINE]);
+    world.unwritable = true;
+    expect((await skins.saveThumbnail(save))!.skinId).toBe(ICONS);
+    expect(skinsOf(state.timeline)).toEqual([MINE]);
+    world.unwritable = false;
+    await close();
+  });
+
+  it('changes nothing else when its own skin is gone, not even a clip of that skin', async () => {
+    const stored = world.files.get(id)!.project as StudioState['project'];
+    stored.thumbnail = withThumbnailSkin(stored.thumbnail, MINE);
+    const { state, skins, remount, close } = await open(id);
+    world.presence.set(MINE, GONE);
+    expect((await skins.saveThumbnail(save))!.skinId).toBeUndefined();
+    expect(state.committed.thumbnail.skinId).toBeUndefined();
+    expect(skinsOf(state.timeline)).toEqual([MINE]);
+    expect(world.toasts).toEqual([expect.stringContaining('the mod icons of the thumbnail')]);
+    // The clips are still to be seen to, as the studio opens.
+    await remount();
+    expect(skinsOf(state.timeline)).toEqual([DEFAULT_SKIN_ID]);
+    await close();
+  });
+
+  it('is not saved while its own change cannot be, however often it is asked for', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { skins, close } = await open(id);
+    world.presence.set(ICONS, GONE);
+    world.unwritable = true;
+    for (let press = 0; press < 2; press++) {
+      expect(await skins.saveThumbnail(save)).toBeNull();
+      expect(world.toasts.at(-1)).toMatch(/^Not saved .* the thumbnail was not exported\.$/);
+    }
+    expect(save).not.toHaveBeenCalled();
+    world.unwritable = false;
+    expect(await skins.saveThumbnail(save)).not.toBeNull();
+    await close();
+  });
+
+  it('beside a video is not asked about again for a skin the user exports without', async () => {
+    const stored = world.files.get(id)!.project as StudioState['project'];
+    stored.thumbnail = withThumbnailSkin(stored.thumbnail, MINE);
+    world.presence.set(MINE, AWAY);
+    const { skins, close } = await open(id);
+    const release = skins.hold();
+    await skins.beforeExport();
+    expect((await skins.saveThumbnail(save))!.skinId).toBeUndefined();
+    expect(world.questions).toEqual([[MINE]]);
+    release();
+    // Another time is another question.
+    await skins.saveThumbnail(save);
+    expect(world.questions).toEqual([[MINE], [MINE]]);
+    await close();
+  });
+});
+
+describe('a new project from a layout preset whose skin is gone', () => {
+  afterEach(() => forgetLayoutPreset());
+
+  it('has the default skin and nothing to undo, and leaves no file when nothing is edited', async () => {
+    const [stored] = [...world.files.values()];
+    const { timeline } = stored!.project as StudioState['project'];
+    world.files.clear();
+    world.presence.set(MINE, GONE);
+    world.unlisted = [{ id: MINE, name: 'Mine', state: 'gone' }];
+    world.preset = newLayoutPreset(
+      'Look',
+      {
+        tracks: layoutPresetTracksOf(timeline, 1000 / 60, () => 'Mine'),
+        skin: { ...sampleLayoutPreset().parts.skin!, name: 'Mine' },
+      },
+      '1.0.0',
+      null,
+    );
+    rememberLayoutPreset({ id: 'layoutPreset:1', name: 'Look' });
+    const scenes = builtinSceneLooks();
+    const notices: (string | null)[] = [];
+    const host = new ProjectHost(
+      { play: PLAY },
+      scenes,
+      () => DEFAULT_TIMELINE_RULES,
+      () => 1000 / 60,
+      async (opened) => {
+        const inputs = { scenes, autoPlay: true, prefs: DEFAULT_PREFS };
+        const started = await startStudioProject(opened, inputs);
+        notices.push(started.notice);
+        return started;
+      },
+      () => ({ title: 'Song', subtitle: 'Auto', beatmapMd5: null }),
+    );
+    await host.ready();
+    const { state } = host.attach(
+      FAILED,
+      () => ({ mediaLengths: new Map(), resolvedRects: new Map() }),
+      LOAD_LOOK,
+    );
+    const skins = new ProjectSkins({ state: () => host.state, projectId: () => host.id });
+    await skins.look();
+    skins.shown({
+      reload: vi.fn(),
+      follow: vi.fn(),
+      studioOpen: () => true,
+      playing: () => false,
+    });
+    await skins.settle();
+    expect(skinsOf(state.timeline)).toEqual([DEFAULT_SKIN_ID]);
+    expect(notices).toEqual([expect.stringContaining('“Mine”')]);
+    expect(state.undoLabel).toBeNull();
+    skins.dispose();
+    host.dispose();
+    await flushProjects();
+    expect(world.files.size).toBe(0);
   });
 });
 

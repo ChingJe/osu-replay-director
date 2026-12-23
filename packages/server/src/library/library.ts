@@ -13,6 +13,7 @@ import type {
   SkinInfo,
   SkinManifest,
   SkinPresence,
+  UnlistedSkin,
 } from '@ord/core';
 import { dataPaths } from '../data-dir.ts';
 import type { DataPaths } from '../data-dir.ts';
@@ -52,6 +53,8 @@ export interface LibraryService {
   listSkins(): Promise<SkinInfo[]>;
   /** Whether each of the skins `ids` can be read, is away or is gone, in the order of `ids`. */
   skinPresence(ids: readonly string[]): Promise<SkinPresence[]>;
+  /** The skins listed once and not now, as far as is known; in each source the one listed last first. */
+  unlistedSkins(): Promise<UnlistedSkin[]>;
   /**
    * Rejects with `NOT_FOUND` for an unknown id, and with `SOURCE_UNAVAILABLE`
    * for an item of a local installation that cannot be read right now.
@@ -271,6 +274,10 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
           return ref && local ? local.skinPresence(ref.source, ref.id) : unknown;
         }),
       ),
+    unlistedSkins: async () => [
+      ...imported.skins.unlisted().map((skin) => ({ ...skin, id: importedId(skin.id) })),
+      ...(await localList((sources, source) => sources.unlistedSkins(source))).flat(),
+    ],
     beatmapSetManifest: async (id) => {
       const ref = parseLibraryId(id);
       if (ref && isLocalSource(ref.source)) {

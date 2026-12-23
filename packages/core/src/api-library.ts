@@ -156,6 +156,14 @@ export type SkinPresence =
   | { state: 'away'; name: string | null; reason: 'elsewhere'; folder: string | null }
   | { state: 'gone'; name: string | null };
 
+/** A skin that was listed once and is not listed now (see {@link SkinPresence}). */
+export interface UnlistedSkin {
+  /** Library id. */
+  id: string;
+  name: string;
+  state: 'away' | 'gone';
+}
+
 /**
  * Maps each file's folded (Unicode NFC, then lower-cased), `/`-separated
  * relative path to its actual relative path on disk. Clients look names up here (case-insensitively)

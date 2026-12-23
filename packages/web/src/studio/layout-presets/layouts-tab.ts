@@ -65,7 +65,7 @@ import { LaterEdit } from '../../project/later-edit.ts';
 import { misfitOf } from '../../project/look-fit.ts';
 import { linksOf } from '../../project/style-links.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import { absentSkin, withAwaySkins } from '../../skin/absent-skins.ts';
+import { absentSkin, skinsToName } from '../../skin/absent-skins.ts';
 import { modifiedBox, unavailableBox } from './layouts-modified.ts';
 import { LayoutsApply } from './layouts-apply.ts';
 import { LayoutsLook } from './layouts-look.ts';
@@ -178,7 +178,7 @@ export class LayoutsTab {
 
   private async readSkins(): Promise<void> {
     try {
-      this.skins = withAwaySkins(await call('library.listSkins', {}));
+      this.skins = await skinsToName();
       this.config.changed();
     } catch {
       // Without the list, a new layout preset is saved without a skin until it can be read.

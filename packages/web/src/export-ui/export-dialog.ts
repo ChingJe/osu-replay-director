@@ -636,6 +636,12 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       if (youtube.on) showPreparing(true);
       const beside = youtube.on ? await host.youtube.maker.make() : null;
       if (!parts.dialog.open) return;
+      if (youtube.on && beside === null) {
+        busy = false;
+        showPreparing(false);
+        update();
+        return;
+      }
       const item = await call('export.enqueue', {
         job,
         ...(beside === null ? {} : { youtube: beside }),

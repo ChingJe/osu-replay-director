@@ -6,7 +6,7 @@
  * player's), and the studio goes back to the video's when it is closed.
  */
 
-import type { AssetRef, BoardQuery } from '@ord/core';
+import type { AssetRef, BoardQuery, ThumbnailDesign } from '@ord/core';
 import { el } from '../../dom.ts';
 import { PLAYER_SHORTCUTS, STUDIO_SHORTCUTS, matchShortcut } from '../../keys/shortcuts.ts';
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
@@ -26,6 +26,8 @@ export interface ThumbnailHost {
   projectData(query: Readonly<BoardQuery>): Promise<SourceData>;
   /** Data that was `partial` is made again when it is next asked for. */
   retry(): void;
+  /** Has `draw` save the thumbnail in the design it is given; null when the user does not save it after all. */
+  save<T>(draw: (design: Readonly<ThumbnailDesign>) => Promise<T>): Promise<T | null>;
 }
 
 export interface StudioWorkspacesConfig {
@@ -104,6 +106,7 @@ export class StudioWorkspaces {
       styleRows: config.styleRows,
       replayMods: () => config.replayMods(),
       projectData: (query) => config.thumbnail.projectData(query),
+      save: (draw) => config.thumbnail.save(draw),
       layoutPresets: config.layoutPresets,
       pictures: () => projectPictures(config.state.project),
       toast: (message, kind) => config.toast(message, kind),

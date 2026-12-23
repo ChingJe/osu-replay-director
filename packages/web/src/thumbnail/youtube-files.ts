@@ -17,6 +17,8 @@ const UNDRAWN = 'The thumbnail could not be drawn: only the text was saved besid
 
 export interface YoutubeFilesSource {
   design(): Readonly<ThumbnailDesign>;
+  /** Has `draw` make the files of the design they are drawn from; null when the user does not export after all. */
+  save<T>(draw: (design: Readonly<ThumbnailDesign>) => Promise<T>): Promise<T | null>;
   templates(): Readonly<YoutubeTemplates>;
   projectData(query: Readonly<BoardQuery>): Promise<SourceData>;
   /** Data that could not be made is made again when it is next asked for. */
@@ -53,31 +55,32 @@ export function youtubeFilesOf(source: YoutubeFilesSource): YoutubeFilesMaker {
       await read.ready();
       return read.lacking;
     },
-    async make(): Promise<QueuedYoutube | null> {
-      const design = source.design();
-      const templates = source.templates();
-      const read = reading(design);
-      await Promise.race([read.ready(), disposed]);
-      if (ended.signal.aborted) return null;
-      const facts = read.data?.facts ?? NO_FACTS;
-      const data = thumbnailData(facts, design.fields, design.player);
-      const text = youtubeFileText(youtubeText(templates, data.values));
-      const { lacking } = read;
-      try {
-        await Promise.race([loadThumbnailFonts(), disposed]);
+    make: () =>
+      source.save(async (design): Promise<QueuedYoutube | null> => {
         if (ended.signal.aborted) return null;
-        const scene = { design, data, pictures: read.pictures() };
-        const png = await thumbnailPng(scene, THUMBNAIL_SIZES[0]);
-        return { files: { png, text }, warning: lacking && LACKING[lacking] };
-      } catch (error) {
+        const templates = source.templates();
+        const read = reading(design);
+        await Promise.race([read.ready(), disposed]);
         if (ended.signal.aborted) return null;
-        console.error('The thumbnail beside the video could not be drawn:', error);
-        return {
-          files: { png: null, text },
-          warning: lacking === 'values' ? `${UNDRAWN} ${TEXT_LACKING}` : UNDRAWN,
-        };
-      }
-    },
+        const facts = read.data?.facts ?? NO_FACTS;
+        const data = thumbnailData(facts, design.fields, design.player);
+        const text = youtubeFileText(youtubeText(templates, data.values));
+        const { lacking } = read;
+        try {
+          await Promise.race([loadThumbnailFonts(), disposed]);
+          if (ended.signal.aborted) return null;
+          const scene = { design, data, pictures: read.pictures() };
+          const png = await thumbnailPng(scene, THUMBNAIL_SIZES[0]);
+          return { files: { png, text }, warning: lacking && LACKING[lacking] };
+        } catch (error) {
+          if (ended.signal.aborted) return null;
+          console.error('The thumbnail beside the video could not be drawn:', error);
+          return {
+            files: { png: null, text },
+            warning: lacking === 'values' ? `${UNDRAWN} ${TEXT_LACKING}` : UNDRAWN,
+          };
+        }
+      }),
     dispose() {
       ended.abort();
       forget();

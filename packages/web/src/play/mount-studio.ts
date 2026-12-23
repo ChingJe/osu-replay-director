@@ -11,6 +11,7 @@ import type { SkinSource } from '../render/types.ts';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
 import { skinName } from '../library/skin-name.ts';
 import type { PlaybackController } from './playback-controller.ts';
+import type { ProjectSkins } from './project-skins.ts';
 import type { PlayerPanel } from './player-panel.ts';
 import type { MarkersContent } from '../playback/timeline-markers.ts';
 import type { PlayTarget } from '../playback/load.ts';
@@ -50,6 +51,7 @@ export interface StudioHost {
   /** The project's frame length now, ms. */
   frameMs(): number;
   readonly timing: PlayerTiming;
+  readonly skins: Pick<ProjectSkins, 'saveThumbnail'>;
   /** The loaded skin of an environment a HUD part draws with; null where the first skin's serves. */
   skinOf(environment: SkinEnvironment): SkinSource | null;
   /** The player's settings now. */
@@ -94,6 +96,7 @@ function thumbnailHost(host: StudioHost, scenes: PlayScenesCache): ThumbnailHost
       : null;
   return {
     retry: () => scenes.retry(),
+    save: (draw) => host.skins.saveThumbnail(draw),
     async projectData(query) {
       const [played, skin] = await Promise.all([playScenes(), skinName(host.target.skinId)]);
       const { data, replay } = host.setup;
