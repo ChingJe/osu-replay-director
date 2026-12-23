@@ -91,6 +91,15 @@ async function pauseJumpAndStep({ clips, decoders, frames }: Room, atOnce: boole
 }
 
 describe('a paused preview of clips of one video', () => {
+  it('keeps no more frames than fit when there is no room for one of each clip', async () => {
+    const studio = await openStudio({ decoders: 2, frames: 2 });
+    const clocks = { a: 60, b: 165, c: 270, d: 375 };
+    const shown = await rest(studio, 'just opened', () => studio.draw(clocks));
+    expect(studio.media.frameBytes).toBeLessThanOrEqual(2 * FRAME_BYTES);
+    expect(Object.values(shown).filter((frame) => frame !== null)).toHaveLength(2);
+    await studio.close();
+  });
+
   it.each([1, 2, 3])('comes to rest on the frames of the time, %i decoders', async (decoders) => {
     const runs: Promise<void>[] = [];
     for (const clips of [1, 2, 3, 4, 6, 8]) {

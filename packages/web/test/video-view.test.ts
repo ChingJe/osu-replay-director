@@ -1,10 +1,12 @@
 // Which frames a view of a video has decoded, with a decoder of its own and with one it shares.
 import { Texture } from 'pixi.js';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTurn } from '../../../test-support/timing.ts';
 import type { DecoderLane } from '../src/render/media/decoder-lane.ts';
 import { VideoView } from '../src/render/media/video-view.ts';
 import type { ViewedVideo } from '../src/render/media/video-view.ts';
+
+afterEach(() => void vi.useRealTimers());
 
 /** A view whose turn on the decoder comes when the test says so; the frames it had decoded. */
 function openView({
@@ -17,6 +19,7 @@ function openView({
   const frames = new Map<number, Texture>();
   const decoded: number[] = [];
   let begin: () => void = () => {};
+  let redraw = () => {};
   const lane = { isWhereLeft: () => true } as unknown as DecoderLane;
   const video: ViewedVideo = {
     frames,
@@ -35,9 +38,15 @@ function openView({
       return job(lane);
     },
     decodeOn: async (_lane, _view, index) => void decoded.push(index),
-    changed: () => {},
+    changed: () => redraw(),
   };
-  return { view: new VideoView(video), frames, decoded, begin: () => begin() };
+  return {
+    view: new VideoView(video),
+    frames,
+    decoded,
+    begin: () => begin(),
+    onChanged: (listener: () => void) => void (redraw = listener),
+  };
 }
 
 describe('a view of a video', () => {
@@ -66,5 +75,35 @@ describe('a view of a video', () => {
     begin();
     await nextTurn();
     expect(decoded).toEqual(expected);
+  });
+
+  it('gets to its frame when the clock stops short of the one decoded for it to come to', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    const { view, frames, decoded, begin, onChanged } = openView({ takesTurns: false });
+    const turn = async (): Promise<void> => {
+      begin();
+      await nextTurn();
+      const last = decoded.at(-1)!;
+      if (!frames.has(last)) view.handedOver(last);
+      frames.set(last, Texture.EMPTY);
+    };
+    for (const index of [100, 110, 112]) {
+      view.textureAt(index);
+      await turn();
+    }
+    expect(decoded).toEqual([100, 106, 118]);
+    // Paused: drawn again only when the view says that something changed.
+    let changed = true;
+    onChanged(() => (changed = true));
+    for (let i = 0; i < 20; i++) {
+      if (changed) {
+        changed = false;
+        view.textureAt(113);
+      }
+      vi.advanceTimersByTime(50);
+      await turn();
+    }
+    expect(decoded).toEqual([100, 106, 118, 113]);
+    expect(view.shown).toBe(113);
   });
 });
