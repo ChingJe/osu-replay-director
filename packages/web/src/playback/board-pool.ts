@@ -166,6 +166,11 @@ interface QueryBoard {
 /** How long a request that failed is not made again, in milliseconds. */
 const RETRY_AFTER_MS = 30_000;
 
+export interface BoardAsk {
+  /** Requests that failed are made again however short ago that was; false when absent. */
+  retryFailed?: boolean;
+}
+
 /** The most reads of the library's replays one wait makes, when changes keep coming meanwhile. */
 const MAX_LOCAL_READS = 4;
 
@@ -298,7 +303,7 @@ export class BoardPool {
     if (usesLocal(query) && !this.localCurrent() && this.localPending === null) return false;
     return this.requestsOf(query).every((mods) => {
       const key = requestKey(mods);
-      return this.isSettled(key) || this.pending.has(key);
+      return this.isSettled(key, {}) || this.pending.has(key);
     });
   }
 
@@ -306,16 +311,17 @@ export class BoardPool {
    * Whether every request of every board of `queries` has its answer or failed just now, and its
    * replays are read (none is on its way).
    */
-  isLoaded(queries: readonly Readonly<BoardQuery>[]): boolean {
+  isLoaded(queries: readonly Readonly<BoardQuery>[], ask: BoardAsk = {}): boolean {
     return queries.every(
       (query) =>
         (!usesLocal(query) || this.localCurrent()) &&
-        this.requestsOf(query).every((mods) => this.isSettled(requestKey(mods))),
+        this.requestsOf(query).every((mods) => this.isSettled(requestKey(mods), ask)),
     );
   }
 
-  private isSettled(key: string): boolean {
+  private isSettled(key: string, { retryFailed = false }: BoardAsk): boolean {
     if (this.answers.has(key)) return true;
+    if (retryFailed || this.pending.has(key)) return false;
     const failedAt = this.failedAt.get(key);
     return failedAt !== undefined && this.now() - failedAt < RETRY_AFTER_MS;
   }
@@ -404,7 +410,7 @@ export class BoardPool {
    * one has an answer (a request that fails is a failed answer, which a board then lists as
    * incomplete).
    */
-  ensure(queries: readonly Readonly<BoardQuery>[]): Promise<void> {
+  ensure(queries: readonly Readonly<BoardQuery>[], ask: BoardAsk = {}): Promise<void> {
     const wanted = new Map<string, string[]>();
     for (const query of queries) {
       for (const mods of this.requestsOf(query)) wanted.set(requestKey(mods), mods);
@@ -412,7 +418,7 @@ export class BoardPool {
     const waits: Promise<void>[] = [];
     if (queries.some(usesLocal)) waits.push(this.loadLocal());
     for (const [key, mods] of wanted) {
-      if (this.isSettled(key)) continue;
+      if (this.isSettled(key, ask)) continue;
       let loading = this.pending.get(key);
       if (loading === undefined) {
         loading = this.load(key, mods);

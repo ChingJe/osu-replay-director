@@ -59,6 +59,7 @@ import { watchLibraryReplays } from './library-replays.ts';
 import { askOnlineParts, askThrough, loadAvatars } from './online-play.ts';
 import type { Ask, OnlineParts } from './online-play.ts';
 import { BoardPool } from './board-pool.ts';
+import type { BoardAsk } from './board-pool.ts';
 import { everyBoard } from './project-boards.ts';
 import type { ProjectBoards } from './project-boards.ts';
 import { skinNames } from '../library/skin-name.ts';
@@ -375,10 +376,13 @@ export class WidgetFeed {
    * and loads what is missing. The pictures of boards loaded later come after their scores on the screen,
    * but are waited for here: a job names every picture.
    */
-  async current(queries?: readonly Readonly<BoardQuery>[]): Promise<OnlineParts | null> {
+  async current(
+    queries?: readonly Readonly<BoardQuery>[],
+    ask?: BoardAsk,
+  ): Promise<OnlineParts | null> {
     await this.settled;
     // The thumbnail's boards stay in view with the clips', so their players' pictures are not let go.
-    if (queries !== undefined) await this.ensure({ clips: queries, thumbnail: this.pictured });
+    if (queries !== undefined) await this.ensure({ clips: queries, thumbnail: this.pictured }, ask);
     // A board shown meanwhile has pictures of its own to wait for.
     while (this.pictures !== null) await this.pictures;
     const generation = apiCacheGeneration();
@@ -502,10 +506,10 @@ export class WidgetFeed {
    * Whether {@link current} with `queries` has something to wait for: sources not in, a board to
    * load, or the pictures of the boards shown still coming.
    */
-  waitsFor(queries: readonly Readonly<BoardQuery>[]): boolean {
+  waitsFor(queries: readonly Readonly<BoardQuery>[], ask?: BoardAsk): boolean {
     if (!this.done) return true;
     if (this.pictures !== null) return true;
-    return this.play !== null && !this.play.pool.isLoaded(queries);
+    return this.play !== null && !this.play.pool.isLoaded(queries, ask);
   }
 
   /**
@@ -516,7 +520,7 @@ export class WidgetFeed {
    * (what it is given says which, or nothing when that cannot be told): the play's data is
    * needed to judge them, and only asked for when the cards ask for boards of their own.
    */
-  async ensure(wanted: ProjectBoards | BoardsFor): Promise<void> {
+  async ensure(wanted: ProjectBoards | BoardsFor, ask?: BoardAsk): Promise<void> {
     await this.settled;
     const apart = typeof wanted === 'function' ? await this.cardsOf(wanted) : wanted;
     const queries = everyBoard(apart);
@@ -532,7 +536,7 @@ export class WidgetFeed {
     this.matched = apart.clips;
     pool.setMatched(apart.clips);
     const before = pool.version;
-    await pool.ensure(queries);
+    await pool.ensure(queries, ask);
     if (pool.version !== before || other) this.showBoards();
     this.tellIfIncomplete(queries);
   }

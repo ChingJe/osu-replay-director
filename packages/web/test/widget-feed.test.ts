@@ -705,6 +705,82 @@ describe('the boards follow the project', () => {
     vi.restoreAllMocks();
   });
 
+  describe('a request that failed 5 s ago', () => {
+    /** A play whose website fails until `recover`, 5 s after its board was asked for. */
+    const failedFeed = async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+      let failing = true;
+      const website = bridge({ leaderboard: () => (failing ? FAILS : undefined) });
+      website.release();
+      const fed = feed(website.ord);
+      await fed.settled;
+      clock.mockReturnValue(6000);
+      return {
+        website,
+        fed,
+        recover: () => {
+          failing = false;
+        },
+        asked: () => website.channels().filter((one) => one === 'osuApi.leaderboard').length,
+      };
+    };
+    const jobOf = async (
+      { website, fed }: Awaited<ReturnType<typeof failedFeed>>,
+      waiting = () => {},
+    ) => {
+      const online = await previewOnline(askThrough(website.ord), fed, NO_SCENES, {
+        waiting,
+        open: () => true,
+        boards: [DEFAULT_BOARD_QUERY],
+        retryFailed: true,
+      });
+      if (online === 'loading' || online === 'closed') throw new Error('not settled');
+      return online;
+    };
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('is made again by an export, whose job then has the website’s rows', async () => {
+      const play = await failedFeed();
+      play.recover();
+      const waiting = vi.fn();
+      expect((await jobOf(play, waiting)).boards[0]!.scores).toEqual([RIVAL]);
+      expect(waiting).toHaveBeenCalledOnce();
+      expect(play.asked()).toBe(2);
+      expect(play.fed.sources?.boards(DEFAULT_BOARD_QUERY)?.scores).toEqual([RIVAL]);
+      // Answered: another export asks nothing.
+      await jobOf(play);
+      expect(play.asked()).toBe(2);
+    });
+
+    it('is made once more by each export while it fails, which goes on without it', async () => {
+      const play = await failedFeed();
+      expect((await jobOf(play)).boards[0]!.scores).toBeNull();
+      expect(play.asked()).toBe(2);
+      expect((await jobOf(play)).boards[0]!.scores).toBeNull();
+      expect(play.asked()).toBe(3);
+    });
+
+    it('is not made again by an edit', async () => {
+      const play = await failedFeed();
+      play.recover();
+      const boards = clipBoards([DEFAULT_BOARD_QUERY]);
+      expect(play.fed.leaderboardAsked(boards)).toBe(true);
+      await play.fed.ensure(boards);
+      expect(play.asked()).toBe(1);
+    });
+
+    it('is made again when the playback is opened again', async () => {
+      const play = await failedFeed();
+      play.recover();
+      const reopened = feed(play.website.ord);
+      await reopened.settled;
+      expect(play.asked()).toBe(2);
+      expect(reopened.sources?.boards(DEFAULT_BOARD_QUERY)?.scores).toEqual([RIVAL]);
+    });
+  });
+
   it('waits for a board to load, and says so, when the project asks for one it has not', async () => {
     const website = bridge({ leaderboard: filtered });
     website.release();

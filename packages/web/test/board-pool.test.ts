@@ -503,6 +503,24 @@ describe('a request that failed', () => {
     expect(pool.incomplete(dt)).toBe(false);
   });
 
+  it('is made again at once when the ask says so, once for two such asks', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const failing = [''];
+    const { bridge, calls } = bridgeOf({ '': [score(1, 900)] }, [], failing);
+    const pool = new BoardPool(BEATMAP as never, [], 'lazer', askThrough(bridge), null, () => 0);
+    await pool.ensure([DEFAULT_BOARD_QUERY]);
+    expect(pool.isLoaded([DEFAULT_BOARD_QUERY])).toBe(true);
+    expect(pool.isLoaded([DEFAULT_BOARD_QUERY], { retryFailed: true })).toBe(false);
+    failing.length = 0;
+    const again = [1, 2].map(() => pool.ensure([DEFAULT_BOARD_QUERY], { retryFailed: true }));
+    // On its way: waited for by the asks that would not have made it again too.
+    expect(pool.isLoaded([DEFAULT_BOARD_QUERY])).toBe(false);
+    await pool.ensure([DEFAULT_BOARD_QUERY]);
+    expect(pool.merged(DEFAULT_BOARD_QUERY)?.scores).toHaveLength(1);
+    await Promise.all(again);
+    expect(boardCalls(calls, 'osuApi.leaderboard')).toHaveLength(2);
+  });
+
   it('that is on its way again is waited for', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { bridge } = bridgeOf({}, [], ['']);
