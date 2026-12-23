@@ -32,6 +32,7 @@ import { VersionMenu } from './versions/version-menu.ts';
 import { studioStarts } from './versions/vertical-start.ts';
 import { Inspector } from './panel/inspector.ts';
 import { WebsiteStatus } from '../project/website-status.ts';
+import { openWebsiteDialog } from './monitor/website-dialog.ts';
 import { StudioPlayhead } from './control/playhead.ts';
 import { PlanSource } from './preview/plan-source.ts';
 import type { LibraryItem } from './library/library-add.ts';
@@ -651,6 +652,18 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     },
     platformAreas: platformAreasHost(layout, () => monitor.draw()),
     saveFrame: () => hooks.saveFrame(),
+    website: {
+      explain: () =>
+        openWebsiteDialog({
+          setUp: () => website.setUp(),
+          hide: () => {
+            config.applyPrefs({ ...config.prefs(), hideWebsiteDataBadge: true });
+            hooks.updateMarks();
+            config.toast('Hidden on this computer. The Inspector still says it.', 'info');
+          },
+        }),
+      showProject: () => state.select({}),
+    },
   });
 
   const workspaces = new StudioWorkspaces({

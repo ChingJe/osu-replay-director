@@ -106,6 +106,8 @@ export interface Prefs {
   apiRefreshMs: number;
   /** The main process follows them from the settings of this computer (`EXPORT_NOTICES_SETTING`). */
   exportNotices: ExportNotices;
+  /** Whether the monitor leaves out its mark that the osu! API is not set up ("Don’t show again"). */
+  hideWebsiteDataBadge: boolean;
 }
 
 /**
@@ -141,6 +143,7 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   updateCheck: true,
   apiRefreshMs: DEFAULT_API_REFRESH_MS,
   exportNotices: DEFAULT_EXPORT_NOTICES,
+  hideWebsiteDataBadge: false,
 });
 
 /** The stored skin id; anything that is not a library id falls back to the default skin. */
@@ -211,5 +214,6 @@ export function parsePrefs(raw: unknown): Prefs {
         : DEFAULT_PREFS.updateCheck,
     apiRefreshMs: parseApiRefreshMs(source[API_REFRESH_SETTING]),
     exportNotices: parseExportNotices(source[EXPORT_NOTICES_SETTING]),
+    hideWebsiteDataBadge: source.hideWebsiteDataBadge === true,
   };
 }

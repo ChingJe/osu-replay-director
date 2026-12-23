@@ -239,6 +239,7 @@ describe('the safe areas in the monitor’s header', () => {
     loudnessWait: null,
     solo: false,
     shape: 'horizontal',
+    website: null,
   };
 
   function header(chosen: PlatformAreas) {
@@ -261,6 +262,7 @@ describe('the safe areas in the monitor’s header', () => {
       },
       state: newState(project(newTimeline())),
       saveFrame: () => {},
+      website: { explain: () => {}, showProject: () => {} },
     });
     const element = made.element as unknown as FakeElement;
     return {

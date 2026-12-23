@@ -551,6 +551,8 @@ export class Studio {
   /** The monitor header's marks: the range looped, and what the frame and the project make worth saying. */
   private updateMarks(): void {
     this.website.follow();
+    const badge = this.website.badge(this.state.timeline);
+    const hidden = badge?.kind === 'setup' && this.config.prefs().hideWebsiteDataBadge;
     this.io.update(this.state.project.inOut, timelineEnd(this.state.timeline));
     this.monitorHead.update({
       looping: this.looping,
@@ -562,6 +564,7 @@ export class Studio {
       loudnessWait: this.preview.loudnessWait,
       solo: this.timeline.soloed.size > 0,
       shape: shapeOf(this.state.timeline),
+      website: hidden ? null : badge,
     });
   }
 

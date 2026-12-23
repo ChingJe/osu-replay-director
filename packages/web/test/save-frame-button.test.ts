@@ -36,6 +36,7 @@ describe('the Save frame button', () => {
       },
       state: newState(project(newTimeline())),
       saveFrame: () => saves++,
+      website: { explain: () => {}, showProject: () => {} },
     });
     const element = header.element as unknown as FakeElement;
     const buttons = allOf(element, 'button').map((button) => button.textContent);

@@ -65,6 +65,7 @@ function opened(more: Partial<StudioLayoutPrefs> = {}) {
     platformAreas: platformAreasHost(layout, () => view.drawSafeAreas()),
     state: newState(project(timeline)),
     saveFrame: () => {},
+    website: { explain: () => {}, showProject: () => {} },
   });
   header.update({
     looping: false,
@@ -76,6 +77,7 @@ function opened(more: Partial<StudioLayoutPrefs> = {}) {
     loudnessWait: null,
     solo: false,
     shape: 'vertical',
+    website: null,
   });
   const menu = (header.element as unknown as FakeElement).querySelector(
     '[data-select="platform-areas"]',
