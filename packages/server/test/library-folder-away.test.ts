@@ -165,11 +165,13 @@ it.each([
 ] as const)(
   'takes a downloaded replay while the drive of the %s is away: %s',
   async (name, taken) => {
-    await linked(name);
+    const { link } = await linked(name);
     const { library } = await start();
     await unplug();
     const about = { fileName: 'a.osr', apiScoreId: 1 };
     const result = await library.importDownloadedReplay(osrFile(), about);
-    expect(result).toMatchObject(taken ? { ok: true } : { ok: false, error: UNREACHABLE });
+    // Named by the check before the replay is taken; a write that fails does not name it.
+    const refused = { ...UNREACHABLE, message: expect.stringContaining(link) };
+    expect(result).toMatchObject(taken ? { ok: true } : { ok: false, error: refused });
   },
 );
