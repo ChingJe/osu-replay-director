@@ -86,11 +86,10 @@ function tag(
 }
 
 /**
- * The second line when the player's mods are icons (the clip chose a skin that has one for a mod):
- * the country, each mod as its icon (18 high, as wide as the picture) or, for a mod the skin has
- * none for, the tag of the plain look, then the rank, one after the other.
+ * The second line as one group (`ONE_LINE`): the country, each mod as its icon (18 high, as wide as
+ * the picture) or, for a mod without one, as its tag, then the rank.
  */
-function detailsWithIcons(): StyleNode {
+function detailsInOneLine(): StyleNode {
   return {
     type: 'group',
     id: 'details-icons',
@@ -99,7 +98,6 @@ function detailsWithIcons(): StyleNode {
     y: DETAILS_Y - TAG.height / 2,
     height: TAG.height,
     hug: true,
-    // The line is as wide as its icons are: when they do not fit the box it is drawn smaller as a whole.
     origin: [0, '50%'],
     fitWidth: TEXT_ROOM,
     layout: { direction: 'row', gap: TAG.gap },
@@ -247,7 +245,7 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
         tag('country', TEXT_X, '{player.country}', COUNTRY_TAG, {
           visible: `player.country != null and not ${ONE_LINE}`,
         }),
-        detailsWithIcons(),
+        detailsInOneLine(),
         {
           type: 'repeat',
           id: 'mods',

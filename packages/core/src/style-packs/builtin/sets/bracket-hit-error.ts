@@ -70,7 +70,6 @@ export function bracketMeanTick(shape: HitErrorBracket, at: string): StyleNode {
   };
 }
 
-/** The room between a long count and the next cell's name. */
 const CELL_GAP = 1;
 
 /** A count's name in its judgement's colour and its number, both shrunk evenly to fit the cell. */

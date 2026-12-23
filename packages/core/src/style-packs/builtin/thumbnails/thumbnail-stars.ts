@@ -12,7 +12,6 @@ import { setText } from './thumbnail-set-plates.ts';
 /** Where the star rating's number ends at the most (the tab, then a rating of two digits, in the built-in fonts). */
 export const STARS_END = 812;
 
-/** The star rating's left edge. */
 export const STARS_X = 470;
 /** The gap between the rating's mark and its number, and the least the number is shrunk to. */
 const STARS_GAP = 16;

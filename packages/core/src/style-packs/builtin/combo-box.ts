@@ -5,7 +5,6 @@ const PADDING = 16;
 
 /** The room of the numbers, px: from a gap after the label to the right padding. */
 const ROOM = 130;
-/** The room of the label: up to 2 px before the numbers' room. */
 const LABEL_ROOM = 220 - 2 * PADDING - ROOM - 2;
 
 /**

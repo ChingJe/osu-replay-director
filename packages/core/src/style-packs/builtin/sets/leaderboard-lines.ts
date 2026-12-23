@@ -98,7 +98,6 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
         id: 'details',
         x: shape.nameX,
         height: 2 * lower,
-        // A line that would reach the accuracy is drawn smaller as a whole.
         hug: true,
         origin: [0, '50%'],
         fitWidth: shape.detailsWidth,

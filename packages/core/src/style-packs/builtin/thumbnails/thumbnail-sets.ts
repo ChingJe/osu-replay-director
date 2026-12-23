@@ -61,7 +61,6 @@ const PP_UNIT_DROP = 0.22;
  */
 const DIFF_ROOM = 520;
 
-/** The least space between the result and the star rating. */
 const RESULT_GAP = 12;
 
 /** `match` on the kind of result: the colour of a full combo, a miss and slider breaks only. */
@@ -126,7 +125,6 @@ function result(look: SetLook): StyleNode {
         shadow: look.shadow,
         extra: {
           letterSpacing: `${look.bigSpacing} * var(--resSize)`,
-          // Up to the star rating.
           maxWidth: STARS_X - 42 - 2 * padX - RESULT_GAP,
           shrink: 'both',
         },

@@ -12,7 +12,6 @@ import type { HitErrorPaper } from './paper-token-types.ts';
 
 const UR_TEXT = "{hitError.unstableRate == null ? '—' : fixed(hitError.unstableRate, 2)}";
 
-/** How far the plate of a count's name reaches past the name, on either side. */
 const PLATE_EDGE = 3;
 
 /** The plate under the panel's contents, `shape.off` px short of the box either way. */
