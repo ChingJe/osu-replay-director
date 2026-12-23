@@ -9,16 +9,9 @@ import { madeByNewer } from '@ord/core';
 import type { OsuApiState, OsuApiStatus } from '@ord/core';
 import { el } from '../../dom.ts';
 import { call, onEvent } from '../../ipc.ts';
+import { isApiUsable } from '../../playback/api-usable.ts';
 import { openSettings } from '../../settings/settings-screen.ts';
 import { icon } from '../../ui/icons.ts';
-
-/**
- * Whether online requests can be sent in `state`: credentials are stored. Requests may still
- * fail (the website refused them, or cannot be reached); each part shows that failure.
- */
-export function isApiUsable(state: OsuApiState): boolean {
-  return state === 'connected' || state === 'invalidCredentials' || state === 'unreachable';
-}
 
 /** Shows where to connect the osu! API: the settings' osu! API category. */
 function openApiSetup(): void {

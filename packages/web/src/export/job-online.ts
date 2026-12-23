@@ -25,6 +25,7 @@ import { cardClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { packSourceOf } from '../render/pack/installed-packs.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
+import type { BoardAsk } from '../playback/board-pool.ts';
 import { loadPictures, loadScenePictures } from '../playback/online-pictures.ts';
 import { NO_ONLINE, loadTopPlays } from '../playback/online-play.ts';
 import type { Ask, OnlineParts } from '../playback/online-play.ts';
@@ -193,6 +194,8 @@ export interface PreviewWait {
   judge?: () => Promise<unknown>;
   /** At most this long (ms). */
   waitMs?: number;
+  /** See {@link BoardAsk}. */
+  retryFailed?: boolean;
   /** What the playback shows of the play now (its pp, whether it failed); null when not known. */
   play?: () => Readonly<ScenePlay> | null;
 }
@@ -210,7 +213,7 @@ export async function previewOnline(
   ask: Ask,
   feed: Pick<WidgetFeed, 'waitsFor' | 'current' | 'exportedBoards'> | null,
   timeline: Readonly<EditTimeline>,
-  { waiting, open, boards, judge, waitMs = ONLINE_WAIT_MS, play }: PreviewWait,
+  { waiting, open, boards, judge, waitMs = ONLINE_WAIT_MS, retryFailed = false, play }: PreviewWait,
 ): Promise<ExportOnline | 'loading' | 'closed'> {
   if (feed === null) {
     const online = await jobOnline(ask, null, [], timeline);
@@ -230,8 +233,8 @@ export async function previewOnline(
       await judge();
     }
     const queries = boardsNow();
-    if (feed.waitsFor(queries)) tell();
-    const parts = await feed.current(queries).catch((error: unknown) => {
+    if (feed.waitsFor(queries, { retryFailed })) tell();
+    const parts = await feed.current(queries, { retryFailed }).catch((error: unknown) => {
       // Not exported from the boards of other filters: the video would not show what was chosen.
       const reason = error instanceof Error ? error.message : String(error);
       throw new Error(`The leaderboard could not be loaded for its filter: ${reason}`, {

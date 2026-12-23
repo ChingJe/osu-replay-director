@@ -456,21 +456,83 @@ describe('the boards as an export job keeps them', () => {
 });
 
 describe('a request that failed', () => {
-  it('is asked again by the next ask for the board, and not before', async () => {
+  it('is asked again by an ask 30 s later, not by the ones before, and the others as always', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const failing = ['DT'];
-    const { bridge, calls } = bridgeOf({ DT: [score(2, 800)], NC: [score(3, 700)] }, [], failing);
-    const dt = custom('DT');
-    const { pool } = await load(bridge, dt);
-    expect(pool.incomplete(dt)).toBe(true);
-    const asked = boardCalls(calls, 'osuApi.leaderboard').filter((mods) => mods === 'DT').length;
-    // Asking for what is there asks nothing more of the other requests, but the failed one again.
-    failing.length = 0;
-    await pool.ensure([dt]);
-    expect(boardCalls(calls, 'osuApi.leaderboard').filter((mods) => mods === 'DT')).toHaveLength(
-      asked + 1,
+    const { bridge, calls } = bridgeOf(
+      { DT: [score(2, 800)], NC: [score(3, 700)], HR: [score(4, 600)] },
+      [],
+      failing,
     );
+    let time = 1000;
+    const pool = new BoardPool(BEATMAP as never, [], 'lazer', askThrough(bridge), null, () => time);
+    pool.setPlay({ client: 'lazer', hasPp: true });
+    const dt = custom('DT');
+    const asked = (mods: string) =>
+      boardCalls(calls, 'osuApi.leaderboard').filter((one) => one === mods).length;
+    await pool.ensure([dt]);
+    expect(pool.incomplete(dt)).toBe(true);
+
+    // Nothing to load or to wait for, and an edit of the project asks nothing.
+    for (time of [1000, 15_000, 30_999]) {
+      expect(pool.isAsked(dt)).toBe(true);
+      expect(pool.isLoaded([dt])).toBe(true);
+      await pool.ensure([dt]);
+    }
+    expect(asked('DT')).toBe(1);
+    // A request not made yet does not wait for the one that failed.
+    await pool.ensure([dt, custom('HR')]);
+    expect(asked('HR')).toBe(1);
+    expect(asked('DT')).toBe(1);
+
+    // It fails again: the wait starts anew.
+    time = 31_000;
+    expect(pool.isAsked(dt)).toBe(false);
+    expect(pool.isLoaded([dt])).toBe(false);
+    await pool.ensure([dt]);
+    expect(asked('DT')).toBe(2);
+    time = 60_999;
+    await pool.ensure([dt]);
+    expect(asked('DT')).toBe(2);
+
+    failing.length = 0;
+    time = 61_000;
+    await pool.ensure([dt]);
+    expect(asked('DT')).toBe(3);
+    expect(asked('NC')).toBe(1);
     expect(pool.incomplete(dt)).toBe(false);
+  });
+
+  it('is made again at once when the ask says so, once for two such asks', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const failing = [''];
+    const { bridge, calls } = bridgeOf({ '': [score(1, 900)] }, [], failing);
+    const pool = new BoardPool(BEATMAP as never, [], 'lazer', askThrough(bridge), null, () => 0);
+    await pool.ensure([DEFAULT_BOARD_QUERY]);
+    expect(pool.isLoaded([DEFAULT_BOARD_QUERY])).toBe(true);
+    expect(pool.isLoaded([DEFAULT_BOARD_QUERY], { retryFailed: true })).toBe(false);
+    failing.length = 0;
+    const again = [1, 2].map(() => pool.ensure([DEFAULT_BOARD_QUERY], { retryFailed: true }));
+    // On its way: waited for by the asks that would not have made it again too.
+    expect(pool.isLoaded([DEFAULT_BOARD_QUERY])).toBe(false);
+    await pool.ensure([DEFAULT_BOARD_QUERY]);
+    expect(pool.merged(DEFAULT_BOARD_QUERY)?.scores).toHaveLength(1);
+    await Promise.all(again);
+    expect(boardCalls(calls, 'osuApi.leaderboard')).toHaveLength(2);
+  });
+
+  it('that is on its way again is waited for', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { bridge } = bridgeOf({}, [], ['']);
+    let time = 0;
+    const pool = new BoardPool(BEATMAP as never, [], 'lazer', askThrough(bridge), null, () => time);
+    await pool.ensure([DEFAULT_BOARD_QUERY]);
+    time = 30_000;
+    const again = pool.ensure([DEFAULT_BOARD_QUERY]);
+    expect(pool.isAsked(DEFAULT_BOARD_QUERY)).toBe(true);
+    expect(pool.isLoaded([DEFAULT_BOARD_QUERY])).toBe(false);
+    await again;
+    expect(pool.isLoaded([DEFAULT_BOARD_QUERY])).toBe(true);
   });
 });
 
