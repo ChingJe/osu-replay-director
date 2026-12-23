@@ -22,9 +22,9 @@ import { quietFor, untilValue } from './timing.ts';
 
 const FPS = 60;
 const BITS = 12;
-const VIDEO_SECONDS = 32;
+const VIDEO_SECONDS = 40;
 /** The longest the picture is waited for to change after a seek, ms. */
-const PICTURE_WAIT_MS = 10_000;
+const PICTURE_WAIT_MS = 20_000;
 /** How far forward the player takes a jump of the clock for playing on, frames (`CATCH_UP_MS` of `video-clip.ts`). */
 const STEP_FRAMES = 2 * FPS;
 /** Where the element's box is (reference pixels); its top edge holds the frame number. */
@@ -278,6 +278,8 @@ describeWithFfmpeg('a video element in the preview around a seek', () => {
     expect(jumps).toBe(seeks.length);
     expect(failures).toEqual([]);
     expect(Math.min(...shown.map(({ all }) => all)), 'readings after a seek').toBeGreaterThan(5);
+    const stood = seeks.filter((_, i) => shown[i]!.change === null);
+    expect(stood, 'the seeks (ms) after which the picture never changed').toEqual([]);
   }, 120_000);
 
   it('shows the frame of the new time when the seek is made while paused', async () => {
