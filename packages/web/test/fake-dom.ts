@@ -352,6 +352,7 @@ export function installFakeDom(): void {
   documentListeners.length = 0;
   if (!('window' in globalThis)) vi.stubGlobal('window', { addEventListener: () => {} });
   vi.stubGlobal('document', {
+    getSelection: () => null,
     addEventListener: (
       type: string,
       listener: (event: unknown) => void,

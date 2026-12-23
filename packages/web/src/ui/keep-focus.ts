@@ -142,6 +142,8 @@ export function keepingFocus(
   const was = controls(root);
   const at = was.elements.indexOf(before);
   const around = options.fallback === 'row' ? holders(before, root) : [];
+  const chosen =
+    before.matches(TYPED) && String(document.getSelection()) === (before as HTMLInputElement).value;
   draw();
   if (at < 0) return;
   const now = document.activeElement;
@@ -155,4 +157,6 @@ export function keepingFocus(
   const index = successorIndex(was.seen, at, drawn.seen);
   const next = index === undefined ? firstOfHolder(root, around) : drawn.elements[index];
   next?.focus({ preventScroll: true });
+  // Text that was all selected, as Tab leaves it, is typed over in the field drawn again too.
+  if (chosen && next?.matches(TYPED) === true) (next as HTMLInputElement).select();
 }
