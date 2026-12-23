@@ -86,7 +86,7 @@ export type Fonts = Record<FontRole, FontId>;
  * Every combination of fonts looked at, named: the theme's own, each role in each of the shipped
  * fonts with the other roles as they are, and the three roles in one font (21 in all).
  */
-function fontCombinations(own: Fonts): [string, Fonts][] {
+export function fontCombinations(own: Fonts): [string, Fonts][] {
   const found: [string, Fonts][] = [['own', { ...own }]];
   for (const role of FONT_ROLES) {
     for (const font of FONT_IDS) found.push([`${role}=${font}`, { ...own, [role]: font }]);

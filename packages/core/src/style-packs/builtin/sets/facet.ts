@@ -180,6 +180,43 @@ export const FACET_TOKENS: SetTokens = {
     plates: { raised: CUT_COLOURS.raised, smallInk: '#f4f4f0', onLight: '#15111f' },
   },
   variants: {
+    badge: {
+      shape: {
+        kind: 'cut',
+        cut: 9,
+        line: CUT_COLOURS.light,
+        facets: [
+          {
+            id: 'facet-light',
+            points: [
+              [2, 9.5],
+              [9.5, 2],
+              [44, 2],
+              [18, 18],
+              [2, 18],
+            ],
+            fill: 'alpha(#ffffff, 0.28)',
+          },
+          {
+            id: 'facet-dark',
+            points: [
+              [2, 18],
+              [18, 18],
+              [44, 34],
+              [2, 34],
+            ],
+            fill: 'alpha(#000000, 0.22)',
+          },
+        ],
+        diamond: { x: 14, y: 9.5, side: 17 },
+        number: { x: 50, y: 18, size: 22, room: 84 },
+        ink: {
+          threshold: 0.18,
+          dark: { ink: '#15111f', muted: '#15111f' },
+          light: { ink: '#ffffff', muted: '#ffffff' },
+        },
+      },
+    },
     vertical: { shape: { kind: 'cut', cut: 14, counterCut: 24 } },
     chase: {
       shape: {
