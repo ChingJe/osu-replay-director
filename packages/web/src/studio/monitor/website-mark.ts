@@ -13,8 +13,11 @@ export class WebsiteMark {
   readonly element: HTMLButtonElement;
   private readonly words = el('span', { class: 'studio-webmark__words' });
   private badge: WebsiteBadge | null = null;
+  private readonly neighbour: () => HTMLElement | null;
 
-  constructor(host: WebsiteMarkHost) {
+  /** `neighbour` is the control of the header that takes the focus from a mark that goes. */
+  constructor(host: WebsiteMarkHost, neighbour: () => HTMLElement | null) {
+    this.neighbour = neighbour;
     this.element = el(
       'button',
       {
@@ -43,6 +46,8 @@ export class WebsiteMark {
     ) {
       return shown;
     }
+    // Chromium drops the focus of a button that is hidden to the page; a closed dialog gives it back here.
+    if (badge === null && document.activeElement === this.element) this.neighbour()?.focus();
     this.element.hidden = badge === null;
     if (badge === null) return shown;
     this.element.dataset.kind = badge.kind;

@@ -115,7 +115,9 @@ export class MonitorHeader {
   constructor(host: MonitorHeaderHost) {
     const { toggleSafeAreas, platformAreas, zoom, state, saveFrame } = host;
     this.zoom = zoom;
-    this.website = new WebsiteMark(host.website);
+    this.website = new WebsiteMark(host.website, () =>
+      this.zoomMenu.element.querySelector('button'),
+    );
     this.saveButton = el(
       'button',
       {

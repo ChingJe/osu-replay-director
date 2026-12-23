@@ -184,9 +184,16 @@ describe('a studio with the osu! API not set up', () => {
   });
 
   it('hides the mark for good, the line staying', async () => {
-    await page.click(MARK);
-    await page.click(`${DIALOG} [data-website-action="hide"]`);
+    await page.focus(MARK);
+    await page.keyboard.press('Enter');
+    await page.focus(`${DIALOG} [data-website-action="hide"]`);
+    await page.keyboard.press('Enter');
     await page.waitForSelector(MARK, { state: 'hidden' });
+    expect(
+      await page.evaluate(
+        () => document.activeElement?.closest('[data-select="monitor-zoom"]') != null,
+      ),
+    ).toBe(true);
     await page.waitForSelector('.toast >> text=Hidden on this computer.');
     launched = await launched.restart();
     page = launched.page;
