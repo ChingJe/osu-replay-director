@@ -69,7 +69,7 @@ function withStoryboardOff(timeline: Readonly<EditTimeline>): EditTimeline {
   return result;
 }
 
-function withPlayerOf(was: Readonly<EditTimeline>, timeline: Readonly<EditTimeline>): EditTimeline {
+function withOwnOf(was: Readonly<EditTimeline>, timeline: Readonly<EditTimeline>): EditTimeline {
   const result = structuredClone(timeline) as EditTimeline;
   const all = elementClipsOf(was);
   for (const track of result.video) {
@@ -77,8 +77,9 @@ function withPlayerOf(was: Readonly<EditTimeline>, timeline: Readonly<EditTimeli
     for (const clip of elementClipsOf({ video: [track] })) {
       const same = (other: Readonly<ElementClip>): boolean => other.type === clip.type;
       const own = there.find((other) => other.id === clip.id && same(other));
-      const player = (own ?? there.find(same) ?? all.find(same))?.player;
+      const { player, rows } = own ?? there.find(same) ?? all.find(same) ?? {};
       if (player !== undefined) clip.player = structuredClone(player);
+      if (rows !== undefined) clip.rows = structuredClone(rows);
     }
   }
   return result;
@@ -125,7 +126,7 @@ function inLook(
   const made = withPreset({ shape: 'vertical', parts }, project, { ...on, warn }).project;
   const theme = newClipTheme(project.timeline, on.context.fallbackTheme);
   const coloured = withClipTheme(made.timeline, theme, ['element', 'scene', 'fail']);
-  const timeline = withPlayerOf(project.timeline, coloured);
+  const timeline = withOwnOf(project.timeline, coloured);
   return {
     project: {
       ...made,
@@ -156,7 +157,7 @@ function inSavedLook(
     ...on,
     warn,
   }).project;
-  const timeline = withPlayerOf(project.timeline, made.timeline);
+  const timeline = withOwnOf(project.timeline, made.timeline);
   return {
     project: {
       ...made,

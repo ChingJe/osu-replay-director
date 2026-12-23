@@ -161,6 +161,17 @@ const lockTrackOf =
       }
     }
   };
+const withSecond =
+  (type: string, id = 'second-0') =>
+  ({ video }: EditTimeline): void => {
+    const track = video.find(({ clips }) =>
+      clips.some((clip) => clip.kind === 'element' && clip.type === type),
+    )!;
+    const second = structuredClone(track);
+    Object.assign(second, { id: 'second', transitions: [] });
+    second.clips[0]!.id = id;
+    video.push(second);
+  };
 const playersOf = (clips: readonly VideoClip[]) =>
   clips.filter((clip) => clip.kind === 'element').filter(({ type }) => type === 'playerInfo');
 const textOf = ({ timeline }: StudioProject) =>
@@ -266,22 +277,42 @@ describe('a layout preset the user saved', () => {
     }
   });
 
-  it('keeps the player of each of two elements of a type', async () => {
+  it.each([
+    ['the same clip', 'second-0'],
+    ['another clip of its track', 'other'],
+  ])('keeps the player of each of two elements of a type: %s', async (_, id) => {
     const was = structuredClone(horizontal(PASSED, BUILTIN_LAYOUT_PRESETS[2]));
-    const withSecond = ({ video }: EditTimeline): void => {
-      const track = video.find(({ clips }) => playersOf(clips).length > 0)!;
-      const second = structuredClone(track);
-      Object.assign(second, { id: 'second', transitions: [] });
-      for (const [at, clip] of second.clips.entries()) clip.id = `second-${at}`;
-      video.push(second);
-    };
-    withSecond(was.timeline);
+    withSecond('playerInfo')(was.timeline);
     const names = ['Sample One', 'Sample Two'];
     for (const [at, clip] of playersOf(clipsOf(was.timeline)).entries()) {
       clip.player = { name: names[at]! };
     }
-    const { project } = await madeFrom(saved(await tallParts(PASSED, withSecond)), was);
+    const parts = await tallParts(PASSED, withSecond('playerInfo', id));
+    const { project } = await madeFrom(saved(parts), was);
     expect(playersOf(clipsOf(project.timeline)).map(({ player }) => player?.name)).toEqual(names);
+  });
+
+  it('keeps the rows the user changed of each of two leaderboards, on another track too', async () => {
+    const boardsOf = ({ timeline }: StudioProject) =>
+      elementClipsOf(timeline).filter(({ type }) => type === 'leaderboard');
+    const was = structuredClone(horizontal(PASSED, BUILTIN_LAYOUT_PRESETS[2]));
+    withSecond('leaderboard')(was.timeline);
+    const rows = ['s:1', 's:2'].map((id) => ({
+      edits: { [id]: { shown: false } },
+      added: [],
+    }));
+    for (const [at, clip] of boardsOf(was).entries()) clip.rows = rows[at]!;
+    const two = await tallParts(PASSED, withSecond('leaderboard', 'other'));
+    const both = (await madeFrom(saved(two), was)).project;
+    expect(boardsOf(both).map((clip) => clip.rows)).toEqual(rows);
+    const moved = await tallParts(PASSED, ({ video }) => {
+      const track = video.find(({ clips }) =>
+        clips.some((clip) => clip.kind === 'element' && clip.type === 'leaderboard'),
+      );
+      track!.id = 'my-board';
+    });
+    const one = (await madeFrom(saved(moved), was)).project;
+    expect(boardsOf(one).map((clip) => clip.rows)).toEqual([rows[0]]);
   });
 
   it('opens on the play and ends with its results over it, darkened as it was saved', async () => {
