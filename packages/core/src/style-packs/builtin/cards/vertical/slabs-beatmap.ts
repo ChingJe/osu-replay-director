@@ -15,7 +15,7 @@ import { LEFT, WIDTH } from './drawing.ts';
 import type { VerticalCardDrawing } from './drawing.ts';
 import { slab } from './slab.ts';
 
-const LEAN = 10;
+const LEAN = 8;
 const DROP = 10;
 const PLATE = { x: LEFT, y: 1204, width: WIDTH - DROP, height: 386 } as const;
 const MARGIN = 38;

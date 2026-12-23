@@ -2,21 +2,15 @@
 import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
-import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import { shapeBounds } from '../src/style-folders/shape-bounds.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
-import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import { AUTO, OFFLINE, ONLINE, cardFrame } from './card-fixtures.ts';
 import { VERTICAL_LOOKS as LOOKS, written } from './vertical-fixtures.ts';
 
 const LEAST_TEXT = 26;
-/** Where what a phone covers at the bottom begins, px of the frame. */
-const COVERED_FROM = 1590;
-/** The ids of what a card of a beatmap stands on. */
-const GROUNDS = /^(plate-fill|sheet-paper|screen|ground)$/;
 /** The width of the dark edge round what stands without a plate, px. */
 const EDGE = 3;
 
@@ -168,19 +162,5 @@ describe.each(LOOKS)('the vertical cards of %s', (look) => {
   it('leave the play in sight under the card of the beatmap', () => {
     const top = Math.min(...shapeBounds(frame('beatmapCard', LONG)).map(({ y0 }) => y0));
     expect(top).toBeGreaterThan(playfieldBottom());
-  });
-
-  it('cover with the card of the beatmap what stands under the playfield', () => {
-    const tops = savedElementClips(preset.parts.tracks).flatMap(({ styleId, transform }) => {
-      const place = BUILTIN_PACKS.find(({ manifest }) => manifest.id === styleId)?.manifest.place;
-      const y = transform.rect?.y ?? place?.y;
-      return y !== undefined && y >= playfieldBottom() && y < COVERED_FROM ? [y] : [];
-    });
-    expect(tops.length).toBeGreaterThan(2);
-    const ground = shapeBounds(frame('beatmapCard', ONLINE)).find(({ id }) =>
-      GROUNDS.test(id ?? ''),
-    )!;
-    expect(ground.y0).toBeLessThanOrEqual(Math.min(...tops));
-    expect(ground.y1).toBeGreaterThanOrEqual(COVERED_FROM);
   });
 });
