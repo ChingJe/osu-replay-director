@@ -162,6 +162,13 @@ describe('the library’s files', () => {
     await page.waitForSelector(`${LOCATION_DIALOG}[open] .move-check__ok`);
     expect(await page.textContent(`${LOCATION_DIALOG} [data-field="target"]`)).toBe(target);
     expect(await page.isVisible(`${LOCATION_DIALOG} [data-field="inside"]`)).toBe(true);
+    const labels = await page.$$eval(`${LOCATION_DIALOG} .folder-row b`, (all) =>
+      all.map((label) => [label.textContent, label.scrollWidth <= label.clientWidth]),
+    );
+    expect(labels).toEqual([
+      ['Library folder', true],
+      ['Move to', true],
+    ]);
     await saveShot(page, 'library-location-inside');
     await page.click(`${LOCATION_DIALOG} [data-action="move"]`);
     await page.waitForFunction(
