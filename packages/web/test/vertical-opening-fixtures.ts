@@ -115,7 +115,7 @@ export function edited(
 }
 
 /** Everything that reads the replay is at the same moment as the play, from the first frame. */
-export function expectInStep(timeline: EditTimeline): void {
+function expectInStep(timeline: EditTimeline): void {
   const [play] = playfieldClipsOf(timeline);
   const origin = replayClipOrigin(play!, timeline.clockRate);
   const readers = clipsOf(timeline).filter(readsReplay);
