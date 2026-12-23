@@ -2,6 +2,7 @@ import DefaultTheme from 'vitepress/theme';
 import type { Theme } from 'vitepress';
 import { h } from 'vue';
 import appIcon from '../../../packages/desktop/assets/icon.svg?url';
+import { ApiKeySteps } from './api-key-steps.ts';
 import { Shot } from './shot.ts';
 import './custom.css';
 
@@ -14,5 +15,6 @@ export default {
     }),
   enhanceApp({ app }) {
     app.component('Shot', Shot);
+    app.component('ApiKeySteps', ApiKeySteps);
   },
 } satisfies Theme;

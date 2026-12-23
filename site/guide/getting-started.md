@@ -113,18 +113,25 @@ Where the library folder is, and how to move it, is in the **Library location** 
 ## The osu! API (optional)
 
 A few features ask the osu! website: the online leaderboard of a beatmap, downloading a replay from
-a score link, and looking up the beatmap of a replay. They need an osu! API client of your own. The
-app works without it.
+a score link, and looking up the beatmap of a replay. They need an osu! API key of your own, which is
+free. The app works without it.
 
 In the app, open **Settings → osu! API**. Under **Connect to the osu! API** a three-step wizard
 walks through it:
 
-1. **Create an OAuth application**: on the osu! website, open **Account settings → OAuth** (the
-   wizard has a button that opens it) and choose **New OAuth Application**. Any name works, and the
-   callback URL can stay empty; if the website asks for one, the wizard shows the address to enter.
-   Then choose **I've created it — next**.
-2. **Paste the client id and secret**: enter the application's **Client ID** and **Client Secret**.
+1. **Create an OAuth application**
+   - Open the osu! account settings: the wizard's **Open the osu! account settings** button, or
+     your picture → **Settings** on the website.
+   - Under **OAuth**, press **New OAuth Application**. Any name will do; leave **Application
+     Callback URLs** empty.
+   - Press **Show client secret** and copy the **Client ID** and the **Client Secret**. The website
+     shows the secret only right after registering; if you missed it, press **Reset client secret**
+     there.
+   - Back in the app, choose **I've created it — next**.
+2. **Paste the client id and secret**: enter the **Client ID** and the **Client Secret**.
 3. **Test**: choose **Test connection**. The credentials are saved only when the test works.
+
+<ApiKeySteps />
 
 The secret is stored with your system's keychain, never in a plain file. On Linux that needs a
 keychain service such as GNOME Keyring or KWallet. Without one, **Settings → osu! API** says the
@@ -151,7 +158,7 @@ Treat the secret like a password: anyone who has it can use the osu! API in your
 misuse it, your osu! account can be restricted. It cannot be used to log in to your account or
 change your password, but requests made with it count as yours.
 
-If it may have leaked, reset the application's Client Secret on the osu! website (**Account
-settings → OAuth**), then choose **Remove** in **Settings → osu! API** and connect again with the
+If it may have leaked, press **Reset client secret** for the application on the osu! website (your
+picture → **Settings**, under **OAuth**), then choose **Remove** in **Settings → osu! API** and connect again with the
 new secret. **Remove** deletes `osu-api-credentials.json` and forgets the token; the online
 features stop until you connect again.
