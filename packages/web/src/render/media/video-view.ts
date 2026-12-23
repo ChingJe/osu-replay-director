@@ -37,7 +37,7 @@ export interface ViewedVideo {
   touch(index: number): void;
   keyFrameBefore(index: number): Promise<number>;
   /** Runs `job` with a decoder when it is the view's turn to have one. */
-  turn(view: VideoView, job: (lane: DecoderLane) => Promise<void>): Promise<void>;
+  turn<T>(view: VideoView, job: (lane: DecoderLane) => Promise<T>): Promise<T>;
   /** Decodes frame `index` and up to `keep` in all, in a turn, unless the view has it already. */
   decodeOn(
     lane: DecoderLane,
@@ -217,11 +217,12 @@ export class VideoView {
           this.wanted = null;
         }
         running.began = true;
-        await this.decodeToward(lane, running.target, stop.signal);
+        return this.decodeToward(lane, running.target, stop.signal);
       })
       .then(
-        () => {
-          this.video.changed();
+        (decoded) => {
+          // A turn with nothing left to do changes nothing: each redraw would ask for another.
+          if (decoded || this.shownIndex !== this.asks.at(-1)) this.video.changed();
           this.decodeWanted();
         },
         () => {
@@ -237,13 +238,14 @@ export class VideoView {
 
   /**
    * Decodes for the player towards the clock's frame, `target`: a decoder that is behind the clock
-   * goes on in steps (`nextDecode`), or from a later key frame when it is far behind.
+   * goes on in steps (`nextDecode`), or from a later key frame when it is far behind. Resolves to
+   * whether there was a frame to decode.
    */
   private async decodeToward(
     lane: DecoderLane,
     target: number,
     signal: AbortSignal,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const { video, move } = this;
     if (!lane.isWhereLeft(this)) this.head = null;
     const { head } = this;
@@ -261,17 +263,19 @@ export class VideoView {
         video.lastFrame,
         video.keepsRuns,
       );
-      if (next === null) return;
+      if (next === null) return false;
       ({ index, reached } = next);
       if (target - head > range) index = Math.max(index, await video.keyFrameBefore(target));
     }
     const keep = reached === 'step' || !video.keepsRuns ? 1 : video.ahead;
+    const missing = !this.has(index);
     await video.decodeOn(lane, this, index, keep, signal);
     if (reached === 'step') this.step = stepAfter(this.step, performance.now() - began);
     this.reached = reached;
     // The clock was moved meanwhile: how far this is from it says nothing about being behind.
     this.head = this.move === move ? index : null;
     this.headAt = performance.now();
+    return missing;
   }
 
   close(): void {
