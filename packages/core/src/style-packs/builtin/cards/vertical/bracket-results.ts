@@ -271,9 +271,16 @@ export const BRACKET_RESULTS: VerticalCardDrawing = {
   describes:
     'The grade in a dial lit as far as the accuracy, over the pp, the accuracy, the combo, the score, the judgements and the player in brackets.',
   nodes: (context) => [
-    finalTag(context, { x: LEFT, y: 226, width: WIDTH, height: 50, size: 32 }),
     ...sight(context),
     ...[
+      finalTag(context, {
+        x: LEFT,
+        y: 226,
+        width: WIDTH,
+        height: 50,
+        size: 32,
+        brackets: { arm: 12, stroke: 3, pad: 20, weight: 600 },
+      }),
       placed(
         'grade-mods',
         { x: CENTRE - 300, y: 830, width: 600, height: 59 },

@@ -10,7 +10,7 @@ import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
-import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
@@ -105,7 +105,10 @@ describe.each([
       );
       expect(over).toEqual([]);
     }
-    expect(textOf(frame(true, ONLINE), 'final-tag-text')).toMatch(/^final result$/i);
+    const text = byId(frame(true, ONLINE), 'final-tag-text')!.node as TextFrame;
+    expect(text.text).toMatch(/^final result$/i);
+    expect(text.size).toBeGreaterThanOrEqual(28);
+    if (look === 'visor') expect(text.outline?.width).toBeGreaterThanOrEqual(3);
     expect(readsFinalTag(BUILTIN_STYLES, { type: 'results', styleId: manifest.id })).toBe(true);
   });
 });

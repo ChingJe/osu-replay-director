@@ -3,7 +3,7 @@ import { SECONDARY_TEXT } from '../../shared.ts';
 import { ACCENT, fitSize, lengthOf, present } from '../expr.ts';
 import { lookFigures } from '../look-faces.ts';
 import { cardText, label, placed } from '../parts/index.ts';
-import type { CardTextSpec, PartContext } from '../parts/index.ts';
+import type { CardTextSpec, LabelSpec, PartContext } from '../parts/index.ts';
 
 export const DANGER = 'theme.judgement.miss';
 export const FAILED = 'play.failedAt != null';
@@ -28,9 +28,10 @@ export function finalTag(
     readonly size: number;
     readonly fill?: string;
     readonly ink?: string;
+    readonly brackets?: Omit<NonNullable<LabelSpec['brackets']>, 'size'>;
   },
 ): StyleNode {
-  const { x, y, width, height, size } = at;
+  const { x, y, width, height, size, brackets } = at;
   return placed(
     'final-tag-at',
     { x, y, width, height },
@@ -45,6 +46,7 @@ export function finalTag(
         ink: at.ink ?? 'theme.text',
         caption: true,
         quiet: true,
+        ...(brackets === undefined ? {} : { brackets: { ...brackets, size } }),
       }),
     ],
     {
