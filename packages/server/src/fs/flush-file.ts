@@ -17,19 +17,37 @@ export async function flushFile(file: string): Promise<boolean> {
   }
 }
 
+/** What Windows answers for a folder, and drives with rights of their own. */
+const NOT_FOR_FOLDERS = new Set([...NOT_OFFERED, 'EPERM', 'EACCES', 'EBUSY']);
+
+/** Has the names in `folder` written to its disk; false when that cannot be done. */
+export async function flushFolder(folder: string): Promise<boolean> {
+  try {
+    await syncAt(folder);
+    return true;
+  } catch (error) {
+    if (NOT_FOR_FOLDERS.has((error as NodeJS.ErrnoException).code ?? '')) return false;
+    throw error;
+  }
+}
+
 async function flush(file: string): Promise<void> {
   // Windows flushes only what is open for writing, which a read-only file cannot be.
   const { mode } = await stat(file);
   const unlock = process.platform === 'win32' && (mode & 0o200) === 0;
   if (unlock) await chmod(file, mode | 0o200);
   try {
-    const handle = await open(file, process.platform === 'win32' ? 'r+' : 'r');
-    try {
-      await handle.sync();
-    } finally {
-      await handle.close();
-    }
+    await syncAt(file);
   } finally {
     if (unlock) await chmod(file, mode);
+  }
+}
+
+async function syncAt(place: string): Promise<void> {
+  const handle = await open(place, process.platform === 'win32' ? 'r+' : 'r');
+  try {
+    await handle.sync();
+  } finally {
+    await handle.close();
   }
 }

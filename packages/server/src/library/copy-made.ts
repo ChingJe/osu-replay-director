@@ -27,6 +27,12 @@ export class CopyMade {
     return new CopyMade(made);
   }
 
+  /** Every folder that holds the name of something the move made. */
+  folders(tree: Tree, to: string): string[] {
+    const inside = ['', ...tree.dirs].map((dir) => path.join(to, dir));
+    return [...inside, ...this.#made.map((folder) => path.dirname(folder))];
+  }
+
   /**
    * Removes each copy that `from` still holds the original of; the answer is what stays.
    * `compared`: see `MoveRecord.files`.

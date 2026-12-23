@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { flushFile } from '../src/fs/flush-file.ts';
+import { flushFile, flushFolder } from '../src/fs/flush-file.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 const failures = vi.hoisted(() => ({ codes: [] as string[] }));
@@ -48,4 +48,20 @@ it.each(['EISDIR', 'EINVAL', 'ENOTSUP', 'ENOSYS'])(
 it.each(['EIO', 'ENOSPC'])('fails when the disk does (%s)', async (code) => {
   failures.codes = [code];
   await expect(flushFile(file)).rejects.toMatchObject({ code });
+});
+
+it.each(['EISDIR', 'EINVAL', 'EPERM', 'EACCES'])(
+  'says without waiting that a folder cannot be flushed (%s)',
+  async (code) => {
+    failures.codes = [code, code];
+    expect(await flushFolder(root)).toBe(false);
+    expect(failures.codes).toEqual([code]);
+    failures.codes = [];
+  },
+);
+
+it('flushes a folder, and fails when the disk does', async () => {
+  expect(await flushFolder(root)).toBe(true);
+  failures.codes = ['EIO'];
+  await expect(flushFolder(root)).rejects.toMatchObject({ code: 'EIO' });
 });

@@ -38,7 +38,7 @@ import type {
 import type { DataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
 import { freeSpace, spaceMargin } from '../fs/free-space.ts';
-import { flushFile } from '../fs/flush-file.ts';
+import { flushFile, flushFolder } from '../fs/flush-file.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import { isLockError, retryWhileLocked } from '../fs/file-locks.ts';
 import { folderContains } from '../inside.ts';
@@ -64,6 +64,7 @@ import type { LibrarySetting } from './library-setting.ts';
 import { CopyMade } from './copy-made.ts';
 import { printPair, sameContents } from './file-print.ts';
 import type { PairPrint } from './file-print.ts';
+import { MOVE_RECORD_FILE } from './move-record.ts';
 import { OldLibrary } from './old-library.ts';
 import { placeAt, placeRenamed } from './remove-twin.ts';
 import type { Place } from './remove-twin.ts';
@@ -543,6 +544,11 @@ export class LibraryLocationService {
     const copy = await CopyMade.at(to);
     const copied = new Map<string, PairPrint>();
     const unflushed = new Set<string>();
+    const holdBack = (folder: string): void => {
+      for (const file of tree.files) {
+        if (folderContains(folder, path.join(to, file.path), false)) unflushed.add(file.path);
+      }
+    };
     const places = { from: await placeAt(from), to: { folder: to, real: null } as Place };
     const removeCopy = () => copy.remove(places, tree, copied, this.#options.warn);
     try {
@@ -577,6 +583,9 @@ export class LibraryLocationService {
         verifying.step(file.size);
       }
       verifying.end();
+      for (const folder of copy.folders(tree, to)) {
+        if (!(await flushFolder(folder))) holdBack(folder);
+      }
     } catch (error) {
       await this.#old.tell(await removeCopy());
       throw moveError(error);
@@ -602,7 +611,14 @@ export class LibraryLocationService {
       const dirs = new Set(tree.dirs);
       await this.#old.record({ id, from, to, real, aside, files: copied, dirs }, unflushed);
       await this.#write(next);
-      await flushFile(settingsFile);
+      const settings = path.dirname(settingsFile);
+      const written = [
+        await flushFile(path.join(settings, MOVE_RECORD_FILE)),
+        await flushFile(settingsFile),
+        await flushFolder(settings),
+      ];
+      // Were the settings to name the old folder again, it would have to be whole.
+      if (written.includes(false)) for (const file of tree.files) unflushed.add(file.path);
       await beforeStep?.('switch');
       const now = await readTree(from);
       const mayMove = now.others.length === 0 && osuInTree(now) === null;

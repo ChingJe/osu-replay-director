@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import type { Dirent } from 'node:fs';
 import {
   chmod,
   mkdir,
@@ -26,7 +27,8 @@ import { oneSet } from './library-rig.ts';
 const files = vi.hoisted(() => ({
   hashed: null as ((file: string) => Promise<void>) | null,
   flushed: [] as string[],
-  cannotFlush: false,
+  /** Files (by the end of the path) and folders that cannot be flushed. */
+  cannotFlush: [] as string[],
 }));
 vi.mock('../src/fs/file-hash.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/fs/file-hash.ts')>();
@@ -42,9 +44,14 @@ vi.mock('../src/fs/flush-file.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/fs/flush-file.ts')>();
   return {
     flushFile: async (file: string) => {
-      if (files.cannotFlush && file.endsWith('a.osu')) return false;
+      if (files.cannotFlush.some((name) => file.endsWith(name))) return false;
       files.flushed.push(file);
       return actual.flushFile(file);
+    },
+    flushFolder: async (folder: string) => {
+      if (files.cannotFlush.includes(folder)) return false;
+      files.flushed.push(folder);
+      return actual.flushFolder(folder);
     },
   };
 });
@@ -108,7 +115,7 @@ beforeEach(async () => {
   await writeFile(path.join(old, 'settings.json'), 'portable');
 });
 afterEach(async () => {
-  Object.assign(files, { hashed: null, flushed: [], cannotFlush: false });
+  Object.assign(files, { hashed: null, flushed: [], cannotFlush: [] });
   await removeTempRoot(root);
 });
 
@@ -595,14 +602,40 @@ describe('an old file', () => {
         if (step === 'remove') atFirst ??= [...files.flushed];
       },
     }).move(target);
-    const copies = (await readdir(target, { recursive: true, withFileTypes: true }))
-      .filter((entry) => entry.isFile())
-      .map((entry) => path.join(entry.parentPath, entry.name));
-    expect(atFirst).toEqual(expect.arrayContaining(copies));
+    const made = await readdir(target, { recursive: true, withFileTypes: true });
+    const madeOf = (isWanted: (entry: Dirent) => boolean) =>
+      made.filter(isWanted).map((entry) => path.join(entry.parentPath, entry.name));
+    const copies = madeOf((entry) => entry.isFile());
+    const folders = [...madeOf((entry) => entry.isDirectory()), target, root];
+    const settings = [recordFile(), settingsFile, path.dirname(settingsFile)];
+    expect(atFirst!.slice(0, copies.length).sort()).toEqual(copies.sort());
+    expect(atFirst!.slice(copies.length, -settings.length).sort()).toEqual(folders.sort());
+    expect(atFirst!.slice(-settings.length)).toEqual(settings);
   });
 
+  it.each([
+    ['its folder', () => path.dirname(copy()), false],
+    ['a folder above it', () => path.join(target, 'songs'), false],
+    ['the new folder', () => target, true],
+    ['the folder that holds the new one', () => root, true],
+    ['the settings folder', () => path.dirname(settingsFile), true],
+    ['the settings file', () => settingsFile, true],
+  ] as [string, () => string, boolean][])(
+    'waits for the next start when %s may not be on the disk',
+    async (_what, unflushed, all) => {
+      files.cannotFlush = [unflushed()];
+      await service().move(target);
+      expect(library.dataDir()).toBe(target);
+      const aside = await oldNow();
+      expect(existsSync(path.join(aside, SET))).toBe(true);
+      expect(existsSync(path.join(aside, 'settings.json'))).toBe(all);
+      await restart();
+      expect(await placeOfOld()).toEqual([]);
+    },
+  );
+
   it('waits for the next start when its copy may not be on the disk', async () => {
-    files.cannotFlush = true;
+    files.cannotFlush = ['a.osu'];
     const location = service();
     await location.move(target);
     expect(library.dataDir()).toBe(target);
