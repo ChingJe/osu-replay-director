@@ -158,6 +158,15 @@ describe('a reset while the new place of a move is away', () => {
     expect(await snapshotTree(left!.folder)).toEqual(before);
   });
 
+  it('says nothing more once the user has chosen it again', async () => {
+    const from = path.join(root, 'x');
+    await importBytes((await openTestLibrary(from)).library, root, 'mine.osz', oneSet);
+    const started = await interrupted(from, 'switch');
+    await started.resetLocation();
+    await started.use(from);
+    expect(await started.leftBehind(false)).toEqual([]);
+  });
+
   it('says it of the default library when another is in its place by now', async () => {
     const started = await interrupted(old, 'reopen');
     await importBytes(library, root, 'mine.osz', oneSet);
