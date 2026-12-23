@@ -1,12 +1,20 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY } from '../shared.ts';
 import {
+  blocksTrack,
+  bracketTrack,
+  cutTrack,
+  linesTrack,
+  paperTrack,
+  slabsTrack,
+} from './combo-track-bars.ts';
+import {
   ALIVE,
   AT_BEST,
   BEST_SHOWN,
   FC_SHOWN,
-  FILL_FLASH,
   LENGTH_KNOWN,
+  comboFill,
   share,
 } from './combo-track-values.ts';
 import type { DrawnTrack } from './combo-track-values.ts';
@@ -31,14 +39,7 @@ function plainTrack(tokens: SetTokens, shape: TrackPlain): DrawnTrack {
     fillColour: 'theme.accent',
     nodes: [
       { type: 'rect', id: 'track', ...track, fill: tokens.palette.rest },
-      {
-        type: 'rect',
-        id: 'fill',
-        ...track,
-        width: `${share('combo')} * ${track.width}`,
-        fill: 'theme.accent',
-        ...FILL_FLASH,
-      },
+      comboFill(track, 'theme.accent'),
       {
         type: 'rect',
         id: 'cap',
@@ -62,10 +63,8 @@ function plainTrack(tokens: SetTokens, shape: TrackPlain): DrawnTrack {
         id: 'fc',
         visible: FC_SHOWN,
         text: 'FC',
-        x: track.x + track.width,
-        y: fc.y,
+        ...fc,
         align: 'right',
-        size: fc.size,
         colour: 'theme.accent',
       }),
     ],
@@ -76,13 +75,25 @@ function drawnTrack(tokens: SetTokens, shape: ComboTrackShape): DrawnTrack {
   switch (shape.kind) {
     case 'plain':
       return plainTrack(tokens, shape);
+    case 'blocks':
+      return blocksTrack(tokens, shape);
+    case 'lines':
+      return linesTrack(tokens, shape);
+    case 'slabs':
+      return slabsTrack(tokens, shape);
+    case 'paper':
+      return paperTrack(tokens, shape);
+    case 'bracket':
+      return bracketTrack(tokens, shape);
+    case 'cut':
+      return cutTrack(tokens, shape);
   }
 }
 
 export function comboTrackSet(tokens: SetTokens, shape: ComboTrackShape): StylePackManifest {
   const { width, height } = boxAndPlace('combo').box;
   const { number } = shape;
-  const { nodes, numberMarkColour, fillColour } = drawnTrack(tokens, shape);
+  const { nodes, numberMarkColour, fillColour, rule } = drawnTrack(tokens, shape);
   const { breakFlash } = tokens.counters;
   const burst = typeof breakFlash === 'object' ? breakFlash : null;
   const flash = { keyframes: 'break', ...BREAK_FLASH };
@@ -149,6 +160,7 @@ export function comboTrackSet(tokens: SetTokens, shape: ComboTrackShape): StyleP
               width,
               height,
               ...(breakFlash === 'plate' ? { plate: { animations: [flash] } } : {}),
+              ...(rule === undefined ? {} : { rule }),
             }),
             // The numbers' shake moves a group of its own: the keyframes set its x from 0.
             burst === null

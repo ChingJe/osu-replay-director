@@ -365,6 +365,7 @@ describe('resolveClipLooks', () => {
 
   it.each([
     ['chase', 'leaderboard', 'near', 3, LOOK_IDS.length],
+    ['track', 'combo', 'notch', false, LOOK_IDS.length],
     ['badge', 'stars', 'difficulty', false, LOOK_IDS.length - 1],
   ] as const)(
     'draws each look’s %s in the default in a program that knows no optional style, with a warning',

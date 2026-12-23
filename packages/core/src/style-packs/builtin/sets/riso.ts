@@ -238,6 +238,18 @@ export const RISO_TOKENS: SetTokens = {
     plates: { raised: RISO_INKS.flat, smallInk: INK, onLight: INK },
   },
   variants: {
+    comboTrack: {
+      shape: {
+        kind: 'paper',
+        secondInk: SECOND_INK,
+        number: { x: 13, y: 17.5, markSize: 20 },
+        track: { x: 14, y: 33, width: 202, height: 9 },
+        off: 3,
+        base: { y: 45, height: 2 },
+        cap: { x: 216, y: 30, width: 3, height: 17 },
+        fc: { x: 217, y: 17, size: 19, weight: 900, off: 1.5 },
+      },
+    },
     badge: {
       shape: {
         kind: 'paper',

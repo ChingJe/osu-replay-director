@@ -1,0 +1,91 @@
+## normal
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,41.25 #15c5c5c2b9 closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  group#numbers 18,0 0x0
+    text#value 0,20 0x0 "412" numbers 28 w600 left/middle #f3efff
+    text#mark 42,21.98 0x0 "x" numbers 19 w600 left/middle #a49dbb
+  group#length 0,0 0x0
+    polygon#track 16,37 0x0 6 points 0,5..5,10 #d15009ef28 closed fill #2c2342 stroke 1 #5a48a0
+    polygon#fill 16,37 0x0 6 points 0,5..5,10 #c994d4b4a0 closed fill #a47dff
+    rect#fill-core 22,41 43.36x2 fill #d9cbff opacity 0.55
+    polygon#notch 80.87,42 0x0 4 points 0,-8..-8,0 #299b096276 closed fill #4a3d6a stroke 1.5 #d9cbff
+
+## low-health
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,41.25 #15c5c5c2b9 closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  group#numbers 18,0 0x0
+    text#value 0,20 0x0 "412" numbers 28 w600 left/middle #f3efff
+    text#mark 42,21.98 0x0 "x" numbers 19 w600 left/middle #a49dbb
+  group#length 0,0 0x0
+    polygon#track 16,37 0x0 6 points 0,5..5,10 #d15009ef28 closed fill #2c2342 stroke 1 #5a48a0
+    polygon#fill 16,37 0x0 6 points 0,5..5,10 #c994d4b4a0 closed fill #a47dff
+    rect#fill-core 22,41 43.36x2 fill #d9cbff opacity 0.55
+    polygon#notch 80.87,42 0x0 4 points 0,-8..-8,0 #299b096276 closed fill #4a3d6a stroke 1.5 #d9cbff
+
+## after-break
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,41.25 #15c5c5c2b9 closed fill #c25457 stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  group#numbers 18,0 0x0
+    text#value 0,20 0x0 "0" numbers 28 w600 left/middle #f3efff
+    text#mark 14,21.98 0x0 "x" numbers 19 w600 left/middle #a49dbb
+  group#length 0,0 0x0
+    polygon#track 16,37 0x0 6 points 0,5..5,10 #d15009ef28 closed fill #2c2342 stroke 1 #5a48a0
+    polygon#notch 80.87,42 0x0 4 points 0,-8..-8,0 #299b096276 closed fill #4a3d6a stroke 1.5 #d9cbff
+
+## steady
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,41.25 #15c5c5c2b9 closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  group#numbers 18,0 0x0
+    text#value 0,20 0x0 "520" numbers 28 w600 left/middle #f3efff
+    text#mark 42,21.98 0x0 "x" numbers 19 w600 left/middle #a49dbb
+  group#length 0,0 0x0
+    polygon#track 16,37 0x0 6 points 0,5..5,10 #d15009ef28 closed fill #2c2342 stroke 1 #5a48a0
+    polygon#fill 16,37 0x0 6 points 0,5..5,10 #b62a97eb46 closed fill #a47dff
+    rect#fill-core 22,41 57.87x2 fill #d9cbff opacity 0.55
+    polygon#notch 80.87,42 0x0 4 points 0,-8..-8,0 #299b096276 closed fill #f3efff stroke 1.5 #15111f
+    group#fc-tag 184,9 0x0
+      polygon#fc-plate 0,0 0x0 6 points 0,7..0,21 #96d0a77e75 closed fill #a47dff
+      text#fc 20.5,10.8 0x0 "FC" body 14 w800 center/middle #15111f
+
+## kiai-beat
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,41.25 #15c5c5c2b9 closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  group#numbers 18,0 0x0
+    text#value 0,20 0x0 "412" numbers 28 w600 left/middle #f3efff
+    text#mark 42,21.98 0x0 "x" numbers 19 w600 left/middle #a49dbb
+  group#length 0,0 0x0
+    polygon#track 16,37 0x0 6 points 0,5..5,10 #d15009ef28 closed fill #2c2342 stroke 1 #5a48a0
+    polygon#fill 16,37 0x0 6 points 0,5..5,10 #c994d4b4a0 closed fill #a47dff
+    rect#fill-core 22,41 43.36x2 fill #d9cbff opacity 0.55
+    polygon#notch 80.87,42 0x0 4 points 0,-8..-8,0 #299b096276 closed fill #4a3d6a stroke 1.5 #d9cbff
+
+## no-api
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,41.25 #15c5c5c2b9 closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  group#numbers 18,0 0x0
+    text#value 0,20 0x0 "412" numbers 28 w600 left/middle #f3efff
+    text#mark 42,21.98 0x0 "x" numbers 19 w600 left/middle #a49dbb
+  group#length 0,0 0x0
+    polygon#track 16,37 0x0 6 points 0,5..5,10 #d15009ef28 closed fill #2c2342 stroke 1 #5a48a0
+    polygon#fill 16,37 0x0 6 points 0,5..5,10 #c994d4b4a0 closed fill #a47dff
+    rect#fill-core 22,41 43.36x2 fill #d9cbff opacity 0.55
+    polygon#notch 80.87,42 0x0 4 points 0,-8..-8,0 #299b096276 closed fill #4a3d6a stroke 1.5 #d9cbff
+
+## no-performance
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,41.25 #15c5c5c2b9 closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  group#numbers 18,0 0x0
+    text#value 0,20 0x0 "412" numbers 28 w600 left/middle #f3efff
+    text#mark 42,21.98 0x0 "x" numbers 19 w600 left/middle #a49dbb
+  group#length 0,0 0x0
+    polygon#track 16,37 0x0 6 points 0,5..5,10 #d15009ef28 closed fill #2c2342 stroke 1 #5a48a0
+    polygon#fill 16,37 0x0 6 points 0,5..5,10 #c994d4b4a0 closed fill #a47dff
+    rect#fill-core 22,41 43.36x2 fill #d9cbff opacity 0.55
+    polygon#notch 80.87,42 0x0 4 points 0,-8..-8,0 #299b096276 closed fill #4a3d6a stroke 1.5 #d9cbff
