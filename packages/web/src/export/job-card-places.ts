@@ -12,7 +12,7 @@ import type { EditTimeline } from '@ord/core/edit';
 import { BoardPool } from '../playback/board-pool.ts';
 import type { OnlineParts } from '../playback/online-play.ts';
 import { cardPlacesOfPlay } from './play-card-places.ts';
-import { loadWidgetSources } from '../playback/widget-sources.ts';
+import { loadWidgetSources } from '../playback/widget-load.ts';
 import type { ExportPlay } from './export-play.ts';
 
 /** What the judgement is made from. */

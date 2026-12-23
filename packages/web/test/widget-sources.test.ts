@@ -34,7 +34,8 @@ import type {
   PlayPerformance,
 } from '@ord/core';
 import { replyOn } from '../../../test-support/website-answer.ts';
-import { applyWidgetFrame, loadWidgetSources } from '../src/playback/widget-sources.ts';
+import { loadWidgetSources } from '../src/playback/widget-load.ts';
+import { applyWidgetFrame } from '../src/playback/widget-sources.ts';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { newTimeline } from './project-fixtures.ts';
@@ -42,7 +43,7 @@ import { askOnlineParts, askThrough, loadAvatars } from '../src/playback/online-
 import { BoardPool } from '../src/playback/board-pool.ts';
 import type { OnlineParts } from '../src/playback/online-play.ts';
 import { projectBoardQueries } from '../src/playback/project-boards.ts';
-import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
+import type { WidgetSourceInput } from '../src/playback/widget-load.ts';
 import type { HudState } from '../src/render/types.ts';
 import { osuFile } from '../../../test-support/osu-file.ts';
 

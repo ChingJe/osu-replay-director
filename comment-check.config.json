@@ -127,7 +127,6 @@
     "packages/web/src/playback/board-pool.ts": 13,
     "packages/web/src/playback/flashlight.ts": 22,
     "packages/web/src/playback/session.ts": 22,
-    "packages/web/src/playback/widget-sources.ts": 13,
     "packages/web/src/prefs/prefs-split.ts": 23,
     "packages/web/src/project/project-files.ts": 14,
     "packages/web/src/project/project.ts": 14,

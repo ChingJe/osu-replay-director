@@ -37,7 +37,7 @@ import { BoardPool } from '../src/playback/board-pool.ts';
 import { replayRules } from '../src/playback/replay-source.ts';
 import { playStartTime } from '../src/playback/start-time.ts';
 import { askThrough } from '../src/playback/online-play.ts';
-import { loadWidgetSources } from '../src/playback/widget-sources.ts';
+import { loadWidgetSources } from '../src/playback/widget-load.ts';
 import type { HudState } from '../src/render/types.ts';
 import { buildSceneData, sceneDataAt } from '../src/scenes/build-scene-data.ts';
 

@@ -1,36 +1,19 @@
 /**
- * Loads what the information widgets need about a play (`WidgetSources`): the pp of the play
- * (`pp.difficulty` and `pp.play` with `scoreSnapshots` of one run of the whole play), the
- * beatmap's tempo, and what the osu! website tells of the play (`online-play.ts`: the beatmap's
- * page and leaderboard, the player's profile, their pictures). Every part is optional: one that
- * fails or is unavailable (no helper, no API, offline) stays null (no pictures: empty) and the
- * playback goes on.
- *
- * The player asks the website when a playback is loaded (`feedWidgets`): the widgets show as
- * soon as the website's answers are in, with the players' initials, and the pictures replace
- * the initials as they arrive. The export draws from what its job kept of the website's answers
- * (`ExportJob.online`), so that both show the same and the export asks the website nothing.
+ * Loads what the information widgets of a playback draw (`WidgetFeed`), in the background, and
+ * brings it up to date with the boards the project asks for. An export draws from what its job
+ * kept of it (`ExportJob.online`): both show the same, and the export asks the website nothing.
  */
 
 import {
-  beatmapBpm,
   boardQueryKey,
   boardRows,
   clockRate,
   NO_CARD_PLACES,
-  fixedPlayTokens,
   isMd5Hex,
-  lastObjectEnd,
-  recordValues,
-  modsToken,
-  scoreSnapshots,
-  sliderBreaksUntilFail,
   widgetFrameAt,
 } from '@ord/core';
 import type {
-  AppliedMod,
   AvatarRef,
-  Beatmap,
   BoardQuery,
   BoardRowEntry,
   CardPlaceJudge,
@@ -40,16 +23,8 @@ import type {
   LeaderboardOrder,
   LeaderboardSource,
   LiveValues,
-  OrdBridge,
-  OsuBeatmap,
-  OsuUser,
-  PlayIdentity,
-  PlayPerformance,
-  ProcessedBeatmap,
   Replay,
   RuleSet,
-  RulesClient,
-  TextValues,
   WidgetSources,
 } from '@ord/core';
 import { call } from '../ipc.ts';
@@ -65,171 +40,7 @@ import type { ProjectBoards } from './project-boards.ts';
 import { skinNames } from '../library/skin-name.ts';
 import type { HudState } from '../render/types.ts';
 import type { PlayData, PlayTarget } from './load.ts';
-import { markedFailTime } from './timeline-markers.ts';
-
-/** Most snapshots `pp.play` takes in one request. */
-const MAX_SNAPSHOTS = 100_000;
-
-export interface WidgetSourceInput {
-  bridge: Pick<OrdBridge, 'invoke'>;
-  /** The difficulty in the library (for the pp channels). */
-  beatmapKey: { setId: string; md5: string };
-  parsed: Beatmap;
-  beatmap: ProcessedBeatmap;
-  client: RulesClient;
-  mods: readonly AppliedMod[];
-  clockRate: number;
-  introStart: number;
-  /** Every event of one run of the whole play (`recordPlay(...).events`). */
-  events: readonly GameEvent[];
-  /** The replay's player name; "Auto" for Auto (no online lookup then). */
-  playerName: string;
-  /**
-   * When the play was played, ms since 1970 (a replay's own date; Auto's, when its playback was
-   * loaded: `PlaybackSetup.playedAt`): the `{date}` of the text the user adds. Null when not
-   * known.
-   */
-  playedAt: number | null;
-  /**
-   * The zone that date is written in, minutes ahead of UTC (an export job's `utcOffset`); null:
-   * this computer's.
-   */
-  utcOffset: number | null;
-  /** The name of the skin the video is drawn with (the `{skin}` token). */
-  skinName: string;
-  /**
-   * The library's names of its skins by id (`skinNames`): the `{skin}` of a text is the name of
-   * the skin drawn at its moment. A skin it does not list writes nothing.
-   */
-  skinNames?: ReadonlyMap<string, string>;
-  /**
-   * What the website tells of the play (`askOnlineParts`, or an export job's `online`), which
-   * may still be coming: the pp are asked for meanwhile.
-   */
-  online: OnlineParts | Promise<OnlineParts>;
-  /**
-   * Whether to ask the pp calculator (`pp.difficulty`, `pp.play`); when false the pp, stars and
-   * strains stay null. True when absent.
-   */
-  performance?: boolean;
-  /** The website's leaderboards of the play: loaded (or kept by a job) by the caller, ranked here for the play. */
-  boards: BoardPool;
-}
-
-/** The play's total score at the end of the events, in its client's own units (the HUD's score). */
-function finalScore(events: readonly GameEvent[]): number | null {
-  return recordValues(events).scores.at(-1)?.value ?? null;
-}
-
-/**
- * Who the play is, for taking its own uploaded score off the leaderboard (see `RankedPlay`): its
- * player, its final pp (none for a play that failed, which the website gives none) and its mods.
- */
-function uploadedPlay(
-  player: Pick<OsuUser, 'userId'> | null,
-  performance: Pick<PlayPerformance, 'finalPp'> | null,
-  failedAt: number | null,
-  mods: readonly AppliedMod[],
-  client: RulesClient,
-  score: number | null,
-): PlayIdentity {
-  return {
-    userId: player?.userId ?? null,
-    pp: failedAt === null ? (performance?.finalPp ?? null) : null,
-    score: failedAt === null ? score : null,
-    mods: mods.map((mod) => mod.acronym),
-    client,
-  };
-}
-
-export async function loadWidgetSources(input: WidgetSourceInput): Promise<WidgetSources> {
-  const { beatmap } = input;
-  const ask = askThrough(input.bridge);
-  const mods = [...input.mods];
-  const key = { setId: input.beatmapKey.setId, md5: input.beatmapKey.md5 };
-  // Without the difficulty's MD5 nothing can be asked about it.
-  const known = isMd5Hex(key.md5);
-  const calculate = known && input.performance !== false;
-  const snapshots = calculate ? scoreSnapshots(input.events, beatmap, input.client, mods) : [];
-  const [difficulty, performance, online] = await Promise.all([
-    calculate ? ask('pp.difficulty', { beatmap: key, mods }) : Promise.resolve(null),
-    calculate && snapshots.length <= MAX_SNAPSHOTS
-      ? ask('pp.play', { beatmap: key, mods, snapshots })
-      : Promise.resolve(null),
-    input.online,
-  ]);
-  const objects = beatmap.hitObjects;
-  input.boards.setPlay({
-    client: input.client,
-    hasPp: performance !== null,
-    ...(online.player === null
-      ? {}
-      : { player: { userId: online.player.userId, name: input.playerName } }),
-    uploaded: uploadedPlay(
-      online.player,
-      performance,
-      markedFailTime(input.events),
-      mods,
-      input.client,
-      finalScore(input.events),
-    ),
-  });
-  return {
-    client: input.client,
-    mods,
-    clockRate: input.clockRate,
-    firstObjectTime: objects[0]?.time ?? 0,
-    lastObjectEnd: lastObjectEnd(objects),
-    introStart: input.introStart,
-    // The file's times, moved as the beatmap's objects are (old formats are 24 ms late).
-    bpm: beatmapBpm(input.parsed.timingPoints).map(({ time, value }) => ({
-      time: time + beatmap.timeOffset,
-      value,
-    })),
-    difficulty,
-    performance,
-    boards: input.boards.lookup,
-    player: online.player,
-    playerName: input.playerName,
-    avatars: online.avatars.map((avatar) => ({ ...avatar })),
-    // The page of the beatmap when the `.osu` does not say: the website's.
-    playText: playText(input, online.beatmap),
-    ...(input.skinNames === undefined ? {} : { skinNames: input.skinNames }),
-    markedFailTime: markedFailTime(input.events),
-    sliderBreakTimes: sliderBreaksUntilFail(input.events)
-      .map((info) => info.time)
-      .sort((a, b) => a - b),
-  };
-}
-
-/**
- * The text tokens fixed for the play: the beatmap's metadata, the player, the mods, the date, the
- * skin and the beatmap's page (by its `.osu`'s ids, else by `online`, the website's beatmap).
- */
-function playText(
-  input: Pick<
-    WidgetSourceInput,
-    'parsed' | 'playerName' | 'mods' | 'playedAt' | 'utcOffset' | 'skinName'
-  >,
-  online: OsuBeatmap | null,
-): TextValues {
-  const { metadata } = input.parsed;
-  return {
-    player: input.playerName,
-    artist: metadata.artist,
-    title: metadata.title,
-    diff: metadata.version,
-    mapper: metadata.creator,
-    mods: modsToken(input.mods),
-    ...fixedPlayTokens({
-      playedAt: input.playedAt,
-      utcOffset: input.utcOffset,
-      skin: input.skinName,
-      ids: metadata,
-      online,
-    }),
-  };
-}
+import { loadWidgetSources } from './widget-load.ts';
 
 /** The boards `queries` name as one text, whatever their order. */
 function queryKeys(queries: readonly Readonly<BoardQuery>[]): string {
