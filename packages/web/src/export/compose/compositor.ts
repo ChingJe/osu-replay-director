@@ -719,7 +719,15 @@ export class Compositor {
     // The part is shared by every clip of its look: it is brought to this layer's state right
     // before it is drawn, and again when a deferred front is drawn.
     const show = (): ShownElement =>
-      elements.show(key, rect, layer.anchor, data.state, data.beatmapTime, layer.clock);
+      elements.show(
+        key,
+        rect,
+        layer.anchor,
+        data.state,
+        data.beatmapTime,
+        layer.clock,
+        layer.clipId,
+      );
     const shown = show();
     // The part is shared: what a text drew is kept with the clip that made it, for the monitor.
     if (layer.type === 'text') this.textBoxes.set(layer.clipId, elements.textLines(key));
