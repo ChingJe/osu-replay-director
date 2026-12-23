@@ -123,10 +123,11 @@ describe.each(AREAS)('for %s', (area, covered) => {
     // The title starts where the tallest cover ends.
     const title = covered.top === 230 ? [] : ['vertical-title-text'];
     expect([...plan.moves.keys()]).toEqual([...title, 'vertical-player-text']);
-    expect(plan).toMatchObject({ stays: [], tooTall: { above: null, below: null } });
-    // Its box goes to x 888, 8 px over the buttons of Reels; its lines are centred in it.
-    const isUnderButtons = (covered.buttons?.left ?? 1080) < 888;
-    expect(plan.beside).toEqual(isUnderButtons ? ['vertical-player-text'] : []);
+    expect(plan).toMatchObject({
+      stays: [],
+      beside: [],
+      tooTall: { above: null, below: null },
+    });
     const after = pressed(before, covered);
     expect(drawn(after, 'vertical-title-text').top).toBeCloseTo(covered.top, 6);
     expect(drawn(after, 'vertical-player-text').bottom).toBeCloseTo(1920 - covered.bottom, 6);

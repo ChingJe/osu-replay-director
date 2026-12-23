@@ -35,7 +35,7 @@ const ADDED_TEXTS: readonly AddedText[] = [
     id: 'vertical-player',
     name: 'Player and mods',
     text: '{player}\n+{mods} · ★{stars}',
-    box: { x: 192, y: 1313, width: 696, height: 220 },
+    box: { x: 200, y: 1313, width: 680, height: 220 },
     size: 52,
   },
 ];

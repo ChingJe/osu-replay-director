@@ -55,7 +55,7 @@ const LOOKS = ['builtin:showcase', 'builtin:stable-plus'] as const;
 /** The added texts above and below the picture. */
 const TEXTS = [
   { x: 72, y: 230, width: 936, height: 370 },
-  { x: 192, y: 1313, width: 696, height: 220 },
+  { x: 200, y: 1313, width: 680, height: 220 },
 ];
 /** What is left of the frame above and below the picture with nothing but the blurred background. */
 const BACKDROP = [
