@@ -188,8 +188,8 @@ export class ElementLayers {
 
   /**
    * Brings the part of look `key` to `state` at beatmap time `time` (`clock`: the file time of a
-   * picture or video, ms) and puts it where a clip with box `rect` and `anchor` has it (before
-   * the clip's transform). Returns the holders to draw, underlay first. What a part shows is a
+   * picture or video, ms; `clipId`: the clip drawn) and puts it where a clip with box `rect` and
+   * `anchor` has it (before the clip's transform). Returns the holders to draw, underlay first. What a part shows is a
    * function of the state and the time alone (it keeps nothing from one frame to the next but
    * caches), so a frame that is skipped needs no call: the one after it shows what it would have.
    * Clips of one look share the part: call it right before drawing each clip's layer.
@@ -201,6 +201,7 @@ export class ElementLayers {
     state: Readonly<HudState>,
     time: number,
     clock: number | null,
+    clipId?: string,
   ): ShownElement {
     const placed = this.placed(key);
     const { part, style } = placed;
@@ -222,7 +223,8 @@ export class ElementLayers {
       holder.rotation = 0;
       holder.alpha = 1;
     }
-    part.update(clock === null ? state : { ...state, videoTime: clock }, time);
+    const timed = clock === null ? state : { ...state, videoTime: clock };
+    part.update(clipId === undefined ? timed : { ...timed, clipId }, time);
     return { under: placed.under, front: placed.front };
   }
 

@@ -56,18 +56,20 @@ export type Reached = 'asked' | 'step' | 'ahead';
 /**
  * The frame to decode for a clock at frame `target` with the decoder at `head`, null when the
  * clock has yet to come to `head`. `lead` is how many frames the clock goes on during a step.
+ * Without `runs` the frames after the one asked for are not kept, whatever was reached.
  */
 export function nextDecode(
   at: { readonly head: number; readonly reached: Reached; readonly step: number },
   target: number,
   lead: number,
   last: number,
+  runs = true,
 ): { index: number; reached: Reached } | null {
   const { head, reached, step } = at;
   if (target < head && reached === 'ahead') return null;
   // The frames that came out after a step's last are closed: one of them would be decoded again
   // from its key frame, so a step is never followed by the frame asked for.
-  const near = target - head <= MIN_STEP && reached !== 'step';
+  const near = runs && target - head <= MIN_STEP && reached !== 'step';
   if (target <= head || near) return { index: target, reached: 'asked' };
   if (target > head + step) return { index: head + step, reached: 'step' };
   const meeting = Math.max(head + MIN_STEP, target + lead);

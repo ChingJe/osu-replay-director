@@ -332,8 +332,9 @@ export class PlanRenderer {
     for (const layer of clipLayers(layers)) {
       if (layer.kind !== 'element' || layer.clock === null || layer.offline !== null) continue;
       const source = this.mediaOf.get(layer.clipId);
-      if (source !== undefined) needs.push({ ...source, time: layer.clock });
+      if (source !== undefined) needs.push({ ...source, clip: layer.clipId, time: layer.clock });
     }
+    windowAssetMedia().onScreen(needs);
     if (needs.length === 0) return;
     // Drawn as it is when not waiting: drawing asks the media for the frames it lacks.
     if (!wait) return;

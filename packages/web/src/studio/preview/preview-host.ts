@@ -317,6 +317,7 @@ export class PreviewHost {
       this.asks.shown();
     } else {
       this.transport?.pause();
+      windowAssetMedia().onScreen([]);
       // A preview that is not shown asks the website nothing: the player, or an export, may be
       // running meanwhile, and its asks are the ones that count.
       this.disarmPrepare();
@@ -765,6 +766,7 @@ export class PreviewHost {
     this.transport?.dispose();
     this.sound?.dispose();
     this.renderer?.dispose();
+    windowAssetMedia().onScreen([]);
     this.holder.remove();
     this.config.stage.removeAttribute('data-preview-on');
   }

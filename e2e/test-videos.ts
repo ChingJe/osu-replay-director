@@ -52,6 +52,45 @@ export function makeVideo(file: string, video: readonly string[], audio: readonl
   ]);
 }
 
+export const NUMBERED_FPS = 60;
+/** How many blocks along the top edge of the numbered video hold a frame's number, lowest bit first. */
+export const NUMBER_BITS = 12;
+
+/**
+ * A video whose frames hold their number in binary along the top edge (a fifth of the height, light
+ * blocks for ones) over a busy picture, with a key frame every eight seconds and no sound.
+ */
+export function makeNumberedVideo(file: string, seconds: number): void {
+  ffmpeg([
+    '-f',
+    'lavfi',
+    '-i',
+    `testsrc2=size=640x360:rate=${NUMBERED_FPS}:duration=${seconds}`,
+    '-f',
+    'lavfi',
+    '-i',
+    `color=c=black:s=${NUMBER_BITS}x2:r=${NUMBERED_FPS}:d=${seconds},format=gray,geq=lum='if(gte(mod(floor(N/pow(2,X)),2),1),235,16)'`,
+    '-filter_complex',
+    '[0:v]hue=h=t*180,format=yuv420p[bg];[1:v]scale=640:72:flags=neighbor,format=yuv420p[bar];[bg][bar]overlay=0:0',
+    '-c:v',
+    'libx264',
+    '-preset',
+    'medium',
+    '-g',
+    '480',
+    '-keyint_min',
+    '480',
+    '-sc_threshold',
+    '0',
+    '-bf',
+    '2',
+    '-pix_fmt',
+    'yuv420p',
+    '-an',
+    file,
+  ]);
+}
+
 /**
  * A video `seconds` long that costs little to make and to read (64×36 at one frame a second) with
  * a 440 Hz tone for its sound: for the tests of sounds of media files that are longer than the

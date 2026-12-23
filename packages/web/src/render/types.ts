@@ -169,6 +169,8 @@ export interface HudState {
    * which works it out from the beatmap time (see `elementTime`).
    */
   videoTime?: number;
+  /** The clip an element is drawn for, which a video keeps its frame by; absent in the player. */
+  clipId?: string;
   /**
    * The id of the skin the video draws the play with at the frame's moment (`VideoLook.skinAt`):
    * what the `{skin}` of a text is the name of. Absent where it is not known: the text then
