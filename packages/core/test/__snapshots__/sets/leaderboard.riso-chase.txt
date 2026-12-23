@@ -909,7 +909,7 @@ group#fit 0,0 0x0
             text#accuracy 258,32 0x0 "99.00%" body 12 w700 right/middle #6f685e
             group#mods 266,14.5 32x18
               rect#mods-plate 0,0 32x18 fill #eee5d3@0 stroke 1.5 #1d1b18
-              text#mods-text 16,9.5 0x0 "HDHRDT" numbers 10 w900 center/middle #1d1b18
+              text#mods-text 16,9.5 0x0 "HDHRFL" numbers 10 w900 center/middle #1d1b18
       group#row 0,46 304x46
         group#content 0,0 304x46
           group#others 0,0 0x0

@@ -594,7 +594,7 @@ group#fit 0,0 0x0
               text#combo 39.84,6 0x0 "1,548X" body 12 w500 left/middle #f2efe8@0.62
               text#misses 93.6,6 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
             text#accuracy 240,33 0x0 "99.00%" body 12 w500 right/middle #f2efe8@0.62
-            text#mods 290,23 0x0 "HDHRDT" body 12 w500 right/middle #f2efe8@0.62
+            text#mods 290,23 0x0 "HDHRFL" body 12 w500 right/middle #f2efe8@0.62
       group#row 0,46 304x46
         group#content 14,0 290x46
           group#others 0,0 0x0 opacity 0.6

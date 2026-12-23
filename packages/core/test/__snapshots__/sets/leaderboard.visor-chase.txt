@@ -749,7 +749,7 @@ group#fit 0,0 0x0
               text#combo 30,33 0x0 "1,548x" numbers 11 w600 left/middle #8fb9b0
               text#misses 71,33 0x0 "1×" numbers 11 w600 left/middle #ff6b6b
             text#accuracy 252,33 0x0 "99.00%" numbers 11 w600 right/middle #8fb9b0
-            text#mods 296,23 0x0 "HDHRDT" numbers 10 w600 right/middle #8fb9b0
+            text#mods 296,23 0x0 "HDHRFL" numbers 10 w600 right/middle #8fb9b0
       group#row 0,46 304x46
         group#content 4,0 296x46
           rect#rule 0,45 296x1 fill #3ee8c4@0.16
