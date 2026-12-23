@@ -1,5 +1,5 @@
 import { builtinLayoutPresetById } from '@ord/core';
-import type { BuiltinLayoutPreset, LayoutPreset, LayoutPresetParts, SkinInfo } from '@ord/core';
+import type { BuiltinLayoutPreset, LayoutPresetParts, SkinInfo } from '@ord/core';
 import {
   backgroundsOfCards,
   behindField,
@@ -14,7 +14,7 @@ import {
   withClipTheme,
   withoutSkin,
 } from '@ord/core/edit';
-import type { EditContext, EditTimeline, SceneClip, ThemedClip } from '@ord/core/edit';
+import type { EditContext, EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
 import type { PresetFitter } from '../../layout-presets/fit-preset.ts';
 import { withPreset } from '../../layout-presets/preset-on-project.ts';
 import { readStart } from '../../layout-presets/start-choice.ts';
@@ -33,16 +33,15 @@ export interface VerticalStartSource {
   context(): EditContext;
 }
 
-/** What a layout preset gives a vertical version. */
 interface VerticalLook {
   readonly name: string;
-  /** The layout preset the project is made with from now on; null: the one it has. */
+  /** Null: the project keeps the one it has. */
   readonly layoutPresetId: string | null;
   readonly parts: Required<Pick<LayoutPresetParts, 'tracks' | 'scenes'>>;
-  /** The kinds of clips that take the colours of the horizontal project. */
-  readonly recoloured: readonly ThemedClip['kind'][];
 }
 
+type Laying = Omit<Parameters<typeof withPreset>[2], 'warn'>;
+type ChosenStart = Exclude<ReadStart, { kind: 'none' }>;
 type BehindOf = (card: Readonly<SceneClip>) => ReturnType<typeof cardBackgroundOf>;
 
 /** A results card over the play, with no background clip of its own, darkens what is under it. */
@@ -66,15 +65,15 @@ function withStoryboardOff(timeline: Readonly<EditTimeline>): EditTimeline {
   return result;
 }
 
-/** An element that is put in shows the player as the project's element of its type does in `was`. */
 function withPlayerOf(was: Readonly<EditTimeline>, timeline: Readonly<EditTimeline>): EditTimeline {
   const result = structuredClone(timeline) as EditTimeline;
-  const own = elementClipsOf(was);
+  const all = elementClipsOf(was);
   for (const track of result.video) {
-    const before = was.video.find(({ id }) => id === track.id)?.clips ?? [];
-    for (const clip of track.clips) {
-      if (clip.kind !== 'element' || before.some(({ id }) => id === clip.id)) continue;
-      const player = own.find(({ type }) => type === clip.type)?.player;
+    const there = elementClipsOf({ video: was.video.filter(({ id }) => id === track.id) });
+    for (const clip of elementClipsOf({ video: [track] })) {
+      const same = (other: Readonly<ElementClip>): boolean => other.type === clip.type;
+      const own = there.find((other) => other.id === clip.id && same(other));
+      const player = (own ?? there.find(same) ?? all.find(same))?.player;
       if (player !== undefined) clip.player = structuredClone(player);
     }
   }
@@ -109,66 +108,61 @@ function builtinLook(
     name,
     layoutPresetId: chosen ? id : null,
     parts: { tracks, scenes: { ...scenes, results } },
-    recoloured: ['element', 'scene', 'fail'],
   };
 }
 
-/**
- * The look the user saved, with what it lacks of `rest`. Its elements that draw the skin it was
- * saved with take that of the play, which the horizontal project gives.
- */
-function savedLook(
-  { manifest, parts }: Readonly<LayoutPreset>,
-  layoutPresetId: string,
-  rest: VerticalLook,
-  { styles }: EditContext,
-): VerticalLook {
-  const { tracks, scenes, skin } = parts;
-  const own = tracks && skin ? withoutSkin(tracks, skin.name, styles) : tracks;
-  return {
-    name: manifest.name,
-    layoutPresetId,
-    parts: { tracks: own ?? rest.parts.tracks, scenes: scenes ?? rest.parts.scenes },
-    recoloured: rest.recoloured.filter((kind) =>
-      kind === 'element' ? tracks === undefined : scenes === undefined,
-    ),
-  };
-}
-
-/** The styles and places of `look`; the skins, the player and the sounds stay the project's. */
 function inLook(
-  { layoutPresetId, parts, recoloured }: VerticalLook,
+  { layoutPresetId, parts }: VerticalLook,
   project: StudioProject,
-  { fitter, prefs, context }: VerticalStartSource,
-  skins: readonly SkinInfo[] | null,
+  on: Laying,
 ): VerticalMade {
   const notes: string[] = [];
-  const on = {
-    fitter,
-    skins,
-    prefs: prefs(),
-    context: context(),
-    warn: (note: string) => void notes.push(note),
-  };
-  const made = withPreset({ shape: 'vertical', parts }, project, on).project;
+  const warn = (note: string): void => void notes.push(note);
+  const made = withPreset({ shape: 'vertical', parts }, project, { ...on, warn }).project;
   const theme = newClipTheme(project.timeline, on.context.fallbackTheme);
-  const coloured = withClipTheme(made.timeline, theme, recoloured);
+  const coloured = withClipTheme(made.timeline, theme, ['element', 'scene', 'fail']);
   const timeline = withPlayerOf(project.timeline, coloured);
-  const behindOf: BehindOf = (card) => ({
-    ...cardBackgroundOf('results', card),
-    ...parts.scenes.results[0]?.behind,
-  });
   return {
     project: {
       ...made,
       ...(layoutPresetId === null ? {} : { layoutPresetId }),
-      ...overPlay(timeline, made.inOut, on.context, behindOf),
+      ...overPlay(timeline, made.inOut, on.context, (card) => cardBackgroundOf('results', card)),
     },
     notes,
   };
 }
 
-/** The vertical form of the look of a project made with `layoutPresetId`. */
+/**
+ * `usual`, which `project` was made into, in the look the user saved. A track that is locked or a
+ * text over a card would keep the horizontal opening, so the look comes after the times are right.
+ */
+function inSavedLook(
+  { id, preset: { parts } }: Extract<ChosenStart, { kind: 'saved' }>,
+  usual: VerticalMade,
+  project: StudioProject,
+  on: Laying,
+): VerticalMade {
+  const { tracks, scenes, skin } = parts;
+  // The version stays in the skin of the play, and so do the elements that were in the saved one.
+  const own = tracks && skin ? withoutSkin(tracks, skin.name, on.context.styles) : tracks;
+  const given = { ...(own && { tracks: own }), ...(scenes && { scenes }) };
+  const notes = tracks === undefined ? [...usual.notes] : [];
+  const warn = (note: string): void => void notes.push(note);
+  const made = withPreset({ shape: 'vertical', parts: given }, usual.project, {
+    ...on,
+    warn,
+  }).project;
+  const timeline = withPlayerOf(project.timeline, made.timeline);
+  return {
+    project: {
+      ...made,
+      layoutPresetId: id,
+      timeline: fitTimelineToPlay(timeline, on.context.facts),
+    },
+    notes,
+  };
+}
+
 function lookOfProject(layoutPresetId: string | null): VerticalLook {
   const preset =
     builtinLayoutPresetById(`${layoutPresetId}-vertical`) ??
@@ -176,23 +170,14 @@ function lookOfProject(layoutPresetId: string | null): VerticalLook {
   return builtinLook(preset, false);
 }
 
-/**
- * What a vertical version can start from: the layout preset `chosen` for it, else the project's
- * look made for it; or the picture smaller.
- */
 export function verticalStarts(
   source: VerticalStartSource,
   layoutPresetId: string | null,
-  chosen: Exclude<ReadStart, { kind: 'none' }> | null = null,
+  chosen: ChosenStart | null = null,
 ): readonly VerticalStart[] {
   const { fitter } = source;
-  const usual = lookOfProject(layoutPresetId);
-  const look = (): VerticalLook => {
-    if (chosen === null) return usual;
-    return chosen.kind === 'builtin'
-      ? builtinLook(chosen.preset, true)
-      : savedLook(chosen.preset, chosen.id, usual, source.context());
-  };
+  const look =
+    chosen?.kind === 'builtin' ? builtinLook(chosen.preset, true) : lookOfProject(layoutPresetId);
   let skins: readonly SkinInfo[] | null = null;
   const prepare = async ({ timeline }: StudioProject): Promise<void> => {
     skins = await source.listSkins().catch(() => null);
@@ -206,18 +191,20 @@ export function verticalStarts(
   };
   return [
     {
-      name: look().name,
+      name: chosen?.kind === 'saved' ? chosen.preset.manifest.name : look.name,
       prepare,
       make: (project) => {
-        const small = shrunk(project);
-        return small && inLook(look(), small.project, source, skins);
+        const small = shrunk(project)?.project;
+        if (small === undefined) return null;
+        const on = { fitter, skins, prefs: source.prefs(), context: source.context() };
+        const made = inLook(look, small, on);
+        return chosen?.kind === 'saved' ? inSavedLook(chosen, made, small, on) : made;
       },
     },
     { name: 'Shrink this layout', prepare, make: shrunk },
   ];
 }
 
-/** {@link verticalStarts} with the layout preset `selected` read; the notice says why it is not offered. */
 export async function askedStarts(
   source: VerticalStartSource,
   layoutPresetId: string | null,

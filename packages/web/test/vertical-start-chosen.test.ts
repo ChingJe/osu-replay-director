@@ -10,7 +10,14 @@ import {
   shapeOf,
   timelineEnd,
 } from '@ord/core/edit';
-import type { ElementClip, LayoutPresetElementClip, PlayFacts } from '@ord/core/edit';
+import type {
+  EditTimeline,
+  ElementClip,
+  LayoutPresetElementClip,
+  PlayFacts,
+  TimelineEdit,
+  VideoClip,
+} from '@ord/core/edit';
 import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
 import {
   currentParts,
@@ -32,11 +39,14 @@ import type { StudioProject } from '../src/project/project.ts';
 import { currentStyles } from '../src/render/pack/installed-packs.ts';
 import { askedStarts } from '../src/studio/versions/vertical-start.ts';
 import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
+import { element, videoTrack } from '../../core/test/edit-fixtures.ts';
 import { PLAYER_DIM, editContext } from './project-fixtures.ts';
 import {
   FAILED,
   PASSED,
   cardsOf,
+  clipsOf,
+  edited,
   expectOpensOnPlay,
   expectSpan,
   horizontal,
@@ -92,7 +102,10 @@ async function madeFrom(preset: LayoutPreset, was: StudioProject, facts: PlayFac
 }
 
 /** The parts of a vertical project as its user left it: every element moved, and in one accent. */
-async function tallParts(facts: PlayFacts = PASSED): Promise<LayoutPresetParts> {
+async function tallParts(
+  facts: PlayFacts = PASSED,
+  change: (timeline: EditTimeline) => void = () => {},
+): Promise<LayoutPresetParts> {
   const project = structuredClone(await vertical(horizontal(facts), facts, 'Block Vertical'));
   for (const clip of elementClipsOf(project.timeline)) {
     clip.theme = { ...clip.theme, accent: ACCENT } as never;
@@ -102,6 +115,7 @@ async function tallParts(facts: PlayFacts = PASSED): Promise<LayoutPresetParts> 
     card.theme = { ...card.theme, accent: ACCENT } as never;
     card.behind = { dim: 0.25, blur: 3 };
   }
+  change(project.timeline);
   return currentParts({
     project,
     prefs: DEFAULT_PREFS,
@@ -112,6 +126,42 @@ async function tallParts(facts: PlayFacts = PASSED): Promise<LayoutPresetParts> 
   });
 }
 
+async function shrunkParts(): Promise<{ small: StudioProject; parts: LayoutPresetParts }> {
+  const [, shrink] = (await starts(null, async () => null)).starts;
+  await shrink!.prepare(horizontal(PASSED));
+  const { project: small } = shrink!.make(horizontal(PASSED))!;
+  const parts = currentParts({
+    project: small,
+    prefs: DEFAULT_PREFS,
+    rules: { base: LONG_INTRO_RULES, failed: false },
+    frameMs: 1000 / 60,
+    skinName: null,
+  });
+  return { small, parts };
+}
+
+const withText =
+  (startOf: (end: number) => number, endOf: (end: number) => number, locked = false) =>
+  (timeline: EditTimeline): void => {
+    const end = timelineEnd(timeline);
+    const start = startOf(end);
+    const text = element('mine', 'text', start, endOf(end) - start);
+    timeline.video.push({ ...videoTrack('own', [text]), locked });
+  };
+const lockTrackOf =
+  (type: string) =>
+  (timeline: EditTimeline): void => {
+    for (const track of timeline.video) {
+      if (track.clips.some((clip) => clip.kind === 'element' && clip.type === type)) {
+        track.locked = true;
+      }
+    }
+  };
+const playersOf = (clips: readonly VideoClip[]) =>
+  clips.filter((clip) => clip.kind === 'element').filter(({ type }) => type === 'playerInfo');
+const textOf = ({ timeline }: StudioProject) =>
+  elementClipsOf(timeline).find(({ id }) => id === 'mine')!;
+
 const lookOf = (clip: ElementClip | LayoutPresetElementClip) => ({
   styleId: clip.styleId,
   options: clip.options,
@@ -121,6 +171,26 @@ const lookOf = (clip: ElementClip | LayoutPresetElementClip) => ({
 });
 const looksByType = (clips: readonly (ElementClip | LayoutPresetElementClip)[]) =>
   Object.fromEntries(clips.map((clip) => [clip.type, lookOf(clip)]));
+const applying = (facts: PlayFacts, warn: (note: string) => void = () => {}) => ({
+  fitter: new PresetFitter(
+    new SkinBoxes(() => Promise.reject(new Error('no skin'))),
+    currentStyles,
+  ),
+  skins: [HERE, OTHER],
+  prefs: DEFAULT_PREFS,
+  context: editContext(facts),
+  warn,
+});
+const timesOf = (timeline: EditTimeline) =>
+  [...timeline.video, ...timeline.audio].map((track) => [
+    track.id,
+    track.locked,
+    track.clips.map((clip) => [
+      clip.id,
+      clip.disabled,
+      ...span(timeline, clip).map((time) => Math.round(time * 100) / 100),
+    ]),
+  ]);
 const accentOf = ({ theme }: { theme: unknown }) => (theme as { accent: string }).accent;
 
 /** `parts` with its accuracy drawn from the skin called `skinName`. */
@@ -193,6 +263,24 @@ describe('a layout preset the user saved', () => {
     }
   });
 
+  it('keeps the player of each of two elements of a type', async () => {
+    const was = structuredClone(horizontal(PASSED, BUILTIN_LAYOUT_PRESETS[2]));
+    const withSecond = ({ video }: EditTimeline): void => {
+      const track = video.find(({ clips }) => playersOf(clips).length > 0)!;
+      const second = structuredClone(track);
+      Object.assign(second, { id: 'second', transitions: [] });
+      for (const [at, clip] of second.clips.entries()) clip.id = `second-${at}`;
+      video.push(second);
+    };
+    withSecond(was.timeline);
+    const names = ['Sample One', 'Sample Two'];
+    for (const [at, clip] of playersOf(clipsOf(was.timeline)).entries()) {
+      clip.player = { name: names[at]! };
+    }
+    const { project } = await madeFrom(saved(await tallParts(PASSED, withSecond)), was);
+    expect(playersOf(clipsOf(project.timeline)).map(({ player }) => player?.name)).toEqual(names);
+  });
+
   it('opens on the play and ends with its results over it, darkened as it was saved', async () => {
     const parts = await tallParts();
     const { timeline } = (await madeFrom(saved(parts), horizontal(PASSED))).project;
@@ -214,22 +302,112 @@ describe('a layout preset the user saved', () => {
     expect(timelineEnd(project.timeline)).toBeCloseTo(results!.start + 5000, 3);
   });
 
+  it('gives the failure effect the colours of its results, else those of the horizontal project', async () => {
+    const was = structuredClone(horizontal(FAILED));
+    for (const clip of clipsOf(was.timeline)) {
+      if ('theme' in clip) clip.theme = { ...clip.theme, accent: '#2468ac' } as never;
+    }
+    const { tracks, scenes } = await tallParts();
+    const failureOf = async (parts: LayoutPresetParts) => {
+      const { project } = await madeFrom(saved(parts), was, FAILED);
+      return clipsOf(project.timeline).find((clip) => clip.kind === 'fail')!;
+    };
+    expect(accentOf(await failureOf({ tracks: tracks!, scenes: scenes! }))).toBe(ACCENT);
+    expect(accentOf(await failureOf({ tracks: tracks! }))).toBe('#2468ac');
+  });
+
   it('puts the whole picture in the middle again when it was saved from one', async () => {
-    const [, shrink] = (await starts(null, async () => null)).starts;
-    await shrink!.prepare(horizontal(PASSED));
-    const { project: small } = shrink!.make(horizontal(PASSED))!;
-    const parts = currentParts({
-      project: small,
-      prefs: DEFAULT_PREFS,
-      rules: { base: LONG_INTRO_RULES, failed: false },
-      frameMs: 1000 / 60,
-      skinName: null,
-    });
+    const { small, parts } = await shrunkParts();
     expect(parts.tracks!.horizontalPicture).toBe(true);
     const { project } = await madeFrom(saved(parts), horizontal(PASSED));
     expect(project.timeline.video[0]!.name).toBe('Blurred background');
     const [play] = playfieldClipsOf(project.timeline);
     expect(play!.transform.rect).toEqual(playfieldClipsOf(small.timeline)[0]!.transform.rect);
+  });
+
+  it('opens on the play and ends with its results when a track of it is locked', async () => {
+    const own = withText(
+      () => 0,
+      (end) => end,
+      true,
+    );
+    const noPp = BUILTIN_LAYOUT_PRESETS.find(({ name }) => name === 'No HUD');
+    for (const [change, was] of [
+      [own, horizontal(PASSED)],
+      [lockTrackOf('pp'), horizontal(PASSED, noPp)],
+    ] as const) {
+      const { project } = await madeFrom(saved(await tallParts(PASSED, change)), was);
+      expectOpensOnPlay(project.timeline, PASSED.play.start);
+      const [results] = cardsOf(project.timeline, 'results');
+      expect(results!.duration).toBe(5000);
+      expect(timelineEnd(project.timeline)).toBeCloseTo(results!.start + 5000, 3);
+    }
+  });
+
+  it('opens on the play when it was saved with the whole picture in the middle', async () => {
+    const { parts } = await shrunkParts();
+    const { timeline } = (await madeFrom(saved(parts), horizontal(PASSED))).project;
+    expectOpensOnPlay(timeline, PASSED.play.start);
+    const end = timelineEnd(timeline);
+    expect(cardsOf(timeline, 'results')[0]!.duration).toBe(5000);
+    const [backdrop] = timeline.video[0]!.clips;
+    expectSpan(span(timeline, backdrop!), 0, end);
+  });
+
+  it('keeps a text over a card as long as the card', async () => {
+    const over = withText(
+      () => 0,
+      () => 2000,
+    );
+    const first = await madeFrom(saved(await tallParts(PASSED, over)), horizontal(PASSED));
+    expect(first.notes).toEqual([]);
+    expect(textOf(first.project).disabled).toBe(false);
+    expectSpan(span(first.project.timeline, textOf(first.project)), 0, 2000);
+    for (const startOf of [() => 5000, (end: number) => end - 5000]) {
+      const change = withText(startOf, (end) => end);
+      const { project } = await madeFrom(
+        saved(await tallParts(PASSED, change)),
+        horizontal(PASSED),
+      );
+      const end = timelineEnd(project.timeline);
+      expectSpan(span(project.timeline, textOf(project)), startOf(end), end);
+    }
+  });
+
+  it.each([
+    ['passed', PASSED],
+    ['failed', FAILED],
+  ] as const)('gives a %s play the times that applying it afterwards gives', async (_, facts) => {
+    const whole = [() => 0, (end: number) => end] as const;
+    const looks = [
+      await tallParts(),
+      await tallParts(PASSED, withText(...whole)),
+      await tallParts(PASSED, withText(...whole, true)),
+      await tallParts(
+        PASSED,
+        withText(whole[0], () => 2000),
+      ),
+      await tallParts(
+        PASSED,
+        withText(() => 5000, whole[1]),
+      ),
+      await tallParts(
+        PASSED,
+        withText((end) => end - 5000, whole[1]),
+      ),
+      await tallParts(PASSED, lockTrackOf('pp')),
+      (await shrunkParts()).parts,
+    ];
+    for (const from of [undefined, BUILTIN_LAYOUT_PRESETS.find(({ name }) => name === 'No HUD')]) {
+      const was = horizontal(facts, from);
+      for (const { tracks, scenes } of looks) {
+        const preset = saved({ tracks: tracks!, scenes: scenes! });
+        const { project } = await madeFrom(preset, was, facts);
+        const after = withPreset(preset, await vertical(was, facts), applying(facts)).project;
+        expect(timesOf(project.timeline)).toEqual(timesOf(after.timeline));
+        expect(project.inOut).toEqual(after.inOut);
+      }
+    }
   });
 
   it('is the look of the 16:9 project where it has no part of its own', async () => {
@@ -285,17 +463,43 @@ describe('the skins of a layout preset the user saved', () => {
     expect(notes).toEqual([missingSkinNotice(LOST), missingElementSkinNotice(LOST, HERE.name)]);
     expect(accuracyOf(project).skinId).toBe(HERE.id);
     const applied: string[] = [];
-    withPreset(saved({ tracks: parts.tracks!, scenes: parts.scenes! }), project, {
-      fitter: new PresetFitter(
-        new SkinBoxes(() => Promise.reject(new Error('no skin'))),
-        currentStyles,
-      ),
-      skins: [HERE, OTHER],
-      prefs: DEFAULT_PREFS,
-      context: editContext(PASSED),
-      warn: (note) => void applied.push(note),
-    });
+    withPreset(
+      saved({ tracks: parts.tracks!, scenes: parts.scenes! }),
+      project,
+      applying(PASSED, (note) => void applied.push(note)),
+    );
     expect(notes).toEqual(applied);
+  });
+});
+
+describe('no layout preset chosen', () => {
+  it('shows the player the user set, also when the element was on a track of another name', async () => {
+    const was = structuredClone(horizontal(PASSED, BUILTIN_LAYOUT_PRESETS[2]));
+    const track = was.timeline.video.find(({ clips }) => playersOf(clips).length > 0)!;
+    track.id = 'my-player';
+    playersOf(track.clips)[0]!.player = { name: 'Sample Name', country: 'TW' };
+    const made = playersOf(clipsOf((await vertical(was, PASSED)).timeline));
+    expect(made.map(({ player }) => player)).toEqual([{ name: 'Sample Name', country: 'TW' }]);
+  });
+});
+
+describe('an element cut in two', () => {
+  it('shows in each part the player it had there', async () => {
+    const whole = horizontal(PASSED, BUILTIN_LAYOUT_PRESETS[2]);
+    const [first] = playersOf(clipsOf(whole.timeline));
+    const cut: TimelineEdit = { op: 'split', clips: [first!.id], at: 20_000, alone: true };
+    const was = structuredClone(edited(whole, PASSED, cut));
+    const parts = playersOf(clipsOf(was.timeline)).sort((a, b) => a.start - b.start);
+    const names = ['Sample One', 'Sample Two'];
+    for (const [at, clip] of parts.entries()) clip.player = { name: names[at]! };
+    const look = saved(await tallParts());
+    for (const { project } of [
+      { project: await vertical(was, PASSED) },
+      await madeFrom(look, was),
+    ]) {
+      const made = playersOf(clipsOf(project.timeline)).sort((a, b) => a.start - b.start);
+      expect(made.map(({ player }) => player?.name)).toEqual(names);
+    }
   });
 });
 
