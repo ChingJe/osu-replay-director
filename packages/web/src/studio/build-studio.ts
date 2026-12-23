@@ -30,7 +30,7 @@ import { ListenControl } from './transport/listen-control.ts';
 import { SaveStatusChip } from './versions/save-status.ts';
 import { ShapeSwitch } from './versions/shape-switch.ts';
 import { VersionMenu } from './versions/version-menu.ts';
-import { verticalStarts } from './versions/vertical-start.ts';
+import { askedStarts } from './versions/vertical-start.ts';
 import { Inspector } from './panel/inspector.ts';
 import { StudioPlayhead } from './control/playhead.ts';
 import { PlanSource } from './preview/plan-source.ts';
@@ -54,7 +54,10 @@ import { StudioWorkspaces } from './workspace/workspaces.ts';
 import { playerTiming } from './player-timing.ts';
 import type { PlayerTiming } from '../playback/video-look.ts';
 import { PresetFitter } from '../layout-presets/fit-preset.ts';
+import { readLayoutPreset } from '../layout-presets/layout-preset-library.ts';
 import { SkinBoxes, skinPicturesOf } from '../layout-presets/skin-boxes.ts';
+import { selectedLayoutPreset } from '../prefs/prefs-store.ts';
+import { withAwaySkins } from '../skin/absent-skins.ts';
 import type { StudioConfig } from './control/config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
@@ -416,14 +419,16 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   const shape = new ShapeSwitch({
     file: config.file,
     starts: () =>
-      verticalStarts(
+      askedStarts(
         {
           fitter: new PresetFitter(new SkinBoxes(skinPictures), () => state.editContext().styles),
-          listSkins: () => call('library.listSkins', {}),
+          listSkins: async () => withAwaySkins(await call('library.listSkins', {})),
           prefs: () => config.prefs(),
           context: () => state.editContext(),
         },
         state.project.layoutPresetId,
+        selectedLayoutPreset('vertical'),
+        readLayoutPreset,
       ),
     toast: (message, kind) => config.toast(message, kind),
   });

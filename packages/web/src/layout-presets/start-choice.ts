@@ -12,7 +12,7 @@ export type LayoutPresetSource = (id: string) => Promise<LayoutPreset | null>;
 
 export type ReadStart =
   | { readonly kind: 'builtin'; readonly preset: BuiltinLayoutPreset }
-  | { readonly kind: 'saved'; readonly preset: LayoutPreset }
+  | { readonly kind: 'saved'; readonly id: string; readonly preset: LayoutPreset }
   | {
       readonly kind: 'none';
       /** The library has no such layout preset (or this version no such preset); false for a failed read. */
@@ -45,7 +45,7 @@ export async function readStart(
   } else {
     try {
       const preset = await source(id);
-      if (preset !== null) found = { kind: 'saved', preset };
+      if (preset !== null) found = { kind: 'saved', id: selected.id, preset };
     } catch (error) {
       logToApp('warn', 'The layout preset of new projects could not be read.', error);
       return none(
@@ -58,7 +58,7 @@ export async function readStart(
     return none(true, (instead) => `is not available (deleted or unreadable); ${instead}`);
   }
   const its = shapeOfLayoutPreset(found.preset);
-  if (found.kind === 'saved' && its !== shape) {
+  if (its !== shape) {
     return none(false, (instead) => `is for ${VIDEOS[its]} videos; ${instead}`);
   }
   return found;

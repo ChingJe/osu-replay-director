@@ -10,12 +10,18 @@ import { el } from '../../dom.ts';
 import { describeError } from '../../messages.ts';
 import type { ToastKind } from '../../messages.ts';
 import { openContextMenu } from '../../ui/dropdown.ts';
-import type { Asked, SaveStatusHost, VerticalStart, VersionFile } from './file-host.ts';
+import type {
+  Asked,
+  SaveStatusHost,
+  VerticalStart,
+  VerticalStarts,
+  VersionFile,
+} from './file-host.ts';
 
 export interface ShapeSwitchOptions {
   readonly file: VersionFile & Pick<SaveStatusHost, 'onChange'>;
-  /** What a vertical version of the open project can start from, the default first. */
-  starts(): readonly VerticalStart[];
+  /** What a vertical version of the open project can start from. */
+  starts(): Promise<VerticalStarts>;
   toast(message: string, kind?: ToastKind): void;
 }
 
@@ -23,6 +29,9 @@ const SIDES = [
   ['horizontal', '16:9'],
   ['vertical', '9:16'],
 ] as const;
+
+/** The last notice of the starts: the same one is not told again until the starts had none. */
+let told: string | null = null;
 
 export class ShapeSwitch {
   readonly element: HTMLElement;
@@ -79,19 +88,22 @@ export class ShapeSwitch {
       );
       if (there !== undefined) {
         if (await file.switchTo(there.id, goesOn)) this.o.toast(`Opened ‘${file.name()}’`);
-      } else if (shape === 'vertical') this.askStart();
+      } else if (shape === 'vertical') await this.askStart(goesOn);
       else if (await file.startHorizontal(goesOn)) {
         this.o.toast('Started a new 16:9 version. The 9:16 version is unchanged.', 'success');
       }
     });
   }
 
-  private askStart(): void {
+  private async askStart(goesOn: Asked): Promise<void> {
+    const { starts, notice } = await this.o.starts();
     const button = this.buttons.vertical;
-    if (!button.isConnected) return;
+    if (!goesOn() || !button.isConnected) return;
+    if (notice !== null && notice !== told) this.o.toast(notice, 'warning');
+    told = notice;
     const { left, bottom } = button.getBoundingClientRect();
     openContextMenu(
-      this.o.starts().map((start, at) => ({
+      starts.map((start, at) => ({
         label: start.name,
         icon: null,
         name: 'vertical-start',

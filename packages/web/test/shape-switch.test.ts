@@ -42,6 +42,7 @@ function mounted(
   versions: ProjectSummary[],
   open = ID_A,
   created: VerticalVersion | null = CREATED,
+  notice: () => string | null = () => null,
 ) {
   const toasts: string[] = [];
   let listener = (): void => {};
@@ -84,7 +85,7 @@ function mounted(
   };
   const shape = new ShapeSwitch({
     file,
-    starts: () => [start('First'), start('Second')],
+    starts: async () => ({ starts: [start('First'), start('Second')], notice: notice() }),
     toast: (message) => void toasts.push(message),
   });
   const element = shape.element as unknown as FakeElement;
@@ -166,6 +167,28 @@ describe('the switch between the shapes', () => {
     menu()[0]!.click();
     await settle();
     expect(toasts[0]).toMatch(/unchanged\. The skin “A” could not be read\.$/);
+  });
+
+  it('says once why the layout preset chosen is not offered, until it was there again', async () => {
+    let notice: string | null = 'It is not available';
+    const { vertical, toasts, menu } = mounted([version(ID_A)], ID_A, CREATED, () => notice);
+    const ask = async (): Promise<void> => {
+      vertical.click();
+      await settle();
+      expect(
+        menu()
+          .slice(-2)
+          .map((item) => item.textContent),
+      ).toEqual(['First', 'Second']);
+    };
+    await ask();
+    await ask();
+    expect(toasts).toEqual(['It is not available']);
+    notice = null;
+    await ask();
+    notice = 'It is not available';
+    await ask();
+    expect(toasts).toEqual(['It is not available', 'It is not available']);
   });
 
   it('gives up the vertical side when the horizontal one is pressed right after it', async () => {

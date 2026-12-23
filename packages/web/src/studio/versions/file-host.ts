@@ -27,6 +27,13 @@ export interface VerticalStart {
   make(project: StudioProject): VerticalMade | null;
 }
 
+export interface VerticalStarts {
+  /** The default first. */
+  readonly starts: readonly VerticalStart[];
+  /** Why the layout preset chosen for vertical versions is not among them; null when nothing is to be told. */
+  readonly notice: string | null;
+}
+
 export interface VerticalMade {
   readonly project: StudioProject;
   /** What could not be done as the start has it. */
