@@ -1,10 +1,10 @@
 /** Filling a player looked up before into clips or the thumbnail: what is copied, what is written, and when nothing is. */
 import type { AssetInfo, OsuPlayerCopy, OsuUser } from '@ord/core';
 import { builtinSceneLooks } from '@ord/core';
-import { applyEdit, elementClipsOf } from '@ord/core/edit';
+import { elementClipsOf } from '@ord/core/edit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudioState } from '../src/project/studio-state.ts';
-import { editContext, loadProject, newState, withElement } from './project-fixtures.ts';
+import { loadProject, newState, withElement } from './project-fixtures.ts';
 
 const call = vi.hoisted(() => vi.fn());
 const rememberAsset = vi.hoisted(() => vi.fn());
@@ -21,6 +21,7 @@ const picture = (letter: string): AssetInfo => ({
   type: 'png',
   name: `${letter}.png`,
   bytes: 10,
+  lastUsedMs: 0,
   durationMs: null,
 });
 
