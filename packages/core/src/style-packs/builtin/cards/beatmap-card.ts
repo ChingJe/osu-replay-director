@@ -314,10 +314,7 @@ function factsRow(context: PartContext): PanelRow {
   };
 }
 
-/**
- * Two chevrons and the ranked status with its date, `y` px down the banner: at the right edge of
- * the chips when they are drawn, else at the banner's.
- */
+/** Two chevrons and the ranked status with its date, ending where the rating ends, `y` px down the banner. */
 function rankedStatus(context: PartContext, y: string): StyleNode {
   const { motions } = context;
   const chevron = (id: string, y: number): StyleNode => ({
@@ -333,10 +330,7 @@ function rankedStatus(context: PartContext, y: string): StyleNode {
   });
   return placed(
     'ranked',
-    {
-      x: `${RIGHT - 500 - X0} - (${context.tests.use(CHIPS_SHOWN)} ? ${starsInset(context.tokens)} : 0)`,
-      y,
-    },
+    { x: RIGHT - starsInset(context.tokens) - 500 - X0, y },
     [
       {
         type: 'group',

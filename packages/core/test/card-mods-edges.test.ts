@@ -132,10 +132,13 @@ describe.each(Object.entries(RIGHT_OF_COLUMN))('the beatmap card of %s', (look, 
     }
   });
 
-  it('leaves the status where it was when no chip is drawn', () => {
-    const all = drawn('beatmapCard', look, play(ONLINE, ['HD']), null, { showMods: false });
-    expect(within(all, 'mods-row')).toEqual([]);
-    expect(rightOf(within(all, 'ranked-text'))).toBeCloseTo(1584, 1);
+  it('ends the status at the same place with Show mods on and off', () => {
+    const data = play(ONLINE, ['HD']);
+    const statusOf = (all: readonly Extent[]): number => rightOf(within(all, 'ranked-text'));
+    const off = drawn('beatmapCard', look, data, null, { showMods: false });
+    expect(within(off, 'mods-row')).toEqual([]);
+    expect(statusOf(off)).toBeCloseTo(statusOf(drawn('beatmapCard', look, data)), 6);
+    expect(statusOf(off)).toBeCloseTo(edge, 1);
   });
 
   it('keeps the titles clear of the chips when the stars are not known', () => {
@@ -147,7 +150,8 @@ describe.each(Object.entries(RIGHT_OF_COLUMN))('the beatmap card of %s', (look, 
     });
     const titles = [...within(all, 'title'), ...within(all, 'artist')];
     expect(titles).toHaveLength(2);
-    expect(leftOf(within(all, 'mods-row')) - rightOf(titles)).toBeGreaterThanOrEqual(12);
+    // The row of the chips is 300 px wide, and the titles leave 24 px beside it.
+    expect(edge - 300 - rightOf(titles)).toBeGreaterThanOrEqual(24 - 0.05);
   });
 });
 
