@@ -1,7 +1,9 @@
-// End-to-end check of filling in a player looked up before, on a synthetic map played by Auto with
+// End-to-end check of filling in a player looked up before. On a synthetic map played by Auto with
 // no osu! API set up: the empty list, the list of what the API cache holds, the search, filling a
 // card (values and pictures, no request sent, one undo), the thumbnail, and that neither the list
-// nor the rows overflow the narrowest inspector.
+// nor the rows overflow the narrowest inspector. On a replay whose own player has badges and months
+// on a made-up website: a player who has none leaves the card none, and one press reaches what is
+// under the open list.
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -9,12 +11,15 @@ import type { OsuUser } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
+import { fakeImageHost, fakeOnlineAnswers, onlineAsks } from './fake-online.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { lastSavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
-import { clickClip, openAutoStudio } from './studio-elements.ts';
+import { waitForPlayback } from './player.ts';
+import { clickClip, openAutoStudio, openSyntheticReplayStudio } from './studio-elements.ts';
 import { setInspectorWidth } from './theme-section.ts';
+import { selectClipAndShow } from './timeline-parts.ts';
 import { calendarNow, untilValue } from './timing.ts';
 
 /** The smallest width the inspector can be dragged to. */
@@ -57,17 +62,22 @@ function user(userId: number, username: string, patch: Partial<OsuUser> = {}): O
   };
 }
 
+const apiCache = (): string => path.join(launched.tempDir, 'cache', 'osu-api');
+
+/** Writes the answer `key` into the API cache, as a look-up `age` ms ago would have. */
+async function entry(key: string, value: unknown, age: number): Promise<void> {
+  const storedAt = calendarNow() - age;
+  await mkdir(apiCache(), { recursive: true });
+  await writeFile(
+    path.join(apiCache(), sha256(key)),
+    JSON.stringify({ version: 1, key, storedAt, value }),
+  );
+}
+
 /** Writes what earlier look-ups would have left in the API cache. */
 async function keepEarlierLookUps(): Promise<void> {
-  const cache = path.join(launched.tempDir, 'cache', 'osu-api');
+  const cache = apiCache();
   await mkdir(path.join(cache, 'pictures'), { recursive: true });
-  const entry = async (key: string, value: unknown, age: number): Promise<void> => {
-    const storedAt = calendarNow() - age;
-    await writeFile(
-      path.join(cache, sha256(key)),
-      JSON.stringify({ version: 1, key, storedAt, value }),
-    );
-  };
   const picture = async (url: string, colour: [number, number, number, number]): Promise<void> => {
     const bytes = solidPng(64, 64, colour);
     await writeFile(path.join(cache, 'pictures', `${sha256(bytes)}.png`), bytes);
@@ -139,20 +149,20 @@ async function playerOfCard(): Promise<unknown> {
   return clip?.kind === 'scene' ? clip.player : undefined;
 }
 
-beforeAll(async () => {
-  launched = await launchApp();
-  page = launched.page;
-  requests = await watchRequests();
-  await openAutoStudio(launched);
-  await clickClip(page, 'player-card');
-  await page.waitForSelector(button);
-}, 300_000);
-
-afterAll(async () => {
-  await launched?.close();
-});
-
 describe('filling in a player looked up before', () => {
+  beforeAll(async () => {
+    launched = await launchApp();
+    page = launched.page;
+    requests = await watchRequests();
+    await openAutoStudio(launched);
+    await clickClip(page, 'player-card');
+    await page.waitForSelector(button);
+  }, 300_000);
+
+  afterAll(async () => {
+    await launched?.close();
+  });
+
   it('says when nobody was looked up, at both widths', async () => {
     for (const width of [DEFAULT_WIDTH, NARROWEST]) {
       await setInspectorWidth(page, width);
@@ -252,5 +262,121 @@ describe('filling in a player looked up before', () => {
     await page.click('[data-thumb="undo"]');
     await untilValue(design, (value) => value.player === undefined);
     expect(await requests()).toEqual([]);
+  });
+});
+
+describe('filling in over a replay whose own player has badges and months', () => {
+  const NEWCOMER = 'Invented Newcomer';
+  const OWN_BADGES = ['Fake Badge A', 'Fake Badge B'];
+  const OWN_MONTHS = [
+    ['2026-09', 120],
+    ['2026-10', 340],
+  ] as const;
+  const badgeAt = (index: number): string =>
+    `https://assets.ppy.sh/profile-badges/fake-${index}.png`;
+  const badgeCells = `${inspector} [data-studio="player-badges"] .player-badge`;
+
+  async function showPlayerCard(): Promise<void> {
+    await selectClipAndShow(page, '[data-clip="player-card"]');
+    await page.waitForSelector('[data-studio="monitor"][data-scene="Player card"]');
+  }
+
+  /** The monitor's picture hash once it is exact. */
+  async function cardPicture(): Promise<string> {
+    await page.waitForFunction(
+      () => window.__ordTestPreview?.snapshot().exact === true,
+      undefined,
+      {
+        timeout: 30_000,
+      },
+    );
+    return (await page.evaluate(() => window.__ordTestPreview!.snapshot().hash))!;
+  }
+
+  async function expectNoBadgesNorMonths(): Promise<void> {
+    await untilValue(
+      () => page.textContent(`${inspector} [data-prop="player:badges"] .player-badges__count`),
+      (count) => count === 'None',
+    );
+    expect(await page.locator(badgeCells).count()).toBe(0);
+    const cells = await page
+      .locator(`${inspector} [data-studio="player-months"] input`)
+      .evaluateAll((inputs) =>
+        (inputs as HTMLInputElement[]).map((input) => [input.value, input.placeholder]),
+      );
+    expect(cells).toEqual(Array.from({ length: 12 }, () => ['', '—']));
+  }
+
+  async function openReplayAgain(): Promise<void> {
+    await page.click('[data-tip="Back to the library"]');
+    await page.click('#beatmap-sets [data-set-id]');
+    await page.click('#detail [data-replay] [data-action="play-replay"]');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await waitForPlayback(page, (now) => now.playing);
+    await page.keyboard.press('Space');
+    await waitForPlayback(page, (now) => !now.playing);
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+  }
+
+  beforeAll(async () => {
+    launched = await launchApp();
+    page = launched.page;
+    await fakeImageHost(launched, {
+      [badgeAt(0)]: solidPng(64, 32, [255, 0, 0, 255]),
+      [badgeAt(1)]: solidPng(64, 32, [0, 255, 0, 255]),
+      [badgeAt(2)]: solidPng(64, 32, [0, 0, 255, 255]),
+    });
+    await fakeOnlineAnswers(launched, { profile: { badges: OWN_BADGES, monthly: OWN_MONTHS } });
+    await openSyntheticReplayStudio(launched);
+    await entry('user:id:21', user(21, NEWCOMER), DAY);
+  }, 300_000);
+
+  afterAll(async () => {
+    await launched?.close();
+  });
+
+  it('leaves the card no badge and no month, also once the website is asked again', async () => {
+    await showPlayerCard();
+    await untilValue(
+      () => page.locator(badgeCells).count(),
+      (count) => count === OWN_BADGES.length,
+    );
+    const own = await cardPicture();
+    await page.click(button);
+    await page.click(`${row} >> text=${NEWCOMER}`);
+    await untilValue(playerOfCard, (value) => (value as { name?: string })?.name === NEWCOMER);
+    await expectNoBadgesNorMonths();
+    const filled = await untilValue(cardPicture, (hash) => hash !== own);
+    await fakeOnlineAnswers(launched, {
+      profile: {
+        badges: [...OWN_BADGES, 'Fake Badge C'],
+        monthly: [...OWN_MONTHS, ['2026-11', 90]],
+      },
+    });
+    await openReplayAgain();
+    await untilValue(
+      () => onlineAsks(launched),
+      (asks) => asks.includes('osuApi.user'),
+    );
+    await showPlayerCard();
+    await expectNoBadgesNorMonths();
+    await untilValue(cardPicture, (hash) => hash === filled);
+    expect(launched.consoleErrors).toEqual([]);
+  });
+
+  it('takes one press on a button under the open list, and gives a field pressed the focus', async () => {
+    await page.click(button);
+    await page.waitForSelector(row);
+    await page.click(`${inspector} [data-studio="player-reset-name"]`);
+    await untilValue(playerOfCard, (value) => !('name' in (value as object)));
+    await page.waitForSelector(list, { state: 'detached' });
+    await page.click(button);
+    await page.waitForSelector(row);
+    await page.click(`${inspector} [data-field="player-level"]`);
+    await page.waitForSelector(list, { state: 'detached' });
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('data-field'))).toBe(
+      'player-level',
+    );
   });
 });
