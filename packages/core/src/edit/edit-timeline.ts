@@ -18,6 +18,7 @@ import type { SceneKind } from '../scene-kinds.ts';
 import type { ElementType } from '../styles/element-types.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
+import type { BeatmapOverrides } from '../styles/beatmap-overrides.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import type { BoardRows } from '../widgets/board-rows.ts';
 import type { CardBehind } from '../scenes/card-behind.ts';
@@ -352,6 +353,8 @@ export interface SceneClip extends ClipBase {
    * does not keep them.
    */
   player?: PlayerOverrides;
+  /** The website's beatmap values this card shows in place of the data's; its own, as `player` is. */
+  beatmap?: BeatmapOverrides;
   /**
    * The skin whose mod icons this card draws (see `ElementClip.skinId`); absent: text badges.
    */
@@ -443,6 +446,8 @@ export interface ElementClip extends ClipBase {
   theme: ComponentTheme;
   /** The player values this element shows in place of the data's, as on a card (`SceneClip.player`). */
   player?: PlayerOverrides;
+  /** As on a card (`SceneClip.beatmap`); the format gives an element's style no name that reads it. */
+  beatmap?: BeatmapOverrides;
   /**
    * The skin the element takes (a library id, as a playfield's `look.skinId`); its own, like its
    * options: changing the skin of a gameplay clip does not change it, and it is kept when the

@@ -29,6 +29,8 @@ import { shownMods } from '../../scenes/hidden-mods.ts';
 import { finishedTopPlays, shownTopPlays } from '../../scenes/top-plays-shown.ts';
 import type { ShownTopPlay } from '../../scenes/top-plays-shown.ts';
 import type { TopPlayRow } from '../../scenes/scene-charts.ts';
+import { beatmapValues } from '../../scenes/beatmap-values.ts';
+import type { BeatmapValues } from '../../scenes/beatmap-values.ts';
 import { playerValues, shownPlace, typedWebsiteValues } from '../../scenes/player-values.ts';
 import type { PlayerValues } from '../../scenes/player-values.ts';
 import { playerPictureValue } from './player-picture.ts';
@@ -70,8 +72,8 @@ const NUMBERS: Readonly<Partial<Record<SceneField, (data: SceneData) => number |
   'beatmap.base.hp': (d) => d.beatmap.base.hp,
   'beatmap.base.bpm': (d) => d.beatmap.base.bpm.main,
   'beatmap.base.length': (d) => d.beatmap.base.lengthMs,
-  'beatmap.favourites': (d) => d.beatmap.online?.favouriteCount ?? null,
-  'beatmap.playCount': (d) => d.beatmap.online?.playCount ?? null,
+  'beatmap.favourites': (d) => shownBeatmap(d).favourites,
+  'beatmap.playCount': (d) => shownBeatmap(d).playCount,
   'beatmap.passRate': (d) => {
     const website = d.beatmap.online;
     return website !== null && website.playCount > 0 ? website.passCount / website.playCount : null;
@@ -91,6 +93,9 @@ const NUMBERS: Readonly<Partial<Record<SceneField, (data: SceneData) => number |
   'online.leaderboardRank': (d) => shownPlace(d).rank,
   'online.totalPp': (d) => shownTopPlays(d).totalAfter,
 };
+
+const shownBeatmap = ({ beatmap }: SceneData): BeatmapValues =>
+  beatmapValues(beatmap.overrides, beatmap.online);
 
 /** The player as the card shows them: the data's values with the card's own on top. */
 function shownPlayer(data: SceneData): PlayerValues {
