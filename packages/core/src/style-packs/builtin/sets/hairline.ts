@@ -1,6 +1,9 @@
 import { HAIRLINE_THEME } from '../../../theme/theme.ts';
 import type { SetTokens } from './token-types.ts';
 
+const EDGE_COLOUR = '(luma(var(--ink)) > 0.18 ? #000000 : #ffffff)';
+const EDGE = { colour: EDGE_COLOUR, shape: 2, text: 3 } as const;
+
 /**
  * Hairline: light type with no plates, a thin rule over each module, small labels over the
  * numbers, a serif italic for the name and the ranks, one vermilion accent. Everything that is
@@ -15,6 +18,13 @@ export const HAIRLINE_TOKENS: SetTokens = {
   fitSpacing: 0.2,
   shadow: null,
   outline: null,
+  edges: {
+    health: { ...EDGE, scale: 0.84 },
+    hitError: { ...EDGE, scale: 2.3 },
+    accuracy: { ...EDGE, scale: 2 },
+    // 3 px of its own, so that every edge of a bar stays on a whole pixel of it.
+    strainGraph: { ...EDGE, shape: 2.4, scale: 0.8 },
+  },
   slant: 0,
   ramp: { label: 12, secondary: 20, primary: 28 },
   backing: { kind: 'rule', noun: 'a thin rule', thickness: 1, colour: 'alpha(var(--ink), 0.45)' },
@@ -169,7 +179,7 @@ export const HAIRLINE_TOKENS: SetTokens = {
       shape: {
         kind: 'lines',
         edge: 3,
-        edgeColour: '(luma(var(--ink)) > 0.18 ? #000000 : #ffffff)',
+        edgeColour: EDGE_COLOUR,
       },
     },
   },

@@ -72,17 +72,18 @@ A layout preset is made for one shape of video: that of the project it was saved
   and a results card of the same look:
   - **Arc Vertical**: leaning plates with a thin rule, the song and the player on none.
   - **Block Vertical**: square black, yellow and white blocks set edge to edge.
-  - **Hairline Vertical**: light type and thin lines on no plates. The letters of its vertical styles
-    have a thin edge, so that they also read on a bright background; the health bar, the
-    hit error, the accuracy and the strain graph have none, so darken a bright background or change
-    their **Ink**.
+  - **Hairline Vertical**: light type and thin lines on no plates. The letters and lines
+    have a thin edge, so that they also read on a bright background. On the health bar, the hit
+    error, the accuracy and the strain graph it is the option **Dark edge**, which this layout preset
+    turns on.
   - **Arcade Vertical**: slanted plates either side of a round picture that pulses with the beat, and
     the largest combo.
   - **Riso Vertical**: sheets of paper printed in pink and blue, the combo and the pp on tickets whose
     stub has the highest combo and the pp of a full combo.
-  - **Visor Vertical**: brackets and thin scales on no plates. The letters of its vertical styles have
-    a dark edge, so that they also read on a bright background; darken a bright background for the
-    health, the hit error, the accuracy and the strain graph, which have none.
+  - **Visor Vertical**: brackets and thin scales on no plates. The letters and lines have a dark
+    edge, so that they also read on a bright background. On the health bar, the hit error and the
+    accuracy it is the option **Dark edge**, which this layout preset turns on; on the strain graph
+    the same option puts a dark plate behind the lines.
   - **Facet Vertical**: plates with cut corners either side of the player's picture, and the grade in a
     diamond on the results card.
 - When the style of a card or an element has a vertical version (see

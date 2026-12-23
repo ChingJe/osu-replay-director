@@ -250,11 +250,21 @@ interface VerticalPlaces {
 }
 
 function verticalPreset(
-  { id, name, theme }: SetTokens,
+  { id, name, theme, edges = {} }: SetTokens,
   description: string,
   places: VerticalPlaces,
 ): Readonly<BuiltinLayoutPreset> {
   const own = `${id}-vertical`;
+  /** An element in the style of the horizontal look, with the edge that has as an option. */
+  const shared = (
+    type: SetElementType,
+    rect: LayoutRect,
+    options: OptionValues = {},
+  ): BuiltinTrackEntry =>
+    element(kebab(type), type, id, rect, {
+      ...options,
+      ...(edges[type] === undefined ? {} : { edge: true }),
+    });
   return preset(
     `builtin:${own}`,
     `${name} Vertical`,
@@ -265,13 +275,13 @@ function verticalPreset(
           ...GAME_PROMPTS,
           element('map-info', 'mapInfo', own, null),
           element('player-info', 'playerInfo', own, null),
-          element('health', 'health', id, ...places.health),
-          element('hit-error', 'hitError', id, places.hitError),
+          shared('health', ...places.health),
+          shared('hitError', places.hitError),
           element('combo', 'combo', own, null),
           element('pp', 'pp', own, null),
-          element('accuracy', 'accuracy', id, ...places.accuracy),
+          shared('accuracy', ...places.accuracy),
           element('leaderboard', 'leaderboard', own, null),
-          element('strain-graph', 'strainGraph', id, VERTICAL_STRAIN, {
+          shared('strainGraph', VERTICAL_STRAIN, {
             legend: false,
             ...places.strainOptions,
           }),

@@ -22,6 +22,7 @@ export const ARC_TOKENS: SetTokens = {
   fitSpacing: 0.06,
   shadow: { x: 1, y: 2 },
   outline: null,
+  edges: { accuracy: { colour: '#000000', scale: 2, shape: 3 } },
   slant: 14,
   ramp: { label: 13, secondary: 20, primary: 28 },
   backing: { kind: 'plate', noun: 'a leaning plate', rule: 3 },

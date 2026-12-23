@@ -63,7 +63,7 @@ describe('the Arc packs', () => {
     });
     expect(defaults('stars')).toEqual({ shadow: true });
     expect(defaults('bpm')).toEqual({ shadow: true });
-    expect(defaults('accuracy')).toEqual({ grade: true, shadow: true });
+    expect(defaults('accuracy')).toEqual({ grade: true, shadow: true, edge: false });
     expect(defaults('score')).toEqual({ separator: 'space', shadow: true });
     expect(defaults('strainGraph')).toMatchObject({
       reading: '#ff6b6b',

@@ -12,6 +12,7 @@ import type { StyledType } from '../../../styles/element-types.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import type { SetElementType } from './geometry.ts';
 import { builtinManifest, fitSpacingIn } from '../shared.ts';
+import { EDGE_PARAM, withEdgeOption } from '../switched-edge.ts';
 import { fitRoot, fitVars } from './fit.ts';
 import type { PlateInk, PlatePalette, SetTokens } from './token-types.ts';
 
@@ -144,8 +145,8 @@ export function setPackIdentity(
 /**
  * A manifest of the set: the pack's id and name come from the set (and the optional style
  * `variant`, if it is one), the rest from `spec`. A set with an ink gives each of its packs the
- * `ink` option, before the pack's own. A pack that fills its box is drawn at the scale of the
- * box's height (see `fit.ts`).
+ * `ink` option, before the pack's own, and one with an edge for the element the `edge` option after
+ * them. A pack that fills its box is drawn at the scale of the box's height (see `fit.ts`).
  */
 export function setManifest(
   tokens: SetTokens,
@@ -153,15 +154,22 @@ export function setManifest(
   spec: Omit<PackSpec, 'styleId' | 'name' | 'type'>,
   variant?: SetVariant,
 ): StylePackManifest {
-  const params = tokens.ink === null ? spec.params : [INK_PARAM, ...(spec.params ?? [])];
+  const edge = variant === undefined ? tokens.edges?.[type as SetElementType] : undefined;
+  const params = [
+    ...(tokens.ink === null ? [] : [INK_PARAM]),
+    ...(spec.params ?? []),
+    ...(edge === undefined ? [] : [EDGE_PARAM]),
+  ];
+  const root = edge === undefined ? spec.root : withEdgeOption(spec.root, edge);
   const fills = spec.box.resize === 'fill';
   return builtinManifest({
     ...spec,
-    ...(params === undefined ? {} : { params }),
+    ...(spec.params === undefined && params.length === 0 ? {} : { params }),
+    root,
     ...(fills
       ? {
           vars: { ...fitVars(type as SetElementType), ...spec.vars },
-          root: fitRoot(type as SetElementType, spec.root),
+          root: fitRoot(type as SetElementType, root),
         }
       : {}),
     type,

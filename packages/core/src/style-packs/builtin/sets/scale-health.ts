@@ -5,9 +5,14 @@ import { tickRow } from '../tick-scale.ts';
 import type { HealthScale } from './health-token-types.ts';
 
 /** One scale: the track, the band with its dark edge, the ticks. `side` is the side of the box it is on. */
-function scale(shape: HealthScale, track: string, side: 'left' | 'right'): StyleNode[] {
+function scale(
+  shape: HealthScale,
+  track: string,
+  side: 'left' | 'right',
+  room: string | 0,
+): StyleNode[] {
   const left = side === 'left';
-  const origin = left ? '0' : 'box.width - var(--frameWidth)';
+  const origin = left ? `${room}` : `box.width - var(--frameWidth) - ${room}`;
   const from = left ? 'var(--fillWidth) * (1 - var(--level))' : '0';
   const length = 'var(--fillWidth) * var(--level)';
   const at = (offset: string): string => `${origin} + ${offset}`;
@@ -57,7 +62,7 @@ function scale(shape: HealthScale, track: string, side: 'left' | 'right'): Style
   ];
 }
 
-/** The two scales, the left one running to the gap and the right one from it. */
-export function scaleBars(shape: HealthScale, track: string): StyleNode[] {
-  return [...scale(shape, track, 'left'), ...scale(shape, track, 'right')];
+/** The two scales, the left one running to the gap and the right one from it, `room` from the box's sides. */
+export function scaleBars(shape: HealthScale, track: string, room: string | 0): StyleNode[] {
+  return [...scale(shape, track, 'left', room), ...scale(shape, track, 'right', room)];
 }
