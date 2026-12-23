@@ -31,9 +31,7 @@ const CASES = lookCases();
 /** The styles whose texts are still to move out of what the platforms cover, and how far they go until then. */
 const WAITING = new Set([
   ...['arc', 'block', 'hairline', 'arcade', 'riso', 'visor', 'facet'].flatMap((look) =>
-    ['mapInfo', 'playerInfo', 'pp', 'beatmapCard', 'results'].map(
-      (type) => `builtin:${type}.${look}-vertical`,
-    ),
+    ['mapInfo', 'playerInfo', 'pp'].map((type) => `builtin:${type}.${look}-vertical`),
   ),
   ...['arc', 'riso', 'visor', 'facet'].map((look) => `builtin:leaderboard.${look}-vertical`),
 ]);
