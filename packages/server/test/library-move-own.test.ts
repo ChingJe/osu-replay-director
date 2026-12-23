@@ -427,6 +427,30 @@ describe('a move whose old folder is the library again', () => {
   });
 });
 
+describe('an old folder', () => {
+  it('is not touched while another library than the new one is open', async () => {
+    await killedAt('reopen');
+    const aside = await oldNow();
+    const before = await snapshotTree(aside);
+    const other = path.join(root, 'other');
+    ({ library } = await openTestLibrary(other));
+    await service({ defaultDir: other }).removeLeftover();
+    expect(await snapshotTree(aside)).toEqual(before);
+    expect((await readLibrarySettings(settingsFile)).movedFrom).toBe(aside);
+  });
+
+  it('is not touched while it is the open library under its other name', async () => {
+    await killedAt('reopen');
+    const aside = await oldNow();
+    const setting = { version: 1, libraryDir: aside, movedFrom: aside };
+    await writeFile(settingsFile, JSON.stringify(setting));
+    await restart();
+    expect(library.dataDir()).toBe(aside);
+    expect(await placeOfOld()).toEqual([path.basename(aside)]);
+    expect(existsSync(path.join(aside, SET))).toBe(true);
+  });
+});
+
 describe('a copy that changes during a move', () => {
   /** Changes the copy of a file that is still in the old folder; returns the text of the old one. */
   const changesCopy = async (): Promise<string> => {
@@ -518,6 +542,8 @@ describe('an old file', () => {
   });
 
   it('stays when others of its size and time took its place', async () => {
+    // A whole second, which `utimes` gives back exactly.
+    await utimes(path.join(old, SET), 1_700_000_000, 1_700_000_000);
     const swap = async () => {
       const file = path.join(await oldNow(), SET);
       const { size, atime, mtime } = await stat(file);
@@ -545,6 +571,18 @@ describe('an old file', () => {
       expect(await everything()).toContain('edited');
     },
   );
+
+  it('stays when it changes while it is compared after a restart', async () => {
+    await killedAt('reopen');
+    const file = path.join(await oldNow(), SET);
+    files.hashed = async (hashed) => {
+      if (hashed !== file) return;
+      files.hashed = null;
+      await writeFile(file, 'edited');
+    };
+    await restart();
+    expect(await readFile(path.join(old, SET), 'utf8')).toBe('edited');
+  });
 
   it('is compared by its contents after a restart, whatever was recorded', async () => {
     await killedAt('reopen');
