@@ -207,6 +207,14 @@ describe('the player’s time line dragged', () => {
     expect(pressEscape(true)).toBe(false);
   });
 
+  it('lets go of Esc when the player is taken down under it', () => {
+    const { calls, fire, panel } = player();
+    fire('pointerdown', 20);
+    panel.destroy();
+    expect(pressEscape()).toBe(false);
+    expect(calls).toEqual(['start', 'scrub 100']);
+  });
+
   it.each(['pointerup', 'pointercancel', 'blur', 'another project', 'a missed release'])(
     'stays where it is at %s, and Esc is not the time line’s after it',
     (end) => {
