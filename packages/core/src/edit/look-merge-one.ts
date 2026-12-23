@@ -8,10 +8,23 @@
 import { copyData } from '../field-checks.ts';
 import { sameData } from '../same-data.ts';
 import { carryOptions } from '../scenes/carry-options.ts';
-import { isKeptKey, keptOf, KEPT_BOX_KEY, withoutKept } from '../styles/kept-options.ts';
+import {
+  isKeptKey,
+  keptKeyOf,
+  keptOf,
+  keptValueOf,
+  KEPT_BOX_KEY,
+  withoutKept,
+} from '../styles/kept-options.ts';
 import { resolveOptions } from '../styles/option-schema.ts';
-import type { OptionSchema, OptionValues } from '../styles/option-schema.ts';
+import type {
+  OptionSchema,
+  OptionSpec,
+  OptionValue,
+  OptionValues,
+} from '../styles/option-schema.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
+import { isBoardDataKey } from '../widgets/board-query.ts';
 import { mergeLook } from './look-merge.ts';
 import type { MergedLook } from './look-merge.ts';
 import type { StyleVersionContext } from './style-versions.ts';
@@ -60,7 +73,7 @@ function optionOfKept(key: string): string | null {
   return key.charAt(5).toLowerCase() + key.slice(6);
 }
 
-/** Stands in a base's option for a value the clip keeps waiting: equal to no value there is. */
+/** Stands in a base's option for a value that is the person's: equal to no value there is. */
 const WAITING = '\u0000waiting';
 
 /** What one merge gave: the clip's values, and what stayed the person's. */
@@ -92,6 +105,62 @@ function asLook(side: Valued & Partial<Place>, options: OptionValues): MergedLoo
   };
 }
 
+/** The options of a clip and of the base in the space of the style the clip comes to, and what the clip keeps. */
+interface OptionSides {
+  given: OptionValues;
+  fromBase: Record<string, OptionValue>;
+  kept: Record<string, OptionValue>;
+}
+
+/**
+ * The options of `sides` to compare, in the style whose options are `schema`. A clip of the base's
+ * own version is compared with what the base gave, not with the defaults of its style: a value
+ * the layout gives may be the default of another version, and one the person set the default of this.
+ */
+function optionSides(
+  styles: StyleRegistry,
+  schema: OptionSchema,
+  base: Valued,
+  { styleId, was, mine }: Sides,
+): OptionSides {
+  const source = was.styleId === base.styleId ? schemaOf(styles, base.styleId) : null;
+  if (source === null) {
+    const given = wholeOptions(schema, mine.options);
+    const fromBase = { ...baseOptions(styles, base.options, base.styleId, styleId) };
+    const kept = keptOf(mine.options);
+    // A value the clip waits to show in another version (it keeps it, and draws the default) is the
+    // person's whatever the base gives, even when the default is what the base gave.
+    for (const [key, value] of Object.entries(kept)) {
+      const option = optionOfKept(key);
+      if (option !== null && !sameData(value, given[option])) fromBase[option] = WAITING;
+    }
+    return { given, fromBase, kept };
+  }
+  const gave = wholeOptions(source, base.options);
+  const drawn = wholeOptions(source, was.options);
+  const had: Record<string, OptionValue> = { ...drawn, ...keptOf(was.options) };
+  for (const { key, default: own } of source) {
+    // The clip draws the default in the place of the value that waits: the default is nobody's.
+    if (keptValueOf(was.options, key) !== undefined && drawn[key] === own) delete had[key];
+  }
+  const asDefaults = source.map((spec) => ({ ...spec, default: gave[spec.key] }) as OptionSpec);
+  const carried = carryOptions(had, asDefaults, schema);
+  const given = wholeOptions(schema, carried);
+  const kept = keptOf(carried);
+  delete kept[KEPT_BOX_KEY];
+  const box = mine.options[KEPT_BOX_KEY];
+  if (box !== undefined) kept[KEPT_BOX_KEY] = box;
+  const fromBase: Record<string, OptionValue> = {};
+  for (const { key } of schema) {
+    const waits = keptValueOf(was.options, key) ?? drawn[key];
+    const isLeft = drawn[key] === gave[key] && (isBoardDataKey(key) || waits === drawn[key]);
+    fromBase[key] = isLeft ? given[key]! : WAITING;
+    const at = keptKeyOf(key);
+    if (isLeft && at !== null) delete kept[at];
+  }
+  return { given, fromBase, kept };
+}
+
 /**
  * `mine` merged with the new version against the base, or given the new version's values whole
  * (`replace`). Null when the merge changes nothing (a style the registry lacks, or no base).
@@ -115,19 +184,10 @@ export function mergeOne(
       modified: [],
     };
   }
-  if (sides.base === null) return null;
-  const given = wholeOptions(schema, sides.mine.options);
-  const fromBase: Record<string, OptionValues[string]> = {
-    ...baseOptions(context.styles, sides.base.options, sides.base.styleId, sides.styleId),
-  };
-  // A value the clip waits to show in another version (it keeps it, and draws the default) is the
-  // person's whatever the base gives, even when the default is what the base gave.
-  for (const [key, value] of Object.entries(keptOf(sides.mine.options))) {
-    const option = optionOfKept(key);
-    if (option !== null && !sameData(value, given[option])) fromBase[option] = WAITING;
-  }
-  const base = asLook(sides.base, fromBase);
-  const { was } = sides;
+  const { base: from, was } = sides;
+  if (from === null) return null;
+  const { given, fromBase, kept: waiting } = optionSides(context.styles, schema, from, sides);
+  const base = asLook(from, fromBase);
   const mine: MergedLook = {
     options: given,
     theme: sides.mine.theme,
@@ -141,7 +201,7 @@ export function mergeOne(
     { anchor: mine.anchor, transform: mine.transform },
   );
   // A box the layout gave and the person did not size is not scaled with the style.
-  const boxGiven = sides.base.transform?.rect ?? null;
+  const boxGiven = from.transform?.rect ?? null;
   const leftBox = boxGiven !== null && sameData(was.transform?.rect, boxGiven);
   const place = tookPlace
     ? { anchor: merged.look.anchor, transform: merged.look.transform }
@@ -149,7 +209,7 @@ export function mergeOne(
   // What the clip keeps of an option the merge now gives from the new version is not the person's
   // any more; the rest of what it keeps stays.
   const kept: Record<string, OptionValues[string]> = {};
-  for (const [key, value] of Object.entries(keptOf(sides.mine.options))) {
+  for (const [key, value] of Object.entries(waiting)) {
     const option = optionOfKept(key);
     const moved = option !== null && !sameData(merged.look.options[option], given[option]);
     if (!moved && !((tookPlace || leftBox) && key === KEPT_BOX_KEY)) kept[key] = value;

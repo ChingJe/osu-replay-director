@@ -301,6 +301,27 @@ describe('what the person changed stays theirs', () => {
     expect(looks.map(({ options }) => options.size)).toEqual([10, 10, 10, 10]);
   });
 
+  it.each([
+    ['another default', 20],
+    ['the default the person’s value is', 10],
+  ])('keeps a value the person set to the style’s default when the style gets %s', (_name, now) => {
+    const said = spec((s) => (s.layout.sizes = { 'styles/combo': 30, thumbnail: 30 }));
+    const later = structuredClone(said);
+    for (const place of PLACES) later.places[place].sizeDefault = now;
+    later.layout.sizes = { 'styles/combo': 35, thumbnail: 35 };
+    const [a, b] = [versionOf('a', 1, said), versionOf('a', 2, later)];
+    const base = projectIn(a);
+    const mine = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      options: { ...clip.options, size: 10 },
+    }));
+    mine.thumbnail = { ...mine.thumbnail, options: { ...mine.thumbnail.options, size: 10 } };
+    const out = follow(mine, [a, b], a, b);
+    expect(combo(out.project).options.size).toBe(10);
+    expect(out.project.thumbnail.options.size).toBe(10);
+    expect(out.modified).toEqual(['options.size']);
+  });
+
   it('tells nothing of a value the person changed to what the new version gives', () => {
     const v2 = versionOf(
       'a',

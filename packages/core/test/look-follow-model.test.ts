@@ -30,14 +30,14 @@ function randomSpec(rng: Rng): VersionSpec {
         sizeDefault: pick(rng, [10, 20, 30]),
         sizeMax: pick(rng, [45, 50, 100]),
         hasGlow: rng() < 0.7,
-        box: 200,
+        box: pick(rng, [200, 300]),
       },
     ]),
   ) as VersionSpec['places'];
   const sizes: VersionSpec['layout']['sizes'] = {};
   const accents: VersionSpec['layout']['accents'] = {};
   for (const place of PLACES) {
-    if (rng() < 0.5) sizes[place] = pick(rng, [5, 15, 25, 35, 40]);
+    if (rng() < 0.5) sizes[place] = pick(rng, [5, 10, 20, 25, 35, 40]);
     if (rng() < 0.3) accents[place] = pick(rng, ['#aa0000', '#00aa00', '#0000aa']);
   }
   const boxes: VersionSpec['layout']['boxes'] = {};
@@ -230,6 +230,12 @@ function start(rng: Rng): World {
   return { project, versions: [v1], shown: v1, applied: v1, persons: new Map(), targets, count: 0 };
 }
 
+/** A box the person gave a clip, and the natural width of the style it had then. */
+interface SizedBox {
+  rect: { x: number; y: number; width: number; height: number };
+  natural: number;
+}
+
 const keyOf = (target: Target, unit: Unit): string => `${target.name}:${unit}`;
 
 /** The value `unit` of `target` must hold in `world`: the person's where they set one, else the version shown. */
@@ -242,6 +248,11 @@ function expectedValue(world: World, target: Target, unit: Unit): unknown {
     const spec = world.shown.spec.places[target.place];
     if (unit === 'size' && (world.persons.get(key) as number) > spec.sizeMax)
       return spec.sizeDefault;
+    if (unit === 'box') {
+      // The box the person sized goes with the style's own size; it is near the left edge and above the middle.
+      const { rect, natural } = world.persons.get(key) as SizedBox;
+      return { ...rect, width: (rect.width * spec.box) / natural };
+    }
     return world.persons.get(key);
   }
   return given(world.shown, target.place, unit);
@@ -305,7 +316,10 @@ function step(world: World, rng: Rng): string {
     world.count++;
     const value = personsValue(unit, world.count, world.shown.spec.places[target.place].sizeMax);
     world.project = target.write(world.project, unit, value);
-    world.persons.set(keyOf(target, unit), value);
+    world.persons.set(
+      keyOf(target, unit),
+      unit === 'box' ? { rect: value, natural: world.shown.spec.places[target.place].box } : value,
+    );
     return `person ${target.name} ${unit}`;
   }
   follow(world, world.shown, 'replace');
@@ -412,6 +426,8 @@ describe('a project that follows a look', () => {
         elementClipsOf(world.project.timeline).find((entry) => entry.type === 'combo')!,
       ) as ElementClip;
       clip.id = 'loose';
+      // In the style's own place: a box of its own would go with the style's size.
+      clip.transform.rect = null;
       const timeline: EditTimeline = {
         ...world.project.timeline,
         video: [
