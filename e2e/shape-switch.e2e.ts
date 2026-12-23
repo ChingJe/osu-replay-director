@@ -5,7 +5,6 @@
 // horizontal one, 16:9 starts a new one.
 import { readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BUILTIN_LAYOUT_PRESETS } from '@ord/core';
 import { cardClipsOf, clipEnd, playfieldClipsOf, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -30,9 +29,6 @@ const MENU = '.menu.is-open';
 const START = `${MENU} [data-item="vertical-start"]`;
 const SHRINK = 'Shrink this layout';
 const ARC = 'Arc Vertical';
-const VERTICAL = BUILTIN_LAYOUT_PRESETS.filter(({ shape }) => shape === 'vertical').map(
-  ({ name }) => name,
-);
 const VERTICAL_ITEM = `${MENU} [data-item="vertical-version"]`;
 /** Versions are ordered by the time of their files, in whole milliseconds. */
 const DISTINCT_TIME_MS = 30;
@@ -120,18 +116,21 @@ describe('a horizontal and a vertical version of a replay', () => {
     const before = await readFile(await fileOf(horizontal));
     for (const [width, height] of [
       [1280, 720],
-      [1600, 900],
+      [1920, 1080],
     ] as const) {
       await page.setViewportSize({ width, height });
       await page.click(side('vertical'));
       await page.waitForSelector(START);
-      expect(await page.locator(START).count()).toBe(1 + VERTICAL.length);
-      for (const name of [SHRINK, ...VERTICAL]) expect(await start(name).count(), name).toBe(1);
+      // Each row is its name alone.
+      expect(await page.locator(START).allTextContents()).toEqual([ARC, SHRINK]);
+      expect(await page.textContent(`${MENU} .menu__header`)).toBe(
+        'New vertical version — start from',
+      );
       await waitForStableLayout(page, [MENU, START]);
       const menu = await page.locator(MENU).evaluate((node) => {
         const box = node.getBoundingClientRect();
         const middle = box.left + box.width / 2;
-        const parts = [node, ...node.querySelectorAll<HTMLElement>('.menu__item, .shortcut')];
+        const parts = [node, ...node.querySelectorAll<HTMLElement>('.menu__item, .menu__header')];
         return {
           cut: Math.max(...parts.map((part) => part.scrollWidth - part.clientWidth)),
           low: Math.max(...parts.map((part) => part.scrollHeight - part.clientHeight)),
@@ -144,6 +143,7 @@ describe('a horizontal and a vertical version of a replay', () => {
     }
     // Closing the menu makes nothing.
     await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1600, height: 900 });
     expect(await verticalIds()).toEqual([]);
     await page.click(side('vertical'));
     await start(SHRINK).click();

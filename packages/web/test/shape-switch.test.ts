@@ -12,7 +12,6 @@ const settle = async (): Promise<void> => {
 };
 const start = (name: string): VerticalStart => ({
   name,
-  hint: `${name} hint`,
   prepare: async () => {},
   make: () => null,
 });
@@ -85,7 +84,7 @@ function mounted(
   };
   const shape = new ShapeSwitch({
     file,
-    starts: [start('First'), start('Second')],
+    starts: () => [start('First'), start('Second')],
     toast: (message) => void toasts.push(message),
   });
   const element = shape.element as unknown as FakeElement;
@@ -132,8 +131,8 @@ describe('the switch between the shapes', () => {
       'New vertical version — start from',
     );
     expect(menu().map((item) => item.textContent)).toEqual([
-      'FirstFirst hint',
-      'SecondSecond hint',
+      'First',
+      'Second',
     ]);
     expect(FakeElement.focused).toBe(menu()[0]);
     menu()[1]!.click();

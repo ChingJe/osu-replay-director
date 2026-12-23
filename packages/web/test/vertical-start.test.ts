@@ -36,7 +36,7 @@ const BAND = { x: 0, y: 656.25, width: 1080, height: 607.5 };
 const ADDED = 3;
 
 function starts(
-  presets: readonly Readonly<BuiltinLayoutPreset>[] = [],
+  layoutPresetId: string | null = null,
   skins: readonly SkinInfo[] = [],
   facts = FACTS,
 ) {
@@ -47,11 +47,11 @@ function starts(
     prefs: () => DEFAULT_PREFS,
     context: () => editContext(facts),
   };
-  return verticalStarts(source, presets);
+  return verticalStarts(source, layoutPresetId);
 }
 
 async function shrunk(project: StudioProject, skins: readonly SkinInfo[] = []) {
-  const [start] = starts([], skins);
+  const [, start] = starts(null, skins);
   await start!.prepare(project);
   return start!.make(project)!;
 }
@@ -264,29 +264,35 @@ describe('Shrink this layout', () => {
   });
 });
 
-/** The first built-in layout preset, as if it were made for vertical videos. */
 const [base] = BUILTIN_LAYOUT_PRESETS;
-const VERTICAL: BuiltinLayoutPreset = {
-  ...base!,
-  id: 'builtin:test-vertical',
-  name: 'Test Vertical',
-  shape: 'vertical',
-};
+const [VERTICAL] = BUILTIN_LAYOUT_PRESETS.filter(({ id }) => id === 'builtin:arc-vertical');
 
 describe('a built-in vertical layout preset', () => {
-  it('is offered first, and only when it is vertical', () => {
-    expect(starts([VERTICAL, base!]).map(({ name }) => name)).toEqual([
-      'Test Vertical',
-      'Shrink this layout',
-    ]);
-    expect(starts(BUILTIN_LAYOUT_PRESETS).at(-1)!.name).toBe('Shrink this layout');
+  it.each([
+    ...BUILTIN_LAYOUT_PRESETS.filter(({ id }) =>
+      BUILTIN_LAYOUT_PRESETS.some((other) => other.id === `${id}-vertical`),
+    ).map(({ id, name }) => [id, `${name} Vertical`]),
+    ['builtin:stable-plus', 'Arc Vertical'],
+    ['builtin:showcase', 'Arc Vertical'],
+    ['builtin:no-hud', 'Arc Vertical'],
+    ['a-preset-the-user-saved', 'Arc Vertical'],
+    [null, 'Arc Vertical'],
+  ])('is offered for a project of %s as %s, before shrinking', (id, name) => {
+    expect(starts(id).map((start) => start.name)).toEqual([name, 'Shrink this layout']);
+  });
+
+  it('is there for each of the seven looks', () => {
+    const vertical = BUILTIN_LAYOUT_PRESETS.filter(({ shape }) => shape === 'vertical');
+    const offered = vertical.map(({ id }) => starts(id.replace('-vertical', ''))[0]!.name);
+    expect(offered).toEqual(vertical.map(({ name }) => name));
+    expect(offered).toHaveLength(7);
   });
 
   it('gives its places and styles, and keeps the skin, the colours, the sound and the marks', async () => {
     const was = { ...newProject(), inOut: { in: 11_000, out: null } };
     for (const clip of elementClipsOf(was.timeline))
       clip.theme = { ...clip.theme, accent: '#123456' } as never;
-    const [start] = starts([VERTICAL]);
+    const [start] = starts();
     await start!.prepare(was);
     const { project } = start!.make(was)!;
     expect(shapeOf(project.timeline)).toBe('vertical');
@@ -301,7 +307,7 @@ describe('a built-in vertical layout preset', () => {
     const themes = elementClipsOf(project.timeline).map(({ theme }) => theme);
     expect(new Set(themes.map((theme) => JSON.stringify(theme))).size).toBe(1);
     const styles = new Set(elementClipsOf(project.timeline).map(({ styleId }) => styleId));
-    const saved = VERTICAL.parts.tracks.video.flatMap((track) =>
+    const saved = VERTICAL!.parts.tracks.video.flatMap((track) =>
       'clips' in track ? track.clips.map((clip) => clip.styleId) : [],
     );
     for (const styleId of styles) expect(saved).toContain(styleId);
@@ -311,7 +317,7 @@ describe('a built-in vertical layout preset', () => {
     const results = (project: StudioProject) =>
       cardClipsOf(project.timeline).find((card) => card.scene === 'results')!;
     const was = newProject();
-    const [start] = starts([VERTICAL]);
+    const [start] = starts();
     await start!.prepare(was);
     const made = start!.make(was)!.project;
     expect(results(made).behind?.dim).toBeGreaterThan(0);
@@ -334,7 +340,7 @@ describe('a built-in vertical layout preset', () => {
 describe('every built-in layout preset', () => {
   it('goes on whatever the user grouped, horizontal or vertical', async () => {
     const next = random(11);
-    const [start] = starts([VERTICAL]);
+    const [start] = starts();
     const fitter = new PresetFitter(
       new SkinBoxes(() => Promise.reject(new Error('no skin'))),
       currentStyles,

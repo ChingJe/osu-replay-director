@@ -415,12 +415,16 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   const skinPictures = skinPicturesOf(() => config.parts().data.manifest);
   const shape = new ShapeSwitch({
     file: config.file,
-    starts: verticalStarts({
-      fitter: new PresetFitter(new SkinBoxes(skinPictures), () => state.editContext().styles),
-      listSkins: () => call('library.listSkins', {}),
-      prefs: () => config.prefs(),
-      context: () => state.editContext(),
-    }),
+    starts: () =>
+      verticalStarts(
+        {
+          fitter: new PresetFitter(new SkinBoxes(skinPictures), () => state.editContext().styles),
+          listSkins: () => call('library.listSkins', {}),
+          prefs: () => config.prefs(),
+          context: () => state.editContext(),
+        },
+        state.project.layoutPresetId,
+      ),
     toast: (message, kind) => config.toast(message, kind),
   });
   saved.element.append(shape.element);

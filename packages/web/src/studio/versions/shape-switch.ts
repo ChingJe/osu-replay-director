@@ -14,8 +14,8 @@ import type { Asked, SaveStatusHost, VerticalStart, VersionFile } from './file-h
 
 export interface ShapeSwitchOptions {
   readonly file: VersionFile & Pick<SaveStatusHost, 'onChange'>;
-  /** What a vertical version can start from, the default first. */
-  readonly starts: readonly VerticalStart[];
+  /** What a vertical version of the open project can start from, the default first. */
+  starts(): readonly VerticalStart[];
   toast(message: string, kind?: ToastKind): void;
 }
 
@@ -91,11 +91,10 @@ export class ShapeSwitch {
     if (!button.isConnected) return;
     const { left, bottom } = button.getBoundingClientRect();
     openContextMenu(
-      this.o.starts.map((start, at) => ({
+      this.o.starts().map((start, at) => ({
         label: start.name,
         icon: null,
         name: 'vertical-start',
-        note: start.hint,
         ...(at === 0 ? { heading: 'New vertical version — start from' } : {}),
         run: () => this.create(start),
       })),

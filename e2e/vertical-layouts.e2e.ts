@@ -564,3 +564,26 @@ describe('a style made for vertical videos', () => {
     await saveShot(page, 'vertical-styles-picker');
   }, 300_000);
 });
+
+describe('the first 9:16 of a project in a look', () => {
+  const START = '.menu.is-open [data-item="vertical-start"]';
+
+  it('offers that look made for vertical videos or the picture smaller, and makes it', async () => {
+    await reopenAs('horizontal');
+    await applyRow('builtin:block');
+    await page.click('[data-studio="shape"] [data-shape="vertical"]');
+    await page.waitForSelector(START);
+    expect(await page.locator(START).allTextContents()).toEqual([
+      'Block Vertical',
+      'Shrink this layout',
+    ]);
+    await saveShot(page, 'vertical-layouts-start-block');
+    await page.locator(START).first().click();
+    const { project } = await savedProjectWhen(
+      page,
+      (saved) => saved.project.timeline.shape === 'vertical',
+    );
+    const styles = elementClipsOf(project.timeline).map(({ styleId }) => styleId);
+    expect(styles.filter((id) => id.endsWith('.block-vertical'))).toHaveLength(5);
+  }, 300_000);
+});

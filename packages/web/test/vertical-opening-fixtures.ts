@@ -56,16 +56,19 @@ export function horizontal(facts: PlayFacts, preset = BUILTIN_LAYOUT_PRESETS[0]!
   }).project;
 }
 
-export async function vertical(was: StudioProject, facts: PlayFacts, name = 'Arc Vertical') {
+export async function vertical(was: StudioProject, facts: PlayFacts) {
   const before = JSON.stringify(was);
-  const start = verticalStarts({
-    fitter,
-    listSkins: async () => [],
-    prefs: () => DEFAULT_PREFS,
-    context: () => editContext(facts),
-  }).find((each) => each.name === name)!;
-  await start.prepare(was);
-  const { project } = start.make(was)!;
+  const [start] = verticalStarts(
+    {
+      fitter,
+      listSkins: async () => [],
+      prefs: () => DEFAULT_PREFS,
+      context: () => editContext(facts),
+    },
+    null,
+  );
+  await start!.prepare(was);
+  const { project } = start!.make(was)!;
   expect(JSON.stringify(was)).toBe(before);
   const { timeline } = project;
   expect(editTimelineProblem(timeline, { looks: 'stored', assets: [CLIP_FILE] })).toBeNull();
