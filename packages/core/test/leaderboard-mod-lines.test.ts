@@ -12,8 +12,10 @@ import type { Map2 } from '../../../test-support/frame-affine.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { lookOfPack } from '../../../test-support/look-of-pack.ts';
+import type { CompiledNode, PropEvaluator } from '../src/style-packs/run/program.ts';
 import { checkedPacks, frameIn, stateInputs } from './set-pack-states.ts';
 import type { CheckedPack } from './set-pack-states.ts';
+import { programOf } from './style-pack-run-fixtures.ts';
 
 const PACKS = checkedPacks().filter(
   ({ manifest }) =>
@@ -60,6 +62,28 @@ function rowOf({ manifest, theme }: CheckedPack, play: Play): FrameNode {
     theme,
   );
   return nodesOf(frame).find(({ node }) => node.id === 'row')!.node;
+}
+
+/** `pack` drawn by a program that counts the properties it works out inside the lines of mods. */
+function countingLines(pack: CheckedPack): { pack: CheckedPack; worked: () => number } {
+  const manifest = { ...pack.manifest };
+  let worked = 0;
+  const walk = (node: CompiledNode, inside: boolean): void => {
+    if (inside) {
+      const props = node.props as Map<string, PropEvaluator>;
+      for (const [name, evaluate] of [...props]) {
+        props.set(name, (scope) => {
+          worked++;
+          return evaluate(scope);
+        });
+      }
+    }
+    const lines = inside || node.id === 'mod-lines' || node.id === 'mod-icon-lines';
+    for (const child of node.children) walk(child, lines);
+    if (node.repeat !== null) walk(node.repeat.item, lines);
+  };
+  for (const node of programOf(manifest).root) walk(node, false);
+  return { pack: { ...pack, manifest }, worked: () => worked };
 }
 
 const pointsOf = (flat: readonly number[]): [number, number][] =>
@@ -256,6 +280,16 @@ describe.each(PACKS.map((pack) => [pack.manifest.id, pack] as const))('%s', (id,
           expect(over, `${n} icons`).toBe(false);
         }
       }
+    }
+  });
+
+  it('works out nothing of the lines for a row that has its mods on one', () => {
+    for (const icons of [false, true]) {
+      const { pack: counted, worked } = countingLines(pack);
+      for (const n of [0, 1, 2, 3]) rowOf(counted, { mods: MODS.slice(0, n), icons });
+      expect(worked()).toBe(0);
+      rowOf(counted, { mods: MODS.slice(0, 4), icons });
+      expect(worked()).toBeGreaterThan(0);
     }
   });
 });
