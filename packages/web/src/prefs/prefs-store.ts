@@ -23,7 +23,6 @@ export interface SelectedLayoutPreset {
   readonly name: string;
 }
 
-/** The keys of the portable settings the layout preset chosen for each shape is kept under. */
 const SELECTED_KEYS: Readonly<Record<FrameShape, string>> = {
   horizontal: 'selectedLayoutPreset',
   vertical: 'selectedVerticalLayoutPreset',
@@ -91,23 +90,17 @@ export function savePrefs(next: Prefs): void {
   scheduleWrite();
 }
 
-/** The built-in or saved layout preset new projects of `shape` start from; null when none was chosen. */
+/** Null: none was chosen. */
 export function selectedLayoutPreset(
   shape: FrameShape = 'horizontal',
 ): SelectedLayoutPreset | null {
   return selected[shape] ?? null;
 }
 
-/** Forgets the layout preset chosen, so that new projects of `shape` start as if none ever was. */
 export function forgetLayoutPreset(shape: FrameShape = 'horizontal'): void {
   setSelected(shape, null);
 }
 
-/**
- * Makes `choice` the layout preset new projects of `shape` start from (the settings' list does,
- * whatever the switch says): the projects made from now on start from it, as it is in the library
- * then.
- */
 export function rememberLayoutPreset(
   choice: SelectedLayoutPreset,
   shape: FrameShape = 'horizontal',

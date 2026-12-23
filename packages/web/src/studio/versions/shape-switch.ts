@@ -20,7 +20,6 @@ import type {
 
 export interface ShapeSwitchOptions {
   readonly file: VersionFile & Pick<SaveStatusHost, 'onChange'>;
-  /** What a vertical version of the open project can start from. */
   starts(): Promise<VerticalStarts>;
   toast(message: string, kind?: ToastKind): void;
 }
@@ -30,7 +29,7 @@ const SIDES = [
   ['vertical', '9:16'],
 ] as const;
 
-/** The last notice of the starts: the same one is not told again until the starts had none. */
+// Outlives the studio, which is built again for each version, so that the same notice is told once.
 let told: string | null = null;
 
 export class ShapeSwitch {

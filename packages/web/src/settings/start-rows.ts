@@ -22,13 +22,11 @@ import type { SelectOption } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
 import type { SettingsContext } from './settings-context.ts';
 
-/** The value of a list's first option: no layout preset. */
 const DEFAULT_VALUE = 'default';
 
 interface StartList {
   readonly label: string;
   readonly name: string;
-  /** What the first option is called. */
   readonly none: string;
 }
 
@@ -45,20 +43,14 @@ const START_LISTS: Readonly<Record<FrameShape, StartList>> = {
   },
 };
 
-/** What the list of the layout presets that projects of one shape start from shows. */
 export interface StartChoice {
   readonly options: readonly SelectOption<string>[];
-  /** The option selected: the layout preset they start from now, else the first. */
   readonly value: string;
 }
 
 /**
- * The list for projects of `shape`, for the layout preset chosen (null: none) and the user's
- * layout presets (null while they are not read): no layout preset, the built-in ones, and the
- * user's that have tracks, a look to start a project from; none of the other shape. A choice that
- * is not in the list (it was deleted) shows the first option, as the next project does; the name
- * shown is the layout preset's name now. While the list is not read, the choice is shown by the
- * name it was remembered with.
+ * `presets` null: not read yet; the choice is then shown by the name it was remembered with. One that
+ * is not in the list (it was deleted) shows the first option, as the next project does.
  */
 export function startChoiceOf(
   selected: SelectedLayoutPreset | null,
@@ -175,11 +167,6 @@ export const GREYED_ROWS: readonly string[] = [
   ...CURSOR_PART_ROWS,
 ];
 
-/**
- * The choice `value` (one of the options) in the list for projects of `shape`: the first forgets
- * the layout preset, any other is the one they start from now. The switch that follows an applied
- * layout preset does not matter here: the list always chooses.
- */
 export function chooseStart(
   options: readonly SelectOption<string>[],
   value: string,

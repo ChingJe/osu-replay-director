@@ -39,10 +39,7 @@ export function withSkinIds(
   return { tracks: { ...tracks, video }, missing, missingElements };
 }
 
-/**
- * `tracks` whose clips that draw the images of the skin called `name` name no skin, and so take that
- * of the video they are laid on (see `withSkinFallback`). A clip in another skin keeps it.
- */
+/** A clip that names no skin takes that of the video it is laid on (see `withSkinFallback`). */
 export function withoutSkin(
   tracks: Readonly<LayoutPresetTracks>,
   name: string,

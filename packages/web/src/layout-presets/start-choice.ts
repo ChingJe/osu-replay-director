@@ -1,5 +1,3 @@
-/** Reads the layout preset chosen for new projects of a shape, or says why it cannot be used. */
-
 import { builtinLayoutPresetById, shapeOfLayoutPreset } from '@ord/core';
 import type { BuiltinLayoutPreset, FrameShape, LayoutPreset } from '@ord/core';
 import { describeFailure } from '../messages.ts';
@@ -7,7 +5,7 @@ import { logToApp } from '../page-log.ts';
 import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
 import { layoutPresetIdOf } from './layout-preset-library.ts';
 
-/** Reads the layout preset of the library with this id; null when the library has none. */
+/** Null: the library has none of that id. */
 export type LayoutPresetSource = (id: string) => Promise<LayoutPreset | null>;
 
 export type ReadStart =
@@ -15,9 +13,8 @@ export type ReadStart =
   | { readonly kind: 'saved'; readonly id: string; readonly preset: LayoutPreset }
   | {
       readonly kind: 'none';
-      /** The library has no such layout preset (or this version no such preset); false for a failed read. */
+      /** False when it could not be read now or is for the other shape: it may be of use next time. */
       readonly gone: boolean;
-      /** What the user is told, with what is done `instead`. */
       told(instead: string): string;
     };
 

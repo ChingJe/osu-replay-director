@@ -1,4 +1,3 @@
-/** Vertical versions made from the layout preset chosen for them, a built-in one or the user's. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILTIN_LAYOUT_PRESETS, builtinSceneLooks, layoutPresetOfShape } from '@ord/core';
 import type {
@@ -88,7 +87,6 @@ async function starts(
   return askedStarts(source, layoutPresetId, selected, read);
 }
 
-/** The version made of `was` from the user's `preset`; its file opens again as it is. */
 async function madeFrom(preset: LayoutPreset, was: StudioProject, facts: PlayFacts = PASSED) {
   const before = JSON.stringify(was);
   const asked = await starts(MINE, async (id) => (id === '7' ? preset : null), { facts });
@@ -108,7 +106,6 @@ async function madeFrom(preset: LayoutPreset, was: StudioProject, facts: PlayFac
   return made;
 }
 
-/** The parts of a vertical project as its user left it: every element moved, and in one accent. */
 async function tallParts(
   facts: PlayFacts = PASSED,
   change: (timeline: EditTimeline) => void = () => {},
@@ -200,7 +197,6 @@ const timesOf = (timeline: EditTimeline) =>
   ]);
 const accentOf = ({ theme }: { theme: unknown }) => (theme as { accent: string }).accent;
 
-/** `parts` with its accuracy drawn from the skin called `skinName`. */
 function withSkinnedAccuracy(parts: LayoutPresetParts, skinName: string): LayoutPresetParts {
   const copy = structuredClone(parts);
   const accuracy = savedElementClips(copy.tracks!).find(({ type }) => type === 'accuracy')!;

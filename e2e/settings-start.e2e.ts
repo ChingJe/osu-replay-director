@@ -8,8 +8,7 @@
 // greyed while it is chosen and free again for a built-in layout preset or Default. The Layouts
 // tab marks the row new projects start from with an icon (one row at most), which moves with a
 // click on another row while the switch is on, stays while it is off, and follows a change made in
-// the settings without a reload. The second row is what vertical versions start from: a vertical
-// layout preset applied to a 9:16 project becomes it, and is the first choice of the next 9:16.
+// the settings without a reload.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_LAYOUT_PRESETS } from '@ord/core';
@@ -538,7 +537,6 @@ describe('the layout preset new vertical versions start from', () => {
   const NAME = 'Tall sample';
   const SIDE = '[data-studio="shape"] [data-shape="vertical"]';
 
-  /** Presses 9:16 of a play with no vertical version: what it offers. */
   async function offered(): Promise<string[]> {
     await page.click(SIDE);
     await page.waitForSelector(CHOICE);

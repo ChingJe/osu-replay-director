@@ -480,7 +480,6 @@ describe('a vertical layout preset', () => {
     expect(toast.mock.calls).toEqual([[expect.stringMatching(/vertical \(9:16\)/), 'error']]);
   });
 
-  /** What projects of the two shapes start from. */
   const chosen = () => [selectedLayoutPreset()?.id, selectedLayoutPreset('vertical')?.id];
 
   it('is made the one vertical versions start from, and only that', async () => {
@@ -538,7 +537,6 @@ describe('a vertical layout preset', () => {
     expect(marks(tab)).toEqual([['builtin:block-vertical', tip, tip]]);
     rememberLayoutPreset({ id: layoutPresetKey('2'), name: 'Tall' }, 'vertical');
     expect(marks(tab)).toEqual([[layoutPresetKey('2'), tip, tip]]);
-    // One that is horizontal by now has no mark, and a horizontal project marks no vertical one.
     rememberLayoutPreset({ id: layoutPresetKey('1'), name: 'Boxed' }, 'vertical');
     expect(marks(tab)).toEqual([]);
     expect(marks(open('horizontal', [boxed('1'), vertical()]).tab)).toEqual([]);

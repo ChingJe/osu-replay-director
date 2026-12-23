@@ -4,7 +4,6 @@ import type { Page } from 'playwright';
 
 /** The row that lists the layout preset new projects start from. */
 export const START_ROW = '[data-setting="start-layout-preset"]';
-/** The row that lists the layout preset new vertical versions start from. */
 export const VERTICAL_START_ROW = '[data-setting="start-vertical-layout-preset"]';
 /** The row of the switch that follows an applied layout preset, and the switch in it. */
 export const FOLLOW_ROW = '[data-setting="follow-applied-layout-preset"]';
@@ -26,7 +25,6 @@ export async function closeSettings(page: Page): Promise<void> {
   await page.waitForSelector('.settings', { state: 'detached' });
 }
 
-/** What the list of `row` shows as the layout preset projects start from. */
 export const shownStart = (page: Page, row = START_ROW): Promise<string | null> =>
   page.textContent(`${row} .select__btn .val`);
 

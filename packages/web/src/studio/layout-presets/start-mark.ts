@@ -1,5 +1,3 @@
-/** The mark on the row of the layout preset new projects of a shape start from, in the Layouts tab. */
-
 import type { FrameShape } from '@ord/core';
 import { el } from '../../dom.ts';
 import { icon } from '../../ui/icons.ts';
