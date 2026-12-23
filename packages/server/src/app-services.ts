@@ -665,6 +665,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
           MOVE_RECORD_FILE,
           ...(options.shellSettingsFiles ?? []),
         ],
+        keepEveryCopyOf: [SETTINGS_FILES.exportQueue],
         now: Date.now(),
         warn: (message, error) => log.warn(message, error),
       });

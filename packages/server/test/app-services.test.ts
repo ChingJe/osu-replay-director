@@ -455,13 +455,13 @@ describe('createAppServices', () => {
       await utimes(file, old, old);
     }
     for (let n = 1; n <= 5; n++) {
-      const copy = path.join(
-        folder,
-        n === 1 ? 'machine-settings.json.damaged' : `machine-settings.json.damaged-${n}`,
-      );
-      await writeFile(copy, '');
       const time = new Date(Date.now() - (6 - n) * 24 * 60 * 60 * 1000);
-      await utimes(copy, time, time);
+      // The queue's first: once the settings' are tidied, the queue's have had their turn.
+      for (const file of ['export-queue.json', 'machine-settings.json']) {
+        const copy = path.join(folder, `${file}.damaged${n === 1 ? '' : `-${n}`}`);
+        await writeFile(copy, '');
+        await utimes(copy, time, time);
+      }
     }
 
     services.start({ libraryPerformance: false });
@@ -470,11 +470,13 @@ describe('createAppServices', () => {
       what: 'the leftover temporary file to be removed',
     });
     await until(
-      async () => (await readdir(folder)).filter((name) => name.includes('.damaged')).length === 3,
+      async () => (await readdir(folder)).filter((name) => name.startsWith('machine-settings.json.damaged')).length === 3,
       { what: 'the older set-aside copies to be removed' },
     );
     expect((await readdir(folder)).sort()).toEqual(
       [
+        'export-queue.json.damaged',
+        ...[2, 3, 4, 5].map((n) => `export-queue.json.damaged-${n}`),
         'machine-settings.json.damaged-3',
         'machine-settings.json.damaged-4',
         'machine-settings.json.damaged-5',
