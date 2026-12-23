@@ -26,6 +26,8 @@ import type { StyleFolds } from '../style/style-fold.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { isScrubbing } from '../../ui/number-scrub.ts';
+import type { WebsiteStatus } from '../../project/website-status.ts';
+import { HeldLines, websiteLine } from '../../ui/website-line.ts';
 import { holdWhilePressed } from '../../ui/press-hold.ts';
 import { keepingFocus } from '../../ui/keep-focus.ts';
 import type { PressHold } from '../../ui/press-hold.ts';
@@ -90,6 +92,8 @@ export interface InspectorConfig {
   refreshFiles(): void;
   /** Shows the Mixer tab of the timeline panel. */
   openMixer(): void;
+  /** What the sections that draw the osu! website's values lack of them. */
+  readonly website: WebsiteStatus;
 }
 
 /** Whether the lists `a` and `b` hold the same things (compared with `===`). */
@@ -216,6 +220,8 @@ export class Inspector {
       state.committed.skipIntro,
       // What new projects start with, which the reset of Skin & gameplay goes back to.
       JSON.stringify(this.config.seed()),
+      // The website's data, which the lines of the sections are about.
+      this.config.website.version,
     ];
   }
 
@@ -245,7 +251,8 @@ export class Inspector {
       active.type !== 'range'
         ? active
         : null;
-    if (same(this.shown, shown)) {
+    // A line held while a field was typed in is drawn once the field is left.
+    if (same(this.shown, shown) && !(this.lines.holding && typing === null)) {
       this.drawRowsAgain(typing);
       return;
     }
@@ -258,7 +265,7 @@ export class Inspector {
     // Its text goes to the field drawn in its place, not to the project: losing the focus because
     // it is taken out of the page is no commit.
     if (typing !== null) typing.dataset.replaced = '';
-    keepingFocus(this.body, () => this.draw());
+    keepingFocus(this.body, () => this.draw(typing !== null));
     if (typing !== null) keepTyping(typing, this.body);
   }
 
@@ -269,8 +276,8 @@ export class Inspector {
     return clip === undefined ? 'playfield' : lookKey(clip);
   }
 
-  /** What the timeline's panels read of the studio now. */
-  private context(): PanelContext {
+  /** What the timeline's panels read of the studio now; `typing`: a field of the panel is typed in. */
+  private context(typing = false): PanelContext {
     const { state } = this.config;
     return {
       state,
@@ -301,8 +308,18 @@ export class Inspector {
       reveal: (id) => this.config.reveal(id),
       refreshFiles: () => this.config.refreshFiles(),
       openMixer: () => this.config.openMixer(),
+      websiteLine: (section, needs) => {
+        const { website } = this.config;
+        const slot = `${section} ${state.selected.clips.join()}`;
+        const hint = this.lines.take(slot, website.hint(section, needs), typing);
+        return hint === null ? null : websiteLine(section, hint, website);
+      },
+      videoNeeds: () => this.config.website.videoNeeds(state.timeline),
     };
   }
+
+  /** The lines about the website's data, held still while a field is typed in. */
+  private readonly lines = new HeldLines();
 
   /** The Rows list built last (see `RowsListCache`). */
   private readonly rowsList = new RowsListCache();
@@ -361,14 +378,15 @@ export class Inspector {
   /** The selection the panel was drawn for (another one starts the leaderboard builder over). */
   private drawnFor: unknown = null;
 
-  private draw(): void {
+  private draw(typing: boolean): void {
+    this.lines.holding = false;
     const { state } = this.config;
     const selected = state.selected;
     // Picks made for one selection are not given back when it is selected again later (a clip
     // deleted and brought back by an undo, a text clip selected in between).
     if (selected !== this.drawnFor) this.modsDraft.clear();
     this.drawnFor = selected;
-    const ctx = this.context();
+    const ctx = this.context(typing);
     let rows: HTMLElement[];
     if (selected.transition !== null) rows = transitionPanel(ctx);
     else if (selected.gap !== null) rows = gapPanel(ctx);

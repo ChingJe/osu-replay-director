@@ -34,9 +34,9 @@ import {
   requestCount,
   scoresFromOf,
   usesWebsite,
+  boardQueryOf,
 } from '@ord/core';
 import type {
-  BoardOwner,
   LeaderboardModsFilter,
   LeaderboardModsMode,
   LeaderboardOrder,
@@ -49,6 +49,8 @@ import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import { boardNeeds, drawsBoard, ownerOf as owner } from '../../project/website-needs.ts';
+import type { WebsiteLineOf } from '../../ui/website-line.ts';
 import { icon } from '../../ui/icons.ts';
 import { Segmented } from '../../ui/segmented.ts';
 import { createSwitch } from '../../ui/switch.ts';
@@ -125,6 +127,8 @@ export interface BoardDataInput {
   readonly leaderboards: boolean;
   /** Keeps the mods picked for the next combination while the panel is drawn again. */
   readonly draft: ModsDraft;
+  /** The line about the website's scores the section lacks, under its title. */
+  readonly line?: HTMLElement | null;
   /**
    * Why nothing in the section can be changed (the tip it shows), when what it sets decides no
    * place that is drawn; absent or null: it can. The values stay as they were stored.
@@ -236,6 +240,7 @@ export function boardDataRows(input: BoardDataInput): HTMLElement[] {
       ? 'Which scores the place this clip writes is among. This clip’s own: the leaderboards keep theirs.'
       : 'One edit sets it in every selected clip that has it.';
   const rows: HTMLElement[] = [withTip(section('Data'), tip)];
+  if (input.line != null) rows.push(input.line);
 
   if (input.hasOption(BOARD_SCORES_FROM_KEY)) {
     const from = new Segmented<ScoresFrom>({
@@ -610,13 +615,9 @@ export function clipBoardDataRows(
   replayMods: readonly string[],
   draft: ModsDraft,
   data: SceneData | null,
+  line: WebsiteLineOf,
 ): HTMLElement[] {
   const styles = currentStyles();
-  const owner = (clip: ElementClip | SceneClip): BoardOwner => ({
-    type: clip.kind === 'scene' ? clip.scene : clip.type,
-    styleId: clip.styleId,
-    options: clip.options,
-  });
   const styleOf = (clip: ElementClip | SceneClip) => styles.get(clip.styleId);
   const targets = clips.filter(
     (clip) =>
@@ -624,6 +625,8 @@ export function clipBoardDataRows(
       readsBoard(styles, owner(clip)),
   );
   if (targets.length === 0) return [];
+  const off = dataOffTip(targets, data);
+  const ranked = targets.filter((clip) => drawsBoard(styles, clip));
   return boardDataRows({
     targets: targets.map((clip) => ({ id: clip.id, options: clip.options })),
     current: (id) => lookClipOf(state, id)?.options ?? null,
@@ -639,6 +642,10 @@ export function clipBoardDataRows(
     hasOption: (key) => targets.every((clip) => styleOf(clip)?.options.some((s) => s.key === key)),
     leaderboards: targets.every((clip) => clip.kind === 'element' && clip.type === 'leaderboard'),
     draft,
-    off: dataOffTip(targets, data),
+    off,
+    line:
+      off === null
+        ? line('board', boardNeeds(ranked.map((clip) => boardQueryOf(styles, owner(clip)))))
+        : null,
   });
 }

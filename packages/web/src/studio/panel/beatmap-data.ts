@@ -13,6 +13,7 @@ import type { SceneClip } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { wholeNumber } from '../../ui/player-numbers.ts';
 import { Select } from '../../ui/select.ts';
+import { beatmapNeeds } from '../../project/website-needs.ts';
 import type { PanelContext } from './context.ts';
 import { allSame, ownValueRow, valueTextControl } from './own-value-rows.ts';
 import { ownValuesTip, section, withTip } from './parts.ts';
@@ -63,9 +64,10 @@ export function clipBeatmapRows(ctx: PanelContext, cards: readonly SceneClip[]):
       ? []
       : [fieldRow(ctx, field, those, textOf(field, data[field]), cards.length)];
   });
-  return rows.length === 0
-    ? []
-    : [withTip(section('Beatmap'), ownValuesTip(cards.length > 1)), ...rows];
+  if (rows.length === 0) return [];
+  const line = ctx.websiteLine('beatmap', beatmapNeeds(styles, cards));
+  const heading = withTip(section('Beatmap'), ownValuesTip(cards.length > 1));
+  return [heading, ...(line === null ? [] : [line]), ...rows];
 }
 
 function fieldRow(

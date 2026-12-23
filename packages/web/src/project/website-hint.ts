@@ -58,7 +58,7 @@ const REASONS: readonly MissingReason[] = ['refused', 'unreachable', 'other'];
  * What a place that draws `needs` lacks; null when it lacks nothing, or while that is not yet
  * known.
  */
-export function websiteLack(needs: WebsiteNeeds, play: WebsitePlay): WebsiteLack | null {
+function websiteLack(needs: WebsiteNeeds, play: WebsitePlay): WebsiteLack | null {
   const { state } = play;
   if (state === null) return null;
   const parts = partsOf(needs, play);
@@ -145,6 +145,16 @@ function words(section: WebsiteSection, { why, since }: WebsiteLack): WebsiteHin
       return { text: `${text}${data}`, action, warning: true };
     }
   }
+}
+
+/** What a line's button does. */
+export interface WebsiteLineActions {
+  /** Opens the settings of the osu! API. */
+  setUp(): void;
+  /** Asks the website again for what it did not give. */
+  retry(): void;
+  /** Whether a retry is under way. */
+  readonly retrying: boolean;
 }
 
 /** The line of a section that draws `needs`; null when it has none. */

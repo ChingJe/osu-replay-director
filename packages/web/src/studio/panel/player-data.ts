@@ -29,6 +29,7 @@ import { icon } from '../../ui/icons.ts';
 import { countryControl, pictureControl } from '../../ui/player-controls.ts';
 import { NUMBER_KINDS } from '../../ui/player-numbers.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import { playerNeeds } from '../../project/website-needs.ts';
 import type { PanelContext } from './context.ts';
 import { allSame, ownValueRow, valueTextControl } from './own-value-rows.ts';
 import { badgesControl, monthlyControl } from './player-lists.ts';
@@ -183,6 +184,14 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
   );
   const tip = ownValuesTip(clips.length > 1);
   const rows: HTMLElement[] = [heading(state, ctx, ids(shown), resets, anyTyped, tip)];
+  const line = ctx.websiteLine(
+    'player',
+    playerNeeds(
+      styles,
+      shown.map((entry) => entry.clip),
+    ),
+  );
+  if (line !== null) rows.push(line);
   for (const field of PLAYER_FIELDS) {
     const those = shown.filter((entry) => entry.fields.includes(field));
     if (those.length === 0) continue;

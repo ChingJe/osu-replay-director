@@ -60,7 +60,7 @@ export interface StudioHost {
   setListenVolume(percent: number): void;
   /** Applies settings a layout preset gives; the playback loads again when the look changed. */
   applyPrefs(next: Prefs): void;
-  openSettings(page: 'video'): void;
+  openSettings(page: 'video' | 'api'): void;
   /** The user's layout presets. */
   readonly layoutPresets: LayoutPresetLibrary;
   /** What a new project starts with now (see `StudioConfig.startSeed`). */

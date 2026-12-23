@@ -106,7 +106,7 @@ export function drawsBoard(styles: StyleRegistry, clip: StyledClip): boolean {
 }
 
 /** Of `queries`, those that ask the website, each once. */
-export function websiteBoards(queries: readonly Readonly<BoardQuery>[]): Readonly<BoardQuery>[] {
+function websiteBoards(queries: readonly Readonly<BoardQuery>[]): Readonly<BoardQuery>[] {
   const found = queries.filter(usesWebsite);
   return [...new Map(found.map((query) => [boardQueryKey(query), query])).values()];
 }

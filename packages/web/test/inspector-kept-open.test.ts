@@ -89,6 +89,7 @@ function inspector() {
     reveal: () => undefined,
     refreshFiles: () => undefined,
     openMixer: () => undefined,
+    website: { version: 0, hint: () => null, videoNeeds: () => ({ boards: [] }) },
   };
   const made = new Inspector(config as never) as InspectorType;
   made.update();

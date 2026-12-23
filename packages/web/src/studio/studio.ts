@@ -33,6 +33,7 @@ import type { SaveStatusChip } from './versions/save-status.ts';
 import { askRename, askSaveAs } from './versions/version-actions.ts';
 import type { VersionMenu } from './versions/version-menu.ts';
 import type { Inspector } from './panel/inspector.ts';
+import type { WebsiteStatus } from '../project/website-status.ts';
 import type { StudioPlayhead } from './control/playhead.ts';
 import { historyMessage, runStudioAction } from './control/actions.ts';
 import type { PlanSource } from './preview/plan-source.ts';
@@ -92,6 +93,7 @@ export class Studio {
   private readonly stopLayoutPresets: () => void;
   private readonly layout: StudioLayout;
   private readonly monitorHead: MonitorHeader;
+  private readonly website: WebsiteStatus;
   private readonly zoom: MonitorZoom;
   private readonly preview: StudioPreview;
   private readonly io: IoControls;
@@ -186,6 +188,7 @@ export class Studio {
     this.timeline = parts.timeline;
     this.zoom = parts.zoom;
     this.monitorHead = parts.monitorHead;
+    this.website = parts.website;
     this.workspaces = parts.workspaces;
     this.preview = parts.preview;
     this.keys = parts.keys;
@@ -547,6 +550,7 @@ export class Studio {
 
   /** The monitor header's marks: the range looped, and what the frame and the project make worth saying. */
   private updateMarks(): void {
+    this.website.follow();
     this.io.update(this.state.project.inOut, timelineEnd(this.state.timeline));
     this.monitorHead.update({
       looping: this.looping,

@@ -154,6 +154,7 @@ function elementRows(
       ctx.replayMods,
       ctx.drawnMods,
       ctx.modsDraft,
+      ctx.websiteLine,
       clipFileTypes(clip) !== null,
     ),
     ...clipRowRows(ctx, [clip]),

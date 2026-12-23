@@ -1,0 +1,143 @@
+/**
+ * What the studio knows of the osu! website's data as it changes: the state of the API, what the
+ * playback's play was told, and asking it again.
+ */
+
+import type { BoardQuery, CardPlaceJudge, OsuApiState, OsuApiStatus } from '@ord/core';
+import type { EditTimeline } from '@ord/core/edit';
+import { call, onEvent } from '../ipc.ts';
+import { isApiUsable } from '../playback/api-usable.ts';
+import type { WidgetFeed } from '../playback/widget-sources.ts';
+import { currentStyles } from '../render/pack/installed-packs.ts';
+import { websiteBadge, websiteHint } from './website-hint.ts';
+import type {
+  WebsiteBadge,
+  WebsiteHint,
+  WebsiteLineActions,
+  WebsitePlay,
+  WebsiteSection,
+} from './website-hint.ts';
+import { videoNeeds } from './website-needs.ts';
+import type { WebsiteNeeds } from './website-needs.ts';
+
+export interface WebsiteStatusConfig {
+  /** The playback's now; null without one. */
+  feed(): Readonly<WidgetFeed> | null;
+  /** The replay's player name; null for Auto. */
+  playerName(): string | null;
+  /** Whether a card draws the play's place; undefined while that cannot be told. */
+  drawsPlace(): CardPlaceJudge | undefined;
+  openApiSettings(): void;
+}
+
+export class WebsiteStatus implements WebsiteLineActions {
+  private readonly config: WebsiteStatusConfig;
+  private state: OsuApiState | null = null;
+  private followed: Readonly<WidgetFeed> | null = null;
+  private unfollow = (): void => {};
+  private readonly stop: () => void;
+  private readonly listeners = new Set<() => void>();
+  private asking = false;
+  /** Changes whenever what the lines and the mark are made of does. */
+  version = 0;
+
+  constructor(config: WebsiteStatusConfig) {
+    this.config = config;
+    const take = (status: OsuApiStatus): void => this.take(status.state);
+    this.stop = onEvent(window.ord, 'osuApi.changed', take);
+    if (window.ord) {
+      call('osuApi.status', {}).then(take, (error: unknown) => console.error(error));
+    }
+  }
+
+  private take(state: OsuApiState): void {
+    const before = this.state;
+    if (state === before) return;
+    this.state = state;
+    // Credentials that are new, or that work again: what could not be had is asked for.
+    const again = before !== null && (!isApiUsable(before) || state === 'connected');
+    if (again && isApiUsable(state)) this.retry();
+    this.changed();
+  }
+
+  private changed(): void {
+    this.version++;
+    for (const listener of [...this.listeners]) listener();
+  }
+
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  /** Listens to the playback's feed, which is another after a load. */
+  follow(): void {
+    const feed = this.config.feed();
+    if (feed === this.followed) return;
+    this.unfollow();
+    this.followed = feed;
+    if (feed === null) return;
+    const told = (): void => this.changed();
+    const stops = [feed.onReadsChange(told), feed.onBoardsChange(told)];
+    this.unfollow = () => {
+      for (const stop of stops) stop();
+    };
+    // Not from within the drawing that noticed the new feed.
+    queueMicrotask(told);
+  }
+
+  setUp(): void {
+    this.config.openApiSettings();
+  }
+
+  get retrying(): boolean {
+    return this.asking;
+  }
+
+  retry(): void {
+    const feed = this.config.feed();
+    if (feed === null || this.asking) return;
+    this.asking = true;
+    this.changed();
+    void feed
+      .askAgain()
+      .catch((error: unknown) => console.warn('The website could not be asked again:', error))
+      .finally(() => {
+        this.asking = false;
+        this.changed();
+      });
+  }
+
+  play(): WebsitePlay {
+    const feed = this.config.feed();
+    const name = this.config.playerName();
+    return {
+      state: this.state,
+      player: name === null || name === 'Auto' ? 'auto' : name.trim() === '' ? 'nobody' : 'named',
+      reads: feed?.reads ?? null,
+      boardReads: (query: Readonly<BoardQuery>) => feed?.pool?.readsOf(query) ?? [],
+    };
+  }
+
+  hint(section: WebsiteSection, needs: WebsiteNeeds): WebsiteHint | null {
+    return websiteHint(section, needs, this.play());
+  }
+
+  /** What the video of `timeline` draws of the website. */
+  videoNeeds(timeline: Readonly<Pick<EditTimeline, 'video'>>): WebsiteNeeds {
+    return videoNeeds(currentStyles(), timeline, {
+      page: this.config.feed()?.sources?.playText?.beatmap_url ?? null,
+      drawsPlace: this.config.drawsPlace(),
+    });
+  }
+
+  badge(timeline: Readonly<Pick<EditTimeline, 'video'>>): WebsiteBadge | null {
+    return websiteBadge(this.videoNeeds(timeline), this.play(), Date.now());
+  }
+
+  dispose(): void {
+    this.stop();
+    this.unfollow();
+    this.listeners.clear();
+  }
+}

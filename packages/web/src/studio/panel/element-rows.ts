@@ -12,6 +12,7 @@ import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { drawnStylesOf } from '../../render/hud/hud-styles.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import type { WebsiteLineOf } from '../../ui/website-line.ts';
 import { clipFolderTarget } from '../style/clip-folder-target.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
 import { commonLook, drawnValuesIn } from './common-look.ts';
@@ -52,6 +53,7 @@ export function styleRows(
   replayMods: readonly string[],
   drawnMods: readonly string[],
   draft: ModsDraft,
+  line: WebsiteLineOf,
   skipFiles = false,
 ): HTMLElement[] {
   const first = elements[0];
@@ -87,7 +89,7 @@ export function styleRows(
       // The board data have a section of their own.
       isBoardDataKey(spec.key),
     // An element always draws its place: nothing is greyed out, whatever the play's data.
-    before: () => clipBoardDataRows(state, elements, replayMods, draft, null),
+    before: () => clipBoardDataRows(state, elements, replayMods, draft, null, line),
     after: () => [...elementSkinRows(state, skinned), ...modIconRows(state, elements)],
   });
   // Clips in different styles have no style form; the choice of skin is still theirs.

@@ -21,6 +21,8 @@ import type { ModsDraft } from './mods-draft.ts';
 import type { RowsListCache } from './rows-list-cache.ts';
 import type { DrawnRow } from '../../render/pack/board-row-sites.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
+import type { WebsiteNeeds } from '../../project/website-needs.ts';
+import type { WebsiteLineOf } from '../../ui/website-line.ts';
 
 export interface PanelContext {
   /** What the settings give a new video's playfield clips (the Skin & gameplay reset goes back to it). */
@@ -84,6 +86,10 @@ export interface PanelContext {
   reveal(id: string): void;
   /** Shows the Mixer tab of the timeline panel. */
   openMixer(): void;
+  /** The line of a section about the website's data it lacks. */
+  readonly websiteLine: WebsiteLineOf;
+  /** What the project's video draws of the website. */
+  videoNeeds(): WebsiteNeeds;
   /** The library's files were read again or changed: reads them and draws what shows them. */
   refreshFiles(): void;
 }
