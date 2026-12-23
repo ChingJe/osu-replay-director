@@ -451,6 +451,33 @@ describe('recordKeys', () => {
     ]);
   });
 
+  it('gives each of the four keys its own presses and releases', () => {
+    const none = keys(0, '');
+    const down = (time: number, button: 'k1' | 'k2' | 'm1' | 'm2'): KeyFrame => ({
+      ...none,
+      time,
+      [button]: true,
+    });
+    const up = (time: number): KeyFrame => ({ ...none, time });
+    const frames = [
+      down(4000, 'k1'),
+      up(4050),
+      down(4100, 'k2'),
+      up(4170),
+      down(4200, 'm1'),
+      up(4290),
+      down(4300, 'm2'),
+      up(4410),
+    ];
+    const { used } = recordKeys(frames, makeMap(BREAKS), { client: 'stable', endTime: 9500 });
+    expect(used.map(({ label, presses }) => [label, presses.map((p) => [p.down, p.up])])).toEqual([
+      ['K1', [[4000, 4050]]],
+      ['K2', [[4100, 4170]]],
+      ['M1', [[4200, 4290]]],
+      ['M2', [[4300, 4410]]],
+    ]);
+  });
+
   it('takes the preempt as the lead when it is longer than 2 seconds', () => {
     const map = makeMap({ hitObjects: ['100,100,3000,1,0'] });
     // No AR of osu!standard gives such a preempt; lazer's Difficulty Adjust can.

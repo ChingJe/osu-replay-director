@@ -172,21 +172,24 @@ describe.each(LOOKS)('the keys at the side of %s', (look) => {
     );
   });
 
-  it('let each press rise from its key as long ago as it was', () => {
+  it.each([1, 1.5])('let each press rise from its key as long ago as it was, at %f×', (rate) => {
     const speed = 400;
-    const frame = frameOf(look, 'keys', { values: keysOf(3), params: { speed } });
+    /** How far a press gets in `ms` of the beatmap. */
+    const risen = (ms: number) => ((ms / rate) * speed) / 1000;
+    const frame = frameOf(look, 'keys', { values: { ...keysOf(3), rate }, params: { speed } });
     const presses = placed(frame)
       .filter(({ node }) => node.id === 'press')
       .map(({ node, y }) => ({ y, x: (node as { x: number }).x }));
     expect(presses).toHaveLength(3);
     const [first, second, held] = presses;
     // The top of a bar is where the press began, 200 ms after the one before.
-    expect(held!.y - second!.y).toBeCloseTo((200 * speed) / 1000, 3);
-    expect(second!.y - first!.y).toBeCloseTo((200 * speed) / 1000, 3);
+    expect(held!.y - second!.y).toBeCloseTo(risen(200), 3);
+    expect(second!.y - first!.y).toBeCloseTo(risen(200), 3);
     const lengths = shapeBounds(frame)
       .filter(({ id }) => id === 'press-bar')
-      .map(({ y0, y1 }) => Math.round(y1 - y0));
-    expect(lengths).toEqual([200, 100, 100].map((ms) => (ms * speed) / 1000));
+      .map(({ y0, y1 }) => y1 - y0);
+    expect(lengths).toHaveLength(3);
+    [200, 100, 100].forEach((ms, at) => expect(lengths[at]).toBeCloseTo(risen(ms), 3));
     expect(new Set(presses.map(({ x }) => x)).size).toBe(3);
     expect(first!.x).toBeGreaterThan(held!.x);
     expect(held!.x).toBeGreaterThan(second!.x);
