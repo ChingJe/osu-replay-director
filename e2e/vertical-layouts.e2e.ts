@@ -594,6 +594,6 @@ describe('the first 9:16 of a project in a look', () => {
       (saved) => saved.project.timeline.shape === 'vertical',
     );
     const styles = elementClipsOf(project.timeline).map(({ styleId }) => styleId);
-    expect(styles.filter((id) => id.endsWith('.block-vertical'))).toHaveLength(5);
+    expect(styles.filter((id) => id.endsWith('.block-vertical'))).toHaveLength(8);
   }, 300_000);
 });
