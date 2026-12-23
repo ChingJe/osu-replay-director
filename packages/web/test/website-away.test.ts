@@ -11,7 +11,7 @@ import {
   processBeatmap,
   recordPlay,
 } from '@ord/core';
-import type { BoardQuery, CardPlaceJudge, OsuApiChannels, OsuBeatmap, Replay } from '@ord/core';
+import type { BoardQuery, CardPlaceJudge, OsuBeatmap, Replay } from '@ord/core';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import {
   bridgeTo,
