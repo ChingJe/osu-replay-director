@@ -7,17 +7,14 @@ import type { CardTextSpec, LabelSpec, PartContext } from '../parts/index.ts';
 
 export const DANGER = 'theme.judgement.miss';
 export const FAILED = 'play.failedAt != null';
-const RANKED = 'online.leaderboardRank != null and not play.auto';
+export const RANKED = 'online.leaderboardRank != null and not play.auto';
 
-/** The numbers of the card run up together. */
 const COUNTING = { delay: 600, duration: 700 } as const;
 
-/** Rises into place `delay` ms after the card starts. */
 export function rise(context: PartContext, delay: number): Record<string, unknown> {
   return context.motions.from(0, 26, { delay, duration: 450 });
 }
 
-/** The tag of a whole play's result, centred in the box; it comes in with the grade under it. */
 export function finalTag(
   context: PartContext,
   at: {
@@ -57,7 +54,6 @@ export function finalTag(
   );
 }
 
-/** The beatmap's picture under a dark cover, red for a failed play. */
 export function gradePicture(box: {
   readonly width: number;
   readonly height: number;
@@ -74,6 +70,19 @@ export function gradePicture(box: {
       fill: `${FAILED} ? alpha(#3c080c, 0.75) : alpha(#080a10, 0.58)`,
     },
   ];
+}
+
+export function gradeDisc(at: number, radius: number): StyleNode {
+  const disc = { width: 2 * radius, height: 2 * radius, radius };
+  return {
+    type: 'group',
+    id: 'grade-inside',
+    x: at,
+    y: at,
+    ...disc,
+    clip: true,
+    children: gradePicture(disc),
+  };
 }
 
 /** The grade's letter, which grows into place; `SS` is wider than the other grades and smaller. */
@@ -97,12 +106,11 @@ export function gradeLetter(
   });
 }
 
-/** The title of the song, or the name of its difficulty. */
 export function songText(
   context: PartContext,
   id: 'title' | 'version',
   at: Pick<CardTextSpec, 'x' | 'y' | 'align' | 'size' | 'weight' | 'colour' | 'flat' | 'font'> & {
-    readonly room: number;
+    readonly room: number | string;
   },
 ): StyleNode {
   const { room, ...text } = at;
@@ -118,7 +126,6 @@ export function songText(
 
 const PP_TEXT = 'thousands(play.pp ?? 0)';
 
-/** The pp and its unit in a row in a box, at most `room` px wide, while the play has not failed. */
 export function ppLine(
   context: PartContext,
   at: {
@@ -139,6 +146,8 @@ export function ppLine(
     readonly colour: string;
     readonly unitColour?: string;
     readonly flat?: boolean;
+    /** The unit follows the digits, and moves with them while they run up. */
+    readonly close?: true;
   },
 ): StyleNode {
   const { motions, tokens } = context;
@@ -174,7 +183,7 @@ export function ppLine(
             colour,
             ...flat,
             ...(at.numberAlign === undefined ? {} : { align: at.numberAlign }),
-            extra: { tabular: true },
+            ...(at.close === undefined ? { extra: { tabular: true } } : {}),
           }),
           cardText(context, {
             id: 'pp-unit',
@@ -191,7 +200,6 @@ export function ppLine(
   };
 }
 
-/** `FAILED` and when, in place of the pp of a failed play. */
 export function failedTexts(
   context: PartContext,
   at: {
@@ -237,7 +245,6 @@ export function failedTexts(
   ];
 }
 
-/** The accuracy, which runs up, in at most `room` px. */
 export function accuracyText(
   context: PartContext,
   at: Pick<CardTextSpec, 'x' | 'y' | 'align' | 'size' | 'weight' | 'colour' | 'flat'> & {
@@ -263,7 +270,6 @@ const FIGURES = {
 
 type Figure = keyof typeof FIGURES;
 
-/** The small name of a figure. */
 export function figureName(
   context: PartContext,
   id: Figure,
@@ -280,7 +286,6 @@ export function figureName(
   });
 }
 
-/** The highest combo or the score, which runs up, drawn smaller when it is long. */
 export function figure(
   context: PartContext,
   id: Figure,
@@ -305,7 +310,6 @@ export function figure(
   });
 }
 
-/** The four judgements, a cell each `step` px from the last. */
 export function judgementCells(
   at: {
     readonly x: number;
@@ -342,7 +346,6 @@ export function judgementCells(
   );
 }
 
-/** The name of the judgement of a cell, or its count. */
 export function judgementText(
   context: PartContext,
   id: 'name' | 'count',
@@ -362,15 +365,10 @@ export function judgementText(
   });
 }
 
-/** The room of the name of the player: what the place leaves when the play has one. */
 export function besidePlace(width: number, placeRoom: number): string {
   return `(${RANKED} ? ${width - placeRoom} : ${width})`;
 }
 
-/**
- * The name of the player, and under it the global rank after a ring with a dot; when the play was
- * without the website's data, or that Auto played, in its place.
- */
 export function playerTexts(
   context: PartContext,
   at: {
@@ -461,7 +459,6 @@ export function playerTexts(
   ];
 }
 
-/** The play's place among the website's scores, and whose they are. */
 export function placeTexts(
   context: PartContext,
   at: {

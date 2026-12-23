@@ -1,4 +1,4 @@
-import type { StyleNode, StylePackManifest } from '../../types.ts';
+import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, standInPicture } from '../shared.ts';
 import { brackets } from '../bracket-draw.ts';
 import { bracketRanks } from './bracket-player-info.ts';
@@ -352,11 +352,18 @@ function ringRanks(tokens: SetTokens, shape: PlayerRing, boxWidth: number): Styl
   ];
 }
 
+export const PULSE_PARAM: StyleParam = {
+  key: 'pulse',
+  kind: 'boolean',
+  label: 'Pulse with the beat',
+  default: true,
+};
+
 /**
  * The picture's size while it pulses: it starts `pulse` larger on every beat and settles back
  * before the next. No value of the beat (before the first red line), or the option off, is 1.
  */
-function pulseScale(shape: PlayerRing): string {
+export function pulseScale(shape: PlayerRing): string {
   return `var(--pulse) and beat.phase != null ? 1 + ${shape.pulse} * (1 - beat.phase) : 1`;
 }
 
@@ -364,7 +371,7 @@ function pulseScale(shape: PlayerRing): string {
  * The outer ring of a kiai section: it starts `kiaiGap` px outside the picture's ring on every beat,
  * grows by the tokens' share over the beat and fades out as it does; it shows only in kiai.
  */
-function kiaiRing(avatar: PlayerInfoTokens['avatar'], shape: PlayerRing): StyleNode {
+export function kiaiRing(avatar: PlayerInfoTokens['avatar'], shape: PlayerRing): StyleNode {
   // A ring is drawn inside its box, so the box is the ring's outer edge.
   const side = 2 * (avatar.side / 2 + shape.ring + shape.kiaiGap + shape.kiaiRing);
   const middle = avatar.side / 2;
@@ -458,9 +465,7 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
         enabledIf: 'var(--ranks)',
       },
       { key: 'shake', kind: 'boolean', label: 'Shake on a miss', default: true },
-      ...(shape.kind === 'ring'
-        ? [{ key: 'pulse', kind: 'boolean', label: 'Pulse with the beat', default: true } as const]
-        : []),
+      ...(shape.kind === 'ring' ? [PULSE_PARAM] : []),
     ],
     keyframes: {
       shake: {

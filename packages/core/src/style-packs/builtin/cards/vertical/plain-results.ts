@@ -15,8 +15,8 @@ import {
   figure,
   figureName,
   finalTag,
+  gradeDisc,
   gradeLetter,
-  gradePicture,
   judgementCells,
   judgementText,
   placeTexts,
@@ -29,7 +29,6 @@ import {
 const LEFT = 120;
 const WIDTH = 840;
 const CENTRE = LEFT + WIDTH / 2;
-/** The two plates side by side, and how far they lean. */
 const HALF = { width: 415, height: 150, lean: 30 } as const;
 
 const RING = { cy: 540, radius: 236, line: 14, from: 0.72 * Math.PI, sweep: 1.56 * Math.PI };
@@ -94,8 +93,6 @@ function accuracyRing(fill: string): StyleNode {
 
 function grade(context: PartContext): StyleNode[] {
   const { motions } = context;
-  const inset = RING.radius - DISC;
-  const disc = { width: 2 * DISC, height: 2 * DISC, radius: DISC };
   return [
     {
       type: 'group',
@@ -106,15 +103,7 @@ function grade(context: PartContext): StyleNode[] {
       height: 2 * RING.radius,
       opacity: motions.progress({ delay: 100, duration: 400 }),
       children: [
-        {
-          type: 'group',
-          id: 'grade-inside',
-          x: inset,
-          y: inset,
-          ...disc,
-          clip: true,
-          children: gradePicture(disc),
-        },
+        gradeDisc(RING.radius - DISC, DISC),
         arc('grade-track', 'mix(theme.surfaceSolid, theme.text, 0.12)'),
       ],
     },
@@ -293,7 +282,6 @@ function judgements(context: PartContext): StyleNode {
   );
 }
 
-/** The player, and right of them the play's place among the website's scores. */
 function player(context: PartContext): StyleNode {
   const nameX = 140;
   const placeRoom = 290;

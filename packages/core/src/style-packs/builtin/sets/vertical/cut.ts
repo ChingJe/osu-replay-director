@@ -9,12 +9,11 @@ import {
   cutPoints,
   diamondMark,
 } from '../../cut-draw.ts';
-import { setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalCut } from '../variant-token-types.ts';
 import { counterNumber, counterSecond } from './counters.ts';
 import type { VerticalCounter, VerticalDrawing } from './drawing.ts';
-import { fittedRow, onBaseline } from './geometry.ts';
+import { fittedRow } from './geometry.ts';
 import type { VerticalBoxes } from './geometry.ts';
 import {
   GAP_KNOWN,
@@ -27,12 +26,14 @@ import {
   rivalName,
 } from './rank-parts.ts';
 import {
+  DIFFICULTY_SHOWN,
   STARS_SHOWN,
   globalRank,
   playerMods,
   playerName,
   playerPicture,
   songDifficulty,
+  songStars,
   songTitle,
   starsRoom,
 } from './top-parts.ts';
@@ -68,14 +69,13 @@ function song(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
   const star = { side: 26, numberX: 33, size: 31, gap: 10 } as const;
   const starsWidth = `(${STARS_SHOWN} ? ${star.numberX + star.gap} + ${starsRoom(star.size, 0.5)} : 0)`;
   const baseline = second + 36;
-  const difficulty = "(var(--difficulty) and (beatmap.version ?? '') != '')";
   return [
     ...rowPlate('title-plate', shape, 'left', 0),
     songTitle(tokens, { x: margin, y: 38, size: 37, weight: 700, room, floor: 0.76 }),
     {
       type: 'group',
       id: 'line',
-      visible: `(${STARS_SHOWN}) or ${difficulty}`,
+      visible: `(${STARS_SHOWN}) or (${DIFFICULTY_SHOWN})`,
       children: [
         ...rowPlate('line-plate', shape, 'left', second),
         {
@@ -97,16 +97,7 @@ function song(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
                   ring: 'theme.surface',
                   y: second + (height - star.side) / 2,
                 }),
-                onBaseline(
-                  setText(tokens, {
-                    id: 'stars',
-                    text: '{beatmap.stars.text}',
-                    x: star.numberX,
-                    y: baseline,
-                    size: star.size,
-                    weight: tokens.numberWeight,
-                  }),
-                ),
+                songStars(tokens, { x: star.numberX, y: baseline, size: star.size }),
               ],
             },
             songDifficulty(tokens, {
@@ -231,6 +222,7 @@ function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): 
     y: `${spec.second} ? 72 : 89`,
     size: 82,
     unitSize: 40,
+    digits: 'end',
   });
   const second = counterSecond(tokens, spec, { y: height - 9, size: 31, labelSize: 28 });
   const footTop = height - FOOT;
@@ -268,7 +260,7 @@ function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): 
           gap: 4,
           align: 'center',
           keeps: '40%',
-          children: [{ ...value, align: 'right' }, unit],
+          children: [value, unit],
         }),
       ],
     },

@@ -71,6 +71,13 @@ A layout preset is made for one shape of video: that of the project it was saved
   playfield, and the combo, the pp and your place on the leaderboard under it, with a beatmap card
   and a results card of the same look:
   - **Arc Vertical**: leaning plates with a thin rule, the song and the player on none.
+  - **Block Vertical**: square black, yellow and white blocks set edge to edge.
+  - **Hairline Vertical**: light type and thin lines on no plates. The letters of its vertical styles
+    have a thin edge, so that they also read on a bright background; the health bar, the
+    hit error, the accuracy and the strain graph have none, so darken a bright background or change
+    their **Ink**.
+  - **Arcade Vertical**: slanted plates either side of a round picture that pulses with the beat, and
+    the largest combo.
   - **Riso Vertical**: sheets of paper printed in pink and blue, the combo and the pp on tickets whose
     stub has the highest combo and the pp of a full combo.
   - **Visor Vertical**: brackets and thin scales on no plates. The letters of its vertical styles have

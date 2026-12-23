@@ -1,12 +1,10 @@
 import type { StyleNode } from '../../../types.ts';
 import { edged, insetBrackets } from '../../edge-draw.ts';
-import { starPoints } from '../../shared.ts';
-import { setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalBracket } from '../variant-token-types.ts';
 import { counterNumber, counterSecond } from './counters.ts';
 import type { VerticalCounter, VerticalDrawing } from './drawing.ts';
-import { fittedRow, onBaseline } from './geometry.ts';
+import { fittedRow } from './geometry.ts';
 import type { VerticalBoxes } from './geometry.ts';
 import {
   GAP_KNOWN,
@@ -25,6 +23,8 @@ import {
   playerName,
   playerPicture,
   songDifficulty,
+  songStar,
+  songStars,
   songTitle,
   starsRoom,
 } from './top-parts.ts';
@@ -59,24 +59,8 @@ function song(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
         visible: STARS_SHOWN,
         x: margin,
         children: [
-          {
-            type: 'polygon',
-            id: 'star',
-            x: star.radius,
-            y: baseline - 11,
-            points: starPoints(star.radius),
-            fill: 'var(--accent)',
-          },
-          onBaseline(
-            setText(tokens, {
-              id: 'stars',
-              text: '{beatmap.stars.text}',
-              x: star.numberX,
-              y: baseline,
-              size: star.size,
-              weight: tokens.numberWeight,
-            }),
-          ),
+          songStar(star.radius, baseline - 11, star.radius, 'var(--accent)'),
+          songStars(tokens, { x: star.numberX, y: baseline, size: star.size }),
         ],
       } satisfies StyleNode,
       songDifficulty(tokens, {

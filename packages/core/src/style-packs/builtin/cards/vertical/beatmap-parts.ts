@@ -7,7 +7,6 @@ import type { CardTextSpec, PartContext } from '../parts/index.ts';
 /** The colour `theme.surface` has over black, opaque: the elements of the play stand behind the card. */
 export const OPAQUE_SURFACE = 'mix(#000000, theme.surfaceSolid, theme.surfaceAlpha)';
 
-/** The title, which wraps to a second line before it is drawn smaller than `floor`. */
 export function cardTitle(
   context: PartContext,
   at: {
@@ -17,6 +16,7 @@ export function cardTitle(
     readonly floor: number;
     readonly align?: 'center';
     readonly colour?: string;
+    readonly shadow?: CardTextSpec['shadow'];
   },
 ): StyleNode {
   return cardText(context, {
@@ -29,7 +29,7 @@ export function cardTitle(
     weight: 800,
     colour: at.colour ?? 'theme.text',
     font: 'display',
-    flat: true,
+    ...(at.shadow === undefined ? { flat: true } : { shadow: at.shadow }),
     wrapped: { floor: at.floor, maxHeight: at.maxHeight },
   });
 }
@@ -64,10 +64,7 @@ export function cardVersion(
   });
 }
 
-/**
- * "Artist · mapped by mapper" in `room` px: a long artist is cut, the mapper is drawn smaller.
- * `mappedBy` is the room of the words between the two with the gaps.
- */
+/** `mappedBy` is the room of the words between the artist and the mapper, with the gaps, px. */
 export function cardCredits(
   context: PartContext,
   at: {
@@ -76,6 +73,7 @@ export function cardCredits(
     readonly room: number;
     readonly mappedBy: number;
     readonly mapper: number;
+    readonly weight?: number;
     readonly colour?: string;
   },
 ): StyleNode {
@@ -94,7 +92,7 @@ export function cardCredits(
       y: size,
       valign: 'baseline',
       size,
-      weight: 700,
+      weight: at.weight ?? 700,
       colour: at.colour ?? 'theme.muted',
       flat: true,
       ...fit,
@@ -119,7 +117,6 @@ export function cardCredits(
   ]);
 }
 
-/** The star and the star rating in `ink` on `plate`, `width` × `height` px. */
 export function cardStars(
   context: PartContext,
   spec: {

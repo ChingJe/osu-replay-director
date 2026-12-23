@@ -1,9 +1,3 @@
-/**
- * The styles for vertical videos: the song, the player, the combo, the pp and the place on the
- * leaderboard. What they read, their options and when they move is written here for every look; the
- * look's drawing (`drawing.ts`) puts it in the box.
- */
-
 import type { StyleNode, StylePackManifest } from '../../../types.ts';
 import { BOARD_VARS, ORDER_PARAM, SIZE_PARAM, boardRoot } from '../../leaderboard-shared.ts';
 import { ACCENT_PARAM, READY, SHOW_MODS_PARAM } from '../../shared.ts';
@@ -14,9 +8,12 @@ import type { VerticalTokens } from '../variant-token-types.ts';
 import { bracketDrawing } from './brackets.ts';
 import { cutDrawing } from './cut.ts';
 import type { VerticalDrawing } from './drawing.ts';
+import { blocksDrawing } from './blocks.ts';
 import { VERTICAL, verticalPlace } from './geometry.ts';
+import { linesDrawing } from './lines.ts';
 import { paperDrawing } from './paper.ts';
 import { plainDrawing } from './plain.ts';
+import { slabsDrawing } from './slabs.ts';
 
 function known(children: StyleNode[]): StyleNode[] {
   return [
@@ -62,6 +59,7 @@ function playerStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackMani
         { key: 'ranks', kind: 'boolean', label: 'Global rank', default: true },
         SHOW_MODS_PARAM,
         { key: 'shake', kind: 'boolean', label: 'Shake on a miss', default: true },
+        ...(drawing.playerParams ?? []),
       ],
       keyframes: {
         shake: {
@@ -89,6 +87,7 @@ function comboStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManif
       keyframes: {
         pop: { '0%': { scale: pop.scale }, '100%': { scale: 1 } },
         ...breakKeyframes(tokens),
+        ...drawing.comboKeyframes,
       },
       root: known(
         drawing.counter(tokens, {
@@ -162,6 +161,12 @@ function drawingOf({ shape }: VerticalTokens): VerticalDrawing {
   switch (shape.kind) {
     case 'plain':
       return plainDrawing(shape);
+    case 'blocks':
+      return blocksDrawing(shape);
+    case 'lines':
+      return linesDrawing(shape);
+    case 'slabs':
+      return slabsDrawing(shape);
     case 'paper':
       return paperDrawing(shape);
     case 'bracket':

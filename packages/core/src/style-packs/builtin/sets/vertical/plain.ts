@@ -1,13 +1,10 @@
-/** Leaning plates with a rule along the top; the song and the player stand on none. */
-
 import type { StyleNode } from '../../../types.ts';
-import { starPoints } from '../../shared.ts';
-import { platePalette, setText, slantedPlate } from '../tokens.ts';
+import { platePalette, slantedPlate } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalPlain } from '../variant-token-types.ts';
 import { counterNumber, counterSecond } from './counters.ts';
 import type { VerticalCounter, VerticalDrawing } from './drawing.ts';
-import { fittedRow, onBaseline } from './geometry.ts';
+import { fittedRow } from './geometry.ts';
 import type { VerticalBoxes } from './geometry.ts';
 import {
   GAP_KNOWN,
@@ -26,6 +23,8 @@ import {
   playerName,
   playerPicture,
   songDifficulty,
+  songStar,
+  songStars,
   songTitle,
   starsRoom,
 } from './top-parts.ts';
@@ -41,7 +40,6 @@ const BOXES = {
 const STAR = { radius: 14, numberX: 34, size: 32, gap: 10 } as const;
 const STARS_WIDTH = `(${STARS_SHOWN} ? ${STAR.numberX + STAR.gap} + ${starsRoom(STAR.size, 0.6)} : 0)`;
 
-/** The title over the star rating and the name of the difficulty. */
 function song(tokens: SetTokens): StyleNode[] {
   const room = BOXES.mapInfo.width - 4;
   return [
@@ -58,24 +56,8 @@ function song(tokens: SetTokens): StyleNode[] {
           visible: STARS_SHOWN,
           hug: true,
           children: [
-            {
-              type: 'polygon',
-              id: 'star',
-              x: STAR.radius,
-              y: 84,
-              points: starPoints(STAR.radius),
-              fill: 'var(--accent)',
-            },
-            onBaseline(
-              setText(tokens, {
-                id: 'stars',
-                text: '{beatmap.stars.text}',
-                x: STAR.numberX,
-                y: 95,
-                size: STAR.size,
-                weight: tokens.numberWeight,
-              }),
-            ),
+            songStar(STAR.radius, 84, STAR.radius, 'var(--accent)'),
+            songStars(tokens, { x: STAR.numberX, y: 95, size: STAR.size }),
           ],
         },
         songDifficulty(tokens, {
@@ -95,7 +77,6 @@ function song(tokens: SetTokens): StyleNode[] {
 const PICTURE = { x: 12, y: 10, side: 116 } as const;
 const MOD = { width: 48, height: 34, gap: 4 } as const;
 
-/** The picture, and right of it the name over the mods and the global rank. */
 function player(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
   const { width } = BOXES.playerInfo;
   /** The room right of the picture, and all of it without one. */
@@ -152,7 +133,6 @@ function player(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
 /** The baselines of the number: above a second line, and alone in the middle of the plate. */
 const BASELINE = { above: 88, alone: 103 } as const;
 
-/** A number with its unit over a small second line, on a plate that leans to the centre. */
 function counter(tokens: SetTokens, shape: VerticalPlain, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
   const { value, unit } = counterNumber(tokens, spec, {
@@ -216,7 +196,6 @@ function counter(tokens: SetTokens, shape: VerticalPlain, spec: VerticalCounter)
   ];
 }
 
-/** The place, the gap and who holds the next place in a row over the bar. */
 function rank(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
   const { width, height } = BOXES.leaderboard;
   const gap = gapTexts(tokens, { y: 49, size: 40, unitSize: 28 });

@@ -1,4 +1,3 @@
-/** The styles, the cards and the layout preset of a look made for vertical videos. */
 import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
@@ -56,7 +55,7 @@ describe('the vertical styles of the looks', () => {
         expect(verticalStyleOf(BUILTIN_STYLES, `builtin:${id}.${look}`)?.id).toBe(
           `builtin:${id}.${look}-vertical`,
         );
-    for (const id of ['combo.arc-track', 'leaderboard.arc-chase', 'leaderboard.riso-chase'])
+    for (const id of ['combo.arc-track', 'leaderboard.arc-chase', 'leaderboard.block-chase'])
       expect(verticalStyleOf(BUILTIN_STYLES, `builtin:${id}`)?.id).toBe(
         `builtin:${id.split('-')[0]}-vertical`,
       );
@@ -172,7 +171,7 @@ function boardOf(
 
 describe.each(LOOKS)('the place on the leaderboard of %s', (look) => {
   const theme = themeOf(look);
-  const unit = 'pp';
+  const unit = look === 'block' ? ' PP' : 'pp';
   const board = (place: number, state?: Partial<PackState>) => boardOf(look, place, state);
 
   it('is over the gap to the next place and who holds it', () => {
@@ -437,7 +436,7 @@ describe.each(LOOKS)('the song at the top of %s', (look) => {
 });
 
 describe('the vertical beatmap card', () => {
-  it.each(['arc', 'facet'] as const)(
+  it.each(['arc', 'block', 'arcade', 'facet'] as const)(
     'has an opaque plate in the colour its surface has over black in %s',
     (look) => {
       const theme = themeOf(look);
@@ -589,6 +588,17 @@ describe.each(LOOKS)('the names on the vertical cards of %s', (look) => {
   );
 });
 
+/** What the room over and under the line of the health bar reaches into; the line itself does not. */
+const HEALTH_ROOM_OVER = {
+  arc: ['mapInfo', 'playerInfo'],
+  block: ['playerInfo'],
+  hairline: ['mapInfo', 'playerInfo'],
+  arcade: ['playerInfo'],
+  riso: ['playerInfo'],
+  visor: ['playerInfo'],
+  facet: ['mapInfo', 'playerInfo'],
+} as const satisfies Record<(typeof LOOKS)[number], readonly string[]>;
+
 describe.each(LOOKS)('the vertical layout preset of %s', (look) => {
   const preset = BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === `builtin:${look}-vertical`)!;
 
@@ -641,7 +651,6 @@ describe.each(LOOKS)('the vertical layout preset of %s', (look) => {
         if (width > 0 && height > 0) crossing.push(`${type} ${other}`);
       }
     }
-    // The health bar has room over and under its line, which crosses nothing.
-    for (const pair of crossing) expect(['mapInfo health', 'playerInfo health']).toContain(pair);
+    expect(crossing).toEqual(HEALTH_ROOM_OVER[look].map((type) => `${type} health`));
   });
 });

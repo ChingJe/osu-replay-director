@@ -9,7 +9,7 @@
  *   top with the player, the numbers either side of it, the strain graph and the leaderboard in
  *   the left column, the keys in the right one, and the combo, the hit error module and the pp
  *   along the bottom; none of them inside the playfield.
- * - **Arc Vertical** and the like: for vertical videos, in the vertical styles of a look.
+ * - **Arc Vertical** and those after it: for vertical videos, in the vertical styles of a set.
  * - **No HUD**: the playfield and the cursor alone, for map showcases and edits. The beatmap's
  *   countdown stays, as part of the map; the skip button, a prompt of the game, does not.
  *
@@ -30,7 +30,10 @@ import { LAYOUT_BOXES, PRESET_ELEMENT_TYPES } from '../style-packs/builtin/sets/
 import type { SetElementType } from '../style-packs/builtin/sets/geometry.ts';
 import type { LookId } from '../theme/looks.ts';
 import { ARC_TOKENS } from '../style-packs/builtin/sets/arc.ts';
+import { ARCADE_TOKENS } from '../style-packs/builtin/sets/arcade.ts';
+import { BLOCK_TOKENS } from '../style-packs/builtin/sets/block.ts';
 import { FACET_TOKENS } from '../style-packs/builtin/sets/facet.ts';
+import { HAIRLINE_TOKENS } from '../style-packs/builtin/sets/hairline.ts';
 import { RISO_TOKENS } from '../style-packs/builtin/sets/riso.ts';
 import { VISOR_TOKENS } from '../style-packs/builtin/sets/visor.ts';
 import { SETS } from '../style-packs/builtin/sets/index.ts';
@@ -236,13 +239,12 @@ function setPreset(tokens: SetTokens): Readonly<BuiltinLayoutPreset> {
 /** One preset for each set of styles, in the order of `SETS`. */
 const SET_PRESETS = SETS.map(setPreset);
 
-/** The osu! playfield (512 × 384) of the vertical presets: 80 px from either side, clear of what is over and under it. */
 const VERTICAL_PLAYFIELD = box(80, 446, 920, 690);
 
 interface VerticalPlaces {
   readonly health: readonly [rect: LayoutRect, options: OptionValues];
   readonly hitError: LayoutRect;
-  readonly accuracy: readonly [rect: LayoutRect, options: OptionValues];
+  readonly accuracy: readonly [rect: LayoutRect, options?: OptionValues];
   /** What else keeps the graph without texts, which are too small to read on a phone. */
   readonly strainOptions?: OptionValues;
 }
@@ -284,10 +286,11 @@ function verticalPreset(
   );
 }
 
-const VERTICAL_ACCURACY = box(120, 1528, 260, 72);
+const VERTICAL_HIT_ERROR = box(208.8, 1222, 662.4, 128.8);
 /** As wide as the counters under it, so that its smallest text is read on a phone. */
-const VERTICAL_HIT_ERROR = box(120, 1222, 840, 163 + 1 / 3);
+const WIDE_HIT_ERROR = box(120, 1222, 840, 163 + 1 / 3);
 const VERTICAL_STRAIN = box(120, 1650, 840, 130);
+const LEFT_ACCURACY = box(120, 1528, 260, 72);
 
 const VERTICAL_PRESETS = [
   verticalPreset(
@@ -295,8 +298,35 @@ const VERTICAL_PRESETS = [
     'For vertical videos: the song and the player over a wide playfield, the counters under it.',
     {
       health: [box(120, 304, 840, 53.76), { thickness: 12 }],
-      hitError: box(208.8, 1222, 662.4, 128.8),
-      accuracy: [box(128, 1509, 260, 72), {}],
+      hitError: VERTICAL_HIT_ERROR,
+      accuracy: [box(128, 1509, 260, 72)],
+    },
+  ),
+  verticalPreset(
+    BLOCK_TOKENS,
+    'For vertical videos: square blocks over and under a wide playfield, the combo and the pp the largest.',
+    {
+      health: [box(120, 337, 840, 53.76), { gap: 124 }],
+      hitError: VERTICAL_HIT_ERROR,
+      accuracy: [box(700, 1513, 260, 72)],
+    },
+  ),
+  verticalPreset(
+    HAIRLINE_TOKENS,
+    'For vertical videos: light type and thin lines over and under a wide playfield, on no plates.',
+    {
+      health: [box(120, 250.75, 840, 96), { gap: 186 }],
+      hitError: VERTICAL_HIT_ERROR,
+      accuracy: [box(700, 1517, 260, 72)],
+    },
+  ),
+  verticalPreset(
+    ARCADE_TOKENS,
+    'For vertical videos: slanted plates either side of a round picture over a wide playfield, a large combo under it.',
+    {
+      health: [box(96, 316.5, 888, 56.832), { gap: 200 }],
+      hitError: VERTICAL_HIT_ERROR,
+      accuracy: [box(700, 1521, 260, 72)],
     },
   ),
   verticalPreset(
@@ -304,8 +334,8 @@ const VERTICAL_PRESETS = [
     'For vertical videos: the player and the song on paper over a wide playfield, the counters on tickets under it.',
     {
       health: [box(120, 342, 840, 53.76), { gap: 60 }],
-      hitError: VERTICAL_HIT_ERROR,
-      accuracy: [VERTICAL_ACCURACY, {}],
+      hitError: WIDE_HIT_ERROR,
+      accuracy: [LEFT_ACCURACY],
       strainOptions: { title: false },
     },
   ),
@@ -314,8 +344,8 @@ const VERTICAL_PRESETS = [
     'For vertical videos: the song and the player in brackets over a wide playfield, the counters under it.',
     {
       health: [box(120, 340, 840, 53.76), { gap: 60 }],
-      hitError: VERTICAL_HIT_ERROR,
-      accuracy: [VERTICAL_ACCURACY, { label: false }],
+      hitError: WIDE_HIT_ERROR,
+      accuracy: [LEFT_ACCURACY, { label: false }],
       strainOptions: { title: false },
     },
   ),
@@ -324,8 +354,8 @@ const VERTICAL_PRESETS = [
     'For vertical videos: cut plates either side of the player over a wide playfield, the counters under it.',
     {
       health: [box(120, 261.7, 840, 53.76), { gap: 172 }],
-      hitError: VERTICAL_HIT_ERROR,
-      accuracy: [VERTICAL_ACCURACY, {}],
+      hitError: WIDE_HIT_ERROR,
+      accuracy: [LEFT_ACCURACY],
     },
   ),
 ];

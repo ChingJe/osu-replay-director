@@ -388,6 +388,9 @@ describe('what --style-preview draws', () => {
   it.each([
     ['arc', 'horizontal'],
     ['arc-vertical', 'vertical'],
+    ['block-vertical', 'vertical'],
+    ['hairline-vertical', 'vertical'],
+    ['arcade-vertical', 'vertical'],
     ['riso-vertical', 'vertical'],
     ['visor-vertical', 'vertical'],
     ['facet-vertical', 'vertical'],

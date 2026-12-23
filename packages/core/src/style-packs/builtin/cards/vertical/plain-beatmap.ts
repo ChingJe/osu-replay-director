@@ -12,7 +12,6 @@ const MARGIN = 32;
 const ROOM = PLATE.width - 2 * MARGIN;
 const RULE = 6;
 
-/** The row of the stars, the mods and the tempo. */
 const FOOT = { y: 284, height: 56, stars: 176, lean: 14, bpm: 190, gap: 18 } as const;
 
 const HEADING = { x: MARGIN, y: RULE, width: ROOM, height: FOOT.y - RULE } as const;

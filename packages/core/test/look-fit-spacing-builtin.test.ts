@@ -40,9 +40,9 @@ const FITTING = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
 const FITTING_BY_LOOK: Record<LookId | 'standalone', number> = {
   // The vertical results card of the looks that have one too.
   arc: 4,
-  block: 5,
-  hairline: 7,
-  arcade: 4,
+  block: 6,
+  hairline: 8,
+  arcade: 5,
   riso: 6,
   visor: 4,
   facet: 5,
@@ -54,9 +54,9 @@ const SETS_BY_LOOK: Record<LookId, number> = {
   // With its optional Rank chase, Combo track and Histogram, and the vertical combo and pp of the
   // looks that have them.
   arc: 9,
-  block: 7,
-  hairline: 11,
-  arcade: 3,
+  block: 9,
+  hairline: 13,
+  arcade: 5,
   riso: 10,
   visor: 12,
   facet: 10,

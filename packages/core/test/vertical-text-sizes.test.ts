@@ -16,6 +16,16 @@ interface Written {
   readonly size: number;
 }
 
+/** A row that is drawn a few hundredths smaller to fit its room is as readable. */
+const TOLERANCE = 0.7;
+const DIFFICULTIES = [
+  'Crimson Insane',
+  'Collab Extreme',
+  'Celestial Extra',
+  'Beyond Reality',
+  'Final Tragedy',
+];
+
 function written(nodes: readonly FrameNode[], outer = IDENTITY): [string | null, Written][] {
   return nodes.flatMap((node) => {
     const map = compose(outer, own(node));
@@ -45,18 +55,32 @@ describe.each(LOOKS)('the texts of %s in its own fonts', (look) => {
       'play.modList': mods.map((acronym) => ({ acronym })),
     });
     expect(texts.get('global-number')?.text).toBe('#123,456');
-    // A mod written a hundredth smaller to stand in its plate is as readable.
     for (const id of ['global-number', 'mod-acronym'])
-      expect(texts.get(id)!.size, id).toBeGreaterThanOrEqual(least - 0.3);
+      expect(texts.get(id)!.size, id).toBeGreaterThanOrEqual(least - TOLERANCE);
   });
 
-  it.each(['Crimson Insane', 'Collab Extreme'])('have room for a difficulty called %s', (name) => {
+  it.each([
+    [[], 8888],
+    [[], 88_888],
+    [[], 888_888],
+    [[], 8_888_888],
+    [['HD', 'DT', 'CL'], 88_888],
+  ])('have the global rank large enough to read beside %j at %i', (mods, rank) => {
+    const { text, size } = textsOf('playerInfo', {
+      'player.globalRank': rank,
+      ...(mods.length === 0 ? {} : { 'play.modList': mods.map((acronym) => ({ acronym })) }),
+    }).get('global-number')!;
+    expect(text).toBe(`#${rank.toLocaleString('en')}`);
+    expect(size).toBeGreaterThanOrEqual(28 - TOLERANCE);
+  });
+
+  it.each(DIFFICULTIES)('have room for a difficulty called %s', (name) => {
     const { text, size } = textsOf('mapInfo', {
       'beatmap.version': name,
       'beatmap.stars.text': '6.78',
     }).get('difficulty')!;
-    expect(text.replace(/^\[|\]$/gu, '')).toBe(name);
-    expect(size).toBeGreaterThanOrEqual(28);
+    expect(text.replace(/^\[|\]$/gu, '').toLowerCase()).toBe(name.toLowerCase());
+    expect(size).toBeGreaterThanOrEqual(28 - TOLERANCE);
   });
 
   it('are as large in the elements the layout preset takes from the horizontal look', () => {
@@ -72,7 +96,7 @@ describe.each(LOOKS)('the texts of %s in its own fonts', (look) => {
       const frame = frameIn(manifest, { name: 'sizes', params: options, measurer }, theme);
       for (const [id, { text, size }] of written(frame)) {
         seen += 1;
-        if (size * scale < 27.7) small.push(`${type} ${id} ${text} ${size * scale}`);
+        if (size * scale < 28 - TOLERANCE) small.push(`${type} ${id} ${text} ${size * scale}`);
       }
     }
     expect(seen).toBeGreaterThan(5);

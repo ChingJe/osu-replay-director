@@ -28,8 +28,8 @@ describe('parseCliArgs', () => {
     expect(CLI_USAGE).toContain(
       [
         '      writes a folder to start from: a built-in look (arc, block, hairline, arcade, riso, visor,',
-        '      facet, stable-plus, showcase, no-hud, arc-vertical, riso-vertical, visor-vertical,',
-        '      facet-vertical)',
+        '      facet, stable-plus, showcase, no-hud, arc-vertical, block-vertical, hairline-vertical,',
+        '      arcade-vertical, riso-vertical, visor-vertical, facet-vertical)',
         '      or one built-in style (builtin:combo.arc), with GUIDE.md, VALUES.md and schema/',
       ].join('\n'),
     );

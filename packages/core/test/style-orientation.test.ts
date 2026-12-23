@@ -141,7 +141,7 @@ describe('the vertical style of a group', () => {
   });
 
   it('is none for a group without one, a style that only has the name, and a vertical style', () => {
-    expect(verticalStyleOf(styles, 'builtin:results.block')).toBeNull();
+    expect(verticalStyleOf(styles, 'builtin:pp.box')).toBeNull();
     expect(verticalStyleOf(styles, 'test:results.other')).toBeNull();
     expect(verticalStyleOf(styles, tall.id)).toBeNull();
     expect(verticalStyleOf(styles, 'gone:results.lost')).toBeNull();

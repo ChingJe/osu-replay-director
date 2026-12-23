@@ -6,8 +6,10 @@
  * are in px of the element's box in the 1920 by 1080 reference frame.
  */
 
+import type { BreakBurst } from './counter-token-types.ts';
 import type { ChaseTokens } from './chase-token-types.ts';
 import type { PaperInk } from './paper-token-types.ts';
+import type { PlayerRing } from './player-token-types.ts';
 import type { PlateInk } from './token-types.ts';
 
 /** The optional styles a set has, by the part of their ids after the set's (`track` of `combo.arc-track`). */
@@ -21,7 +23,14 @@ export interface SetVariants {
 
 /** The styles for vertical videos: the song, the player, the combo, the pp and the place on the leaderboard. */
 export interface VerticalTokens {
-  readonly shape: VerticalPlain | VerticalPaper | VerticalBracket | VerticalCut;
+  readonly shape:
+    | VerticalPlain
+    | VerticalBlocks
+    | VerticalLines
+    | VerticalSlabs
+    | VerticalPaper
+    | VerticalBracket
+    | VerticalCut;
 }
 
 /** Leaning plates with a rule along the top, the mods on plates of their own. */
@@ -31,6 +40,30 @@ export interface VerticalPlain {
   readonly rule: number;
   readonly pictureRadius: number;
   readonly modRadius: number;
+}
+
+export interface VerticalBlocks {
+  readonly kind: 'blocks';
+  /** The ink on a block in the accent or in the text colour. */
+  readonly ink: PlateInk;
+}
+
+export interface VerticalLines {
+  readonly kind: 'lines';
+  /** The edge round the letters and the lines, px, and its colour. */
+  readonly edge: number;
+  readonly edgeColour: string;
+}
+
+export interface VerticalSlabs {
+  readonly kind: 'slabs';
+  /** How far down and right the hard shadow of a slab is, px. */
+  readonly drop: number;
+  readonly textShadow: { readonly x: number; readonly y: number };
+  /** The ink on a slab in the accent or in the text colour. */
+  readonly ink: PlateInk;
+  readonly ring: PlayerRing;
+  readonly burst: BreakBurst;
 }
 
 /** Plates of paper, the second ink `off` px beside each. */

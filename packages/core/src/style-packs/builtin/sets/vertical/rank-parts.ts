@@ -1,12 +1,11 @@
 import type { StyleNode } from '../../../types.ts';
 import { NAME_TEXT } from '../../leaderboard-shared.ts';
-import { inkMuted, inkText, setText } from '../tokens.ts';
+import { displayFace, inkMuted, inkText, setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import { onBaseline } from './geometry.ts';
 
 const VALUE = '(var(--byPp) ? item.pp : item.score)';
 const GAP = `abs(${VALUE} - var(--you))`;
-/** Whether the gap to a row can be told. */
 export const GAP_KNOWN = `${VALUE} != null and var(--you) != null`;
 
 /** The gap, a score of a million or more shortened: one expression would be longer than one may be. */
@@ -26,13 +25,11 @@ const ABOVE = '(follow.liveSlot - item.slot - 1 - var(--apart))';
 /** Whether a row is the first of the others and under the play, which is first then: no row is over it. */
 const BEHIND = '(index == 0 and follow.scrolled < 1 and follow.liveSlot < item.slot)';
 
-/** How far a row is from where the one row is shown: over the play, or behind a play that is first. */
 const OFF = `(${ABOVE} + (${BEHIND} ? 2 + var(--apart) : 0))`;
 
 const SHOWN = `not item.live and abs(${OFF}) < 1`;
 const OPACITY = `1 - abs(${OFF})`;
 
-/** The row next to the play, which slides by `slide` px and fades while another takes its place. */
 export function nextRow(slide: number, children: readonly StyleNode[]): StyleNode {
   return {
     type: 'repeat',
@@ -50,7 +47,6 @@ export function nextRow(slide: number, children: readonly StyleNode[]): StyleNod
   };
 }
 
-/** A triangle that points up at the next place, or down at the one behind a play that is first. */
 export function rankArrow(
   tokens: SetTokens,
   box: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
@@ -72,7 +68,6 @@ export function rankArrow(
   };
 }
 
-/** The gap to the row and its unit, on the baseline `y`. */
 export function gapTexts(
   tokens: SetTokens,
   at: { readonly y: number; readonly size: number; readonly unitSize: number },
@@ -102,7 +97,6 @@ export function gapTexts(
   };
 }
 
-/** Who holds the row, in at most `room` px. */
 export function rivalName(
   tokens: SetTokens,
   at: {
@@ -122,6 +116,7 @@ export function rivalName(
       y: at.y,
       align: at.align,
       font: 'theme.body',
+      ...displayFace(tokens),
       size: at.size,
       weight: at.weight,
       colour: tokens.palette.neutral,
@@ -132,7 +127,6 @@ export function rivalName(
   );
 }
 
-/** The place of the play, a dash while it is not known. */
 export function ownPlace(
   tokens: SetTokens,
   at: {
@@ -143,6 +137,10 @@ export function ownPlace(
     readonly weight: number;
     readonly colour: string;
     readonly room: number;
+    /** No shadow: on a light plate. */
+    readonly flat?: true;
+    /** Room round the glyphs, for slanted ones. */
+    readonly bleed?: number;
   },
 ): StyleNode {
   return {
@@ -150,20 +148,25 @@ export function ownPlace(
     id: 'place',
     each: 'slice(follow.rows, -1, 200)',
     max: 1,
-    item: onBaseline(
-      setText(tokens, {
-        id: 'rank',
-        text: "{item.rank == null ? '—' : '#' + item.rank.text}",
-        x: at.x,
-        y: at.y,
-        ...(at.align === undefined ? {} : { align: at.align }),
-        size: at.size,
-        weight: at.weight,
-        colour: at.colour,
-        maxWidth: at.room,
-        shrink: 'both',
-      }),
-    ),
+    item: {
+      ...(at.bleed === undefined ? {} : { bleed: at.bleed }),
+      ...onBaseline(
+        setText(tokens, {
+          id: 'rank',
+          text: "{item.rank == null ? '—' : '#' + item.rank.text}",
+          x: at.x,
+          y: at.y,
+          ...(at.align === undefined ? {} : { align: at.align }),
+          ...displayFace(tokens),
+          size: at.size,
+          weight: at.weight,
+          colour: at.colour,
+          ...(at.flat === true ? { shadow: false } : {}),
+          maxWidth: at.room,
+          shrink: 'both',
+        }),
+      ),
+    },
   };
 }
 
@@ -174,7 +177,6 @@ interface Bar {
   readonly height: number;
 }
 
-/** A bar as long as the share the play's value is of the next place's. */
 export function rankProgress(bar: Bar, track: string, fill = 'theme.accent'): StyleNode[] {
   const { width, height, ...at } = bar;
   return [
@@ -198,7 +200,6 @@ export function rankProgress(bar: Bar, track: string, fill = 'theme.accent'): St
   ];
 }
 
-/** `shape` lit while the play and a row change places. */
 export function rankFlash(shape: StyleNode, strength = 0.55): StyleNode {
   return {
     type: 'repeat',

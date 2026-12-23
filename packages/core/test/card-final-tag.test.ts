@@ -74,6 +74,9 @@ describe.each(RESULTS)('$id', ({ id, manifest, theme }) => {
 
 describe.each([
   ['arc', 226, 278],
+  ['block', 214, 266],
+  ['hairline', 218, 270],
+  ['arcade', 212, 262],
   ['riso', 226, 276],
   ['visor', 226, 276],
   ['facet', 222, 272],

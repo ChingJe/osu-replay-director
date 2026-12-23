@@ -1,9 +1,3 @@
-/**
- * The cards of vertical videos. The beatmap card stands under the playfield, over the elements of
- * the play, which is why its ground is opaque; the results card has no best scores and no chart of
- * the difficulty.
- */
-
 import type { StylePackManifest, StyleParam } from '../../../types.ts';
 import { ACCENT_PARAM } from '../../shared.ts';
 import { cardPack } from '../card-pack.ts';

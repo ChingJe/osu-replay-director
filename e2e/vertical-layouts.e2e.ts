@@ -64,7 +64,6 @@ interface Box {
   readonly height: number;
 }
 
-/** Where a vertical look writes: the boxes of its vertical styles that need no leaderboard. */
 const partsOf = (look: string): [string, Box][] =>
   ['mapInfo', 'playerInfo', 'combo', 'pp'].map((type) => {
     const { manifest } = BUILTIN_PACKS.find(
@@ -159,13 +158,21 @@ function differenceOf(horizontal: Buffer, vertical: Buffer): { worst: number; me
   return { worst, mean: sum / count };
 }
 
-/** The darkest and the whitest pixel in `box` of a picture `width` wide: the least of the three colours of each. */
-function whitenessOf(pixels: Buffer, width: number, box: Box): { least: number; most: number } {
+/**
+ * The darkest and the whitest pixel in `box` of a picture `width` wide: of the three colours of
+ * each the least, or what `level` takes of them.
+ */
+function whitenessOf(
+  pixels: Buffer,
+  width: number,
+  box: Box,
+  level: (...colours: number[]) => number = Math.min,
+): { least: number; most: number } {
   let [least, most] = [255, 0];
   for (let y = box.y; y < box.y + box.height; y++) {
     for (let x = box.x; x < box.x + box.width; x++) {
       const at = (y * width + x) * 4;
-      const white = Math.min(pixels[at]!, pixels[at + 1]!, pixels[at + 2]!);
+      const white = level(pixels[at]!, pixels[at + 1]!, pixels[at + 2]!);
       least = Math.min(least, white);
       most = Math.max(most, white);
     }
@@ -348,7 +355,8 @@ describe.each(VERTICAL_LOOKS)('the vertical layout of %s', (look) => {
     };
     await saveShotOf(() => makePng(width, height, pixel), `vertical-layouts-${look}-vertical`);
     for (const [name, box] of partsOf(look)) {
-      const { least, most } = whitenessOf(frame, 1080, box);
+      // The most of the three: a plate may be in a full colour.
+      const { least, most } = whitenessOf(frame, 1080, box, Math.max);
       expect(most - least, name).toBeGreaterThan(100);
     }
     expect(render.errors).toEqual([]);
