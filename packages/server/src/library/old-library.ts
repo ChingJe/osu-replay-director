@@ -62,6 +62,8 @@ export class OldLibrary {
   readonly #record: MoveRecordFile;
   /** Copies that may not be on the disk yet: their old files stay until the next start. */
   #unflushed: ReadonlySet<string> = new Set();
+  /** What `leftBehind` answered last. */
+  #shown: readonly LeftBehind[] = [];
 
   constructor(options: OldLibraryOptions) {
     this.#options = options;
@@ -83,7 +85,8 @@ export class OldLibrary {
         return found.what !== 'library' || !(await sameFolder(found.folder, open));
       }),
     );
-    return left.filter((_, i) => there[i]);
+    this.#shown = left.filter((_, i) => there[i]);
+    return [...this.#shown];
   }
 
   /** Never fails: it comes with an error of its own to tell. */
@@ -102,7 +105,11 @@ export class OldLibrary {
   }
 
   told(): Promise<void> {
-    return this.#record.update((records) => ({ ...records, left: [] }));
+    const shown = this.#shown;
+    return this.#record.update((records) => ({
+      ...records,
+      left: records.left.filter((found) => !isIn(shown, found)),
+    }));
   }
 
   /** What a start does: `clean`, or a word about a part of a library that is open instead of it. */
@@ -298,7 +305,11 @@ export class OldLibrary {
 }
 
 function withLeft(left: LeftBehind[], found: LeftBehind): LeftBehind[] {
-  return left.some((other) => isDeepStrictEqual(other, found)) ? left : [...left, found];
+  return isIn(left, found) ? left : [...left, found];
+}
+
+function isIn(left: readonly LeftBehind[], found: LeftBehind): boolean {
+  return left.some((other) => isDeepStrictEqual(other, found));
 }
 
 async function partIn({ folder, complete }: PartLibrary): Promise<LeftBehind> {

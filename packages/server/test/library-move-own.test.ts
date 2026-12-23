@@ -689,6 +689,23 @@ it('does not look into a folder that was never copied', async () => {
   expect(await started.leftBehind(false)).toEqual([{ what: 'old', folder: old, names, count: 1 }]);
 });
 
+it('tells later of what was out of reach when the rest was told', async () => {
+  await writeFile(path.join(old, 'notes.txt'), 'x');
+  await service().move(target);
+  await rename(old, awayFrom());
+  await writeFile(path.join(target, 'more.txt'), 'x');
+  const location = service();
+  await location.move(path.join(root, 'third'));
+  const [shown, ...more] = await location.leftBehind(false);
+  expect(more).toEqual([]);
+  expect(shown).toMatchObject({ folder: target, names: ['more.txt'] });
+  await rename(awayFrom(), old);
+  await location.leftBehind(true);
+  expect(await location.leftBehind(false)).toMatchObject([{ folder: old, names: ['notes.txt'] }]);
+  await location.leftBehind(true);
+  expect(existsSync(recordFile())).toBe(false);
+});
+
 it('tells what is left only when the old files are gone', async () => {
   await killedAt('reopen');
   await writeFile(path.join(await oldNow(), 'late.txt'), 'x');
