@@ -59,7 +59,7 @@
   overflow: hidden;
 }
 
-.key-steps__picture svg {
+.key-steps__picture > svg {
   display: block;
   width: 100%;
   height: auto;
@@ -70,14 +70,17 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 0.5rem;
-  min-height: 2.75rem;
   padding: 0.25rem 0.75rem;
   border-top: 1px solid var(--vp-c-divider);
   font-size: 0.875rem;
 }
 
 .key-steps__caption {
+  display: flex;
   flex: 1 1 200px;
+  align-items: center;
+  /* Room for the longest caption, so that nothing below moves as they change. */
+  min-height: 2lh;
   min-width: 0;
 }
 

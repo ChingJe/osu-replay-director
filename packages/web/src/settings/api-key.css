@@ -25,7 +25,7 @@
   overflow: hidden;
 }
 
-.key-steps__picture svg {
+.key-steps__picture > svg {
   display: block;
   width: 100%;
   height: auto;
@@ -41,7 +41,11 @@
 }
 
 .key-steps__caption {
+  display: flex;
   flex: 1 1 200px;
+  align-items: center;
+  /* Room for the longest caption, so that nothing below moves as they change. */
+  min-height: 2lh;
   min-width: 0;
   font-size: var(--text-sm);
 }
