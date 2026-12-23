@@ -147,6 +147,7 @@ describe("Auto's options in the studio", () => {
     await slider.press('ArrowRight');
     await page.click('[data-studio="undo"]');
     await expect.poll(() => slider.inputValue()).toBe('0');
+    await expect.poll(() => tipOf('redo')).toBe('Redo: Auto cursor');
     const undo = await tipOf('undo');
     const redo = await tipOf('redo');
     // The thumb is 14 px wide.
