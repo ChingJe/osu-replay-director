@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { boundsOverClip } from '../src/edit/clip-bounds.ts';
 import type { Bounds } from '../src/edit/clip-bounds.ts';
-import type { CoveredSides } from '../src/edit/covered-sides.ts';
+import type { CoveredArea } from '../src/edit/covered-sides.ts';
 import { edgesPlan, edgesRefusal } from '../src/edit/edges-plan.ts';
 import type {
   EditTimeline,
@@ -19,7 +19,7 @@ import { element, gameplay, scene, timeline, transform, videoTrack } from './edi
 import { CTX, clipOf, ok, refused } from './edit-ops-fixtures.ts';
 
 /** Free: 200 to 1600 down, 60 to 960 across. */
-const COVERED: CoveredSides = { top: 200, bottom: 320, left: 60, right: 120 };
+const COVERED: CoveredArea = { top: 200, bottom: 320, left: 60, right: 120 };
 const PLAY = { x: 80, y: 446, width: 920, height: 690 };
 const LENGTH = 20_000;
 
@@ -273,15 +273,77 @@ describe('what is left alone or only told', () => {
     ]);
   });
 
-  it('are the sides, told of what is below the play alone', () => {
+  it('are the sides, told of what is above the play and below it', () => {
     const before = video([
       box('song', 260, 340, { x: 0, width: 1080 }),
       box('left', 1200, 1300, { x: 50 }),
       box('right', 1200, 1300, { x: 800 }),
       box('between', 1320, 1400, { x: 60, width: 900 }),
     ]);
-    expect(planOf(before).beside).toEqual(['left', 'right']);
+    expect(planOf(before).beside).toEqual(['song', 'left', 'right']);
     expect((clipOf(press(before), 'left') as ElementClip).transform.position.value[0]).toBe(0);
+  });
+});
+
+describe('the block of the buttons', () => {
+  const WITH_BUTTONS: CoveredArea = {
+    ...COVERED,
+    right: 60,
+    buttons: { left: 900, top: 1300, bottom: 1880 },
+  };
+  /** Beside an element that ends at the line already, so that nothing moves. */
+  const told = (top: number, bottom: number, x: number, width: number) =>
+    planOf(video([box('there', 1500, 1600), box('it', top, bottom, { x, width })]), WITH_BUTTONS)
+      .beside;
+
+  it('is told of at its own height only, and exactly from its edges', () => {
+    expect(told(1150, 1300, 700, 320)).toEqual([]);
+    expect(told(1150, 1301, 700, 320)).toEqual(['it']);
+    expect(told(1400, 1500, 700, 200)).toEqual([]);
+    expect(told(1400, 1500, 700, 201)).toEqual(['it']);
+    expect(told(1150, 1300, 700, 321)).toEqual(['it']);
+  });
+
+  it('may hold an element on purpose, which is wholly in it', () => {
+    expect(told(1300, 1600, 900, 180)).toEqual([]);
+    expect(told(1299, 1600, 900, 100)).toEqual(['it']);
+    expect(told(1300, 1600, 899, 100)).toEqual(['it']);
+  });
+
+  it('does not reach out of the picture, nor do sides of nothing', () => {
+    const wide = video([box('wide', 1300, 1400, { x: -20, width: 1120 })]);
+    expect(planOf(wide, { ...COVERED, left: 0, right: 0 }).beside).toEqual([]);
+    expect(planOf(wide, { ...COVERED, left: 1, right: 0 }).beside).toEqual(['wide']);
+  });
+
+  it('is told of where the elements stand once they moved', () => {
+    const lands = [box('combo', 1140, 1290, { x: 700, width: 300 })];
+    expect(planOf(video(lands), WITH_BUTTONS)).toMatchObject({
+      moves: new Map([['combo', 310]]),
+      beside: ['combo'],
+    });
+    const leaves = [box('combo', 1200, 1310, { x: 700, width: 300 }), box('error', 1600, 1660)];
+    expect(planOf(video(leaves), WITH_BUTTONS)).toMatchObject({
+      moves: new Map([
+        ['combo', -60],
+        ['error', -60],
+      ]),
+      beside: [],
+    });
+  });
+
+  it('is not told of twice for what stays in the covered bottom', () => {
+    const before = video([
+      box('combo', 1140, 1590),
+      box('strain', 1640, 1800, { x: 100, width: 900 }),
+    ]);
+    expect(planOf(before, WITH_BUTTONS)).toMatchObject({ stays: ['strain'], beside: [] });
+  });
+
+  it('changes nothing of how far the elements go', () => {
+    const before = video([box('song', 260, 340), box('combo', 1340, 1500, { width: 900 })]);
+    const { buttons: _buttons, ...sides } = WITH_BUTTONS;
+    expect(press(before, WITH_BUTTONS)).toEqual(press(before, sides));
   });
 });
 
