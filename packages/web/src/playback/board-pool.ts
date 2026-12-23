@@ -45,6 +45,7 @@ import type {
   LeaderboardSize,
   LeaderboardSource,
   OsuBeatmap,
+  OsuLeaderboard,
   OsuRankStatus,
   OsuScore,
   PlayIdentity,
@@ -52,6 +53,8 @@ import type {
 } from '@ord/core';
 import { libraryReplaysGeneration } from './library-replays.ts';
 import type { Ask } from './online-play.ts';
+import { valueIn } from './play-website.ts';
+import type { PlayWebsite, WebsiteRead } from './play-website.ts';
 
 /** The website's states whose difficulties have a leaderboard. */
 const LISTED: ReadonlySet<OsuRankStatus> = new Set(['ranked', 'approved', 'qualified', 'loved']);
@@ -63,9 +66,6 @@ function hasLeaderboard(status: OsuRankStatus): boolean {
 
 /** The most boards kept at once (clips with the same settings share one; each edit of rows makes another). */
 const MAX_BOARDS = 64;
-
-/** How many scores a request for a leaderboard asks the website for. */
-const LEADERBOARD_REQUEST_SIZE = LEADERBOARD_SIZE;
 
 /** What the ranking of a leaderboard depends on besides the scores: the play it is drawn for. */
 export interface RankedPlay {
@@ -155,20 +155,13 @@ export interface LocalReplays {
   md5: string;
   /** The library id of the replay being shown (it is not another play); null for Auto. */
   playedId: string | null;
+  ask: Ask;
 }
 
 interface QueryBoard {
   readonly listed: LeaderboardSource | null;
   /** Null also where the only rows are the clip's own and all are unticked. */
   readonly drawn: LeaderboardSource | null;
-}
-
-/** How long a request that failed is not made again, in milliseconds. */
-const RETRY_AFTER_MS = 30_000;
-
-export interface BoardAsk {
-  /** Requests that failed are made again however short ago that was; false when absent. */
-  retryFailed?: boolean;
 }
 
 /** The most reads of the library's replays one wait makes, when changes keep coming meanwhile. */
@@ -179,22 +172,15 @@ function sameRows(a: readonly LocalRow[], b: readonly LocalRow[]): boolean {
   return a.length === b.length && JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** What names one request of the website: the difficulty and the mods asked for. */
-function requestKey(mods: readonly string[]): string {
-  return mods.join(',');
+function hasNoAnswer(read: WebsiteRead<OsuLeaderboard> | null): boolean {
+  return read === null || read.state === 'missing';
 }
 
 export class BoardPool {
-  private readonly beatmap: OsuBeatmap | null;
+  private beatmap: OsuBeatmap | null;
   private readonly replayMods: readonly string[];
   private readonly client: RulesClient;
-  private readonly ask: Ask | null;
-  /** The answer of each request that came back, by {@link requestKey}; a failed request has none. */
-  private readonly answers = new Map<string, readonly OsuScore[] | null>();
-  /** The requests being made, by key. */
-  private readonly pending = new Map<string, Promise<void>>();
-  /** When the last try of a request failed, by key: kept until it is answered. */
-  private readonly failedAt = new Map<string, number>();
+  private readonly website: PlayWebsite | null;
   /** The boards made of the answers, by what their query decides; emptied when an answer comes. */
   private readonly boards = new Map<string, QueryBoard>();
   /** The merged scores of boards seeded from a job, by `exportBoardKey`. */
@@ -227,29 +213,28 @@ export class BoardPool {
   /** {@link knownPlayers}, until the next change. */
   private players: ReadonlyMap<string, number> | null = null;
   private readonly listeners = new Set<() => void>();
-  private readonly now: () => number;
 
   /**
    * `beatmap` is the difficulty on the website (null: it has no leaderboard to ask), `replayMods`
-   * the acronyms of the play's mods ("same as replay" lists those) and `client` the play's. `ask`
-   * makes the requests; without it only what is {@link seed}ed or {@link record}ed is known.
-   * `local` says where the library's replays are read from (through `ask`); without it a board
-   * that lists them lists none.
+   * the acronyms of the play's mods ("same as replay" lists those) and `client` the play's. Without
+   * `website` only what is {@link seed}ed is known. `local` says where the library's replays are
+   * read from; without it a board that lists them lists none.
    */
   constructor(
     beatmap: OsuBeatmap | null,
     replayMods: readonly string[],
     client: RulesClient,
-    ask: Ask | null = null,
+    website: PlayWebsite | null = null,
     local: LocalReplays | null = null,
-    now: () => number = () => performance.now(),
   ) {
     this.beatmap = beatmap;
     this.replayMods = replayMods;
     this.client = client;
-    this.ask = ask;
+    this.website = website;
     this.localReplays = local;
-    this.now = now;
+    website?.onAnswer((channel) => {
+      if (channel === 'osuApi.leaderboard') this.changed();
+    });
   }
 
   /** The boards as the sources use them: asked with a query, answered with the board it names. */
@@ -258,6 +243,12 @@ export class BoardPool {
   /** Changes whenever what a board is made of changes (an answer came, the play was set). */
   get version(): number {
     return this.changes;
+  }
+
+  /** Another answer about the difficulty: its boards are asked for from here on. */
+  setBeatmap(beatmap: OsuBeatmap | null): void {
+    this.beatmap = beatmap;
+    this.changed();
   }
 
   /** Sets who the play is, which the ranking of a board needs (see {@link RankedPlay}). */
@@ -296,34 +287,43 @@ export class BoardPool {
   }
 
   /**
-   * Whether every request the board `query` names has an answer, is being asked or failed just
-   * now, and the library's replays it lists are read or being read.
+   * Whether every request the board `query` names is settled (`PlayWebsite.isSettled`) or being
+   * asked, and the library's replays it lists are read or being read.
    */
   isAsked(query: Readonly<BoardQuery>): boolean {
     if (usesLocal(query) && !this.localCurrent() && this.localPending === null) return false;
-    return this.requestsOf(query).every((mods) => {
-      const key = requestKey(mods);
-      return this.isSettled(key, {}) || this.pending.has(key);
-    });
-  }
-
-  /**
-   * Whether every request of every board of `queries` has its answer or failed just now, and its
-   * replays are read (none is on its way).
-   */
-  isLoaded(queries: readonly Readonly<BoardQuery>[], ask: BoardAsk = {}): boolean {
-    return queries.every(
-      (query) =>
-        (!usesLocal(query) || this.localCurrent()) &&
-        this.requestsOf(query).every((mods) => this.isSettled(requestKey(mods), ask)),
+    return this.requestsOf(query).every(
+      (mods) =>
+        this.isSettled(mods) ||
+        this.website?.isPending('osuApi.leaderboard', this.question(mods)) === true,
     );
   }
 
-  private isSettled(key: string, { retryFailed = false }: BoardAsk): boolean {
-    if (this.answers.has(key)) return true;
-    if (retryFailed || this.pending.has(key)) return false;
-    const failedAt = this.failedAt.get(key);
-    return failedAt !== undefined && this.now() - failedAt < RETRY_AFTER_MS;
+  /**
+   * Whether every request of every board of `queries` is settled, and its replays are read (none is
+   * on its way).
+   */
+  isLoaded(queries: readonly Readonly<BoardQuery>[]): boolean {
+    return queries.every(
+      (query) =>
+        (!usesLocal(query) || this.localCurrent()) &&
+        this.requestsOf(query).every((mods) => this.isSettled(mods)),
+    );
+  }
+
+  private isSettled(mods: readonly string[]): boolean {
+    return this.website?.isSettled('osuApi.leaderboard', this.question(mods)) ?? true;
+  }
+
+  private question(mods: readonly string[]): { beatmapId: number; mods: string[]; limit: number } {
+    return { beatmapId: this.beatmap?.beatmapId ?? 0, mods: [...mods], limit: LEADERBOARD_SIZE };
+  }
+
+  /** What became of each request of the board `query` names; null for one not asked for yet. */
+  readsOf(query: Readonly<BoardQuery>): (WebsiteRead<OsuLeaderboard> | null)[] {
+    return this.requestsOf(query).map(
+      (mods) => this.website?.known('osuApi.leaderboard', this.question(mods)) ?? null,
+    );
   }
 
   /**
@@ -333,7 +333,7 @@ export class BoardPool {
    */
   private localCurrent(): boolean {
     if (!this.localKnown()) return false;
-    const reads = this.ask !== null && this.localReplays !== null && this.localRows !== null;
+    const reads = this.localReplays !== null && this.localRows !== null;
     return !reads || this.localRead === libraryReplaysGeneration();
   }
 
@@ -341,7 +341,7 @@ export class BoardPool {
    * Whether the library's replays are known: read, seeded, or there is nowhere to read them from.
    */
   private localKnown(): boolean {
-    return this.localRows !== null || this.localReplays === null || this.ask === null;
+    return this.localRows !== null || this.localReplays === null;
   }
 
   /** The library's replays of the difficulty (none while they are not read). */
@@ -355,8 +355,8 @@ export class BoardPool {
    * read that fails keeps what was known (nothing, at first) and is made again the next time.
    */
   private loadLocal(): Promise<void> {
-    const { ask, localReplays } = this;
-    if (ask === null || localReplays === null) return Promise.resolve();
+    const { localReplays } = this;
+    if (localReplays === null) return Promise.resolve();
     const stale = this.localRows !== null && this.localRead !== libraryReplaysGeneration();
     if (this.localRows !== null && !stale) return Promise.resolve();
     this.localPending ??= (async () => {
@@ -366,9 +366,9 @@ export class BoardPool {
         for (let reads = 0; reads < MAX_LOCAL_READS; reads++) {
           const generation = libraryReplaysGeneration();
           // A call that throws is a read that failed.
-          const replays = await ask('library.listReplays', { beatmapMd5: localReplays.md5 }).catch(
-            () => null,
-          );
+          const replays = await localReplays
+            .ask('library.listReplays', { beatmapMd5: localReplays.md5 })
+            .catch(() => null);
           if (replays === null) {
             // Once for a run of failures: every ask reads again, and each need not say it again.
             if (!this.localFailed) console.warn('The library’s replays could not be listed.');
@@ -397,34 +397,18 @@ export class BoardPool {
     return queries.some(usesLocal) ? { rows: [...this.localRowsNow()] } : null;
   }
 
-  /** The answer of a request of the website arrived (null: it failed). */
-  record(mods: readonly string[], scores: readonly OsuScore[] | null): void {
-    this.answers.set(requestKey(mods), scores);
-    this.failedAt.delete(requestKey(mods));
-    this.changed();
-  }
-
   /**
    * Loads what the boards `queries` name that is not known yet: the requests the others already
-   * made, or are making, are not made again, nor one that failed just now. Resolves when every
-   * one has an answer (a request that fails is a failed answer, which a board then lists as
-   * incomplete).
+   * made, or are making, are not made again, nor one that is settled. Resolves when every one is
+   * (a board lists less than it should while a request has no answer).
    */
-  ensure(queries: readonly Readonly<BoardQuery>[], ask: BoardAsk = {}): Promise<void> {
-    const wanted = new Map<string, string[]>();
-    for (const query of queries) {
-      for (const mods of this.requestsOf(query)) wanted.set(requestKey(mods), mods);
-    }
-    const waits: Promise<void>[] = [];
+  ensure(queries: readonly Readonly<BoardQuery>[]): Promise<void> {
+    const waits: Promise<unknown>[] = [];
     if (queries.some(usesLocal)) waits.push(this.loadLocal());
-    for (const [key, mods] of wanted) {
-      if (this.isSettled(key, ask)) continue;
-      let loading = this.pending.get(key);
-      if (loading === undefined) {
-        loading = this.load(key, mods);
-        this.pending.set(key, loading);
+    if (this.website !== null) {
+      for (const mods of queries.flatMap((query) => this.requestsOf(query))) {
+        waits.push(this.website.have('osuApi.leaderboard', this.question(mods)));
       }
-      waits.push(loading);
     }
     return Promise.all(waits).then(() => this.warnOfFailures(queries));
   }
@@ -435,30 +419,10 @@ export class BoardPool {
       const key = boardQueryKey(query);
       if (this.warned.has(key) || !this.incomplete(query)) continue;
       this.warned.add(key);
-      const requests = this.requestsOf(query);
-      const failed = requests.filter((mods) => !this.answers.has(requestKey(mods))).length;
-      console.warn(
-        `The leaderboard is incomplete: ${failed} of ${requests.length} requests failed.`,
-      );
+      const reads = this.readsOf(query);
+      const failed = reads.filter(hasNoAnswer).length;
+      console.warn(`The leaderboard is incomplete: ${failed} of ${reads.length} requests failed.`);
     }
-  }
-
-  private async load(key: string, mods: string[]): Promise<void> {
-    const { ask, beatmap } = this;
-    let scores: readonly OsuScore[] | null = null;
-    if (ask !== null && beatmap !== null) {
-      const request = { beatmapId: beatmap.beatmapId, mods, limit: LEADERBOARD_REQUEST_SIZE };
-      // What the API client kept first: it answers at once, whatever the limit has left.
-      scores = (await ask('osuApi.cachedLeaderboard', request))?.scores ?? null;
-      scores ??= (await ask('osuApi.leaderboard', request))?.value.scores ?? null;
-    }
-    this.pending.delete(key);
-    // A failed request is not kept as an answer: an ask for the board tries it again later, and
-    // until then the board lists less than it should.
-    if (scores === null) {
-      this.failedAt.set(key, this.now());
-      this.changed();
-    } else this.record(mods, scores);
   }
 
   /** The scores the board `query` names is made of: merged from its requests; null when none answered. */
@@ -467,17 +431,17 @@ export class BoardPool {
     if (!usesWebsite(query)) return { scores: [], incomplete: false, limits: [] };
     const stored = this.seeded.get(boardId(query));
     if (stored !== undefined) return stored;
-    const requests = this.requestsOf(query);
-    if (requests.length === 0) {
+    const reads = this.readsOf(query);
+    if (reads.length === 0) {
       // A custom filter without a combination lists nothing; a difficulty without a leaderboard has none.
       const listsNothing = this.beatmap !== null && hasLeaderboard(this.beatmap.status);
       return listsNothing ? { scores: [], incomplete: false, limits: [] } : null;
     }
-    const answered = requests.flatMap((mods) => {
-      const answer = this.answers.get(requestKey(mods));
-      return answer === null || answer === undefined ? [] : [answer];
+    const answered = reads.flatMap((read) => {
+      const answer = valueIn(read);
+      return answer === null ? [] : [answer.scores];
     });
-    const incomplete = answered.length < requests.length;
+    const incomplete = reads.some(hasNoAnswer);
     if (query.mods.mode === 'global') {
       const scores = answered[0] ?? null;
       return scores === null
@@ -485,7 +449,7 @@ export class BoardPool {
         : { scores: [...scores], incomplete: false, limits: fullBoardLimits([scores]) };
     }
     // Every request of a filtered board failed: it has no scores, and it lists less than it should.
-    if (answered.length === 0) return { scores: null, incomplete: true, limits: [] };
+    if (answered.length === 0) return incomplete ? { scores: null, incomplete, limits: [] } : null;
     const merged = mergeLeaderboards(answered, query.order, this.client, query.mods);
     return { scores: merged.scores, incomplete, limits: merged.limits };
   }
@@ -514,10 +478,7 @@ export class BoardPool {
   private websiteHasNone(query: Readonly<BoardQuery>, loaded: LoadedBoard | null): boolean {
     if (loaded !== null && loaded.scores !== null) return false;
     if (this.seededFromJob) return true;
-    return this.requestsOf(query).every((mods) => {
-      const key = requestKey(mods);
-      return this.failedAt.has(key) || this.answers.has(key);
-    });
+    return this.readsOf(query).every((read) => read !== null);
   }
 
   private queryBoard(query: Readonly<BoardQuery>): QueryBoard {

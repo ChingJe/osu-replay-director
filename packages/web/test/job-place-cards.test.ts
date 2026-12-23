@@ -16,7 +16,7 @@ import type { EditContext, EditTimeline } from '@ord/core/edit';
 import { replyOn } from '../../../test-support/website-answer.ts';
 import { buildExportJob } from '../src/export/build-job.ts';
 import type { ExportJobSource } from '../src/export/build-job.ts';
-import { askThrough, loadPlayOnline } from '../src/playback/online-play.ts';
+import { loadPlayOnline } from '../src/playback/online-play.ts';
 import { projectBoardQueries } from '../src/playback/project-boards.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { cardPlaceJudge } from '../src/scenes/card-places.ts';
@@ -119,6 +119,7 @@ describe('the boards a command-line export asks for', () => {
   it('are those a function of what the website told names, when the play is loaded', async () => {
     const requests: string[] = [];
     const answers: Record<string, unknown> = {
+      'osuApi.status': { state: 'connected' },
       'osuApi.beatmap': { beatmapId: 5, status: 'ranked' },
       'osuApi.leaderboard': { scores: [] },
     };
@@ -130,13 +131,12 @@ describe('the boards a command-line export asks for', () => {
       },
     };
     const load = (queries: readonly BoardQuery[]) =>
-      loadPlayOnline(askThrough(bridge as never), {
+      loadPlayOnline(bridge as never, {
         md5: 'ab'.repeat(16),
         playerName: '',
         replayMods: [],
         client: 'lazer',
         queries: async (parts) => (parts.beatmap === null ? [] : queries),
-        online: true,
         topPlays: false,
         avatars: false,
         replayId: null,

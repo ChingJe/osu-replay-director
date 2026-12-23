@@ -103,9 +103,10 @@ async function load(helper: Helper, replayFile: string, osu: string): Promise<Pl
     utcOffset: null,
     skinName: 'Sample Skin',
     online: { player: TEST_SAMPLE_SCENE_DATA.player.online, beatmap: null, avatars: [] } as never,
-    boards: new BoardPool(null, [], rules.client, askThrough(bridge), {
+    boards: new BoardPool(null, [], rules.client, null, {
       md5: replay.beatmapMd5!,
       playedId: null,
+      ask: askThrough(bridge),
     }),
   });
   const top = loaded.performance!.points.reduce((most, { pp }) => Math.max(most, pp), 0);

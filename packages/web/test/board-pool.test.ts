@@ -17,7 +17,8 @@ import {
 import type { BoardQuery, IpcChannel, IpcResult, OrdBridge, OsuScore } from '@ord/core';
 import { replyOn } from '../../../test-support/website-answer.ts';
 import { BoardPool } from '../src/playback/board-pool.ts';
-import { askOnlineParts, askThrough } from '../src/playback/online-play.ts';
+import { askOnlineParts } from '../src/playback/online-play.ts';
+import { PlayWebsite } from '../src/playback/play-website.ts';
 
 const MD5 = '0123456789abcdef0123456789abcdef';
 const BEATMAP = { beatmapId: 42, status: 'ranked' };
@@ -43,6 +44,8 @@ function score(user: number, total: number, pp = total / 1000): OsuScore {
   } as unknown as OsuScore;
 }
 
+const CONNECTED = { ok: true, value: { state: 'connected' } } as IpcResult<never>;
+
 interface Call {
   channel: IpcChannel;
   mods: string[];
@@ -50,23 +53,20 @@ interface Call {
 
 /**
  * A bridge answering the website's channels: `boards` by the mods asked for (written as one text,
- * `DTHD`; the scores of the one request), `kept` the texts the cache already has, `failing` the
- * texts whose request fails. It logs the calls.
+ * `DTHD`; the scores of the one request), `failing` the texts whose request fails. It logs the
+ * calls.
  */
-function bridgeOf(boards: Record<string, OsuScore[]>, kept: string[] = [], failing: string[] = []) {
+function bridgeOf(boards: Record<string, OsuScore[]>, failing: string[] = []) {
   const calls: Call[] = [];
   const bridge: Pick<OrdBridge, 'invoke'> = {
     invoke: async (channel, request) => {
       const asked = request as { mods?: string[]; md5?: string };
+      if (channel === 'osuApi.status') return CONNECTED;
       if (channel === 'osuApi.beatmap')
         return { ok: true, value: replyOn(channel, BEATMAP) } as IpcResult<never>;
       calls.push({ channel, mods: asked.mods ?? [] });
       const text = (asked.mods ?? []).join('');
       const scores = boards[text] ?? [];
-      if (channel === 'osuApi.cachedLeaderboard') {
-        const value = kept.includes(text) ? { beatmapId: 42, mods: asked.mods, scores } : null;
-        return { ok: true, value } as IpcResult<never>;
-      }
       if (channel === 'osuApi.leaderboard') {
         if (failing.includes(text)) {
           return {
@@ -92,15 +92,9 @@ async function load(
   replayMods: string[] = [],
   more: BoardQuery[] = [],
 ) {
-  const ask = askThrough(bridge);
-  const parts = await askOnlineParts(ask, {
-    md5: MD5,
-    playerName: 'Auto',
-    online: true,
-    replayMods,
-    client: 'lazer',
-  });
-  const pool = new BoardPool(parts.beatmap, replayMods, 'lazer', ask);
+  const website = new PlayWebsite(bridge);
+  const parts = await askOnlineParts(website, { md5: MD5, playerName: 'Auto' });
+  const pool = new BoardPool(parts.beatmap, replayMods, 'lazer', website);
   pool.setPlay({ client: 'lazer', hasPp: true });
   await pool.ensure([query, ...more]);
   const merged = pool.merged(query);
@@ -129,11 +123,7 @@ describe('the global leaderboard', () => {
     const parts = await load(bridge);
     // The website's order is kept: nothing is merged.
     expect(parts.leaderboard?.map((entry) => entry.user.userId)).toEqual([1, 2]);
-    // What the API client kept is asked first (it sends nothing), then the website.
-    expect(calls).toEqual([
-      { channel: 'osuApi.cachedLeaderboard', mods: [] },
-      { channel: 'osuApi.leaderboard', mods: [] },
-    ]);
+    expect(calls).toEqual([{ channel: 'osuApi.leaderboard', mods: [] }]);
   });
 
   it('has none for a beatmap the website does not rank', async () => {
@@ -153,22 +143,13 @@ describe('the global leaderboard', () => {
 });
 
 describe('a leaderboard with a mods filter', () => {
-  it('asks the cache for every request first, then the website for the others in turn', async () => {
+  it('asks for each of its requests once, without the mods that make no other board', async () => {
     const requests = leaderboardRequests(custom('DT').mods, []).map((mods) => mods.join(''));
     // DT and NC, each without and with HD.
     expect(requests).toHaveLength(4);
-    const kept = [requests[1]!, requests[3]!];
-    const { bridge, calls } = bridgeOf({}, kept);
+    const { bridge, calls } = bridgeOf({});
     await load(bridge, custom('DT'));
-    expect(boardCalls(calls, 'osuApi.cachedLeaderboard')).toEqual(requests);
-    // The calls to the cache all come before those to the website, which skip what was kept.
-    const firstWebsite = calls.findIndex((call) => call.channel === 'osuApi.leaderboard');
-    expect(
-      calls.slice(0, firstWebsite).every((call) => call.channel === 'osuApi.cachedLeaderboard'),
-    ).toBe(true);
-    expect(boardCalls(calls, 'osuApi.leaderboard')).toEqual(
-      requests.filter((text) => !kept.includes(text)),
-    );
+    expect(boardCalls(calls, 'osuApi.leaderboard')).toEqual(requests);
     expect(
       calls.every(
         (call) =>
@@ -181,6 +162,7 @@ describe('a leaderboard with a mods filter', () => {
     const seen: unknown[] = [];
     const bridge: Pick<OrdBridge, 'invoke'> = {
       invoke: async (channel, request) => {
+        if (channel === 'osuApi.status') return CONNECTED;
         if (channel === 'osuApi.beatmap')
           return { ok: true, value: replyOn(channel, BEATMAP) } as IpcResult<never>;
         seen.push((request as { limit: number }).limit);
@@ -229,7 +211,7 @@ describe('a leaderboard with a mods filter', () => {
 
   it('keeps what came back when some requests fail, with a warning', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const { bridge } = bridgeOf({ DT: [score(1, 900)], NC: [score(2, 800)] }, [], ['NC', 'DTHD']);
+    const { bridge } = bridgeOf({ DT: [score(1, 900)], NC: [score(2, 800)] }, ['NC', 'DTHD']);
     const parts = await load(bridge, custom('DT'));
     expect(parts.leaderboard?.map((entry) => entry.user.userId)).toEqual([1]);
     expect(warn).toHaveBeenCalledOnce();
@@ -247,26 +229,11 @@ describe('a leaderboard with a mods filter', () => {
   it('has no leaderboard when every request fails', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const failing = leaderboardRequests(custom('DT').mods, []).map((mods) => mods.join(''));
-    const { bridge } = bridgeOf({}, [], failing);
+    const { bridge } = bridgeOf({}, failing);
     const parts = await load(bridge, custom('DT'));
     expect(parts.leaderboard).toBeNull();
     expect(parts.leaderboardIncomplete).toBe(true);
     expect(warn).toHaveBeenCalledOnce();
-  });
-
-  it('counts a kept answer as an answer when the website is not asked', async () => {
-    const { bridge, calls } = bridgeOf({ NM: [score(1, 500)] }, ['NM']);
-    const mods: BoardQuery['mods'] = {
-      ...DEFAULT_MODS_FILTER,
-      mode: 'custom',
-      combos: [''],
-      hd: false,
-      sd: false,
-      pf: false,
-    };
-    const parts = await load(bridge, { order: 'score', size: 100, mods });
-    expect(parts.leaderboard).toHaveLength(1);
-    expect(boardCalls(calls, 'osuApi.leaderboard')).toEqual([]);
   });
 });
 
@@ -409,7 +376,7 @@ describe('a request is made once however many boards need it', () => {
       { beatmapId: 42, status: 'ranked' } as never,
       [],
       'lazer',
-      askThrough(bridge),
+      new PlayWebsite(bridge),
     );
     const before = calls.length;
     await Promise.all([fresh.ensure([DEFAULT_BOARD_QUERY]), fresh.ensure([DEFAULT_BOARD_QUERY])]);
@@ -470,11 +437,10 @@ describe('a request that failed', () => {
     const failing = ['DT'];
     const { bridge, calls } = bridgeOf(
       { DT: [score(2, 800)], NC: [score(3, 700)], HR: [score(4, 600)] },
-      [],
       failing,
     );
     let time = 1000;
-    const pool = new BoardPool(BEATMAP as never, [], 'lazer', askThrough(bridge), null, () => time);
+    const pool = new BoardPool(BEATMAP as never, [], 'lazer', new PlayWebsite(bridge, () => time));
     pool.setPlay({ client: 'lazer', hasPp: true });
     const dt = custom('DT');
     const asked = (mods: string) =>
@@ -512,16 +478,18 @@ describe('a request that failed', () => {
     expect(pool.incomplete(dt)).toBe(false);
   });
 
-  it('is made again at once when the ask says so, once for two such asks', async () => {
+  it('is made again at once when the tries are forgotten, once for two asks', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const failing = [''];
-    const { bridge, calls } = bridgeOf({ '': [score(1, 900)] }, [], failing);
-    const pool = new BoardPool(BEATMAP as never, [], 'lazer', askThrough(bridge), null, () => 0);
+    const { bridge, calls } = bridgeOf({ '': [score(1, 900)] }, failing);
+    const website = new PlayWebsite(bridge, () => 0);
+    const pool = new BoardPool(BEATMAP as never, [], 'lazer', website);
     await pool.ensure([DEFAULT_BOARD_QUERY]);
     expect(pool.isLoaded([DEFAULT_BOARD_QUERY])).toBe(true);
-    expect(pool.isLoaded([DEFAULT_BOARD_QUERY], { retryFailed: true })).toBe(false);
+    website.forgetTries();
+    expect(pool.isLoaded([DEFAULT_BOARD_QUERY])).toBe(false);
     failing.length = 0;
-    const again = [1, 2].map(() => pool.ensure([DEFAULT_BOARD_QUERY], { retryFailed: true }));
+    const again = [1, 2].map(() => pool.ensure([DEFAULT_BOARD_QUERY]));
     // On its way: waited for by the asks that would not have made it again too.
     expect(pool.isLoaded([DEFAULT_BOARD_QUERY])).toBe(false);
     await pool.ensure([DEFAULT_BOARD_QUERY]);
@@ -532,9 +500,9 @@ describe('a request that failed', () => {
 
   it('that is on its way again is waited for', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const { bridge } = bridgeOf({}, [], ['']);
+    const { bridge } = bridgeOf({}, ['']);
     let time = 0;
-    const pool = new BoardPool(BEATMAP as never, [], 'lazer', askThrough(bridge), null, () => time);
+    const pool = new BoardPool(BEATMAP as never, [], 'lazer', new PlayWebsite(bridge, () => time));
     await pool.ensure([DEFAULT_BOARD_QUERY]);
     time = 30_000;
     const again = pool.ensure([DEFAULT_BOARD_QUERY]);

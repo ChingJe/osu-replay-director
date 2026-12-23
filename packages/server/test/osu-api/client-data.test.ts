@@ -103,13 +103,14 @@ afterEach(() => removeTempRoot(root));
 /** `setup`, with a client whose reads give their values alone: when and how is not looked at here. */
 function setupClient(folder: string) {
   const { client, ...rest } = setup(folder);
-  const valueOf = async <T>(answer: Promise<OsuApiAnswer<T>>): Promise<T> => (await answer).value;
+  const valueAlone = async <T>(answer: Promise<OsuApiAnswer<T>>): Promise<T> =>
+    (await answer).value;
   const reads = {
-    beatmap: (md5: string) => valueOf(client.beatmap(md5)),
+    beatmap: (md5: string) => valueAlone(client.beatmap(md5)),
     leaderboard: (...asked: [number, readonly string[], number]) =>
-      valueOf(client.leaderboard(...asked)),
-    user: (who: Parameters<typeof client.user>[0]) => valueOf(client.user(who)),
-    userBest: (userId: number, limit: number) => valueOf(client.userBest(userId, limit)),
+      valueAlone(client.leaderboard(...asked)),
+    user: (who: Parameters<typeof client.user>[0]) => valueAlone(client.user(who)),
+    userBest: (userId: number, limit: number) => valueAlone(client.userBest(userId, limit)),
     cachedBeatmap: (md5: string) => client.cachedBeatmap(md5),
     cachedLeaderboard: (...asked: [number, readonly string[], number]) =>
       client.cachedLeaderboard(...asked),

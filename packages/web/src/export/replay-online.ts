@@ -1,8 +1,7 @@
 import type { CardPlaceJudge, ExportLocal, ExportOnline } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import { bridge, call } from '../ipc.ts';
-import { askApiUsable } from '../playback/api-usable.ts';
-import { askThrough, loadPlayOnline } from '../playback/online-play.ts';
+import { loadPlayOnline } from '../playback/online-play.ts';
 import { projectBoardQueries } from '../playback/project-boards.ts';
 import type { ExportPlay } from './export-play.ts';
 import { judgeCardsOfExportPlay } from './job-card-places.ts';
@@ -24,11 +23,11 @@ export async function replayOnline(
   drawsPlace: CardPlaceJudge | undefined;
 }> {
   const { md5 } = beatmap;
-  const [replays, online] = await Promise.all([call('library.listReplays', {}), askApiUsable()]);
+  const replays = await call('library.listReplays', {});
   const replay = replays.find((candidate) => candidate.id === replayId);
   const playerName = replay?.playerName ?? '';
   let drawsPlace: CardPlaceJudge | undefined;
-  const loaded = await loadPlayOnline(askThrough(bridge()), {
+  const loaded = await loadPlayOnline(bridge(), {
     md5,
     playerName,
     replayMods: (replay?.mods ?? []).map((mod) => mod.acronym),
@@ -45,7 +44,6 @@ export async function replayOnline(
       });
       return projectBoardQueries(timeline, null, undefined, drawsPlace);
     },
-    online,
     topPlays: timelineNeedsScenes(timeline),
     avatars: true,
     replayId,

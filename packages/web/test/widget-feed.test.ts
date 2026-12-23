@@ -39,12 +39,13 @@ import { SAMPLE_USER, sampleScore } from '../../../test-support/scene-data.ts';
 import { drawnAvatars, jobOnline, previewOnline } from '../src/export/job-online.ts';
 import { apiCacheCleared } from '../src/playback/api-cache.ts';
 import { BoardPool } from '../src/playback/board-pool.ts';
-import { askThrough } from '../src/playback/online-play.ts';
+import { askThrough, loadTopPlays } from '../src/playback/online-play.ts';
 import type { PlayData } from '../src/playback/load.ts';
 import { WidgetFeed, feedWidgets } from '../src/playback/widget-sources.ts';
 import { newTimeline } from './project-fixtures.ts';
 import { quietFor, until, untilTurns } from '../../../test-support/timing.ts';
 import { clipBoards } from './clip-boards.ts';
+import { PlayWebsite } from '../src/playback/play-website.ts';
 
 const MD5 = 'abcdef0123456789'.repeat(2);
 const PLAYER = { ...SAMPLE_USER, avatarUrl: 'https://a.ppy.sh/4242?1.png' };
@@ -302,11 +303,12 @@ describe('a job’s online data', () => {
     const website = bridge();
     const ask = askThrough(website.ord);
     const parts = { beatmap: null, player: PLAYER, avatars: [] };
-    expect((await jobOnline(ask, parts, [], NO_SCENES)).topPlays).toBeNull();
+    const best = () => loadTopPlays(new PlayWebsite(website.ord), PLAYER);
+    expect((await jobOnline(ask, parts, best, [], NO_SCENES)).topPlays).toBeNull();
     expect(website.channels()).toEqual([]);
     const scenes = WITH_SCENES;
-    expect((await jobOnline(ask, parts, [], scenes)).topPlays).toEqual(TOP);
-    expect(await jobOnline(ask, null, [], scenes)).toEqual({
+    expect((await jobOnline(ask, parts, best, [], scenes)).topPlays).toEqual(TOP);
+    expect(await jobOnline(ask, null, best, [], scenes)).toEqual({
       beatmap: null,
       boards: [],
       player: null,
@@ -734,7 +736,7 @@ describe('the boards follow the project', () => {
         waiting,
         open: () => true,
         boards: [DEFAULT_BOARD_QUERY],
-        retryFailed: true,
+        askAgain: true,
       });
       if (online === 'loading' || online === 'closed') throw new Error('not settled');
       return online;

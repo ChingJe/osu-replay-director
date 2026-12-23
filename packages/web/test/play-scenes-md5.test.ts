@@ -86,7 +86,6 @@ function bridge(listsLate = false) {
       beatmaps.push(request.md5);
       return { beatmapId: 9001, beatmapsetId: 3001, status: 'ranked' };
     },
-    'osuApi.cachedLeaderboard': () => null,
     'osuApi.user': () => SAMPLE_USER,
     'osuApi.userBest': () => [sampleScore(800, { beatmapId: 1 })],
     'osuApi.pictures': (request: { urls: string[] }) => request.urls.map(() => 'c'.repeat(64)),
@@ -300,6 +299,8 @@ describe('scene data whose sources are slow', () => {
         return settled(++looks);
       },
       md5Of: async () => MD5_A,
+      beatmapOf: async () => null,
+      topPlays: async () => null,
     };
     const widgetSources = hasSources ? played.feed.sources : null;
     let now = 0;

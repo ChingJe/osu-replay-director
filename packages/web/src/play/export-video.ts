@@ -66,7 +66,7 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
           waiting: () => showToast('Preparing online data…'),
           open,
           boards: boardsNow,
-          retryFailed: true,
+          askAgain: true,
           ...(feed !== null && hasCards ? { judge: () => feed.judgeCards() } : {}),
           play: () => {
             const sources = asked.session?.widgetSources;

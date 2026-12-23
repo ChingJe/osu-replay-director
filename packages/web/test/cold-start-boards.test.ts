@@ -56,7 +56,6 @@ function bridge() {
   const answers: Partial<Record<IpcChannel, (request: never) => unknown>> = {
     'osuApi.status': () => ({ state: 'connected' }),
     'osuApi.beatmap': () => ({ beatmapId: 9001, beatmapsetId: 3001, status: 'ranked' }),
-    'osuApi.cachedLeaderboard': () => null,
     'osuApi.leaderboard': (request: { mods: string[] }) => {
       asked.push(request.mods.join(''));
       return { beatmapId: 9001, mods: request.mods, scores: [], fetchedAt: 0 };

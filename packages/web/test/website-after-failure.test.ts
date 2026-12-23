@@ -50,7 +50,7 @@ function keptOnly(state: OsuApiState | null): Pick<OrdBridge, 'invoke'> {
   const answers: Partial<Record<IpcChannel, unknown>> = {
     ...(state === null ? {} : { 'osuApi.status': { state } }),
     'osuApi.beatmap': { beatmapId: 9001, beatmapsetId: 3001, status: 'ranked' },
-    'osuApi.cachedLeaderboard': { beatmapId: 9001, mods: [], scores: [RIVAL], fetchedAt: 0 },
+    'osuApi.leaderboard': { beatmapId: 9001, mods: [], scores: [RIVAL], fetchedAt: 0 },
     'osuApi.user': SAMPLE_USER,
     'osuApi.userBest': [sampleScore(800, { beatmapId: 1 })],
     'osuApi.pictures': [],

@@ -27,7 +27,7 @@ import type {
   TextValues,
   WidgetSources,
 } from '@ord/core';
-import type { BoardPool } from './board-pool.ts';
+import type { BoardPool, RankedPlay } from './board-pool.ts';
 import { askThrough } from './online-play.ts';
 import type { OnlineParts } from './online-play.ts';
 import { markedFailTime } from './timeline-markers.ts';
@@ -107,6 +107,36 @@ function uploadedPlay(
   };
 }
 
+/** The play as its boards rank it, played by the website's `player` (null: not known there). */
+export function rankedPlay(
+  input: Pick<WidgetSourceInput, 'client' | 'mods' | 'events' | 'playerName'>,
+  performance: Pick<PlayPerformance, 'finalPp'> | null,
+  player: OsuUser | null,
+): RankedPlay {
+  return {
+    client: input.client,
+    hasPp: performance !== null,
+    ...(player === null ? {} : { player: { userId: player.userId, name: input.playerName } }),
+    uploaded: uploadedPlay(
+      player,
+      performance,
+      markedFailTime(input.events),
+      input.mods,
+      input.client,
+      finalScore(input.events),
+    ),
+  };
+}
+
+/** `sources`, of the play `input` names, with what the website tells of it now. */
+export function withWebsite(
+  sources: WidgetSources,
+  input: WidgetSourceInput,
+  online: Pick<OnlineParts, 'beatmap' | 'player'>,
+): WidgetSources {
+  return { ...sources, player: online.player, playText: playText(input, online.beatmap) };
+}
+
 export async function loadWidgetSources(input: WidgetSourceInput): Promise<WidgetSources> {
   const { beatmap } = input;
   const ask = askThrough(input.bridge);
@@ -124,21 +154,7 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
     input.online,
   ]);
   const objects = beatmap.hitObjects;
-  input.boards.setPlay({
-    client: input.client,
-    hasPp: performance !== null,
-    ...(online.player === null
-      ? {}
-      : { player: { userId: online.player.userId, name: input.playerName } }),
-    uploaded: uploadedPlay(
-      online.player,
-      performance,
-      markedFailTime(input.events),
-      mods,
-      input.client,
-      finalScore(input.events),
-    ),
-  });
+  input.boards.setPlay(rankedPlay(input, performance, online.player));
   return {
     client: input.client,
     mods,

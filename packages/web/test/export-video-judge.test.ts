@@ -100,7 +100,7 @@ describe('the export of the playback on screen', () => {
       () => true,
     );
     await exportVideoOf(ctx)();
-    expect(calls.previewOnline.mock.calls[0]![3]).toMatchObject({ retryFailed: true });
+    expect(calls.previewOnline.mock.calls[0]![3]).toMatchObject({ askAgain: true });
   });
 
   it('has nothing to judge in a project without cards', async () => {

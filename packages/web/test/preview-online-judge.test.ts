@@ -25,6 +25,9 @@ function fakeFeed() {
         return Promise.resolve(PARTS);
       },
       exportedBoards: () => [],
+      topPlays: () => Promise.resolve(null),
+      isWanting: false,
+      askAgain: () => Promise.resolve(),
     },
   };
 }

@@ -4,7 +4,7 @@
  * play read their own rows from the one set of the website's scores.
  */
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_BOARD_QUERY, widgetFrameAt } from '@ord/core';
+import { DEFAULT_BOARD_QUERY, exportBoardKey, widgetFrameAt } from '@ord/core';
 import type {
   BoardQuery,
   BoardRows,
@@ -53,7 +53,8 @@ const SCORES = [
 function frameOf() {
   const pool = new BoardPool({ beatmapId: 1, status: 'ranked' } as OsuBeatmap, [], 'lazer');
   pool.setPlay({ client: 'lazer', hasPp: true });
-  pool.record([], SCORES);
+  const { filter } = exportBoardKey(DEFAULT_BOARD_QUERY);
+  pool.seed([{ filter, order: null, scores: SCORES, incomplete: false, limits: [] }]);
   const sources = {
     client: 'lazer',
     mods: [],

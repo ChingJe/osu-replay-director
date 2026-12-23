@@ -215,7 +215,7 @@ describe('the API requests of a typical play', () => {
     vi.stubGlobal('window', { ord: bridge });
     // The playback's widgets, and its scenes from them.
     const fed = await preview();
-    await loadSceneOnline(fed.sources!, FLOW_MD5, true);
+    await loadSceneOnline(fed.sources!, fed, FLOW_MD5);
     // A job of the play, made once its online data has settled.
     const project = showcase();
     const online = await previewOnline(askThrough(bridge), fed, project.timeline!, {
@@ -240,9 +240,11 @@ describe('the API requests of a typical play', () => {
       calls
         .filter((call) => call.channel !== 'osuApi.status' && call.channel !== 'osuApi.pictures')
         .filter((call) => call.channel.startsWith('osuApi.'))
-        // What was kept, read without a request.
-        .filter((call) => call.channel !== 'osuApi.cachedLeaderboard')
-        .map((call) => [JSON.stringify([call.channel, call.request]), call]),
+        .map((call) => {
+          const { allowExpired, ...question } = call.request as { allowExpired?: boolean };
+          expect(allowExpired).toBe(true);
+          return [JSON.stringify([call.channel, question]), call];
+        }),
     );
     expect([...questions.keys()].sort()).toEqual(
       FLOW_QUESTIONS.map((question) => JSON.stringify(question)).sort(),

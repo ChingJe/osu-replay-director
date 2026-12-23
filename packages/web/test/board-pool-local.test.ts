@@ -21,6 +21,7 @@ import { BoardPool } from '../src/playback/board-pool.ts';
 import { libraryReplaysChanged } from '../src/playback/library-replays.ts';
 import { askThrough } from '../src/playback/online-play.ts';
 import type { Ask } from '../src/playback/online-play.ts';
+import { PlayWebsite } from '../src/playback/play-website.ts';
 
 const MD5 = '0123456789abcdef0123456789abcdef';
 const BEATMAP = { beatmapId: 42, status: 'ranked' } as never;
@@ -81,6 +82,9 @@ function bridgeOf(lists: ReplayInfo[], failing = false) {
   const calls: { channel: IpcChannel; request: unknown }[] = [];
   const bridge: Pick<OrdBridge, 'invoke'> = {
     invoke: async (channel, request) => {
+      if (channel === 'osuApi.status') {
+        return { ok: true, value: { state: 'connected' } } as IpcResult<never>;
+      }
       calls.push({ channel, request });
       if (channel === 'library.listReplays') {
         if (control.failing) {
@@ -89,9 +93,6 @@ function bridgeOf(lists: ReplayInfo[], failing = false) {
         const md5 = (request as { beatmapMd5?: string }).beatmapMd5;
         const value = lists.filter((info) => md5 === undefined || info.beatmapMd5 === md5);
         return { ok: true, value } as IpcResult<never>;
-      }
-      if (channel === 'osuApi.cachedLeaderboard') {
-        return { ok: true, value: null } as IpcResult<never>;
       }
       if (channel === 'osuApi.leaderboard') {
         // A request with mods lists another player, as the website lists other scores for them.
@@ -119,7 +120,8 @@ function poolOf(
   bridge: Pick<OrdBridge, 'invoke'>,
   options: { beatmap?: never; playedId?: string | null; md5?: string } = {},
 ): BoardPool {
-  const pool = new BoardPool(options.beatmap ?? BEATMAP, [], 'lazer', askThrough(bridge), {
+  const pool = new BoardPool(options.beatmap ?? BEATMAP, [], 'lazer', new PlayWebsite(bridge), {
+    ask: askThrough(bridge),
     md5: options.md5 ?? MD5,
     playedId: options.playedId ?? null,
   });
@@ -219,9 +221,12 @@ describe('the players a library replay’s row can show the picture of', () => {
       answer: OsuScore[],
       player?: { userId: number; name: string },
     ): Promise<number | undefined> => {
-      const pool = poolOf(bridge);
+      const invoke = (channel: IpcChannel, request: never) =>
+        channel === 'osuApi.leaderboard'
+          ? { ok: true, value: replyOn(channel, { scores: answer }) }
+          : bridge.invoke(channel, request);
+      const pool = poolOf({ invoke } as unknown as typeof bridge);
       pool.setPlay({ client: 'lazer', hasPp: true, ...(player === undefined ? {} : { player }) });
-      pool.record([], answer);
       await pool.ensure([BOTH]);
       pool.setMatched([BOTH]);
       return boardRows(pool.boardFor(BOTH)!, { client: 'lazer' }).find(
@@ -252,7 +257,7 @@ describe('the boards of a pool changing', () => {
     expect(changed).toHaveBeenCalledTimes(told);
     // A listener that stopped is not told any more.
     stop();
-    pool.record(['HD'], WEBSITE);
+    pool.setPlay(null);
     expect(changed).toHaveBeenCalledTimes(told);
   });
 });
@@ -270,7 +275,6 @@ describe('a board of local replays', () => {
     });
     // Not one request of the website: 0 requests.
     expect(count(calls, 'osuApi.leaderboard')).toBe(0);
-    expect(count(calls, 'osuApi.cachedLeaderboard')).toBe(0);
     expect(pool.requestCount(LOCAL)).toBe(0);
     expect(listed(pool, LOCAL)).toEqual(['Local 2', 'Local 1']);
   });
@@ -417,7 +421,7 @@ describe('a board of local replays', () => {
       if (reads === 1) libraryReplaysChanged();
       return [replay(1)];
     }) as Ask;
-    const pool = new BoardPool(BEATMAP, [], 'lazer', ask, { md5: MD5, playedId: null });
+    const pool = new BoardPool(BEATMAP, [], 'lazer', null, { md5: MD5, playedId: null, ask });
     pool.setPlay({ client: 'lazer', hasPp: true });
     await pool.ensure([LOCAL]);
     expect(reads).toBe(2);
@@ -434,7 +438,7 @@ describe('a board of local replays', () => {
       libraryReplaysChanged();
       return [replay(1)];
     }) as Ask;
-    const pool = new BoardPool(BEATMAP, [], 'lazer', ask, { md5: MD5, playedId: null });
+    const pool = new BoardPool(BEATMAP, [], 'lazer', null, { md5: MD5, playedId: null, ask });
     pool.setPlay({ client: 'lazer', hasPp: true });
     await pool.ensure([LOCAL]);
     expect(reads).toBe(4);
@@ -451,7 +455,7 @@ describe('a board of local replays', () => {
       if (reads === 1) throw new Error('gone');
       return [replay(1)];
     }) as Ask;
-    const pool = new BoardPool(BEATMAP, [], 'lazer', ask, { md5: MD5, playedId: null });
+    const pool = new BoardPool(BEATMAP, [], 'lazer', null, { md5: MD5, playedId: null, ask });
     pool.setPlay({ client: 'lazer', hasPp: true });
     await pool.ensure([LOCAL]);
     expect(warn).toHaveBeenCalledOnce();

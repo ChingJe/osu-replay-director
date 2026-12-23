@@ -18,6 +18,7 @@ import type {
   BoardQuery,
   ExportBoard,
   ExportOnline,
+  OsuScore,
   OsuUser,
   SceneData,
 } from '@ord/core';
@@ -25,9 +26,8 @@ import { cardClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { packSourceOf } from '../render/pack/installed-packs.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
-import type { BoardAsk } from '../playback/board-pool.ts';
 import { loadPictures, loadScenePictures } from '../playback/online-pictures.ts';
-import { NO_ONLINE, loadTopPlays } from '../playback/online-play.ts';
+import { NO_ONLINE } from '../playback/online-play.ts';
 import type { Ask, OnlineParts } from '../playback/online-play.ts';
 import type { WidgetFeed } from '../playback/widget-sources.ts';
 import type { ScenePlay } from '../scenes/build-scene-data.ts';
@@ -119,7 +119,7 @@ function ownCoverUrls(
 
 /**
  * The website's data of a play as a job keeps it: `parts` (what the preview was told; null when
- * nothing, as without the API) and, when `timeline` shows scenes, the player's best scores and
+ * nothing, as without the API) and, when `timeline` shows scenes, the player's `bestScores` and
  * the pictures the scenes show (the player's cover and badges, the covers of the best scores in
  * view around the place `play` takes among them; when `play` is not known, the covers of the
  * first nine rows).
@@ -129,6 +129,7 @@ function ownCoverUrls(
 export async function jobOnline(
   ask: Ask,
   parts: Readonly<OnlineParts> | null,
+  bestScores: () => Promise<OsuScore[] | null>,
   boards: readonly Readonly<ExportBoard>[],
   timeline: Readonly<EditTimeline>,
   play: Readonly<ScenePlay> | null = null,
@@ -137,7 +138,7 @@ export async function jobOnline(
   if (!timelineNeedsScenes(timeline)) {
     return structuredClone({ ...parts, boards: [...boards], topPlays: null, pictures: [] });
   }
-  const topPlays = await loadTopPlays(ask, parts.player);
+  const topPlays = await bestScores();
   const place =
     play === null
       ? null
@@ -194,8 +195,8 @@ export interface PreviewWait {
   judge?: () => Promise<unknown>;
   /** At most this long (ms). */
   waitMs?: number;
-  /** See {@link BoardAsk}. */
-  retryFailed?: boolean;
+  /** Asks the website again for what it did not give, or only an expired answer (`WidgetFeed.askAgain`). */
+  askAgain?: boolean;
   /** What the playback shows of the play now (its pp, whether it failed); null when not known. */
   play?: () => Readonly<ScenePlay> | null;
 }
@@ -211,12 +212,15 @@ export interface PreviewWait {
  */
 export async function previewOnline(
   ask: Ask,
-  feed: Pick<WidgetFeed, 'waitsFor' | 'current' | 'exportedBoards'> | null,
+  feed: Pick<
+    WidgetFeed,
+    'waitsFor' | 'current' | 'exportedBoards' | 'topPlays' | 'askAgain' | 'isWanting'
+  > | null,
   timeline: Readonly<EditTimeline>,
-  { waiting, open, boards, judge, waitMs = ONLINE_WAIT_MS, retryFailed = false, play }: PreviewWait,
+  { waiting, open, boards, judge, waitMs = ONLINE_WAIT_MS, askAgain = false, play }: PreviewWait,
 ): Promise<ExportOnline | 'loading' | 'closed'> {
   if (feed === null) {
-    const online = await jobOnline(ask, null, [], timeline);
+    const online = await jobOnline(ask, null, async () => null, [], timeline);
     return open() ? online : 'closed';
   }
   // The sources not in yet, or a leaderboard to load for the layout: the wait can take a while.
@@ -228,13 +232,17 @@ export async function previewOnline(
   const boardsNow = (): readonly Readonly<BoardQuery>[] =>
     typeof boards === 'function' ? boards() : boards;
   const load = async () => {
+    if (askAgain) {
+      if (feed.waitsFor([]) || feed.isWanting) tell();
+      await feed.askAgain();
+    }
     if (judge !== undefined) {
       if (feed.waitsFor([])) tell();
       await judge();
     }
     const queries = boardsNow();
-    if (feed.waitsFor(queries, { retryFailed })) tell();
-    const parts = await feed.current(queries, { retryFailed }).catch((error: unknown) => {
+    if (feed.waitsFor(queries)) tell();
+    const parts = await feed.current(queries).catch((error: unknown) => {
       // Not exported from the boards of other filters: the video would not show what was chosen.
       const reason = error instanceof Error ? error.message : String(error);
       throw new Error(`The leaderboard could not be loaded for its filter: ${reason}`, {
@@ -258,6 +266,7 @@ export async function previewOnline(
     const online = await jobOnline(
       ask,
       parts,
+      () => feed.topPlays(),
       feed.exportedBoards(queries),
       timeline,
       play?.() ?? null,

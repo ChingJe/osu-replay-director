@@ -46,6 +46,7 @@ import { projectBoardQueries } from '../src/playback/project-boards.ts';
 import type { WidgetSourceInput } from '../src/playback/widget-load.ts';
 import type { HudState } from '../src/render/types.ts';
 import { osuFile } from '../../../test-support/osu-file.ts';
+import { PlayWebsite } from '../src/playback/play-website.ts';
 
 const MD5 = '0123456789abcdef0123456789abcdef';
 
@@ -152,14 +153,20 @@ async function input(
     return { ...asked, online: Promise.resolve(online), boards };
   }
   const ask = askThrough(bridge);
-  const known = await askOnlineParts(ask, {
+  const website = new PlayWebsite({
+    invoke: async (channel, request) =>
+      channel === 'osuApi.status'
+        ? ({
+            ok: true,
+            value: { state: online ? 'connected' : 'notConfigured' },
+          } as IpcResult<never>)
+        : bridge.invoke(channel, request),
+  });
+  const known = await askOnlineParts(website, {
     md5: asked.beatmapKey.md5,
     playerName: asked.playerName,
-    online,
-    replayMods,
-    client: asked.client,
   });
-  const boards = new BoardPool(known.beatmap, replayMods, asked.client, ask);
+  const boards = new BoardPool(known.beatmap, replayMods, asked.client, website);
   await boards.ensure([board]);
   return {
     ...asked,
@@ -212,9 +219,14 @@ describe('loadWidgetSources', () => {
     });
     const play = request('pp.play') as { snapshots: { objects: number }[] };
     expect(play.snapshots.map((snapshot) => snapshot.objects)).toEqual([1, 2]);
-    expect(request('osuApi.beatmap')).toEqual({ md5: MD5 });
-    expect(request('osuApi.leaderboard')).toEqual({ beatmapId: 42, mods: [], limit: 100 });
-    expect(request('osuApi.user')).toEqual({ username: 'Someone' });
+    expect(request('osuApi.beatmap')).toEqual({ md5: MD5, allowExpired: true });
+    expect(request('osuApi.leaderboard')).toEqual({
+      beatmapId: 42,
+      mods: [],
+      limit: 100,
+      allowExpired: true,
+    });
+    expect(request('osuApi.user')).toEqual({ username: 'Someone', allowExpired: true });
   });
 
   describe('the player’s own uploaded score on the board', () => {
@@ -497,7 +509,6 @@ describe('loadWidgetSources', () => {
         ...LEADERBOARD,
         scores: [{ totalScore: 1000, pp: 10, user: { userId: 1, avatarUrl: null } }],
       } as unknown as OsuLeaderboard,
-      'osuApi.cachedLeaderboard': null,
     };
     const mods: BoardQuery['mods'] = { ...DEFAULT_MODS_FILTER, mode: 'replay' };
     const sources = await loadWidgetSources(
@@ -607,8 +618,6 @@ describe('the profile pictures of the widgets’ sources', () => {
       .filter((channel) => channel !== 'osuApi.pictures');
     expect(api.filter((channel) => channel.startsWith('osuApi.')).sort()).toEqual([
       'osuApi.beatmap',
-      // What the API client kept is asked first: it sends nothing to the website.
-      'osuApi.cachedLeaderboard',
       'osuApi.leaderboard',
       'osuApi.user',
     ]);
