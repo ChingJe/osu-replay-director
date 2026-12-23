@@ -1,7 +1,19 @@
-import type { StyleNode } from '../types.ts';
+import type { StyleNode, StyleParam } from '../types.ts';
 
 /** Nothing of a strain graph shows without strain sections: the beatmap's difficulty is not known. */
 export const HAS_SECTIONS = '(length(strains) ?? 0) > 0';
+
+export const DIM_PLAYED: StyleParam = {
+  key: 'dimPlayed',
+  kind: 'boolean',
+  label: 'Dim the part played',
+  default: false,
+};
+
+/** `colour` (an expression) with `share` of black mixed in while the option is on and `where` holds. */
+export function dimmedIf(where: string, colour: string, share: number): string {
+  return `(${where} and var(--dimPlayed) ? mix(${colour}, #000000, ${share}) : ${colour})`;
+}
 
 /**
  * A polygon over the strain sections, `width` wide (an expression): one point per section at its
