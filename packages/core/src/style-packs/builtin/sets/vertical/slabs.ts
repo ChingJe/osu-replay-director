@@ -124,7 +124,7 @@ function song(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
 }
 
 const PICTURE = { x: 28, y: 28, side: 112 } as const;
-const MOD = { width: 56, height: LOWER.height, gap: 0, overhang: LOWER.lean - 6 } as const;
+const MOD = { width: 52, height: LOWER.height, gap: 0, overhang: LOWER.lean - 6 } as const;
 
 function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
   const { width: whole } = BOXES.playerInfo;
@@ -161,7 +161,7 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
       y: top + LOWER.y,
       width: lower,
       height,
-      room: lower - MOD.overhang,
+      room: lower - 22,
       gap: 0,
       keeps: '0%',
       children: [
