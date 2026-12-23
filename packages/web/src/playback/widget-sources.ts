@@ -62,7 +62,6 @@ function queryKeys(queries: readonly Readonly<BoardQuery>[]): string {
 export const INCOMPLETE_LEADERBOARD_MESSAGE =
   'The leaderboard is incomplete: some of its requests to the osu! website failed.';
 
-/** What became of everything asked of the website for a play. */
 export interface FeedReads extends OnlineReads {
   /** Of each request of the boards asked for; null for one that is not answered yet. */
   readonly boards: readonly (WebsiteRead<OsuLeaderboard> | null)[];
@@ -145,7 +144,6 @@ export class WidgetFeed {
   private done = false;
   private finish = () => {};
   private ask: Ask | null = null;
-  /** The addresses of the pictures that could not be had when they were last asked for. */
   readonly lostPictures = new Set<string>();
   /** The API cache the pictures were downloaded into (`apiCacheGeneration`). */
   private generation = apiCacheGeneration();
@@ -158,7 +156,6 @@ export class WidgetFeed {
   private pictures: Promise<void> | null = null;
   private play: FeedPlay | null = null;
   private asker: PlayWebsite | null = null;
-  /** What the project asks for: a function says it as it is by then. */
   private wanted: ProjectBoards | BoardsFor = { clips: [], thumbnail: [] };
   /** Changes of what the scenes draw that are not the boards'. */
   private otherChanges = 0;
@@ -185,7 +182,6 @@ export class WidgetFeed {
     });
   }
 
-  /** Where the play's data is asked for: known before there is anything to show. */
   get website(): PlayWebsite | null {
     return this.asker;
   }
@@ -459,7 +455,6 @@ export class WidgetFeed {
     };
   }
 
-  /** Whether {@link askAgain} has something to ask that the website may answer. */
   get isWanting(): boolean {
     if (this.reads === null) return false;
     const { boards, ...parts } = this.reads;
@@ -475,7 +470,6 @@ export class WidgetFeed {
     await this.showNewer(async (website, { asked, pool }) => {
       const { topPlays } = onlineReads(website, asked);
       website.forgetTries();
-      // All at once: each may take as long as the website is given to answer.
       await Promise.all([
         askOnlineParts(website, asked),
         pool.ensure(this.pictured),
@@ -490,7 +484,6 @@ export class WidgetFeed {
     await this.showNewer((website) => website.take(job));
   }
 
-  /** Whether the playback shows what `told` says of the difficulty and the player. */
   shows(told: Pick<OnlineParts, 'beatmap' | 'player'>): boolean {
     const { online } = this;
     return (

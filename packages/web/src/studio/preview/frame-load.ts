@@ -132,7 +132,6 @@ interface Ready {
   readonly pictures: LoadedPictures;
   readonly scenes: PreviewScenes | null;
   readonly parts: FrameParts;
-  /** What the frame lacks of the website. */
   readonly lacks: readonly string[];
 }
 

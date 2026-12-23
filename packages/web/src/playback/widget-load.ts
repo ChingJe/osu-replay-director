@@ -36,7 +36,6 @@ import { markedFailTime } from './timeline-markers.ts';
 /** Most snapshots `pp.play` takes in one request. */
 const MAX_SNAPSHOTS = 100_000;
 
-/** The play as the program has it by itself. */
 export interface WidgetPlayInput {
   bridge: Pick<OrdBridge, 'invoke'>;
   /** The difficulty in the library (for the pp channels). */
@@ -130,7 +129,6 @@ export function rankedPlay(
   };
 }
 
-/** `sources`, of the play `input` names, with what the website tells of it now. */
 export function withWebsite(
   sources: WidgetSources,
   input: WidgetPlayInput,
@@ -191,7 +189,6 @@ export function widgetSources(input: WidgetSourceInput, values: PlayValues): Wid
     player: online.player,
     playerName: input.playerName,
     avatars: online.avatars.map((avatar) => ({ ...avatar })),
-    // The page of the beatmap when the `.osu` does not say: the website's.
     playText: playText(input, online.beatmap),
     ...(input.skinNames === undefined ? {} : { skinNames: input.skinNames }),
     markedFailTime: markedFailTime(input.events),

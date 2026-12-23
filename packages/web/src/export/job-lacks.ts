@@ -37,11 +37,9 @@ const MISSING_CARD_PICTURES =
 
 /** What became of what a job asked for: the job itself does not say why it has nothing. */
 export interface JobReads extends OnlineReads {
-  /** The addresses of the pictures that could not be had. */
   readonly lostPictures: ReadonlySet<string>;
 }
 
-/** What of a job its lacks are told from. */
 export interface LackingJob {
   readonly timeline: Readonly<EditTimeline>;
   readonly online: Readonly<ExportOnline>;
@@ -53,7 +51,6 @@ type StyledClip = ElementClip | SceneClip;
 
 /** The fields whose own values are put on the website's instead of in place of them. */
 const ADDED_TO: ReadonlySet<PlayerField> = new Set(['badges', 'monthly']);
-/** The fields that are not of the website's profile. */
 const OF_THE_PLAY: ReadonlySet<PlayerField> = new Set(['name', 'place']);
 
 const ownerOf = (clip: StyledClip): BoardOwner => ({

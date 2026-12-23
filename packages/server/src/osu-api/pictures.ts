@@ -119,7 +119,6 @@ interface Batch {
   isOver: boolean;
 }
 
-/** A picture being looked up or downloaded, and the requests that wait for it. */
 interface Pending {
   readonly answer: Promise<PictureAnswer>;
   readonly askers: Batch[];

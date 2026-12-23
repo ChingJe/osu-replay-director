@@ -120,7 +120,6 @@ export class PlayWebsite {
     return read as WebsiteRead<Told<C>> | null;
   }
 
-  /** Whether {@link have} would answer at once. */
   isSettled<C extends ReadChannel>(channel: C, question: Question<C>): boolean {
     const asked = this.questions.get(keyOf(channel, question));
     if (asked === undefined || asked.read === null) return false;
@@ -164,12 +163,10 @@ export class PlayWebsite {
     for (const listener of [...this.listeners]) listener(channel);
   }
 
-  /** Every question that got nothing, or only an expired answer, is asked again at its next need. */
   forgetTries(): void {
     for (const asked of this.questions.values()) asked.triedAt = Number.NEGATIVE_INFINITY;
   }
 
-  /** Calls `listener` whenever another answer to a question is known. */
   onAnswer(listener: Listener): void {
     this.listeners.add(listener);
   }

@@ -253,7 +253,6 @@ export async function previewOnline(
   return open() ? online : 'closed';
 }
 
-/** What `pending` gives, `'late'` when it takes longer than `ms`. */
 export async function within<T>(pending: Promise<T>, ms: number): Promise<T | 'late'> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<'late'>((resolve) => {

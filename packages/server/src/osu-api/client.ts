@@ -177,7 +177,6 @@ function leaderboardKey(beatmapId: number, mods: readonly string[], limit: numbe
   return `${beatmapId}:${[...mods].sort().join(',')}:${limit}`;
 }
 
-/** Whether `error` is the website's own answer that it has no such thing. */
 function saysNone(error: unknown): boolean {
   return error instanceof OrdError && error.code === 'NOT_FOUND';
 }

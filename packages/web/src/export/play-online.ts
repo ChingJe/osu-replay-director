@@ -31,7 +31,6 @@ import { cardPlacesOfPlay } from './play-card-places.ts';
 /** How long a job a person waits for waits in all. */
 const DIALOG_WAIT_MS = 30_000;
 
-/** What a job keeps of the website. */
 export interface JobOnline {
   readonly online: ExportOnline;
   /** The library's replays the leaderboards list; null when none does. */
@@ -53,8 +52,9 @@ function inTimeOf(website: PlayWebsite, ask: Ask): Ask {
 }
 
 /**
- * Everything `website` tells of `play` that the video of `timeline` draws, with its pictures and the library's replays its boards list. `judge` says which cards draw
- * the play's place: the boards of the others are not asked for.
+ * Everything `website` tells of `play` that the video of `timeline` draws, with its pictures and
+ * the library's replays its boards list. `judge` says which cards draw the play's place: the boards
+ * of the others are not asked for.
  */
 async function loadJobOnline(
   website: PlayWebsite,
@@ -93,14 +93,11 @@ async function loadJobOnline(
   };
 }
 
-/** What a job of the playback on screen asks of it. */
 export interface PreviewJob {
-  /** Called when there is something to wait for, to say so. */
   waiting: () => void;
   /** Whether the playback asked of is still the one open; asked again after every wait. */
   open: () => boolean;
   timeline: Readonly<EditTimeline>;
-  /** Which cards draw the play's place, as the preview judges them now. */
   cardPlaces: () => CardPlaceJudge | undefined;
 }
 
