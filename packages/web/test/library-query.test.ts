@@ -432,6 +432,26 @@ describe('sorting the replays tab', () => {
     expect(sorted('mods', 'desc')).toEqual(['stable:r4', 'imported:r3', 'lazer:r1', 'stable:r2']);
   });
 
+  it('sorts mods by the acronyms in the order they are written', () => {
+    const plays = [
+      ['x:hdfl', ['HD', 'FL']],
+      ['x:hddthr', ['HR', 'DT', 'HD']],
+      ['x:hdhr', ['HD', 'HR']],
+    ] as const;
+    const order = queryReplays(
+      buildIndex(
+        SETS,
+        plays.map(([id, mods]) =>
+          replay({ id, mods: mods.map((acronym) => ({ acronym })), timestamp: NOW - DAY }),
+        ),
+      ),
+      EMPTY_FILTER,
+      { key: 'mods', direction: 'asc' },
+      NOW,
+    ).replays.map((r) => r.id);
+    expect(order).toEqual(['x:hddthr', 'x:hdfl', 'x:hdhr']);
+  });
+
   it("gives the beatmap's length at the replay's speed, and sorts by it", () => {
     const lengths = Object.fromEntries(
       queryReplays(index, EMPTY_FILTER, DEFAULT_REPLAY_SORT, NOW).replays.map((r) => [

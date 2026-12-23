@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { checkExportLocal } from '../src/export/check-job-parts.ts';
-import { changedRateAcronyms } from '../src/mods.ts';
+import { changedRate, changedRateAcronyms } from '../src/mods.ts';
 import { boardRowEntries } from '../src/widgets/board-row-entries.ts';
 import { liveLeaderboard } from '../src/widgets/leaderboard.ts';
 import { localRowsOf } from '../src/widgets/local-rows.ts';
@@ -34,6 +34,17 @@ describe('the mods set to a rate of their own', () => {
     expect(live.mods).toEqual(['HD', 'DT']);
     expect(live.rateMods).toEqual(['DT']);
     expect(live.rate).toBe(1.3);
+    for (const mods of [[], [{ acronym: 'DT' }], [DEFAULT_RATE], [{ acronym: 'HT' }]]) {
+      expect(changedRate(mods), JSON.stringify(mods)).toBeNull();
+      const usual = liveLeaderboard(
+        { scores: [], order: 'pp' },
+        sources({ mods }),
+        { score: 1, accuracy: 1, combo: 1, maxCombo: 1, misses: 0, health: 1, grade: 'A' },
+        10,
+        'A',
+      ).rows.find((row) => row.live)!;
+      expect(usual).not.toHaveProperty('rate');
+    }
 
     const website = {
       ...score('Alpha', 100, 900_000),
