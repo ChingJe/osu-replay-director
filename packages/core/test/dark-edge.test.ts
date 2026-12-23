@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
+import { builtinAsLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
+import type { LayoutPresetParts } from '../src/layout-presets/layout-preset.ts';
+import { readLayoutPresetJson } from '../src/layout-presets/read-layout-preset.ts';
+import { newFolder } from '../src/style-folders/new-folder.ts';
 import { checkTextBoxes } from '../src/style-folders/frame-text-boxes.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
@@ -72,6 +76,24 @@ describe('the Dark edge option', () => {
     const texts = (frame: readonly FrameNode[]) =>
       nodesOf(frame).flatMap((node) => (node.type === 'text' ? [node.text] : []));
     expect(texts(on!)).toEqual(texts(off!));
+  });
+
+  it.each(['hairline', 'visor'])('goes with a layout preset of %s that is sent on', (look) => {
+    const edges = (parts: LayoutPresetParts) =>
+      savedElementClips(parts.tracks).flatMap(({ type, options }) =>
+        options.edge === true ? [type] : [],
+      );
+    const found = BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === `builtin:${look}-vertical`)!;
+    const read = readLayoutPresetJson(JSON.stringify(builtinAsLayoutPreset(found)));
+    if ('error' in read) throw new Error(read.error);
+    expect(edges(read.layoutPreset.parts)).toHaveLength(4);
+
+    const made = newFolder(`${look}-vertical`);
+    if ('error' in made) throw new Error(made.error);
+    const { elements } = JSON.parse(made.files.get('layout.json')!) as {
+      elements: Record<string, { options?: Record<string, unknown> }>;
+    };
+    expect(Object.values(elements).filter(({ options }) => options?.edge === true)).toHaveLength(4);
   });
 
   it('is light round a dark ink of Hairline', () => {
