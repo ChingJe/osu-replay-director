@@ -485,16 +485,16 @@ Reels. Each is a version of its own: a change of one never changes the other.
 1. Choose **9:16** in the header, beside the save state. The first time, a small menu asks what the
    vertical version starts from.
 2. Choose one:
-   - **Arc Vertical** lays the video out for a phone. It opens on the play, with the beatmap card over
-     its first 2 seconds, and ends with the results card over the play for 5 seconds, from just after
-     the last object. After a failed play the results come once the failure effect is over. There is no
-     player card, and a storyboard is switched off: enable its clip to have it back. The opening stays
-     as it is when anything of your own is before the play, a picture or a song too, when a card of
-     the opening is on the track of the play or reaches into it, and when a track with clips is
-     locked. The end stays as it is when you moved the results card, when it is on the track of the
-     play, or when a clip of yours would lose a part of itself. Only one that runs along the
-     whole video, such as a watermark or music, is cut where the video ends now, unless its track is
-     locked.
+   - **Arc Vertical**, or another vertical layout, lays the video out for a phone. It opens on the
+     play, with the beatmap card over its first 2 seconds, and ends with the results card over the
+     play for 5 seconds, from just after the last object. After a failed play the results come once
+     the failure effect is over. There is no player card, and a storyboard is switched off: enable
+     its clip to have it back. The opening stays as it is when anything of your own is before the
+     play, a picture or a song too, when a card of the opening is on the track of the play or
+     reaches into it, and when a track with clips is locked. The end stays as it is when you moved
+     the results card, when it is on the track of the play, or when a clip of yours would lose a
+     part of itself. Only one that runs along the whole video, such as a watermark or music, is cut
+     where the video ends now, unless its track is locked.
    - **Shrink this layout** puts the whole picture, smaller, in the middle of the frame, over a
      blurred background, with the cards, elements, cuts and sound as they are now. A style that has a
      vertical version is drawn in that instead.
