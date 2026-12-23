@@ -105,10 +105,9 @@ A new project (a play you open in the studio for the first time) starts from one
 one shown in **Settings → Playback → New projects start from**. **Default** is the look the app
 starts with. The list also has the built-in layout presets and those of yours that have tracks; a
 layout preset that holds only a thumbnail's style is not listed, and neither is one for vertical
-videos. A project you already have keeps
-its own look whatever you choose here, and a layout preset is read when the project is made, as it
-is then. A layout preset that has its own skin, gameplay look or Auto cursor gives them to new
-projects; the matching rows of Playback are then dimmed.
+videos. A project you already have keeps its own look whatever you choose here, and a layout preset is
+read when the project is made, as it is then. A layout preset that has its own skin, gameplay look or
+Auto cursor gives them to new projects; the matching rows of Playback are then dimmed.
 
 **Follow the last applied layout preset**, two rows below, is on by default. While it is on, applying a
 layout preset to a project also chooses it in that list:
@@ -117,11 +116,19 @@ layout preset to a project also chooses it in that list:
   **Apply…** with every part ticked, and **Import layout preset…** with **Apply** ticked.
 - These never choose it: **Save to layout preset**, **Save current as layout preset…** (and **Save
   as new…**), **Revert**, **Apply…** with only some of the parts, a layout preset without tracks, an
-  import without **Apply**, **Rename…** and **Duplicate**, or anything applied to a 9:16 project. To start new projects from a layout preset
-  you have just saved or imported, apply it once or choose it in the list.
+  import without **Apply**, **Rename…** and **Duplicate**, or anything applied to a 9:16 project. To
+  start new projects from a layout preset you have just saved or imported, apply it once or choose it
+  in the list.
 
 Switch it off and only the list changes the choice, so a click on a layout preset in the studio no
 longer moves it.
+
+In the **Layouts** tab, the layout preset that new projects start from has a small file-with-plus
+icon after its name (and after **Modified**, when both show); point at it for a reminder. With
+**Default** chosen, or when the layout preset chosen is gone, no row has it.
+
+If the layout preset chosen is deleted, the list shows **Default**, and the next new project starts
+from the default look and says so once.
 
 ### New vertical versions
 
@@ -143,13 +150,6 @@ project the **Layouts** tab marks the one chosen with an icon.
 
 When the layout preset you chose was deleted, cannot be read or is horizontal by now, the vertical form
 of the project's look is offered instead, and a notice says so.
-
-In the **Layouts** tab, the layout preset that new projects start from has a small file-with-plus
-icon after its name (and after **Modified**, when both show); point at it for a reminder. With
-**Default** chosen, or when the layout preset chosen is gone, no row has it.
-
-If the layout preset chosen is deleted, the list shows **Default**, and the next new project starts
-from the default look and says so once.
 
 ### The rules a new project starts with
 
