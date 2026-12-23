@@ -118,6 +118,13 @@ describe('a press in the media library window', () => {
     },
   );
 
+  it('when doubled with Ctrl adds all that is selected', async () => {
+    select(['a', 'b']);
+    await double(row('f'), { ctrlKey: true });
+    expect(added.map((names) => [...names].sort())).toEqual([['a', 'b']]);
+    expect(selected()).toEqual(['a', 'b']);
+  });
+
   it('when doubled with Shift adds the whole range', async () => {
     press(row('b'));
     const range = allOf(FakeElement.body, '[data-library-file]').map((entry) =>
