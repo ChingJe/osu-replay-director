@@ -23,9 +23,11 @@ const REMOVALS: Record<string, string[]> = {
 
 /** Every line that could write over something. A folder is renamed over an empty one at most. */
 const WRITES: Record<string, string[]> = {
+  // Never over a file: see the test of `COPYFILE_EXCL`.
+  'copy-made.ts': [
+    'await copyFile(path.join(from, name), file, constants.COPYFILE_EXCL).catch((error: unknown) => {',
+  ],
   'library-location.ts': [
-    // Never over a file: see the test of `COPYFILE_EXCL`.
-    'await copyFile(',
     'await rename(aside, from);',
     'await retryWhileLocked(() => rename(from, aside), { delaysMs: RENAME_RETRY_DELAYS_MS });',
   ],

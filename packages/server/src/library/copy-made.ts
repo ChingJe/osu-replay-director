@@ -43,7 +43,7 @@ export class CopyMade {
   }
 
   /** A folder at the top of the library may be there already when it is empty. */
-  async makeFolder(name: string): Promise<void> {
+  async addFolder(name: string): Promise<void> {
     const folder = path.join(this.#to, name);
     const made = await mkdir(folder, { recursive: true }).catch((error: unknown) => {
       throw inTheWay(error, folder);
@@ -54,7 +54,7 @@ export class CopyMade {
     }
   }
 
-  async copyFile(from: string, name: string): Promise<void> {
+  async addFile(from: string, name: string): Promise<void> {
     const file = path.join(this.#to, name);
     await copyFile(path.join(from, name), file, constants.COPYFILE_EXCL).catch((error: unknown) => {
       throw inTheWay(error, file);

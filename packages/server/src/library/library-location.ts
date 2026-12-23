@@ -569,12 +569,12 @@ export class LibraryLocationService {
     try {
       await mkdir(to, { recursive: true });
       places.to = await placeAt(to);
-      for (const dir of tree.dirs) await copy.makeFolder(dir);
+      for (const dir of tree.dirs) await copy.addFolder(dir);
 
       const copying = new PhaseReporter('copy', total, tree.bytes, onProgress);
       for (const file of tree.files) {
         await beforeStep?.('copy', file.path);
-        await copy.copyFile(from, file.path);
+        await copy.addFile(from, file.path);
         copying.step(file.size);
       }
       copying.end();
