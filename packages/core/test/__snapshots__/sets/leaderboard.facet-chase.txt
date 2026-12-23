@@ -1082,21 +1082,31 @@ group#fit 0,0 0x0
               text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #a49dbb
               text#combo 175,33 0x0 "1,511x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "98.60%" numbers 14 w600 right/middle #a49dbb
-            group#mod-icons 258,13 36x20
-              group#mod-icons-row 0,2 51.76x16 scale 0.7,0.7 origin 0,8
-                group#mod-icons-list 0,0 0x16
-                  group#mod 0,0 6.21x16
-                    image#mod-icon 0,0 20.71x16 modIcon:HD|skin:a contain
-                  group#mod 6.21,0 6.21x16
-                    image#mod-icon 0,0 20.71x16 modIcon:HR|skin:a contain
-                  group#mod 12.42,0 6.21x16
-                    image#mod-icon 0,0 20.71x16 modIcon:DT|skin:a contain
-                  group#mod 18.64,0 6.21x16
-                    image#mod-icon 0,0 20.71x16 modIcon:FL|skin:a contain
-                  group#mod 24.85,0 6.21x16
-                    image#mod-icon 0,0 20.71x16 modIcon:NF|skin:a contain
-                  group#mod 31.06,0 20.71x16
-                    image#mod-icon 0,0 20.71x16 modIcon:SO|skin:a contain
+            group#mod-icon-lines 258,0 36x0
+              group#mod-icons-line-0 0,8.93 0x0 scale 0.8,0.8 origin 0,0
+                group#mod-icons-0 0,-8 44.77x16
+                  group#mod-icons-row-0 0,0 41.41x16
+                    group#mod-icons-list-0 0,0 0x16
+                      group#mod-0 0,0 20.71x16
+                        image#mod-icon-0 0,0 20.71x16 modIcon:HD|skin:a contain
+                      group#mod-0 20.71,0 20.71x16
+                        image#mod-icon-0 0,0 20.71x16 modIcon:HR|skin:a contain
+              group#mod-icons-line-1 0,23 0x0 scale 0.8,0.8 origin 0,0
+                group#mod-icons-1 0,-8 44.77x16
+                  group#mod-icons-row-1 0,0 41.41x16
+                    group#mod-icons-list-1 0,0 0x16
+                      group#mod-1 0,0 20.71x16
+                        image#mod-icon-1 0,0 20.71x16 modIcon:DT|skin:a contain
+                      group#mod-1 20.71,0 20.71x16
+                        image#mod-icon-1 0,0 20.71x16 modIcon:FL|skin:a contain
+              group#mod-icons-line-last 0,37.07 0x0 scale 0.8,0.8 origin 0,0
+                group#mod-icons-last 0,-8 44.77x16
+                  group#mod-icons-row-last 0,0 41.41x16
+                    group#mod-icons-list-last 0,0 0x16
+                      group#mod-last 0,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:NF|skin:a contain
+                      group#mod-last 20.71,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:SO|skin:a contain
       group#row 0,92 304x46
         group#content 0,0 304x46
           polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #15111f stroke 1.5 #30264d
@@ -1178,21 +1188,31 @@ group#fit 0,0 0x0
               text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #a49dbb
               text#combo 175,33 0x0 "1,363x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "97.00%" numbers 14 w600 right/middle #a49dbb
-            group#mod-icons 258,13 36x20
-              group#mod-icons-row 0,2 51.76x16 scale 0.7,0.7 origin 0,8
-                group#mod-icons-list 0,0 0x16
-                  group#mod 0,0 6.21x16
-                    image#mod-icon 0,0 20.71x16 modIcon:HD|skin:a contain
-                  group#mod 6.21,0 6.21x16
-                    image#mod-icon 0,0 20.71x16 modIcon:HR|skin:a contain
-                  group#mod 12.42,0 6.21x16
-                    image#mod-icon 0,0 20.71x16 modIcon:DT|skin:a contain
-                  group#mod 18.64,0 6.21x16
-                    image#mod-icon 0,0 20.71x16 modIcon:FL|skin:a contain
-                  group#mod 24.85,0 6.21x16
-                    image#mod-icon 0,0 20.71x16 modIcon:NF|skin:a contain
-                  group#mod 31.06,0 20.71x16
-                    image#mod-icon 0,0 20.71x16 modIcon:SO|skin:a contain
+            group#mod-icon-lines 258,0 36x0
+              group#mod-icons-line-0 0,8.93 0x0 scale 0.8,0.8 origin 0,0
+                group#mod-icons-0 0,-8 44.77x16
+                  group#mod-icons-row-0 0,0 41.41x16
+                    group#mod-icons-list-0 0,0 0x16
+                      group#mod-0 0,0 20.71x16
+                        image#mod-icon-0 0,0 20.71x16 modIcon:HD|skin:a contain
+                      group#mod-0 20.71,0 20.71x16
+                        image#mod-icon-0 0,0 20.71x16 modIcon:HR|skin:a contain
+              group#mod-icons-line-1 0,23 0x0 scale 0.8,0.8 origin 0,0
+                group#mod-icons-1 0,-8 44.77x16
+                  group#mod-icons-row-1 0,0 41.41x16
+                    group#mod-icons-list-1 0,0 0x16
+                      group#mod-1 0,0 20.71x16
+                        image#mod-icon-1 0,0 20.71x16 modIcon:DT|skin:a contain
+                      group#mod-1 20.71,0 20.71x16
+                        image#mod-icon-1 0,0 20.71x16 modIcon:FL|skin:a contain
+              group#mod-icons-line-last 0,37.07 0x0 scale 0.8,0.8 origin 0,0
+                group#mod-icons-last 0,-8 44.77x16
+                  group#mod-icons-row-last 0,0 41.41x16
+                    group#mod-icons-list-last 0,0 0x16
+                      group#mod-last 0,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:NF|skin:a contain
+                      group#mod-last 20.71,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:SO|skin:a contain
       group#row 0,276 304x46
         group#content 0,0 304x46
           polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #15111f stroke 1.5 #30264d
@@ -1235,6 +1255,567 @@ group#fit 0,0 0x0
               text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #a49dbb
               text#combo 175,33 0x0 "1,289x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "96.20%" numbers 14 w600 right/middle #a49dbb
+    rect#footer-block 0,368 304x24 fill #15111f
+    text#footer 152,380 0x0 "SORTED BY SCORE" body 14 w800 center/middle #a49dbb
+
+## row-mod-lines
+group#fit 0,0 0x0
+  group#board 0,0 304x400
+    group#rows 0,0 0x0
+      group#row 0,0 304x46
+        group#content 0,0 304x46
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #15111f stroke 1.5 #30264d
+          group#others 0,0 0x0 opacity 0.7
+            text#rank 15,23 0x0 "1" numbers 18 w800 center/middle #f3efff
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #76608a
+              text#initial 17,17 0x0 "A" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "Alder" numbers 17 w700 left/middle #f3efff
+              text#pp 252,14 0x0 "702pp" numbers 18 w800 right/middle #f3efff
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #a49dbb
+              text#combo 175,33 0x0 "1,548x" numbers 14 w600 right/middle #a49dbb
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#accuracy 252,33 0x0 "99.00%" numbers 14 w600 right/middle #a49dbb
+            group#mod-lines 258,0 36x0
+              rect#mod-lines-plate 0,3 36x40 fill #2c2342
+              group#mod-line-0 3,2.45 30x12
+                group#mod-line-0-fit 3.67,2.03 22.66x7.93
+                  text#mod-line-0-text 0,3.97 0x0 "HDDT" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+              group#mod-line-1 3,12.15 30x12
+                group#mod-line-1-fit 3.67,2.03 22.66x7.93
+                  text#mod-line-1-text 0,3.97 0x0 "HRFL" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+              group#mod-line-2 3,21.85 30x12
+                group#mod-line-2-fit 3.67,2.03 22.66x7.93
+                  text#mod-line-2-text 0,3.97 0x0 "NFSO" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+              group#mod-line-last 3,31.55 30x12
+                group#mod-line-last-fit 3.67,2.03 22.66x7.93
+                  text#mod-line-last-text 0,3.97 0x0 "SDTD" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+      group#row 0,46 304x46
+        group#content 0,0 304x46
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #15111f stroke 1.5 #30264d
+          group#others 0,0 0x0 opacity 0.7
+            text#rank 15,23 0x0 "2" numbers 18 w800 center/middle #f3efff
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #4f6a8a
+              text#initial 17,17 0x0 "B" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "Birch" numbers 17 w700 left/middle #f3efff
+              text#pp 252,14 0x0 "681pp" numbers 18 w800 right/middle #f3efff
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #a49dbb
+              text#combo 175,33 0x0 "1,511x" numbers 14 w600 right/middle #a49dbb
+            text#accuracy 252,33 0x0 "98.60%" numbers 14 w600 right/middle #a49dbb
+            group#mod-lines 258,0 36x0
+              rect#mod-lines-plate 0,5.6 36x34.8 fill #2c2342
+              group#mod-line-0 3,5.6 30x12
+                group#mod-line-0-fit 3.67,2.03 22.66x7.93
+                  text#mod-line-0-text 0,3.97 0x0 "HDDT" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+              group#mod-line-1 3,17 30x12
+                group#mod-line-1-fit 3.67,2.03 22.66x7.93
+                  text#mod-line-1-text 0,3.97 0x0 "HRFL" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+              group#mod-line-last 3,28.4 30x12
+                group#mod-line-last-fit 9.34,2.03 11.33x7.93
+                  text#mod-line-last-text 0,3.97 0x0 "NF" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+      group#row 0,92 304x46
+        group#content 0,0 304x46
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #15111f stroke 1.5 #30264d
+          group#others 0,0 0x0 opacity 0.7
+            text#rank 15,23 0x0 "3" numbers 18 w800 center/middle #f3efff
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a5a68
+              text#initial 17,17 0x0 "C" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "Cedar" numbers 17 w700 left/middle #f3efff
+              text#pp 252,14 0x0 "660pp" numbers 18 w800 right/middle #f3efff
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #a49dbb
+              text#combo 175,33 0x0 "1,474x" numbers 14 w600 right/middle #a49dbb
+            text#accuracy 252,33 0x0 "98.20%" numbers 14 w600 right/middle #a49dbb
+            group#mod-lines 258,0 36x0
+              rect#mod-lines-plate 0,11 36x24 fill #2c2342
+              group#mod-line-last 3,11 30x12
+                group#mod-line-last-fit 9.34,2.03 11.33x7.93
+                  text#mod-line-last-text 0,3.97 0x0 "DT" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+              group#mod-line-speed 3,23 30x12
+                group#mod-line-speed-fit 0.84,2.03 28.33x7.93
+                  text#mod-line-speed-text 0,3.97 0x0 "1.15×" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+      group#row 0,138 304x46
+        group#content 0,0 304x46
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #a47dff
+          group#others 0,0 0x0
+            text#rank 15,23 0x0 "4" numbers 18 w800 center/middle #15111f
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #5a8580
+              text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "Player" numbers 17 w700 left/middle #15111f
+              text#pp 252,14 0x0 "515pp" numbers 18 w800 right/middle #15111f
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #3a2d63
+              text#combo 175,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #3a2d63
+            group#mod-lines 258,0 36x0
+              rect#mod-lines-plate 0,11 36x24 fill #2c2342
+              group#mod-line-last 3,11 30x12
+                group#mod-line-last-fit 0,2.03 30x7.93
+                  text#mod-line-last-text 0,3.97 0x0 "HDDTHR" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+              group#mod-line-speed 3,23 30x12
+                group#mod-line-speed-fit 0.84,2.03 28.33x7.93
+                  text#mod-line-speed-text 0,3.97 0x0 "1.15×" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+      group#row 0,184 304x46
+        group#content 0,0 304x46
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #15111f stroke 1.5 #30264d
+          group#others 0,0 0x0 opacity 0.7
+            text#rank 15,23 0x0 "5" numbers 18 w800 center/middle #f3efff
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #5a8580
+              text#initial 17,17 0x0 "E" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "Elm" numbers 17 w700 left/middle #f3efff
+              text#pp 252,14 0x0 "618pp" numbers 18 w800 right/middle #f3efff
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #a49dbb
+              text#combo 175,33 0x0 "1,400x" numbers 14 w600 right/middle #a49dbb
+            text#accuracy 252,33 0x0 "97.40%" numbers 14 w600 right/middle #a49dbb
+            group#mod-lines 258,0 36x0
+              rect#mod-lines-plate 0,11 36x24 fill #2c2342
+              group#mod-line-0 3,11 30x12
+                group#mod-line-0-fit 3.67,2.03 22.66x7.93
+                  text#mod-line-0-text 0,3.97 0x0 "HDDT" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+              group#mod-line-last 3,23 30x12
+                group#mod-line-last-fit 3.67,2.03 22.66x7.93
+                  text#mod-line-last-text 0,3.97 0x0 "HRFL" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+      group#row 0,230 304x46
+        group#content 0,0 304x46
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #15111f stroke 1.5 #30264d
+          group#others 0,0 0x0 opacity 0.7
+            text#rank 15,23 0x0 "6" numbers 18 w800 center/middle #f3efff
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a845a
+              text#initial 17,17 0x0 "F" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "Fir" numbers 17 w700 left/middle #f3efff
+              text#pp 252,14 0x0 "597pp" numbers 18 w800 right/middle #f3efff
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #a49dbb
+              text#combo 175,33 0x0 "1,363x" numbers 14 w600 right/middle #a49dbb
+            text#accuracy 252,33 0x0 "97.00%" numbers 14 w600 right/middle #a49dbb
+            group#mod-lines 258,0 36x0
+              rect#mod-lines-plate 0,3 36x40 fill #2c2342
+              group#mod-line-0 3,2.45 30x12
+                group#mod-line-0-fit 3.67,2.03 22.66x7.93
+                  text#mod-line-0-text 0,3.97 0x0 "HDDT" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+              group#mod-line-1 3,12.15 30x12
+                group#mod-line-1-fit 3.67,2.03 22.66x7.93
+                  text#mod-line-1-text 0,3.97 0x0 "HRFL" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+              group#mod-line-last 3,21.85 30x12
+                group#mod-line-last-fit 0,2.03 30x7.93
+                  text#mod-line-last-text 0,3.97 0x0 "NFSOSDTD" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+              group#mod-line-speed 3,31.55 30x12
+                group#mod-line-speed-fit 0.84,2.03 28.33x7.93
+                  text#mod-line-speed-text 0,3.97 0x0 "1.15×" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+      group#row 0,276 304x46
+        group#content 0,0 304x46
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #15111f stroke 1.5 #30264d
+          group#others 0,0 0x0 opacity 0.7
+            text#rank 15,23 0x0 "7" numbers 18 w800 center/middle #f3efff
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a6a4f
+              text#initial 17,17 0x0 "G" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "Gorse" numbers 17 w700 left/middle #f3efff
+              text#pp 252,14 0x0 "576pp" numbers 18 w800 right/middle #f3efff
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #a49dbb
+              text#combo 175,33 0x0 "1,326x" numbers 14 w600 right/middle #a49dbb
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#accuracy 252,33 0x0 "96.60%" numbers 14 w600 right/middle #a49dbb
+            group#mod-lines 258,0 36x0
+              rect#mod-lines-plate 0,3 36x40 fill #2c2342
+              group#mod-line-0 3,2.45 30x12
+                group#mod-line-0-fit 3.67,2.03 22.66x7.93
+                  text#mod-line-0-text 0,3.97 0x0 "EZHD" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+              group#mod-line-1 3,12.15 30x12
+                group#mod-line-1-fit 3.67,2.03 22.66x7.93
+                  text#mod-line-1-text 0,3.97 0x0 "HTFL" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+              group#mod-line-last 3,21.85 30x12
+                group#mod-line-last-fit 9.34,2.03 11.33x7.93
+                  text#mod-line-last-text 0,3.97 0x0 "NF" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+              group#mod-line-speed 3,31.55 30x12
+                group#mod-line-speed-fit 0.84,2.03 28.33x7.93
+                  text#mod-line-speed-text 0,3.97 0x0 "0.60×" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+      group#row 0,322 304x46
+        group#content 0,0 304x46
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #15111f stroke 1.5 #30264d
+          group#others 0,0 0x0 opacity 0.7
+            text#rank 15,23 0x0 "8" numbers 18 w800 center/middle #f3efff
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #76608a
+              text#initial 17,17 0x0 "H" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "Hazel" numbers 17 w700 left/middle #f3efff
+              text#pp 252,14 0x0 "555pp" numbers 18 w800 right/middle #f3efff
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #a49dbb
+              text#combo 175,33 0x0 "1,289x" numbers 14 w600 right/middle #a49dbb
+            text#accuracy 252,33 0x0 "96.20%" numbers 14 w600 right/middle #a49dbb
+            group#mod-lines 258,0 36x0
+              rect#mod-lines-plate 0,3 36x40 fill #2c2342
+              group#mod-line-0 3,2.45 30x12
+                group#mod-line-0-fit 3.67,2.03 22.66x7.93
+                  text#mod-line-0-text 0,3.97 0x0 "HDDT" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+              group#mod-line-1 3,12.15 30x12
+                group#mod-line-1-fit 3.67,2.03 22.66x7.93
+                  text#mod-line-1-text 0,3.97 0x0 "HRFL" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+              group#mod-line-2 3,21.85 30x12
+                group#mod-line-2-fit 3.67,2.03 22.66x7.93
+                  text#mod-line-2-text 0,3.97 0x0 "NFSO" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+              group#mod-line-last 3,31.55 30x12
+                group#mod-line-last-fit 0,2.03 30x7.93
+                  text#mod-line-last-text 0,3.97 0x0 "SDTDMR" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+    rect#footer-block 0,368 304x24 fill #15111f
+    text#footer 152,380 0x0 "SORTED BY SCORE" body 14 w800 center/middle #a49dbb
+
+## row-mod-icon-lines
+group#fit 0,0 0x0
+  group#board 0,0 304x400
+    group#rows 0,0 0x0
+      group#row 0,0 304x46
+        group#content 0,0 304x46
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #15111f stroke 1.5 #30264d
+          group#others 0,0 0x0 opacity 0.7
+            text#rank 15,23 0x0 "1" numbers 18 w800 center/middle #f3efff
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #76608a
+              text#initial 17,17 0x0 "A" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "Alder" numbers 17 w700 left/middle #f3efff
+              text#pp 252,14 0x0 "702pp" numbers 18 w800 right/middle #f3efff
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #a49dbb
+              text#combo 175,33 0x0 "1,548x" numbers 14 w600 right/middle #a49dbb
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#accuracy 252,33 0x0 "99.00%" numbers 14 w600 right/middle #a49dbb
+            group#mod-icon-lines 258,0 36x0
+              group#mod-icons-line-0 0,7.18 0x0 scale 0.58,0.58 origin 0,0
+                group#mod-icons-0 0,-8 61.6x16
+                  group#mod-icons-row-0 0,0 41.41x16
+                    group#mod-icons-list-0 0,0 0x16
+                      group#mod-0 0,0 20.71x16
+                        image#mod-icon-0 0,0 20.71x16 modIcon:HD|skin:a contain
+                      group#mod-0 20.71,0 20.71x16
+                        image#mod-icon-0 0,0 20.71x16 modIcon:DT|skin:a contain
+              group#mod-icons-line-1 0,17.73 0x0 scale 0.58,0.58 origin 0,0
+                group#mod-icons-1 0,-8 61.6x16
+                  group#mod-icons-row-1 0,0 41.41x16
+                    group#mod-icons-list-1 0,0 0x16
+                      group#mod-1 0,0 20.71x16
+                        image#mod-icon-1 0,0 20.71x16 modIcon:HR|skin:a contain
+                      group#mod-1 20.71,0 20.71x16
+                        image#mod-icon-1 0,0 20.71x16 modIcon:FL|skin:a contain
+              group#mod-icons-line-2 0,28.28 0x0 scale 0.58,0.58 origin 0,0
+                group#mod-icons-2 0,-8 61.6x16
+                  group#mod-icons-row-2 0,0 41.41x16
+                    group#mod-icons-list-2 0,0 0x16
+                      group#mod-2 0,0 20.71x16
+                        image#mod-icon-2 0,0 20.71x16 modIcon:NF|skin:a contain
+                      group#mod-2 20.71,0 20.71x16
+                        image#mod-icon-2 0,0 20.71x16 modIcon:SO|skin:a contain
+              group#mod-icons-line-last 0,38.83 0x0 scale 0.58,0.58 origin 0,0
+                group#mod-icons-last 0,-8 61.6x16
+                  group#mod-icons-row-last 0,0 41.41x16
+                    group#mod-icons-list-last 0,0 0x16
+                      group#mod-last 0,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:SD|skin:a contain
+                      group#mod-last 20.71,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:TD|skin:a contain
+      group#row 0,46 304x46
+        group#content 0,0 304x46
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #15111f stroke 1.5 #30264d
+          group#others 0,0 0x0 opacity 0.7
+            text#rank 15,23 0x0 "2" numbers 18 w800 center/middle #f3efff
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #4f6a8a
+              text#initial 17,17 0x0 "B" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "Birch" numbers 17 w700 left/middle #f3efff
+              text#pp 252,14 0x0 "681pp" numbers 18 w800 right/middle #f3efff
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #a49dbb
+              text#combo 175,33 0x0 "1,511x" numbers 14 w600 right/middle #a49dbb
+            text#accuracy 252,33 0x0 "98.60%" numbers 14 w600 right/middle #a49dbb
+            group#mod-icon-lines 258,0 36x0
+              group#mod-icons-line-0 0,8.93 0x0 scale 0.8,0.8 origin 0,0
+                group#mod-icons-0 0,-8 44.77x16
+                  group#mod-icons-row-0 0,0 41.41x16
+                    group#mod-icons-list-0 0,0 0x16
+                      group#mod-0 0,0 20.71x16
+                        image#mod-icon-0 0,0 20.71x16 modIcon:HD|skin:a contain
+                      group#mod-0 20.71,0 20.71x16
+                        image#mod-icon-0 0,0 20.71x16 modIcon:DT|skin:a contain
+              group#mod-icons-line-1 0,23 0x0 scale 0.8,0.8 origin 0,0
+                group#mod-icons-1 0,-8 44.77x16
+                  group#mod-icons-row-1 0,0 41.41x16
+                    group#mod-icons-list-1 0,0 0x16
+                      group#mod-1 0,0 20.71x16
+                        image#mod-icon-1 0,0 20.71x16 modIcon:HR|skin:a contain
+                      group#mod-1 20.71,0 20.71x16
+                        image#mod-icon-1 0,0 20.71x16 modIcon:FL|skin:a contain
+              group#mod-icons-line-last 0,37.07 0x0 scale 0.8,0.8 origin 0,0
+                group#mod-icons-last 0,-8 44.77x16
+                  group#mod-icons-row-last 0,0 20.71x16
+                    group#mod-icons-list-last 0,0 0x16
+                      group#mod-last 0,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:NF|skin:a contain
+      group#row 0,92 304x46
+        group#content 0,0 304x46
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #15111f stroke 1.5 #30264d
+          group#others 0,0 0x0 opacity 0.7
+            text#rank 15,23 0x0 "3" numbers 18 w800 center/middle #f3efff
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a5a68
+              text#initial 17,17 0x0 "C" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "Cedar" numbers 17 w700 left/middle #f3efff
+              text#pp 252,14 0x0 "660pp" numbers 18 w800 right/middle #f3efff
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #a49dbb
+              text#combo 175,33 0x0 "1,474x" numbers 14 w600 right/middle #a49dbb
+            text#accuracy 252,33 0x0 "98.20%" numbers 14 w600 right/middle #a49dbb
+            group#mod-lines 258,0 36x0
+              rect#mod-lines-plate 0,11 36x24 fill #2c2342
+              group#mod-line-last 3,11 30x12
+                group#mod-line-last-fit 9.34,2.03 11.33x7.93
+                  text#mod-line-last-text 0,3.97 0x0 "DT" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+              group#mod-line-speed 3,23 30x12
+                group#mod-line-speed-fit 0.84,2.03 28.33x7.93
+                  text#mod-line-speed-text 0,3.97 0x0 "1.15×" numbers 11.33 w800 left/middle #c9ced4 cap 7.93 shift 0,0.57
+      group#row 0,138 304x46
+        group#content 0,0 304x46
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #a47dff
+          group#others 0,0 0x0
+            text#rank 15,23 0x0 "4" numbers 18 w800 center/middle #15111f
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #5a8580
+              text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "Player" numbers 17 w700 left/middle #15111f
+              text#pp 252,14 0x0 "515pp" numbers 18 w800 right/middle #15111f
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #3a2d63
+              text#combo 175,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #3a2d63
+            group#mod-icon-lines 258,0 36x0
+              group#mod-icons-line-last 0,14.4 0x0
+                group#mod-icons-last 0,-8 36x16
+                  group#mod-icons-row-last 0,0 59.41x16 scale 0.61,0.61 origin 0,8
+                    group#mod-icons-list-last 0,0 0x16
+                      group#mod-last 0,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:HD|skin:a contain
+                      group#mod-last 20.71,0 18x16
+                        group#mod-badge-last 0,0 18x16
+                          rect#mod-badge-plate-last 0,0 18x16 fill #2c2342
+                          text#mod-badge-text-last 9,8.5 0x0 "DT" numbers 10 w800 center/middle #c9ced4
+                      group#mod-last 38.71,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:HR|skin:a contain
+              group#mod-icons-speed 0,25.6 36x12
+                group#mod-icons-speed-fit 0,2.03 28.33x7.93
+                  text#mod-icons-speed-text 0,3.97 0x0 "1.15×" numbers 11.33 w800 left/middle #3a2d63 cap 7.93 shift 0,0.57
+      group#row 0,184 304x46
+        group#content 0,0 304x46
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #15111f stroke 1.5 #30264d
+          group#others 0,0 0x0 opacity 0.7
+            text#rank 15,23 0x0 "5" numbers 18 w800 center/middle #f3efff
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #5a8580
+              text#initial 17,17 0x0 "E" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "Elm" numbers 17 w700 left/middle #f3efff
+              text#pp 252,14 0x0 "618pp" numbers 18 w800 right/middle #f3efff
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #a49dbb
+              text#combo 175,33 0x0 "1,400x" numbers 14 w600 right/middle #a49dbb
+            text#accuracy 252,33 0x0 "97.40%" numbers 14 w600 right/middle #a49dbb
+            group#mod-icon-lines 258,0 36x0
+              group#mod-icons-line-0 0,14.4 0x0
+                group#mod-icons-0 0,-8 36x16
+                  group#mod-icons-row-0 0,0 41.41x16 scale 0.87,0.87 origin 0,8
+                    group#mod-icons-list-0 0,0 0x16
+                      group#mod-0 0,0 20.71x16
+                        image#mod-icon-0 0,0 20.71x16 modIcon:HD|skin:a contain
+                      group#mod-0 20.71,0 20.71x16
+                        image#mod-icon-0 0,0 20.71x16 modIcon:DT|skin:a contain
+              group#mod-icons-line-last 0,31.6 0x0
+                group#mod-icons-last 0,-8 36x16
+                  group#mod-icons-row-last 0,0 41.41x16 scale 0.87,0.87 origin 0,8
+                    group#mod-icons-list-last 0,0 0x16
+                      group#mod-last 0,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:HR|skin:a contain
+                      group#mod-last 20.71,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:FL|skin:a contain
+      group#row 0,230 304x46
+        group#content 0,0 304x46
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #15111f stroke 1.5 #30264d
+          group#others 0,0 0x0 opacity 0.7
+            text#rank 15,23 0x0 "6" numbers 18 w800 center/middle #f3efff
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a845a
+              text#initial 17,17 0x0 "F" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "Fir" numbers 17 w700 left/middle #f3efff
+              text#pp 252,14 0x0 "597pp" numbers 18 w800 right/middle #f3efff
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #a49dbb
+              text#combo 175,33 0x0 "1,363x" numbers 14 w600 right/middle #a49dbb
+            text#accuracy 252,33 0x0 "97.00%" numbers 14 w600 right/middle #a49dbb
+            group#mod-icon-lines 258,0 36x0
+              group#mod-icons-line-0 0,7.18 0x0 scale 0.58,0.58 origin 0,0
+                group#mod-icons-0 0,-8 61.6x16
+                  group#mod-icons-row-0 0,0 38.71x16
+                    group#mod-icons-list-0 0,0 0x16
+                      group#mod-0 0,0 20.71x16
+                        image#mod-icon-0 0,0 20.71x16 modIcon:HD|skin:a contain
+                      group#mod-0 20.71,0 18x16
+                        group#mod-badge-0 0,0 18x16
+                          rect#mod-badge-plate-0 0,0 18x16 fill #2c2342
+                          text#mod-badge-text-0 9,8.5 0x0 "DT" numbers 10 w800 center/middle #c9ced4
+              group#mod-icons-line-1 0,17.73 0x0 scale 0.58,0.58 origin 0,0
+                group#mod-icons-1 0,-8 61.6x16
+                  group#mod-icons-row-1 0,0 41.41x16
+                    group#mod-icons-list-1 0,0 0x16
+                      group#mod-1 0,0 20.71x16
+                        image#mod-icon-1 0,0 20.71x16 modIcon:HR|skin:a contain
+                      group#mod-1 20.71,0 20.71x16
+                        image#mod-icon-1 0,0 20.71x16 modIcon:FL|skin:a contain
+              group#mod-icons-line-last 0,28.28 0x0 scale 0.58,0.58 origin 0,0
+                group#mod-icons-last 0,-8 61.6x16
+                  group#mod-icons-row-last 0,0 82.82x16 scale 0.74,0.74 origin 0,8
+                    group#mod-icons-list-last 0,0 0x16
+                      group#mod-last 0,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:NF|skin:a contain
+                      group#mod-last 20.71,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:SO|skin:a contain
+                      group#mod-last 41.41,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:SD|skin:a contain
+                      group#mod-last 62.12,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:TD|skin:a contain
+              group#mod-icons-speed 0,32.83 36x12
+                group#mod-icons-speed-fit 0,2.03 28.33x7.93
+                  text#mod-icons-speed-text 0,3.97 0x0 "1.15×" numbers 11.33 w800 left/middle #a49dbb cap 7.93 shift 0,0.57
+      group#row 0,276 304x46
+        group#content 0,0 304x46
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #15111f stroke 1.5 #30264d
+          group#others 0,0 0x0 opacity 0.7
+            text#rank 15,23 0x0 "7" numbers 18 w800 center/middle #f3efff
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a6a4f
+              text#initial 17,17 0x0 "G" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "Gorse" numbers 17 w700 left/middle #f3efff
+              text#pp 252,14 0x0 "576pp" numbers 18 w800 right/middle #f3efff
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #a49dbb
+              text#combo 175,33 0x0 "1,326x" numbers 14 w600 right/middle #a49dbb
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#accuracy 252,33 0x0 "96.60%" numbers 14 w600 right/middle #a49dbb
+            group#mod-icon-lines 258,0 36x0
+              group#mod-icons-line-0 0,7.18 0x0 scale 0.58,0.58 origin 0,0
+                group#mod-icons-0 0,-8 61.6x16
+                  group#mod-icons-row-0 0,0 41.41x16
+                    group#mod-icons-list-0 0,0 0x16
+                      group#mod-0 0,0 20.71x16
+                        image#mod-icon-0 0,0 20.71x16 modIcon:EZ|skin:a contain
+                      group#mod-0 20.71,0 20.71x16
+                        image#mod-icon-0 0,0 20.71x16 modIcon:HD|skin:a contain
+              group#mod-icons-line-1 0,17.73 0x0 scale 0.58,0.58 origin 0,0
+                group#mod-icons-1 0,-8 61.6x16
+                  group#mod-icons-row-1 0,0 38.71x16
+                    group#mod-icons-list-1 0,0 0x16
+                      group#mod-1 0,0 18x16
+                        group#mod-badge-1 0,0 18x16
+                          rect#mod-badge-plate-1 0,0 18x16 fill #2c2342
+                          text#mod-badge-text-1 9,8.5 0x0 "HT" numbers 10 w800 center/middle #c9ced4
+                      group#mod-1 18,0 20.71x16
+                        image#mod-icon-1 0,0 20.71x16 modIcon:FL|skin:a contain
+              group#mod-icons-line-last 0,28.28 0x0 scale 0.58,0.58 origin 0,0
+                group#mod-icons-last 0,-8 61.6x16
+                  group#mod-icons-row-last 0,0 20.71x16
+                    group#mod-icons-list-last 0,0 0x16
+                      group#mod-last 0,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:NF|skin:a contain
+              group#mod-icons-speed 0,32.83 36x12
+                group#mod-icons-speed-fit 0,2.03 28.33x7.93
+                  text#mod-icons-speed-text 0,3.97 0x0 "0.60×" numbers 11.33 w800 left/middle #a49dbb cap 7.93 shift 0,0.57
+      group#row 0,322 304x46
+        group#content 0,0 304x46
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #15111f stroke 1.5 #30264d
+          group#others 0,0 0x0 opacity 0.7
+            text#rank 15,23 0x0 "8" numbers 18 w800 center/middle #f3efff
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #76608a
+              text#initial 17,17 0x0 "H" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            group#name-line 0,0 0x0
+              text#name 72,14 0x0 "Hazel" numbers 17 w700 left/middle #f3efff
+              text#pp 252,14 0x0 "555pp" numbers 18 w800 right/middle #f3efff
+            group#score-line 0,0 0x0
+              text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #a49dbb
+              text#combo 175,33 0x0 "1,289x" numbers 14 w600 right/middle #a49dbb
+            text#accuracy 252,33 0x0 "96.20%" numbers 14 w600 right/middle #a49dbb
+            group#mod-icon-lines 258,0 36x0
+              group#mod-icons-line-0 0,7.18 0x0 scale 0.58,0.58 origin 0,0
+                group#mod-icons-0 0,-8 61.6x16
+                  group#mod-icons-row-0 0,0 41.41x16
+                    group#mod-icons-list-0 0,0 0x16
+                      group#mod-0 0,0 20.71x16
+                        image#mod-icon-0 0,0 20.71x16 modIcon:HD|skin:a contain
+                      group#mod-0 20.71,0 20.71x16
+                        image#mod-icon-0 0,0 20.71x16 modIcon:DT|skin:a contain
+              group#mod-icons-line-1 0,17.73 0x0 scale 0.58,0.58 origin 0,0
+                group#mod-icons-1 0,-8 61.6x16
+                  group#mod-icons-row-1 0,0 41.41x16
+                    group#mod-icons-list-1 0,0 0x16
+                      group#mod-1 0,0 20.71x16
+                        image#mod-icon-1 0,0 20.71x16 modIcon:HR|skin:a contain
+                      group#mod-1 20.71,0 20.71x16
+                        image#mod-icon-1 0,0 20.71x16 modIcon:FL|skin:a contain
+              group#mod-icons-line-2 0,28.28 0x0 scale 0.58,0.58 origin 0,0
+                group#mod-icons-2 0,-8 61.6x16
+                  group#mod-icons-row-2 0,0 41.41x16
+                    group#mod-icons-list-2 0,0 0x16
+                      group#mod-2 0,0 20.71x16
+                        image#mod-icon-2 0,0 20.71x16 modIcon:NF|skin:a contain
+                      group#mod-2 20.71,0 20.71x16
+                        image#mod-icon-2 0,0 20.71x16 modIcon:SO|skin:a contain
+              group#mod-icons-line-last 0,38.83 0x0 scale 0.58,0.58 origin 0,0
+                group#mod-icons-last 0,-8 61.6x16
+                  group#mod-icons-row-last 0,0 62.12x16 scale 0.99,0.99 origin 0,8
+                    group#mod-icons-list-last 0,0 0x16
+                      group#mod-last 0,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:SD|skin:a contain
+                      group#mod-last 20.71,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:TD|skin:a contain
+                      group#mod-last 41.41,0 20.71x16
+                        image#mod-icon-last 0,0 20.71x16 modIcon:MR|skin:a contain
     rect#footer-block 0,368 304x24 fill #15111f
     text#footer 152,380 0x0 "SORTED BY SCORE" body 14 w800 center/middle #a49dbb
 

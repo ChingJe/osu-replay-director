@@ -16,7 +16,9 @@ import {
   rowContent,
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
+import { MODS_ON_ONE_LINE, ONE_LINE_OF_MODS, modLines } from './leaderboard-mods.ts';
 import { modIconsGroup } from './mod-icons.ts';
+import type { ModBadgeLook } from './mod-icons.ts';
 import {
   plateInk,
   readableOn,
@@ -28,6 +30,9 @@ import {
 } from './tokens.ts';
 import type { LeaderboardSlabs } from './leaderboard-tokens.ts';
 import type { SetTokens } from './token-types.ts';
+
+/** The height of the mods' plate with two lines on it, px. */
+const TWO_LINES_HEIGHT = 20.4;
 
 /**
  * The ink of a row's main text and of its secondary text, and the ink of the writing on the
@@ -64,6 +69,18 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
   const small = (
     spec: Omit<Parameters<typeof setText>[1], 'size' | 'weight'> & { weight?: number },
   ): StyleNode => text({ size: shape.lineSize, weight: 800, tabular: true, ...spec });
+  const modBadge: ModBadgeLook = {
+    fill: 'theme.text',
+    text: (spec) =>
+      text({
+        ...spec,
+        align: 'center',
+        size: mods.size,
+        weight: 900,
+        colour: onMods,
+        shrink: 'both',
+      }),
+  };
   return rowContent(tokens, [
     {
       ...slantedPlate(tokens, {
@@ -194,23 +211,14 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
         y: lower - mods.height / 2,
         column: mods.width,
         height: mods.height,
-        badge: {
-          fill: 'theme.text',
-          text: (spec) =>
-            text({
-              ...spec,
-              align: 'center',
-              size: mods.size,
-              weight: 900,
-              colour: onMods,
-              shrink: 'both',
-            }),
-        },
+        visible: `item.hasModIcons and ${ONE_LINE_OF_MODS}`,
+        max: MODS_ON_ONE_LINE,
+        badge: modBadge,
       }),
       {
         type: 'group',
         id: 'mods',
-        visible: "item.mods != '' and item.hasModIcons != true",
+        visible: `item.mods != '' and item.hasModIcons != true and ${ONE_LINE_OF_MODS}`,
         x: right(fromRight.mods),
         y: lower - mods.height / 2,
         width: mods.width,
@@ -241,6 +249,34 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
           }),
         ],
       },
+      // The plate stands on the score line, so it has room for two lines.
+      ...modLines({
+        x: right(fromRight.mods),
+        width: mods.width,
+        inner: mods.width - 8,
+        align: 'center',
+        lines: 2,
+        middle: 33.35,
+        middleOfIcons: 33.6,
+        pitches: [9.6],
+        size: mods.size,
+        text: (spec) => text({ ...spec, weight: 900, colour: onMods }),
+        plate: ({ y }) => ({
+          ...slantedPlate(tokens, {
+            id: 'mod-lines-plate',
+            side: 'left',
+            width: mods.width,
+            height: TWO_LINES_HEIGHT,
+            fill: 'theme.text',
+            lean: mods.lean,
+          }),
+          y,
+        }),
+        plateHeight: TWO_LINES_HEIGHT,
+        iconsHeight: TWO_LINES_HEIGHT,
+        badge: modBadge,
+        speedInk: muted,
+      }),
     ]),
   ]);
 }

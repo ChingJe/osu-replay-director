@@ -14,7 +14,7 @@ import type { StyleNode } from '../../types.ts';
 import { withSpeed } from '../shared.ts';
 
 /** The height of an icon in a row, px at the leaderboard's natural size (17 px in a 316 × 424 box). */
-const MOD_ICON_HEIGHT = 16;
+export const MOD_ICON_HEIGHT = 16;
 
 /** The least share of an icon an icon on top of it leaves in view. */
 const LEAST_SHOWN = 0.3;
@@ -104,6 +104,8 @@ export function modIconsGroup(spec: {
    * keeps; the start when left out.
    */
   readonly align?: keyof typeof ALIGN_ORIGIN;
+  /** Whether icons that do not fit are laid over each other before the row is drawn smaller; they are when left out. */
+  readonly overlaps?: boolean;
   /** Added to the id of every node, for a pack that draws the group more than once. */
   readonly suffix?: string;
   /**
@@ -132,7 +134,7 @@ export function modIconsGroup(spec: {
     item: {
       type: 'group',
       id: `mod${suffix}`,
-      width: footprint(column, OWN_WIDTH, gap),
+      width: spec.overlaps === false ? OWN_WIDTH : footprint(column, OWN_WIDTH, gap),
       height: high,
       children: [
         {

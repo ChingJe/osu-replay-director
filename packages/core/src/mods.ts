@@ -276,6 +276,12 @@ export function changedRateAcronyms(mods: readonly AppliedMod[]): string[] {
     .map((mod) => canonicalAcronym(mod.acronym));
 }
 
+/** The clock rate of `mods` when their speed mod is set to one other than its default; null otherwise. */
+export function changedRate(mods: readonly AppliedMod[]): number | null {
+  const rate = clockRate(mods);
+  return rate === normalClockRate(mods) ? null : rate;
+}
+
 /** The mod `acronym` among `mods` (in any case), or undefined. */
 export function findMod(mods: Iterable<AppliedMod>, acronym: string): AppliedMod | undefined {
   const wanted = canonicalAcronym(acronym);

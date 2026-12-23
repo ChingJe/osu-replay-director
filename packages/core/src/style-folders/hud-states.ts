@@ -268,15 +268,50 @@ function skinMod(acronym: string): Item {
  * The sample board with the mods of its rows as the icons of a skin, and the list of all of them.
  */
 function rowModIcons(): Record<string, Value> {
-  const lists: Item[][] = [
+  return boardOfMods([
     [skinMod('HD'), skinMod('DT')],
     ['HD', 'HR', 'DT', 'FL', 'NF', 'SO'].map(skinMod),
     [skinMod('HD'), { acronym: 'CL' }],
     [],
-  ];
+  ]);
+}
+
+/** The mods of rows that take more than one line, and the rate of those that have one of their own. */
+const ROWS_OF_LINES: readonly (readonly [mods: string, speed?: number])[] = [
+  ['HDDTHRFLNFSOSDTD'],
+  ['HDDTHRFLNF'],
+  ['DT', 1.15],
+  ['HDDTHR', 1.15],
+  ['HDDTHRFL'],
+  ['HDDTHRFLNFSOSDTD', 1.15],
+  ['EZHDHTFLNF', 0.6],
+  ['HDDTHRFLNFSOSDTDMR'],
+];
+
+/** The sample board with rows of many mods and of a speed of their own, as the icons of a skin when `icons`. */
+function rowModLines(icons: boolean): Record<string, Value> {
+  const lists = ROWS_OF_LINES.map(([mods, speed]) =>
+    mods
+      .match(/../g)!
+      .map((acronym) =>
+        icons && !(speed !== undefined && /DT|HT/.test(acronym)) ? skinMod(acronym) : { acronym },
+      ),
+  );
+  return boardOfMods(
+    lists,
+    ROWS_OF_LINES.map(([, speed]) => speed),
+  );
+}
+
+/** The sample board with the mods `lists` gives its rows in turn, and the list of all of them. */
+function boardOfMods(
+  lists: readonly Item[][],
+  speeds: readonly (number | undefined)[] = [],
+): Record<string, Value> {
   const all: Item[] = [];
   const rows = board().map((row, index): Item => {
     const own = lists[index % lists.length]!;
+    const speed = speeds[index % lists.length];
     const start = all.length;
     all.push(...own);
     return {
@@ -284,6 +319,7 @@ function rowModIcons(): Record<string, Value> {
       mods: own.map((mod) => mod.acronym).join(''),
       modStart: start,
       modEnd: all.length,
+      ...(speed === undefined ? {} : { speed }),
       ...(own.some((mod) => mod.icon !== undefined) ? { hasModIcons: true } : {}),
     };
   });
@@ -386,6 +422,9 @@ export const PACK_STATES: readonly PackState[] = [
     only: ['leaderboard'],
     values: rowModIcons(),
   },
+  // Rows of four mods and more, and of a speed of their own, on lines under each other.
+  { name: 'row-mod-lines', only: ['leaderboard'], values: rowModLines(false) },
+  { name: 'row-mod-icon-lines', only: ['leaderboard'], values: rowModLines(true) },
   // The information bar with mods: many of them and a speed of its own beside a global rank of
   // seven digits, and the same as the icons of a skin.
   {

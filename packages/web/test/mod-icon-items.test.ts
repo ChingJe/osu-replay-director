@@ -87,6 +87,12 @@ describe('the mods of a leaderboard’s rows', () => {
     expect(leaderboardRowMods(ROWS, null).every((mod) => !('icon' in mod))).toBe(true);
   });
 
+  it('say how fast a row was played only when that is a rate of its own', () => {
+    const rows = [row('A', ['DT'], { rateMods: ['DT'], rate: 1.15 }), row('B', ['DT'])];
+    const items = leaderboardRowItems(rows, null, 'lazer');
+    expect(items.map((item) => item.speed)).toEqual([1.15, null]);
+  });
+
   it('follow a row whose mods were changed: the list holds the mods it shows', () => {
     // A row whose Mods the clip changed to HR comes with `mods: ['HR']`.
     const edited = [row('A', ['HR']), row('B', ['HD', 'DT'])];

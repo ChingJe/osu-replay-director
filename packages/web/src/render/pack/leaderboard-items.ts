@@ -148,6 +148,7 @@ export function leaderboardRowItems(
       mods: acronymsInWrittenOrder(row.mods)
         .filter((mod) => mod !== 'CL')
         .join(''),
+      speed: row.rate ?? null,
       modStart: spans[at]![0],
       modEnd: spans[at]![1],
       hasModIcons: hasIconFor(row, icons),
