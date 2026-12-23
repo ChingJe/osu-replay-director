@@ -1,5 +1,5 @@
 // A play whose website data has expired while the osu! website cannot be reached: the studio draws
-// the same board as before, and an export has it.
+// the same board as before, and an export has it. With nothing kept, an export says what it lacks.
 import path from 'node:path';
 import type { ExportJob } from '@ord/core';
 import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
@@ -12,6 +12,7 @@ import {
   expiredAnswers,
   fakeOnlineAnswers,
   onlineAsks,
+  silenceWebsite,
   takeWebsiteAway,
 } from './fake-online.ts';
 import { launchApp } from './launch.ts';
@@ -36,6 +37,12 @@ async function boardNames(): Promise<string[]> {
   );
   const rows = now.widgets!.leaderboard!.rows.filter((row) => !row.live);
   return rows.map((row) => row.username).sort();
+}
+
+async function openAgain(): Promise<void> {
+  await page.click('[data-tip="Back to the library"]');
+  await page.click('#detail [data-replay] [data-action="play-replay"]');
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
 }
 
 /** The frames an export of `job` draws of the leaderboard and of the results card. */
@@ -85,9 +92,7 @@ describeWithFfmpeg('a play whose website data has expired, with the website away
 
   it('draws the same board in the studio when it is opened again', async () => {
     await takeWebsiteAway(launched, HAD_AT);
-    await page.click('[data-tip="Back to the library"]');
-    await page.click('#detail [data-replay] [data-action="play-replay"]');
-    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await openAgain();
     expect(await boardNames()).toEqual([...NAMES].sort());
     await pausePlayback(page);
     await page.keyboard.press('KeyE');
@@ -116,6 +121,21 @@ describeWithFfmpeg('a play whose website data has expired, with the website away
     const drawn = await drawnIn(job, 'again');
     expect(plain.board).not.toEqual(drawn.board);
     expect(plain.card).not.toEqual(drawn.card);
+  }, 600_000);
+
+  it('exports without the data while the website is silent and nothing is kept, and says so', async () => {
+    const giveUp = await silenceWebsite(launched);
+    await openAgain();
+    const waits = page.locator('.toast', { hasText: 'Preparing online data…' }).waitFor();
+    const told = page
+      .locator('.toast', { hasText: 'The player’s data is missing' })
+      .filter({ hasText: 'The leaderboard is missing' })
+      .waitFor({ timeout: 60_000 });
+    const [job] = await Promise.all([playerJob(page), told, waits.then(giveUp)]);
+    expect(job.online).toMatchObject({ beatmap: null, player: null, topPlays: null });
+    expect(job.online!.boards.map((board) => board.scores)).toEqual([null]);
+    const drawn = await drawnIn(job, 'silent');
+    expect(drawn.board.length).toBeGreaterThan(0);
   }, 600_000);
 
   it('logged no console errors', () => {

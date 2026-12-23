@@ -360,9 +360,13 @@ export async function fakeOnlineAnswers(
       const asks: string[] = [];
       (globalThis as { __ordOnlineAsks?: string[] }).__ordOnlineAsks = asks;
       (globalThis as { __ordLeaderboardAsks?: string[] }).__ordLeaderboardAsks = mineAsks;
-      const away = { since: null as number | null, expired: [] as string[] };
+      const away = {
+        since: null as number | null,
+        silence: null as Promise<void> | null,
+        expired: [] as string[],
+      };
       (globalThis as { __ordWebsiteAway?: typeof away }).__ordWebsiteAway = away;
-      handlers.set('ord:invoke', (event, channel, request) => {
+      handlers.set('ord:invoke', async (event, channel, request) => {
         if (String(channel).startsWith('osuApi.') && channel !== 'osuApi.pictures') {
           asks.push(String(channel));
         }
@@ -371,8 +375,12 @@ export async function fakeOnlineAnswers(
         const failure = (value as { __error?: unknown } | null)?.__error;
         if (failure !== undefined) return { ok: false, error: failure };
         if (!reads.includes(String(channel))) return { ok: true, value };
-        if (away.since === null) return { ok: true, value: { value, fetchedAt: 0, expired: null } };
         const code = 'API_UNREACHABLE';
+        if (away.silence !== null) {
+          await away.silence;
+          return { ok: false, error: { code, message: 'no answer' } };
+        }
+        if (away.since === null) return { ok: true, value: { value, fetchedAt: 0, expired: null } };
         if ((request as { allowExpired?: boolean }).allowExpired !== true) {
           return { ok: false, error: { code, message: 'no website' } };
         }
@@ -494,6 +502,24 @@ export async function takeWebsiteAway(launchedApp: LaunchedApp, since: number): 
     if (away === undefined) throw new Error('fakeOnlineAnswers was not called.');
     away.since = since;
   }, since);
+}
+
+/**
+ * From now on the website answers nothing, and no answer of it is kept. The function returned ends
+ * the application's wait for every answer, now and later, as its own time limits do.
+ */
+export async function silenceWebsite(launchedApp: LaunchedApp): Promise<() => Promise<void>> {
+  await launchedApp.app.evaluate(() => {
+    const { __ordWebsiteAway: away } = globalThis as {
+      __ordWebsiteAway?: { silence: Promise<void> | null; giveUp?: () => void };
+    };
+    if (away === undefined) throw new Error('fakeOnlineAnswers was not called.');
+    away.silence = new Promise((resolve) => (away.giveUp = resolve));
+  });
+  return () =>
+    launchedApp.app.evaluate(() =>
+      (globalThis as { __ordWebsiteAway?: { giveUp(): void } }).__ordWebsiteAway!.giveUp(),
+    );
 }
 
 /** The channels that gave an expired answer since `takeWebsiteAway`, in order. */

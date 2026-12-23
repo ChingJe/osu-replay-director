@@ -215,7 +215,7 @@ async function fakeApi(app: ElectronApplication, online: FakeOnline): Promise<vo
         }
         // No player has a picture: the app draws its letter tiles.
         case 'osuApi.pictures':
-          return { ok: true, value: (request as { urls: string[] }).urls.map(() => null) };
+          return { ok: true, value: (request as { urls: string[] }).urls.map(() => false) };
         default:
           // Every other data channel is refused; none reaches the real handler.
           if (String(channel).startsWith('osuApi.')) {
