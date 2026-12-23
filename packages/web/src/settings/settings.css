@@ -581,7 +581,6 @@
   max-width: 100%;
 }
 
-.setting-wizard__body > .setting-path-row,
 .setting-wizard__body > .setting-note,
 .setting-wizard__body > .setting-field {
   align-self: stretch;

@@ -11,7 +11,13 @@ import { keepingFocus } from '../ui/keep-focus.ts';
 import { holdWhilePressed } from '../ui/press-hold.ts';
 import type { PressHold } from '../ui/press-hold.ts';
 import { openSelectIn } from '../ui/select.ts';
-import { BUILDERS, CATEGORY_ICONS, searchExtra, visibleRows } from './settings-builders.ts';
+import {
+  BUILDERS,
+  CATEGORY_ICONS,
+  CATEGORY_INTROS,
+  searchExtra,
+  visibleRows,
+} from './settings-builders.ts';
 import { CATEGORY_INFO, SETTING_ROWS, SETTINGS_CATEGORIES, rowMatches } from './setting-rows.ts';
 import type { SettingRow, SettingsCategory } from './setting-rows.ts';
 import type { SettingsContext } from './settings-context.ts';
@@ -34,6 +40,8 @@ export class SettingsPage {
       'aria-label': 'Search settings',
     },
   });
+  /** What the category shows under its lead. */
+  readonly #intro = el('div', { class: 'settings__intro' });
   readonly nav = el('div', { class: 'settings__cats', attrs: { role: 'list' } });
   readonly page = el('div', { class: 'settings__page' });
   readonly content = el('main', { class: 'settings__content', attrs: { id: 'settings-content' } }, [
@@ -180,7 +188,10 @@ export class SettingsPage {
       children.push(
         el('h2', { text: info.title }),
         el('p', { class: 'settings__lead', text: info.lead }),
+        this.#intro,
       );
+      this.#intro.replaceChildren();
+      this.#showIntro();
       let group: string | undefined;
       for (const row of rows.filter((candidate) => candidate.category === this.category)) {
         if (row.group !== undefined && row.group !== group) {
@@ -197,6 +208,14 @@ export class SettingsPage {
     }
     this.page.dataset.category = words.length > 0 ? 'search' : this.category;
     keepingFocus(this.page, () => this.page.replaceChildren(...children), KEEP_FOCUS);
+  }
+
+  /** Puts in what the category shows under its lead, or takes it out; what stays is not built again. */
+  #showIntro(): void {
+    const intro = CATEGORY_INTROS[this.category];
+    const shown = intro?.shown(this.#ctx) === true;
+    if (shown === (this.#intro.firstChild !== null)) return;
+    this.#intro.replaceChildren(...(shown ? [intro.build()] : []));
   }
 
   /** Builds one row again, in place, keeping the focus where it was. */
@@ -220,6 +239,7 @@ export class SettingsPage {
       },
       KEEP_FOCUS,
     );
+    this.#showIntro();
   }
 
   /** Shows `next` (the search is cleared). */
