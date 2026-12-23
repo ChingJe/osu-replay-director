@@ -22,7 +22,7 @@ function button(hint: WebsiteHint, actions: WebsiteLineActions): HTMLElement | n
       attrs: {
         type: 'button',
         'data-studio': setup ? 'website-setup' : 'website-retry',
-        'data-focus-key': 'website-line',
+        'data-focus-key': `website-line-${section}`,
       },
     },
     setup ? [icon('key-round', 'sm'), 'Set up osu! API…'] : ['Retry'],
