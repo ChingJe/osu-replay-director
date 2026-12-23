@@ -1,5 +1,5 @@
 import type { StyleNode } from '../../../types.ts';
-import { burstFrame, burstKeyframes, shakeAnimation } from '../counters.ts';
+import { burstKeyframes, shakeAnimation, slantedBurst } from '../counters.ts';
 import { PULSE_PARAM, kiaiRing, pulseScale } from '../player-info.ts';
 import { inkText, plateInk, platePalette, slantedPlate } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
@@ -341,7 +341,9 @@ function counter(tokens: SetTokens, shape: VerticalSlabs, spec: VerticalCounter)
         },
       ],
     },
-    ...(burst === null ? [] : [burstFrame(burst, box, tokens.counters.breakColour)]),
+    ...(burst === null
+      ? []
+      : [slantedBurst(burst, { width, height, lean }, tokens.counters.breakColour)]),
   ];
 }
 

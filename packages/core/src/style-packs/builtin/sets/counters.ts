@@ -233,6 +233,31 @@ export function burstFrame(
   };
 }
 
+/** The same on a plate that leans `lean` px to the right at its top, in the shape of the plate. */
+export function slantedBurst(
+  burst: BreakBurst,
+  size: { readonly width: number; readonly height: number; readonly lean: number },
+  colour: string,
+): StyleNode {
+  const { growth, line } = burst;
+  const { width, height, lean } = size;
+  const edge = (growth * line) / 2;
+  const top = height - edge;
+  const side = edge * Math.hypot(1, lean / height);
+  const leanAt = (y: number): number => (lean * (height - y)) / height;
+  const points = [
+    [leanAt(edge) + side, edge],
+    [width - lean + leanAt(edge) - side, edge],
+    [width - lean + leanAt(top) - side, top],
+    [leanAt(top) + side, top],
+  ].map(([x, y]) => [
+    width / 2 + (x! - width / 2) / growth,
+    height / 2 + (y! - height / 2) / growth,
+  ]);
+  const { x: _x, y: _y, ...frame } = burstFrame(burst, size, colour);
+  return { ...frame, type: 'polygon', width, height, points };
+}
+
 /** The shake of the numbers and the growth of the red frame of a burst (`shake`, `burst`). */
 export function burstKeyframes(burst: BreakBurst): NonNullable<StylePackManifest['keyframes']> {
   return {
