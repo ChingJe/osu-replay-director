@@ -29,7 +29,7 @@ it('leaves one of the file threads free, whoever asks', async () => {
 });
 
 it('answers one while others hang that are asked fewer at a time', async () => {
-  const links = new PlaceQuestions<string | void>();
+  const links = new PlaceQuestions<string>();
   const songs = new PlaceQuestions<void>(1);
   const osu = new Questions().round();
   for (const place of ['a', 'b', 'c']) all.push(songs.ask(place, hang));
