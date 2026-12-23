@@ -12,48 +12,77 @@ export async function within<T>(answer: Promise<T>, limitMs: number, otherwise: 
   }
 }
 
+class Turns {
+  readonly #most: number;
+  readonly #waiting: (() => void)[] = [];
+  #taken = 0;
+
+  constructor(most: number) {
+    this.#most = most;
+  }
+
+  async run<T>(question: () => Promise<T>): Promise<T> {
+    while (this.#taken >= this.#most) {
+      await new Promise<void>((resolve) => this.#waiting.push(resolve));
+    }
+    this.#taken++;
+    try {
+      return await question();
+    } finally {
+      this.#taken--;
+      this.#waiting.shift()?.();
+    }
+  }
+}
+
 const MOST_ASKED = 3;
+/**
+ * Of all questions here together: one that hangs keeps one of Node's four file threads, and with
+ * all of them taken the library's own files would wait too.
+ */
+const fileThreads = new Turns(MOST_ASKED);
 
 /**
- * Questions to places that may not answer, side by side: one that hangs keeps one of Node's four
- * file threads, and the last is for the library's own files. A place that does not answer is
- * joined, not asked again.
+ * Questions to places that may not answer, at most `most` at a time. One that hangs is joined, not
+ * asked again.
  */
 export class PlaceQuestions<T> {
   readonly #answers = new Map<string, Promise<T>>();
-  readonly #waiting: (() => void)[] = [];
-  #asked = 0;
+  readonly #asked = new Set<string>();
+  readonly #turns: Turns;
+
+  constructor(most = MOST_ASKED) {
+    this.#turns = new Turns(most);
+  }
 
   ask(place: string, question: () => Promise<T>): Promise<T> {
     let answer = this.#answers.get(place);
     if (answer === undefined) {
-      answer = this.#inTurn(question).finally(() => this.#answers.delete(place));
+      const asked = (): Promise<T> => {
+        this.#asked.add(place);
+        return question();
+      };
+      answer = this.#turns
+        .run(() => fileThreads.run(asked))
+        .finally(() => {
+          this.#answers.delete(place);
+          this.#asked.delete(place);
+        });
       this.#answers.set(place, answer);
     }
     return answer;
   }
 
-  async #inTurn(question: () => Promise<T>): Promise<T> {
-    while (this.#asked >= MOST_ASKED) {
-      await new Promise<void>((resolve) => this.#waiting.push(resolve));
-    }
-    this.#asked++;
-    try {
-      return await question();
-    } finally {
-      this.#asked--;
-      this.#waiting.shift()?.();
-    }
+  /** False too while the question waits for its turn. */
+  isAsked(place: string): boolean {
+    return this.#asked.has(place);
   }
 }
 
 /** Answers `otherwise` when the question fails, or is not answered in time. */
 export type Ask = <T>(question: () => Promise<T>, otherwise: T) => Promise<T>;
 
-/**
- * Questions to places that may not answer, one at a time: one that hangs keeps one of Node's four
- * file threads, and with all of them taken the library's own files would wait too.
- */
+/** Questions to places that may not answer, one at a time, each round with a time limit. */
 export class Questions {
   #last: Promise<unknown> = Promise.resolve();
 
@@ -62,7 +91,7 @@ export class Questions {
     const left = (): number => deadline - performance.now();
     return async (question, otherwise) => {
       const turn = this.#last
-        .then(() => (left() > 0 ? question() : otherwise))
+        .then(() => fileThreads.run(async () => (left() > 0 ? question() : otherwise)))
         .catch(() => otherwise);
       this.#last = turn;
       return within(turn, Math.max(0, left()), otherwise);
