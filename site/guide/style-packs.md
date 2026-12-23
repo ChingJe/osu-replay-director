@@ -197,7 +197,9 @@ A pack of version 5 needs a release of osu-replay-director after 0.3.0, like one
 
 A vertical video is narrow, and people watch it on a phone. The quickest start is a built-in one:
 `--style-new <folder> --from arc-vertical` makes a [folder](/guide/style-folders) of the whole Arc
-Vertical look, and `--from builtin:combo.arc-vertical` of one style of it.
+Vertical look, and `--from builtin:combo.arc-vertical` of one style of it. **Block Vertical**,
+**Hairline Vertical**, **Arcade Vertical**, **Riso Vertical**, **Visor Vertical** and **Facet
+Vertical** are there in the same way (`--from block-vertical`).
 
 - Set `"formatVersion": 5` and `"orientation": "vertical"`, and measure `box` and `place` in the
   1080 × 1920 frame.

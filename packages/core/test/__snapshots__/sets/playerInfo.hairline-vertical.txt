@@ -1,0 +1,162 @@
+## normal
+group#known 0,0 840x78
+  group#avatar 5,5 68x68
+    rect#stand-in 0,0 68x68 fill #55555a
+    text#initial 34,34 0x0 "P" numbers 40 w300 center/middle #eeeeee
+    rect#hurt 0,0 68x68 fill none stroke 4 #ff6b6b opacity 0
+  text#name 92,55 0x0 "Player" display 48 w500 italic left/baseline #f2efe8
+  group#line 450,0 386x78
+    group#line-fit 155,20 231x38.2
+      group#mods-part 0,0 120x38
+        group#mods 0,0 120x38
+          group#mods-list 0,0 0x38
+            group#mod 0,0 56x38
+              group#mod-plate 0,0 0x0
+                rect#mod-edge 0,0 56x38 fill none stroke 5 #000000
+                rect#mod-line 0,0 56x38 fill none stroke 2 #f2efe8
+              text#mod-acronym 28,19 0x0 "HD" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+            group#mod 64,0 56x38
+              group#mod-plate 0,0 0x0
+                rect#mod-edge 0,0 56x38 fill none stroke 5 #000000
+                rect#mod-line 0,0 56x38 fill none stroke 2 #f2efe8
+              text#mod-acronym 28,19 0x0 "DT" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+      group#global-rank 140,2.2 91x36
+        ellipse#globe-edge 0,1.8 30x30 fill #000000
+        ellipse#globe-ring 2,3.8 26x26 fill none stroke 3 #f2efe8
+        ellipse#globe-dot 12,13.8 6x6 fill #f2efe8
+        text#global-number 37,28.8 0x0 "#12" numbers 36 w400 left/baseline #f2efe8
+
+## low-health
+group#known 0,0 840x78
+  group#avatar 5,5 68x68
+    rect#stand-in 0,0 68x68 fill #55555a
+    text#initial 34,34 0x0 "P" numbers 40 w300 center/middle #eeeeee
+    rect#hurt 0,0 68x68 fill none stroke 4 #ff6b6b opacity 0
+  text#name 92,55 0x0 "Player" display 48 w500 italic left/baseline #f2efe8
+  group#line 450,0 386x78
+    group#line-fit 155,20 231x38.2
+      group#mods-part 0,0 120x38
+        group#mods 0,0 120x38
+          group#mods-list 0,0 0x38
+            group#mod 0,0 56x38
+              group#mod-plate 0,0 0x0
+                rect#mod-edge 0,0 56x38 fill none stroke 5 #000000
+                rect#mod-line 0,0 56x38 fill none stroke 2 #f2efe8
+              text#mod-acronym 28,19 0x0 "HD" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+            group#mod 64,0 56x38
+              group#mod-plate 0,0 0x0
+                rect#mod-edge 0,0 56x38 fill none stroke 5 #000000
+                rect#mod-line 0,0 56x38 fill none stroke 2 #f2efe8
+              text#mod-acronym 28,19 0x0 "DT" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+      group#global-rank 140,2.2 91x36
+        ellipse#globe-edge 0,1.8 30x30 fill #000000
+        ellipse#globe-ring 2,3.8 26x26 fill none stroke 3 #f2efe8
+        ellipse#globe-dot 12,13.8 6x6 fill #f2efe8
+        text#global-number 37,28.8 0x0 "#12" numbers 36 w400 left/baseline #f2efe8
+
+## after-break
+group#known 0,0 840x78
+  group#avatar 5,5 68x68 rotate 0.72 origin 34,34
+    rect#stand-in 0,0 68x68 fill #55555a
+    text#initial 34,34 0x0 "P" numbers 40 w300 center/middle #eeeeee
+    rect#hurt 0,0 68x68 fill none stroke 4 #ff6b6b opacity 0.75
+  text#name 92,55 0x0 "Player" display 48 w500 italic left/baseline #f2efe8
+  group#line 450,0 386x78
+    group#line-fit 155,20 231x38.2
+      group#mods-part 0,0 120x38
+        group#mods 0,0 120x38
+          group#mods-list 0,0 0x38
+            group#mod 0,0 56x38
+              group#mod-plate 0,0 0x0
+                rect#mod-edge 0,0 56x38 fill none stroke 5 #000000
+                rect#mod-line 0,0 56x38 fill none stroke 2 #f2efe8
+              text#mod-acronym 28,19 0x0 "HD" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+            group#mod 64,0 56x38
+              group#mod-plate 0,0 0x0
+                rect#mod-edge 0,0 56x38 fill none stroke 5 #000000
+                rect#mod-line 0,0 56x38 fill none stroke 2 #f2efe8
+              text#mod-acronym 28,19 0x0 "DT" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+      group#global-rank 140,2.2 91x36
+        ellipse#globe-edge 0,1.8 30x30 fill #000000
+        ellipse#globe-ring 2,3.8 26x26 fill none stroke 3 #f2efe8
+        ellipse#globe-dot 12,13.8 6x6 fill #f2efe8
+        text#global-number 37,28.8 0x0 "#12" numbers 36 w400 left/baseline #f2efe8
+
+## kiai-beat
+group#known 0,0 840x78
+  group#avatar 5,5 68x68
+    rect#stand-in 0,0 68x68 fill #55555a
+    text#initial 34,34 0x0 "P" numbers 40 w300 center/middle #eeeeee
+    rect#hurt 0,0 68x68 fill none stroke 4 #ff6b6b opacity 0
+  text#name 92,55 0x0 "Player" display 48 w500 italic left/baseline #f2efe8
+  group#line 450,0 386x78
+    group#line-fit 155,20 231x38.2
+      group#mods-part 0,0 120x38
+        group#mods 0,0 120x38
+          group#mods-list 0,0 0x38
+            group#mod 0,0 56x38
+              group#mod-plate 0,0 0x0
+                rect#mod-edge 0,0 56x38 fill none stroke 5 #000000
+                rect#mod-line 0,0 56x38 fill none stroke 2 #f2efe8
+              text#mod-acronym 28,19 0x0 "HD" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+            group#mod 64,0 56x38
+              group#mod-plate 0,0 0x0
+                rect#mod-edge 0,0 56x38 fill none stroke 5 #000000
+                rect#mod-line 0,0 56x38 fill none stroke 2 #f2efe8
+              text#mod-acronym 28,19 0x0 "DT" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+      group#global-rank 140,2.2 91x36
+        ellipse#globe-edge 0,1.8 30x30 fill #000000
+        ellipse#globe-ring 2,3.8 26x26 fill none stroke 3 #f2efe8
+        ellipse#globe-dot 12,13.8 6x6 fill #f2efe8
+        text#global-number 37,28.8 0x0 "#12" numbers 36 w400 left/baseline #f2efe8
+
+## no-api
+group#known 0,0 840x78
+  group#avatar 5,5 68x68
+    rect#stand-in 0,0 68x68 fill #55555a
+    text#initial 34,34 0x0 "P" numbers 40 w300 center/middle #eeeeee
+    rect#hurt 0,0 68x68 fill none stroke 4 #ff6b6b opacity 0
+  text#name 92,55 0x0 "Player" display 48 w500 italic left/baseline #f2efe8
+  group#line 450,0 386x78
+    group#line-fit 266,20 120x38
+      group#mods-part 0,0 120x38
+        group#mods 0,0 120x38
+          group#mods-list 0,0 0x38
+            group#mod 0,0 56x38
+              group#mod-plate 0,0 0x0
+                rect#mod-edge 0,0 56x38 fill none stroke 5 #000000
+                rect#mod-line 0,0 56x38 fill none stroke 2 #f2efe8
+              text#mod-acronym 28,19 0x0 "HD" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+            group#mod 64,0 56x38
+              group#mod-plate 0,0 0x0
+                rect#mod-edge 0,0 56x38 fill none stroke 5 #000000
+                rect#mod-line 0,0 56x38 fill none stroke 2 #f2efe8
+              text#mod-acronym 28,19 0x0 "DT" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+
+## no-performance
+group#known 0,0 840x78
+  group#avatar 5,5 68x68
+    rect#stand-in 0,0 68x68 fill #55555a
+    text#initial 34,34 0x0 "P" numbers 40 w300 center/middle #eeeeee
+    rect#hurt 0,0 68x68 fill none stroke 4 #ff6b6b opacity 0
+  text#name 92,55 0x0 "Player" display 48 w500 italic left/baseline #f2efe8
+  group#line 450,0 386x78
+    group#line-fit 155,20 231x38.2
+      group#mods-part 0,0 120x38
+        group#mods 0,0 120x38
+          group#mods-list 0,0 0x38
+            group#mod 0,0 56x38
+              group#mod-plate 0,0 0x0
+                rect#mod-edge 0,0 56x38 fill none stroke 5 #000000
+                rect#mod-line 0,0 56x38 fill none stroke 2 #f2efe8
+              text#mod-acronym 28,19 0x0 "HD" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+            group#mod 64,0 56x38
+              group#mod-plate 0,0 0x0
+                rect#mod-edge 0,0 56x38 fill none stroke 5 #000000
+                rect#mod-line 0,0 56x38 fill none stroke 2 #f2efe8
+              text#mod-acronym 28,19 0x0 "DT" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+      group#global-rank 140,2.2 91x36
+        ellipse#globe-edge 0,1.8 30x30 fill #000000
+        ellipse#globe-ring 2,3.8 26x26 fill none stroke 3 #f2efe8
+        ellipse#globe-dot 12,13.8 6x6 fill #f2efe8
+        text#global-number 37,28.8 0x0 "#12" numbers 36 w400 left/baseline #f2efe8

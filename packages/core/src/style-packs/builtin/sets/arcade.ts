@@ -1,4 +1,6 @@
 import { ARCADE_THEME } from '../../../theme/theme.ts';
+import type { BreakBurst } from './counter-token-types.ts';
+import type { PlayerRing } from './player-token-types.ts';
 import type { PlateInk, SetTokens } from './token-types.ts';
 
 /**
@@ -9,6 +11,25 @@ const PLATE_INK: PlateInk = {
   threshold: 0.18,
   dark: { ink: '#000000', muted: '#222222' },
   light: { ink: '#ffffff', muted: '#dddddd' },
+};
+
+const BURST: BreakBurst = {
+  kind: 'burst',
+  growth: 1.15,
+  line: 4,
+  shake: [-12, 9, -5],
+  shakeMs: 360,
+  burstMs: 450,
+};
+
+const RING: PlayerRing = {
+  kind: 'ring',
+  ring: 6,
+  pulse: 0.06,
+  kiaiRing: 3,
+  kiaiGrowth: 0.15,
+  kiaiGap: 3,
+  rank: { width: 104, height: 30, y: 56, edge: 6, lean: 7, size: 20 },
 };
 
 /**
@@ -82,15 +103,7 @@ export const ARCADE_TOKENS: SetTokens = {
     nameY: 106,
     nameSize: 20,
     nameWeight: 900,
-    shape: {
-      kind: 'ring',
-      ring: 6,
-      pulse: 0.06,
-      kiaiRing: 3,
-      kiaiGrowth: 0.15,
-      kiaiGap: 3,
-      rank: { width: 104, height: 30, y: 56, edge: 6, lean: 7, size: 20 },
-    },
+    shape: RING,
   },
   leaderboard: {
     row: { height: 46, width: 300, left: 4 },
@@ -142,14 +155,7 @@ export const ARCADE_TOKENS: SetTokens = {
     comboMark: 'x',
     markPlace: 'accent-number',
     pop: { scale: 1.25, duration: 220, easing: 'out-back' },
-    breakFlash: {
-      kind: 'burst',
-      growth: 1.15,
-      line: 4,
-      shake: [-12, 9, -5],
-      shakeMs: 360,
-      burstMs: 450,
-    },
+    breakFlash: BURST,
   },
   units: { bpm: 'bpm', pp: 'pp' },
   mods: {
@@ -200,6 +206,16 @@ export const ARCADE_TOKENS: SetTokens = {
         gap: 4,
         drop: -1.5,
         ink: PLATE_INK,
+      },
+    },
+    vertical: {
+      shape: {
+        kind: 'slabs',
+        drop: 8,
+        textShadow: { x: 4, y: 4 },
+        ink: PLATE_INK,
+        ring: { ...RING, ring: 8 },
+        burst: BURST,
       },
     },
   },

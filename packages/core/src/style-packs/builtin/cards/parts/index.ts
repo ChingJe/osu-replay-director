@@ -21,6 +21,7 @@ export type { Fact } from './facts.ts';
 export { gradeFrame } from './grade-frame.ts';
 export { judgementCells } from './judgements.ts';
 export { label, labelSide } from './label.ts';
+export type { LabelSpec } from './label.ts';
 export { chartPlate } from './chart-plate.ts';
 export { legend } from './legend.ts';
 export { mapperRow } from './mapper-row.ts';

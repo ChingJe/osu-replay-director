@@ -15,6 +15,8 @@ import { RULE_COLOUR, num } from '../expr.ts';
 import { cardText, strut, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
 
+type LabelBrackets = Extract<PartContext['tokens']['label'], { kind: 'bracket' }>['small'];
+
 export interface LabelSpec {
   readonly id: string;
   /** An expression that gives the text (quote a literal: `'Score'`); no value: no label. */
@@ -43,6 +45,8 @@ export interface LabelSpec {
   readonly scoreTag?: boolean;
   /** A side note: in the looks whose labels are drawn in the accent it is not. */
   readonly quiet?: boolean;
+  /** In place of what a look that draws brackets gives its small labels. */
+  readonly brackets?: LabelBrackets;
   /** A plate of paper's second ink: `fill`, `off` px right and down of the plate (a block plate only). */
   readonly printedInk?: { readonly fill: string; readonly off: number };
 }
@@ -124,7 +128,7 @@ const CUT_CORNER_BIG = 0.3;
  */
 export function labelSide(
   context: PartContext,
-  spec: Pick<LabelSpec, 'size' | 'big' | 'scoreTag'>,
+  spec: Pick<LabelSpec, 'size' | 'big' | 'scoreTag' | 'brackets'>,
 ): number {
   const style = context.tokens.label;
   switch (style.kind) {
@@ -138,7 +142,7 @@ export function labelSide(
     case 'outline':
       return spec.scoreTag === true || spec.big === true ? 0 : Math.round(spec.size * 0.5);
     case 'bracket':
-      return spec.scoreTag === true || spec.big === true ? 0 : style.small.pad;
+      return spec.scoreTag === true || spec.big === true ? 0 : (spec.brackets ?? style.small).pad;
     default:
       return unhandled('label', style);
   }
@@ -322,7 +326,7 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
           right,
         );
       }
-      const { arm, stroke, pad, size, weight } = style.small;
+      const { arm, stroke, pad, size, weight } = spec.brackets ?? style.small;
       const quiet = spec.quiet === true ? { colour: spec.ink } : {};
       return group(
         [

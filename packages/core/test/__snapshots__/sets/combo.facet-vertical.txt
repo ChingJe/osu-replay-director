@@ -1,0 +1,89 @@
+## normal
+group#known 0,0 415x120
+  polygon#plate 0,0 0x0 6 points 0.75,24.75..0.75,95.25 #984a957291 closed fill #15111f stroke 1.5 #5a48a0
+  polygon#foot 0,0 0x0 5 points 0.75,83..0.75,95.25 #0230afb6cc closed fill #2c2342 stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,20 #f57267d0f3 closed fill #a47dff
+  group#numbers 0,0 415x120
+    group#main-line 0,0 415x120
+      group#main-fit 134,6.4 147x82
+        text#value 123,65.6 0x0 "412" numbers 82 w600 right/baseline #f3efff
+        text#unit 127,65.6 0x0 "x" numbers 40 w600 left/baseline #a49dbb
+  group#second-line 0,0 415x120
+    group#second-fit 136.9,86.2 141.2x31
+      text#second-label 0,24.8 0x0 "BEST" body 28 w800 left/baseline #a49dbb
+      text#second-value 79.2,24.8 0x0 "520x" numbers 31 w600 left/baseline #d9cbff
+
+## low-health
+group#known 0,0 415x120
+  polygon#plate 0,0 0x0 6 points 0.75,24.75..0.75,95.25 #984a957291 closed fill #15111f stroke 1.5 #5a48a0
+  polygon#foot 0,0 0x0 5 points 0.75,83..0.75,95.25 #0230afb6cc closed fill #2c2342 stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,20 #f57267d0f3 closed fill #a47dff
+  group#numbers 0,0 415x120
+    group#main-line 0,0 415x120
+      group#main-fit 134,6.4 147x82
+        text#value 123,65.6 0x0 "412" numbers 82 w600 right/baseline #f3efff
+        text#unit 127,65.6 0x0 "x" numbers 40 w600 left/baseline #a49dbb
+  group#second-line 0,0 415x120
+    group#second-fit 136.9,86.2 141.2x31
+      text#second-label 0,24.8 0x0 "BEST" body 28 w800 left/baseline #a49dbb
+      text#second-value 79.2,24.8 0x0 "520x" numbers 31 w600 left/baseline #d9cbff
+
+## after-break
+group#known 0,0 415x120
+  polygon#plate 0,0 0x0 6 points 0.75,24.75..0.75,95.25 #984a957291 closed fill #c25457 stroke 1.5 #5a48a0
+  polygon#foot 0,0 0x0 5 points 0.75,83..0.75,95.25 #0230afb6cc closed fill #2c2342 stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,20 #f57267d0f3 closed fill #a47dff
+  group#numbers 0,0 415x120
+    group#main-line 0,0 415x120
+      group#main-fit 175,6.4 65x82
+        text#value 41,65.6 0x0 "0" numbers 82 w600 right/baseline #f3efff
+        text#unit 45,65.6 0x0 "x" numbers 40 w600 left/baseline #a49dbb
+  group#second-line 0,0 415x120
+    group#second-fit 136.9,86.2 141.2x31
+      text#second-label 0,24.8 0x0 "BEST" body 28 w800 left/baseline #a49dbb
+      text#second-value 79.2,24.8 0x0 "520x" numbers 31 w600 left/baseline #d9cbff
+
+## kiai-beat
+group#known 0,0 415x120
+  polygon#plate 0,0 0x0 6 points 0.75,24.75..0.75,95.25 #984a957291 closed fill #15111f stroke 1.5 #5a48a0
+  polygon#foot 0,0 0x0 5 points 0.75,83..0.75,95.25 #0230afb6cc closed fill #2c2342 stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,20 #f57267d0f3 closed fill #a47dff
+  group#numbers 0,0 415x120
+    group#main-line 0,0 415x120
+      group#main-fit 134,6.4 147x82
+        text#value 123,65.6 0x0 "412" numbers 82 w600 right/baseline #f3efff
+        text#unit 127,65.6 0x0 "x" numbers 40 w600 left/baseline #a49dbb
+  group#second-line 0,0 415x120
+    group#second-fit 136.9,86.2 141.2x31
+      text#second-label 0,24.8 0x0 "BEST" body 28 w800 left/baseline #a49dbb
+      text#second-value 79.2,24.8 0x0 "520x" numbers 31 w600 left/baseline #d9cbff
+
+## no-api
+group#known 0,0 415x120
+  polygon#plate 0,0 0x0 6 points 0.75,24.75..0.75,95.25 #984a957291 closed fill #15111f stroke 1.5 #5a48a0
+  polygon#foot 0,0 0x0 5 points 0.75,83..0.75,95.25 #0230afb6cc closed fill #2c2342 stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,20 #f57267d0f3 closed fill #a47dff
+  group#numbers 0,0 415x120
+    group#main-line 0,0 415x120
+      group#main-fit 134,6.4 147x82
+        text#value 123,65.6 0x0 "412" numbers 82 w600 right/baseline #f3efff
+        text#unit 127,65.6 0x0 "x" numbers 40 w600 left/baseline #a49dbb
+  group#second-line 0,0 415x120
+    group#second-fit 136.9,86.2 141.2x31
+      text#second-label 0,24.8 0x0 "BEST" body 28 w800 left/baseline #a49dbb
+      text#second-value 79.2,24.8 0x0 "520x" numbers 31 w600 left/baseline #d9cbff
+
+## no-performance
+group#known 0,0 415x120
+  polygon#plate 0,0 0x0 6 points 0.75,24.75..0.75,95.25 #984a957291 closed fill #15111f stroke 1.5 #5a48a0
+  polygon#foot 0,0 0x0 5 points 0.75,83..0.75,95.25 #0230afb6cc closed fill #2c2342 stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,20 #f57267d0f3 closed fill #a47dff
+  group#numbers 0,0 415x120
+    group#main-line 0,0 415x120
+      group#main-fit 134,6.4 147x82
+        text#value 123,65.6 0x0 "412" numbers 82 w600 right/baseline #f3efff
+        text#unit 127,65.6 0x0 "x" numbers 40 w600 left/baseline #a49dbb
+  group#second-line 0,0 415x120
+    group#second-fit 136.9,86.2 141.2x31
+      text#second-label 0,24.8 0x0 "BEST" body 28 w800 left/baseline #a49dbb
+      text#second-value 79.2,24.8 0x0 "520x" numbers 31 w600 left/baseline #d9cbff

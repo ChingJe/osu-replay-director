@@ -1,0 +1,117 @@
+## normal
+group#board 0,0 568x75
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,74.25 #4ac97afa49 closed fill #15111f stroke 1.5 #5a48a0
+  group#flashes 0,0 0x0
+  group#strip 0,0 568x75 clip
+    group#rows 0,0 0x0
+      group#row 0,0 0x0
+        group#gap-part 0,0 0x0
+          polygon#arrow 156,22 0x0 3 points 0,18..11,0 #d1e690674a closed fill #a47dff
+          group#gap-fit 188,14.6 95x38
+            text#gap 0,30.4 0x0 "1.54M" numbers 38 w600 left/baseline #f3efff
+        text#rival 548,44 0x0 "Cedar" body 33 w500 right/baseline #d9cbff
+    polygon#place-facet 0,0 0x0 5 points 0,14..0,75 #0af7afdce6 closed fill #a47dff
+    group#place 0,0 0x0
+      text#rank 66,54 0x0 "#4" numbers 46 w700 center/baseline #111111
+  rect#track 146,59 398x7 fill #2c2342
+  group#bars 0,0 0x0
+    rect#bar 146,59 320.7x7 fill #a47dff
+
+## low-health
+group#board 0,0 568x75
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,74.25 #4ac97afa49 closed fill #15111f stroke 1.5 #5a48a0
+  group#flashes 0,0 0x0
+  group#strip 0,0 568x75 clip
+    group#rows 0,0 0x0
+      group#row 0,0 0x0
+        group#gap-part 0,0 0x0
+          polygon#arrow 156,22 0x0 3 points 0,18..11,0 #d1e690674a closed fill #a47dff
+          group#gap-fit 188,14.6 95x38
+            text#gap 0,30.4 0x0 "1.54M" numbers 38 w600 left/baseline #f3efff
+        text#rival 548,44 0x0 "Cedar" body 33 w500 right/baseline #d9cbff
+    polygon#place-facet 0,0 0x0 5 points 0,14..0,75 #0af7afdce6 closed fill #a47dff
+    group#place 0,0 0x0
+      text#rank 66,54 0x0 "#4" numbers 46 w700 center/baseline #111111
+  rect#track 146,59 398x7 fill #2c2342
+  group#bars 0,0 0x0
+    rect#bar 146,59 320.7x7 fill #a47dff
+
+## after-break
+group#board 0,0 568x75
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,74.25 #4ac97afa49 closed fill #15111f stroke 1.5 #5a48a0
+  group#flashes 0,0 0x0
+  group#strip 0,0 568x75 clip
+    group#rows 0,0 0x0
+      group#row 0,0 0x0
+        group#gap-part 0,0 0x0
+          polygon#arrow 156,22 0x0 3 points 0,18..11,0 #d1e690674a closed fill #a47dff
+          group#gap-fit 188,14.6 95x38
+            text#gap 0,30.4 0x0 "1.54M" numbers 38 w600 left/baseline #f3efff
+        text#rival 548,44 0x0 "Cedar" body 33 w500 right/baseline #d9cbff
+    polygon#place-facet 0,0 0x0 5 points 0,14..0,75 #0af7afdce6 closed fill #a47dff
+    group#place 0,0 0x0
+      text#rank 66,54 0x0 "#4" numbers 46 w700 center/baseline #111111
+  rect#track 146,59 398x7 fill #2c2342
+  group#bars 0,0 0x0
+    rect#bar 146,59 320.7x7 fill #a47dff
+
+## kiai-beat
+group#board 0,0 568x75
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,74.25 #4ac97afa49 closed fill #15111f stroke 1.5 #5a48a0
+  group#flashes 0,0 0x0
+  group#strip 0,0 568x75 clip
+    group#rows 0,0 0x0
+      group#row 0,0 0x0
+        group#gap-part 0,0 0x0
+          polygon#arrow 156,22 0x0 3 points 0,18..11,0 #d1e690674a closed fill #a47dff
+          group#gap-fit 188,14.6 95x38
+            text#gap 0,30.4 0x0 "1.54M" numbers 38 w600 left/baseline #f3efff
+        text#rival 548,44 0x0 "Cedar" body 33 w500 right/baseline #d9cbff
+    polygon#place-facet 0,0 0x0 5 points 0,14..0,75 #0af7afdce6 closed fill #a47dff
+    group#place 0,0 0x0
+      text#rank 66,54 0x0 "#4" numbers 46 w700 center/baseline #111111
+  rect#track 146,59 398x7 fill #2c2342
+  group#bars 0,0 0x0
+    rect#bar 146,59 320.7x7 fill #a47dff
+
+## no-api
+
+## no-performance
+
+## long-mods
+group#board 0,0 568x75
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,74.25 #4ac97afa49 closed fill #15111f stroke 1.5 #5a48a0
+  group#flashes 0,0 0x0
+  group#strip 0,0 568x75 clip
+    group#rows 0,0 0x0
+      group#row 0,0 0x0
+        group#gap-part 0,0 0x0
+          polygon#arrow 156,22 0x0 3 points 0,18..11,0 #d1e690674a closed fill #a47dff
+          group#gap-fit 188,14.6 95x38
+            text#gap 0,30.4 0x0 "1.54M" numbers 38 w600 left/baseline #f3efff
+        text#rival 548,44 0x0 "Cedar" body 33 w500 right/baseline #d9cbff
+    polygon#place-facet 0,0 0x0 5 points 0,14..0,75 #0af7afdce6 closed fill #a47dff
+    group#place 0,0 0x0
+      text#rank 66,54 0x0 "#4" numbers 46 w700 center/baseline #111111
+  rect#track 146,59 398x7 fill #2c2342
+  group#bars 0,0 0x0
+    rect#bar 146,59 320.7x7 fill #a47dff
+
+## row-mod-icons
+group#board 0,0 568x75
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,74.25 #4ac97afa49 closed fill #15111f stroke 1.5 #5a48a0
+  group#flashes 0,0 0x0
+  group#strip 0,0 568x75 clip
+    group#rows 0,0 0x0
+      group#row 0,0 0x0
+        group#gap-part 0,0 0x0
+          polygon#arrow 156,22 0x0 3 points 0,18..11,0 #d1e690674a closed fill #a47dff
+          group#gap-fit 188,14.6 95x38
+            text#gap 0,30.4 0x0 "1.54M" numbers 38 w600 left/baseline #f3efff
+        text#rival 548,44 0x0 "Cedar" body 33 w500 right/baseline #d9cbff
+    polygon#place-facet 0,0 0x0 5 points 0,14..0,75 #0af7afdce6 closed fill #a47dff
+    group#place 0,0 0x0
+      text#rank 66,54 0x0 "#4" numbers 46 w700 center/baseline #111111
+  rect#track 146,59 398x7 fill #2c2342
+  group#bars 0,0 0x0
+    rect#bar 146,59 320.7x7 fill #a47dff

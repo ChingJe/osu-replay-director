@@ -1,0 +1,337 @@
+import { STYLE_PACK_LIMITS } from '../../../../styles/style-pack-limits.ts';
+import type { StyleNode } from '../../../types.ts';
+import { oneLine, standInPicture, starPoints } from '../../shared.ts';
+import { displayFace, platePalette, setText } from '../tokens.ts';
+import type { SetTokens } from '../token-types.ts';
+import { onBaseline } from './geometry.ts';
+
+export const STARS_SHOWN = 'var(--stars) and beatmap.stars.text != null';
+export const DIFFICULTY_SHOWN = "var(--difficulty) and (beatmap.version ?? '') != ''";
+
+/** The room of a star rating of `size` px whose characters are `advance` of the size wide in the look's font. */
+export function starsRoom(size: number, advance: number): string {
+  return `length(beatmap.stars.text ?? '') * ${size * advance}`;
+}
+
+export function songStar(x: number | string, y: number, radius: number, fill: string): StyleNode {
+  return { type: 'polygon', id: 'star', x, y, points: starPoints(radius), fill };
+}
+
+export function songStars(
+  tokens: SetTokens,
+  at: {
+    readonly x: number;
+    readonly y: number;
+    readonly size: number;
+    readonly colour?: string;
+    readonly room?: number;
+  },
+): StyleNode {
+  return onBaseline(
+    setText(tokens, {
+      id: 'stars',
+      text: '{beatmap.stars.text}',
+      x: at.x,
+      y: at.y,
+      size: at.size,
+      weight: tokens.numberWeight,
+      ...(at.colour === undefined ? {} : { colour: at.colour, shadow: false }),
+      ...(at.room === undefined ? {} : { maxWidth: at.room, shrink: 'both' }),
+    }),
+  );
+}
+
+export function songTitle(
+  tokens: SetTokens,
+  at: {
+    readonly x?: number | string;
+    readonly y: number;
+    readonly align?: 'center' | 'right';
+    readonly size: number;
+    readonly weight: number;
+    readonly room: number | string;
+    readonly floor: number;
+  },
+): StyleNode {
+  return onBaseline(
+    setText(tokens, {
+      id: 'title',
+      text: "{beatmap.title ?? ''}",
+      ...(at.x === undefined ? {} : { x: at.x }),
+      y: at.y,
+      ...(at.align === undefined ? {} : { align: at.align }),
+      font: 'theme.display',
+      ...displayFace(tokens),
+      size: at.size,
+      weight: at.weight,
+      ...oneLine(at.room, at.floor),
+    }),
+  );
+}
+
+export function songDifficulty(
+  tokens: SetTokens,
+  at: {
+    readonly x: number | string;
+    readonly y: number;
+    readonly align?: 'center' | 'right';
+    readonly size: number;
+    readonly weight: number;
+    readonly colour: string;
+    readonly room: number | string;
+    readonly floor: number;
+    /** The name alone, for a look that sets it apart without brackets. */
+    readonly bare?: true;
+  },
+): StyleNode {
+  return onBaseline(
+    setText(tokens, {
+      id: 'difficulty',
+      visible: DIFFICULTY_SHOWN,
+      text: at.bare === true ? '{beatmap.version}' : '[{beatmap.version}]',
+      x: at.x,
+      y: at.y,
+      ...(at.align === undefined ? {} : { align: at.align }),
+      font: 'theme.body',
+      size: at.size,
+      weight: at.weight,
+      colour: at.colour,
+      ...oneLine(at.room, at.floor),
+    }),
+  );
+}
+
+export function playerName(
+  tokens: SetTokens,
+  at: {
+    readonly x: number | string;
+    readonly y: number;
+    readonly align?: 'center' | 'right';
+    readonly size: number;
+    readonly weight: number;
+    readonly room: number | string;
+  },
+): StyleNode {
+  return onBaseline(
+    setText(tokens, {
+      id: 'name',
+      visible: 'var(--name) and player.name != null',
+      text: '{ellipsis(player.name, 18)}',
+      x: at.x,
+      y: at.y,
+      ...(at.align === undefined ? {} : { align: at.align }),
+      font: 'theme.display',
+      ...displayFace(tokens),
+      size: at.size,
+      weight: at.weight,
+      maxWidth: at.room,
+      shrink: 'both',
+    }),
+  );
+}
+
+export function playerPicture(
+  tokens: SetTokens,
+  spec: {
+    readonly x: number;
+    readonly y: number;
+    readonly side: number;
+    readonly radius: number;
+    readonly initial: { readonly size: number; readonly weight: number };
+    readonly edge: number;
+    /** What is drawn under and over the picture and moves with it. */
+    readonly under?: readonly StyleNode[];
+    readonly over?: readonly StyleNode[];
+    readonly scale?: string;
+  },
+): StyleNode {
+  const { x, y, side, radius } = spec;
+  return {
+    type: 'group',
+    id: 'avatar',
+    visible: 'var(--avatar)',
+    x,
+    y,
+    width: side,
+    height: side,
+    origin: ['50%', '50%'],
+    ...(spec.scale === undefined ? {} : { scale: spec.scale }),
+    animations: [{ keyframes: 'shake', on: 'miss', duration: '300ms', easing: 'ease-out' }],
+    children: [
+      ...(spec.under ?? []),
+      ...standInPicture({
+        avatar: 'player.avatar',
+        side,
+        radius,
+        fill: tokens.palette.standIn,
+        pictureId: 'picture',
+        initial: setText(tokens, {
+          id: 'initial',
+          text: "{initial(player.name) ?? '?'}",
+          visible: 'player.avatar == null',
+          x: side / 2,
+          y: side / 2,
+          align: 'center',
+          size: spec.initial.size,
+          weight: spec.initial.weight,
+          colour: tokens.palette.standInInk,
+        }),
+      }),
+      ...(spec.over ?? []),
+      {
+        type: 'rect',
+        id: 'hurt',
+        width: side,
+        height: side,
+        radius,
+        opacity: 0,
+        stroke: { width: spec.edge, colour: 'theme.judgement.miss' },
+        animations: [{ keyframes: 'hurt', on: 'miss', duration: '400ms', easing: 'linear' }],
+      },
+    ],
+  };
+}
+
+export function playerMods(
+  tokens: SetTokens,
+  spec: {
+    readonly width: number;
+    readonly height: number;
+    readonly gap: number;
+    readonly size: number;
+    readonly weight: number;
+    readonly ink?: string;
+    /** How much wider than `width` the plate is, for plates that lean over the next one. */
+    readonly overhang?: number;
+    /** What is under the acronym of a mod without an icon; the ids and when it shows are given here. */
+    readonly plate: StyleNode;
+  },
+): StyleNode {
+  const { width, height, gap, overhang = 0 } = spec;
+  return {
+    type: 'group',
+    id: 'mods',
+    visible: 'var(--showMods) and (length(play.modList) ?? 0) > 0',
+    hug: true,
+    height,
+    children: [
+      {
+        type: 'repeat',
+        id: 'mods-list',
+        each: 'play.modList',
+        max: STYLE_PACK_LIMITS.mods,
+        x: 0,
+        y: 0,
+        width: 0,
+        height,
+        layout: { direction: 'row', gap },
+        item: {
+          type: 'group',
+          id: 'mod',
+          width: `item.icon != null ? ${height} * item.icon.aspect : ${width}`,
+          height,
+          children: [
+            {
+              type: 'image',
+              id: 'mod-icon',
+              visible: 'item.icon != null',
+              src: 'item.icon',
+              width: `${height} * item.icon.aspect`,
+              height,
+              fit: 'contain',
+            },
+            { ...spec.plate, id: 'mod-plate', visible: 'item.icon == null' },
+            {
+              ...setText(tokens, {
+                id: 'mod-acronym',
+                visible: 'item.icon == null',
+                text: '{item.acronym}',
+                x: (width + overhang) / 2,
+                y: height / 2,
+                align: 'center',
+                size: spec.size,
+                weight: spec.weight,
+                colour: spec.ink ?? platePalette(tokens).smallInk,
+                maxWidth: width - 4,
+                shrink: 'both',
+                shadow: false,
+              }),
+              textEdge: 'cap',
+            },
+          ],
+        },
+      },
+    ],
+  };
+}
+
+const GLOBAL_RANK = "'#' + thousands(player.globalRank)";
+
+export const RANK_LENGTH = `length(${GLOBAL_RANK})`;
+
+export function globalRank(
+  tokens: SetTokens,
+  spec: {
+    readonly height: number;
+    readonly y: number;
+    readonly size: number;
+    readonly ink?: string;
+    readonly globe: { readonly radius: number; readonly line: number; readonly gap: number };
+    readonly edge?: { readonly width: number; readonly colour: string };
+  },
+): StyleNode {
+  const { height, globe } = spec;
+  const ink = spec.ink ?? 'theme.text';
+  const middle = height / 2;
+  const { edge } = spec;
+  return {
+    type: 'group',
+    id: 'global-rank',
+    visible: 'var(--ranks) and player.globalRank != null',
+    hug: true,
+    height,
+    children: [
+      ...(edge === undefined
+        ? []
+        : [
+            {
+              type: 'ellipse',
+              id: 'globe-edge',
+              x: -edge.width,
+              y: middle - globe.radius - edge.width,
+              width: 2 * (globe.radius + edge.width),
+              height: 2 * (globe.radius + edge.width),
+              fill: edge.colour,
+            } as const,
+          ]),
+      {
+        type: 'ellipse',
+        id: 'globe-ring',
+        y: middle - globe.radius,
+        width: 2 * globe.radius,
+        height: 2 * globe.radius,
+        stroke: { width: globe.line, colour: ink },
+      },
+      {
+        type: 'ellipse',
+        id: 'globe-dot',
+        x: globe.radius - globe.line,
+        y: middle - globe.line,
+        width: 2 * globe.line,
+        height: 2 * globe.line,
+        fill: ink,
+      },
+      onBaseline(
+        setText(tokens, {
+          id: 'global-number',
+          text: `{${GLOBAL_RANK}}`,
+          x: 2 * globe.radius + globe.gap,
+          y: spec.y,
+          size: spec.size,
+          weight: tokens.numberWeight,
+          ...(spec.ink === undefined ? {} : { colour: spec.ink, shadow: false }),
+        }),
+      ),
+    ],
+  };
+}

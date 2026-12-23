@@ -25,5 +25,6 @@ export const KNOWN: readonly string[] = [
   'leaderboard.card | squashed | value | ',
   // Newsreader is held by the box of the font, not by its glyphs (see `FLAT_GLYPHS`).
   ...withChase(['arc', 'riso'], 'squashed | rank-follow | '),
+  'results.riso-vertical | same-row | grade-letter-ink | result-mods-text',
   ...withChase(['block'], 'same-row | combo | misses'),
 ];

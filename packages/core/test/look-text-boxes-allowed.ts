@@ -20,7 +20,7 @@ const NAME_SHRUNK_TO_FIT =
   'A name is a username, never cut and with no least size: when it is wider than the room the rank or the mods leave it (the wide measurer draws every letter as wide as a W) it is made smaller, evenly in width and height, below the least size a title is shrunk to.';
 
 export const ALLOWED: readonly Allowed[] = [
-  ...allow('builtin:results', ['riso'], {
+  ...allow('builtin:results', ['riso', 'riso-vertical'], {
     rule: 'same-row',
     a: 'grade-letter-ink',
     b: 'grade-letter',

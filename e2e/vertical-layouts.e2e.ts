@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   BUILTIN_LAYOUT_PRESETS,
+  BUILTIN_PACKS,
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
   REFERENCE_FRAMES,
@@ -15,6 +16,7 @@ import type { EditTimeline, LayoutPresetTracks } from '@ord/core/edit';
 import { newFolder } from '@ord/core/style-commands';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { VERTICAL_LOOKS } from '../packages/core/test/vertical-fixtures.ts';
 import { makePng } from '../test-support/images.ts';
 import type { Rgba } from '../test-support/images.ts';
 import { stylePackZip } from '../test-support/style-packs.ts';
@@ -55,20 +57,20 @@ const BACKDROP = [
   { x: 0, y: 1560, width: 1080, height: 360 },
 ];
 
-/** Where `Arc Vertical` writes: the boxes of its vertical styles that need no leaderboard. */
-const ARC_VERTICAL_PARTS = {
-  song: { x: 120, y: 212, width: 346, height: 108 },
-  player: { x: 470, y: 202, width: 490, height: 140 },
-  combo: { x: 120, y: 1361, width: 415, height: 136 },
-  pp: { x: 545, y: 1361, width: 415, height: 136 },
-};
-
 interface Box {
   readonly x: number;
   readonly y: number;
   readonly width: number;
   readonly height: number;
 }
+
+const partsOf = (look: string): [string, Box][] =>
+  ['mapInfo', 'playerInfo', 'combo', 'pp'].map((type) => {
+    const { manifest } = BUILTIN_PACKS.find(
+      (pack) => pack.manifest.id === `builtin:${type}.${look}-vertical`,
+    )!;
+    return [type, { ...manifest.place, ...manifest.box }];
+  });
 
 let launched: LaunchedApp;
 let page: Page;
@@ -156,13 +158,21 @@ function differenceOf(horizontal: Buffer, vertical: Buffer): { worst: number; me
   return { worst, mean: sum / count };
 }
 
-/** The darkest and the whitest pixel in `box` of a picture `width` wide: the least of the three colours of each. */
-function whitenessOf(pixels: Buffer, width: number, box: Box): { least: number; most: number } {
+/**
+ * The darkest and the whitest pixel in `box` of a picture `width` wide: of the three colours of
+ * each the least, or what `level` takes of them.
+ */
+function whitenessOf(
+  pixels: Buffer,
+  width: number,
+  box: Box,
+  level: (...colours: number[]) => number = Math.min,
+): { least: number; most: number } {
   let [least, most] = [255, 0];
   for (let y = box.y; y < box.y + box.height; y++) {
     for (let x = box.x; x < box.x + box.width; x++) {
       const at = (y * width + x) * 4;
-      const white = Math.min(pixels[at]!, pixels[at + 1]!, pixels[at + 2]!);
+      const white = level(pixels[at]!, pixels[at + 1]!, pixels[at + 2]!);
       least = Math.min(least, white);
       most = Math.max(most, white);
     }
@@ -329,13 +339,13 @@ describe('a horizontal layout preset in a vertical project', () => {
   }, 300_000);
 });
 
-describe('Arc Vertical', () => {
+describe.each(VERTICAL_LOOKS)('the vertical layout of %s', (look) => {
   it('draws its own playfield and every element round it, and none of the added texts', async () => {
     await reopenAs('vertical');
-    const timeline = await applyRow('builtin:arc-vertical');
+    const timeline = await applyRow(`builtin:${look}-vertical`);
     expect(elementClipsOf(timeline).filter(({ type }) => type === 'text')).toEqual([]);
     const styles = elementClipsOf(timeline).map(({ styleId }) => styleId);
-    expect(styles.filter((id) => id.endsWith('.arc-vertical'))).toHaveLength(5);
+    expect(styles.filter((id) => id.endsWith(`.${look}-vertical`))).toHaveLength(5);
     const at = momentsOf(timeline)[1]!;
     const frame = await previewPixels(page, at);
     const { width, height } = REFERENCE_FRAMES.vertical;
@@ -343,9 +353,10 @@ describe('Arc Vertical', () => {
       const offset = (y * width + x) * 4;
       return [frame[offset]!, frame[offset + 1]!, frame[offset + 2]!, frame[offset + 3]!];
     };
-    await saveShotOf(() => makePng(width, height, pixel), 'vertical-layouts-arc-vertical');
-    for (const [name, box] of Object.entries(ARC_VERTICAL_PARTS)) {
-      const { least, most } = whitenessOf(frame, 1080, box);
+    await saveShotOf(() => makePng(width, height, pixel), `vertical-layouts-${look}-vertical`);
+    for (const [name, box] of partsOf(look)) {
+      // The most of the three: a plate may be in a full colour.
+      const { least, most } = whitenessOf(frame, 1080, box, Math.max);
       expect(most - least, name).toBeGreaterThan(100);
     }
     expect(render.errors).toEqual([]);
@@ -364,7 +375,7 @@ describe('the list of layout presets', () => {
     await page.waitForSelector(`[data-layout-preset="layoutPreset:${wide.id}"]`);
     expect(await page.locator(tallRow).count()).toBe(0);
     expect(await page.textContent('[data-studio="vertical-layouts"]')).toBe(
-      '2 vertical layouts are in 9:16 projects',
+      `${VERTICAL_LOOKS.length + 1} vertical layouts are in 9:16 projects`,
     );
     await saveShot(page, 'vertical-layouts-list-horizontal');
 

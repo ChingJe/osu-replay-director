@@ -31,7 +31,11 @@ function textHeights(nodes: readonly FrameNode[], scale = 1): { text: string; he
 
 /** The texts `manifest` draws under `SMALLEST` px in every state, in the preset's box. */
 function smallTexts(manifest: StylePackManifest, theme: Readonly<ComponentTheme>): string[] {
-  const preset = LAYOUT_BOXES[manifest.type as keyof typeof LAYOUT_BOXES] ?? manifest.box;
+  // The layout presets draw a vertical style in its own box.
+  const preset =
+    manifest.orientation === 'vertical'
+      ? manifest.box
+      : (LAYOUT_BOXES[manifest.type as keyof typeof LAYOUT_BOXES] ?? manifest.box);
   const box = { width: preset.width, height: preset.height };
   const fills = manifest.box.resize === 'fill';
   // A pack that scales with its box is drawn at the scale that fits it in the box.

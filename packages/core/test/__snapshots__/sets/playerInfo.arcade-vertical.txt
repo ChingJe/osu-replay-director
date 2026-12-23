@@ -1,0 +1,160 @@
+## normal
+group#known 0,0 528x168
+  polygon#name-slab 164,6 0x0 4 points 0,0..20,54 #5000153955 closed fill #111111
+  text#name 346,47 0x0 "Player" display 40 w900 center/baseline #ffffff shadow 4,4 blur 0 #000000
+  group#line 190,66 338x44
+    group#line-fit 0,0 268x44
+      group#rank-part 0,0 154x44
+        polygon#rank-slab 0,0 0x0 4 points 0,0..16,44 #e106284609 closed fill #ffffff
+        group#rank-line 0,0 164x44
+          group#rank-fit 44,8.4 76x32
+            group#global-rank 0,0 76x32
+              ellipse#globe-ring 0,2.6 22x22 fill none stroke 4 #000000
+              ellipse#globe-dot 7,9.6 8x8 fill #000000
+              text#global-number 28,25.6 0x0 "#12" numbers 32 w900 left/baseline #000000
+      group#mods 154,0 114x44
+        group#mods-list 0,0 0x44
+          group#mod 0,0 52x44
+            polygon#mod-plate 0,0 0x0 4 points 0,0..16,44 #6bd26f5e3c closed fill #2a2a2a
+            text#mod-acronym 31,22 0x0 "HD" numbers 28 w900 center/middle #ffffff cap 19.6 shift 0,1.4
+          group#mod 52,0 52x44
+            polygon#mod-plate 0,0 0x0 4 points 0,0..16,44 #6bd26f5e3c closed fill #2a2a2a
+            text#mod-acronym 31,22 0x0 "DT" numbers 28 w900 center/middle #ffffff cap 19.6 shift 0,1.4
+  group#avatar 28,28 112x112 scale 1.04,1.04 origin 56,56
+    ellipse#picture-ring -8,-8 128x128 fill #c6f432
+    rect#stand-in 0,0 112x112 fill #2a2a2a
+    text#initial 56,56 0x0 "P" numbers 60 w900 center/middle #ffffff shadow 4,4 blur 0 #000000
+    rect#hurt 0,0 112x112 fill none stroke 8 #ff6b6b opacity 0
+
+## low-health
+group#known 0,0 528x168
+  polygon#name-slab 164,6 0x0 4 points 0,0..20,54 #5000153955 closed fill #111111
+  text#name 346,47 0x0 "Player" display 40 w900 center/baseline #ffffff shadow 4,4 blur 0 #000000
+  group#line 190,66 338x44
+    group#line-fit 0,0 268x44
+      group#rank-part 0,0 154x44
+        polygon#rank-slab 0,0 0x0 4 points 0,0..16,44 #e106284609 closed fill #ffffff
+        group#rank-line 0,0 164x44
+          group#rank-fit 44,8.4 76x32
+            group#global-rank 0,0 76x32
+              ellipse#globe-ring 0,2.6 22x22 fill none stroke 4 #000000
+              ellipse#globe-dot 7,9.6 8x8 fill #000000
+              text#global-number 28,25.6 0x0 "#12" numbers 32 w900 left/baseline #000000
+      group#mods 154,0 114x44
+        group#mods-list 0,0 0x44
+          group#mod 0,0 52x44
+            polygon#mod-plate 0,0 0x0 4 points 0,0..16,44 #6bd26f5e3c closed fill #2a2a2a
+            text#mod-acronym 31,22 0x0 "HD" numbers 28 w900 center/middle #ffffff cap 19.6 shift 0,1.4
+          group#mod 52,0 52x44
+            polygon#mod-plate 0,0 0x0 4 points 0,0..16,44 #6bd26f5e3c closed fill #2a2a2a
+            text#mod-acronym 31,22 0x0 "DT" numbers 28 w900 center/middle #ffffff cap 19.6 shift 0,1.4
+  group#avatar 28,28 112x112 scale 1.04,1.04 origin 56,56
+    ellipse#picture-ring -8,-8 128x128 fill #c6f432
+    rect#stand-in 0,0 112x112 fill #2a2a2a
+    text#initial 56,56 0x0 "P" numbers 60 w900 center/middle #ffffff shadow 4,4 blur 0 #000000
+    rect#hurt 0,0 112x112 fill none stroke 8 #ff6b6b opacity 0
+
+## after-break
+group#known 0,0 528x168
+  polygon#name-slab 164,6 0x0 4 points 0,0..20,54 #5000153955 closed fill #111111
+  text#name 346,47 0x0 "Player" display 40 w900 center/baseline #ffffff shadow 4,4 blur 0 #000000
+  group#line 190,66 338x44
+    group#line-fit 0,0 268x44
+      group#rank-part 0,0 154x44
+        polygon#rank-slab 0,0 0x0 4 points 0,0..16,44 #e106284609 closed fill #ffffff
+        group#rank-line 0,0 164x44
+          group#rank-fit 44,8.4 76x32
+            group#global-rank 0,0 76x32
+              ellipse#globe-ring 0,2.6 22x22 fill none stroke 4 #000000
+              ellipse#globe-dot 7,9.6 8x8 fill #000000
+              text#global-number 28,25.6 0x0 "#12" numbers 32 w900 left/baseline #000000
+      group#mods 154,0 114x44
+        group#mods-list 0,0 0x44
+          group#mod 0,0 52x44
+            polygon#mod-plate 0,0 0x0 4 points 0,0..16,44 #6bd26f5e3c closed fill #2a2a2a
+            text#mod-acronym 31,22 0x0 "HD" numbers 28 w900 center/middle #ffffff cap 19.6 shift 0,1.4
+          group#mod 52,0 52x44
+            polygon#mod-plate 0,0 0x0 4 points 0,0..16,44 #6bd26f5e3c closed fill #2a2a2a
+            text#mod-acronym 31,22 0x0 "DT" numbers 28 w900 center/middle #ffffff cap 19.6 shift 0,1.4
+  group#avatar 28,28 112x112 rotate 0.72 scale 1.04,1.04 origin 56,56
+    ellipse#picture-ring -8,-8 128x128 fill #c6f432
+    rect#stand-in 0,0 112x112 fill #2a2a2a
+    text#initial 56,56 0x0 "P" numbers 60 w900 center/middle #ffffff shadow 4,4 blur 0 #000000
+    rect#hurt 0,0 112x112 fill none stroke 8 #ff6b6b opacity 0.75
+
+## kiai-beat
+group#known 0,0 528x168
+  polygon#name-slab 164,6 0x0 4 points 0,0..20,54 #5000153955 closed fill #111111
+  text#name 346,47 0x0 "Player" display 40 w900 center/baseline #ffffff shadow 4,4 blur 0 #000000
+  group#line 190,66 338x44
+    group#line-fit 0,0 268x44
+      group#rank-part 0,0 154x44
+        polygon#rank-slab 0,0 0x0 4 points 0,0..16,44 #e106284609 closed fill #ffffff
+        group#rank-line 0,0 164x44
+          group#rank-fit 44,8.4 76x32
+            group#global-rank 0,0 76x32
+              ellipse#globe-ring 0,2.6 22x22 fill none stroke 4 #000000
+              ellipse#globe-dot 7,9.6 8x8 fill #000000
+              text#global-number 28,25.6 0x0 "#12" numbers 32 w900 left/baseline #000000
+      group#mods 154,0 114x44
+        group#mods-list 0,0 0x44
+          group#mod 0,0 52x44
+            polygon#mod-plate 0,0 0x0 4 points 0,0..16,44 #6bd26f5e3c closed fill #2a2a2a
+            text#mod-acronym 31,22 0x0 "HD" numbers 28 w900 center/middle #ffffff cap 19.6 shift 0,1.4
+          group#mod 52,0 52x44
+            polygon#mod-plate 0,0 0x0 4 points 0,0..16,44 #6bd26f5e3c closed fill #2a2a2a
+            text#mod-acronym 31,22 0x0 "DT" numbers 28 w900 center/middle #ffffff cap 19.6 shift 0,1.4
+  group#avatar 28,28 112x112 scale 1.06,1.06 origin 56,56
+    ellipse#picture-ring -8,-8 128x128 fill #c6f432
+    rect#stand-in 0,0 112x112 fill #2a2a2a
+    text#initial 56,56 0x0 "P" numbers 60 w900 center/middle #ffffff shadow 4,4 blur 0 #000000
+    rect#hurt 0,0 112x112 fill none stroke 8 #ff6b6b opacity 0
+  ellipse#kiai-ring 14,14 140x140 fill none stroke 3 #c6f432
+
+## no-api
+group#known 0,0 528x168
+  polygon#name-slab 164,6 0x0 4 points 0,0..20,54 #5000153955 closed fill #111111
+  text#name 346,47 0x0 "Player" display 40 w900 center/baseline #ffffff shadow 4,4 blur 0 #000000
+  group#line 190,66 338x44
+    group#line-fit 0,0 114x44
+      group#mods 0,0 114x44
+        group#mods-list 0,0 0x44
+          group#mod 0,0 52x44
+            polygon#mod-plate 0,0 0x0 4 points 0,0..16,44 #6bd26f5e3c closed fill #2a2a2a
+            text#mod-acronym 31,22 0x0 "HD" numbers 28 w900 center/middle #ffffff cap 19.6 shift 0,1.4
+          group#mod 52,0 52x44
+            polygon#mod-plate 0,0 0x0 4 points 0,0..16,44 #6bd26f5e3c closed fill #2a2a2a
+            text#mod-acronym 31,22 0x0 "DT" numbers 28 w900 center/middle #ffffff cap 19.6 shift 0,1.4
+  group#avatar 28,28 112x112 scale 1.04,1.04 origin 56,56
+    ellipse#picture-ring -8,-8 128x128 fill #c6f432
+    rect#stand-in 0,0 112x112 fill #2a2a2a
+    text#initial 56,56 0x0 "P" numbers 60 w900 center/middle #ffffff shadow 4,4 blur 0 #000000
+    rect#hurt 0,0 112x112 fill none stroke 8 #ff6b6b opacity 0
+
+## no-performance
+group#known 0,0 528x168
+  polygon#name-slab 164,6 0x0 4 points 0,0..20,54 #5000153955 closed fill #111111
+  text#name 346,47 0x0 "Player" display 40 w900 center/baseline #ffffff shadow 4,4 blur 0 #000000
+  group#line 190,66 338x44
+    group#line-fit 0,0 268x44
+      group#rank-part 0,0 154x44
+        polygon#rank-slab 0,0 0x0 4 points 0,0..16,44 #e106284609 closed fill #ffffff
+        group#rank-line 0,0 164x44
+          group#rank-fit 44,8.4 76x32
+            group#global-rank 0,0 76x32
+              ellipse#globe-ring 0,2.6 22x22 fill none stroke 4 #000000
+              ellipse#globe-dot 7,9.6 8x8 fill #000000
+              text#global-number 28,25.6 0x0 "#12" numbers 32 w900 left/baseline #000000
+      group#mods 154,0 114x44
+        group#mods-list 0,0 0x44
+          group#mod 0,0 52x44
+            polygon#mod-plate 0,0 0x0 4 points 0,0..16,44 #6bd26f5e3c closed fill #2a2a2a
+            text#mod-acronym 31,22 0x0 "HD" numbers 28 w900 center/middle #ffffff cap 19.6 shift 0,1.4
+          group#mod 52,0 52x44
+            polygon#mod-plate 0,0 0x0 4 points 0,0..16,44 #6bd26f5e3c closed fill #2a2a2a
+            text#mod-acronym 31,22 0x0 "DT" numbers 28 w900 center/middle #ffffff cap 19.6 shift 0,1.4
+  group#avatar 28,28 112x112 scale 1.04,1.04 origin 56,56
+    ellipse#picture-ring -8,-8 128x128 fill #c6f432
+    rect#stand-in 0,0 112x112 fill #2a2a2a
+    text#initial 56,56 0x0 "P" numbers 60 w900 center/middle #ffffff shadow 4,4 blur 0 #000000
+    rect#hurt 0,0 112x112 fill none stroke 8 #ff6b6b opacity 0

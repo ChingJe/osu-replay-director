@@ -72,6 +72,7 @@ export function paperStrain(
       { key: 'aim', kind: 'colour', label: 'Aim colour', default: shape.aim },
       { key: 'speed', kind: 'colour', label: 'Speed colour', default: shape.speed },
       { key: 'reading', kind: 'colour', label: 'Reading colour', default: shape.reading },
+      { key: 'title', kind: 'boolean', label: 'Title', default: true },
       { key: 'legend', kind: 'boolean', label: 'Legend', default: true },
       { key: 'dim', kind: 'boolean', label: 'Dim the part not played', default: true },
       { key: 'showReading', kind: 'boolean', label: 'Show reading', default: true },
@@ -92,6 +93,7 @@ export function paperStrain(
           paperPlate(shape, 'plate', { width: plateWidth, height: HEIGHT - off, off }),
           paperLabel(tokens, shape.title.size, {
             id: 'title',
+            visible: 'var(--title)',
             text: 'Difficulty',
             x: shape.title.x,
             y: shape.title.y,

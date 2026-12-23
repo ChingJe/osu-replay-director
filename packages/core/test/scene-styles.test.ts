@@ -17,6 +17,7 @@ import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { createStyleRegistry, registryWithPacks } from '../src/styles/registry.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { LOOK_IDS } from '../src/theme/looks.ts';
+import { VERTICAL_LOOKS } from './vertical-fixtures.ts';
 
 describe('scene styles', () => {
   it('give every built-in scene style its card: a built-in style pack of that scene', () => {
@@ -43,7 +44,9 @@ describe('scene styles', () => {
     expect(SCENE_KINDS.flatMap((kind) => BUILTIN_STYLES.stylesOf(kind).map((s) => s.id))).toEqual(
       ['playerCard', 'beatmapCard', 'results'].flatMap((kind) => [
         ...looks.map((look) => `builtin:${kind}.${look}`),
-        ...(kind === 'playerCard' ? [] : [`builtin:${kind}.arc-vertical`]),
+        ...(kind === 'playerCard'
+          ? []
+          : VERTICAL_LOOKS.map((look) => `builtin:${kind}.${look}-vertical`)),
       ]),
     );
     const options = (id: string): string[] =>

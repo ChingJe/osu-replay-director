@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, it } from 'vitest';
 import type { CardShot, ShotPictures } from '../packages/web/test/card-shot-harness/main.ts';
 import { openHarness } from './harness-page.ts';
 import type { HarnessPage } from './harness-page.ts';
+import { VERTICAL_LOOKS } from '../packages/core/test/vertical-fixtures.ts';
 import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
 
 const outDir = process.env.ORD_CARD_SHOTS_DIR;
@@ -93,22 +94,24 @@ describe.skipIf(outDir === undefined)('the new cards drawn at chosen moments', (
         }
       }
     }
-    for (const { card, variant, times } of SHOTS) {
-      const pack = `builtin:${card}.arc-vertical`;
-      if (BUILTIN_STYLES.get(pack) === undefined) continue;
-      for (const sceneTime of times) {
-        await draw(
-          {
-            pack,
-            variant,
-            preset: 'builtin:arc-vertical',
-            sceneTime,
-            duration: NATURAL[card],
-            ...REFERENCE_FRAMES.vertical,
-            pictures,
-          },
-          `ours-arc-vertical-${card}-${variant}-${sceneTime}.png`,
-        );
+    for (const look of VERTICAL_LOOKS) {
+      for (const { card, variant, times } of SHOTS) {
+        const pack = `builtin:${card}.${look}-vertical`;
+        if (BUILTIN_STYLES.get(pack) === undefined) continue;
+        for (const sceneTime of times) {
+          await draw(
+            {
+              pack,
+              variant,
+              preset: `builtin:${look}-vertical`,
+              sceneTime,
+              duration: NATURAL[card],
+              ...REFERENCE_FRAMES.vertical,
+              pictures,
+            },
+            `ours-${look}-vertical-${card}-${variant}-${sceneTime}.png`,
+          );
+        }
       }
     }
     // Hairline writes in the theme's text colour straight on the background: on a pale one the

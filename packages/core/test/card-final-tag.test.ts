@@ -10,7 +10,7 @@ import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
-import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
@@ -72,29 +72,46 @@ describe.each(RESULTS)('$id', ({ id, manifest, theme }) => {
   });
 });
 
-describe('the results card for vertical videos', () => {
+describe.each([
+  ['arc', 226, 278],
+  ['block', 214, 266],
+  ['hairline', 218, 270],
+  ['arcade', 212, 262],
+  ['riso', 226, 276],
+  ['visor', 226, 276],
+  ['facet', 222, 272],
+] as const)('the results card of %s for vertical videos', (look, top, bottom) => {
   const { manifest } = BUILTIN_PACKS.find(
-    (pack) => pack.manifest.id === 'builtin:results.arc-vertical',
+    (pack) => pack.manifest.id === `builtin:results.${look}-vertical`,
   )!;
-  const { theme } = CHECKED_LOOKS.find(({ tokens }) => tokens.id === 'arc')!;
+  const { theme } = CHECKED_LOOKS.find(({ tokens }) => tokens.id === look)!;
   const frame = (finalTag: boolean, data: SceneData, measurer?: TextMeasurer): FrameNode[] =>
     cardFrame(manifest, data, {}, manifest.scene!.natural, theme, measurer, null, [], {
       'scene.finalTag': finalTag,
     });
 
-  it('has the tag in the middle over the ring, clear of everything else', () => {
+  it('has the tag in the middle over the grade, clear of everything else', () => {
     expect(byId(frame(false, ONLINE), 'final-tag')).toBeUndefined();
     for (const measurer of [undefined, PESSIMISTIC_MEASURER]) {
       const nodes = frame(true, ONLINE, measurer);
       const { node, x, y } = byId(nodes, 'final-tag')!;
       expect(x + node.width / 2).toBeCloseTo(540, 3);
-      expect([y, y + node.height]).toEqual([226, 278]);
+      expect([y, y + node.height]).toEqual([top, bottom]);
       expect(node.width).toBeLessThan(840);
-      const texts = placed(nodes).filter((entry) => entry.node.type === 'text' && entry.y < 290);
+      const texts = placed(nodes).filter(
+        (entry) => entry.node.type === 'text' && entry.y < bottom + 12,
+      );
       expect(texts.map((entry) => entry.node.id)).toEqual(['final-tag-text']);
-      expect(checkTextBoxes(nodes, manifest.box).violations).toEqual([]);
+      // Riso prints its grade in both inks.
+      const over = checkTextBoxes(nodes, manifest.box).violations.filter(
+        ({ a, b }) => a !== `${b}-ink`,
+      );
+      expect(over).toEqual([]);
     }
-    expect(textOf(frame(true, ONLINE), 'final-tag-text')).toMatch(/^final result$/i);
+    const text = byId(frame(true, ONLINE), 'final-tag-text')!.node as TextFrame;
+    expect(text.text).toMatch(/^final result$/i);
+    expect(text.size).toBeGreaterThanOrEqual(28);
+    if (look === 'visor') expect(text.outline?.width).toBeGreaterThanOrEqual(3);
     expect(readsFinalTag(BUILTIN_STYLES, { type: 'results', styleId: manifest.id })).toBe(true);
   });
 });

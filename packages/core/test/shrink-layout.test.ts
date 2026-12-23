@@ -411,7 +411,7 @@ describe('the tracks of a horizontal layout preset for a vertical project', () =
   );
 
   it('has both texts where they always were when no element is in a vertical style', () => {
-    expect(outsidePicture('builtin:block')).toEqual([
+    expect(outsidePicture('builtin:stable-plus')).toEqual([
       ['text', rect(60, 160, 960, 440)],
       ['text', rect(60, 1313, 960, 220)],
     ]);
@@ -676,19 +676,28 @@ describe('a horizontal time line made vertical', () => {
   it('has a card in the vertical style of its group, cut only where the user cut it', () => {
     const own = BUILTIN_STYLES.get('builtin:results.block')!;
     const tall = { ...own, id: 'test:results.arc-vertical', orientation: 'vertical' } as const;
-    const styles = registryWithPacks(BUILTIN_STYLES, [{ ...own, id: 'test:results.arc' }, tall]);
+    const styles = registryWithPacks(BUILTIN_STYLES, [
+      { ...own, id: 'test:results.arc' },
+      { ...own, id: 'test:results.plain' },
+      tall,
+    ]);
     const at = transform();
     at.position.value = [0, 320];
     const card = (id: string, start: number, styleId: string) =>
       scene(id, start, 1000, { scene: 'results', styleId, transform: at });
     const line = projectTimeline({
-      video: [videoTrack('cards', [card('a', 0, 'test:results.arc'), card('b', 1000, own.id)])],
+      video: [
+        videoTrack('cards', [
+          card('a', 0, 'test:results.arc'),
+          card('b', 1000, 'test:results.plain'),
+        ]),
+      ],
     });
     const result = shrunkTimeline(line, { ...context, styles });
     const cards = result.video.find(({ id }) => id === 'cards')!.clips;
     expect(cards.map((clip) => ('styleId' in clip ? clip.styleId : null))).toEqual([
       tall.id,
-      own.id,
+      'test:results.plain',
     ]);
     const moved = { ...at.position, value: [0, 180] };
     expect(cards[0]!.transform).toEqual({ ...at, position: moved });
@@ -722,7 +731,11 @@ describe('an element whose group has a vertical style', () => {
     options: own.options.slice(0, 1),
     orientation: 'vertical',
   } as const;
-  const styles = registryWithPacks(BUILTIN_STYLES, [{ ...own, id: 'test:combo.arc' }, tall]);
+  const styles = registryWithPacks(BUILTIN_STYLES, [
+    { ...own, id: 'test:combo.arc' },
+    { ...own, id: 'test:combo.plain' },
+    tall,
+  ]);
   const { key } = tall.options[0]!;
   const clip = element('e', 'combo', 0, 1000, {
     styleId: 'test:combo.arc',
@@ -747,8 +760,8 @@ describe('an element whose group has a vertical style', () => {
   });
 
   it('is made smaller in its own style where the group has none', () => {
-    const plain = shrunkElement({ ...clip, styleId: own.id }, { ...context, styles });
-    expect(plain.styleId).toBe(own.id);
+    const plain = shrunkElement({ ...clip, styleId: 'test:combo.plain' }, { ...context, styles });
+    expect(plain.styleId).toBe('test:combo.plain');
     expect(plain.options).toEqual(clip.options);
     expect(plain.transform.rect).toEqual(rect(56.25, 1218.75, 168.75, 112.5));
   });
@@ -774,8 +787,10 @@ describe('the looks of the cards', () => {
   });
 
   it('stay as they are where the group has none', () => {
-    scenes.beatmapCard[0]!.styleId = 'builtin:beatmapCard.block';
-    const shrunk = shrunkScenes(scenes, styles);
+    const card = BUILTIN_STYLES.get('builtin:beatmapCard.block')!;
+    const plain = { ...card, id: 'test:beatmapCard.plain' };
+    scenes.beatmapCard[0]!.styleId = plain.id;
+    const shrunk = shrunkScenes(scenes, registryWithPacks(BUILTIN_STYLES, [plain]));
     expect(shrunk.playerCard).toEqual(scenes.playerCard);
     expect(shrunk.beatmapCard).toEqual(scenes.beatmapCard);
   });

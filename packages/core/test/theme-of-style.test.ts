@@ -7,6 +7,7 @@ import { ARC_THEME, BLOCK_THEME, BUILTIN_THEMES, CLASSIC_THEME } from '../src/th
 import { withBuiltinTheme, withThemeItem } from '../src/index.ts';
 import { LOOK_IDS } from '../src/theme/looks.ts';
 import { VARIANT_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
+import { VERTICAL_LOOKS } from './vertical-fixtures.ts';
 
 /** Every built-in style that is in no set, from the style table as it is written today. */
 const IN_NO_SET = [
@@ -96,18 +97,48 @@ describe('themeOfStyle', () => {
     const expected = [
       ['builtin:combo.arc-track', 'arc'],
       ['builtin:combo.arc-vertical', 'arc'],
+      ['builtin:combo.arcade-vertical', 'arcade'],
+      ['builtin:combo.block-vertical', 'block'],
+      ['builtin:combo.facet-vertical', 'facet'],
+      ['builtin:combo.hairline-vertical', 'hairline'],
+      ['builtin:combo.riso-vertical', 'riso'],
+      ['builtin:combo.visor-vertical', 'visor'],
       ['builtin:hitError.arc-histogram', 'arc'],
       ['builtin:leaderboard.arc-chase', 'arc'],
       ['builtin:leaderboard.arc-vertical', 'arc'],
       ['builtin:leaderboard.arcade-chase', 'arcade'],
+      ['builtin:leaderboard.arcade-vertical', 'arcade'],
       ['builtin:leaderboard.block-chase', 'block'],
+      ['builtin:leaderboard.block-vertical', 'block'],
       ['builtin:leaderboard.facet-chase', 'facet'],
+      ['builtin:leaderboard.facet-vertical', 'facet'],
       ['builtin:leaderboard.hairline-chase', 'hairline'],
+      ['builtin:leaderboard.hairline-vertical', 'hairline'],
       ['builtin:leaderboard.riso-chase', 'riso'],
+      ['builtin:leaderboard.riso-vertical', 'riso'],
       ['builtin:leaderboard.visor-chase', 'visor'],
+      ['builtin:leaderboard.visor-vertical', 'visor'],
       ['builtin:mapInfo.arc-vertical', 'arc'],
+      ['builtin:mapInfo.arcade-vertical', 'arcade'],
+      ['builtin:mapInfo.block-vertical', 'block'],
+      ['builtin:mapInfo.facet-vertical', 'facet'],
+      ['builtin:mapInfo.hairline-vertical', 'hairline'],
+      ['builtin:mapInfo.riso-vertical', 'riso'],
+      ['builtin:mapInfo.visor-vertical', 'visor'],
       ['builtin:playerInfo.arc-vertical', 'arc'],
+      ['builtin:playerInfo.arcade-vertical', 'arcade'],
+      ['builtin:playerInfo.block-vertical', 'block'],
+      ['builtin:playerInfo.facet-vertical', 'facet'],
+      ['builtin:playerInfo.hairline-vertical', 'hairline'],
+      ['builtin:playerInfo.riso-vertical', 'riso'],
+      ['builtin:playerInfo.visor-vertical', 'visor'],
       ['builtin:pp.arc-vertical', 'arc'],
+      ['builtin:pp.arcade-vertical', 'arcade'],
+      ['builtin:pp.block-vertical', 'block'],
+      ['builtin:pp.facet-vertical', 'facet'],
+      ['builtin:pp.hairline-vertical', 'hairline'],
+      ['builtin:pp.riso-vertical', 'riso'],
+      ['builtin:pp.visor-vertical', 'visor'],
       ['builtin:stars.arc-badge', 'arc'],
     ] as const;
     expect(VARIANT_MANIFESTS.map((manifest) => manifest.id).sort()).toEqual(
@@ -122,8 +153,8 @@ describe('themeOfStyle', () => {
   it('gives no other built-in style a theme: the list of those is pinned and is every other style', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const sets = ids.filter((id) => themeOfStyle(id) !== null);
-    // The cards for vertical videos are two of them.
-    expect(sets).toHaveLength(119 + 15 + 2);
+    // A look for vertical videos has five elements and two cards.
+    expect(sets).toHaveLength(119 + 10 + VERTICAL_LOOKS.length * 7);
     expect(ids.filter((id) => themeOfStyle(id) === null)).toEqual(IN_NO_SET);
     for (const id of IN_NO_SET) expect(themeOfStyle(id), id).toBeNull();
   });

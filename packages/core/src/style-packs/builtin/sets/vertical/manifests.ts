@@ -1,0 +1,187 @@
+import type { StyleNode, StylePackManifest } from '../../../types.ts';
+import { BOARD_VARS, ORDER_PARAM, SIZE_PARAM, boardRoot } from '../../leaderboard-shared.ts';
+import { ACCENT_PARAM, READY, SHOW_MODS_PARAM } from '../../shared.ts';
+import { BREAK_FLASH, breakKeyframes } from '../counters.ts';
+import { PP_GLIDE, setManifest } from '../tokens.ts';
+import type { SetTokens } from '../token-types.ts';
+import type { VerticalTokens } from '../variant-token-types.ts';
+import { bracketDrawing } from './brackets.ts';
+import { cutDrawing } from './cut.ts';
+import type { VerticalDrawing } from './drawing.ts';
+import { blocksDrawing } from './blocks.ts';
+import { VERTICAL, verticalPlace } from './geometry.ts';
+import { linesDrawing } from './lines.ts';
+import { paperDrawing } from './paper.ts';
+import { plainDrawing } from './plain.ts';
+import { slabsDrawing } from './slabs.ts';
+
+function known(children: StyleNode[]): StyleNode[] {
+  return [
+    {
+      type: 'group',
+      id: 'known',
+      visible: READY,
+      width: 'box.width',
+      height: 'box.height',
+      children,
+    },
+  ];
+}
+
+function songStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest {
+  return setManifest(
+    tokens,
+    'mapInfo',
+    {
+      description: drawing.describes.mapInfo,
+      ...verticalPlace(drawing.boxes.mapInfo),
+      params: [
+        ACCENT_PARAM,
+        { key: 'stars', kind: 'boolean', label: 'Star rating', default: true },
+        { key: 'difficulty', kind: 'boolean', label: 'Difficulty name', default: true },
+      ],
+      root: known(drawing.song(tokens)),
+    },
+    VERTICAL,
+  );
+}
+
+function playerStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest {
+  return setManifest(
+    tokens,
+    'playerInfo',
+    {
+      description: drawing.describes.playerInfo,
+      ...verticalPlace(drawing.boxes.playerInfo),
+      params: [
+        { key: 'avatar', kind: 'boolean', label: 'Profile picture', default: true },
+        { key: 'name', kind: 'boolean', label: 'Name', default: true },
+        { key: 'ranks', kind: 'boolean', label: 'Global rank', default: true },
+        SHOW_MODS_PARAM,
+        { key: 'shake', kind: 'boolean', label: 'Shake on a miss', default: true },
+        ...(drawing.playerParams ?? []),
+      ],
+      keyframes: {
+        shake: {
+          '20%': { rotate: 'var(--shake) ? -8 : 0' },
+          '50%': { rotate: 'var(--shake) ? 6 : 0' },
+          '80%': { rotate: 'var(--shake) ? -3 : 0' },
+        },
+        hurt: { '0%': { opacity: 'var(--shake) ? 1 : 0' }, '100%': { opacity: 0 } },
+      },
+      root: known(drawing.player(tokens)),
+    },
+    VERTICAL,
+  );
+}
+
+function comboStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest {
+  const { pop, comboMark } = tokens.counters;
+  return setManifest(
+    tokens,
+    'combo',
+    {
+      description: drawing.describes.combo,
+      ...verticalPlace(drawing.boxes.combo),
+      params: [{ key: 'max', kind: 'boolean', label: 'Highest combo', default: true }],
+      keyframes: {
+        pop: { '0%': { scale: pop.scale }, '100%': { scale: 1 } },
+        ...breakKeyframes(tokens),
+        ...drawing.comboKeyframes,
+      },
+      root: known(
+        drawing.counter(tokens, {
+          side: 'left',
+          value: '{thousands(combo)}',
+          flash: { keyframes: 'break', ...BREAK_FLASH },
+          pop: {
+            keyframes: 'pop',
+            on: 'combo.increase',
+            duration: `${pop.duration}ms`,
+            easing: pop.easing,
+          },
+          unit: comboMark,
+          second: 'var(--max)',
+          label: 'best',
+          secondValue: `{thousands(combo.max ?? 0)}${comboMark}`,
+        }),
+      ),
+    },
+    VERTICAL,
+  );
+}
+
+function ppStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest {
+  return setManifest(
+    tokens,
+    'pp',
+    {
+      description: drawing.describes.pp,
+      ...verticalPlace(drawing.boxes.pp),
+      params: [{ key: 'fc', kind: 'boolean', label: 'Full combo pp', default: true }],
+      vars: { now: PP_GLIDE, fcNow: 'transition(pp.fcNow, 400ms, out-quint)' },
+      root: known(
+        drawing.counter(tokens, {
+          side: 'right',
+          value: "{var(--now) == null ? '—' : thousands(var(--now))}",
+          unit: tokens.units.pp,
+          second: 'var(--fc) and var(--fcNow) != null',
+          label: 'if FC',
+          secondValue: `{thousands(var(--fcNow) ?? 0)}${tokens.units.pp}`,
+        }),
+      ),
+    },
+    VERTICAL,
+  );
+}
+
+function rankStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest {
+  return setManifest(
+    tokens,
+    'leaderboard',
+    {
+      description: drawing.describes.leaderboard,
+      ...verticalPlace(drawing.boxes.leaderboard),
+      params: [ORDER_PARAM, SIZE_PARAM],
+      follow: { rows: 3, anchor: 'bottom', duration: 400 },
+      vars: {
+        byPp: BOARD_VARS.byPp,
+        glide: PP_GLIDE,
+        you: 'var(--byPp) ? var(--glide) : score',
+        // The break before a play whose place is not known.
+        apart: 'follow.gap.slot == null ? 0 : follow.liveSlot - follow.gap.slot',
+      },
+      root: boardRoot(drawing.rank(tokens)),
+    },
+    { id: 'vertical', name: 'Rank strip' },
+  );
+}
+
+function drawingOf({ shape }: VerticalTokens): VerticalDrawing {
+  switch (shape.kind) {
+    case 'plain':
+      return plainDrawing(shape);
+    case 'blocks':
+      return blocksDrawing(shape);
+    case 'lines':
+      return linesDrawing(shape);
+    case 'slabs':
+      return slabsDrawing(shape);
+    case 'paper':
+      return paperDrawing(shape);
+    case 'bracket':
+      return bracketDrawing(shape);
+    case 'cut':
+      return cutDrawing(shape);
+  }
+}
+
+export function verticalManifests(
+  tokens: SetTokens,
+  vertical: VerticalTokens,
+): StylePackManifest[] {
+  const drawing = drawingOf(vertical);
+  return [songStyle, playerStyle, comboStyle, ppStyle, rankStyle].map((style) =>
+    style(tokens, drawing),
+  );
+}

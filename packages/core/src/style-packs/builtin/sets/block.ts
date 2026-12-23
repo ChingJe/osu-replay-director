@@ -1,5 +1,11 @@
 import { BLOCK_THEME } from '../../../theme/theme.ts';
-import type { SetTokens } from './token-types.ts';
+import type { PlateInk, SetTokens } from './token-types.ts';
+
+const PLATE_INK: PlateInk = {
+  threshold: 0.18,
+  dark: { ink: '#000000', muted: '#222222' },
+  light: { ink: '#f4f4f0', muted: '#dddddd' },
+};
 
 /**
  * Block: square black blocks under the numbers, a yellow accent, a condensed face in capitals,
@@ -171,14 +177,11 @@ export const BLOCK_TOKENS: SetTokens = {
         belowFill: '#8d8d92',
         farFill: '#2f2f34',
         farInk: '#f4f4f0',
-        ink: {
-          threshold: 0.18,
-          dark: { ink: '#000000', muted: '#222222' },
-          light: { ink: '#f4f4f0', muted: '#dddddd' },
-        },
+        ink: PLATE_INK,
         padding: 6,
         drop: 0.4,
       },
     },
+    vertical: { shape: { kind: 'blocks', ink: PLATE_INK } },
   },
 };

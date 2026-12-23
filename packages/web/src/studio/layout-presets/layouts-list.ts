@@ -172,6 +172,6 @@ export function elsewhereNote(
   const all = [...BUILTIN_LAYOUT_PRESETS, ...presets.map(({ layoutPreset }) => layoutPreset)];
   const count = all.filter((preset) => shapeOfLayoutPreset(preset) === 'vertical').length;
   if (count === 0) return [];
-  const text = `${count} vertical layout${count === 1 ? ' is' : 's are'} in 9:16 projects`;
+  const text = `${count} vertical layouts are in 9:16 projects`;
   return [el('p', { class: 'studio-empty', text, attrs: { 'data-studio': 'vertical-layouts' } })];
 }
