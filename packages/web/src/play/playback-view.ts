@@ -345,7 +345,7 @@ function mountOnce(
     const reshaped =
       drawn !== undefined && referenceFrameOf(drawn) !== REFERENCE_FRAMES[project.shape];
     if (reshaped || !sameLook(looks.wantedLook(), loadedAs)) {
-      if (!looks.skins.keepsPlayback()) reload(ctx.here());
+      if (reshaped || !looks.skins.keepsPlayback()) reload(ctx.here());
       return;
     }
     // Auto's cursor is worked out again in place: the project's, after an undo or a layout preset.
