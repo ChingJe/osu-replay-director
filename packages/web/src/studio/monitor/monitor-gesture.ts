@@ -6,8 +6,8 @@
 
 import type { LayoutRect } from '@ord/core';
 import type { Point } from './monitor-pick.ts';
-import { SNAP_DISTANCE, snapMove } from '../../geometry/snapping.ts';
-import type { Guide, SnapLines } from '../../geometry/snapping.ts';
+import { SNAP_DISTANCE, linesAcross, snapMove } from '../../geometry/snapping.ts';
+import type { Guide, Reach, SnapLines } from '../../geometry/snapping.ts';
 
 /** A corner of a box, named by where it is when the box is unturned. */
 export type Corner = 'nw' | 'ne' | 'se' | 'sw';
@@ -63,18 +63,26 @@ export function factorOf(anchor: Point, grabbed: Point, pointer: Point): number 
 /**
  * `factor`, changed so that the corner the drag moves (from `grabbed`, about `anchor`) lands on the
  * nearest line of `lines` within the snap distance, whichever of the two axes is nearer; and the
- * guide of that line. `factor` itself when `lines` is null or nothing is near.
+ * guide of that line. `bounds`: what is scaled, as it is at a factor of 1. `factor` itself when `lines` is null or nothing is near.
  */
 export function scaledTo(
   anchor: Point,
   grabbed: Point,
   factor: number,
   lines: SnapLines | null,
+  bounds: Readonly<LayoutRect>,
 ): { factor: number; guides: Guide[] } {
   if (lines === null) return { factor, guides: [] };
   const corner = {
     x: anchor.x + factor * (grabbed.x - anchor.x),
     y: anchor.y + factor * (grabbed.y - anchor.y),
+  };
+  const reachAt = (x: number): Reach => {
+    const by = (x - anchor.x) / (grabbed.x - anchor.x);
+    return {
+      top: anchor.y + by * (bounds.y - anchor.y),
+      bottom: anchor.y + by * (bounds.y + bounds.height - anchor.y),
+    };
   };
   let best: { shift: number; factor: number; guide: Guide } | null = null;
   const consider = (axis: 'x' | 'y', value: number, span: number, along: readonly number[]) => {
@@ -88,7 +96,7 @@ export function scaledTo(
       if (next >= LEAST_FACTOR) best = { shift, factor: next, guide: { axis, at } };
     }
   };
-  consider('x', corner.x, grabbed.x - anchor.x, lines.x);
+  consider('x', corner.x, grabbed.x - anchor.x, linesAcross(lines, reachAt));
   consider('y', corner.y, grabbed.y - anchor.y, lines.y);
   const found = best as { factor: number; guide: Guide } | null;
   return found === null ? { factor, guides: [] } : { factor: found.factor, guides: [found.guide] };
