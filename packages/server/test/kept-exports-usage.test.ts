@@ -135,7 +135,12 @@ it('lets a copy go that holds only exports of an earlier version', async () => {
 it('does not say who uses a file while a kept copy cannot be read, so that it is not removed', async () => {
   services = await rig.start();
   await mkdir(`${file()}.newer`);
-  await expect(services.assetUsage([A], true)).rejects.toMatchObject({ code: 'IN_USE' });
+  await expect(services.assetUsage([A], true)).rejects.toMatchObject({
+    code: 'IN_USE',
+    message: expect.stringMatching(
+      /^The file export-queue\.json\.newer in the app’s settings folder could not be read; .*try again\.$/,
+    ),
+  });
 });
 
 it('takes a file for used that a damaged queue names anywhere in its text', async () => {

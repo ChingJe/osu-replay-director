@@ -38,17 +38,17 @@ import type {
   StoredProject,
 } from '@ord/core';
 import { storedShapeOf } from '@ord/core/edit';
-import { asideOriginal, setAside } from '../fs/aside.ts';
+import { setAside } from '../fs/aside.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { removeAtomicTemporaries } from '../fs/temporaries.ts';
 import { OrdError } from '../errors.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import { isTrashLock } from '../fs/file-locks.ts';
-import { scanHashesIfThere } from '../fs/hash-scan.ts';
-import type { NamedKeys } from '../fs/hash-scan.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { requireFileReachable, requireReachable } from '../fs/reachable.ts';
 import type { TrashItem } from '../fs/trash.ts';
+import { V1_BACKUP_SUFFIX, copiedFrom, keysByName, scanUses } from '../fs/used-keys.ts';
+import type { NamedKeys } from '../fs/used-keys.ts';
 import { WriteTracker } from '../fs/write-tracker.ts';
 import { checkedName } from './checks.ts';
 
@@ -64,13 +64,8 @@ const PROJECT_VERSION = 2;
 /** The versions of a project file that are read. */
 const READABLE_VERSIONS: readonly number[] = [1, PROJECT_VERSION];
 
-/** The end of the name a version 1 file is kept under when a write replaces it. */
-const V1_BACKUP_SUFFIX = '.v1-backup';
-
-/** Whether `name` is a copy this folder keeps of a project file: one set aside, or a version 1 file. */
 function isKeptCopy(name: string): boolean {
-  if (name.endsWith(`.json${V1_BACKUP_SUFFIX}`)) return true;
-  return asideOriginal(name)?.endsWith('.json') === true;
+  return copiedFrom(name)?.endsWith('.json') === true;
 }
 
 /** The first line of a project file is at most this long, bytes. */
@@ -639,7 +634,7 @@ export class ProjectStore {
 
   /** Adds the hashes `file` holds; none for a project deleted meanwhile. */
   #scan(file: string, hashes: Set<string>): Promise<void> {
-    return scanHashesIfThere(file, hashes, () =>
+    return scanUses(file, hashes, 'the projects folder of the library', () =>
       requireFileReachable(file, LIBRARY_FOLDER, NOT_READ),
     );
   }
@@ -680,12 +675,7 @@ export class ProjectStore {
 
   /** What each copy kept of a project file names, by name. */
   async copies(): Promise<NamedKeys[]> {
-    const copies: NamedKeys[] = [];
-    for (const name of (await this.#names()).filter(isKeptCopy).sort()) {
-      const keys = new Set<string>();
-      await this.#scan(path.join(this.#folder(), name), keys);
-      copies.push({ name, keys });
-    }
-    return copies;
+    const names = (await this.#names()).filter(isKeptCopy);
+    return keysByName(this.#folder(), names, (file, keys) => this.#scan(file, keys));
   }
 }

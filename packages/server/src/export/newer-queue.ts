@@ -2,11 +2,10 @@ import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { assetKeysIn } from '@ord/core';
 import type { KeptJob } from '../assets/asset-usage.ts';
-import { OrdError } from '../errors.ts';
 import { asideCopies, keepCopy, setAside } from '../fs/aside.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
-import { scanHashesIfThere } from '../fs/hash-scan.ts';
 import { requireReachable } from '../fs/reachable.ts';
+import { scanUses, unreadUses } from '../fs/used-keys.ts';
 import { queueText, readQueue, writeQueue } from './queue-store.ts';
 import type { QueueEntry, QueueFile, StoredQueue } from './queue-store.ts';
 
@@ -38,8 +37,10 @@ async function copiesToTakeBack(file: string): Promise<string[]> {
   return [...(await asideCopies(file, 'newer')), ...(await asideCopies(file, 'unreadable'))];
 }
 
+const SETTINGS_FOLDER = 'the app’s settings folder';
+
 const scanQueueFile = (file: string, keys: Set<string>): Promise<void> =>
-  scanHashesIfThere(file, keys, () =>
+  scanUses(file, keys, SETTINGS_FOLDER, () =>
     requireReachable(file, 'The settings folder', 'the exports that wait were not read'),
   );
 
@@ -63,11 +64,7 @@ export async function keysOfKeptJobs(
   for (const one of await queueFiles(file)) {
     const copy = one === file ? null : path.basename(one);
     const { state, entries, laterEntries, unknownEntries, error } = await readQueue(one);
-    if (state === 'unread') {
-      const message =
-        'The exports that wait cannot be read, so which files they need is not known. Try again.';
-      throw new OrdError('IN_USE', message, error);
-    }
+    if (state === 'unread') throw unreadUses(one, SETTINGS_FOLDER, error);
     if (state === 'later' || state === 'damaged') {
       const keys = new Set<string>();
       await scanQueueFile(one, keys);

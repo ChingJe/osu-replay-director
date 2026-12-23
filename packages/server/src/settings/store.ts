@@ -16,10 +16,10 @@ import { asideOriginal, keepCopy, setAside } from '../fs/aside.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { filesystemFailure } from '../fs/failures.ts';
-import { scanHashesIfThere } from '../fs/hash-scan.ts';
-import type { NamedKeys } from '../fs/hash-scan.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { requireReachable } from '../fs/reachable.ts';
+import { keysByName, scanUses } from '../fs/used-keys.ts';
+import type { NamedKeys } from '../fs/used-keys.ts';
 import { WriteTracker } from '../fs/write-tracker.ts';
 import { guardedCalls } from '../logging/guarded.ts';
 import type { Guarded } from '../logging/guarded.ts';
@@ -211,7 +211,9 @@ export class SettingsStore {
    * removing unused files keeps it. Throws when the file exists and cannot be read.
    */
   async hashes(): Promise<Set<string>> {
-    return this.#scan(this.#options.portableFile());
+    const hashes = new Set<string>();
+    await this.#scan(this.#options.portableFile(), hashes);
+    return hashes;
   }
 
   /** What each copy kept of the portable settings names, by name. Throws when one cannot be read. */
@@ -221,19 +223,13 @@ export class SettingsStore {
     const names = (await readdir(folder)).filter(
       (name) => asideOriginal(name) === path.basename(file),
     );
-    const copies: NamedKeys[] = [];
-    for (const name of names.sort()) {
-      copies.push({ name, keys: await this.#scan(path.join(folder, name)) });
-    }
-    return copies;
+    return keysByName(folder, names, (copy, keys) => this.#scan(copy, keys));
   }
 
-  async #scan(file: string): Promise<Set<string>> {
-    const hashes = new Set<string>();
-    await scanHashesIfThere(file, hashes, () =>
+  #scan(file: string, keys: Set<string>): Promise<void> {
+    return scanUses(file, keys, 'the library folder', () =>
       requireReachable(file, 'The library folder', 'the settings were not read'),
     );
-    return hashes;
   }
 
   /** Writes `settings` as a settings file `file` the user can take to another computer. */

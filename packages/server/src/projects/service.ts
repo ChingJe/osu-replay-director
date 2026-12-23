@@ -15,7 +15,7 @@ import type {
 } from '@ord/core';
 import { dataPaths } from '../data-dir.ts';
 import type { DataPaths } from '../data-dir.ts';
-import type { NamedKeys } from '../fs/hash-scan.ts';
+import type { NamedKeys } from '../fs/used-keys.ts';
 import type { TrashItem } from '../fs/trash.ts';
 import { checkedId, checkedMeta } from './checks.ts';
 import { ProjectStore } from './store.ts';

@@ -7,12 +7,6 @@
 import { createReadStream } from 'node:fs';
 import { assetKeysIn } from '@ord/core';
 
-/** The keys that the file `name` holds. */
-export interface NamedKeys {
-  readonly name: string;
-  readonly keys: ReadonlySet<string>;
-}
-
 /** The longest thing a finder of {@link scanHashes} looks for: what is carried between two pieces. */
 const CARRIED = 63;
 
