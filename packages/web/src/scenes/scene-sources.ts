@@ -37,10 +37,11 @@ export function loadScenePictureRefs(
   player: OsuUser | null,
   topPlays: readonly OsuScore[],
   topPlayIndex: number | null,
+  feed: Pick<WidgetFeed, 'noting'> | null,
 ): Promise<PictureRef[]> {
   return player === null
     ? Promise.resolve([])
-    : loadScenePictures(ask, player, topPlays, topPlayIndex);
+    : loadScenePictures(feed?.noting(ask) ?? ask, player, topPlays, topPlayIndex);
 }
 
 /**

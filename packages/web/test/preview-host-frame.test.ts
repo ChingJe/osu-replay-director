@@ -151,6 +151,7 @@ function laterFeed() {
     exportedBoards: () => [],
     own: Promise.resolve(null as unknown),
     judgeCards: async () => undefined,
+    noting: (ask: unknown) => ask,
   };
   return {
     feed,

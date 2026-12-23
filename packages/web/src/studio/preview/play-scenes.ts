@@ -102,6 +102,7 @@ export async function loadPlayScenes(parts: {
     md5 === null ? null : widgets.player,
     sceneData.online?.topPlays ?? [],
     sceneData.online?.topPlayIndex ?? null,
+    feed ?? null,
   );
   if (signal.aborted) return null;
   const dataFor = sceneDataFor({ ...input, pictures });

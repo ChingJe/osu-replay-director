@@ -39,17 +39,22 @@ export function askThrough(bridge: Pick<OrdBridge, 'invoke'>): Ask {
   };
 }
 
-/** `ask`, which keeps in `lost` the addresses of the pictures that could not be had when last asked for. */
-export function notingLost(ask: Ask, lost: Set<string>): Ask {
+/**
+ * `ask`, which keeps in `lost` the addresses of the pictures that could not be had when last asked
+ * for, and calls `found` when one of them is had after all.
+ */
+export function notingLost(ask: Ask, lost: Set<string>, found: () => void = () => {}): Ask {
   return async (channel, request) => {
     const answer = await ask(channel, request);
     if (channel === 'osuApi.pictures') {
       const { urls } = request as IpcRequest<'osuApi.pictures'>;
       const hashes = answer as IpcResponse<'osuApi.pictures'> | null;
+      let isFound = false;
       urls.forEach((url, index) => {
         if ((hashes?.[index] ?? null) === null) lost.add(url);
-        else lost.delete(url);
+        else if (lost.delete(url)) isFound = true;
       });
+      if (isFound) found();
     }
     return answer;
   };

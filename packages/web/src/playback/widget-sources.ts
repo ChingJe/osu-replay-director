@@ -145,6 +145,8 @@ export class WidgetFeed {
   private finish = () => {};
   private ask: Ask | null = null;
   readonly lostPictures = new Set<string>();
+  /** What the scenes were given last; undefined while they asked for none. */
+  private givenTopPlays: readonly OsuScore[] | null | undefined;
   /** The API cache the pictures were downloaded into (`apiCacheGeneration`). */
   private generation = apiCacheGeneration();
   /** The pictures being downloaded again for `generation`, which callers meanwhile wait for. */
@@ -338,7 +340,7 @@ export class WidgetFeed {
   ): void {
     this.sources = sources;
     this.online = online;
-    this.ask = notingLost(ask, this.lostPictures);
+    this.ask = this.noting(ask);
     this.play = play;
     this.pool = play.pool;
     this.wanted = play.wanted;
@@ -351,6 +353,17 @@ export class WidgetFeed {
     this.tellIfIncomplete(play.queries);
     this.website?.onAnswer(() => this.tellReads());
     this.tellReads();
+  }
+
+  /** `ask`, whose pictures the scenes are made again with when one was lost before. */
+  noting(ask: Ask): Ask {
+    return notingLost(ask, this.lostPictures, () => this.scenesChanged());
+  }
+
+  private giveTopPlays(topPlays: readonly OsuScore[] | null): void {
+    const given = this.givenTopPlays;
+    this.givenTopPlays = topPlays;
+    if (given !== undefined && !sameData(given, topPlays)) this.scenesChanged();
   }
 
   private scenesChanged(): void {
@@ -440,9 +453,10 @@ export class WidgetFeed {
 
   /** The player's best scores, asked for by the scenes alone; null when not had. */
   async topPlays(): Promise<OsuScore[] | null> {
-    return this.website === null || this.play === null
-      ? null
-      : loadTopPlays(this.website, this.online?.player ?? null);
+    if (this.website === null || this.play === null) return null;
+    const topPlays = await loadTopPlays(this.website, this.online?.player ?? null);
+    this.giveTopPlays(topPlays);
+    return topPlays;
   }
 
   /** What became of what was asked of the website for the play; null while nothing was. */
@@ -500,12 +514,9 @@ export class WidgetFeed {
     if (website === null || this.play === null) return;
     const { asked, pool } = this.play;
     const { version } = pool;
-    const { topPlays } = onlineReads(website, asked);
     await ask(website, this.play);
     this.adopt();
-    if (!sameData(valueIn(topPlays), valueIn(onlineReads(website, asked).topPlays))) {
-      this.scenesChanged();
-    }
+    this.giveTopPlays(valueIn(onlineReads(website, asked).topPlays));
     if (pool.version !== version) this.showBoards();
     // A difficulty known only now has boards to ask for, and the cards may draw their place now.
     await this.ensure(this.wanted);

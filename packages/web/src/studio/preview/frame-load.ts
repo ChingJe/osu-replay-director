@@ -9,7 +9,7 @@ import { loadPictures } from '../../export/export-load.ts';
 import type { LoadedPictures } from '../../export/export-load.ts';
 import { jobLacks } from '../../export/job-lacks.ts';
 import { drawnAvatars, previewOnline } from '../../export/job-online.ts';
-import { NO_ONLINE, askThrough, notingLost } from '../../playback/online-play.ts';
+import { NO_ONLINE, askThrough } from '../../playback/online-play.ts';
 import { projectBoardQueries } from '../../playback/project-boards.ts';
 import { resolveHudStyle } from '../../render/hud/hud-styles.ts';
 import { readsFeed } from '../../render/pack/feed-reads.ts';
@@ -72,7 +72,8 @@ function showsFeed(shown: EditTimeline): boolean {
 interface Told {
   readonly online: ExportOnline;
   readonly sources: WidgetSources | null;
-  readonly lacks: readonly string[];
+  /** To be asked once the cards are made, which ask for their pictures too. */
+  readonly lacks: () => readonly string[];
 }
 
 async function loadOnline(
@@ -83,11 +84,10 @@ async function loadOnline(
 ): Promise<Told | null> {
   const { feed } = host;
   let sources = host.sources();
-  const lostPictures = feed?.lostPictures ?? new Set<string>();
-  const ask = notingLost(askThrough(window.ord!), lostPictures);
+  const asking = askThrough(window.ord!);
   const queriesOf = (drawn: EditTimeline) =>
     projectBoardQueries(drawn, null, currentStyles(), host.cardPlaces());
-  const online = await previewOnline(ask, feed, shown, {
+  const online = await previewOnline(feed?.noting(asking) ?? asking, feed, shown, {
     waiting: () => host.waiting(),
     open,
     // Every clip's, not only the shown ones': the feed lets go of the boards it is not asked for.
@@ -103,11 +103,14 @@ async function loadOnline(
   });
   if (online === 'closed') return null;
   if (online === 'loading') throw new Error(LATE);
-  const reads = feed?.reads ?? null;
-  if (feed === null || reads === null) return { online, sources, lacks: [] };
-  const drawn = { ...online, boards: feed.exportedBoards(queriesOf(shown)) };
-  const page = sources?.playText?.beatmap_url ?? '';
-  const lacks = jobLacks({ timeline: shown, online: drawn, page }, { ...reads, lostPictures });
+  const lacks = (): string[] => {
+    const reads = feed?.reads ?? null;
+    if (feed === null || reads === null) return [];
+    const drawn = { ...online, boards: feed.exportedBoards(queriesOf(shown)) };
+    const page = sources?.playText?.beatmap_url ?? '';
+    const { lostPictures } = feed;
+    return jobLacks({ timeline: shown, online: drawn, page }, { ...reads, lostPictures });
+  };
   return { online, sources, lacks };
 }
 
@@ -147,7 +150,7 @@ async function waitFor(
   for (let tried = 0; tried < TRIES; tried++) {
     const told = feeds
       ? await loadOnline(host, timeline, shown, () => read() !== null)
-      : { online: NO_ONLINE, sources: null, lacks: [] };
+      : { online: NO_ONLINE, sources: null, lacks: () => [] };
     if (told === null) return null;
     const { online, sources, lacks } = told;
     const pictures = await loadPictures({
@@ -161,7 +164,7 @@ async function waitFor(
       const parts = read();
       if (parts === null) return null;
       kept = !feeds || host.sources() === sources;
-      if (kept) return { pictures, scenes, parts, lacks };
+      if (kept) return { pictures, scenes, parts, lacks: lacks() };
     } finally {
       if (!kept) pictures.release();
     }
