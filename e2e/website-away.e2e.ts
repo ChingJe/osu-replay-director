@@ -106,9 +106,11 @@ describeWithFfmpeg('a play whose website data has expired, with the website away
     expect((await onlineAsks(launched)).slice(asked)).toContain('osuApi.leaderboard');
     expect(await drawnIn(job, 'away')).toEqual(await drawnIn(before, 'fresh'));
     // The picture is of the website's data: without it the frames are others.
+    const { online } = job;
+    const boards = online!.boards.map((board) => ({ ...board, scores: null }));
     const without: ExportJob = {
       ...job,
-      online: { ...job.online!, player: null, boards: [], topPlays: null },
+      online: { ...online!, player: null, boards, topPlays: null },
     };
     const plain = await drawnIn(without, 'none');
     const drawn = await drawnIn(job, 'again');
