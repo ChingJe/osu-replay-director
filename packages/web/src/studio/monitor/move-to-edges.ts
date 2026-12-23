@@ -1,5 +1,5 @@
 import { edgesPlan, edgesRefusal, elementClipsOf } from '@ord/core/edit';
-import type { CoveredSides, EdgesPlan, EditTimeline, TooTall } from '@ord/core/edit';
+import type { CoveredArea, EdgesPlan, EditTimeline, TooTall } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { PLATFORM_AREAS } from '../../geometry/platform-areas.ts';
 import type { PlatformAreas } from '../../geometry/platform-areas.ts';
@@ -61,7 +61,7 @@ function edgesNotice(
 interface MoveToEdgesHost {
   readonly state: StudioState;
   platforms(): PlatformAreas;
-  covered(): CoveredSides | null;
+  covered(): CoveredArea | null;
 }
 
 export class MoveToEdgesButton {
@@ -83,7 +83,7 @@ export class MoveToEdgesButton {
     this.element.addEventListener('pointerenter', () => this.update());
   }
 
-  private plan(covered: CoveredSides): EdgesPlan {
+  private plan(covered: CoveredArea): EdgesPlan {
     const { state } = this.host;
     return edgesPlan(state.committed.timeline, covered, state.editContext().resolvedRects);
   }

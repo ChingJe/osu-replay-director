@@ -465,7 +465,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       at: (target, point) =>
         rowPickAt(elementClipById(state.timeline, target.clipId), target, point),
     },
-    coveredSides: () => layout.coveredSides,
+    coveredArea: () => layout.coveredArea,
   });
   // What new projects start with: the layout preset's skin part, else the settings (the player's,
   // which the project's start shares its read of the layout preset with).
