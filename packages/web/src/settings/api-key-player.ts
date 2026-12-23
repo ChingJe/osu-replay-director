@@ -12,24 +12,20 @@ export interface KeyStepsState {
   readonly playing: boolean;
 }
 
-/** Playing from the start; with reduced motion, the first step as a still picture. */
 export function keyStepsStart(): KeyStepsState {
   return matchMedia('(prefers-reduced-motion: reduce)').matches
     ? { timeMs: keyStepStillMs(0), playing: false }
     : { timeMs: 0, playing: true };
 }
 
-/** The line of text under the picture. */
 export function keyStepCaption(step: number): string {
   return `${step + 1}. ${KEY_STEP_CAPTIONS[step]}`;
 }
 
-/** The name of the button that goes to `step`. */
 export function keyStepLabel(step: number): string {
   return `Step ${step + 1}: ${KEY_STEP_CAPTIONS[step]}`;
 }
 
-/** Runs the time while it plays, the page is visible and `inUse` says so, until `signal` ends it. */
 export class KeyStepsPlayer {
   #state: KeyStepsState;
   #frame: number | null = null;
@@ -58,7 +54,6 @@ export class KeyStepsPlayer {
     this.#set({ ...this.#state, playing: !this.#state.playing });
   }
 
-  /** Goes to `step`: to its start while playing, to its still picture while paused. */
   show(step: number): void {
     const { playing } = this.#state;
     this.#set({ timeMs: playing ? step * KEY_STEP_MS : keyStepStillMs(step), playing });

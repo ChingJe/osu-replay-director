@@ -39,12 +39,10 @@ export const KEY_STEPS_LENGTH_MS = KEY_STEP_MS * KEY_STEP_CAPTIONS.length;
 
 const KEY_STEPS_SIZE = { width: 440, height: 240 } as const;
 
-/** The step (from 0) shown at `timeMs`. */
 export function keyStepAt(timeMs: number): number {
   return Math.min(KEY_STEP_CAPTIONS.length - 1, Math.max(0, Math.floor(timeMs / KEY_STEP_MS)));
 }
 
-/** The moment of a step that shows it as a still picture: all of it done, nothing fading. */
 export function keyStepStillMs(step: number): number {
   return (step + 0.9) * KEY_STEP_MS;
 }
@@ -59,7 +57,6 @@ const ease = (x: number): number => clamp(x) ** 2 * (3 - 2 * clamp(x));
 const mix = (from: number, to: number, share: number): number => from + (to - from) * share;
 const n = (x: number): string => String(Math.round(x * 100) / 100);
 
-/** Whether `p` is inside a stretch of the step. */
 const within = (p: number, from: number, to: number): boolean => p > from && p < to;
 
 interface TextLook {
@@ -69,7 +66,6 @@ interface TextLook {
   readonly anchor?: 'middle';
 }
 
-/** Draws in one set of colours. */
 class Sketch {
   readonly c: KeyStepsColours;
 
@@ -116,7 +112,6 @@ class Sketch {
     return `<path transform="translate(${n(x)} ${n(y)})${pressed ? ' scale(0.88)' : ''}" d="M0 0v17l4.5-4 3 7 3-1.3-3-6.7h6z" fill="#ffffff" stroke="#0c0c0e"/>${pressed ? ring : ''}`;
   }
 
-  /** The website's window; what is inside is cut at its edge. */
   website(inside: string): string {
     const dots = [32, 43, 54].map((x) => `<circle cx="${x}" cy="27" r="3" fill="${this.c.bar}"/>`);
     return (
@@ -128,7 +123,6 @@ class Sketch {
     );
   }
 
-  /** The account settings, scrolled up by `scrolled`, with the OAuth part at the end. */
   accountPage(scrolled: number, hot: boolean): string {
     const rows = [88, 130, 172].map(
       (y, i) =>
@@ -144,7 +138,6 @@ class Sketch {
     );
   }
 
-  /** A dialog of the website over its account settings. */
   dialog(title: string, inside: string): string {
     return this.website(
       `<g opacity="0.3">${this.accountPage(SCROLLED, false)}</g>` +
@@ -155,7 +148,6 @@ class Sketch {
   }
 }
 
-/** How far the account settings are scrolled to show the OAuth part. */
 const SCROLLED = 150;
 
 type DrawStep = (s: Sketch, p: number) => string;
