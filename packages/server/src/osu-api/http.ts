@@ -53,6 +53,20 @@ export function httpError(status: number): OrdError {
 }
 
 /**
+ * Whether a 404 is the API's own word that it has no such thing, which it writes as JSON with an
+ * `error` (null for a beatmap it does not know); a server in between answers a page of its own.
+ */
+export function isApiNotFound(answer: Answer): boolean {
+  if (answer.status !== 404) return false;
+  try {
+    const json: unknown = JSON.parse(new TextDecoder().decode(answer.body));
+    return typeof json === 'object' && json !== null && Object.hasOwn(json, 'error');
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The JSON of an answer; API_ERROR when it is not JSON. The parser's error is not kept, only
  * its name: its message quotes the body, and the token endpoint's body can hold a token.
  */

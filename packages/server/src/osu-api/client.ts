@@ -28,6 +28,7 @@
 
 import { OSU_API_DOWNLOAD_INTERVAL_MS, OSU_API_REQUESTS_PER_MINUTE } from '@ord/core';
 import type {
+  ApiErrorCode,
   ExpiredAllowed,
   OsuApiAnswer,
   OsuApiState,
@@ -46,6 +47,7 @@ import {
   JSON_LIMITS,
   OSU_SOURCE,
   httpError,
+  isApiNotFound,
   rateLimitedError,
   readJson,
   retryAfter,
@@ -53,6 +55,7 @@ import {
 import { sendRequest } from '../net/http.ts';
 import type { Answer, AnswerLimits, FetchLike } from '../net/http.ts';
 import { isStandardScore, mapBeatmap, mapScore, mapUser, unexpectedAnswer } from './mapping.ts';
+import { defaultSleep } from './rate-limit.ts';
 import type { RateLimiter, ThrottledKind } from './rate-limit.ts';
 import { TokenKeeper } from './token.ts';
 import type { Contact } from './token.ts';
@@ -113,7 +116,11 @@ export interface OsuApiClientOptions {
   log?: (message: string) => void;
   /** `https://osu.ppy.sh`; tests point it elsewhere. */
   baseUrl?: string;
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
+
+/** How long the website is waited for where an expired answer will do, ms. */
+const EXPIRED_AFTER_MS = 10_000;
 
 const DEFAULT_BASE_URL = 'https://osu.ppy.sh';
 /** The API version whose JSON the mapping reads (scores in the "solo score" format). */
@@ -196,6 +203,7 @@ export class OsuApiClient implements OsuApiService {
   private readonly now: () => number;
   private readonly log: (message: string) => void;
   private readonly baseUrl: string;
+  private readonly sleep: (ms: number, signal?: AbortSignal) => Promise<void>;
   private loaded: Promise<void> | null = null;
   private credentials: OsuApiCredentials | null = null;
   /** What to tell when a newer version stored the credentials. */
@@ -222,6 +230,7 @@ export class OsuApiClient implements OsuApiService {
     this.fetch = options.fetch;
     this.now = options.now ?? Date.now;
     this.log = options.log ?? (() => {});
+    this.sleep = options.sleep ?? defaultSleep;
     this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, '');
     this.tokens = new TokenKeeper({
       fetch: this.fetch,
@@ -528,7 +537,7 @@ export class OsuApiClient implements OsuApiService {
   }
 
   /**
-   * A GET of an API path with the token; null for a 404. A 401 drops the token and tries once
+   * A GET of an API path with the token; null where the website has no such thing. A 401 drops the token and tries once
    * more with a new one; a second refusal fails with API_ERROR and leaves the status alone (only
    * a refused token request marks the credentials refused).
    */
@@ -556,7 +565,10 @@ export class OsuApiClient implements OsuApiService {
         this.log(`osu! API: ${label} was refused (HTTP 401).`);
         throw httpError(401);
       }
-      if (response.status === 404) return null;
+      // A download is no JSON, and neither need its 404 be.
+      const isMissing =
+        options.accept === undefined ? isApiNotFound(response) : response.status === 404;
+      if (isMissing) return null;
       this.check(response, label);
       return response;
     }
@@ -681,8 +693,9 @@ export class OsuApiClient implements OsuApiService {
   }
 
   /**
-   * {@link cached}, and the expired answer where the website gave none and `allow` takes it. Never
-   * in place of the website's own word that it has no such thing, nor without credentials.
+   * {@link cached}, and the expired answer where `allow` takes it and the website gives none, or
+   * none yet: what it answers later is kept for the next question. Never in place of the website's
+   * own word that it has no such thing, nor without credentials.
    */
   private async orExpired<T>(
     kind: CacheKind,
@@ -690,16 +703,51 @@ export class OsuApiClient implements OsuApiService {
     load: () => Promise<T>,
     { allowExpired = false }: ExpiredAllowed = {},
   ): Promise<OsuApiAnswer<T>> {
-    try {
-      return await this.cached(kind, key, load);
-    } catch (error) {
-      if (!allowExpired || saysNone(error)) throw error;
-      await this.requireCredentials();
-      const kept = await this.cache.kept<T>(kind, key).catch(() => null);
-      if (kept === null || kept.value === null) throw error;
-      const code = error instanceof OrdError ? error.code : 'INTERNAL';
-      this.log(`osu! API: an expired answer is used (${kind}, ${code}).`);
-      return { value: kept.value, fetchedAt: kept.storedAt, expired: code };
+    const asked = this.cached(kind, key, load);
+    if (!allowExpired) return asked;
+    if (await this.isLate(asked)) {
+      const code = this.limiter.isHolding ? 'API_RATE_LIMITED' : 'API_UNREACHABLE';
+      const kept = await this.expired<T>(kind, key, code);
+      if (kept !== null) return kept;
     }
+    try {
+      return await asked;
+    } catch (error) {
+      if (saysNone(error)) throw error;
+      const code = error instanceof OrdError ? error.code : 'INTERNAL';
+      const kept = await this.expired<T>(kind, key, code);
+      if (kept === null) throw error;
+      return kept;
+    }
+  }
+
+  /** Whether `asked` is still open after {@link EXPIRED_AFTER_MS}; its failure is the caller's to see. */
+  private async isLate(asked: Promise<unknown>): Promise<boolean> {
+    const answered = new AbortController();
+    const over = asked.then(
+      () => false,
+      () => false,
+    );
+    const late = this.sleep(EXPIRED_AFTER_MS, answered.signal).then(
+      () => true,
+      () => false,
+    );
+    const isLate = await Promise.race([over, late]);
+    answered.abort();
+    return isLate;
+  }
+
+  /** The kept answer of `key`, given because the website failed with `code`; null without one. */
+  private async expired<T>(
+    kind: CacheKind,
+    key: string,
+    code: ApiErrorCode,
+  ): Promise<OsuApiAnswer<T> | null> {
+    await this.requireCredentials();
+    const kept = await this.cache.kept<T>(kind, key).catch(() => null);
+    if (kept === null || kept.value === null) return null;
+    this.log(`osu! API: an expired answer is used (${kind}, ${code}).`);
+    // It may have been answered just now.
+    return { value: kept.value, fetchedAt: kept.storedAt, expired: kept.expired ? code : null };
   }
 }

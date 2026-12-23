@@ -645,6 +645,29 @@ describe('scores and replays', () => {
     expect(website.apiRequests()).toHaveLength(2);
   });
 
+  it('is not given an expired beatmap with a score when the lookup fails', async () => {
+    const { client, website, clock } = setupClient(root);
+    const { id } = fixture('score-lazer') as { id: number };
+    website.on('GET /beatmaps/lookup', { json: { ...fixture('beatmap-lookup'), passcount: 1 } });
+    expect(await client.beatmap(MD5)).toMatchObject({ passCount: 1 });
+    clock.time += 31 * 24 * 3600_000;
+    website.on(`GET /scores/${id}`, { json: fixture('score-lazer') });
+    website.on('GET /beatmaps/lookup', { status: 503, json: {} });
+    const { beatmap } = await client.score({ kind: 'score', id });
+    expect(beatmap).toEqual({ ...BEATMAP, rankedDate: null });
+  });
+
+  it('takes any 404 of a replay download as the website’s word that it has none', async () => {
+    const { client, website } = setupClient(root);
+    const { id } = fixture('score-lazer') as { id: number };
+    website.on(`GET /scores/${id}`, { json: fixture('score-lazer') });
+    website.on('GET /beatmaps/lookup', { json: fixture('beatmap-lookup') });
+    website.on(`GET /scores/${id}/download`, { status: 404 });
+    await expect(client.downloadReplay({ kind: 'score', id })).rejects.toMatchObject({
+      code: 'REPLAY_UNAVAILABLE',
+    });
+  });
+
   it('does not cache a score whose beatmap lookup failed for now', async () => {
     const { client, website, logs } = setupClient(root);
     website.on('GET /scores/5000000001', { json: fixture('score-lazer') });

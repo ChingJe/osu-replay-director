@@ -184,6 +184,7 @@ export function setupClient(
     limiter,
     fetch: website.fetch,
     now: clock.now,
+    sleep: clock.sleep,
     log: (message) => logs.push(message),
     baseUrl: BASE_URL,
   });

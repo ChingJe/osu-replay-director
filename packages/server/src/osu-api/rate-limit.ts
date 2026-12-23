@@ -100,6 +100,11 @@ export class RateLimiter {
     return this.sent.filter((time) => time > now - WINDOW_MS && time <= now).length;
   }
 
+  /** Whether a request waits for its turn. */
+  get isHolding(): boolean {
+    return this.queue.length > 0;
+  }
+
   pauseFor(ms: number): void {
     const time = this.now() + ms;
     if (time <= this.pausedUntil) return;
@@ -206,7 +211,7 @@ function tooLong(waitMs: number): OrdError {
   );
 }
 
-function defaultSleep(ms: number, signal?: AbortSignal): Promise<void> {
+export function defaultSleep(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
       reject(signal.reason);
