@@ -19,7 +19,7 @@ export const HAIRLINE_TOKENS: SetTokens = {
   shadow: null,
   outline: null,
   edges: {
-    health: { ...EDGE, scale: 0.84 },
+    health: { ...EDGE, scale: 1 },
     hitError: { ...EDGE, scale: 2.3 },
     accuracy: { ...EDGE, scale: 2 },
     // 3 px of its own, so that every edge of a bar stays on a whole pixel of it.

@@ -19,7 +19,7 @@ export const VISOR_TOKENS: SetTokens = {
   shadow: null,
   outline: { width: 1, colour: VISOR_INKS.edge },
   edges: {
-    health: { ...EDGE, shape: 2, scale: 0.84 },
+    health: { ...EDGE, shape: 2, scale: 1 },
     hitError: { ...EDGE, scale: 2.92 },
     accuracy: { ...EDGE, scale: 2 },
     strainGraph: { plate: `alpha(${VISOR_INKS.edge}, 0.8)` },

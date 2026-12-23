@@ -593,8 +593,8 @@ const HEALTH_ROOM_OVER = {
   arc: ['mapInfo', 'playerInfo'],
   block: ['playerInfo'],
   hairline: ['mapInfo', 'playerInfo'],
-  arcade: ['playerInfo'],
-  riso: ['playerInfo'],
+  arcade: ['mapInfo', 'playerInfo'],
+  riso: ['mapInfo', 'playerInfo'],
   visor: ['playerInfo'],
   facet: ['mapInfo', 'playerInfo'],
 } as const satisfies Record<(typeof LOOKS)[number], readonly string[]>;

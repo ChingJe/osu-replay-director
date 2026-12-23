@@ -308,7 +308,7 @@ const VERTICAL_PRESETS = [
     ARC_TOKENS,
     'For vertical videos: the song and the player over a wide playfield, the counters under it.',
     {
-      health: [box(40, 304, 1000, 53.76), { thickness: 12 }],
+      health: [box(40, 297.5, 1000, 64), { thickness: 10 }],
       hitError: VERTICAL_HIT_ERROR,
       accuracy: [box(128, 1509, 260, 72)],
     },
@@ -318,7 +318,7 @@ const VERTICAL_PRESETS = [
     'For vertical videos: square blocks over and under a wide playfield, the combo and the pp the largest.',
     {
       // The bar of the look starts 11 px inside its box: this one is to reach the sides of the frame.
-      health: [box(-11, 337, 1102, 53.76), { gap: 124 }],
+      health: [box(-11, 330.5, 1102, 70.528), { gap: 94 }],
       hitError: VERTICAL_HIT_ERROR,
       accuracy: [box(700, 1513, 260, 72)],
     },
@@ -327,7 +327,7 @@ const VERTICAL_PRESETS = [
     HAIRLINE_TOKENS,
     'For vertical videos: light type and thin lines over and under a wide playfield, on no plates.',
     {
-      health: [box(40, 250.75, 1000, 96), { gap: 186 }],
+      health: [box(40, 250.75, 1000, 96), { gap: 156 }],
       hitError: VERTICAL_HIT_ERROR,
       accuracy: [box(700, 1517, 260, 72)],
     },
@@ -336,7 +336,7 @@ const VERTICAL_PRESETS = [
     ARCADE_TOKENS,
     'For vertical videos: slanted plates either side of a round picture over a wide playfield, a large combo under it.',
     {
-      health: [box(40, 316.5, 1000, 56.832), { gap: 200 }],
+      health: [box(40, 313, 1000, 64), { gap: 178 }],
       hitError: VERTICAL_HIT_ERROR,
       accuracy: [box(700, 1521, 260, 72)],
     },
@@ -345,7 +345,7 @@ const VERTICAL_PRESETS = [
     RISO_TOKENS,
     'For vertical videos: the player and the song on paper over a wide playfield, the counters on tickets under it.',
     {
-      health: [box(40, 342, 1000, 53.76), { gap: 60 }],
+      health: [box(40, 339, 1000, 64), { gap: 60 }],
       hitError: WIDE_HIT_ERROR,
       accuracy: [LEFT_ACCURACY],
       strainOptions: { title: false },
@@ -355,7 +355,7 @@ const VERTICAL_PRESETS = [
     VISOR_TOKENS,
     'For vertical videos: the song and the player in brackets over a wide playfield, the counters under it.',
     {
-      health: [box(40, 340, 1000, 53.76), { gap: 60 }],
+      health: [box(40, 337, 1000, 64), { gap: 60 }],
       hitError: WIDE_HIT_ERROR,
       accuracy: [LEFT_ACCURACY, { label: false }],
       strainOptions: { title: false },
@@ -365,7 +365,7 @@ const VERTICAL_PRESETS = [
     FACET_TOKENS,
     'For vertical videos: cut plates either side of the player over a wide playfield, the counters under it.',
     {
-      health: [box(40, 261.7, 1000, 53.76), { gap: 172 }],
+      health: [box(40, 259, 1000, 64), { gap: 144 }],
       hitError: WIDE_HIT_ERROR,
       accuracy: [LEFT_ACCURACY],
     },
