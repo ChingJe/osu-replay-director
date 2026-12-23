@@ -6,13 +6,11 @@ import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer
 import { cardFrame, lookOfCard, ONLINE } from '../../core/test/card-fixtures.ts';
 import { MEASURER } from '../../core/test/style-pack-run-fixtures.ts';
 
-/** The cards whose credit line is still to move out of what the platforms cover, and by how much. */
-const WAITING = new Map([['builtin:results.arcade-vertical', 1.6]]);
 const CARDS = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
   ({ type, orientation }) => type === 'results' && orientation === 'vertical',
 );
 
-describe.each(CARDS.map((manifest) => [manifest.id, manifest] as const))('%s', (id, manifest) => {
+describe.each(CARDS.map((manifest) => [manifest.id, manifest] as const))('%s', (_, manifest) => {
   const creditOf = (options: Record<string, boolean>, measurer = MEASURER) => {
     const { natural } = manifest.scene!;
     const frame = cardFrame(
@@ -32,7 +30,7 @@ describe.each(CARDS.map((manifest) => [manifest.id, manifest] as const))('%s', (
   });
 
   it.each([MEASURER, PESSIMISTIC_MEASURER])('has it where no platform covers it', (measurer) => {
-    expect(reachIntoCovered(creditOf({}, measurer)!)).toBeCloseTo(WAITING.get(id) ?? 0, 6);
+    expect(reachIntoCovered(creditOf({}, measurer)!)).toBe(0);
   });
 });
 

@@ -4,10 +4,12 @@ import { ACCENT, inkOn } from '../expr.ts';
 import { avatar, gradeFrame, modChips, placed } from '../parts/index.ts';
 import type { PartContext } from '../parts/index.ts';
 import { KIND_COLOUR } from '../parts/judgements.ts';
+import { CENTRE, LEFT, WIDTH } from './drawing.ts';
 import type { VerticalCardDrawing } from './drawing.ts';
 import {
   DANGER,
   FAILED,
+  PLACE_ROOM,
   accuracyText,
   besidePlace,
   creditLine,
@@ -24,19 +26,16 @@ import {
   songText,
 } from './results-parts.ts';
 
-const LEFT = 120;
-const WIDTH = 840;
-const CENTRE = LEFT + WIDTH / 2;
-const HALF = { width: 415, height: 146, cut: 28 } as const;
+const HALF = { width: 343, height: 146, cut: 28 } as const;
 const PLATE = 'theme.surfaceSolid';
 const { light } = CUT_COLOURS;
 
 function song(context: PartContext): StyleNode {
   const box = { width: WIDTH, height: 134, cut: 28 } as const;
-  const line = { x: WIDTH / 2, align: 'center', room: WIDTH - 2 * box.cut, flat: true } as const;
+  const line = { x: WIDTH / 2, align: 'center', room: WIDTH - 40, flat: true } as const;
   return placed(
     'song',
-    { x: LEFT, y: 832 },
+    { x: LEFT, y: 834 },
     [
       cutPlate('song-plate', { ...box, fill: PLATE }),
       songText(context, 'title', {
@@ -47,7 +46,7 @@ function song(context: PartContext): StyleNode {
         colour: 'theme.text',
         font: 'display',
       }),
-      songText(context, 'version', { ...line, y: 113, size: 37, weight: 500, colour: light }),
+      songText(context, 'version', { ...line, y: 113, size: 38, weight: 500, colour: light }),
     ],
     { motion: rise(context, 550) },
   );
@@ -77,8 +76,8 @@ function ppPlate(context: PartContext): StyleNode {
         size: 102,
         unitSize: 50,
         gap: 5,
-        room: 340,
-        numberRoom: 266,
+        room: 297,
+        numberRoom: 234,
         numberAlign: 'right',
         weight: 700,
         colour: inkOn(ACCENT),
@@ -91,7 +90,7 @@ function ppPlate(context: PartContext): StyleNode {
         weight: 800,
         timeY: 126,
         timeSize: 34,
-        room: 340,
+        room: 290,
         colour: inkOn(DANGER),
       }),
     ],
@@ -114,7 +113,7 @@ function accuracyPlate(context: PartContext): StyleNode {
         weight: 700,
         colour: 'theme.text',
         flat: true,
-        room: 340,
+        room: 299,
       }),
     ],
     { motion: rise(context, 650) },
@@ -122,34 +121,34 @@ function accuracyPlate(context: PartContext): StyleNode {
 }
 
 function comboAndScore(context: PartContext): StyleNode {
-  const box = { width: WIDTH, height: 90 } as const;
-  const name = { y: 56, size: 28, colour: 'theme.muted', flat: true } as const;
-  const value = { y: 61, weight: 700, colour: 'theme.text', flat: true } as const;
+  const box = { width: WIDTH, height: 112 } as const;
+  const name = { y: 38, size: 28, colour: 'theme.muted', flat: true } as const;
+  const value = { y: 95, weight: 700, colour: 'theme.text', flat: true } as const;
   return placed(
     'combo-score',
-    { x: LEFT, y: 1132, ...box },
+    { x: LEFT, y: 1130, ...box },
     [
       cutPlate('combo-score-plate', { ...box, cut: 18, fill: PLATE }),
-      figureName(context, 'combo', { ...name, x: 34 }),
-      figure(context, 'combo', { ...value, x: 172, align: 'left', size: 50, room: 220 }),
-      figureName(context, 'score', { ...name, x: 440 }),
-      figure(context, 'score', { ...value, x: 806, align: 'right', size: 47, room: 244 }),
+      figureName(context, 'combo', { ...name, x: 26 }),
+      figure(context, 'combo', { ...value, x: 26, align: 'left', size: 56, room: 220 }),
+      figureName(context, 'score', { ...name, x: 294 }),
+      figure(context, 'score', { ...value, x: 294, align: 'left', size: 56, room: 370 }),
     ],
     { motion: rise(context, 750) },
   );
 }
 
 function judgements(context: PartContext): StyleNode {
-  const cell = { width: 204, height: 124 } as const;
+  const cell = { width: 168, height: 124 } as const;
   const cut = 24;
   return judgementCells(
-    { x: LEFT, y: 1232, width: WIDTH, height: cell.height, cell: cell.width, step: 212 },
+    { x: LEFT, y: 1250, width: WIDTH, height: cell.height, cell: cell.width, step: 176 },
     rise(context, 850),
     [
       cutPlate('counts-plate', { ...cell, cut, fill: PLATE }),
       cutEdge('counts-edge', { cut, colour: KIND_COLOUR }),
       judgementText(context, 'name', {
-        x: 26,
+        x: 24,
         y: 45,
         size: 32,
         weight: 700,
@@ -157,7 +156,7 @@ function judgements(context: PartContext): StyleNode {
         flat: true,
       }),
       judgementText(context, 'count', {
-        x: cell.width - 22,
+        x: cell.width - 16,
         y: 102,
         align: 'right',
         size: 58,
@@ -165,7 +164,7 @@ function judgements(context: PartContext): StyleNode {
         colour: 'theme.text',
         font: 'numbers',
         flat: true,
-        room: cell.width - 44,
+        room: cell.width - 32,
       }),
     ],
   );
@@ -174,12 +173,11 @@ function judgements(context: PartContext): StyleNode {
 function player(context: PartContext): StyleNode {
   const box = { width: WIDTH, height: 144 } as const;
   const picture = 108;
-  const nameX = 154;
-  const right = WIDTH - 30;
-  const placeRoom = 270;
+  const nameX = 146;
+  const right = WIDTH - 24;
   return placed(
     'player-row',
-    { x: LEFT, y: 1366, ...box },
+    { x: LEFT, y: 1382, ...box },
     [
       cutPlate('player-plate', { ...box, cut: 24, corners: 'tr br', fill: PLATE }),
       placed(
@@ -193,7 +191,7 @@ function player(context: PartContext): StyleNode {
         secondY: 114,
         size: 48,
         secondSize: 34,
-        room: besidePlace(right - nameX, placeRoom + 20),
+        room: besidePlace(right - nameX),
         flat: true,
       }),
       ...placeTexts(context, {
@@ -203,7 +201,7 @@ function player(context: PartContext): StyleNode {
         labelY: 115,
         size: 70,
         labelSize: 30,
-        room: placeRoom,
+        room: PLACE_ROOM,
         flat: true,
       }),
     ],
@@ -214,7 +212,7 @@ function player(context: PartContext): StyleNode {
 function credit(context: PartContext): StyleNode {
   return placed(
     'credit-row',
-    { x: LEFT, y: 1520 },
+    { x: LEFT, y: 1534 },
     [
       cutPlate('credit-plate', { width: WIDTH, height: 56, cut: 14, fill: PLATE }),
       creditLine(context, { x: 24, y: 38, colour: 'theme.muted', flat: true }),
@@ -232,7 +230,7 @@ export const CUT_RESULTS: VerticalCardDrawing = {
   nodes: (context) => [
     finalTag(context, {
       x: LEFT,
-      y: 222,
+      y: 232,
       width: WIDTH,
       height: 50,
       size: 32,
@@ -242,14 +240,14 @@ export const CUT_RESULTS: VerticalCardDrawing = {
     ...gradeFrame(context, {
       id: 'grade',
       cx: CENTRE,
-      cy: 564,
+      cy: 568,
       radius: 0,
       circle: { delay: 100, duration: 400 },
       letter: { delay: 350, duration: 300 },
     }),
     placed(
       'grade-mods',
-      { x: CENTRE - 300, y: 748, width: 600, height: 62 },
+      { x: CENTRE - 300, y: 752, width: 600, height: 62 },
       modChips(context, { id: 'result-mods', size: 44, width: 600, align: 'center' }),
       { visible: 'var(--showMods)', motion: rise(context, 450) },
     ),

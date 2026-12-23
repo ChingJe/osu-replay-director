@@ -17,6 +17,7 @@ import { shapeBounds } from '../../core/src/style-folders/shape-bounds.ts';
 const SIDES_OVER_PLAYFIELD = { x0: 72, x1: 1008 } as const;
 /** The buttons of the platforms are at the right of the rest. */
 const LEFT_OF_BUTTONS = { x0: 200, x1: 880 } as const;
+const CARDS = { x0: 192, x1: 880 } as const;
 const COUNTS_COLUMN = { x0: 72, x1: 176 } as const;
 /** The buttons stand over the names of the keys, which are there on purpose. */
 const KEYS_COLUMN = { x0: 904, x1: 1008 } as const;
@@ -33,13 +34,6 @@ const VERTICAL = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
   (manifest) => manifest.orientation === 'vertical',
 );
 const CASES = lookCases();
-/** The cards whose texts are still to move out of what the platforms cover, and how far they go until then. */
-const WAITING = new Set(
-  ['arc', 'block', 'hairline', 'arcade', 'riso', 'visor', 'facet'].flatMap((look) =>
-    ['beatmapCard', 'results'].map((type) => `builtin:${type}.${look}-vertical`),
-  ),
-);
-const WAITING_WITHIN: Box = { x0: 60, y0: 210, x1: 960, y1: 1600 };
 const PRESETS = BUILTIN_LAYOUT_PRESETS.filter(({ shape }) => shape === 'vertical');
 const themeOf = (id: string) => BUILTIN_THEMES[/([a-z]+)-vertical$/u.exec(id)![1] as LookId];
 
@@ -76,10 +70,8 @@ describe.each(VERTICAL.map((manifest) => [manifest.id, manifest] as const))(
       const column =
         { keys: KEYS_COLUMN, judgements: COUNTS_COLUMN }[manifest.type as string] ??
         LEFT_OF_BUTTONS;
-      const limits =
-        manifest.scene === undefined
-          ? { ...(isOver ? SIDES_OVER_PLAYFIELD : column), y0: 230, y1: 1590 }
-          : WAITING_WITHIN;
+      const element = isOver ? SIDES_OVER_PLAYFIELD : column;
+      const limits = { ...(manifest.scene === undefined ? element : CARDS), y0: 230, y1: 1590 };
       for (const [measured, measurer] of [
         ['fixed-width', MEASURER],
         ['pessimistic', PESSIMISTIC_MEASURER],
@@ -105,11 +97,7 @@ describe.each(VERTICAL.map((manifest) => [manifest.id, manifest] as const))(
       }
       expect(cases.length).toBeGreaterThan(0);
       expect(new Set(outside)).toEqual(new Set());
-      if (WAITING.has(id)) {
-        expect(covered, 'take it off the list of those that wait').not.toEqual([]);
-      } else if (manifest.type !== 'keys') {
-        expect(new Set(covered)).toEqual(new Set());
-      }
+      if (manifest.type !== 'keys') expect(new Set(covered)).toEqual(new Set());
     });
   },
 );

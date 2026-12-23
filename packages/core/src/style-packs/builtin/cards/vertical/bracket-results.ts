@@ -7,6 +7,7 @@ import { ACCENT } from '../expr.ts';
 import { avatar, modChips, placed } from '../parts/index.ts';
 import type { PartContext } from '../parts/index.ts';
 import { KIND_COLOUR } from '../parts/judgements.ts';
+import { CENTRE, CENTRED_ROOM, LEFT, TEXT_WIDTH, WIDTH } from './drawing.ts';
 import type { VerticalCardDrawing } from './drawing.ts';
 import {
   DANGER,
@@ -22,6 +23,7 @@ import {
   gradePicture,
   judgementCells,
   judgementText,
+  placeRoom,
   placeTexts,
   playerTexts,
   ppLine,
@@ -30,15 +32,12 @@ import {
 } from './results-parts.ts';
 
 const EDGE = VISOR_INKS.edge;
-const LEFT = 120;
-const WIDTH = 840;
-const CENTRE = LEFT + WIDTH / 2;
 const TONE = `(${FAILED} ? ${DANGER} : ${ACCENT})`;
 
-const SIGHT = { y: 292, side: 520, inset: 14 } as const;
+const SIGHT = { y: 294, side: 520, inset: 14 } as const;
 /** The dial round the grade: each tick is a share of the accuracy. */
 const DIAL = { ticks: 60, every: 5, radius: 226, long: 30, short: 18, width: 5 } as const;
-const HALF = { width: 410, height: 140 } as const;
+const HALF = { width: 341, height: 142 } as const;
 
 function sight(context: PartContext): StyleNode[] {
   const { side, inset } = SIGHT;
@@ -106,7 +105,7 @@ function sight(context: PartContext): StyleNode[] {
 }
 
 function song(context: PartContext): StyleNode {
-  const line = { x: CENTRE, align: 'center', room: WIDTH } as const;
+  const line = { x: CENTRE, align: 'center', room: CENTRED_ROOM } as const;
   return placed(
     'song',
     { x: 0, y: 0 },
@@ -114,12 +113,12 @@ function song(context: PartContext): StyleNode {
       songText(context, 'title', {
         ...line,
         y: 952,
-        size: 54,
+        size: 56,
         weight: 700,
         colour: 'theme.text',
         font: 'display',
       }),
-      songText(context, 'version', { ...line, y: 1000, size: 34, weight: 600, colour: ACCENT }),
+      songText(context, 'version', { ...line, y: 1001, size: 38, weight: 600, colour: ACCENT }),
     ],
     { motion: rise(context, 550) },
   );
@@ -145,8 +144,8 @@ function mainFigures(context: PartContext): StyleNode {
         size: 94,
         unitSize: 46,
         gap: 6,
-        room: 366,
-        numberRoom: 272,
+        room: 309,
+        numberRoom: 248,
         weight: 600,
         colour: ACCENT,
       }),
@@ -158,7 +157,7 @@ function mainFigures(context: PartContext): StyleNode {
         weight: 700,
         timeY: 121,
         timeSize: 32,
-        room: 360,
+        room: 305,
         colour: DANGER,
       }),
       accuracyText(context, {
@@ -168,7 +167,7 @@ function mainFigures(context: PartContext): StyleNode {
         size: 78,
         weight: 600,
         colour: 'theme.text',
-        room: 360,
+        room: 305,
       }),
     ],
     { motion: rise(context, 650) },
@@ -183,44 +182,44 @@ function rule(id: string, y: number): StyleNode[] {
 }
 
 function comboAndScore(context: PartContext): StyleNode {
-  const name = { y: 58, size: 28, colour: SECONDARY_TEXT } as const;
-  const value = { y: 61, weight: 600, colour: 'theme.text' } as const;
+  const name = { y: 36, size: 28, colour: SECONDARY_TEXT } as const;
+  const value = { y: 92, weight: 600, colour: 'theme.text' } as const;
   return placed(
     'combo-score',
-    { x: LEFT, y: 1168, width: WIDTH, height: 90 },
+    { x: LEFT, y: 1172, width: WIDTH, height: 112 },
     [
       figureName(context, 'combo', { ...name, x: 0 }),
-      figure(context, 'combo', { ...value, x: 148, align: 'left', size: 46, room: 196 }),
-      figureName(context, 'score', { ...name, x: 424 }),
-      figure(context, 'score', { ...value, x: WIDTH, align: 'right', size: 44, room: 286 }),
-      ...rule('combo-score-rule', 86),
+      figure(context, 'combo', { ...value, x: 0, align: 'left', size: 54, room: 230 }),
+      figureName(context, 'score', { ...name, x: 270 }),
+      figure(context, 'score', { ...value, x: 270, align: 'left', size: 54, room: 408 }),
+      ...rule('combo-score-rule', 108),
     ],
     { motion: rise(context, 750) },
   );
 }
 
 function judgements(context: PartContext): StyleNode {
-  const cell = { width: 204, height: 116 } as const;
+  const cell = { width: 168, height: 116 } as const;
   return judgementCells(
-    { x: LEFT, y: 1274, width: WIDTH, height: cell.height, cell: cell.width, step: 212 },
+    { x: LEFT, y: 1296, width: WIDTH, height: cell.height, cell: cell.width, step: 176 },
     rise(context, 850),
     [
       insetBrackets('counts-frame', { ...cell, arm: 18, stroke: 3, colour: KIND_COLOUR }),
       judgementText(context, 'name', {
-        x: 20,
+        x: 16,
         y: 42,
         size: 30,
         weight: 600,
         colour: KIND_COLOUR,
       }),
       judgementText(context, 'count', {
-        x: 20,
+        x: 16,
         y: 97,
         size: 54,
         weight: 600,
         colour: 'theme.text',
         font: 'numbers',
-        room: cell.width - 40,
+        room: cell.width - 30,
       }),
     ],
   );
@@ -228,11 +227,11 @@ function judgements(context: PartContext): StyleNode {
 
 function player(context: PartContext): StyleNode {
   const picture = 104;
-  const nameX = 148;
-  const placeRoom = 280;
+  const nameX = 138;
+  const place = placeRoom(286);
   return placed(
     'player-row',
-    { x: LEFT, y: 1410 },
+    { x: LEFT, y: 1422 },
     [
       placed(
         'player-picture',
@@ -251,16 +250,16 @@ function player(context: PartContext): StyleNode {
         secondY: 102,
         size: 44,
         secondSize: 32,
-        room: besidePlace(WIDTH - nameX, placeRoom + 20),
+        room: besidePlace(TEXT_WIDTH - nameX, place),
       }),
       ...placeTexts(context, {
-        x: WIDTH,
+        x: TEXT_WIDTH,
         align: 'right',
         y: 60,
         labelY: 103,
         size: 68,
         labelSize: 28,
-        room: placeRoom,
+        room: place,
       }),
     ],
     { motion: rise(context, 950) },
@@ -275,7 +274,7 @@ export const BRACKET_RESULTS: VerticalCardDrawing = {
     ...[
       finalTag(context, {
         x: LEFT,
-        y: 226,
+        y: 232,
         width: WIDTH,
         height: 50,
         size: 32,

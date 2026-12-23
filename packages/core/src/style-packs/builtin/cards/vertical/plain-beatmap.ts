@@ -5,14 +5,15 @@ import { placed } from '../parts/index.ts';
 import type { PartContext } from '../parts/index.ts';
 import { OPAQUE_SURFACE, cardStars } from './beatmap-parts.ts';
 import { cardFoot, cardHeading } from './beatmap-rows.ts';
+import { LEFT, WIDTH } from './drawing.ts';
 import type { VerticalCardDrawing } from './drawing.ts';
 
-const PLATE = { x: 120, y: 1222, width: 840, height: 361 } as const;
-const MARGIN = 32;
+const PLATE = { x: LEFT, y: 1196, width: WIDTH, height: 394 } as const;
+const MARGIN = 28;
 const ROOM = PLATE.width - 2 * MARGIN;
 const RULE = 6;
 
-const FOOT = { y: 284, height: 56, stars: 176, lean: 14, bpm: 190, gap: 18 } as const;
+const FOOT = { y: 316, height: 56, stars: 162, lean: 14, gap: 14 } as const;
 
 const HEADING = { x: MARGIN, y: RULE, width: ROOM, height: FOOT.y - RULE } as const;
 
@@ -35,8 +36,8 @@ function stars(context: PartContext): StyleNode {
       },
     ],
     ink: inkOn(ACCENT),
-    star: { x: 40, y: 28, radius: 17 },
-    number: { x: 66, y: 43, size: 42, room: 88 },
+    star: { x: 34, y: 28, radius: 16 },
+    number: { x: 58, y: 43, size: 42, room: 88 },
   });
 }
 
@@ -66,7 +67,8 @@ export const PLAIN_BEATMAP: VerticalCardDrawing = {
           // The height leaves the rows under the title theirs.
           title: { size: 92, maxHeight: 162, floor: 0.6 },
           version: { height: 56, y: 46, size: 48, weight: 800, colour: ACCENT },
-          credits: { height: 42, size: 34, mappedBy: 236, mapper: 270 },
+          credits: { height: 42, size: 34 },
+          tempo: { size: 38, weight: 700, colour: SECONDARY_TEXT },
         }),
         cardFoot(
           context,
@@ -76,7 +78,6 @@ export const PLAIN_BEATMAP: VerticalCardDrawing = {
             starsWidth: FOOT.stars,
             gap: FOOT.gap,
             mods: { size: 40 },
-            tempo: { y: 42, size: 38, weight: 700, colour: SECONDARY_TEXT, room: FOOT.bpm },
           },
         ),
       ],
