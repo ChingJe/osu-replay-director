@@ -1,11 +1,17 @@
 /** What a video's clips draw of the website, by their styles and the values typed over. */
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_STYLES, beatmapFieldsOf, newThumbnailDesign, playerFieldsOf } from '@ord/core';
-import type { PlayerOverrides, StyleDefinition } from '@ord/core';
+import {
+  BUILTIN_PACKS,
+  BUILTIN_STYLES,
+  beatmapFieldsOf,
+  newThumbnailDesign,
+  playerFieldsOf,
+} from '@ord/core';
+import type { PlayerOverrides, StyleDefinition, StylePackManifest } from '@ord/core';
 import { cardClipsOf, styledClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
 import { beatmapNeeds, ownerOf, playerNeeds, videoNeeds } from '../src/project/website-needs.ts';
-import { currentStyles } from '../src/render/pack/installed-packs.ts';
+import { currentStyles, setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { thumbnailPlayerNeeds } from '../src/thumbnail/website-places.ts';
 import { newTimeline } from './project-fixtures.ts';
 
@@ -136,6 +142,17 @@ describe('what a video draws of the website', () => {
     expect(playerNeeds(currentStyles(), [clip]).untyped).toBe(true);
     clip.options = { avatar: false };
     expect(playerNeeds(currentStyles(), [clip])).toMatchObject({ player: false, untyped: false });
+  });
+
+  it('counts the pass rate a style reads, which no field has', () => {
+    const builtin = BUILTIN_PACKS.find(({ manifest }) => manifest.id === 'builtin:beatmapCard.arc')!;
+    const root = [{ type: 'text', id: 'rate', text: '{beatmap.passRate.text}' }];
+    const manifest = { ...builtin.manifest, id: 'test:beatmapCard.rate', root } as StylePackManifest;
+    setInstalledPacks([{ sha256: 'b'.repeat(64), manifest, needs: [] }]);
+    const card = only('beatmapCard', (clip) => (clip.styleId = manifest.id));
+    expect(needsOf(card).beatmap).toBe(true);
+    expect(beatmapNeeds(currentStyles(), cardClipsOf(card)).beatmap).toBe(false);
+    setInstalledPacks([]);
   });
 
   it('asks no board of a board that lists this computer’s replays alone', () => {

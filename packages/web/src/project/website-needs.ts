@@ -7,6 +7,7 @@ import {
   overriddenFields,
   playerFieldsOf,
   readsBoard,
+  readsPassRate,
   resolveStyle,
   shownPictureReads,
   usesWebsite,
@@ -121,9 +122,15 @@ export function profileFields(styles: StyleRegistry, clip: StyledClip): PlayerFi
   });
 }
 
+function drawsPassRate(clip: StyledClip): boolean {
+  const pack = packSourceOf(clip.styleId);
+  return clip.kind === 'scene' && pack !== undefined && readsPassRate(pack.manifest);
+}
+
 /** Whether `clip` draws the website's beatmap; `page` is empty where the replay's files give none. */
 export function drawsBeatmap(styles: StyleRegistry, clip: StyledClip, page: string): boolean {
   if (page === '' && writesToken(styles, ownerOf(clip), 'beatmap_url')) return true;
+  if (drawsPassRate(clip)) return true;
   return (
     clip.kind === 'scene' &&
     beatmapFieldsOf(styles, ownerOf(clip)).some((field) => clip.beatmap?.[field] === undefined)
