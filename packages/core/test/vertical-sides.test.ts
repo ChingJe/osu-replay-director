@@ -189,6 +189,24 @@ describe.each(['arc', 'visor'] as const)(
   },
 );
 
+describe('the accuracy of riso on its sheet', () => {
+  it.each(ACCURACIES)('has room round its letters at %s%% %s', (...shown) => {
+    const ink = inkIn('riso', 'accuracy', accuracyOf(shown));
+    const sheet = ink.find(({ id }) => id === 'plate-paper')!;
+    const letters = ink.filter((found) => found.letters);
+    expect(Math.min(...letters.map(({ x0 }) => x0)) - sheet.x0).toBeGreaterThanOrEqual(16);
+    expect(sheet.x1 - Math.max(...letters.map(({ x1 }) => x1))).toBeGreaterThanOrEqual(16);
+  });
+
+  it('writes the number as large at 100% as below it', () => {
+    const [usual, full] = [ACCURACIES[0], ACCURACIES[1]].map((shown) => {
+      const value = inkIn('riso', 'accuracy', accuracyOf(shown)).find(({ id }) => id === 'value')!;
+      return value.y1 - value.y0;
+    });
+    expect(full).toBeCloseTo(usual!, 3);
+  });
+});
+
 const TOP = ['mapInfo', 'playerInfo', 'health'];
 const MIDDLE = ['hitError', 'combo', 'pp', 'accuracy', 'leaderboard'];
 

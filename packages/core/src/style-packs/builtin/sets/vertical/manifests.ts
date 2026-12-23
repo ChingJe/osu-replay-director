@@ -159,6 +159,22 @@ function rankStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManife
   );
 }
 
+function accuracyStyles(tokens: SetTokens, { accuracy }: VerticalDrawing): StylePackManifest[] {
+  if (accuracy === undefined) return [];
+  const style = setManifest(
+    tokens,
+    'accuracy',
+    {
+      description: accuracy.describes,
+      ...verticalPlace(accuracy.box),
+      params: [{ key: 'grade', kind: 'boolean', label: 'Grade', default: true }],
+      root: known(accuracy.draw(tokens)),
+    },
+    VERTICAL,
+  );
+  return [style];
+}
+
 function countsStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest {
   return setManifest(
     tokens,
@@ -215,6 +231,7 @@ export function verticalManifests(
     ...[songStyle, playerStyle, comboStyle, ppStyle, rankStyle, countsStyle, keysStyle].map(
       (style) => style(tokens, drawing),
     ),
+    ...accuracyStyles(tokens, drawing),
     verticalHitErrorSet(tokens),
   ];
 }

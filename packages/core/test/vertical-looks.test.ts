@@ -42,7 +42,7 @@ const themeOf = (look: LookId) => BUILTIN_THEMES[look];
 const ARC_THEME = themeOf('arc');
 
 describe('the vertical styles of the looks', () => {
-  it('are of eight elements and two cards, each found from the horizontal ones of the look', () => {
+  it('are of eight elements and two cards, and of the accuracy of Riso, found from the horizontal ones', () => {
     const elements = [
       'mapInfo',
       'playerInfo',
@@ -55,10 +55,14 @@ describe('the vertical styles of the looks', () => {
     ];
     const of = (types: readonly string[]) =>
       LOOKS.flatMap((look) => types.map((type) => `builtin:${type}.${look}-vertical`));
+    const accuracy = 'builtin:accuracy.riso';
     expect(VERTICAL.map(({ id }) => id)).toEqual([
-      ...of(elements),
+      ...of(elements).flatMap((id) =>
+        id === 'builtin:hitError.riso-vertical' ? [`${accuracy}-vertical`, id] : [id],
+      ),
       ...of(['beatmapCard', 'results']),
     ]);
+    expect(verticalStyleOf(BUILTIN_STYLES, accuracy)?.id).toBe(`${accuracy}-vertical`);
     for (const look of LOOKS)
       for (const id of [...elements, 'results'])
         expect(verticalStyleOf(BUILTIN_STYLES, `builtin:${id}.${look}`)?.id).toBe(
@@ -627,7 +631,8 @@ describe.each(LOOKS)('the vertical layout preset of %s', (look) => {
       ...Object.values(preset.parts.scenes).map(([card]) => card!.styleId),
     ];
     const own = VERTICAL.filter(({ id }) => id.endsWith(`.${look}-vertical`));
-    expect(own).toHaveLength(10);
+    // Riso's accuracy has a vertical style too.
+    expect(own).toHaveLength(look === 'riso' ? 11 : 10);
     for (const { id } of own) expect(used).toContain(id);
   });
 

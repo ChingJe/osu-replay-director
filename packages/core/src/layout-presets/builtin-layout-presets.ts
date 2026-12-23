@@ -245,7 +245,8 @@ const VERTICAL_PLAYFIELD = box(108, 467, 864, 648);
 
 interface VerticalPlaces {
   readonly health: readonly [rect: LayoutRect, options: OptionValues];
-  readonly accuracy: readonly [rect: LayoutRect, options?: OptionValues];
+  /** Left out where the look has a vertical style of its own for the accuracy. */
+  readonly accuracy?: readonly [rect: LayoutRect, options?: OptionValues];
   /** What else keeps the graph without texts, which are too small to read on a phone. */
   readonly strainOptions?: OptionValues;
 }
@@ -281,7 +282,9 @@ function verticalPreset(
           element('keys', 'keys', own, null),
           element('combo', 'combo', own, null),
           element('pp', 'pp', own, null),
-          shared('accuracy', ...places.accuracy),
+          places.accuracy === undefined
+            ? element('accuracy', 'accuracy', own, null)
+            : shared('accuracy', ...places.accuracy),
           element('leaderboard', 'leaderboard', own, null),
           shared('strainGraph', VERTICAL_STRAIN, {
             legend: false,
@@ -345,7 +348,6 @@ const VERTICAL_PRESETS = [
     'For vertical videos: the player and the song on paper over the playfield, the counters on tickets under it.',
     {
       health: [barAt(370), { gap: 60 }],
-      accuracy: [LEFT_ACCURACY],
       strainOptions: { title: false, darkPaper: true },
     },
   ),

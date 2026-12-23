@@ -1,6 +1,7 @@
 import type { StyleNode } from '../../../types.ts';
 import { inkRect, rect } from '../../paper-draw.ts';
 import { paperChip, paperPlate } from '../paper.ts';
+import { accuracyParts } from '../paper-top-row.ts';
 import { platePalette } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalPaper } from '../variant-token-types.ts';
@@ -52,6 +53,40 @@ const BOXES = {
   pp: { x: 545, y: 1324, width: 335, height: 182 },
   leaderboard: { x: 464, y: 1514, width: 416, height: 76 },
 } as const satisfies VerticalBoxes;
+
+const ACCURACY_BOX = { x: 200, y: 1516, width: 260, height: 72 } as const;
+
+/** One size for the whole play: at this one `100.00%` with `SS` fits, and `SSH` is drawn smaller. */
+const ACCURACY = { size: 36, letter: 24, shift: 8, gap: 14, under: 3, margin: 20 } as const;
+
+function accuracy(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
+  const { off, secondInk } = shape;
+  const width = ACCURACY_BOX.width - off;
+  const height = ACCURACY_BOX.height - off;
+  const middle = String(height / 2);
+  return [
+    paperPlate(shape, 'plate', { width, height, off }),
+    fittedRow({
+      id: 'line',
+      fitId: 'line-fit',
+      width,
+      height,
+      room: width - 2 * ACCURACY.margin,
+      gap: ACCURACY.gap,
+      align: 'center',
+      keeps: '50%',
+      children: accuracyParts(tokens, {
+        y: middle,
+        size: ACCURACY.size,
+        letter: ACCURACY.letter,
+        shift: ACCURACY.shift,
+        secondInk,
+        off: ACCURACY.under,
+        height: String(height),
+      }),
+    }),
+  ];
+}
 
 const STARS = { height: 42, pad: 12, star: 13, numberX: 34, size: 31, gap: 12 } as const;
 
@@ -423,6 +458,11 @@ export function paperDrawing(shape: VerticalPaper): VerticalDrawing {
     player: (tokens) => player(tokens, shape),
     counter: (tokens, spec) => counter(tokens, shape, spec),
     rank: (tokens) => rank(tokens, shape),
+    accuracy: {
+      box: ACCURACY_BOX,
+      describes: 'The accuracy with the grade after it, on a sheet of paper.',
+      draw: (tokens) => accuracy(tokens, shape),
+    },
     counts: (tokens) => counts(tokens, shape),
     lanes: LANES,
     keys: (tokens) => keys(tokens, shape),

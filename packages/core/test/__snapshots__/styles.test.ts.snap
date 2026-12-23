@@ -167,6 +167,7 @@ exports[`the style registry > keeps the ids of the built-in styles (stored layou
   "builtin:leaderboard.riso-vertical",
   "builtin:judgements.riso-vertical",
   "builtin:keys.riso-vertical",
+  "builtin:accuracy.riso-vertical",
   "builtin:hitError.riso-vertical",
   "builtin:health.visor",
   "builtin:playerInfo.visor",
