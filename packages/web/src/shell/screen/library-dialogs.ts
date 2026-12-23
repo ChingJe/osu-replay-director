@@ -129,7 +129,7 @@ export function openMoveDialog(options: MoveDialogOptions): void {
     progress,
     el('p', {
       class: 'faint',
-      text: 'Only the app’s own library moves (imported beatmaps, skins and replays); the osu! folders are not affected, and whatever else is in the folder stays there. Every file is copied and checked before the old ones are removed; if anything fails, everything stays in the old folder.',
+      text: 'Only the app’s own library moves (imported beatmaps, skins and replays, your projects, layout presets and media); the osu! folders are not affected, and whatever else is in the folder stays there. Every file is copied and checked before the old ones are removed; if anything fails, everything stays in the old folder.',
     }),
     el('p', {
       class: 'faint',
