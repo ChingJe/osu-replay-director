@@ -171,7 +171,9 @@ it('saves nothing in a library that turns out to write into osu! while it is ope
   }, 'osu!');
   const mine = path.join(tempDir, 'mine');
   const picked = await makeFakeLibrary(path.join(tempDir, 'picked'), 1);
-  await page.waitForSelector(`[data-field="dataDir"]:has-text(${JSON.stringify(path.basename(mine))})`);
+  await page.waitForSelector(
+    `[data-field="dataDir"]:has-text(${JSON.stringify(path.basename(mine))})`,
+  );
   expect(await page.locator(`${NOTICE} > *`).count()).toBe(0);
 
   await mkdir(path.join(tempDir, 'osu!'));
@@ -332,7 +334,9 @@ it('goes on with the folder that is still away when another is back, and tells o
   await page.click('button[data-tab="projects"]');
   await page.waitForSelector('#project-list:has-text("while the folder of your projects is away")');
   await page.waitForSelector(noticeOf('assets'));
-  await page.waitForSelector(`#project-list:has-text(${JSON.stringify(path.join(tempDir, 'mine', 'projects'))})`);
+  await page.waitForSelector(
+    `#project-list:has-text(${JSON.stringify(path.join(tempDir, 'mine', 'projects'))})`,
+  );
   expect(await page.locator('.toast--error').count()).toBe(0);
 
   await plugIn('projects');
