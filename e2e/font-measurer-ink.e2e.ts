@@ -60,7 +60,7 @@ describe('the ascent and descent of the measurer that knows the fonts', () => {
   });
 
   it('draws every letter the glyph rule accepts between the baseline and the capital height', async () => {
-    const accepted = [...'ABCDEFGHIKLMNOPRSTUVWXYZ0123456789 .:#%+-/x'].filter(
+    const accepted = [...'ABCDEFGHIKLMNOPRSTUVWXYZ0123456789 .:#%+-/x×'].filter(
       (character) => character !== ' ' && FLAT_GLYPHS.test(character),
     );
     const outside: string[] = [];
