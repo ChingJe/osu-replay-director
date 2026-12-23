@@ -7,6 +7,7 @@ import { makeFakeStableInstall } from '../../../test-support/stable-install.ts';
 import { ExportQueue } from '../src/export/queue.ts';
 import { allOsuFolders, nodeDetectHost } from '../src/installs/detect.ts';
 import type { DetectHost } from '../src/installs/detect.ts';
+import { songsToRemember } from '../src/installs/known-songs.ts';
 import { osuFoldersOf } from '../src/installs/osu-folders.ts';
 import { LocalSources } from '../src/installs/sources.ts';
 import { LibraryLocationService } from '../src/library/library-location.ts';
@@ -292,6 +293,12 @@ describe('the folders of osu!', () => {
       const off = { stable: { mode: 'off' }, lazer: { mode: 'off' } };
       await writeFile(file(), JSON.stringify({ version: 1, ...off, knownSongs: [stuff] }));
       expect(await sources.osuFolders.contain(path.join(stuff, 'a.mp4'))).toBe(false);
+    });
+
+    it('never remember the root of a drive', async () => {
+      const holders = { library: undefined, personal: [] };
+      expect(await songsToRemember(path.parse(root).root, holders)).toEqual([]);
+      expect(await songsToRemember(songs, holders)).toEqual([songs]);
     });
 
     it.each(['', 'Desktop', 'Documents', 'Downloads'])(

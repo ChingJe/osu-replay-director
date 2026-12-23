@@ -532,6 +532,17 @@ describe('a Songs folder that was found before', () => {
     expect(await folders.contain(path.join(songs, 'a.mp4'))).toBe(false);
   });
 
+  it('counts as one when a folder in it does not answer in time', async () => {
+    const songs = path.join(root, 'disk', 'Songs');
+    await mkdir(path.join(songs, '1 a - b'), { recursive: true });
+    await known(songs);
+    const { local } = await start();
+    const target = path.join(songs, 'a.mp4');
+    expect(await local.osuFolders.contain(target)).toBe(false);
+    Object.assign(drive, { dead: path.join(songs, '1 a - b'), hangs: true });
+    expect(await local.osuFolders.contain(target)).toBe(true);
+  });
+
   it('is no reason against another osu!, though the library writes there', async () => {
     const songs = path.join(root, 'disk', 'Songs');
     await mkdir(songs, { recursive: true });

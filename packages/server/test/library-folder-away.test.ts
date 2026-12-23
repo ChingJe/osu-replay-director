@@ -1,6 +1,7 @@
 import { mkdir, readlink, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { osrFile } from '../../../test-support/osr.ts';
 import type { AppServices } from '../src/app-services.ts';
 import { dataPaths } from '../src/data-dir.ts';
 import { importBytes, makeTempRoot, removeTempRoot } from './helpers.ts';
@@ -156,3 +157,19 @@ it('imports and deletes beatmaps while only the drive of the skins is away', asy
   );
   expect(await namesIn(root)).not.toContain('disk');
 });
+
+it.each([
+  ['skins', true],
+  ['songs', true],
+  ['replays', false],
+] as const)(
+  'takes a downloaded replay while the drive of the %s is away: %s',
+  async (name, taken) => {
+    await linked(name);
+    const { library } = await start();
+    await unplug();
+    const about = { fileName: 'a.osr', apiScoreId: 1 };
+    const result = await library.importDownloadedReplay(osrFile(), about);
+    expect(result).toMatchObject(taken ? { ok: true } : { ok: false, error: UNREACHABLE });
+  },
+);
