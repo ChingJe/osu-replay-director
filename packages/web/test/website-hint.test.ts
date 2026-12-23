@@ -151,6 +151,43 @@ describe('a project of Auto', () => {
   });
 });
 
+describe('a part that is still loading', () => {
+  const OTHER: Readonly<BoardQuery> = { ...BOARD, order: 'score' };
+  const two = { ...NO_NEEDS, boards: [BOARD, OTHER] };
+  /** A play whose first board reads `first`, the other having no answer. */
+  const loading = (first: WebsiteRead<unknown> | null) =>
+    playOf('unreachable', null, {
+      reads: { beatmap: fresh, player: null, topPlays: null } as OnlineReads,
+      boardReads: (query) => [query.order === BOARD.order ? first : null],
+    });
+
+  it('hides neither the line nor the mark of an old board beside it', () => {
+    const play = loading(expired('unreachable'));
+    expect(websiteHint('board', two, play)?.text).toBe(
+      'The osu! website cannot be reached. Showing its data of 20 Dec 2026.',
+    );
+    expect(websiteBadge(two, play, NOW)?.kind).toBe('old');
+  });
+
+  it('hides no board that is lacking beside one nobody asks for, as of a disabled clip', () => {
+    expect(websiteHint('board', two, loading(missing('unreachable')))?.text).toBe(
+      'The osu! website cannot be reached.',
+    );
+  });
+
+  it('says nothing while no part is known to be lacking', () => {
+    for (const first of [null, fresh]) {
+      expect(websiteHint('board', two, loading(first))).toBeNull();
+      expect(websiteBadge(two, loading(first), NOW)).toBeNull();
+    }
+    const nothing = playOf('unreachable', null);
+    for (const section of SECTIONS) {
+      expect(websiteHint(section, NEEDS[section], nothing)).toBeNull();
+    }
+    expect(websiteBadge(NEEDS.project, nothing, NOW)).toBeNull();
+  });
+});
+
 describe('the date', () => {
   it('is the oldest of what the section uses, once some of it has expired', () => {
     const play = playOf('unreachable', null, {

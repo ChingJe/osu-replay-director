@@ -27,7 +27,7 @@ export interface WebsiteLack {
   readonly since: number | null;
 }
 
-/** The parts of the play `needs` names; null for one the website has not answered yet. */
+/** The parts of the play `needs` names; null for one with no answer, asked for or not. */
 function partsOf(needs: WebsiteNeeds, play: WebsitePlay): (WebsiteRead<unknown> | null)[] {
   const { reads } = play;
   const parts: (WebsiteRead<unknown> | null)[] = [];
@@ -35,7 +35,7 @@ function partsOf(needs: WebsiteNeeds, play: WebsitePlay): (WebsiteRead<unknown> 
   if (named && needs.player) parts.push(reads?.player ?? null);
   if (named && needs.topPlays) {
     parts.push(reads?.player ?? null);
-    // Asked only once the player is known and a card is drawn: not waited for.
+    // Asked only once the player is known and a card is drawn: not lacking before that.
     if (reads?.topPlays != null) parts.push(reads.topPlays);
   }
   if (needs.beatmap) parts.push(reads?.beatmap ?? null);
@@ -53,8 +53,8 @@ function partsOf(needs: WebsiteNeeds, play: WebsitePlay): (WebsiteRead<unknown> 
 const REASONS: readonly MissingReason[] = ['refused', 'unreachable', 'other'];
 
 /**
- * What a place that draws `needs` lacks; null when it lacks nothing, or while that is not yet
- * known.
+ * What a place that draws `needs` lacks; null when nothing is known to be lacking. A part with no
+ * answer yet hides nothing of what the others say.
  */
 function websiteLack(needs: WebsiteNeeds, play: WebsitePlay): WebsiteLack | null {
   const { state } = play;
@@ -65,7 +65,6 @@ function websiteLack(needs: WebsiteNeeds, play: WebsitePlay): WebsiteLack | null
     const had = parts.every((part) => part?.state === 'fresh' || part?.state === 'none');
     return had ? null : { why: state as MissingReason, since: null };
   }
-  if (parts.includes(null)) return null;
   // A part not asked for because the API was not set up then is being asked for again.
   const short = parts.filter(isWanting);
   const why = REASONS.find((reason) =>
