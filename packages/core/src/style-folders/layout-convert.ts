@@ -467,10 +467,11 @@ function whatIsLost(
     if (parts.length > 0) lost.push(partsPhrase(parts));
     return lost;
   }
+  const styles = heldByRole(preset, held);
   let again: LayoutPreset;
   try {
     again = lookFolderToPreset(
-      { layout, styles: heldByRole(preset, held) },
+      { layout, styles },
       {
         appVersion: preset.manifest.appVersion,
         createdAt: preset.manifest.createdAt,
@@ -482,7 +483,12 @@ function whatIsLost(
   }
   lost.push(...tracksLost(preset.parts.tracks, again.parts.tracks));
   if (parts.length > 0) lost.push(partsPhrase(parts));
-  lost.push(...scenesLost(preset.parts.scenes, again.parts.scenes, shapeOfLayoutPreset(preset)));
+  lost.push(
+    ...scenesLost(preset.parts.scenes, again.parts.scenes, {
+      shape: shapeOfLayoutPreset(preset),
+      packs: [...styles.values()],
+    }),
+  );
   if (preset.parts.thumb !== undefined && !sameData(preset.parts.thumb, again.parts.thumb)) {
     lost.push('the thumbnail’s layers, typed values and hidden style');
   }
@@ -562,29 +568,35 @@ function tracksLost(
   return lost;
 }
 
+/** What a new card starts with depends on: the shape of the video and the styles that are not built in. */
+interface NewCards {
+  readonly shape: FrameShape;
+  readonly packs: readonly Pick<FolderStyle, 'manifest'>[];
+}
+
 /** `look` as a folder can give it back: without what the card does to the play under it, where that is nothing or what a new card does. */
 function withoutUsualBehind(
   { behind, ...look }: Readonly<SceneChoice>,
   scene: SceneKind,
-  shape: FrameShape,
+  { shape, packs }: NewCards,
 ): SceneChoice {
   const usual =
     behind === undefined ||
     sameData(behind, { dim: 0, blur: 0 }) ||
-    sameData(behind, newCardBehind({ scene, styleId: look.styleId }, shape, []));
+    sameData(behind, newCardBehind({ scene, styleId: look.styleId }, shape, packs));
   return usual ? look : { ...look, behind };
 }
 
 function scenesLost(
   before: LayoutPresetParts['scenes'],
   after: LayoutPresetParts['scenes'],
-  shape: FrameShape,
+  cards: NewCards,
 ): string[] {
   if (before === undefined) return [];
   const more: string[] = [];
   const differ: string[] = [];
   for (const kind of SCENE_KINDS) {
-    const was = (before[kind] ?? []).map((look) => withoutUsualBehind(look, kind, shape));
+    const was = (before[kind] ?? []).map((look) => withoutUsualBehind(look, kind, cards));
     if (was.length > 1) more.push(sceneName(kind));
     else if (!sameData(was, after?.[kind])) differ.push(sceneName(kind));
   }

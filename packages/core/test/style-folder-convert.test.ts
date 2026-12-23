@@ -4,8 +4,11 @@ import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-pre
 import { builtinAsLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
 import { sameData } from '../src/same-data.ts';
 import { lookFolderToPreset, presetToLookFolder } from '../src/style-folders/layout-convert.ts';
+import type { FolderStyle } from '../src/style-folders/layout-convert.ts';
 import { readLayoutFile } from '../src/style-folders/layout-file.ts';
 import { unheldSentence } from '../src/style-folders/unheld-names.ts';
+import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
+import { sceneStyleTiming } from '../src/style-packs/scene-style-timing.ts';
 import { checkFolderLayout } from '../src/style-folders/layout-check.ts';
 
 const MADE = { appVersion: 'test', createdAt: '2026-01-01T00:00:00.000Z' };
@@ -39,6 +42,47 @@ describe('a layout preset as a look folder and back', () => {
     expect(unheld({ dim: 0, blur: 10 })).toEqual([]);
     expect(unheld({ dim: 0.7, blur: 28 })).toEqual(['details of the look of Results']);
     expect(unheld({ dim: 0.1, blur: 3 })).toEqual(['details of the look of Results']);
+  });
+
+  it('says it of a horizontal look by what its style does there', () => {
+    const horizontal = BUILTIN_LAYOUT_PRESETS.find(({ shape }) => shape !== 'vertical')!;
+    const unheld = (behind: { dim: number; blur: number }) => {
+      const preset = builtinAsLayoutPreset(horizontal);
+      preset.parts.scenes!.results[0]!.behind = behind;
+      return presetToLookFolder(preset).unheld;
+    };
+    const { styleId } = horizontal.parts.scenes.results[0]!;
+    const { dim, blur } = sceneStyleTiming(styleId, [])!.background;
+    expect(unheld({ dim, blur })).toEqual([]);
+    expect(unheld({ dim: 0, blur: 10 })).toEqual(['details of the look of Results']);
+  });
+
+  it('says it of an installed style by what that style does', () => {
+    const own = BUILTIN_PACKS.find(
+      ({ manifest }) => manifest.id === 'builtin:results.arc-vertical',
+    )!;
+    const id = 'acme:results.fancy';
+    const { scene } = own.manifest;
+    const background = { dim: 0.35, blur: 6, colour: '#102030' };
+    const held = new Map<string, FolderStyle>([
+      [
+        id,
+        {
+          // A draft goes by another id than the layout preset names it with.
+          manifest: { ...own.manifest, id: 'mine:results.fancy', scene: { ...scene!, background } },
+          needs: own.needs,
+          sha256: 'a'.repeat(64),
+        },
+      ],
+    ]);
+    const vertical = BUILTIN_LAYOUT_PRESETS.find(({ shape }) => shape === 'vertical')!;
+    const unheld = (behind: { dim: number; blur: number }) => {
+      const preset = builtinAsLayoutPreset(vertical);
+      Object.assign(preset.parts.scenes!.results[0]!, { styleId: id, behind });
+      return presetToLookFolder(preset, held).unheld;
+    };
+    expect(unheld({ dim: 0.35, blur: 6 })).toEqual([]);
+    expect(unheld({ dim: 0, blur: 10 })).toEqual(['details of the look of Results']);
   });
 
   it('says what the folder cannot hold instead of dropping it', () => {
