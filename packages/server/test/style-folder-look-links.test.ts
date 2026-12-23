@@ -769,6 +769,33 @@ describe('what the page applied last, after the program was closed', () => {
     expect(again.applied).toMatchObject({ styles: oldDrafts, given: ['styles/combo'] });
   });
 
+  it('is told to be of other drafts when only a style changed, though the number and the layout are the same', async () => {
+    await makeLook();
+    service.follow(project, false);
+    const first = await link(project);
+    await service.applied(first.link, 1, []);
+    const file = path.join(folder(), 'styles', 'pp', 'style.json');
+    const drafts = [first.versions[0]!.styles['styles/pp']!];
+    for (const version of ['9.0.0', '9.0.1']) {
+      await service.close();
+      const manifest = JSON.parse(await readFile(file, 'utf-8')) as object;
+      await writeFile(file, JSON.stringify({ ...manifest, version }));
+      service = newService();
+      service.follow(project, false);
+      const again = await link(project);
+      const shown = again.versions[0]!;
+      expect(again.applied).toMatchObject({ number: 1, sha256: shown.layout });
+      // What the project was left drawn in.
+      expect(again.families['styles/pp']).toContain(drafts.at(-1));
+      const told = await service.applied(again.link, 1, []);
+      // The page takes a state only when it is newer than the one it has.
+      expect(told.revision).toBeGreaterThan(again.revision);
+      expect(told.applied!.styles).toEqual(shown.styles);
+      drafts.push(shown.styles['styles/pp']!);
+    }
+    expect(new Set(drafts).size).toBe(3);
+  });
+
   it('only adds to the places given, whatever order the calls come in', async () => {
     await makeLook();
     service.follow(project, false);

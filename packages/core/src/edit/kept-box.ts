@@ -14,7 +14,7 @@ import type { LayoutRect, StylePlace } from '../styles/reference-frame.ts';
 
 /**
  * What was kept: the box, the place of the style it was made for (null: a style that was not
- * known, so that the box is never changed on its account), and the box it was given.
+ * known, or a box the person did not size, so that it is never changed with the style), and the box it was given.
  */
 export interface KeptBox {
   readonly origin: LayoutRect;

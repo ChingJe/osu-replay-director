@@ -14,6 +14,7 @@ import { acceptsValue, defaultOptions } from '../../styles/option-schema.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';
 import { clipDrawsSkin, styleDrawsSkin } from '../../styles/skin-reads.ts';
 import { newElementSkin } from '../clip-skins.ts';
+import { keptBoxOf, withKeptBox } from '../kept-box.ts';
 import { linkedSoundsOf } from '../element-look.ts';
 import { frameOfTimeline } from '../frame-shape.ts';
 import { isBoardDataKey } from '../../widgets/board-query.ts';
@@ -51,7 +52,8 @@ function subject(clips: readonly LookClip[]): string {
 /**
  * The options of a clip drawn in `styleId` with defaults for all of them. The order, size and
  * mods filter the clip ranks the play by are data, not look: they stay whatever the style does (a
- * new style, and "Reset options" too).
+ * new style, and "Reset options" too). The box kept beside the options is the place's, not an
+ * option: it stays while the style does.
  */
 function freshOptions(
   draft: Draft,
@@ -66,7 +68,7 @@ function freshOptions(
     const kept = clip.options[spec.key];
     if (kept !== undefined && acceptsValue(spec, kept)) options[spec.key] = kept;
   }
-  return options;
+  return clip.styleId === styleId ? withKeptBox(options, keptBoxOf(clip.options) ?? null) : options;
 }
 
 function setStyle(draft: Draft, clip: LookClip, styleId: string): void {

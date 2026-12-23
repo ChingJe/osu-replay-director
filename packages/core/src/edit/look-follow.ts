@@ -364,6 +364,13 @@ function mergeSetup(input: LookFollowInput): {
   return { mode: input.mode, baseParts: input.base };
 }
 
+function swapChangedValues(
+  before: Readonly<{ styleId: string }>,
+  after: Readonly<{ styleId: string }>,
+): boolean {
+  return !sameData({ ...after, styleId: before.styleId }, before);
+}
+
 /** What the values of a clip of the link are merged with: the base's and the new version's clips, from `lookOf`. */
 interface ClipSides {
   base: VideoClip | null;
@@ -432,9 +439,9 @@ function mergedClips(
       if (c0.kind !== 'element' && c0.kind !== 'scene') continue;
       const place = placeOf(c0);
       if (place === null || places[place]?.family.has(c0.styleId) !== true) continue;
-      if (differing !== null && !differing.has(place)) continue;
       const c1 = now.get(c0.id);
       if (c1 === undefined || c1.kind !== c0.kind) continue;
+      if (differing !== null && !differing.has(place) && !swapChangedValues(c0, c1)) continue;
       // A clip that several steps of a history share (a rewrite of every step) is merged once.
       const known = input.memo?.get(c0);
       if (known !== undefined && known.track === track.id && known.where === where()) {
@@ -454,12 +461,7 @@ function mergedClips(
       }
       const base = sides.base as ElementClip | SceneClip | null;
       const next = sides.next as ElementClip | SceneClip;
-      // The place the person left is decided on the clip as it was, before the swap scaled its box.
-      const asMine =
-        c1.kind === 'element' && c0.kind === 'element'
-          ? { ...c1, anchor: c0.anchor, transform: c0.transform }
-          : c1;
-      const merged = mergeOne(context, { styleId: to, base, mine: asMine, next }, mode);
+      const merged = mergeOne(context, { styleId: to, base, was: c0, mine: c1, next }, mode);
       if (merged === null) {
         input.memo?.set(c0, { track: track.id, where: where(), made: null, modified: [] });
         continue;
@@ -467,15 +469,11 @@ function mergedClips(
       told.add(merged.modified, place);
       let out: ElementClip | SceneClip = { ...c1, options: merged.options, theme: merged.theme };
       if (out.kind === 'element' && c1.kind === 'element') {
-        // A place the person kept is the one the swap gave (scaled to the new style); the new
-        // version's is as it says.
-        out = merged.tookPlace
-          ? {
-              ...out,
-              anchor: merged.anchor ?? c1.anchor,
-              transform: merged.transform ?? c1.transform,
-            }
-          : { ...out, anchor: c1.anchor, transform: c1.transform };
+        out = {
+          ...out,
+          anchor: merged.anchor ?? c1.anchor,
+          transform: merged.transform ?? c1.transform,
+        };
       }
       const changed = !sameData(out, c1);
       input.memo?.set(c0, {
@@ -549,7 +547,8 @@ function mergedLooks<P extends LookProject>(
     next: Valued | undefined,
     base: Valued | undefined,
   ): Valued | null => {
-    if (place === null || next === undefined || (differing !== null && !differing.has(place))) {
+    if (place === null || next === undefined) return null;
+    if (differing !== null && !differing.has(place) && !swapChangedValues(before, after)) {
       return null;
     }
     const versions = places[place];
@@ -562,7 +561,7 @@ function mergedLooks<P extends LookProject>(
     }
     const merged = mergeOne(
       context,
-      { styleId: versions.to, base: base ?? null, mine: after, next },
+      { styleId: versions.to, base: base ?? null, was: before, mine: after, next },
       mode,
     );
     if (merged === null) return null;
@@ -645,7 +644,7 @@ export function followLook<P extends LookProject>(
   let added: string[] = [];
   let gave: string[] = [];
   let limited = false;
-  if (!skip && (differing === null || differing.size > 0)) {
+  if (!skip) {
     const merged = new Map([
       ...mergedClips(project.timeline, timeline, input, differing, told),
       ...mergedPlayfields(project, input, differing, told),

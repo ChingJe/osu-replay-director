@@ -486,30 +486,10 @@ describe('a look folder lived with for good', () => {
     await untilValue(focused, (now) => now.startsWith('new-style-folder|'));
   });
 
-  it('follows a folder that was edited while the program was closed, and keeps what the person changed', async () => {
-    await openFolder(FOLDER());
-    await page.waitForSelector(ROW);
-    await untilVersion('Version 1 of 1');
-    const clips = (await savedElementClips(page)).filter((clip) => clip.type === 'combo');
-    const mine = clips[0]!;
-    await selectClip(page, mine.id);
-    await placeElement(page, mine.id, 111, 99);
-    const moved = (await savedElementClip(page, mine.id)).transform.position.value;
-    const draftBefore = (await savedElementClip(page, mine.id)).styleId;
-    const accent = '#34cc56';
-    const pictureBefore = await previewHash(page, at);
+  /** Closes the program, runs `edit`, and opens the project and its folder again; the undo tip before the folder was opened. */
+  async function editedWhileClosed(edit: () => Promise<void>): Promise<string | null> {
     await page.evaluate(() => window.__ordTestFlush?.());
-    // The program is closed; the folder is edited: layout.json and one style.
-    launched = await launched.restart(async () => {
-      const layout = await layoutFile();
-      await writeLayout({ ...layout, theme: { ...layout.theme, accent } });
-      const file = path.join(FOLDER(), 'styles', 'combo', 'style.json');
-      const style = JSON.parse(await readFile(file, 'utf8')) as { place: { x: number; y: number } };
-      await writeFile(
-        file,
-        JSON.stringify({ ...style, place: { x: style.place.x + 40, y: style.place.y } }, null, 2),
-      );
-    });
+    launched = await launched.restart(edit);
     page = launched.page;
     await page.waitForSelector('#beatmap-sets[data-count="1"]');
     await page.click('#beatmap-sets [data-set-id]');
@@ -525,6 +505,34 @@ describe('a look folder lived with for good', () => {
     const tip = await undoTipOf();
     await openFolder(FOLDER());
     await page.waitForSelector(ROW);
+    return tip;
+  }
+
+  /** Moves the combo in its style.json, the only file changed. */
+  async function moveComboStyle(): Promise<void> {
+    const file = path.join(FOLDER(), 'styles', 'combo', 'style.json');
+    const style = JSON.parse(await readFile(file, 'utf8')) as { place: { x: number; y: number } };
+    const place = { x: style.place.x + 40, y: style.place.y };
+    await writeFile(file, JSON.stringify({ ...style, place }, null, 2));
+  }
+
+  it('follows a folder that was edited while the program was closed, and keeps what the person changed', async () => {
+    await openFolder(FOLDER());
+    await page.waitForSelector(ROW);
+    await untilVersion('Version 1 of 1');
+    const clips = (await savedElementClips(page)).filter((clip) => clip.type === 'combo');
+    const mine = clips[0]!;
+    await selectClip(page, mine.id);
+    await placeElement(page, mine.id, 111, 99);
+    const moved = (await savedElementClip(page, mine.id)).transform.position.value;
+    const draftBefore = (await savedElementClip(page, mine.id)).styleId;
+    const accent = '#34cc56';
+    const pictureBefore = await previewHash(page, at);
+    const tip = await editedWhileClosed(async () => {
+      const layout = await layoutFile();
+      await writeLayout({ ...layout, theme: { ...layout.theme, accent } });
+      await moveComboStyle();
+    });
     // The picture is the new one: the combo is drawn in the style as it is now, the theme is the
     // new accent, and the person's own place is still theirs.
     await untilValue(
@@ -540,5 +548,22 @@ describe('a look folder lived with for good', () => {
     expect(await previewHash(page, at)).not.toBe(pictureBefore);
     // Following is no step of the history.
     expect(await undoTipOf()).toBe(tip);
+  });
+
+  it('still follows it when only a style.json changes, each time the program is closed', async () => {
+    const mine = (await savedElementClips(page)).find((clip) => clip.type === 'combo')!;
+    let drawn = mine.styleId;
+    for (let run = 0; run < 2; run++) {
+      const tip = await editedWhileClosed(moveComboStyle);
+      drawn = await untilValue(
+        async () => (await savedElementClip(page, mine.id)).styleId,
+        (id) => id !== drawn && DRAFT.test(id),
+      );
+      // Followed, not put in whole again: no step, and the person's own place stays.
+      expect(await undoTipOf()).toBe(tip);
+      expect((await savedElementClip(page, mine.id)).transform.position.value).toEqual(
+        mine.transform.position.value,
+      );
+    }
   });
 });

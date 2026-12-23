@@ -14,7 +14,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/local-data.ts';
-import { drawnFrameHashes, hashDrawnFrames, runExport } from './export-run.ts';
+import { drawnFrameHashes, hashDrawnFrames, renderWindowOf, runExport } from './export-run.ts';
 import { launchApp } from './launch.ts';
 import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -43,6 +43,8 @@ let launched: LaunchedApp;
 let page: Page;
 let id: string;
 let videos: string;
+/** The scripts of the workers the export's window started. */
+const exportWorkers: string[] = [];
 
 /** The colour the video of colours shows `time` ms into it, looping. */
 const expected = (time: number): string =>
@@ -197,6 +199,15 @@ async function editedBoxIsTheExports(
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
+  launched.app.on('window', (window) => {
+    // The page may have started one before the test hears of the window.
+    const early = window.workers();
+    const note = (url: string): void => {
+      if (window.url().includes('/export.html')) exportWorkers.push(url);
+    };
+    window.on('worker', (worker) => note(worker.url()));
+    for (const worker of early) note(worker.url());
+  });
   videos = path.join(launched.tempDir, 'videos');
   await mkdir(videos, { recursive: true });
   makeVideo(
@@ -294,6 +305,22 @@ describeWithFfmpeg('a video element in the preview', () => {
       4500,
     );
   }, 300_000);
+});
+
+describeWithFfmpeg('where a video is decoded', () => {
+  it('is a worker for the preview, and the page itself for the export', async () => {
+    const decoders = (urls: readonly string[]) =>
+      urls.filter((url) => url.includes('decoder-worker'));
+    expect(decoders(page.workers().map((worker) => worker.url())).length).toBeGreaterThan(0);
+    // A worker started in the export's window is seen: that none was above is not for want of looking.
+    await renderWindowOf(page).evaluate(() => {
+      const url = URL.createObjectURL(new Blob([''], { type: 'text/javascript' }));
+      new Worker(url);
+    });
+    const started = () => Promise.resolve(exportWorkers.some((url) => url.startsWith('blob:')));
+    expect(await untilValue(started, (seen) => seen)).toBe(true);
+    expect(decoders(exportWorkers)).toEqual([]);
+  });
 });
 
 describeWithLocalData('a recorded video in the preview', [LOCAL_FILES.recordedVideo], () => {
