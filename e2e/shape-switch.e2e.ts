@@ -4,6 +4,7 @@
 // horizontal one however old it is, or the vertical one when there is no other.
 import { readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { BUILTIN_LAYOUT_PRESETS } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -27,6 +28,9 @@ const MENU = '.menu.is-open';
 const START = `${MENU} [data-item="vertical-start"]`;
 const SHRINK = 'Shrink this layout';
 const ARC = 'Arc Vertical';
+const VERTICAL = BUILTIN_LAYOUT_PRESETS.filter(({ shape }) => shape === 'vertical').map(
+  ({ name }) => name,
+);
 const VERTICAL_ITEM = `${MENU} [data-item="vertical-version"]`;
 /** Versions are ordered by the time of their files, in whole milliseconds. */
 const DISTINCT_TIME_MS = 30;
@@ -110,8 +114,8 @@ describe('a horizontal and a vertical version of a replay', () => {
       await page.setViewportSize({ width, height });
       await page.click(side('vertical'));
       await page.waitForSelector(START);
-      expect(await page.locator(START).count()).toBe(2);
-      for (const name of [SHRINK, ARC]) expect(await start(name).count(), name).toBe(1);
+      expect(await page.locator(START).count()).toBe(1 + VERTICAL.length);
+      for (const name of [SHRINK, ...VERTICAL]) expect(await start(name).count(), name).toBe(1);
       await waitForStableLayout(page, [MENU, START]);
       const menu = await page.locator(MENU).evaluate((node) => {
         const box = node.getBoundingClientRect();

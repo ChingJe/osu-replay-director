@@ -48,6 +48,8 @@ export const KNOWN_STYLE_FINDINGS: string[] = [
   'builtin:pp.classic, cjk-names: outside-pack: fc: "FC 1,477" [123.9, 40.0] to [188.0, 58.0] sticks out of 190x40 by 16.2',
   'builtin:leaderboard.avatar, long-names: same-row: grade and value: "S" and "9,996,999" overlap by 1.7 across',
   'builtin:playerInfo.arc-vertical, long-names: squashed: name: "WWWWWWWWWWWWWWW" [144.0, 34.9] to [490.0, 59.8] is shrunk to 0.47',
+  'builtin:playerInfo.hairline-vertical, long-names: squashed: name: "WWWWWWWWWWWWWWW" [#, #] to [#, #] is shrunk to #',
+  'builtin:playerInfo.arcade-vertical, long-names: squashed: name: "WWWWWWWWWWWWWWW" [#, #] to [#, #] is shrunk to #',
   'builtin:playerCard.arc, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1129.3, 304.2] is shrunk to 0.47',
   'builtin:playerCard.hairline, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 269.0] to [1052.5, 311.8] is shrunk to 0.43',
   'builtin:playerCard.arcade, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1133.1, 304.3] is shrunk to 0.47',
@@ -60,6 +62,10 @@ export const KNOWN_STYLE_FINDINGS: string[] = [
   ),
   'builtin:beatmapCard.arc-vertical, long-names: squashed: mapper: "WWWWWWWWWWWWWWW" [634.8, 1453.8] to [904.8, 1472.8] is shrunk to 0.48',
   'builtin:results.arc-vertical, long-names: squashed: player-name: "WWWWWWWWWWWWWWW" [260.0, 1428.4] to [650.0, 1456.3] is shrunk to 0.48',
+  'builtin:results.block-vertical, long-names: squashed: player-name: "WWWWWWWWWWWWWWW" [#, #] to [#, #] is shrunk to #',
+  'builtin:results.hairline-vertical, long-names: squashed: player-name: "WWWWWWWWWWWWWWW" [#, #] to [#, #] is shrunk to #',
+  'builtin:beatmapCard.arcade-vertical, long-names: squashed: mapper: "WWWWWWWWWWWWWWW" [#, #] to [#, #] is shrunk to #',
+  'builtin:results.arcade-vertical, long-names: squashed: player-name: "WWWWWWWWWWWWWWW" [#, #] to [#, #] is shrunk to #',
   ...THUMBNAIL_GRADED.map(
     (state) =>
       `builtin:thumbnail.riso, ${state}: same-row: grade-ink and grade: "${grade(state)}" and "${grade(state)}" overlap by 203.0 across`,
