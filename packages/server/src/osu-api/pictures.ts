@@ -112,9 +112,17 @@ function pictureFileName(picture: KeptPicture): string {
   return path.basename(assetEntryName(picture));
 }
 
-/** One request's downloads: those not started yet are given up once the host is unreachable. */
+/** One request's downloads: those not started yet are given up once either is true. */
 interface Batch {
   unreachable: boolean;
+  /** Its caller waits no longer. */
+  isOver: boolean;
+}
+
+/** A picture being looked up or downloaded, and the requests that wait for it. */
+interface Pending {
+  readonly answer: Promise<PictureAnswer>;
+  readonly askers: Batch[];
 }
 
 export interface PictureStoreOptions {
@@ -141,7 +149,7 @@ export class PictureStore {
   private readonly fetch: FetchLike;
   private readonly log: (message: string) => void;
   /** Pictures being looked up or downloaded, by address: asked twice, fetched once. */
-  private readonly pending = new Map<string, Promise<PictureAnswer>>();
+  private readonly pending = new Map<string, Pending>();
   private readonly now: () => number;
   private readonly sleep: typeof defaultSleep;
   private readonly maxPerMinute: number;
@@ -170,16 +178,18 @@ export class PictureStore {
   /**
    * The SHA-256 of the picture at each of `urls`, in order: kept ones at once, the others
    * downloaded; false for one the host has no picture at; null for an address not on the image host or
-   * one that failed (not remembered: asked again next time) or has not come within `withinMs` (it
-   * goes on, and is kept for the next request).
+   * one that failed (not remembered: asked again next time) or has not come within `withinMs`: a
+   * download that has started goes on, and is kept for the next request; the others are given up,
+   * so that they take none of its time.
    */
   async download(urls: readonly string[], withinMs?: number): Promise<PictureAnswer[]> {
     // Never while pictures are being pruned: one found kept could be deleted after.
     await this.pruning;
-    const batch: Batch = { unreachable: false };
+    const batch: Batch = { unreachable: false, isOver: false };
     const asked = urls.map((url) => this.picture(url, batch));
     const all = Promise.all(asked);
     if (withinMs === undefined || !(await isOpenAfter(all, withinMs, this.sleep))) return all;
+    batch.isOver = true;
     return Promise.all(urls.map((url, i) => Promise.race([asked[i]!, this.remembered(url)])));
   }
 
@@ -223,10 +233,14 @@ export class PictureStore {
   private picture(url: string, batch: Batch): Promise<PictureAnswer> {
     if (!isWebsitePictureUrl(url)) return Promise.resolve(null);
     const running = this.pending.get(url);
-    if (running !== undefined) return running;
-    const lookup = this.lookUp(url, batch).finally(() => this.pending.delete(url));
-    this.pending.set(url, lookup);
-    return lookup;
+    if (running !== undefined) {
+      running.askers.push(batch);
+      return running.answer;
+    }
+    const askers = [batch];
+    const answer = this.lookUp(url, batch, askers).finally(() => this.pending.delete(url));
+    this.pending.set(url, { answer, askers });
+    return answer;
   }
 
   /** What is known of `url`; null for an address to ask. */
@@ -238,12 +252,17 @@ export class PictureStore {
     return (await this.has(entry.value)) ? entry.value.sha256 : null;
   }
 
-  private async lookUp(url: string, batch: Batch): Promise<PictureAnswer> {
+  private async lookUp(
+    url: string,
+    batch: Batch,
+    askers: readonly Batch[],
+  ): Promise<PictureAnswer> {
     const remembered = await this.remembered(url);
     if (remembered !== null) return remembered;
+    const isWanted = () => askers.some((asker) => !asker.isOver);
     return this.inTurn(async () => {
-      if (batch.unreachable) return null;
-      if (!(await this.mayDownload())) return null;
+      if (batch.unreachable || !isWanted()) return null;
+      if (!(await this.mayDownload()) || !isWanted()) return null;
       try {
         const picture = await this.fetchPicture(url);
         await this.cache.set('picture', url, picture).catch(() => {});

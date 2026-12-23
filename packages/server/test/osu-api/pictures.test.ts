@@ -162,6 +162,53 @@ describe('PictureStore', () => {
       await clock.advance(0);
       expect(await asked).toEqual([SHA256]);
     });
+
+    /** `count` addresses of a host that takes 15 s to say that it has no picture there. */
+    function slowHost(first: number, count: number): string[] {
+      const addresses = Array.from(
+        { length: count },
+        (_, n) => `https://a.ppy.sh/${first + n}.png`,
+      );
+      for (const address of addresses) {
+        website.on(`GET ${address}`, async () => {
+          await clock.sleep(15_000);
+          return { status: 404 };
+        });
+      }
+      return addresses;
+    }
+    const slowStore = () => store({ cache: new MemoryCache({ folder }), sleep: clock.sleep });
+    const lost = (answers: PictureAnswer[]) => answers.filter((answer) => answer === null).length;
+    async function after(ms: number, asked: Promise<PictureAnswer[]>): Promise<PictureAnswer[]> {
+      await until(() => clock.sleepers > 0);
+      for (let passed = 0; passed < ms; passed += 5000) {
+        await clock.advance(5000);
+        // Nothing is written to the disk: the next downloads start within the turn.
+        await nextTurn();
+      }
+      return asked;
+    }
+
+    it('gives up what has not started at the end, so that the next caller has all of its time', async () => {
+      const pictures = slowStore();
+      for (const first of [1000, 2000, 3000]) {
+        const addresses = slowHost(first, 40);
+        const answers = await after(35_000, pictures.download(addresses, 35_000));
+        // Two rounds of eight; a later caller waits for the end of the one under way before it.
+        expect(lost(answers)).toBe(first === 1000 ? 24 : 32);
+      }
+      expect(pictureRequests()).toHaveLength(24 + 16 + 16);
+    });
+
+    it('gives up nothing that another caller still waits for', async () => {
+      const pictures = slowStore();
+      const addresses = slowHost(1000, 24);
+      const hurried = pictures.download(addresses, 20_000);
+      const patient = pictures.download(addresses);
+      expect(lost(await after(20_000, hurried))).toBe(16);
+      expect(await after(40_000, patient)).toEqual(addresses.map(() => false));
+      expect(pictureRequests()).toHaveLength(24);
+    });
   });
 
   it('downloads a picture without a token, keeps it by its hash and never again', async () => {
