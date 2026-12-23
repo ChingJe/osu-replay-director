@@ -100,11 +100,6 @@ export class RateLimiter {
     return this.sent.filter((time) => time > now - WINDOW_MS && time <= now).length;
   }
 
-  /** Whether a request waits for its turn. */
-  get isHolding(): boolean {
-    return this.queue.length > 0;
-  }
-
   pauseFor(ms: number): void {
     const time = this.now() + ms;
     if (time <= this.pausedUntil) return;

@@ -40,6 +40,8 @@ import type { ApiCache } from './cache.ts';
 import { OSU_SOURCE, REQUEST_TIMEOUT_MS, httpError } from './http.ts';
 import { sendRequest } from '../net/http.ts';
 import type { AnswerLimits, FetchLike } from '../net/http.ts';
+import { defaultSleep } from './rate-limit.ts';
+import { isOpenAfter } from './time-limit.ts';
 
 /** The time one picture's request may take: that of an API answer. */
 const PICTURE_TIMEOUT_MS = REQUEST_TIMEOUT_MS;
@@ -125,8 +127,8 @@ export interface PictureStoreOptions {
   log?: (message: string) => void;
   /** Ms from any start; must never go back, as the clock of the computer can. */
   now?: () => number;
-  /** Waits for the per-minute limit (milliseconds); a timer by default. */
-  sleep?: (ms: number) => Promise<void>;
+  /** A timer by default. */
+  sleep?: typeof defaultSleep;
   /** Downloads per minute; {@link MAX_DOWNLOADS_PER_MINUTE} by default. */
   maxPerMinute?: number;
   /** Bytes per session; {@link MAX_DOWNLOADED_BYTES} by default. */
@@ -141,7 +143,7 @@ export class PictureStore {
   /** Pictures being looked up or downloaded, by address: asked twice, fetched once. */
   private readonly pending = new Map<string, Promise<string | null>>();
   private readonly now: () => number;
-  private readonly sleep: (ms: number) => Promise<void>;
+  private readonly sleep: typeof defaultSleep;
   private readonly maxPerMinute: number;
   private readonly maxBytes: number;
   /** When the downloads of the last minute started. */
@@ -160,7 +162,7 @@ export class PictureStore {
     this.fetch = options.fetch;
     this.log = options.log ?? (() => {});
     this.now = options.now ?? (() => performance.now());
-    this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+    this.sleep = options.sleep ?? defaultSleep;
     this.maxPerMinute = options.maxPerMinute ?? MAX_DOWNLOADS_PER_MINUTE;
     this.maxBytes = options.maxBytes ?? MAX_DOWNLOADED_BYTES;
   }
@@ -168,13 +170,21 @@ export class PictureStore {
   /**
    * The SHA-256 of the picture at each of `urls`, in order: kept ones at once, the others
    * downloaded; null for an address not on the image host, one the host has no picture at, or
-   * one that failed (not remembered: asked again next time).
+   * one that failed (not remembered: asked again next time) or has not come within `withinMs` (it
+   * goes on, and is kept for the next request).
    */
-  async download(urls: readonly string[]): Promise<(string | null)[]> {
+  async download(urls: readonly string[], withinMs?: number): Promise<(string | null)[]> {
     // Never while pictures are being pruned: one found kept could be deleted after.
     await this.pruning;
     const batch: Batch = { unreachable: false };
-    return Promise.all(urls.map((url) => this.picture(url, batch)));
+    const asked = urls.map((url) => this.picture(url, batch));
+    const all = Promise.all(asked);
+    if (withinMs === undefined || !(await isOpenAfter(all, withinMs, this.sleep))) return all;
+    return Promise.all(
+      urls.map((url, i) =>
+        Promise.race([asked[i]!, this.remembered(url).then((kept) => kept ?? null)]),
+      ),
+    );
   }
 
   /**
@@ -223,13 +233,18 @@ export class PictureStore {
     return lookup;
   }
 
+  /** What was downloaded from `url`; null for an address known to have no picture, undefined for one to ask. */
+  private async remembered(url: string): Promise<string | null | undefined> {
+    const entry = await this.cache.get<Remembered>('picture', url).catch(() => null);
+    if (entry === null) return undefined;
+    if (entry.value === null) return null;
+    // A picture whose file went (deleted by hand) is downloaded again.
+    return (await this.has(entry.value)) ? entry.value.sha256 : undefined;
+  }
+
   private async lookUp(url: string, batch: Batch): Promise<string | null> {
-    const remembered = await this.cache.get<Remembered>('picture', url).catch(() => null);
-    if (remembered !== null) {
-      if (remembered.value === null) return null;
-      // A picture whose file went (deleted by hand) is downloaded again.
-      if (await this.has(remembered.value)) return remembered.value.sha256;
-    }
+    const remembered = await this.remembered(url);
+    if (remembered !== undefined) return remembered;
     return this.inTurn(async () => {
       if (batch.unreachable) return null;
       if (!(await this.mayDownload())) return null;

@@ -23,15 +23,16 @@ export function createOsuApiHandlers(
     'osuApi.connect': (credentials) => osuApi.connect(credentials),
     'osuApi.test': () => osuApi.test(),
     'osuApi.disconnect': () => osuApi.disconnect(),
-    'osuApi.beatmap': ({ md5, ...allow }) => osuApi.beatmap(md5, allow),
+    'osuApi.beatmap': ({ md5, ...terms }) => osuApi.beatmap(md5, terms),
     'osuApi.cachedBeatmap': ({ md5 }) => osuApi.cachedBeatmap(md5),
-    'osuApi.leaderboard': ({ beatmapId, mods, limit, ...allow }) =>
-      osuApi.leaderboard(beatmapId, mods, limit, allow),
+    'osuApi.leaderboard': ({ beatmapId, mods, limit, ...terms }) =>
+      osuApi.leaderboard(beatmapId, mods, limit, terms),
     'osuApi.cachedLeaderboard': ({ beatmapId, mods, limit }) =>
       osuApi.cachedLeaderboard(beatmapId, mods, limit),
-    'osuApi.user': ({ allowExpired, ...who }) => osuApi.user(who, { allowExpired }),
-    'osuApi.userBest': ({ userId, limit, ...allow }) => osuApi.userBest(userId, limit, allow),
-    'osuApi.pictures': ({ urls }) => pictures.download(urls),
+    'osuApi.user': ({ allowExpired, withinMs, ...who }) =>
+      osuApi.user(who, { allowExpired, withinMs }),
+    'osuApi.userBest': ({ userId, limit, ...terms }) => osuApi.userBest(userId, limit, terms),
+    'osuApi.pictures': ({ urls, withinMs }) => pictures.download(urls, withinMs),
     'osuApi.scoreLink': async ({ link: text }) => {
       const link = parseScoreLink(text);
       if (link === null) throw new OrdError('BAD_REQUEST', 'This is not a link to an osu! score.');

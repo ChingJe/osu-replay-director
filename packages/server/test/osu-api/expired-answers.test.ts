@@ -5,7 +5,7 @@
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ExpiredAllowed, OsuApiAnswer } from '@ord/core';
+import type { ReadTerms, OsuApiAnswer } from '@ord/core';
 import { DEFAULT_API_REFRESH_MS } from '@ord/core';
 import type { OsuApiClient } from '../../src/osu-api/client.ts';
 import { until } from '../../../../test-support/timing.ts';
@@ -22,7 +22,7 @@ interface Read {
   readonly json: () => unknown;
   /** Longer than any lifetime of the kind. */
   readonly lifetimeMs: number;
-  ask(client: OsuApiClient, allow?: ExpiredAllowed): Promise<OsuApiAnswer<unknown>>;
+  ask(client: OsuApiClient, terms?: ReadTerms): Promise<OsuApiAnswer<unknown>>;
 }
 
 const READS: readonly Read[] = [
@@ -31,28 +31,28 @@ const READS: readonly Read[] = [
     route: 'GET /beatmaps/lookup',
     json: () => fixture('beatmap-lookup'),
     lifetimeMs: 30 * DAY,
-    ask: (client, allow) => client.beatmap(MD5, allow),
+    ask: (client, terms) => client.beatmap(MD5, terms),
   },
   {
     name: 'a leaderboard',
     route: 'GET /beatmaps/9000001/scores',
     json: () => fixture('leaderboard'),
     lifetimeMs: DEFAULT_API_REFRESH_MS,
-    ask: (client, allow) => client.leaderboard(9000001, ['HD'], 100, allow),
+    ask: (client, terms) => client.leaderboard(9000001, ['HD'], 100, terms),
   },
   {
     name: 'a player',
     route: 'GET /users/Made%20Up/osu',
     json: () => fixture('user'),
     lifetimeMs: DEFAULT_API_REFRESH_MS,
-    ask: (client, allow) => client.user({ username: 'Made Up' }, allow),
+    ask: (client, terms) => client.user({ username: 'Made Up' }, terms),
   },
   {
     name: 'the best scores of a player',
     route: 'GET /users/61/scores/best',
     json: () => fixture('user-best'),
     lifetimeMs: DEFAULT_API_REFRESH_MS,
-    ask: (client, allow) => client.userBest(61, 100, allow),
+    ask: (client, terms) => client.userBest(61, 100, terms),
   },
 ];
 
@@ -178,9 +178,9 @@ describe.each(READS)('$name', (read) => {
     await expect(read.ask(client)).rejects.toMatchObject({ code: 'API_ERROR' });
   });
 
-  describe('that the website is asked for and has not given for 10 s', () => {
-    it('is the expired one until then, and the newer one after without another request', async () => {
-      const { client, website, clock, had, before, value } = await expired();
+  describe('that the website is asked for and has not given yet', () => {
+    /** Holds the website's answer back until `answerNow` is called. */
+    function slow(website: ClientSetup['website']): { answerNow: () => void } {
       let answerNow = (): void => {};
       const newer = new Promise<void>((resolve) => {
         answerNow = resolve;
@@ -189,51 +189,72 @@ describe.each(READS)('$name', (read) => {
         await newer;
         return { json: read.json() };
       });
+      return { answerNow: () => answerNow() };
+    }
+
+    it('is waited for, however long the website takes, by a caller that sets no end', async () => {
+      const { client, website, clock, before } = await expired();
+      const { answerNow } = slow(website);
       const heard = vi.fn();
-      const asked = read.ask(client, ALLOWED).then((answer) => {
-        heard();
-        return answer;
-      });
+      const asked = read.ask(client, ALLOWED).finally(heard);
+      await until(() => website.sent.length > before);
+      await clock.advance(19_000);
+      expect(heard).not.toHaveBeenCalled();
+      answerNow();
+      expect(await asked).toMatchObject({ fetchedAt: clock.time, expired: null });
+    });
+
+    it('is waited for while our own limit holds the request back', async () => {
+      const { client, clock, limiter } = await expired();
+      limiter.pauseFor(45_000);
+      const asked = read.ask(client, ALLOWED);
+      await until(() => clock.sleepers > 0);
+      await clock.advance(45_000);
+      expect(await asked).toMatchObject({ fetchedAt: clock.time, expired: null });
+    });
+
+    it('is the expired one at the end its caller sets, and the newer one after without another request', async () => {
+      const { client, website, clock, had, before, value } = await expired();
+      const { answerNow } = slow(website);
+      const heard = vi.fn();
+      const asked = read.ask(client, { ...ALLOWED, withinMs: 12_000 }).finally(heard);
       await until(() => website.sent.length > before && clock.sleepers > 0);
-      await clock.advance(9_999);
+      await clock.advance(11_999);
       expect(heard).not.toHaveBeenCalled();
       await clock.advance(1);
       expect(await asked).toEqual({ value, fetchedAt: had, expired: 'API_UNREACHABLE' });
-      const { length } = website.sent;
       const patient = read.ask(client);
       answerNow();
       expect(await patient).toMatchObject({ expired: null });
       expect(await read.ask(client, ALLOWED)).toMatchObject({ expired: null });
-      expect(
-        website.apiRequests().filter((one) => one.startsWith(read.route.split('?')[0]!)),
-      ).toHaveLength(2);
-      expect(website.sent.length - length).toBeLessThanOrEqual(1);
+      expect(website.apiRequests()).toHaveLength(2);
     });
 
-    it('is the expired one while our own limit holds the request back', async () => {
-      const { client, website, clock, limiter, had, before, value } = await expired();
-      limiter.pauseFor(30_000);
-      const asked = read.ask(client, ALLOWED);
-      await until(() => clock.sleepers > 1);
-      await clock.advance(10_000);
-      expect(await asked).toEqual({ value, fetchedAt: had, expired: 'API_RATE_LIMITED' });
-      expect(website.sent).toHaveLength(before);
-    });
-
-    it('is waited for by a caller that does not allow an expired one, or when none is kept', async () => {
-      const { client, clock, limiter, website } = await expired();
-      limiter.pauseFor(30_000);
-      const strict = read.ask(client);
-      await until(() => clock.sleepers > 0);
-      await clock.advance(30_000);
-      expect(await strict).toMatchObject({ expired: null });
+    it('fails at the end its caller sets when none is kept or an expired one is not allowed', async () => {
+      const { client, clock, website, before } = await expired();
+      slow(website);
+      const strict = read.ask(client, { withinMs: 5_000 });
+      const refused = expect(strict).rejects.toMatchObject({ code: 'API_UNREACHABLE' });
+      await until(() => website.sent.length > before && clock.sleepers > 0);
+      await clock.advance(5_000);
+      await refused;
       await rm(root, { recursive: true });
-      limiter.pauseFor(30_000);
-      const missing = read.ask(client, ALLOWED);
-      await until(() => clock.sleepers > 1);
-      await clock.advance(30_000);
-      expect(await missing).toMatchObject({ expired: null });
-      expect(website.apiRequests()).toHaveLength(3);
+      const missing = read.ask(client, { ...ALLOWED, withinMs: 5_000 });
+      const lost = expect(missing).rejects.toMatchObject({ code: 'API_UNREACHABLE' });
+      await until(() => clock.sleepers > 0);
+      await clock.advance(5_000);
+      await lost;
+      expect(website.apiRequests()).toHaveLength(2);
+    });
+
+    it('is the fresh one for a caller without any time left', async () => {
+      const { client, website, clock } = setupClient(root);
+      website.on(read.route, () => ({ json: read.json() }));
+      const first = await read.ask(client);
+      const asked = read.ask(client, { ...ALLOWED, withinMs: 0 });
+      await clock.advance(0);
+      expect(await asked).toEqual(first);
+      expect(website.apiRequests()).toHaveLength(1);
     });
   });
 

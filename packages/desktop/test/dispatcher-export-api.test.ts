@@ -102,7 +102,10 @@ const VALID: Record<string, unknown[]> = {
   'osuApi.connect': [{ clientId: 12345, clientSecret: 'test-secret-not-real-0000000000000000000' }],
   'osuApi.test': [{}],
   'osuApi.disconnect': [{}],
-  'osuApi.beatmap': [{ md5: 'a'.repeat(32) }, { md5: 'a'.repeat(32), allowExpired: true }],
+  'osuApi.beatmap': [
+    { md5: 'a'.repeat(32) },
+    { md5: 'a'.repeat(32), allowExpired: true, withinMs: 0 },
+  ],
   'osuApi.cachedBeatmap': [{ md5: 'a'.repeat(32) }],
   'osuApi.leaderboard': [
     { beatmapId: 1, mods: [], limit: 50 },
@@ -115,14 +118,18 @@ const VALID: Record<string, unknown[]> = {
   'osuApi.user': [
     { userId: 2 },
     { username: 'night whisk_[1]-' },
-    { userId: 2, allowExpired: true },
+    { userId: 2, allowExpired: true, withinMs: 120_000 },
     { username: 'someone', allowExpired: false },
   ],
   'osuApi.userBest': [
     { userId: 2, limit: 100 },
     { userId: 2, limit: 100, allowExpired: true },
   ],
-  'osuApi.pictures': [{ urls: [] }, { urls: ['https://a.ppy.sh/2?1700000000.png'] }],
+  'osuApi.pictures': [
+    { urls: [] },
+    { urls: ['https://a.ppy.sh/2?1700000000.png'] },
+    { urls: [], withinMs: 30_000 },
+  ],
   'osuApi.scoreLink': [{ link: 'https://osu.ppy.sh/scores/123' }],
   'osuApi.downloadReplay': [
     { score: { kind: 'score', id: 123 } },
@@ -266,6 +273,9 @@ const INVALID: Record<string, unknown[]> = {
     { md5: 'A'.repeat(32) },
     { md5: 'a' },
     { md5: 'a'.repeat(32), allowExpired: 'yes' },
+    { md5: 'a'.repeat(32), withinMs: -1 },
+    { md5: 'a'.repeat(32), withinMs: 1.5 },
+    { md5: 'a'.repeat(32), withinMs: 120_001 },
     { md5: 'a'.repeat(32), cached: true },
     { allowExpired: true },
   ],
@@ -282,6 +292,7 @@ const INVALID: Record<string, unknown[]> = {
     { beatmapId: 1, mods: [], limit: 0 },
     { beatmapId: 1, mods: ['hd'], limit: 50 },
     { beatmapId: 1, mods: [], limit: 50, allowExpired: true },
+    { beatmapId: 1, mods: [], limit: 50, withinMs: 1000 },
     { beatmapId: -1, mods: [], limit: 50 },
   ],
   'osuApi.user': [
@@ -300,6 +311,8 @@ const INVALID: Record<string, unknown[]> = {
     {},
     { urls: 'https://a.ppy.sh/2' },
     { urls: [''] },
+    { urls: [], withinMs: '5' },
+    { urls: [], allowExpired: true },
     { urls: [2] },
     { urls: ['x'.repeat(2049)] },
     { urls: Array.from({ length: 121 }, () => 'https://a.ppy.sh/2') },

@@ -81,10 +81,18 @@ export interface OsuApiAnswer<T> {
   expired: ApiErrorCode | null;
 }
 
-/** Whether an expired answer is taken where the website gives none; false when absent. */
-export interface ExpiredAllowed {
+/** What a caller takes as the answer of a read, and how long it waits. */
+export interface ReadTerms {
+  /** Whether an expired answer is taken where the website gives none; false when absent. */
   allowExpired?: boolean | undefined;
+  /**
+   * How long the caller waits, ms (0–{@link MAX_READ_WITHIN_MS}): at the end of it the website
+   * counts as not reached. Absent: until it answers or asking it has failed.
+   */
+  withinMs?: number | undefined;
 }
+
+export const MAX_READ_WITHIN_MS = 120_000;
 
 /** The website's beatmap states. */
 export type OsuRankStatus =
@@ -264,7 +272,7 @@ export interface OsuApiChannels {
   'osuApi.disconnect': { request: EmptyRequest; response: OsuApiStatus };
   /** The difficulty with this `.osu` MD5 on the website; a null value when the website has none. */
   'osuApi.beatmap': {
-    request: { md5: string } & ExpiredAllowed;
+    request: { md5: string } & ReadTerms;
     response: OsuApiAnswer<OsuBeatmap | null>;
   };
   /** What an earlier `osuApi.beatmap` kept and is still fresh; null for none. Nothing is sent. */
@@ -275,7 +283,7 @@ export interface OsuApiChannels {
    * beatmap.
    */
   'osuApi.leaderboard': {
-    request: { beatmapId: number; mods: string[]; limit: number } & ExpiredAllowed;
+    request: { beatmapId: number; mods: string[]; limit: number } & ReadTerms;
     response: OsuApiAnswer<OsuLeaderboard>;
   };
   /**
@@ -292,12 +300,12 @@ export interface OsuApiChannels {
    * matched as the website does, ignoring case). NOT_FOUND for an unknown or restricted player.
    */
   'osuApi.user': {
-    request: ({ userId: number } | { username: string }) & ExpiredAllowed;
+    request: ({ userId: number } | { username: string }) & ReadTerms;
     response: OsuApiAnswer<OsuUser>;
   };
   /** A player's best scores (pp order), at most `limit` (1–100). */
   'osuApi.userBest': {
-    request: { userId: number; limit: number } & ExpiredAllowed;
+    request: { userId: number; limit: number } & ReadTerms;
     response: OsuApiAnswer<OsuScore[]>;
   };
   /**
@@ -308,9 +316,13 @@ export interface OsuApiChannels {
    * which the page reads at `ord://picture/<sha256>`; null for one that is not an address
    * the application downloads from, could not be downloaded or is not a picture taken. The
    * downloads are not API requests: they need no token and do not count towards the limit.
-   * Pictures already kept are not downloaded again.
+   * Pictures already kept are not downloaded again. One that has not come within `withinMs`
+   * ({@link ReadTerms}) is null too.
    */
-  'osuApi.pictures': { request: { urls: string[] }; response: (string | null)[] };
+  'osuApi.pictures': {
+    request: { urls: string[] } & Pick<ReadTerms, 'withinMs'>;
+    response: (string | null)[];
+  };
   /**
    * What a pasted link names. BAD_REQUEST when `link` is not a score link (`parseScoreLink`),
    * NOT_FOUND for a score the website does not have (or not an osu!standard one).

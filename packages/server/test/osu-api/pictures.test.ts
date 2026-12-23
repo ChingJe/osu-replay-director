@@ -124,6 +124,45 @@ beforeEach(async () => {
 afterEach(() => removeTempRoot(root));
 
 describe('PictureStore', () => {
+  describe('with an end its caller sets', () => {
+    const OTHER = `${ADDRESS}&v=2`;
+
+    it('gives at the end what has come, null for the rest, and keeps what comes later', async () => {
+      let answerNow = (): void => {};
+      const slow = new Promise<void>((resolve) => {
+        answerNow = resolve;
+      });
+      website.on(`GET ${ADDRESS}`, picture());
+      website.on(`GET ${OTHER}`, async () => {
+        await slow;
+        return picture();
+      });
+      const pictures = store({ sleep: clock.sleep });
+      await pictures.download([ADDRESS]);
+      const heard = vi.fn();
+      const asked = pictures.download([ADDRESS, OTHER], 5_000).finally(heard);
+      await until(() => pictureRequests().length === 2 && clock.sleepers > 0);
+      await clock.advance(4_999);
+      expect(heard).not.toHaveBeenCalled();
+      await clock.advance(1);
+      expect(await asked).toEqual([SHA256, null]);
+      const later = pictures.download([OTHER], 5_000);
+      answerNow();
+      expect(await later).toEqual([SHA256]);
+      expect(pictureRequests()).toEqual([ADDRESS, OTHER]);
+      expect(clock.sleepers).toBe(0);
+    });
+
+    it('gives the kept ones to a caller without any time left', async () => {
+      website.on(`GET ${ADDRESS}`, picture());
+      const pictures = store({ sleep: clock.sleep });
+      await pictures.download([ADDRESS]);
+      const asked = pictures.download([ADDRESS], 0);
+      await clock.advance(0);
+      expect(await asked).toEqual([SHA256]);
+    });
+  });
+
   it('downloads a picture without a token, keeps it by its hash and never again', async () => {
     website.on(`GET ${ADDRESS}`, picture());
     const pictures = store();

@@ -3,8 +3,8 @@
  * integers, the secret is checked for its length only (it is never logged), mod filters are
  * upper-case acronyms.
  */
-import { MAX_PICTURES_PER_REQUEST, isMd5Hex } from '@ord/core';
-import type { OsuApiChannels } from '@ord/core';
+import { MAX_PICTURES_PER_REQUEST, MAX_READ_WITHIN_MS, isMd5Hex, isPlainObject } from '@ord/core';
+import type { OsuApiChannels, ReadTerms } from '@ord/core';
 import { hasExactKeys, isEmptyRequest, isIntegerIn, isText } from './request-shapes.ts';
 
 /** Largest id accepted for users, beatmaps and scores (the website's ids are far smaller). */
@@ -18,11 +18,18 @@ const MAX_FILTER_MODS = 16;
 /** Longest picture address taken (the store refuses any not on the image host). */
 const MAX_PICTURE_URL_LENGTH = 2048;
 
-/** Whether `value` has exactly the keys `keys` and, where its caller says so, `allowExpired`. */
-function hasReadKeys(value: unknown, keys: readonly string[]): value is Record<string, unknown> {
+/** Whether `value` has exactly the keys `keys` and, where its caller says so, those of `terms`. */
+function hasReadKeys(
+  value: unknown,
+  keys: readonly string[],
+  terms: readonly (keyof ReadTerms)[] = ['allowExpired', 'withinMs'],
+): value is Record<string, unknown> {
+  if (!isPlainObject(value)) return false;
+  const said = terms.filter((term) => Object.hasOwn(value, term));
   return (
-    hasExactKeys(value, keys) ||
-    (hasExactKeys(value, [...keys, 'allowExpired']) && typeof value.allowExpired === 'boolean')
+    hasExactKeys(value, [...keys, ...said]) &&
+    (!said.includes('allowExpired') || typeof value.allowExpired === 'boolean') &&
+    (!said.includes('withinMs') || isIntegerIn(value.withinMs, 0, MAX_READ_WITHIN_MS))
   );
 }
 
@@ -87,7 +94,7 @@ export const OSU_API_VALIDATORS: {
     isIntegerIn(value.userId, 1, MAX_ID) &&
     isIntegerIn(value.limit, 1, 100),
   'osuApi.pictures': (value) =>
-    hasExactKeys(value, ['urls']) &&
+    hasReadKeys(value, ['urls'], ['withinMs']) &&
     Array.isArray(value.urls) &&
     value.urls.length <= MAX_PICTURES_PER_REQUEST &&
     value.urls.every((url) => isText(url, MAX_PICTURE_URL_LENGTH)),

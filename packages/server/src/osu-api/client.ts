@@ -29,7 +29,6 @@
 import { OSU_API_DOWNLOAD_INTERVAL_MS, OSU_API_REQUESTS_PER_MINUTE } from '@ord/core';
 import type {
   ApiErrorCode,
-  ExpiredAllowed,
   OsuApiAnswer,
   OsuApiState,
   OsuApiCredentials,
@@ -38,6 +37,7 @@ import type {
   OsuLeaderboard,
   OsuScore,
   OsuUser,
+  ReadTerms,
   ScoreLink,
 } from '@ord/core';
 import { OrdError } from '../errors.ts';
@@ -57,6 +57,7 @@ import type { Answer, AnswerLimits, FetchLike } from '../net/http.ts';
 import { isStandardScore, mapBeatmap, mapScore, mapUser, unexpectedAnswer } from './mapping.ts';
 import { defaultSleep } from './rate-limit.ts';
 import type { RateLimiter, ThrottledKind } from './rate-limit.ts';
+import { isOpenAfter } from './time-limit.ts';
 import { TokenKeeper } from './token.ts';
 import type { Contact } from './token.ts';
 
@@ -70,14 +71,14 @@ export interface OsuApiService {
   connect(credentials: OsuApiCredentials): Promise<OsuApiStatus>;
   test(): Promise<OsuApiStatus>;
   disconnect(): Promise<OsuApiStatus>;
-  beatmap(md5: string, allow?: ExpiredAllowed): Promise<OsuApiAnswer<OsuBeatmap | null>>;
+  beatmap(md5: string, terms?: ReadTerms): Promise<OsuApiAnswer<OsuBeatmap | null>>;
   /** The kept answer of `beatmap`, null without one: nothing is sent. */
   cachedBeatmap(md5: string): Promise<OsuBeatmap | null>;
   leaderboard(
     beatmapId: number,
     mods: readonly string[],
     limit: number,
-    allow?: ExpiredAllowed,
+    terms?: ReadTerms,
   ): Promise<OsuApiAnswer<OsuLeaderboard>>;
   /** The kept answer of `leaderboard` with these arguments, null without one: nothing is sent. */
   cachedLeaderboard(
@@ -88,13 +89,9 @@ export interface OsuApiService {
   /** By id or by name (`GET /users/{name}/osu?key=username`). */
   user(
     who: { userId: number } | { username: string },
-    allow?: ExpiredAllowed,
+    terms?: ReadTerms,
   ): Promise<OsuApiAnswer<OsuUser>>;
-  userBest(
-    userId: number,
-    limit: number,
-    allow?: ExpiredAllowed,
-  ): Promise<OsuApiAnswer<OsuScore[]>>;
+  userBest(userId: number, limit: number, terms?: ReadTerms): Promise<OsuApiAnswer<OsuScore[]>>;
   /** The score a link names, with its beatmap. */
   score(link: ScoreLink): Promise<{ score: OsuScore; beatmap: OsuBeatmap }>;
   /**
@@ -118,9 +115,6 @@ export interface OsuApiClientOptions {
   baseUrl?: string;
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
-
-/** How long the website is waited for where an expired answer will do, ms. */
-const EXPIRED_AFTER_MS = 10_000;
 
 const DEFAULT_BASE_URL = 'https://osu.ppy.sh';
 /** The API version whose JSON the mapping reads (scores in the "solo score" format). */
@@ -299,13 +293,13 @@ export class OsuApiClient implements OsuApiService {
     return this.snapshot();
   }
 
-  beatmap(md5: string, allow?: ExpiredAllowed): Promise<OsuApiAnswer<OsuBeatmap | null>> {
+  beatmap(md5: string, terms?: ReadTerms): Promise<OsuApiAnswer<OsuBeatmap | null>> {
     const checksum = md5.toLowerCase();
     const load = async () => {
       const response = await this.get('/beatmaps/lookup', { checksum });
       return response === null ? null : mapBeatmap(readJson(response, 'beatmap lookup'));
     };
-    return this.orExpired('beatmap', `md5:${checksum}`, load, allow);
+    return this.orExpired('beatmap', `md5:${checksum}`, load, terms);
   }
 
   async cachedBeatmap(md5: string): Promise<OsuBeatmap | null> {
@@ -318,7 +312,7 @@ export class OsuApiClient implements OsuApiService {
     beatmapId: number,
     mods: readonly string[],
     limit: number,
-    allow?: ExpiredAllowed,
+    terms?: ReadTerms,
   ): Promise<OsuApiAnswer<OsuLeaderboard>> {
     const filter = [...mods];
     const key = leaderboardKey(beatmapId, filter, limit);
@@ -338,7 +332,7 @@ export class OsuApiClient implements OsuApiService {
         fetchedAt: this.now(),
       };
     };
-    const answer = await this.orExpired('leaderboard', key, load, allow);
+    const answer = await this.orExpired('leaderboard', key, load, terms);
     return { ...answer, value: { ...answer.value, mods: filter } };
   }
 
@@ -358,7 +352,7 @@ export class OsuApiClient implements OsuApiService {
 
   user(
     who: { userId: number } | { username: string },
-    allow?: ExpiredAllowed,
+    terms?: ReadTerms,
   ): Promise<OsuApiAnswer<OsuUser>> {
     const byId = 'userId' in who;
     const key = byId ? `id:${who.userId}` : `name:${who.username.toLowerCase()}`;
@@ -372,14 +366,10 @@ export class OsuApiClient implements OsuApiService {
       if (!byId) await this.cache.set('user', `id:${user.userId}`, user).catch(() => {});
       return user;
     };
-    return this.orExpired('user', key, load, allow);
+    return this.orExpired('user', key, load, terms);
   }
 
-  userBest(
-    userId: number,
-    limit: number,
-    allow?: ExpiredAllowed,
-  ): Promise<OsuApiAnswer<OsuScore[]>> {
+  userBest(userId: number, limit: number, terms?: ReadTerms): Promise<OsuApiAnswer<OsuScore[]>> {
     const load = async () => {
       const path = `/users/${userId}/scores/best`;
       const response = await this.get(path, { mode: 'osu', limit });
@@ -389,7 +379,7 @@ export class OsuApiClient implements OsuApiService {
       if (!Array.isArray(json)) throw unexpectedAnswer('best scores are not a list');
       return json.filter(isStandardScore).map(mapScore).slice(0, limit);
     };
-    return this.orExpired('userBest', `${userId}:${limit}`, load, allow);
+    return this.orExpired('userBest', `${userId}:${limit}`, load, terms);
   }
 
   async score(link: ScoreLink): Promise<{ score: OsuScore; beatmap: OsuBeatmap }> {
@@ -537,9 +527,8 @@ export class OsuApiClient implements OsuApiService {
   }
 
   /**
-   * A GET of an API path with the token; null where the website has no such thing. A 401 drops the token and tries once
-   * more with a new one; a second refusal fails with API_ERROR and leaves the status alone (only
-   * a refused token request marks the credentials refused).
+   * A GET of an API path with the token; null where the website has no such thing. After a 401 it
+   * tries once more with a new token; a second refusal leaves the status alone.
    */
   private async get(
     path: string,
@@ -693,48 +682,29 @@ export class OsuApiClient implements OsuApiService {
   }
 
   /**
-   * {@link cached}, and the expired answer where `allow` takes it and the website gives none, or
-   * none yet: what it answers later is kept for the next question. Never in place of the website's
-   * own word that it has no such thing, nor without credentials.
+   * {@link cached} on the caller's `terms`: at the end of `withinMs` the request goes on, and what
+   * it answers later is kept for the next question. An expired answer is never given in place of the
+   * website's own word that it has no such thing, nor without credentials.
    */
   private async orExpired<T>(
     kind: CacheKind,
     key: string,
     load: () => Promise<T>,
-    { allowExpired = false }: ExpiredAllowed = {},
+    { allowExpired = false, withinMs }: ReadTerms = {},
   ): Promise<OsuApiAnswer<T>> {
     const asked = this.cached(kind, key, load);
-    if (!allowExpired) return asked;
-    if (await this.isLate(asked)) {
-      const code = this.limiter.isHolding ? 'API_RATE_LIMITED' : 'API_UNREACHABLE';
-      const kept = await this.expired<T>(kind, key, code);
-      if (kept !== null) return kept;
-    }
     try {
+      if (withinMs !== undefined && (await isOpenAfter(asked, withinMs, this.sleep))) {
+        throw new OrdError('API_UNREACHABLE', 'The osu! website has not answered in time.');
+      }
       return await asked;
     } catch (error) {
-      if (saysNone(error)) throw error;
+      if (!allowExpired || saysNone(error)) throw error;
       const code = error instanceof OrdError ? error.code : 'INTERNAL';
       const kept = await this.expired<T>(kind, key, code);
       if (kept === null) throw error;
       return kept;
     }
-  }
-
-  /** Whether `asked` is still open after {@link EXPIRED_AFTER_MS}; its failure is the caller's to see. */
-  private async isLate(asked: Promise<unknown>): Promise<boolean> {
-    const answered = new AbortController();
-    const over = asked.then(
-      () => false,
-      () => false,
-    );
-    const late = this.sleep(EXPIRED_AFTER_MS, answered.signal).then(
-      () => true,
-      () => false,
-    );
-    const isLate = await Promise.race([over, late]);
-    answered.abort();
-    return isLate;
   }
 
   /** The kept answer of `key`, given because the website failed with `code`; null without one. */
