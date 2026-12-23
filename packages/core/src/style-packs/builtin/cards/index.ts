@@ -6,18 +6,19 @@
 
 import type { StylePackManifest } from '../../types.ts';
 import { beatmapCard } from './beatmap-card.ts';
-import { verticalBeatmapCard } from './beatmap-card-vertical.ts';
 import { playerCard } from './player-card.ts';
 import { resultsCard } from './results.ts';
-import { verticalResultsCard } from './results-vertical.ts';
 import { ARC_CARD_TOKENS } from './looks/arc.ts';
 import { CARD_LOOKS } from './tokens.ts';
+import { verticalBeatmapCard, verticalResultsCard } from './vertical/cards.ts';
+import { PLAIN_BEATMAP } from './vertical/plain-beatmap.ts';
+import { PLAIN_RESULTS } from './vertical/plain-results.ts';
 
 /** The packs of the cards, a kind after the other and in each the looks in their order. */
 export const CARD_MANIFESTS: readonly StylePackManifest[] = [
   ...CARD_LOOKS.map(playerCard),
   ...CARD_LOOKS.map(beatmapCard),
   ...CARD_LOOKS.map(resultsCard),
-  verticalBeatmapCard(ARC_CARD_TOKENS),
-  verticalResultsCard(ARC_CARD_TOKENS),
+  verticalBeatmapCard(ARC_CARD_TOKENS, PLAIN_BEATMAP),
+  verticalResultsCard(ARC_CARD_TOKENS, PLAIN_RESULTS),
 ];
