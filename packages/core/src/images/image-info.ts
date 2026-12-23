@@ -23,6 +23,12 @@ export const IMAGE_LIMITS = Object.freeze({
   animationPixels: 1_000_000_000,
 });
 
+/**
+ * The longest side, in pixels, of a picture that is scaled down before it is drawn: the most that
+ * the 16-bit coordinates of Skia's raster image shader hold (its SkImageShader.cpp).
+ */
+export const SCALED_IMAGE_SIDE = 32_767;
+
 /** What reading a picture told about it. */
 export interface ImageInfo {
   type: ImageType;
@@ -51,9 +57,12 @@ export type ImageProbe = { ok: true; info: ImageInfo } | { ok: false; problem: s
 /** A picture is refused for `problem`. */
 export class ImageProblem extends Error {}
 
-/** Throws an {@link ImageProblem} unless `info` is within {@link IMAGE_LIMITS}. */
-export function checkImageLimits(info: Readonly<ImageInfo>): void {
-  const { side, pixels, frames } = IMAGE_LIMITS;
+/** Throws an {@link ImageProblem} unless `info` is within {@link IMAGE_LIMITS}, its sides within `side`. */
+export function checkImageLimits(
+  info: Readonly<ImageInfo>,
+  side: number = IMAGE_LIMITS.side,
+): void {
+  const { pixels, frames } = IMAGE_LIMITS;
   if (info.width < 1 || info.height < 1) throw new ImageProblem('The picture has no pixels.');
   if (info.width > side || info.height > side) {
     throw new ImageProblem(`The picture is larger than ${side} pixels a side.`);

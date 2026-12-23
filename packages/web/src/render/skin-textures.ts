@@ -8,7 +8,8 @@
  * see THIRD_PARTY_NOTICES.md).
  */
 
-import { ImageSource, Texture } from 'pixi.js';
+import { ImageSource, Rectangle, Texture } from 'pixi.js';
+import { SCALED_IMAGE_SIDE } from '@ord/core';
 import { fetchImageBitmap } from '../fetch-image.ts';
 import type { SkinImage, SkinResolver } from '../skin/types.ts';
 import { frameDuration, sourceFrameDuration } from './animation.ts';
@@ -161,58 +162,57 @@ const EMPTY: readonly Texture[] = Object.freeze([]);
 const NO_GLYPHS: GlyphMap = new Map();
 
 /**
- * The size a picture of `width` x `height` is scaled down to so that no side is over `maxSide`,
- * and the factor it is scaled by; null when it fits as it is.
+ * The size a picture of `width` x `height` is scaled down to so that no side is over `maxSide`;
+ * null when it fits as it is.
  */
 export function fitWithin(
   width: number,
   height: number,
   maxSide: number,
-): { width: number; height: number; factor: number } | null {
+): { width: number; height: number } | null {
   const longer = Math.max(width, height);
   if (longer <= maxSide) return null;
   const factor = maxSide / longer;
   return {
     width: Math.max(1, Math.min(maxSide, Math.round(width * factor))),
     height: Math.max(1, Math.min(maxSide, Math.round(height * factor))),
-    factor,
   };
 }
 
 /**
  * Fetches and decodes one image into a texture whose size is in skin pixels
- * (an `@2x` image gets resolution 2). An image with a side over `maxSide` is scaled down to it,
- * keeping that size. Rejects when the image cannot be loaded.
+ * (an `@2x` image gets resolution 2). With `maxSide`, images up to `SCALED_IMAGE_SIDE` long are
+ * taken, and one with a side over `maxSide` is scaled down to it, keeping that size. Rejects when
+ * the image cannot be loaded.
  */
 export async function loadImageTexture(
   url: string,
   scale: number,
-  maxSide = Number.POSITIVE_INFINITY,
+  maxSide?: number,
 ): Promise<Texture> {
-  let bitmap = await fetchImageBitmap(url);
-  let resolution = scale;
-  const fitted = fitWithin(bitmap.width, bitmap.height, maxSide);
+  let bitmap = await fetchImageBitmap(url, maxSide === undefined ? undefined : SCALED_IMAGE_SIDE);
+  let drawn: Rectangle | undefined;
+  const fitted = maxSide === undefined ? null : fitWithin(bitmap.width, bitmap.height, maxSide);
   if (fitted !== null) {
-    // Larger than a texture may be: scaled down to fit, and the resolution lowered with it, so
-    // that the texture keeps the size it is drawn at.
     const full = bitmap;
+    // Not by a lower resolution: a short side rounded to whole pixels would be drawn too large.
+    drawn = new Rectangle(0, 0, full.width / scale, full.height / scale);
     bitmap = await createImageBitmap(full, {
       resizeWidth: fitted.width,
       resizeHeight: fitted.height,
       resizeQuality: 'high',
     });
     full.close();
-    resolution = scale * fitted.factor;
   }
   const source = new ImageSource({
     resource: bitmap,
-    resolution,
+    resolution: scale,
     alphaMode: 'premultiply-alpha-on-upload',
     scaleMode: 'linear',
     // Keep it on the GPU for the whole play: re-uploading mid-game would cause a hitch.
     autoGarbageCollect: false,
   });
-  return new Texture({ source });
+  return new Texture({ source, orig: drawn });
 }
 
 /** Destroys a texture made by {@link loadImageTexture} together with its bitmap. */
