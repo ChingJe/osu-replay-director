@@ -8,7 +8,6 @@ import {
   playerFieldsOf,
   readsBoard,
   readsPassRate,
-  resolveStoredOptions,
   resolveStyle,
   shownPictureReads,
   usesWebsite,
@@ -78,11 +77,10 @@ function switchedOff(styles: StyleRegistry, clip: StyledClip): ReadonlySet<Part>
   const { type, styleId, options } = ownerOf(clip);
   const { style, warning } = resolveStyle(styles, type, styleId);
   if (style === null || warning !== null) return new Set();
-  const { values } = resolveStoredOptions(style, options);
+  const stored = options as Readonly<Record<string, unknown>>;
+  const switches = SWITCHED[type] ?? {};
   return new Set(
-    Object.entries(SWITCHED[type] ?? {}).flatMap(([key, parts]) =>
-      values[key] === false ? parts : [],
-    ),
+    style.options.flatMap(({ key }) => (stored[key] === false ? (switches[key] ?? []) : [])),
   );
 }
 
