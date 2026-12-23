@@ -91,7 +91,7 @@ export function usedByCell(file: LibraryFile, now: number): UsedByCell {
       return {
         text: 'Kept exports',
         muted: true,
-        tip: `${plural(file.keptJobs, 'export')} left by a newer version of osu-replay-director ${file.keptJobs === 1 ? 'uses' : 'use'} it. Remove unused files leaves it.`,
+        tip: 'Exports that this version cannot read were kept, and they use it. Remove unused files leaves it.',
       };
     case 'unsure':
       return {

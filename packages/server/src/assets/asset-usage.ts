@@ -20,7 +20,7 @@ export interface AssetUsageSources {
   unsure?(): Promise<string | null>;
   /** The hashes each unfinished job of the export queue lists. */
   queuedJobs(): readonly (readonly string[])[];
-  /** The hashes each export that a newer version left lists. */
+  /** The hashes each export that this version cannot read names. */
   keptJobs?(): Promise<readonly (readonly string[])[]>;
   /**
    * Where in the project or layout preset `id` each of the files `hashes` is used (reads its
