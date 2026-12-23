@@ -24,6 +24,8 @@ const DIFFICULTIES = [
   'Celestial Extra',
   'Beyond Reality',
   'Final Tragedy',
+  'Midnight Insane',
+  'Scatter The Winds',
 ];
 
 function written(nodes: readonly FrameNode[], outer = IDENTITY): [string | null, Written][] {

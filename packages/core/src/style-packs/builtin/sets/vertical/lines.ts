@@ -16,6 +16,7 @@ import {
   rivalName,
 } from './rank-parts.ts';
 import {
+  MODS_SHOWN,
   STARS_SHOWN,
   globalRank,
   playerMods,
@@ -28,8 +29,8 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 120, y: 204, width: 840, height: 104 },
-  playerInfo: { x: 120, y: 309, width: 840, height: 78 },
+  mapInfo: { x: 40, y: 204, width: 1000, height: 104 },
+  playerInfo: { x: 40, y: 309, width: 1000, height: 78 },
   combo: { x: 120, y: 1361, width: 410, height: 146 },
   pp: { x: 550, y: 1361, width: 410, height: 146 },
   leaderboard: { x: 120, y: 1513, width: 560, height: 84 },
@@ -73,7 +74,7 @@ const slanted = (text: StyleNode): StyleNode => ({ ...text, bleed: 16 });
 function song(tokens: SetTokens): StyleNode[] {
   const { width, height } = BOXES.mapInfo;
   return [
-    slanted(songTitle(tokens, { x: 4, y: 52, size: 56, weight: 500, room: 510, floor: 0.62 })),
+    slanted(songTitle(tokens, { x: 4, y: 52, size: 56, weight: 500, room: 576, floor: 0.62 })),
     {
       ...songDifficulty(tokens, {
         x: width - 4,
@@ -82,7 +83,7 @@ function song(tokens: SetTokens): StyleNode[] {
         size: 30,
         weight: 500,
         colour: INK,
-        room: 296,
+        room: 390,
         floor: 0.94,
         bare: true,
       }),
@@ -120,7 +121,7 @@ const MOD = { width: 56, height: 38, gap: 8 } as const;
 
 function player(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
   const { width, height } = BOXES.playerInfo;
-  const right = 390;
+  const right = 490;
   const frame = (id: string, stroke: number, colour: string): StyleNode => ({
     type: 'rect',
     id,
@@ -160,7 +161,7 @@ function player(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
         {
           type: 'group',
           id: 'mods-part',
-          visible: 'var(--showMods) and (length(play.modList) ?? 0) > 0',
+          visible: MODS_SHOWN,
           hug: true,
           height,
           children: [

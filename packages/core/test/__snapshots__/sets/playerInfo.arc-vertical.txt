@@ -1,12 +1,12 @@
 ## normal
-group#known 0,0 490x140
+group#known 0,0 570x140
   group#avatar 12,10 116x116
     rect#stand-in 0,0 116x116 fill #3c4148
     text#initial 58,58 0x0 "P" numbers 62 w900 center/middle #d0d4d8 shadow 1,2 blur 0 #000000
     rect#hurt 0,0 116x116 fill none stroke 6 #ff6b6b opacity 0
-  text#name 490,56 0x0 "Player" display 44 w700 right/baseline #f0f0f0 shadow 1,2 blur 0 #000000
-  group#line 0,77 490x34
-    group#line-fit 290.26,0 199.74x34.4
+  text#name 570,56 0x0 "Player" display 44 w700 right/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+  group#line 0,77 570x34
+    group#line-fit 370.26,0 199.74x34.4
       group#mods 0,0 100x34
         group#mods-list 0,0 0x34
           group#mod 0,0 48x34
@@ -21,14 +21,14 @@ group#known 0,0 490x140
         text#global-number 31.5,25.6 0x0 "#12" numbers 32 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
 
 ## low-health
-group#known 0,0 490x140
+group#known 0,0 570x140
   group#avatar 12,10 116x116
     rect#stand-in 0,0 116x116 fill #3c4148
     text#initial 58,58 0x0 "P" numbers 62 w900 center/middle #d0d4d8 shadow 1,2 blur 0 #000000
     rect#hurt 0,0 116x116 fill none stroke 6 #ff6b6b opacity 0
-  text#name 490,56 0x0 "Player" display 44 w700 right/baseline #f0f0f0 shadow 1,2 blur 0 #000000
-  group#line 0,77 490x34
-    group#line-fit 290.26,0 199.74x34.4
+  text#name 570,56 0x0 "Player" display 44 w700 right/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+  group#line 0,77 570x34
+    group#line-fit 370.26,0 199.74x34.4
       group#mods 0,0 100x34
         group#mods-list 0,0 0x34
           group#mod 0,0 48x34
@@ -43,14 +43,14 @@ group#known 0,0 490x140
         text#global-number 31.5,25.6 0x0 "#12" numbers 32 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
 
 ## after-break
-group#known 0,0 490x140
+group#known 0,0 570x140
   group#avatar 12,10 116x116 rotate 0.72 origin 58,58
     rect#stand-in 0,0 116x116 fill #3c4148
     text#initial 58,58 0x0 "P" numbers 62 w900 center/middle #d0d4d8 shadow 1,2 blur 0 #000000
     rect#hurt 0,0 116x116 fill none stroke 6 #ff6b6b opacity 0.75
-  text#name 490,56 0x0 "Player" display 44 w700 right/baseline #f0f0f0 shadow 1,2 blur 0 #000000
-  group#line 0,77 490x34
-    group#line-fit 290.26,0 199.74x34.4
+  text#name 570,56 0x0 "Player" display 44 w700 right/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+  group#line 0,77 570x34
+    group#line-fit 370.26,0 199.74x34.4
       group#mods 0,0 100x34
         group#mods-list 0,0 0x34
           group#mod 0,0 48x34
@@ -65,14 +65,14 @@ group#known 0,0 490x140
         text#global-number 31.5,25.6 0x0 "#12" numbers 32 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
 
 ## kiai-beat
-group#known 0,0 490x140
+group#known 0,0 570x140
   group#avatar 12,10 116x116
     rect#stand-in 0,0 116x116 fill #3c4148
     text#initial 58,58 0x0 "P" numbers 62 w900 center/middle #d0d4d8 shadow 1,2 blur 0 #000000
     rect#hurt 0,0 116x116 fill none stroke 6 #ff6b6b opacity 0
-  text#name 490,56 0x0 "Player" display 44 w700 right/baseline #f0f0f0 shadow 1,2 blur 0 #000000
-  group#line 0,77 490x34
-    group#line-fit 290.26,0 199.74x34.4
+  text#name 570,56 0x0 "Player" display 44 w700 right/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+  group#line 0,77 570x34
+    group#line-fit 370.26,0 199.74x34.4
       group#mods 0,0 100x34
         group#mods-list 0,0 0x34
           group#mod 0,0 48x34
@@ -87,14 +87,14 @@ group#known 0,0 490x140
         text#global-number 31.5,25.6 0x0 "#12" numbers 32 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
 
 ## no-api
-group#known 0,0 490x140
+group#known 0,0 570x140
   group#avatar 12,10 116x116
     rect#stand-in 0,0 116x116 fill #3c4148
     text#initial 58,58 0x0 "P" numbers 62 w900 center/middle #d0d4d8 shadow 1,2 blur 0 #000000
     rect#hurt 0,0 116x116 fill none stroke 6 #ff6b6b opacity 0
-  text#name 490,56 0x0 "Player" display 44 w700 right/baseline #f0f0f0 shadow 1,2 blur 0 #000000
-  group#line 0,77 490x34
-    group#line-fit 390,0 100x34
+  text#name 570,56 0x0 "Player" display 44 w700 right/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+  group#line 0,77 570x34
+    group#line-fit 470,0 100x34
       group#mods 0,0 100x34
         group#mods-list 0,0 0x34
           group#mod 0,0 48x34
@@ -105,14 +105,14 @@ group#known 0,0 490x140
             text#mod-acronym 24,17 0x0 "DT" numbers 28 w800 center/middle #dddddd cap 19.6 shift 0,1.4
 
 ## no-performance
-group#known 0,0 490x140
+group#known 0,0 570x140
   group#avatar 12,10 116x116
     rect#stand-in 0,0 116x116 fill #3c4148
     text#initial 58,58 0x0 "P" numbers 62 w900 center/middle #d0d4d8 shadow 1,2 blur 0 #000000
     rect#hurt 0,0 116x116 fill none stroke 6 #ff6b6b opacity 0
-  text#name 490,56 0x0 "Player" display 44 w700 right/baseline #f0f0f0 shadow 1,2 blur 0 #000000
-  group#line 0,77 490x34
-    group#line-fit 290.26,0 199.74x34.4
+  text#name 570,56 0x0 "Player" display 44 w700 right/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+  group#line 0,77 570x34
+    group#line-fit 370.26,0 199.74x34.4
       group#mods 0,0 100x34
         group#mods-list 0,0 0x34
           group#mod 0,0 48x34

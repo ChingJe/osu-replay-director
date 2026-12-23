@@ -1,10 +1,10 @@
 ## normal
-group#known 0,0 346x132
-  polygon#title-plate 0,0 0x0 6 points 0.75,14.75..0.75,35.25 #3f3708c782 closed fill #15111f stroke 1.5 #5a48a0
+group#known 0,0 426x132
+  polygon#title-plate 0,0 0x0 6 points 0.75,14.75..0.75,35.25 #7d425e14fa closed fill #15111f stroke 1.5 #5a48a0
   polygon#title-plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
   text#title 16,38 0x0 "Sample Song" display 37 w700 left/baseline #f3efff
   group#line 0,0 0x0
-    polygon#line-plate 0,82 0x0 6 points 0.75,14.75..0.75,35.25 #3f3708c782 closed fill #15111f stroke 1.5 #5a48a0
+    polygon#line-plate 0,82 0x0 6 points 0.75,14.75..0.75,35.25 #7d425e14fa closed fill #15111f stroke 1.5 #5a48a0
     polygon#line-plate-edge 0,82 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
     group#line-row 16,0 0x50
       group#rating 0,93.2 95x31
@@ -14,12 +14,12 @@ group#known 0,0 346x132
       text#difficulty 105,118 0x0 "Insane" body 30 w500 left/baseline #d9cbff
 
 ## low-health
-group#known 0,0 346x132
-  polygon#title-plate 0,0 0x0 6 points 0.75,14.75..0.75,35.25 #3f3708c782 closed fill #15111f stroke 1.5 #5a48a0
+group#known 0,0 426x132
+  polygon#title-plate 0,0 0x0 6 points 0.75,14.75..0.75,35.25 #7d425e14fa closed fill #15111f stroke 1.5 #5a48a0
   polygon#title-plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
   text#title 16,38 0x0 "Sample Song" display 37 w700 left/baseline #f3efff
   group#line 0,0 0x0
-    polygon#line-plate 0,82 0x0 6 points 0.75,14.75..0.75,35.25 #3f3708c782 closed fill #15111f stroke 1.5 #5a48a0
+    polygon#line-plate 0,82 0x0 6 points 0.75,14.75..0.75,35.25 #7d425e14fa closed fill #15111f stroke 1.5 #5a48a0
     polygon#line-plate-edge 0,82 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
     group#line-row 16,0 0x50
       group#rating 0,93.2 95x31
@@ -29,12 +29,12 @@ group#known 0,0 346x132
       text#difficulty 105,118 0x0 "Insane" body 30 w500 left/baseline #d9cbff
 
 ## after-break
-group#known 0,0 346x132
-  polygon#title-plate 0,0 0x0 6 points 0.75,14.75..0.75,35.25 #3f3708c782 closed fill #15111f stroke 1.5 #5a48a0
+group#known 0,0 426x132
+  polygon#title-plate 0,0 0x0 6 points 0.75,14.75..0.75,35.25 #7d425e14fa closed fill #15111f stroke 1.5 #5a48a0
   polygon#title-plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
   text#title 16,38 0x0 "Sample Song" display 37 w700 left/baseline #f3efff
   group#line 0,0 0x0
-    polygon#line-plate 0,82 0x0 6 points 0.75,14.75..0.75,35.25 #3f3708c782 closed fill #15111f stroke 1.5 #5a48a0
+    polygon#line-plate 0,82 0x0 6 points 0.75,14.75..0.75,35.25 #7d425e14fa closed fill #15111f stroke 1.5 #5a48a0
     polygon#line-plate-edge 0,82 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
     group#line-row 16,0 0x50
       group#rating 0,93.2 95x31
@@ -44,12 +44,12 @@ group#known 0,0 346x132
       text#difficulty 105,118 0x0 "Insane" body 30 w500 left/baseline #d9cbff
 
 ## kiai-beat
-group#known 0,0 346x132
-  polygon#title-plate 0,0 0x0 6 points 0.75,14.75..0.75,35.25 #3f3708c782 closed fill #15111f stroke 1.5 #5a48a0
+group#known 0,0 426x132
+  polygon#title-plate 0,0 0x0 6 points 0.75,14.75..0.75,35.25 #7d425e14fa closed fill #15111f stroke 1.5 #5a48a0
   polygon#title-plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
   text#title 16,38 0x0 "Sample Song" display 37 w700 left/baseline #f3efff
   group#line 0,0 0x0
-    polygon#line-plate 0,82 0x0 6 points 0.75,14.75..0.75,35.25 #3f3708c782 closed fill #15111f stroke 1.5 #5a48a0
+    polygon#line-plate 0,82 0x0 6 points 0.75,14.75..0.75,35.25 #7d425e14fa closed fill #15111f stroke 1.5 #5a48a0
     polygon#line-plate-edge 0,82 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
     group#line-row 16,0 0x50
       group#rating 0,93.2 95x31
@@ -59,12 +59,12 @@ group#known 0,0 346x132
       text#difficulty 105,118 0x0 "Insane" body 30 w500 left/baseline #d9cbff
 
 ## no-api
-group#known 0,0 346x132
-  polygon#title-plate 0,0 0x0 6 points 0.75,14.75..0.75,35.25 #3f3708c782 closed fill #15111f stroke 1.5 #5a48a0
+group#known 0,0 426x132
+  polygon#title-plate 0,0 0x0 6 points 0.75,14.75..0.75,35.25 #7d425e14fa closed fill #15111f stroke 1.5 #5a48a0
   polygon#title-plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
   text#title 16,38 0x0 "Sample Song" display 37 w700 left/baseline #f3efff
   group#line 0,0 0x0
-    polygon#line-plate 0,82 0x0 6 points 0.75,14.75..0.75,35.25 #3f3708c782 closed fill #15111f stroke 1.5 #5a48a0
+    polygon#line-plate 0,82 0x0 6 points 0.75,14.75..0.75,35.25 #7d425e14fa closed fill #15111f stroke 1.5 #5a48a0
     polygon#line-plate-edge 0,82 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
     group#line-row 16,0 0x50
       group#rating 0,93.2 95x31
@@ -74,23 +74,23 @@ group#known 0,0 346x132
       text#difficulty 105,118 0x0 "Insane" body 30 w500 left/baseline #d9cbff
 
 ## no-performance
-group#known 0,0 346x132
-  polygon#title-plate 0,0 0x0 6 points 0.75,14.75..0.75,35.25 #3f3708c782 closed fill #15111f stroke 1.5 #5a48a0
+group#known 0,0 426x132
+  polygon#title-plate 0,0 0x0 6 points 0.75,14.75..0.75,35.25 #7d425e14fa closed fill #15111f stroke 1.5 #5a48a0
   polygon#title-plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
   text#title 16,38 0x0 "Sample Song" display 37 w700 left/baseline #f3efff
   group#line 0,0 0x0
-    polygon#line-plate 0,82 0x0 6 points 0.75,14.75..0.75,35.25 #3f3708c782 closed fill #15111f stroke 1.5 #5a48a0
+    polygon#line-plate 0,82 0x0 6 points 0.75,14.75..0.75,35.25 #7d425e14fa closed fill #15111f stroke 1.5 #5a48a0
     polygon#line-plate-edge 0,82 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
     group#line-row 16,0 0x50
       text#difficulty 0,118 0x0 "Insane" body 30 w500 left/baseline #d9cbff
 
 ## bar-mods
-group#known 0,0 346x132
-  polygon#title-plate 0,0 0x0 6 points 0.75,14.75..0.75,35.25 #3f3708c782 closed fill #15111f stroke 1.5 #5a48a0
+group#known 0,0 426x132
+  polygon#title-plate 0,0 0x0 6 points 0.75,14.75..0.75,35.25 #7d425e14fa closed fill #15111f stroke 1.5 #5a48a0
   polygon#title-plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
   text#title 16,38 0x0 "Sample Song" display 37 w700 left/baseline #f3efff
   group#line 0,0 0x0
-    polygon#line-plate 0,82 0x0 6 points 0.75,14.75..0.75,35.25 #3f3708c782 closed fill #15111f stroke 1.5 #5a48a0
+    polygon#line-plate 0,82 0x0 6 points 0.75,14.75..0.75,35.25 #7d425e14fa closed fill #15111f stroke 1.5 #5a48a0
     polygon#line-plate-edge 0,82 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
     group#line-row 16,0 0x50
       group#rating 0,93.2 95x31
@@ -100,12 +100,12 @@ group#known 0,0 346x132
       text#difficulty 105,118 0x0 "Insane" body 30 w500 left/baseline #d9cbff
 
 ## bar-mod-icons
-group#known 0,0 346x132
-  polygon#title-plate 0,0 0x0 6 points 0.75,14.75..0.75,35.25 #3f3708c782 closed fill #15111f stroke 1.5 #5a48a0
+group#known 0,0 426x132
+  polygon#title-plate 0,0 0x0 6 points 0.75,14.75..0.75,35.25 #7d425e14fa closed fill #15111f stroke 1.5 #5a48a0
   polygon#title-plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
   text#title 16,38 0x0 "Sample Song" display 37 w700 left/baseline #f3efff
   group#line 0,0 0x0
-    polygon#line-plate 0,82 0x0 6 points 0.75,14.75..0.75,35.25 #3f3708c782 closed fill #15111f stroke 1.5 #5a48a0
+    polygon#line-plate 0,82 0x0 6 points 0.75,14.75..0.75,35.25 #7d425e14fa closed fill #15111f stroke 1.5 #5a48a0
     polygon#line-plate-edge 0,82 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
     group#line-row 16,0 0x50
       group#rating 0,93.2 95x31

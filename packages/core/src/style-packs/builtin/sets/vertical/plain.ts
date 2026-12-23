@@ -30,8 +30,8 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 120, y: 212, width: 350, height: 108 },
-  playerInfo: { x: 470, y: 202, width: 490, height: 140 },
+  mapInfo: { x: 40, y: 212, width: 430, height: 108 },
+  playerInfo: { x: 470, y: 202, width: 570, height: 140 },
   combo: { x: 120, y: 1361, width: 415, height: 136 },
   pp: { x: 545, y: 1361, width: 415, height: 136 },
   leaderboard: { x: 405, y: 1507, width: 555, height: 76 },
@@ -80,7 +80,7 @@ const MOD = { width: 48, height: 34, gap: 4 } as const;
 function player(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
   const { width } = BOXES.playerInfo;
   /** The room right of the picture, and all of it without one. */
-  const beside = `(var(--avatar) ? 346 : ${width - PICTURE.x})`;
+  const beside = `(var(--avatar) ? ${width - PICTURE.x - PICTURE.side - 16} : ${width - PICTURE.x})`;
   return [
     playerPicture(tokens, {
       ...PICTURE,

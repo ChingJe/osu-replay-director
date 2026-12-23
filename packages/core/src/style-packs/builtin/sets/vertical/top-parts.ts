@@ -6,6 +6,7 @@ import type { SetTokens } from '../token-types.ts';
 import { onBaseline } from './geometry.ts';
 
 export const STARS_SHOWN = 'var(--stars) and beatmap.stars.text != null';
+export const MODS_SHOWN = 'var(--showMods) and (length(play.modList) ?? 0) > 0';
 export const DIFFICULTY_SHOWN = "var(--difficulty) and (beatmap.version ?? '') != ''";
 
 /** The room of a star rating of `size` px whose characters are `advance` of the size wide in the look's font. */
@@ -211,7 +212,7 @@ export function playerMods(
   return {
     type: 'group',
     id: 'mods',
-    visible: 'var(--showMods) and (length(play.modList) ?? 0) > 0',
+    visible: MODS_SHOWN,
     hug: true,
     height,
     children: [

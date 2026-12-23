@@ -13,6 +13,13 @@ import type { LookId } from '../../core/src/theme/looks.ts';
 import { shapeBounds } from '../../core/src/style-folders/shape-bounds.ts';
 import { freeRect } from '../src/geometry/platform-areas.ts';
 
+/**
+ * Where the texts over the playfield stay, from left to right: the buttons that cover the right
+ * side of an ordinary video are all lower. The rest keeps to what no platform covers.
+ */
+const SIDES_OVER_PLAYFIELD = { x0: 40, x1: 1040 } as const;
+const PLAYFIELD_TOP = 446;
+
 interface Box {
   readonly x0: number;
   readonly y0: number;
@@ -58,16 +65,19 @@ describe.each(VERTICAL.map((manifest) => [manifest.id, manifest] as const))(
       ['pessimistic', PESSIMISTIC_MEASURER],
       ['real', fontMeasurer(themeOf(id).fonts)],
     ] as const)('are where no platform covers them (%s)', (_, measurer) => {
-      const free = freeRect('all');
+      const { x, y, width, height } = freeRect('all');
+      const isOver = rect.y + rect.height <= PLAYFIELD_TOP;
+      const free = {
+        ...(isOver ? SIDES_OVER_PLAYFIELD : { x0: x, x1: x + width }),
+        y0: y,
+        y1: y + height,
+      };
       const found = cases.flatMap((entry) =>
         entry.moments.flatMap((moment) =>
           checkTextBoxes(entry.frame(measurer, moment), box, measurer).texts.flatMap((text) => {
             const at = placedIn(rect, box.width, lettersOf(text));
             const isFree =
-              at.x0 >= free.x &&
-              at.y0 >= free.y &&
-              at.x1 <= free.x + free.width &&
-              at.y1 <= free.y + free.height;
+              at.x0 >= free.x0 && at.y0 >= free.y0 && at.x1 <= free.x1 && at.y1 <= free.y1;
             return isFree ? [] : [`${text.id} "${text.text}" at ${round(at)} (${entry.where})`];
           }),
         ),
@@ -81,6 +91,21 @@ describe.each(VERTICAL.map((manifest) => [manifest.id, manifest] as const))(
 describe.each(PRESETS.map((preset) => [preset.name, preset] as const))(
   'the layout preset %s',
   (_, preset) => {
+    it('is as wide over the playfield as its look has it', () => {
+      const sides =
+        preset.id === 'builtin:block-vertical' ? { x0: 0, x1: 1080 } : SIDES_OVER_PLAYFIELD;
+      const over = savedElementClips(preset.parts.tracks).flatMap(({ styleId, transform }) => {
+        const manifest = VERTICAL.find(({ id }) => id === styleId);
+        const rect = transform.rect ?? (manifest && { ...manifest.place, ...manifest.box });
+        return rect && rect.y + rect.height <= PLAYFIELD_TOP ? [rect] : [];
+      });
+      expect(over).toHaveLength(3);
+      expect(Math.abs(Math.min(...over.map(({ x }) => x)) - sides.x0)).toBeLessThanOrEqual(12);
+      expect(
+        Math.abs(Math.max(...over.map(({ x, width }) => x + width)) - sides.x1),
+      ).toBeLessThanOrEqual(12);
+    });
+
     it('draws nothing of one element over a text of another', () => {
       const theme = themeOf(preset.id);
       const measurer = fontMeasurer(theme.fonts);

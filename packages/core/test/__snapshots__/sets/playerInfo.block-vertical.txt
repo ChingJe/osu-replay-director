@@ -1,165 +1,177 @@
 ## normal
-group#known 0,0 840x110
-  rect#name-block 0,7 368x46 fill #0b0b0c
-  text#name 352,42 0x0 "Player" display 36 w800 right/baseline #f4f4f0
-  group#avatar 380,15 80x80
+group#known 0,0 1080x110
+  rect#name-block 0,7 488x46 fill #0b0b0c
+  text#name 472,42 0x0 "Player" display 36 w800 right/baseline #f4f4f0
+  group#avatar 500,15 80x80
     rect#picture-frame -8,-8 96x96 fill #0b0b0c
     rect#picture-bar -8,80 96x8 fill #ffd200
     rect#stand-in 0,0 80x80 fill #3a3a40
     text#initial 40,40 0x0 "P" numbers 50 w900 center/middle #f4f4f0
     rect#hurt 0,0 80x80 fill none stroke 6 #ff6b6b opacity 0
-  group#line 472,7 368x46
-    group#line-fit 0,0 292x46
-      group#rank-block 0,0 168x46
-        rect#rank-fill 0,0 168x46 fill #f4f4f0
-        group#rank-line 0,0 168x46
-          group#rank-fit 42.5,7.8 83x34
-            group#global-rank 0,0 83x34
-              ellipse#globe-ring 0,3.2 24x24 fill none stroke 4 #000000
-              ellipse#globe-dot 8,11.2 8x8 fill #000000
-              text#global-number 32,27.2 0x0 "#12" numbers 34 w800 left/baseline #000000
-      group#mods 172,0 120x46
-        group#mods-list 0,0 0x46
-          group#mod 0,0 58x46
-            rect#mod-plate 0,0 58x46 fill #0b0b0c
-            text#mod-acronym 29,23 0x0 "HD" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
-          group#mod 62,0 58x46
-            rect#mod-plate 0,0 58x46 fill #0b0b0c
-            text#mod-acronym 29,23 0x0 "DT" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
+  group#line 592,7 0x0
+    group#rank-block 0,0 0x0
+      rect#rank-fill 0,0 168x46 fill #f4f4f0
+      group#rank-line 0,0 168x46
+        group#rank-fit 42.5,7.8 83x34
+          group#global-rank 0,0 83x34
+            ellipse#globe-ring 0,3.2 24x24 fill none stroke 4 #000000
+            ellipse#globe-dot 8,11.2 8x8 fill #000000
+            text#global-number 32,27.2 0x0 "#12" numbers 34 w800 left/baseline #000000
+    rect#mods-block 172,0 316x46 fill #0b0b0c
+    group#mods-line 186,0 262x46
+      group#mods-fit 0,0 108x46
+        group#mods 0,0 108x46
+          group#mods-list 0,0 0x46
+            group#mod 0,0 52x46
+              rect#mod-plate 0,0 52x46 fill #0b0b0c
+              text#mod-acronym 26,23 0x0 "HD" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
+            group#mod 56,0 52x46
+              rect#mod-plate 0,0 52x46 fill #0b0b0c
+              text#mod-acronym 26,23 0x0 "DT" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
 
 ## low-health
-group#known 0,0 840x110
-  rect#name-block 0,7 368x46 fill #0b0b0c
-  text#name 352,42 0x0 "Player" display 36 w800 right/baseline #f4f4f0
-  group#avatar 380,15 80x80
+group#known 0,0 1080x110
+  rect#name-block 0,7 488x46 fill #0b0b0c
+  text#name 472,42 0x0 "Player" display 36 w800 right/baseline #f4f4f0
+  group#avatar 500,15 80x80
     rect#picture-frame -8,-8 96x96 fill #0b0b0c
     rect#picture-bar -8,80 96x8 fill #ffd200
     rect#stand-in 0,0 80x80 fill #3a3a40
     text#initial 40,40 0x0 "P" numbers 50 w900 center/middle #f4f4f0
     rect#hurt 0,0 80x80 fill none stroke 6 #ff6b6b opacity 0
-  group#line 472,7 368x46
-    group#line-fit 0,0 292x46
-      group#rank-block 0,0 168x46
-        rect#rank-fill 0,0 168x46 fill #f4f4f0
-        group#rank-line 0,0 168x46
-          group#rank-fit 42.5,7.8 83x34
-            group#global-rank 0,0 83x34
-              ellipse#globe-ring 0,3.2 24x24 fill none stroke 4 #000000
-              ellipse#globe-dot 8,11.2 8x8 fill #000000
-              text#global-number 32,27.2 0x0 "#12" numbers 34 w800 left/baseline #000000
-      group#mods 172,0 120x46
-        group#mods-list 0,0 0x46
-          group#mod 0,0 58x46
-            rect#mod-plate 0,0 58x46 fill #0b0b0c
-            text#mod-acronym 29,23 0x0 "HD" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
-          group#mod 62,0 58x46
-            rect#mod-plate 0,0 58x46 fill #0b0b0c
-            text#mod-acronym 29,23 0x0 "DT" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
+  group#line 592,7 0x0
+    group#rank-block 0,0 0x0
+      rect#rank-fill 0,0 168x46 fill #f4f4f0
+      group#rank-line 0,0 168x46
+        group#rank-fit 42.5,7.8 83x34
+          group#global-rank 0,0 83x34
+            ellipse#globe-ring 0,3.2 24x24 fill none stroke 4 #000000
+            ellipse#globe-dot 8,11.2 8x8 fill #000000
+            text#global-number 32,27.2 0x0 "#12" numbers 34 w800 left/baseline #000000
+    rect#mods-block 172,0 316x46 fill #0b0b0c
+    group#mods-line 186,0 262x46
+      group#mods-fit 0,0 108x46
+        group#mods 0,0 108x46
+          group#mods-list 0,0 0x46
+            group#mod 0,0 52x46
+              rect#mod-plate 0,0 52x46 fill #0b0b0c
+              text#mod-acronym 26,23 0x0 "HD" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
+            group#mod 56,0 52x46
+              rect#mod-plate 0,0 52x46 fill #0b0b0c
+              text#mod-acronym 26,23 0x0 "DT" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
 
 ## after-break
-group#known 0,0 840x110
-  rect#name-block 0,7 368x46 fill #0b0b0c
-  text#name 352,42 0x0 "Player" display 36 w800 right/baseline #f4f4f0
-  group#avatar 380,15 80x80 rotate 0.72 origin 40,40
+group#known 0,0 1080x110
+  rect#name-block 0,7 488x46 fill #0b0b0c
+  text#name 472,42 0x0 "Player" display 36 w800 right/baseline #f4f4f0
+  group#avatar 500,15 80x80 rotate 0.72 origin 40,40
     rect#picture-frame -8,-8 96x96 fill #0b0b0c
     rect#picture-bar -8,80 96x8 fill #ffd200
     rect#stand-in 0,0 80x80 fill #3a3a40
     text#initial 40,40 0x0 "P" numbers 50 w900 center/middle #f4f4f0
     rect#hurt 0,0 80x80 fill none stroke 6 #ff6b6b opacity 0.75
-  group#line 472,7 368x46
-    group#line-fit 0,0 292x46
-      group#rank-block 0,0 168x46
-        rect#rank-fill 0,0 168x46 fill #f4f4f0
-        group#rank-line 0,0 168x46
-          group#rank-fit 42.5,7.8 83x34
-            group#global-rank 0,0 83x34
-              ellipse#globe-ring 0,3.2 24x24 fill none stroke 4 #000000
-              ellipse#globe-dot 8,11.2 8x8 fill #000000
-              text#global-number 32,27.2 0x0 "#12" numbers 34 w800 left/baseline #000000
-      group#mods 172,0 120x46
-        group#mods-list 0,0 0x46
-          group#mod 0,0 58x46
-            rect#mod-plate 0,0 58x46 fill #0b0b0c
-            text#mod-acronym 29,23 0x0 "HD" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
-          group#mod 62,0 58x46
-            rect#mod-plate 0,0 58x46 fill #0b0b0c
-            text#mod-acronym 29,23 0x0 "DT" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
+  group#line 592,7 0x0
+    group#rank-block 0,0 0x0
+      rect#rank-fill 0,0 168x46 fill #f4f4f0
+      group#rank-line 0,0 168x46
+        group#rank-fit 42.5,7.8 83x34
+          group#global-rank 0,0 83x34
+            ellipse#globe-ring 0,3.2 24x24 fill none stroke 4 #000000
+            ellipse#globe-dot 8,11.2 8x8 fill #000000
+            text#global-number 32,27.2 0x0 "#12" numbers 34 w800 left/baseline #000000
+    rect#mods-block 172,0 316x46 fill #0b0b0c
+    group#mods-line 186,0 262x46
+      group#mods-fit 0,0 108x46
+        group#mods 0,0 108x46
+          group#mods-list 0,0 0x46
+            group#mod 0,0 52x46
+              rect#mod-plate 0,0 52x46 fill #0b0b0c
+              text#mod-acronym 26,23 0x0 "HD" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
+            group#mod 56,0 52x46
+              rect#mod-plate 0,0 52x46 fill #0b0b0c
+              text#mod-acronym 26,23 0x0 "DT" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
 
 ## kiai-beat
-group#known 0,0 840x110
-  rect#name-block 0,7 368x46 fill #0b0b0c
-  text#name 352,42 0x0 "Player" display 36 w800 right/baseline #f4f4f0
-  group#avatar 380,15 80x80
+group#known 0,0 1080x110
+  rect#name-block 0,7 488x46 fill #0b0b0c
+  text#name 472,42 0x0 "Player" display 36 w800 right/baseline #f4f4f0
+  group#avatar 500,15 80x80
     rect#picture-frame -8,-8 96x96 fill #0b0b0c
     rect#picture-bar -8,80 96x8 fill #ffd200
     rect#stand-in 0,0 80x80 fill #3a3a40
     text#initial 40,40 0x0 "P" numbers 50 w900 center/middle #f4f4f0
     rect#hurt 0,0 80x80 fill none stroke 6 #ff6b6b opacity 0
-  group#line 472,7 368x46
-    group#line-fit 0,0 292x46
-      group#rank-block 0,0 168x46
-        rect#rank-fill 0,0 168x46 fill #f4f4f0
-        group#rank-line 0,0 168x46
-          group#rank-fit 42.5,7.8 83x34
-            group#global-rank 0,0 83x34
-              ellipse#globe-ring 0,3.2 24x24 fill none stroke 4 #000000
-              ellipse#globe-dot 8,11.2 8x8 fill #000000
-              text#global-number 32,27.2 0x0 "#12" numbers 34 w800 left/baseline #000000
-      group#mods 172,0 120x46
-        group#mods-list 0,0 0x46
-          group#mod 0,0 58x46
-            rect#mod-plate 0,0 58x46 fill #0b0b0c
-            text#mod-acronym 29,23 0x0 "HD" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
-          group#mod 62,0 58x46
-            rect#mod-plate 0,0 58x46 fill #0b0b0c
-            text#mod-acronym 29,23 0x0 "DT" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
+  group#line 592,7 0x0
+    group#rank-block 0,0 0x0
+      rect#rank-fill 0,0 168x46 fill #f4f4f0
+      group#rank-line 0,0 168x46
+        group#rank-fit 42.5,7.8 83x34
+          group#global-rank 0,0 83x34
+            ellipse#globe-ring 0,3.2 24x24 fill none stroke 4 #000000
+            ellipse#globe-dot 8,11.2 8x8 fill #000000
+            text#global-number 32,27.2 0x0 "#12" numbers 34 w800 left/baseline #000000
+    rect#mods-block 172,0 316x46 fill #0b0b0c
+    group#mods-line 186,0 262x46
+      group#mods-fit 0,0 108x46
+        group#mods 0,0 108x46
+          group#mods-list 0,0 0x46
+            group#mod 0,0 52x46
+              rect#mod-plate 0,0 52x46 fill #0b0b0c
+              text#mod-acronym 26,23 0x0 "HD" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
+            group#mod 56,0 52x46
+              rect#mod-plate 0,0 52x46 fill #0b0b0c
+              text#mod-acronym 26,23 0x0 "DT" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
 
 ## no-api
-group#known 0,0 840x110
-  rect#name-block 0,7 368x46 fill #0b0b0c
-  text#name 352,42 0x0 "Player" display 36 w800 right/baseline #f4f4f0
-  group#avatar 380,15 80x80
+group#known 0,0 1080x110
+  rect#name-block 0,7 488x46 fill #0b0b0c
+  text#name 472,42 0x0 "Player" display 36 w800 right/baseline #f4f4f0
+  group#avatar 500,15 80x80
     rect#picture-frame -8,-8 96x96 fill #0b0b0c
     rect#picture-bar -8,80 96x8 fill #ffd200
     rect#stand-in 0,0 80x80 fill #3a3a40
     text#initial 40,40 0x0 "P" numbers 50 w900 center/middle #f4f4f0
     rect#hurt 0,0 80x80 fill none stroke 6 #ff6b6b opacity 0
-  group#line 472,7 368x46
-    group#line-fit 0,0 120x46
-      group#mods 0,0 120x46
-        group#mods-list 0,0 0x46
-          group#mod 0,0 58x46
-            rect#mod-plate 0,0 58x46 fill #0b0b0c
-            text#mod-acronym 29,23 0x0 "HD" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
-          group#mod 62,0 58x46
-            rect#mod-plate 0,0 58x46 fill #0b0b0c
-            text#mod-acronym 29,23 0x0 "DT" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
+  group#line 592,7 0x0
+    rect#mods-block 0,0 488x46 fill #0b0b0c
+    group#mods-line 14,0 434x46
+      group#mods-fit 0,0 108x46
+        group#mods 0,0 108x46
+          group#mods-list 0,0 0x46
+            group#mod 0,0 52x46
+              rect#mod-plate 0,0 52x46 fill #0b0b0c
+              text#mod-acronym 26,23 0x0 "HD" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
+            group#mod 56,0 52x46
+              rect#mod-plate 0,0 52x46 fill #0b0b0c
+              text#mod-acronym 26,23 0x0 "DT" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
 
 ## no-performance
-group#known 0,0 840x110
-  rect#name-block 0,7 368x46 fill #0b0b0c
-  text#name 352,42 0x0 "Player" display 36 w800 right/baseline #f4f4f0
-  group#avatar 380,15 80x80
+group#known 0,0 1080x110
+  rect#name-block 0,7 488x46 fill #0b0b0c
+  text#name 472,42 0x0 "Player" display 36 w800 right/baseline #f4f4f0
+  group#avatar 500,15 80x80
     rect#picture-frame -8,-8 96x96 fill #0b0b0c
     rect#picture-bar -8,80 96x8 fill #ffd200
     rect#stand-in 0,0 80x80 fill #3a3a40
     text#initial 40,40 0x0 "P" numbers 50 w900 center/middle #f4f4f0
     rect#hurt 0,0 80x80 fill none stroke 6 #ff6b6b opacity 0
-  group#line 472,7 368x46
-    group#line-fit 0,0 292x46
-      group#rank-block 0,0 168x46
-        rect#rank-fill 0,0 168x46 fill #f4f4f0
-        group#rank-line 0,0 168x46
-          group#rank-fit 42.5,7.8 83x34
-            group#global-rank 0,0 83x34
-              ellipse#globe-ring 0,3.2 24x24 fill none stroke 4 #000000
-              ellipse#globe-dot 8,11.2 8x8 fill #000000
-              text#global-number 32,27.2 0x0 "#12" numbers 34 w800 left/baseline #000000
-      group#mods 172,0 120x46
-        group#mods-list 0,0 0x46
-          group#mod 0,0 58x46
-            rect#mod-plate 0,0 58x46 fill #0b0b0c
-            text#mod-acronym 29,23 0x0 "HD" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
-          group#mod 62,0 58x46
-            rect#mod-plate 0,0 58x46 fill #0b0b0c
-            text#mod-acronym 29,23 0x0 "DT" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
+  group#line 592,7 0x0
+    group#rank-block 0,0 0x0
+      rect#rank-fill 0,0 168x46 fill #f4f4f0
+      group#rank-line 0,0 168x46
+        group#rank-fit 42.5,7.8 83x34
+          group#global-rank 0,0 83x34
+            ellipse#globe-ring 0,3.2 24x24 fill none stroke 4 #000000
+            ellipse#globe-dot 8,11.2 8x8 fill #000000
+            text#global-number 32,27.2 0x0 "#12" numbers 34 w800 left/baseline #000000
+    rect#mods-block 172,0 316x46 fill #0b0b0c
+    group#mods-line 186,0 262x46
+      group#mods-fit 0,0 108x46
+        group#mods 0,0 108x46
+          group#mods-list 0,0 0x46
+            group#mod 0,0 52x46
+              rect#mod-plate 0,0 52x46 fill #0b0b0c
+              text#mod-acronym 26,23 0x0 "HD" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5
+            group#mod 56,0 52x46
+              rect#mod-plate 0,0 52x46 fill #0b0b0c
+              text#mod-acronym 26,23 0x0 "DT" numbers 30 w800 center/middle #f4f4f0 cap 21 shift 0,1.5

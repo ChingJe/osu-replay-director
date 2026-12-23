@@ -1,5 +1,5 @@
 ## normal
-group#known 0,0 492x144
+group#known 0,0 572x144
   group#frame-group 0,0 0x0
     polygon#frame 6,6 0x0 6 points 0.75,18.75..0.75,131.25 #309ea1fd61 closed fill #15111f stroke 1.5 #5a48a0
   group#avatar 12,12 120x120
@@ -9,12 +9,12 @@ group#known 0,0 492x144
   polygon#frame-edge 6,6 0x0 3 points 0,0..0,14 #eccd93c604 closed fill #a47dff
   group#texts 146,6 0x0
     group#name-part 0,0 0x0
-      polygon#name-plate 0,0 0x0 6 points 0.75,0.75..0.75,49.25 #0166e5e4c0 closed fill #15111f stroke 1.5 #5a48a0
-      text#name 330,38 0x0 "Player" display 37 w700 right/baseline #f3efff
+      polygon#name-plate 0,0 0x0 6 points 0.75,0.75..0.75,49.25 #6577f9e46d closed fill #15111f stroke 1.5 #5a48a0
+      text#name 410,38 0x0 "Player" display 37 w700 right/baseline #f3efff
     group#line-part 0,0 0x0
-      polygon#line-plate 0,82 0x0 6 points 0.75,0.75..0.75,49.25 #0166e5e4c0 closed fill #15111f stroke 1.5 #5a48a0
-      group#line 16,89 314x36
-        group#line-fit 114,0.75 200x34.5
+      polygon#line-plate 0,82 0x0 6 points 0.75,0.75..0.75,49.25 #6577f9e46d closed fill #15111f stroke 1.5 #5a48a0
+      group#line 16,89 394x36
+        group#line-fit 194,0.75 200x34.5
           group#mods 0,0 106.5x34.5
             group#mods-list -0.75,-0.75 0x36
               group#mod 0,0 52x36
@@ -29,7 +29,7 @@ group#known 0,0 492x144
             text#global-number 31,24.8 0x0 "#12" numbers 31 w600 left/baseline #f3efff
 
 ## low-health
-group#known 0,0 492x144
+group#known 0,0 572x144
   group#frame-group 0,0 0x0
     polygon#frame 6,6 0x0 6 points 0.75,18.75..0.75,131.25 #309ea1fd61 closed fill #15111f stroke 1.5 #5a48a0
   group#avatar 12,12 120x120
@@ -39,12 +39,12 @@ group#known 0,0 492x144
   polygon#frame-edge 6,6 0x0 3 points 0,0..0,14 #eccd93c604 closed fill #a47dff
   group#texts 146,6 0x0
     group#name-part 0,0 0x0
-      polygon#name-plate 0,0 0x0 6 points 0.75,0.75..0.75,49.25 #0166e5e4c0 closed fill #15111f stroke 1.5 #5a48a0
-      text#name 330,38 0x0 "Player" display 37 w700 right/baseline #f3efff
+      polygon#name-plate 0,0 0x0 6 points 0.75,0.75..0.75,49.25 #6577f9e46d closed fill #15111f stroke 1.5 #5a48a0
+      text#name 410,38 0x0 "Player" display 37 w700 right/baseline #f3efff
     group#line-part 0,0 0x0
-      polygon#line-plate 0,82 0x0 6 points 0.75,0.75..0.75,49.25 #0166e5e4c0 closed fill #15111f stroke 1.5 #5a48a0
-      group#line 16,89 314x36
-        group#line-fit 114,0.75 200x34.5
+      polygon#line-plate 0,82 0x0 6 points 0.75,0.75..0.75,49.25 #6577f9e46d closed fill #15111f stroke 1.5 #5a48a0
+      group#line 16,89 394x36
+        group#line-fit 194,0.75 200x34.5
           group#mods 0,0 106.5x34.5
             group#mods-list -0.75,-0.75 0x36
               group#mod 0,0 52x36
@@ -59,7 +59,7 @@ group#known 0,0 492x144
             text#global-number 31,24.8 0x0 "#12" numbers 31 w600 left/baseline #f3efff
 
 ## after-break
-group#known 0,0 492x144
+group#known 0,0 572x144
   group#frame-group 0,0 0x0
     polygon#frame 6,6 0x0 6 points 0.75,18.75..0.75,131.25 #309ea1fd61 closed fill #15111f stroke 1.5 #5a48a0
   group#avatar 12,12 120x120 rotate 0.72 origin 60,60
@@ -69,12 +69,12 @@ group#known 0,0 492x144
   polygon#frame-edge 6,6 0x0 3 points 0,0..0,14 #eccd93c604 closed fill #a47dff
   group#texts 146,6 0x0
     group#name-part 0,0 0x0
-      polygon#name-plate 0,0 0x0 6 points 0.75,0.75..0.75,49.25 #0166e5e4c0 closed fill #15111f stroke 1.5 #5a48a0
-      text#name 330,38 0x0 "Player" display 37 w700 right/baseline #f3efff
+      polygon#name-plate 0,0 0x0 6 points 0.75,0.75..0.75,49.25 #6577f9e46d closed fill #15111f stroke 1.5 #5a48a0
+      text#name 410,38 0x0 "Player" display 37 w700 right/baseline #f3efff
     group#line-part 0,0 0x0
-      polygon#line-plate 0,82 0x0 6 points 0.75,0.75..0.75,49.25 #0166e5e4c0 closed fill #15111f stroke 1.5 #5a48a0
-      group#line 16,89 314x36
-        group#line-fit 114,0.75 200x34.5
+      polygon#line-plate 0,82 0x0 6 points 0.75,0.75..0.75,49.25 #6577f9e46d closed fill #15111f stroke 1.5 #5a48a0
+      group#line 16,89 394x36
+        group#line-fit 194,0.75 200x34.5
           group#mods 0,0 106.5x34.5
             group#mods-list -0.75,-0.75 0x36
               group#mod 0,0 52x36
@@ -89,7 +89,7 @@ group#known 0,0 492x144
             text#global-number 31,24.8 0x0 "#12" numbers 31 w600 left/baseline #f3efff
 
 ## kiai-beat
-group#known 0,0 492x144
+group#known 0,0 572x144
   group#frame-group 0,0 0x0
     polygon#frame 6,6 0x0 6 points 0.75,18.75..0.75,131.25 #309ea1fd61 closed fill #15111f stroke 1.5 #5a48a0
   group#avatar 12,12 120x120
@@ -99,12 +99,12 @@ group#known 0,0 492x144
   polygon#frame-edge 6,6 0x0 3 points 0,0..0,14 #eccd93c604 closed fill #a47dff
   group#texts 146,6 0x0
     group#name-part 0,0 0x0
-      polygon#name-plate 0,0 0x0 6 points 0.75,0.75..0.75,49.25 #0166e5e4c0 closed fill #15111f stroke 1.5 #5a48a0
-      text#name 330,38 0x0 "Player" display 37 w700 right/baseline #f3efff
+      polygon#name-plate 0,0 0x0 6 points 0.75,0.75..0.75,49.25 #6577f9e46d closed fill #15111f stroke 1.5 #5a48a0
+      text#name 410,38 0x0 "Player" display 37 w700 right/baseline #f3efff
     group#line-part 0,0 0x0
-      polygon#line-plate 0,82 0x0 6 points 0.75,0.75..0.75,49.25 #0166e5e4c0 closed fill #15111f stroke 1.5 #5a48a0
-      group#line 16,89 314x36
-        group#line-fit 114,0.75 200x34.5
+      polygon#line-plate 0,82 0x0 6 points 0.75,0.75..0.75,49.25 #6577f9e46d closed fill #15111f stroke 1.5 #5a48a0
+      group#line 16,89 394x36
+        group#line-fit 194,0.75 200x34.5
           group#mods 0,0 106.5x34.5
             group#mods-list -0.75,-0.75 0x36
               group#mod 0,0 52x36
@@ -119,7 +119,7 @@ group#known 0,0 492x144
             text#global-number 31,24.8 0x0 "#12" numbers 31 w600 left/baseline #f3efff
 
 ## no-api
-group#known 0,0 492x144
+group#known 0,0 572x144
   group#frame-group 0,0 0x0
     polygon#frame 6,6 0x0 6 points 0.75,18.75..0.75,131.25 #309ea1fd61 closed fill #15111f stroke 1.5 #5a48a0
   group#avatar 12,12 120x120
@@ -129,12 +129,12 @@ group#known 0,0 492x144
   polygon#frame-edge 6,6 0x0 3 points 0,0..0,14 #eccd93c604 closed fill #a47dff
   group#texts 146,6 0x0
     group#name-part 0,0 0x0
-      polygon#name-plate 0,0 0x0 6 points 0.75,0.75..0.75,49.25 #0166e5e4c0 closed fill #15111f stroke 1.5 #5a48a0
-      text#name 330,38 0x0 "Player" display 37 w700 right/baseline #f3efff
+      polygon#name-plate 0,0 0x0 6 points 0.75,0.75..0.75,49.25 #6577f9e46d closed fill #15111f stroke 1.5 #5a48a0
+      text#name 410,38 0x0 "Player" display 37 w700 right/baseline #f3efff
     group#line-part 0,0 0x0
-      polygon#line-plate 0,82 0x0 6 points 0.75,0.75..0.75,49.25 #0166e5e4c0 closed fill #15111f stroke 1.5 #5a48a0
-      group#line 16,89 314x36
-        group#line-fit 207.5,0.75 106.5x34.5
+      polygon#line-plate 0,82 0x0 6 points 0.75,0.75..0.75,49.25 #6577f9e46d closed fill #15111f stroke 1.5 #5a48a0
+      group#line 16,89 394x36
+        group#line-fit 287.5,0.75 106.5x34.5
           group#mods 0,0 106.5x34.5
             group#mods-list -0.75,-0.75 0x36
               group#mod 0,0 52x36
@@ -145,7 +145,7 @@ group#known 0,0 492x144
                 text#mod-acronym 26,18 0x0 "DT" numbers 28 w700 center/middle #d9cbff cap 19.6 shift 0,1.4
 
 ## no-performance
-group#known 0,0 492x144
+group#known 0,0 572x144
   group#frame-group 0,0 0x0
     polygon#frame 6,6 0x0 6 points 0.75,18.75..0.75,131.25 #309ea1fd61 closed fill #15111f stroke 1.5 #5a48a0
   group#avatar 12,12 120x120
@@ -155,12 +155,12 @@ group#known 0,0 492x144
   polygon#frame-edge 6,6 0x0 3 points 0,0..0,14 #eccd93c604 closed fill #a47dff
   group#texts 146,6 0x0
     group#name-part 0,0 0x0
-      polygon#name-plate 0,0 0x0 6 points 0.75,0.75..0.75,49.25 #0166e5e4c0 closed fill #15111f stroke 1.5 #5a48a0
-      text#name 330,38 0x0 "Player" display 37 w700 right/baseline #f3efff
+      polygon#name-plate 0,0 0x0 6 points 0.75,0.75..0.75,49.25 #6577f9e46d closed fill #15111f stroke 1.5 #5a48a0
+      text#name 410,38 0x0 "Player" display 37 w700 right/baseline #f3efff
     group#line-part 0,0 0x0
-      polygon#line-plate 0,82 0x0 6 points 0.75,0.75..0.75,49.25 #0166e5e4c0 closed fill #15111f stroke 1.5 #5a48a0
-      group#line 16,89 314x36
-        group#line-fit 114,0.75 200x34.5
+      polygon#line-plate 0,82 0x0 6 points 0.75,0.75..0.75,49.25 #6577f9e46d closed fill #15111f stroke 1.5 #5a48a0
+      group#line 16,89 394x36
+        group#line-fit 194,0.75 200x34.5
           group#mods 0,0 106.5x34.5
             group#mods-list -0.75,-0.75 0x36
               group#mod 0,0 52x36

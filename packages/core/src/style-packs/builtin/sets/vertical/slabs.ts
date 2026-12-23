@@ -33,8 +33,8 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 96, y: 212, width: 360, height: 104 },
-  playerInfo: { x: 456, y: 206, width: 528, height: 168 },
+  mapInfo: { x: 40, y: 212, width: 416, height: 104 },
+  playerInfo: { x: 456, y: 206, width: 584, height: 168 },
   combo: { x: 120, y: 1353, width: 500, height: 158 },
   pp: { x: 632, y: 1369, width: 328, height: 136 },
   leaderboard: { x: 120, y: 1517, width: 560, height: 80 },

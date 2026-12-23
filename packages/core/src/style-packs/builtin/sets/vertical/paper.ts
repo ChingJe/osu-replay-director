@@ -19,6 +19,7 @@ import {
   rivalName,
 } from './rank-parts.ts';
 import {
+  MODS_SHOWN,
   STARS_SHOWN,
   globalRank,
   playerMods,
@@ -32,8 +33,8 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 576, y: 212, width: 384, height: 130 },
-  playerInfo: { x: 108, y: 200, width: 456, height: 150 },
+  mapInfo: { x: 588, y: 212, width: 452, height: 130 },
+  playerInfo: { x: 28, y: 200, width: 548, height: 150 },
   combo: { x: 120, y: 1395, width: 415, height: 120 },
   pp: { x: 545, y: 1395, width: 415, height: 120 },
   leaderboard: { x: 392, y: 1525, width: 568, height: 75 },
@@ -98,7 +99,6 @@ function player(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
   const chipRoom = `(${width - off} - ${x})`;
   const room = `(${chipRoom} - ${2 * CHIP.pad})`;
   const frame = { x: -FRAME.line, y: -FRAME.line, width: FRAME.side, height: FRAME.side };
-  const mods = 'var(--showMods) and (length(play.modList) ?? 0) > 0';
   const rank = 'var(--ranks) and player.globalRank != null';
   return [
     playerPicture(tokens, {
@@ -147,7 +147,7 @@ function player(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
               height: CHIP.line,
               padX: 8,
               off,
-              visible: `(${mods}) or (${rank})`,
+              visible: `(${MODS_SHOWN}) or (${rank})`,
               children: [
                 {
                   type: 'group',
