@@ -357,6 +357,8 @@ export async function fakeOnlineAnswers(
       const asks: string[] = [];
       (globalThis as { __ordOnlineAsks?: string[] }).__ordOnlineAsks = asks;
       (globalThis as { __ordLeaderboardAsks?: string[] }).__ordLeaderboardAsks = mineAsks;
+      const away = { since: null as number | null, expired: [] as string[] };
+      (globalThis as { __ordWebsiteAway?: typeof away }).__ordWebsiteAway = away;
       handlers.set('ord:invoke', (event, channel, request) => {
         if (String(channel).startsWith('osuApi.') && channel !== 'osuApi.pictures') {
           asks.push(String(channel));
@@ -365,10 +367,14 @@ export async function fakeOnlineAnswers(
         if (value === undefined) return original(event, channel, request);
         const failure = (value as { __error?: unknown } | null)?.__error;
         if (failure !== undefined) return { ok: false, error: failure };
-        return {
-          ok: true,
-          value: reads.includes(String(channel)) ? { value, fetchedAt: 0, expired: null } : value,
-        };
+        if (!reads.includes(String(channel))) return { ok: true, value };
+        if (away.since === null) return { ok: true, value: { value, fetchedAt: 0, expired: null } };
+        const code = 'API_UNREACHABLE';
+        if ((request as { allowExpired?: boolean }).allowExpired !== true) {
+          return { ok: false, error: { code, message: 'no website' } };
+        }
+        away.expired.push(String(channel));
+        return { ok: true, value: { value, fetchedAt: away.since, expired: code } };
       });
     },
     {
@@ -468,6 +474,28 @@ export function failLeaderboardRequests(
     },
     [...keys],
   );
+}
+
+/**
+ * From now on the website cannot be reached and every answer kept of it has expired, had at
+ * `since`: a read that allows an expired answer gets it, any other fails.
+ */
+export async function takeWebsiteAway(launchedApp: LaunchedApp, since: number): Promise<void> {
+  await launchedApp.app.evaluate((_, since) => {
+    const { __ordWebsiteAway: away } = globalThis as {
+      __ordWebsiteAway?: { since: number | null };
+    };
+    if (away === undefined) throw new Error('fakeOnlineAnswers was not called.');
+    away.since = since;
+  }, since);
+}
+
+/** The channels that gave an expired answer since `takeWebsiteAway`, in order. */
+export function expiredAnswers(launchedApp: LaunchedApp): Promise<string[]> {
+  return launchedApp.app.evaluate(() => [
+    ...((globalThis as { __ordWebsiteAway?: { expired: string[] } }).__ordWebsiteAway?.expired ??
+      []),
+  ]);
 }
 
 /** The `osuApi.*` channels (but `osuApi.pictures`) asked since `fakeOnlineAnswers`, in order. */
