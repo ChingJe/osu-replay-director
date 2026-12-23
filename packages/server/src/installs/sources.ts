@@ -36,6 +36,8 @@ import { SkinRecord, skinRecordPath } from '../model/skin-record.ts';
 import { nodeDetectHost } from './detect.ts';
 import type { DetectHost } from './detect.ts';
 import { LazerAdapter } from './lazer/lazer-adapter.ts';
+import { insideAny } from './folder-overlap.ts';
+import { songsLeft, songsToRemember, withKnownSongs } from './known-songs.ts';
 import { libraryPlaces } from './library-places.ts';
 import { OsuFolders } from './osu-folders.ts';
 import type { KnownOsu } from './osu-folders.ts';
@@ -140,7 +142,11 @@ export class LocalSources implements LocalFileResolver {
       warn: this.warn,
       settings: () => this.settings,
     };
-    const adapterContext: AdapterContext = { ...shared, host: this.host };
+    const adapterContext: AdapterContext = {
+      ...shared,
+      host: this.host,
+      songsFound: (root, songs) => this.rememberSongs(root, songs),
+    };
     const context: EntryContext = {
       ...shared,
       closed: () => this.closed,
@@ -213,9 +219,10 @@ export class LocalSources implements LocalFileResolver {
   }
 
   private async loadSettings(): Promise<void> {
-    this.settings = await readLocalSourceSettings(this.options.settingsFile, () =>
+    const read = await readLocalSourceSettings(this.options.settingsFile, () =>
       this.warn('The settings of the osu! installations are damaged; both are looked for.'),
     );
+    this.settings = withKnownSongs(read, this.settings.knownSongs);
     this.settingsUnread = false;
     if (this.settings.newerFile) {
       this.warn(
@@ -310,7 +317,8 @@ export class LocalSources implements LocalFileResolver {
         await this.loadSettings();
       }
       if (this.settings.newerFile) throw newerSources();
-      const next = change(withoutLoss(this.settings, changed));
+      const changedTo = change(withoutLoss(this.settings, changed));
+      const next = withKnownSongs(changedTo, await this.songsLeft(changedTo));
       if (next[changed].mode === 'manual') await this.refuseOwnFolders(next);
       await mkdir(path.dirname(this.options.settingsFile), { recursive: true });
       this.refuseWhenClosed();
@@ -324,10 +332,45 @@ export class LocalSources implements LocalFileResolver {
     return saved;
   }
 
+  /** The Songs folder chosen until now, when `next` has another. */
+  private async songsLeft(next: LocalSourceSettings): Promise<string[]> {
+    const songsOf = ({ stable }: LocalSourceSettings): string | undefined =>
+      stable.songsPath ?? (stable.path && path.join(stable.path, 'Songs'));
+    const left = songsOf(this.settings);
+    return left === undefined || left === songsOf(next)
+      ? []
+      : songsLeft(left, this.options.openLibrary?.());
+  }
+
+  /** One in the osu! folder itself is remembered when another osu! is chosen: see `songsLeft`. */
+  private rememberSongs(root: string, songs: string): void {
+    this.track(async () => {
+      if (await insideAny([root], songs)) return;
+      const found = await songsToRemember(songs, this.options.openLibrary?.());
+      const saved = this.settingsSaved.then(async () => {
+        const next = withKnownSongs(this.settings, found);
+        if (next === this.settings) return;
+        this.settings = next;
+        // A file whose choices are not known is left as it is until the user chooses again.
+        const { stable, lazer, newerFile } = next;
+        const unknown = newerFile || stable.chooseAgain || lazer.chooseAgain;
+        if (this.closed || this.settingsUnread || unknown) return;
+        await mkdir(path.dirname(this.options.settingsFile), { recursive: true });
+        await writeLocalSourceSettings(this.options.settingsFile, next);
+      });
+      this.settingsSaved = saved.catch(() => {});
+      await saved;
+    }).catch((error: unknown) =>
+      this.warn('The Songs folder of osu! could not be remembered.', error),
+    );
+  }
+
   private async refuseOwnFolders(next: LocalSourceSettings): Promise<void> {
     const library = this.options.openLibrary?.();
     if (library === undefined) return;
-    const { own } = await new OsuFolders(this.host, async () => ({ settings: next })).look(
+    // The Songs folders of other osu! are no reason against this one.
+    const settings = { ...next, knownSongs: [] };
+    const { own } = await new OsuFolders(this.host, async () => ({ settings })).look(
       await libraryPlaces(library),
     );
     if (own === null) return;
@@ -516,7 +559,10 @@ export class LocalSources implements LocalFileResolver {
   private async knownFolders(): Promise<KnownOsu> {
     await this.readSettings();
     const settings = this.settingsUnread
-      ? await readLocalSourceSettings(this.options.settingsFile)
+      ? withKnownSongs(
+          await readLocalSourceSettings(this.options.settingsFile),
+          this.settings.knownSongs,
+        )
       : this.settings;
     const read = LOCAL_SOURCES.flatMap((source) => {
       const entry = this.entries[source];

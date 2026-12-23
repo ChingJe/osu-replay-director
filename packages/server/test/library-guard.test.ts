@@ -101,6 +101,28 @@ describe('osu! that is named or found while the library is open', () => {
     expect(await importBytes(library, root, 'later.osz', oneSet)).toMatchObject({ ok: true });
   });
 
+  it('gives a folder of the library back once its Songs no longer leads there', async () => {
+    const osu = autoStableFolder(home);
+    const songs = await osuWithSongsElsewhere(osu);
+    await symlink(songs, path.join(osu, 'Songs'), 'junction');
+    await linkedLibrary('songs', path.join(root, 'own'));
+    await mkdir(path.join(root, 'own'));
+    const { local, libraryLocation } = await start();
+    await local.start();
+    await local.idle();
+    expect(await libraryLocation.problem()).toBeNull();
+    const own = dataPaths(rig.chosen).songs;
+    await importBytes(services!.library, root, 'later.osz', oneSet);
+    await rm(path.join(osu, 'Songs'));
+    await symlink(own, path.join(osu, 'Songs'), 'junction');
+    await local.rescan();
+    await local.idle();
+    expect((await libraryLocation.problem(true))?.kind).toBe('writesOsu');
+    await rm(path.join(osu, 'Songs'));
+    await mkdir(path.join(osu, 'Songs'));
+    expect(await libraryLocation.problem(true)).toBeNull();
+  });
+
   it('is not written into from the moment it is found', async () => {
     const osu = autoStableFolder(home);
     const songs = await osuWithSongsElsewhere(path.join(root, 'not here yet'));

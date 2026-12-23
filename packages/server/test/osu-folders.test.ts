@@ -1,4 +1,4 @@
-import { mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { LocalSourceMode } from '@ord/core';
@@ -7,6 +7,7 @@ import { makeFakeStableInstall } from '../../../test-support/stable-install.ts';
 import { ExportQueue } from '../src/export/queue.ts';
 import { allOsuFolders, nodeDetectHost } from '../src/installs/detect.ts';
 import type { DetectHost } from '../src/installs/detect.ts';
+import { osuFoldersOf } from '../src/installs/osu-folders.ts';
 import { LocalSources } from '../src/installs/sources.ts';
 import { LibraryLocationService } from '../src/library/library-location.ts';
 import { StyleLinkService } from '../src/style-folders/links.ts';
@@ -162,6 +163,80 @@ describe('the folders of osu!', () => {
     },
   );
 
+  describe('with the Songs folder of a stable that is no longer chosen', () => {
+    let songs: string;
+    let first: string;
+    const file = () => path.join(root, 'settings', 'local-sources.json');
+    const saved = async () =>
+      JSON.parse(await readFile(file(), 'utf8')) as { knownSongs?: string[] };
+    const choose = async (folder: string, songsPath?: string): Promise<void> => {
+      const choice = { source: 'stable', mode: 'manual', path: folder } as const;
+      await sources.configure(songsPath === undefined ? choice : { ...choice, songsPath });
+    };
+    const later = (settings = file()) =>
+      osuFoldersOf(path.dirname(settings), false).contain(path.join(songs, 'Videos', 'a.mp4'));
+
+    beforeEach(async () => {
+      first = await makeStable(path.join(root, 'games', 'first'));
+      songs = path.join(root, 'disk2', 'Beatmaps');
+      await mkdir(path.dirname(songs));
+      await rename(path.join(first, 'Songs'), songs);
+    });
+
+    it('keep it, and that of every one before it, also after a restart', async () => {
+      const second = await makeStable(path.join(root, 'games', 'second'));
+      const others = path.join(root, 'disk3', 'Beatmaps');
+      await mkdir(path.dirname(others));
+      await rename(path.join(second, 'Songs'), others);
+      const third = await makeStable(path.join(root, 'games', 'third'));
+      await choose(first, songs);
+      await sources.idle();
+      await choose(second, `${others}${path.sep}`);
+      await choose(third);
+      await sources.idle();
+      for (const folder of [songs, others]) {
+        expect(await sources.osuFolders.overlap(path.join(folder, 'Videos'))).toBe(true);
+        await expect(sources.osuFolders.refuse(path.join(folder, 'a.mp4'))).rejects.toMatchObject({
+          code: 'WRITE_FAILED',
+        });
+      }
+      expect(await later()).toBe(true);
+      expect((await saved()).knownSongs).toEqual(expect.arrayContaining([songs, others]));
+      expect(JSON.stringify(sources.statuses())).not.toContain('disk2');
+    });
+
+    it('keep one that a version before this one had chosen, before it was read', async () => {
+      await mkdir(path.dirname(file()), { recursive: true });
+      const stable = { mode: 'off', path: first, songsPath: songs };
+      await writeFile(file(), JSON.stringify({ version: 1, stable, lazer: { mode: 'off' } }));
+      await choose(await makeStable(path.join(root, 'games', 'second')));
+      expect(await sources.osuFolders.contain(path.join(songs, 'a.mp4'))).toBe(true);
+    });
+
+    it('keep the place a link in the osu! folder led to', async () => {
+      await symlink(songs, path.join(first, 'Songs'), 'junction');
+      await choose(first);
+      await sources.idle();
+      await choose(await makeStable(path.join(root, 'games', 'second')));
+      expect(await sources.osuFolders.contain(path.join(songs, 'a.mp4'))).toBe(true);
+      const link = path.join(root, 'link');
+      await symlink(songs, link, 'junction');
+      expect(await sources.osuFolders.contain(path.join(link, 'a.mp4'))).toBe(true);
+    });
+
+    it('let one go that is not there any more, or was named by mistake', async () => {
+      const videos = path.join(root, 'videos');
+      await mkdir(path.join(videos, 'holiday'), { recursive: true });
+      await choose(first, videos);
+      await choose(first, songs);
+      await sources.idle();
+      await choose(await makeStable(path.join(root, 'games', 'second')));
+      expect(await sources.osuFolders.contain(path.join(videos, 'a.mp4'))).toBe(false);
+      await rename(songs, path.join(root, 'moved'));
+      expect(await sources.osuFolders.contain(path.join(songs, 'a.mp4'))).toBe(false);
+    });
+  });
+
   it('are known by any two of the database, the program and Songs', async () => {
     const parts = { 'osu!.db': false, 'osu!.exe': false, Songs: true };
     const names = Object.keys(parts) as (keyof typeof parts)[];
@@ -288,5 +363,17 @@ describe('allOsuFolders', () => {
       host,
     );
     expect(found).toEqual(expect.arrayContaining(['D:\\osu!', 'F:\\Songs', lazer, 'E:\\lazer']));
+  });
+
+  it('lists the Songs folders found before that are still there', async () => {
+    const found = await allOsuFolders(
+      {
+        stable: { mode: 'off' },
+        lazer: { mode: 'off' },
+        knownSongs: ['F:\\Songs', 'G:\\Songs'],
+      },
+      windows([], ['F:\\Songs']),
+    );
+    expect(found).toEqual(['F:\\Songs']);
   });
 });

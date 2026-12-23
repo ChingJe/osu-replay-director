@@ -80,6 +80,20 @@ describe('local source settings', () => {
     expect(await readLocalSourceSettings(file)).toEqual(kept);
   });
 
+  it('keeps the Songs folders found before, but for what is no absolute path', async () => {
+    const auto = { stable: { mode: 'auto' }, lazer: { mode: 'auto' } } as const;
+    const knownSongs = [absolute('songs'), absolute('more')];
+    await writeLocalSourceSettings(file, { ...auto, knownSongs });
+    expect(await readLocalSourceSettings(file)).toEqual({ ...auto, knownSongs });
+    const parsed = (value: unknown) =>
+      localSourceSettingsFromJson({ version: 1, ...auto, knownSongs: value });
+    expect(parsed(['relative', 3, knownSongs[0]])).toEqual({
+      ...auto,
+      knownSongs: [knownSongs[0]],
+    });
+    for (const none of [undefined, null, 'songs', []]) expect(parsed(none)).toEqual(auto);
+  });
+
   it('leaves out a folder that is not usable in a mode that does not read it', () => {
     expect(
       localSourceSettingsFromJson({

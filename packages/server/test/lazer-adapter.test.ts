@@ -65,6 +65,7 @@ function makeAdapter(): LazerAdapter {
       cacheDir,
       warn: (message) => warnings.push(message),
       settings: () => settings,
+      songsFound: () => {},
     },
     // Long enough that an index with an unreadable replay is kept for every check here.
     { helper, retryMs: 10 * 60_000 },
