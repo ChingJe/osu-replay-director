@@ -4,8 +4,8 @@
 *::after {
   box-sizing: border-box;
 }
-/* Beats every `display` of a class, which would draw an element that is marked hidden. */
 [hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: a class that sets `display` would draw it. */
   display: none !important;
 }
 html {
