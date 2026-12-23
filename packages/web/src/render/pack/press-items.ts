@@ -28,10 +28,15 @@ export function usedPressItems(history: KeyHistory, time: number, rate: number):
   return recentPresses(lanes, 'lane', time, rate);
 }
 
-/** The keys that have a lane, with whether each is down. */
-export function usedKeyItems(history: KeyHistory, time: number): Value {
-  if (history == null) return null;
-  return history.used.map(({ key, label, presses }): Item => ({
+/** The keys that have a lane, with whether each is down; without a record of the presses, the two keys. */
+export function usedKeyItems({ keyHistory, keys }: HudState, time: number): Value {
+  if (keyHistory == null)
+    return keys.labels.map((label, index): Item => ({
+      key: index + 1,
+      label,
+      pressed: keys.down[index]!,
+    }));
+  return keyHistory.used.map(({ key, label, presses }): Item => ({
     key,
     label,
     pressed: (presses.findLast((press) => press.down <= time)?.up ?? time) > time,

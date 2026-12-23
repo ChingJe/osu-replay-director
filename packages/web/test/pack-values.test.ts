@@ -180,6 +180,16 @@ describe('the values a style pack reads of a frame', () => {
     ]);
   });
 
+  it('lists the two keys without a record of the presses', () => {
+    const none = read(['keys.used', 'keys.usedPresses'], { keyHistory: null });
+    const { labels, down } = STATE.keys;
+    expect(none.get('keys.used')).toEqual([
+      { key: 1, label: labels[0], pressed: down[0] },
+      { key: 2, label: labels[1], pressed: down[1] },
+    ]);
+    expect(none.get('keys.usedPresses')).toBeNull();
+  });
+
   it('reads how fast each key is pressed, in real time, and no value without the presses', () => {
     // The first key every 300 beatmap ms (a note every 150 ms real at 2x), the second every 600.
     const first = Array.from({ length: 6 }, (_, at) => ({
