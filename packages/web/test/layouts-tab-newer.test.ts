@@ -51,6 +51,12 @@ async function panel(shape: FrameShape = 'horizontal'): Promise<FakeElement[]> {
 const found = (nodes: FakeElement[], selector: string): FakeElement[] =>
   nodes.flatMap((node) => allOf(node, selector));
 
+/** What the group of the user's own layout presets says under its rows. */
+const said = (nodes: FakeElement[], group = 'layouts-mine'): string[] =>
+  found(nodes, `[data-bin-body="${group}"]`)
+    .flatMap((body) => allOf(body, '.studio-empty'))
+    .map((node) => node.textContent);
+
 it('says for each one that the app has to be updated, by its name or its file', async () => {
   const value = [
     { id: 'a1', name: 'Channel look' },
@@ -69,7 +75,7 @@ it('says for each one that the app has to be updated, by its name or its file', 
   ]);
   expect(rows.flatMap((row) => allOf(row, 'button'))).toEqual([]);
   expect(found(nodes, '[data-bin="layouts-mine"]')[0]!.textContent).toContain('3');
-  expect(found(nodes, '.studio-empty')).toEqual([]);
+  expect(said(nodes)).toEqual([]);
 });
 
 const TOO_LARGE = 'This layout preset is too large to open.';
@@ -111,10 +117,12 @@ it.each([
   },
 );
 
-it('does not call the vertical group empty when it has only such ones', async () => {
-  expect(found(await panel('vertical'), '.studio-empty')).toHaveLength(1);
+it('does not call a group empty that has only such ones, nor the vertical one, which has a built-in', async () => {
+  expect(said(await panel())).toHaveLength(1);
+  expect(said(await panel('vertical'), 'layouts-vertical')).toEqual([]);
   answers['layoutPresets.listNewer'] = { ok: true, value: [{ id: 'a1', name: 'Channel look' }] };
-  expect(found(await panel('vertical'), '.studio-empty')).toEqual([]);
+  expect(said(await panel())).toEqual([]);
+  expect(said(await panel('vertical'), 'layouts-vertical')).toEqual([]);
 });
 
 it('lists the others all the same when they cannot be told', async () => {
@@ -122,15 +130,13 @@ it('lists the others all the same when they cannot be told', async () => {
   answers['layoutPresets.listNewer'] = { ok: false, error };
   const nodes = await panel();
   expect(found(nodes, '[data-newer-preset]')).toEqual([]);
-  expect(found(nodes, '.studio-empty').map((node) => node.textContent)).toEqual([
-    expect.stringContaining('Save the look as a layout preset'),
-  ]);
+  expect(said(nodes)).toEqual([expect.stringContaining('Save the look as a layout preset')]);
 });
 
 it('does not show the words of the system when the layout presets cannot be read', async () => {
   const error = { code: 'INTERNAL', message: 'EACCES: permission denied, scandir' };
   answers['layoutPresets.list'] = { ok: false, error };
-  expect(found(await panel(), '.studio-empty').map((node) => node.textContent)).toEqual([
+  expect(said(await panel())).toEqual([
     'Your layout presets cannot be read: Something went wrong in the application.',
   ]);
 });

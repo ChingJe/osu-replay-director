@@ -27,7 +27,9 @@ import { relink } from '../media/media-links.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { openContextMenu } from '../../ui/dropdown.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
-import { ListSelection } from '../../ui/list-selection.ts';
+import { keepingFocus } from '../../ui/keep-focus.ts';
+import { rowKey } from '../../ui/list-keys.ts';
+import { ListSelection, nearestKept } from '../../ui/list-selection.ts';
 import { icon } from '../../ui/icons.ts';
 import type { IconName } from '../../ui/icons.ts';
 import { Segmented } from '../../ui/segmented.ts';
@@ -96,7 +98,7 @@ class LibraryWindow {
   readonly #stops: (() => void)[] = [];
   readonly #list = el('div', {
     class: 'library__list',
-    attrs: { tabindex: '0', 'data-library-list': '', role: 'grid' },
+    attrs: { tabindex: '-1', 'data-library-list': '', role: 'grid' },
   });
   readonly #status = el('span', {
     class: 'library__status',
@@ -230,22 +232,67 @@ class LibraryWindow {
       }
     });
     this.#list.addEventListener('contextmenu', (event) => this.#menu(event));
-    this.#list.addEventListener('keydown', (event) => {
-      if (event.ctrlKey && event.key.toLowerCase() === 'a') {
-        event.preventDefault();
-        this.#selected.setAll(this.#visibleKeys());
-        this.#showSelection();
-      } else if (event.key === ' ' && !(event.target instanceof HTMLInputElement)) {
-        event.preventDefault();
-        if (this.#selected.cursor !== null) {
-          this.#selected.toggle(this.#selected.cursor);
-          this.#showSelection();
-        }
-      } else if (event.key === 'Delete' || event.key === 'Backspace') {
-        event.preventDefault();
-        void this.#run(deleteKeyAction(this.#selection()));
-      }
+    this.#list.addEventListener('keydown', (event) => this.#key(event));
+    this.#list.addEventListener('focusin', (event) => {
+      const key = (event.target as HTMLElement).dataset.libraryFile;
+      if (key === undefined) return;
+      this.#selected.moveCursor(key);
+      this.#placeTabStop();
     });
+  }
+
+  #key(event: KeyboardEvent): void {
+    const target = event.target as HTMLElement;
+    if (target.dataset.libraryFile !== undefined) this.#rowKey(event, target);
+    if (event.defaultPrevented) return;
+    if (event.ctrlKey && event.key.toLowerCase() === 'a') {
+      this.#selected.setAll(this.#visibleKeys());
+      this.#showSelection();
+    } else if (event.key === 'Delete' || event.key === 'Backspace') {
+      void this.#run(deleteKeyAction(this.#selection()));
+    } else if (target === this.#list && !event.altKey && /^Arrow(Up|Down)$/.test(event.key)) {
+      this.#tabStop()?.focus();
+    } else return;
+    event.preventDefault();
+  }
+
+  #rowKey(event: KeyboardEvent, row: HTMLElement): void {
+    const key = row.dataset.libraryFile!;
+    rowKey(event, row, {
+      rows: () => this.#rows(),
+      choose: () => {
+        if (event.key === ' ') this.#selected.toggle(key);
+        else if (!this.#selected.has(key)) this.#selected.only(key);
+        this.#showSelection();
+        if (event.key === 'Enter' && !event.repeat) void this.#run('add');
+      },
+      arrive: (next) => {
+        this.#selected.step(key, next.dataset.libraryFile!, this.#visibleKeys(), event);
+        this.#showSelection();
+      },
+    });
+  }
+
+  #rows(): HTMLElement[] {
+    return [...this.#list.querySelectorAll<HTMLElement>('[data-library-file]')];
+  }
+
+  #rowOf(key: string | null): HTMLElement | undefined {
+    return this.#rows().find((row) => row.dataset.libraryFile === key);
+  }
+
+  /** The one row Tab goes to. */
+  #tabStop(): HTMLElement | undefined {
+    return this.#rowOf(this.#selected.cursor) ?? this.#rows()[0];
+  }
+
+  #focusCursor(): void {
+    (this.#tabStop() ?? this.#list).focus({ preventScroll: true });
+  }
+
+  #placeTabStop(): void {
+    const stop = this.#tabStop();
+    for (const row of this.#rows()) row.setAttribute('tabindex', row === stop ? '0' : '-1');
   }
 
   async #load(): Promise<void> {
@@ -308,6 +355,7 @@ class LibraryWindow {
     const selected = this.#selection();
     const targets = actionTargets(action, selected, this.#context());
     if (targets.length === 0) return;
+    const fromList = this.#list.contains(document.activeElement);
     await runLibraryAction(
       { project: this.#options.project, say: (message, kind) => this.say(message, kind) },
       action,
@@ -315,6 +363,10 @@ class LibraryWindow {
       selected.length - targets.length,
     );
     await this.#readUsage();
+    // A question closed gives the focus back to the row it was asked from, which may be drawn again
+    // or gone by then.
+    const taken = document.activeElement?.closest('button, input, [data-library-file]') != null;
+    if (fromList && !taken) this.#focusCursor();
   }
 
   async #removeUnused(button: HTMLButtonElement): Promise<void> {
@@ -375,6 +427,7 @@ class LibraryWindow {
     if (key === undefined) return;
     this.#selected.tick(key, this.#visibleKeys(), event.shiftKey);
     this.#showSelection();
+    this.#rowOf(key)?.focus({ preventScroll: true });
   }
 
   /** Brings the "Kept 7 more min" of the rows up to date, and reads the judgement again once one ran out. */
@@ -448,6 +501,19 @@ class LibraryWindow {
   }
 
   #draw(): void {
+    const hadFocus = this.#list.contains(document.activeElement);
+    const before = this.#rows().map((row) => row.dataset.libraryFile!);
+    const { cursor } = this.#selected;
+    keepingFocus(this.#list, () => this.#drawRows());
+    if (cursor !== null && this.#selected.cursor === null) {
+      const near = nearestKept(before, new Set(this.#visibleKeys()), cursor);
+      if (near !== undefined) this.#selected.moveCursor(near);
+    }
+    this.#placeTabStop();
+    if (hadFocus && !this.#list.contains(document.activeElement)) this.#focusCursor();
+  }
+
+  #drawRows(): void {
     const rows = this.#visible();
     // Only the rows shown stay selected (and focused): an action reaches what the user sees.
     this.#selected.keepShown(rows.map((file) => file.key));

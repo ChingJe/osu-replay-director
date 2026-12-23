@@ -151,6 +151,7 @@ describe('the buttons of the toolbar', () => {
       redo: button(),
       preview: button(),
       length: document.createElement('span'),
+      status: document.createElement('div'),
     });
     document.body.append(made.element);
     const nodes = () =>

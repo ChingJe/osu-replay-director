@@ -19,7 +19,14 @@ import { EDIT_LIMITS } from './limits.ts';
 import { backgroundClip } from './media-clips.ts';
 import { timelineStructure } from './preset-tracks.ts';
 import { BACKDROP_TRACK, SHRUNK_FRAME, isShrunkFrame } from './shrink-frame.ts';
-import { ADDED_TEXT_TRACKS, addedTextClipId, addedTexts, isAddedText } from './shrink-tracks.ts';
+import {
+  ADDED_TEXT_TRACKS,
+  addedTextClipId,
+  addedTexts,
+  isAddedText,
+  seenClips,
+  textsBeside,
+} from './shrink-tracks.ts';
 import {
   inVerticalStyle,
   shrunkCard,
@@ -104,18 +111,30 @@ export function withHorizontalPicture(
   return result;
 }
 
+export function withoutAdded(
+  timeline: Readonly<EditTimeline>,
+  keep: ReadonlySet<string>,
+): EditTimeline {
+  const result = copyData(timeline) as EditTimeline;
+  const added = new Set(
+    result.video.filter(({ id }) => !keep.has(id)).flatMap((track) => addedClips(track)),
+  );
+  for (const track of result.video) track.clips = track.clips.filter(({ id }) => !added.has(id));
+  result.video = result.video.filter(
+    ({ id, clips }) => clips.length > 0 || !ADDED_TRACKS.includes(id) || keep.has(id),
+  );
+  result.links = withoutClips(result.links, added);
+  return result;
+}
+
 export function withoutHorizontalPicture(
   timeline: Readonly<EditTimeline>,
   playfield: Readonly<LayoutRect>,
   keep: ReadonlySet<string>,
 ): EditTimeline {
-  const result = copyData(timeline) as EditTimeline;
+  const result = withoutAdded(timeline, keep);
   const failure = shrunkPlay(restingTransform(), playfield);
-  const added = new Set(
-    result.video.filter(({ id }) => !keep.has(id)).flatMap((track) => addedClips(track)),
-  );
   for (const track of result.video) {
-    track.clips = track.clips.filter((clip) => !added.has(clip.id));
     for (const clip of track.clips) {
       const { transform } = clip;
       if (clip.kind === 'background' || clip.kind === 'storyboard') {
@@ -127,10 +146,6 @@ export function withoutHorizontalPicture(
       }
     }
   }
-  result.video = result.video.filter(
-    ({ id, clips }) => clips.length > 0 || !ADDED_TRACKS.includes(id) || keep.has(id),
-  );
-  result.links = withoutClips(result.links, added);
   return result;
 }
 
@@ -165,13 +180,14 @@ function overGroup(tracks: readonly VideoTrack[], at: number): number {
   return tracks.findLastIndex((track) => track.group === group) + 1;
 }
 
-function addTexts(timeline: EditTimeline): void {
+function addTexts(timeline: EditTimeline, context: ShrinkContext): void {
   const { gameplay } = timelineStructure(timeline);
   if (gameplay === null) return;
   const end = Math.min(gameplay.end, timelineEnd(timeline));
   if (end <= gameplay.start) return;
-  const first = timeline.video.flatMap(({ clips }) => clips).find((c) => c.kind === 'element');
-  const tracks = addedTexts(first?.theme).map(({ track, clip }) =>
+  const elements = timeline.video.flatMap(({ clips }) => clips).filter((c) => c.kind === 'element');
+  const seen = timeline.video.flatMap(seenClips).filter((c) => c.kind === 'element');
+  const tracks = addedTexts(textsBeside(seen, context), elements[0]?.theme).map(({ track, clip }) =>
     videoTrack(track.id, track.name, [
       { ...clip, start: gameplay.start, duration: end - gameplay.start },
     ]),
@@ -192,6 +208,6 @@ export function shrunkTimeline(
   const result = copyData(timeline) as EditTimeline;
   result.shape = 'vertical';
   for (const track of result.video) track.clips = track.clips.map((c) => shrunkClip(c, context));
-  addTexts(result);
+  addTexts(result, context);
   return withHorizontalPicture(result, context);
 }

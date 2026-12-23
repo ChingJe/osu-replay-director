@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { extremeFor } from '../../../test-support/extreme-data.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
-import { CHECKED_LOOKS, cardFrame, placed } from './card-fixtures.ts';
+import { cardFrame, placed, lookOfCard } from './card-fixtures.ts';
 import { statesOf, timeOf } from './card-pack-states.ts';
 
 /** The texts a frame draws, one per text node. */
@@ -21,7 +21,7 @@ function textsWith(
   parts: Partial<{ title: string; artist: string; version: string; creator: string }>,
 ): string[] {
   const manifest = CARD_MANIFESTS.find((entry) => entry.id === manifestId)!;
-  const { theme } = CHECKED_LOOKS.find((look) => manifestId.endsWith(`.${look.tokens.id}`))!;
+  const { theme } = lookOfCard(manifestId);
   const settled = statesOf(manifest).find((state) => state.time === 'settle')!;
   const data = { ...EMPTY.scene, beatmap: { ...EMPTY.scene.beatmap, ...parts } };
   return textsOf(cardFrame(manifest, data, settled.options, timeOf(settled, manifest), theme));

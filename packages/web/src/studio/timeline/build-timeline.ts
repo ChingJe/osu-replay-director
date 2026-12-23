@@ -19,6 +19,7 @@ import { ScrollerWidth } from './scroller-width.ts';
 import { AudioController } from './audio-controller.ts';
 import { mediaRows } from '../media/media-rows.ts';
 import { clipFile } from '../media/media-status.ts';
+import { tipWhenClipped } from '../../ui/clipped-tip.ts';
 import { prepareOffer } from '../media/video-sound.ts';
 import { attachTransitionDrop } from './transition-drop.ts';
 import { KeyController } from './key-controller.ts';
@@ -183,6 +184,7 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     scrubStart: () => config.scrub.start(),
     scrub: (ms) => config.scrub.move(ms),
     scrubEnd: () => config.scrub.end(),
+    scrubTakeBack: () => config.scrub.takeBack(),
   });
   const guideLine = el('div', { class: 'tl-guide' });
   guideLine.hidden = true;
@@ -224,6 +226,7 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     class: 'tl-status',
     attrs: { 'data-studio': 'status-line', role: 'status' },
   });
+  tipWhenClipped(status);
   const toolbar = buildToolbar(
     {
       select: () => hooks.setRazor(false),
@@ -241,7 +244,7 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
       compact: () => config.density.compact(),
       setCompact: (compact) => config.density.set(compact),
     },
-    config.tools,
+    { ...config.tools, status },
   );
   const buttons = toolbar.buttons;
   const tabs = new PanelTabs(config.mixer.initial, (view) => hooks.viewChanged(view));
@@ -260,7 +263,6 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
       el('div', { class: 'studio-panel__head' }, [tabs.element, toolbar.element]),
       scroller,
       config.mixer.element,
-      status,
     ],
   );
   const renaming = new Renaming({

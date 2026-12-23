@@ -72,6 +72,7 @@ export function schemaAccepts(root: Schema, schema: unknown, value: unknown): bo
       return false;
   }
   if (isObject(value) && !objectAccepts(root, s, value)) return false;
+  if (s.not !== undefined && schemaAccepts(root, s.not, value)) return false;
   if (Array.isArray(s.allOf) && !s.allOf.every((part) => schemaAccepts(root, part, value)))
     return false;
   if (

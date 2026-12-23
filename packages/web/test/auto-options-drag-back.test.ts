@@ -27,6 +27,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   installFakeDom();
   vi.stubGlobal('window', globalThis);
+  vi.stubGlobal('addEventListener', () => {});
   installFakeRanges();
 });
 afterEach(async () => {

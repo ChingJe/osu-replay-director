@@ -7,7 +7,7 @@
 // tests do.
 import { CanvasTextMetrics, TextStyle, fontStringFromTextStyle } from 'pixi.js';
 import { BUILTIN_PACKS } from '@ord/core';
-import type { FontId, StylePackManifest } from '@ord/core';
+import type { FontId, FrameShape, StylePackManifest } from '@ord/core';
 import { modPlates } from '../../../../test-support/thumbnail-mod-plates.ts';
 import type { NodeBox } from '../../../../test-support/frame-node-boxes.ts';
 import { checkTextBoxes } from '../../../../test-support/frame-text-boxes.ts';
@@ -85,7 +85,7 @@ declare global {
     __lookChecks?: {
       run(request: LookRequest, options: LookOptions): Promise<LookMoment[]>;
       /** The whole picture of elements, drawn as the preview command draws it (a PNG data URL). */
-      whole(styles: PreviewStyle[], placed: PreviewPlaced[]): Promise<string>;
+      whole(styles: PreviewStyle[], placed: PreviewPlaced[], shape: FrameShape): Promise<string>;
       /** The pages of the sheet `name` as PNG data URLs, and forgets its cells. */
       sheet(name: string): Promise<string[]>;
       /** The ascent and descent PixiJS measures for a font at a size, weight and slant, px. */
@@ -157,9 +157,9 @@ function manifestOf(id: string): StylePackManifest {
 }
 
 window.__lookChecks = {
-  async whole(styles, placed) {
+  async whole(styles, placed, shape) {
     await loadHudFont();
-    return drawWhole(new Map(styles.map((style) => [style.key, style])), placed);
+    return drawWhole(new Map(styles.map((style) => [style.key, style])), placed, shape);
   },
   async fontBox(font, size, weight, italic) {
     await loadHudFont();

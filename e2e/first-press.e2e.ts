@@ -87,10 +87,28 @@ describe('the settings', () => {
 
   it('opens the help of the row on the first click of its “?” right after a length was typed', async () => {
     await page.fill(FIELD, '7');
+    await page.$eval(ROW, (row) => row.setAttribute('data-before', ''));
     await pressHeld(page, HELP, async () => {
       await untilValue(pictureSeconds, (seconds) => seconds === 7);
     });
     await untilValue(clicks, (count) => count === 1);
+    // The row is drawn again a task after the click, over what a test fills in it before that.
+    await page.waitForSelector(`${ROW}:not([data-before])`);
+  });
+
+  it('types over a length chosen just before its row is drawn again', async () => {
+    await page.focus(FIELD);
+    await page.$eval(FIELD, (node) => {
+      const field = node as HTMLInputElement;
+      field.closest('[data-setting]')!.setAttribute('data-before', '');
+      field.value = '6';
+      // Stored, and chosen again before the task that draws the row.
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+      field.select();
+    });
+    await page.waitForSelector(`${ROW}:not([data-before])`);
+    await page.keyboard.insertText('9');
+    expect(await page.inputValue(FIELD)).toBe('9');
   });
 
   it('keeps the focus on the row’s “?” that Shift+Tab went to from the length', async () => {

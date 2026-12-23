@@ -2,9 +2,12 @@
    scroll sideways when there are many), the master strip with the loudness section fixed at the
    right. The faders take the height the panel leaves. */
 
-.studio-tl[data-view='mixer'] .tl-scroll,
-.studio-tl[data-view='mixer'] .studio-tl__tools {
+.studio-tl[data-view='mixer'] .tl-scroll {
   display: none;
+}
+/* Not taken out of the line: the toolbar measures its buttons in this tab too, and the status line stays in its place. */
+.studio-tl[data-view='mixer'] .studio-tl__tools > :not(.tl-status) {
+  visibility: hidden;
 }
 .studio-tl[data-view='timeline'] .mx {
   display: none;

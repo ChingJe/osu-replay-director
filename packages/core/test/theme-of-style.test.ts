@@ -95,14 +95,19 @@ describe('themeOfStyle', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const expected = [
       ['builtin:combo.arc-track', 'arc'],
+      ['builtin:combo.arc-vertical', 'arc'],
       ['builtin:hitError.arc-histogram', 'arc'],
       ['builtin:leaderboard.arc-chase', 'arc'],
+      ['builtin:leaderboard.arc-vertical', 'arc'],
       ['builtin:leaderboard.arcade-chase', 'arcade'],
       ['builtin:leaderboard.block-chase', 'block'],
       ['builtin:leaderboard.facet-chase', 'facet'],
       ['builtin:leaderboard.hairline-chase', 'hairline'],
       ['builtin:leaderboard.riso-chase', 'riso'],
       ['builtin:leaderboard.visor-chase', 'visor'],
+      ['builtin:mapInfo.arc-vertical', 'arc'],
+      ['builtin:playerInfo.arc-vertical', 'arc'],
+      ['builtin:pp.arc-vertical', 'arc'],
       ['builtin:stars.arc-badge', 'arc'],
     ] as const;
     expect(VARIANT_MANIFESTS.map((manifest) => manifest.id).sort()).toEqual(
@@ -117,7 +122,8 @@ describe('themeOfStyle', () => {
   it('gives no other built-in style a theme: the list of those is pinned and is every other style', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const sets = ids.filter((id) => themeOfStyle(id) !== null);
-    expect(sets).toHaveLength(119 + 10);
+    // The cards for vertical videos are two of them.
+    expect(sets).toHaveLength(119 + 15 + 2);
     expect(ids.filter((id) => themeOfStyle(id) === null)).toEqual(IN_NO_SET);
     for (const id of IN_NO_SET) expect(themeOfStyle(id), id).toBeNull();
   });

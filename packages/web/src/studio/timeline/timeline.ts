@@ -77,7 +77,7 @@ export interface StudioTimelineConfig {
   /** The beatmap's breaks, beatmap ms. */
   readonly breaks: readonly { readonly start: number; readonly end: number }[];
   /** A click or drag on the ruler moves the playhead (video ms). */
-  readonly scrub: { start(): void; move(ms: number): void; end(): void };
+  readonly scrub: { start(): void; move(ms: number): void; end(): void; takeBack(): void };
   /** What the studio adds to the toolbar (undo, redo, preview, the video's length). */
   readonly tools: StudioTools;
   readonly markerKinds: MarkerKindsPref;
@@ -720,7 +720,6 @@ export class StudioTimeline {
   /** Takes back the drag in progress (Esc); returns whether there was one. */
   cancel(): boolean {
     const drag = this.held.take();
-    this.scrubDrag.end();
     if (drag === null) return false;
     drag.cancel();
     this.afterDrag();

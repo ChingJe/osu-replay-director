@@ -306,6 +306,28 @@ describe('the playback controller', () => {
     expect(session.playing).toBe(true);
   });
 
+  it('goes back to where a drag began, playing or paused as it was', () => {
+    const { controller, playback, scheduler } = setUp();
+    controller.attach(playback);
+    controller.start();
+    const session = playback.session;
+    session.time = 500;
+    for (const status of ['running', 'paused'] as const) {
+      session.status = status;
+      controller.scrubStart();
+      controller.scrub(4000);
+      scheduler.tick();
+      expect(session.time).toBe(4000);
+      controller.scrub(5000);
+      controller.scrubTakeBack();
+      scheduler.tick();
+      expect([session.time, session.status]).toEqual([500, status]);
+      // The release that follows it.
+      controller.scrubEnd();
+      expect([session.time, session.status]).toEqual([500, status]);
+    }
+  });
+
   it('stops drawing once a paused picture has settled, until something wakes it', () => {
     const { controller, playback, scheduler, musicReads } = setUp();
     controller.attach(playback);
@@ -442,6 +464,7 @@ describe('the playback controller', () => {
       scrubStart() {},
       scrub() {},
       scrubEnd() {},
+      scrubTakeBack() {},
       frame: () => ({ time: 0, playing: false, clock: { time: 0, end: 0 } }),
     };
     controller.setDelegate(delegate);
@@ -470,6 +493,7 @@ describe('the playback controller', () => {
       scrubStart() {},
       scrub() {},
       scrubEnd() {},
+      scrubTakeBack() {},
       frame: () => ({ time: 0, playing: false, clock: { time: 0, end: 0 } }),
     });
     controller.run({ type: 'marker', direction: 1 });
@@ -505,6 +529,7 @@ describe('the playback controller', () => {
       scrubStart: () => void calls.push('scrubStart'),
       scrub: (to) => void calls.push(`scrub ${to}`),
       scrubEnd: () => void calls.push('scrubEnd'),
+      scrubTakeBack: () => void calls.push('scrubTakeBack'),
       frame: () => {
         time += 100;
         return { time, playing, clock: { time: time + 5000, end: 90_000 } };
@@ -532,6 +557,7 @@ describe('the playback controller', () => {
     controller.scrubStart();
     controller.scrub(6000);
     controller.scrubEnd();
+    controller.scrubTakeBack();
     controller.pause();
     expect(calls).toEqual([
       'playPause',
@@ -540,6 +566,7 @@ describe('the playback controller', () => {
       'scrubStart',
       'scrub 6000',
       'scrubEnd',
+      'scrubTakeBack',
       'pause',
     ]);
     // None of it reached the session.
@@ -722,6 +749,7 @@ describe('a replay that failed', () => {
           scrubStart() {},
           scrub() {},
           scrubEnd() {},
+          scrubTakeBack() {},
           frame: () => ({ time: 0, playing: false, clock: { time: 0, end: 0 } }),
         });
       } else controller.dispose();

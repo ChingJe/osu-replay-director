@@ -148,6 +148,20 @@ describe('the studio playhead', () => {
     result.dispose();
   });
 
+  it('goes back to where a placement began, without scrolling the lanes', () => {
+    const seen: number[] = [];
+    const { result, calls } = playhead({ seek: (ms) => seen.push(ms) });
+    result.seek(1000);
+    result.scrubStart();
+    result.scrubMove(1500);
+    result.scrubMove(1800);
+    result.scrubTakeBack();
+    expect(result.time).toBe(1000);
+    expect(seen.at(-1)).toBe(1000);
+    expect(calls.at(-1)).toEqual({ ms: 1000, how: 'drag' });
+    result.dispose();
+  });
+
   it('hands the preview the playhead the user moved while it was being made, not the player’s', () => {
     const seen: number[] = [];
     const { result } = playhead({ seek: (ms) => seen.push(ms) });

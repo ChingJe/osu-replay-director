@@ -253,6 +253,8 @@ describe('the overlay styles', () => {
         } else {
           expect(element.rect.height / height, label).toBeCloseTo(scale, 9);
         }
+        // A vertical layout sizes what it takes from the horizontal styles.
+        if (preset.shape === 'vertical') continue;
         if (sides.has(element.type)) expect(scale, label).toBeLessThanOrEqual(1);
         else expect(scale, label).toBe(1);
       }

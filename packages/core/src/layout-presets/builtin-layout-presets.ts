@@ -9,13 +9,13 @@
  *   top with the player, the numbers either side of it, the strain graph and the leaderboard in
  *   the left column, the keys in the right one, and the combo, the hit error module and the pp
  *   along the bottom; none of them inside the playfield.
+ * - **Arc Vertical**: for vertical videos, in Arc's vertical styles.
  * - **No HUD**: the playfield and the cursor alone, for map showcases and edits. The beatmap's
  *   countdown stays, as part of the map; the skip button, a prompt of the game, does not.
  *
- * Stable+, Showcase and Arc keep the playfield, the skip button and the countdown. Showcase is
- * drawn in the director theme (flat plates, condensed type), Stable+ and No HUD in the classic
- * theme and each set in its own; the scenes of all of them are the cards of the Arc look, and
- * a set's are those of its own look, which follow the theme they are drawn in.
+ * All but No HUD keep the skip button and the countdown. Showcase is drawn in the director theme,
+ * Stable+ and No HUD in the classic theme and each set in its own; their scenes are the cards of
+ * the Arc look, and a set's are those of its own look.
  * A preset has no time line rules: its tracks have one clip for each element over the whole play,
  * and are laid out on the project's time line like any layout preset's tracks.
  *
@@ -24,14 +24,15 @@
  */
 
 import type { SceneKind } from '../scene-kinds.ts';
-import type { LayoutRect } from '../styles/reference-frame.ts';
+import type { FrameShape, LayoutRect } from '../styles/reference-frame.ts';
+import { verticalStyleOf } from '../styles/style-shape.ts';
 import { LAYOUT_BOXES, PRESET_ELEMENT_TYPES } from '../style-packs/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-packs/builtin/sets/geometry.ts';
 import type { LookId } from '../theme/looks.ts';
 import { SETS } from '../style-packs/builtin/sets/index.ts';
 import type { SetTokens } from '../style-packs/builtin/sets/token-types.ts';
 import { LOOK_IDS } from '../theme/looks.ts';
-import { CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
+import { ARC_THEME, CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { BuiltinLayoutPreset } from './builtin-layout-preset.ts';
 import type { LayoutPresetParts } from './layout-preset.ts';
@@ -83,12 +84,14 @@ function preset(
   name: string,
   description: string,
   makeParts: () => BuiltinLayoutPreset['parts'],
+  shape?: 'vertical',
 ): Readonly<BuiltinLayoutPreset> {
   let parts: BuiltinLayoutPreset['parts'] | null = null;
   return Object.freeze({
     id,
     name,
     description,
+    ...(shape === undefined ? {} : { shape }),
     get parts() {
       parts ??= deepFreeze(makeParts());
       return parts;
@@ -101,9 +104,15 @@ function preset(
  * its default: an option left out would be read as one a stored card lacks, which for some
  * options means the value the card had before it existed.
  */
-function cardScenes(look: LookId, theme: ComponentTheme): Required<LayoutPresetParts>['scenes'] {
+function cardScenes(
+  look: LookId,
+  theme: ComponentTheme,
+  shape: FrameShape = 'horizontal',
+): Required<LayoutPresetParts>['scenes'] {
   const card = (kind: SceneKind): SceneChoice => {
-    const styleId = `builtin:${kind}.${look}`;
+    const horizontal = `builtin:${kind}.${look}`;
+    const vertical = shape === 'vertical' ? verticalStyleOf(BUILTIN_STYLES, horizontal) : null;
+    const styleId = vertical?.id ?? horizontal;
     return { styleId, options: defaultOptions(BUILTIN_STYLES.get(styleId)!.options), theme };
   };
   return {
@@ -223,6 +232,36 @@ function setPreset(tokens: SetTokens): Readonly<BuiltinLayoutPreset> {
 /** One preset for each set of styles, in the order of `SETS`. */
 const SET_PRESETS = SETS.map(setPreset);
 
+/** The osu! playfield (512 × 384) of `Arc Vertical`: 80 px from either side, clear of what is over and under it. */
+const VERTICAL_PLAYFIELD = box(80, 446, 920, 690);
+
+const ARC_VERTICAL = preset(
+  'builtin:arc-vertical',
+  'Arc Vertical',
+  'For vertical videos: the song and the player over a wide playfield, the counters under it.',
+  () => ({
+    tracks: builtinTracks(
+      [
+        ...GAME_PROMPTS,
+        element('map-info', 'mapInfo', 'arc-vertical', null),
+        element('player-info', 'playerInfo', 'arc-vertical', null),
+        element('health', 'health', 'arc', box(120, 304, 840, 53.76), { thickness: 12 }),
+        element('hit-error', 'hitError', 'arc', box(208.8, 1222, 662.4, 128.8)),
+        element('combo', 'combo', 'arc-vertical', null),
+        element('pp', 'pp', 'arc-vertical', null),
+        element('accuracy', 'accuracy', 'arc', box(128, 1509, 260, 72)),
+        element('leaderboard', 'leaderboard', 'arc-vertical', null),
+        element('strain-graph', 'strainGraph', 'arc', box(120, 1650, 840, 130), { legend: false }),
+      ],
+      ARC_THEME,
+      VERTICAL_PLAYFIELD,
+    ),
+    scenes: cardScenes('arc', ARC_THEME, 'vertical'),
+    thumb: setThumbnail('arc', ARC_THEME),
+  }),
+  'vertical',
+);
+
 const NO_HUD = preset(
   'builtin:no-hud',
   'No HUD',
@@ -242,6 +281,7 @@ export const BUILTIN_LAYOUT_PRESETS: readonly Readonly<BuiltinLayoutPreset>[] = 
   SHOWCASE,
   ...SET_PRESETS,
   NO_HUD,
+  ARC_VERTICAL,
 ]);
 
 /**

@@ -41,9 +41,10 @@ describe('scene styles', () => {
   it('keep their ids and options, which projects, presets and layout presets store', () => {
     const looks = LOOK_IDS;
     expect(SCENE_KINDS.flatMap((kind) => BUILTIN_STYLES.stylesOf(kind).map((s) => s.id))).toEqual(
-      ['playerCard', 'beatmapCard', 'results'].flatMap((kind) =>
-        looks.map((look) => `builtin:${kind}.${look}`),
-      ),
+      ['playerCard', 'beatmapCard', 'results'].flatMap((kind) => [
+        ...looks.map((look) => `builtin:${kind}.${look}`),
+        ...(kind === 'playerCard' ? [] : [`builtin:${kind}.arc-vertical`]),
+      ]),
     );
     const options = (id: string): string[] =>
       BUILTIN_STYLES.get(id)!.options.map((o) => `${o.key}=${String(o.default)}`);

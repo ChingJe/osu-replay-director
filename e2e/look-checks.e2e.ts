@@ -483,7 +483,8 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
     const low: string[] = [];
     let seen = 0;
     for (const { found, moment, texts } of frames) {
-      if (found.kind !== 'results') continue;
+      // A vertical card has its header below the grade.
+      if (found.kind !== 'results' || found.box.height > found.box.width) continue;
       const feet = texts.filter((box) => head.includes(box.id ?? ''));
       if (feet.length === 0) continue;
       seen += 1;

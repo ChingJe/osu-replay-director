@@ -140,7 +140,8 @@ A folder of a whole look (a `layout.json` and a folder of styles) is followed th
 its values are merged too (`edit/look-follow.ts`, with `project/look-plan.ts` and
 `project/style-link-apply.ts` on the page's side). The styles of the folder's family are drawn in
 the version shown on any track; the values of `layout.json` (options, theme, place and size) are
-merged three ways only into the clips the layout has a place for: against the version applied
+merged three ways only into the clips the layout has a place for (the playfield clips too, in a
+vertical look that has no horizontal picture): against the version applied
 last (kept by the main process for each folder and project, and told by the page with
 `styleFolders.applied`), an item the person left as that version gave it takes the new value, and
 one they changed stays theirs and is listed as modified. Each state of the history is merged on

@@ -35,6 +35,9 @@ const RANK_STYLES_OF_NO_LOOK = [
 /** The optional styles of a look's leaderboard: they draw the look's board, and its rank texts, as it is. */
 const RANK_STYLES_OF_VARIANTS = LOOK_IDS.map((look) => `builtin:leaderboard.${look}-chase`);
 
+/** The strips that show the place of the play alone: one text for the rank, in no list of rows. */
+const RANK_STRIPS = ['builtin:leaderboard.arc-vertical'];
+
 /** The themes the styles come with (see `theme/theme.ts`): the fonts and text settings of each. */
 const THEMES: readonly TextTheme[] = [
   ['classic', 'outfit', 'inter', 'inter', 0, false],
@@ -173,12 +176,15 @@ describe('the rank of a built-in leaderboard', () => {
     const withoutLook = [...styles].filter(
       (style) =>
         !LOOK_IDS.some((look) => style === `builtin:leaderboard.${look}`) &&
-        !RANK_STYLES_OF_VARIANTS.includes(style),
+        !RANK_STYLES_OF_VARIANTS.includes(style) &&
+        !RANK_STRIPS.includes(style),
     );
     expect(withoutLook.sort()).toEqual(RANK_STYLES_OF_NO_LOOK);
     for (const style of RANK_STYLES_OF_VARIANTS) expect(styles, style).toContain(style);
+    for (const style of RANK_STRIPS) expect(styles, style).toContain(style);
     for (const style of styles) {
-      expect(texts.filter((text) => text.style === style).length, style).toBe(2);
+      const count = RANK_STRIPS.includes(style) ? 1 : 2;
+      expect(texts.filter((text) => text.style === style).length, style).toBe(count);
     }
     for (const text of texts) {
       expect(Number.isNaN(text.letterSpacing), `${text.style} ${text.node}`).toBe(false);
@@ -248,6 +254,17 @@ describe('the rank of a built-in leaderboard', () => {
     },
   );
 
+  it.each(THEMES)(
+    'squeezes ranks of four digits in a strip by no more than half, in the $name theme',
+    async (theme) => {
+      for (const text of rankTexts().filter(({ style }) => RANK_STRIPS.includes(style))) {
+        const widest = Math.max(...(await widthsOf(text, theme, 1000, 10_000)));
+        console.info(`${text.style}: ${widest.toFixed(1)} px to ${text.tightWidth}`);
+        expect(text.tightWidth / widest, text.style).toBeGreaterThanOrEqual(0.5);
+      }
+    },
+  );
+
   it('is known for every font the application ships (for the log, not a limit)', async () => {
     // The widest two-digit rank of each style in each font, so that a widening is chosen with the numbers at hand.
     const lines: string[] = [];
@@ -277,7 +294,10 @@ describe('the rank of a built-in leaderboard', () => {
     }
     console.info(`widest two-digit ranks\n${lines.join('\n')}`);
     expect(lines).toHaveLength(
-      LOOK_IDS.length + RANK_STYLES_OF_NO_LOOK.length + RANK_STYLES_OF_VARIANTS.length,
+      LOOK_IDS.length +
+        RANK_STYLES_OF_NO_LOOK.length +
+        RANK_STYLES_OF_VARIANTS.length +
+        RANK_STRIPS.length,
     );
   });
 });

@@ -11,7 +11,7 @@ import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
-import { CHECKED_LOOKS, OFFLINE, ONLINE, byId, cardFrame } from './card-fixtures.ts';
+import { OFFLINE, ONLINE, byId, cardFrame, lookOfCard } from './card-fixtures.ts';
 import { lookFigures } from '../src/style-packs/builtin/cards/look-faces.ts';
 
 const CARDS = CARD_MANIFESTS.filter((manifest) => manifest.type === 'playerCard');
@@ -35,7 +35,7 @@ function playerData(base: SceneData, name: string, rank: number | null): SceneDa
 
 function draw(index: number, data: SceneData, measurer: TextMeasurer): FrameNode[] {
   const manifest = CARDS[index]!;
-  const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
+  const { theme } = lookOfCard(manifest.id);
   return cardFrame(manifest, data, {}, manifest.scene!.settle!, theme, measurer);
 }
 
@@ -91,7 +91,7 @@ const BEFORE: Record<
 
 describe('the name and the rank of the player card', () => {
   CARDS.forEach((manifest, index) => {
-    const tokens = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!.tokens;
+    const tokens = lookOfCard(manifest.id).tokens;
     for (const [measurerName, measurer] of MEASURERS) {
       const where = `${manifest.id} (${measurerName})`;
       const rankShare = (frame: FrameNode[]): number =>

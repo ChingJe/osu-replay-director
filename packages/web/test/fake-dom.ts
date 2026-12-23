@@ -103,7 +103,9 @@ export class FakeElement {
     this.tagName = tagName.toUpperCase();
     // `dataset.fooBar` is the attribute `data-foo-bar`.
     this.dataset = new Proxy({} as Record<string, string>, {
-      get: (_, key: string) => this.attributes.get(`data-${kebab(key)}`),
+      // A failed comparison that prints the element asks for symbols too.
+      get: (_, key: string | symbol) =>
+        typeof key === 'symbol' ? undefined : this.attributes.get(`data-${kebab(key)}`),
       set: (_, key: string, value: string) => {
         this.attributes.set(`data-${kebab(key)}`, String(value));
         return true;
@@ -345,12 +347,14 @@ export const documentListeners: {
   listener: (event: unknown) => void;
 }[] = [];
 
-/** Installs the fake as the global `document`; undone by `vi.unstubAllGlobals()`. */
+/** Installs the fake as the global `document`, with a `window` when there is none; undone by `vi.unstubAllGlobals()`. */
 export function installFakeDom(): void {
   FakeElement.focused = null;
   FakeElement.body = new FakeElement('body');
   documentListeners.length = 0;
+  if (!('window' in globalThis)) vi.stubGlobal('window', { addEventListener: () => {} });
   vi.stubGlobal('document', {
+    getSelection: () => null,
     addEventListener: (
       type: string,
       listener: (event: unknown) => void,
