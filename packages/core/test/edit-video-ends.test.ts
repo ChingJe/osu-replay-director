@@ -208,6 +208,25 @@ describe('ending the video with a card that has nothing of its own under it', ()
     }
   });
 
+  it('goes on with the play when the background is switched off', () => {
+    const [clip, track] = [project(), project()];
+    clipOf(clip, 'b2')!.disabled = true;
+    track.video[0]!.disabled = true;
+    for (const value of [clip, track]) {
+      const made = ok(value, end(20_000)).timeline;
+      expect(span(made, 'g')).toEqual([3000, 25_000]);
+      expect(why(made, 20_000, 'end')).toBe('The video already ends here');
+    }
+  });
+
+  it('is the same the second time when the background is of another start', () => {
+    const value = project();
+    Object.assign(clipOf(value, 'b2')!, { start: 34_000, duration: LENGTH - 1000 });
+    const made = ok(value, end(20_000)).timeline;
+    expect(span(made, 'g')).toEqual([3000, 25_000]);
+    expect(why(made, 20_000, 'end')).toBe('The video already ends here');
+  });
+
   it('gives a play that was cut where the card starts its length back', () => {
     const cut = ok(project(), end(20_000)).timeline;
     cut.video[0]!.clips.pop();
