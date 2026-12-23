@@ -47,6 +47,13 @@ function revealItem(list: HTMLElement, item: HTMLElement): void {
   else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
 }
 
+/** Moves the focus `step` items on in `list`, past its ends too; from its first or last when none has it. */
+export function stepItem(list: HTMLElement, items: readonly HTMLElement[], step: 1 | -1): void {
+  const at = items.indexOf(document.activeElement as HTMLElement);
+  const from = at < 0 && step < 0 ? 0 : at;
+  focusItem(list, items[(from + step + items.length) % items.length]);
+}
+
 /** Focuses `item` of `list` and scrolls it into view within the list only. */
 export function focusItem(list: HTMLElement, item: HTMLElement | undefined): void {
   if (item === undefined) return;

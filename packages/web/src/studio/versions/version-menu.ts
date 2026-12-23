@@ -7,7 +7,7 @@ import { el } from '../../dom.ts';
 import { describeError } from '../../messages.ts';
 import { closeWhenLeft } from '../../ui/dismiss.ts';
 import { icon } from '../../ui/icons.ts';
-import { focusItem, placeVertically } from '../../ui/popup-place.ts';
+import { focusItem, placeVertically, stepItem } from '../../ui/popup-place.ts';
 import type { ToastKind } from '../../messages.ts';
 import { shortcutLabel } from '../../keys/shortcuts.ts';
 import { ago } from '../../time-ago.ts';
@@ -178,15 +178,13 @@ export class VersionMenu {
     menu.addEventListener(
       'keydown',
       (event) => {
-        const index = entries.indexOf(document.activeElement as HTMLButtonElement);
         if (event.key === 'Escape') {
           event.preventDefault();
           close();
           anchor.focus();
         } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();
-          const step = event.key === 'ArrowDown' ? 1 : -1;
-          focusItem(menu, entries[(index + step + entries.length) % entries.length]);
+          stepItem(menu, entries, event.key === 'ArrowDown' ? 1 : -1);
         }
       },
       { signal: lifetime.signal },
