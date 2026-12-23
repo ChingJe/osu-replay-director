@@ -212,7 +212,7 @@ export async function loadImageTexture(
     // Keep it on the GPU for the whole play: re-uploading mid-game would cause a hitch.
     autoGarbageCollect: false,
   });
-  return new Texture({ source, orig: drawn });
+  return new Texture(drawn === undefined ? { source } : { source, orig: drawn });
 }
 
 /** Destroys a texture made by {@link loadImageTexture} together with its bitmap. */
