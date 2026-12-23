@@ -339,7 +339,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     cacheDir,
     overlapsOsu: (folder) => local.osuFolders.overlap(folder),
     knownSongsAt: (folder) => local.osuFolders.knownSongsAt(folder),
-    osuFolderIn: (folder) => local.osuFolders.foundIn(folder),
+    osuFolderIn: (folder, mayHoldSongs) => local.osuFolders.foundIn(folder, mayHoldSongs),
     mustChooseOsu: () => local.osuFolders.mustChooseAgain(),
     onProblem: (problem) => emit('library.problemChanged', { problem }),
     importRunning: () => imports.running > 0,

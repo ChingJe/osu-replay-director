@@ -78,14 +78,16 @@ export class OsuFolders {
 
   /**
    * The folder of osu! that moving the library `library` would take files from: what else is in
-   * the library folder stays there, only the application's own folders move.
+   * the library folder stays there, only the application's own folders move. The remembered Songs
+   * folders are asked where they lead only when one can be in there (`mayHoldSongs`).
    */
-  async foundIn(library: string): Promise<string | null> {
+  async foundIn(library: string, mayHoldSongs: boolean): Promise<string | null> {
     const { root: _, ...folders } = dataPaths(library);
     const own = Object.values(folders);
     for (const osu of await this.#found()) {
       if ((await insideAny([library], osu)) && (await overlapsAny(own, osu))) return osu;
     }
+    if (!mayHoldSongs) return null;
     return songsWithin(own, (await this.#known()).settings.knownSongs ?? []);
   }
 

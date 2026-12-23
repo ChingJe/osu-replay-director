@@ -25,6 +25,9 @@ export interface Tree {
   others: string[];
 }
 
+/** `songs/<Songs folder>/<beatmap set>/<file>.osu`. */
+const SONGS_FILE_DEPTH = 4;
+
 function byName(a: Dirent, b: Dirent): number {
   return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
 }
@@ -119,6 +122,18 @@ export function osuInTree(tree: Tree): string | null {
     if (stable >= 2 || (held.has('client.realm') && held.has('files'))) return folder;
   }
   return null;
+}
+
+/**
+ * Whether a folder below the application's own ones can be a Songs folder of osu!, which holds
+ * folders with beatmaps. An imported set lies one level too high for that.
+ */
+export function mayHoldSongs({ dirs, files, links }: Tree): boolean {
+  if (links.length > 0) return true;
+  const entries = [...dirs, ...files.map((file) => file.path)];
+  return entries.some(
+    (entry) => /\.osu$/i.test(entry) && entry.split(path.sep).length >= SONGS_FILE_DEPTH,
+  );
 }
 
 /**

@@ -75,7 +75,7 @@ import { USE_PROBLEM_MESSAGES, checkUse } from './library-use.ts';
 import { closedText, enterLibrary, resolveLibraryDir } from './library-entry.ts';
 import type { EntryOptions } from './library-entry.ts';
 import { libraryPlaces } from '../installs/library-places.ts';
-import { isWritable, osuInTree, ownNameIn, readTree, underFile } from './move-fs.ts';
+import { isWritable, mayHoldSongs, osuInTree, ownNameIn, readTree, underFile } from './move-fs.ts';
 import type { Tree } from './move-fs.ts';
 import { PhaseReporter } from './move-progress.ts';
 
@@ -131,7 +131,8 @@ export interface LibraryLocationOptions extends EntryOptions {
   overlapsOsu(folder: string): Promise<boolean>;
   /** The Songs folder found before that holds `folder`. */
   knownSongsAt?(folder: string): Promise<string | null>;
-  osuFolderIn?(folder: string): Promise<string | null>;
+  /** `mayHoldSongs`: whether a folder below the application's own can be a Songs folder. */
+  osuFolderIn?(folder: string, mayHoldSongs: boolean): Promise<string | null>;
   mustChooseOsu?(): Promise<boolean>;
   onProblem?: LibraryProblemsOptions['onProblem'];
   /**
@@ -257,7 +258,7 @@ export class LibraryLocationService {
     if (this.#options.fixed) return null;
     const seen = osuInTree(tree);
     if (seen !== null) return path.join(this.path, seen);
-    return (await this.#options.osuFolderIn?.(this.path)) ?? null;
+    return (await this.#options.osuFolderIn?.(this.path, mayHoldSongs(tree))) ?? null;
   }
 
   /**

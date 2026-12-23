@@ -5,7 +5,7 @@ import { folderContains } from '../inside.ts';
 import type { DetectHost } from './detect.ts';
 import { caseInsensitiveAt, insideAny, realPathOrGiven, sameFolder } from './folder-overlap.ts';
 import { libraryPlaces } from './library-places.ts';
-import { within } from './questions.ts';
+import { PlaceQuestions, within } from './questions.ts';
 import type { LocalSourceSettings } from './settings.ts';
 
 const ANSWER_LIMIT_MS = 1500;
@@ -109,13 +109,36 @@ export function mayBeSongs(
   );
 }
 
+/**
+ * Which of `known` may lead into the folders `own` (real paths): all but those and the folders
+ * that hold them, whose paths have no link in them. Any other may be a link, or be behind one.
+ * @internal Exported for tests.
+ */
+export function worthAsking(
+  own: readonly string[],
+  known: readonly string[],
+  paths: path.PlatformPath = path,
+): string[] {
+  return known.filter(
+    (songs) => !own.some((folder) => folderContains(songs, folder, false, paths)),
+  );
+}
+
+const songsAsked = new PlaceQuestions<string>();
+
+/** Its path as it is remembered when its drive does not answer. */
+function realPathInTime(songs: string): Promise<string> {
+  const answer = songsAsked.ask(songs, () => realPathOrGiven(songs));
+  return within(answer, ANSWER_LIMIT_MS, path.resolve(songs));
+}
+
 /** A remembered (`known`) Songs folder within the library's own folders `own`. */
 export async function songsWithin(
   own: readonly string[],
   known: readonly string[],
 ): Promise<string | null> {
   const folders = await Promise.all(own.map(realPathOrGiven));
-  const songs = await Promise.all(known.map(realPathOrGiven));
+  const songs = await Promise.all(worthAsking(folders, known).map(realPathInTime));
   const ignoresCase = (await Promise.all(folders.map(caseInsensitiveAt))).includes(true);
   for (const folder of mayBeSongs(folders, songs, ignoresCase)) {
     if (await isSongsNow(folder)) return folder;
