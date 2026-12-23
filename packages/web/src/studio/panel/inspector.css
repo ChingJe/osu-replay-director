@@ -69,6 +69,7 @@
 .studio-row > .segmented button,
 .studio-row--stack .segmented button {
   flex: 1;
+  padding: 0 var(--space-1-5);
 }
 /*
  * In a panel narrower than its usual width (`data-narrow`, see `ui/narrow-panel.ts`): an option
@@ -80,7 +81,6 @@
   display: block;
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0 var(--space-1-5);
   overflow: hidden;
   text-overflow: ellipsis;
 }
