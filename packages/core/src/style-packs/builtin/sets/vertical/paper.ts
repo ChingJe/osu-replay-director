@@ -1,5 +1,3 @@
-/** Plates of paper with the second ink beside them; the highest combo and the pp of a full combo stand on a stub, as on a ticket. */
-
 import type { StyleNode } from '../../../types.ts';
 import { inkRect, rect } from '../../paper-draw.ts';
 import { starPoints } from '../../shared.ts';
@@ -42,7 +40,6 @@ const BOXES = {
 
 const STARS = { height: 42, pad: 12, star: 13, numberX: 34, size: 31, gap: 12 } as const;
 
-/** The title over the star rating, on a block of the accent, and the name of the difficulty. */
 function song(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
   const { off } = shape;
   const width = BOXES.mapInfo.width - off;
@@ -109,7 +106,6 @@ const BESIDE = FRAME.inset + FRAME.side + 7;
 const CHIP = { pad: 14, name: 60, line: 50 } as const;
 const MOD = { width: 48, height: 34, gap: 2 } as const;
 
-/** The picture in a frame of paper, and right of it the name over the mods and the global rank. */
 function player(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
   const { off } = shape;
   const { width } = BOXES.playerInfo;
@@ -206,7 +202,6 @@ function player(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
 const STUB = 142;
 const HOLES = { count: 8, width: 4, height: 7 } as const;
 
-/** A number with its unit on paper, and what it is held against on a stub of the accent. */
 function counter(tokens: SetTokens, shape: VerticalPaper, spec: VerticalCounter): StyleNode[] {
   const { off } = shape;
   const width = BOXES.combo.width - off;
@@ -270,7 +265,6 @@ function counter(tokens: SetTokens, shape: VerticalPaper, spec: VerticalCounter)
   ];
 }
 
-/** The place on a block of the accent, the gap and who holds the next place, over the bar. */
 function rank(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
   const { off } = shape;
   const width = BOXES.leaderboard.width - off;

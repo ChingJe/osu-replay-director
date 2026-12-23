@@ -139,7 +139,6 @@ function comboAndScore(context: PartContext): StyleNode {
   );
 }
 
-/** A cut plate for each judgement, the cut filled with the judgement's colour. */
 function judgements(context: PartContext): StyleNode {
   const cell = { width: 204, height: 124 } as const;
   const cut = 24;

@@ -11,7 +11,6 @@ type Box = {
 };
 type Row<Spec> = Omit<Spec, 'room' | 'width' | 'align'>;
 
-/** The title, the difficulty and the credits one under the other, centred down the box. */
 export function cardHeading(
   context: PartContext,
   box: Box,
@@ -44,7 +43,6 @@ export function cardHeading(
   );
 }
 
-/** The star rating and the mods at the left of a row, the tempo at its right. */
 export function cardFoot(
   context: PartContext,
   box: Box,

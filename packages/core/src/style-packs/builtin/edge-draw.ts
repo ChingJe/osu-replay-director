@@ -1,5 +1,3 @@
-/** The dark edge of the looks without plates: round texts, marks and brackets that stand on the picture. */
-
 import type { StyleNode } from '../types.ts';
 import { brackets } from './bracket-draw.ts';
 import type { BracketsSpec } from './bracket-draw.ts';

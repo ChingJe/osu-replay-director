@@ -1,5 +1,3 @@
-/** Plates with cut corners round a picture in the middle, a raised foot under the counters. */
-
 import type { StyleNode } from '../../../types.ts';
 import {
   CUT_COLOURS,
@@ -47,7 +45,6 @@ const BOXES = {
   leaderboard: { x: 392, y: 1525, width: 568, height: 75 },
 } as const satisfies VerticalBoxes;
 
-/** The two plates either side of the picture, the health bar between them. */
 const ROWS = { width: 346, height: 50, second: 82, margin: 16 } as const;
 
 function rowPlate(id: string, shape: VerticalCut, side: 'left' | 'right', y: number): StyleNode[] {
@@ -65,7 +62,6 @@ function rowPlate(id: string, shape: VerticalCut, side: 'left' | 'right', y: num
   ];
 }
 
-/** The title over the bar, the star rating and the name of the difficulty under it. */
 function song(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
   const { margin, second, height } = ROWS;
   const room = ROWS.width - 2 * margin;
@@ -133,7 +129,6 @@ function song(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
 const FRAME = { x: 6, y: 6, side: 132, pad: 6, cut: 18 } as const;
 const MOD = { width: 52, height: 36, gap: 4 } as const;
 
-/** The picture in a cut frame, and right of it the name over the bar, the mods and the rank under it. */
 function player(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
   const { x, y, side, pad, cut } = FRAME;
   const { width, height, second, margin } = ROWS;
@@ -228,7 +223,6 @@ function player(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
 
 const FOOT = 37;
 
-/** A number with its unit, and what it is held against on the raised foot of the plate. */
 function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
   const { counterCut: cut } = shape;
@@ -295,7 +289,6 @@ function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): 
   ];
 }
 
-/** The place on a facet of the accent, the gap and who holds the next place, over the bar. */
 function rank(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
   const { width, height } = BOXES.leaderboard;
   const { cut } = shape;

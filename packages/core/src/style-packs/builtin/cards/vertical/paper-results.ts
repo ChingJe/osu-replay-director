@@ -41,7 +41,6 @@ const MARGIN = 26;
 const ROOM = WIDTH - 2 * MARGIN;
 const HALF = { width: 382, height: 146, off: 6 } as const;
 
-/** The beatmap's picture in a paper frame, the grade printed on it in both inks. */
 function print(context: PartContext): StyleNode[] {
   const { frame, height } = PRINT;
   const picture = { width: WIDTH - 2 * frame, height: height - 2 * frame };
@@ -165,7 +164,6 @@ function comboAndScore(context: PartContext): StyleNode {
   );
 }
 
-/** A tile of flat paper for each judgement, its name on a band of the judgement's colour. */
 function judgements(context: PartContext): StyleNode {
   const cell = { width: 186, height: 126 } as const;
   const band = 44;

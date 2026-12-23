@@ -25,7 +25,6 @@ import { PAPER_RESULTS } from './vertical/paper-results.ts';
 import { PLAIN_BEATMAP } from './vertical/plain-beatmap.ts';
 import { PLAIN_RESULTS } from './vertical/plain-results.ts';
 
-/** The looks with cards for vertical videos, and how each draws them. */
 const VERTICAL_CARDS: readonly (readonly [
   tokens: CardTokens,
   beatmap: VerticalCardDrawing,

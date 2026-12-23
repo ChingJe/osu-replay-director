@@ -239,7 +239,6 @@ const SET_PRESETS = SETS.map(setPreset);
 /** The osu! playfield (512 × 384) of the vertical presets: 80 px from either side, clear of what is over and under it. */
 const VERTICAL_PLAYFIELD = box(80, 446, 920, 690);
 
-/** The styles a vertical preset takes from its horizontal look, each where its look has room for it. */
 interface VerticalPlaces {
   readonly health: readonly [rect: LayoutRect, options: OptionValues];
   readonly hitError: LayoutRect;

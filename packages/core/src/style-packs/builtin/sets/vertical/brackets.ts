@@ -1,5 +1,3 @@
-/** Figures in corner brackets straight on the picture, every text and mark in a dark edge. */
-
 import type { StyleNode } from '../../../types.ts';
 import { edged, insetBrackets } from '../../edge-draw.ts';
 import { starPoints } from '../../shared.ts';
@@ -99,7 +97,6 @@ function song(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
 const PICTURE = { x: 320, y: 10, frame: 120, reach: 8 } as const;
 const MOD = { width: 48, height: 36, gap: 4 } as const;
 
-/** The picture in brackets at the right, and left of it the name over the mods and the global rank. */
 function player(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
   const { stroke, edge } = shape;
   const { x, y, reach } = PICTURE;
@@ -179,7 +176,6 @@ function player(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
   ];
 }
 
-/** A number with its unit over what it is held against, both at the outer side of the brackets. */
 function counter(tokens: SetTokens, shape: VerticalBracket, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
   const margin = 28;
@@ -237,7 +233,6 @@ function counter(tokens: SetTokens, shape: VerticalBracket, spec: VerticalCounte
 
 const SCALE = { x: 20, ticks: 41, every: 10, long: 10, short: 5, base: 64, band: 4 } as const;
 
-/** The place, the gap and who holds the next place, over a scale as long as the next place's value. */
 function rank(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
   const { width, height } = BOXES.leaderboard;
   const { edge } = shape;
