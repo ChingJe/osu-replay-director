@@ -105,7 +105,20 @@ class LibraryWindow {
     class: 'library__status',
     attrs: { 'data-library-status': '', role: 'status' },
   });
-  readonly #totals = el('span', { attrs: { 'data-library-totals': '' } });
+  readonly #totals = el('span', {
+    class: 'library__totals',
+    attrs: { 'data-library-totals': '' },
+  });
+  readonly #clear = el('button', {
+    class: 'btn btn--sm btn--ghost library__clear',
+    text: 'Clear',
+    attrs: {
+      type: 'button',
+      'data-action': 'clear-selection',
+      'data-tip': 'Select nothing',
+      hidden: '',
+    },
+  });
   readonly #shown = el('span', { class: 'faint', attrs: { 'data-library-shown': '' } });
   readonly #tools = new Map<LibraryAction, HTMLButtonElement>();
   #files: LibraryFile[] = [];
@@ -191,7 +204,11 @@ class LibraryWindow {
       attrs: { type: 'button', 'data-action': 'cancel' },
     });
     close.addEventListener('click', dialog.close);
-    dialog.footer.append(this.#totals, this.#status, close);
+    this.#clear.addEventListener('click', () => {
+      this.#selected.clear();
+      this.#showSelection();
+    });
+    dialog.footer.append(this.#totals, this.#clear, this.#status, close);
     this.#wire();
     void this.#load().then(() => this.#list.focus());
   }
@@ -233,9 +250,12 @@ class LibraryWindow {
     this.#list.addEventListener('mousedown', (event) => this.#press(event));
     this.#list.addEventListener('click', (event) => this.#tick(event));
     this.#list.addEventListener('dblclick', (event) => {
-      if (event.target instanceof Element && event.target.closest('[data-library-file]') !== null) {
-        if (event.target.closest('button') === null) void this.#run('add');
-      }
+      if (!(event.target instanceof Element) || event.target.closest('button, input') !== null)
+        return;
+      const row = event.target.closest<HTMLElement>('[data-library-file]');
+      if (row === null) return;
+      const several = event.shiftKey || event.ctrlKey;
+      void this.#run('add', several ? this.#selection() : this.#filesOf(row));
     });
     this.#list.addEventListener('contextmenu', (event) => this.#menu(event));
     this.#list.addEventListener('keydown', (event) => this.#key(event));
@@ -351,6 +371,10 @@ class LibraryWindow {
     return this.#files.filter((file) => this.#selected.has(file.key));
   }
 
+  #filesOf(row: HTMLElement): LibraryFile[] {
+    return this.#files.filter((file) => file.key === row.dataset.libraryFile);
+  }
+
   #context(): ActionContext {
     return {
       canAdd: this.#options.project !== null,
@@ -365,16 +389,15 @@ class LibraryWindow {
     this.#status.dataset.kind = kind;
   }
 
-  async #run(action: LibraryAction): Promise<void> {
-    const selected = this.#selection();
-    const targets = actionTargets(action, selected, this.#context());
+  async #run(action: LibraryAction, files = this.#selection()): Promise<void> {
+    const targets = actionTargets(action, files, this.#context());
     if (targets.length === 0) return;
     const fromList = this.#list.contains(document.activeElement);
     await runLibraryAction(
       { project: this.#options.project, say: (message, kind) => this.say(message, kind) },
       action,
       targets,
-      selected.length - targets.length,
+      files.length - targets.length,
     );
     // A question closed gives the focus back to the row it was asked from, which may be drawn again
     // or gone by then.
@@ -400,7 +423,7 @@ class LibraryWindow {
     if (focused && document.activeElement === document.body) button.focus();
   }
 
-  /** A press in the list: sorts by a header, selects a row (Ctrl toggles, Shift extends), or clears. */
+  /** A press in the list: sorts by a header, or selects a row (Ctrl toggles, Shift extends). */
   #press(event: MouseEvent): void {
     if (!(event.target instanceof Element)) return;
     if (event.target.closest('button[data-library-relink], input[type="checkbox"]') !== null)
@@ -416,13 +439,7 @@ class LibraryWindow {
       return;
     }
     const row = event.target.closest<HTMLElement>('[data-library-file]');
-    if (row === null) {
-      if (event.button === 0 && event.target.closest('.library__head') === null) {
-        this.#selected.clear();
-        this.#showSelection();
-      }
-      return;
-    }
+    if (row === null) return;
     const key = row.dataset.libraryFile!;
     if (event.button === 2) this.#selected.pressForMenu(key);
     else this.#selected.press(key, this.#visibleKeys(), event);
@@ -602,6 +619,9 @@ class LibraryWindow {
       button.setAttribute('aria-disabled', String(!enabled));
       button.dataset.tip = tip;
     }
+    if (selected.length === 0 && document.activeElement === this.#clear)
+      this.#list.focus({ preventScroll: true });
+    this.#clear.hidden = selected.length === 0;
     this.#totals.hidden = this.#away;
     const totals = libraryTotals(this.#files);
     this.#totals.textContent = `${plural(totals.files, 'file')} · ${formatBytes(totals.bytes)} in the library${
