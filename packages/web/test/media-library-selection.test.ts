@@ -18,12 +18,9 @@ beforeEach(async () => {
   vi.resetModules();
   installFakeDom();
   vi.stubGlobal('Element', FakeElement);
-  vi.stubGlobal(
-    'HTMLInputElement',
-    class {
-      static [Symbol.hasInstance] = (node: FakeElement): boolean => node.tagName === 'INPUT';
-    },
-  );
+  vi.stubGlobal('HTMLInputElement', {
+    [Symbol.hasInstance]: (node: FakeElement) => node.tagName === 'INPUT',
+  });
   added = [];
   const assets = ALL.map((key) => ({
     sha256: shaOf(key),
