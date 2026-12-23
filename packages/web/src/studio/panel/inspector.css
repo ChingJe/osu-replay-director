@@ -63,6 +63,8 @@
 .studio-row > .segmented,
 .studio-row--stack .segmented {
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 .studio-row > .segmented button,
 .studio-row--stack .segmented button {
@@ -70,13 +72,9 @@
 }
 /*
  * In a panel narrower than its usual width (`data-narrow`, see `ui/narrow-panel.ts`): an option
- * that does not fit is cut with an ellipsis (its tip shows the whole name), a switch's sentence
+ * wider than a whole line is cut with an ellipsis (its tip shows the whole name), a switch's sentence
  * wraps, and a slider's value gives way before the row is wider than the panel.
  */
-[data-narrow] .studio-row > .segmented,
-[data-narrow] .studio-row--stack .segmented {
-  min-width: 0;
-}
 [data-narrow] .studio-row > .segmented button,
 [data-narrow] .studio-row--stack .segmented button {
   display: block;
