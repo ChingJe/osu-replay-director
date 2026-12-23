@@ -34,7 +34,8 @@ export function buttonsInFree(area: CoveredArea): LayoutRect | null {
 
 /**
  * Whether a box reaches more than `slack` into what is covered beside it, at its own height. One
- * that stands wholly on the buttons' block does not: it is there on purpose.
+ * that stands wholly on the buttons' block does not, nor does one at a side whose edge of the frame
+ * it touches: both are there on purpose.
  */
 export function reachesCovered(
   { left, top, right, bottom }: Bounds,
@@ -52,8 +53,8 @@ export function reachesCovered(
   }
   const free = freeArea(area);
   const { width } = REFERENCE_FRAMES.vertical;
-  const isAtLeft = Math.max(0, left) < free.x - slack;
-  const isAtRight = Math.min(width, right) > free.x + free.width + slack;
+  const isAtLeft = left > slack && left < free.x - slack;
+  const isAtRight = right < width - slack && right > free.x + free.width + slack;
   if (isAtLeft || isAtRight) return true;
   const block = buttonsInFree(area);
   return (

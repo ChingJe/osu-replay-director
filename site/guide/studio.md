@@ -165,7 +165,8 @@ the element. It happens once: choose another platform later and nothing moves un
 again. The notice names what had to stay behind: elements on locked tracks, and those in the covered
 part that there is no room for. It also names the elements that still reach into the
 covered left or right side or into the block of the buttons, which you move yourself. An element that
-stands wholly inside that block is not named.
+stands wholly inside that block is not named, and a side does not count for an element that touches
+the edge of the picture there.
 
 **Save frame** above the monitor (Ctrl+Shift+E) keeps the frame at the playhead as a PNG picture, at
 the size the video is exported at and the same as that frame of the video. While the video plays, it

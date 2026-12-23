@@ -276,11 +276,12 @@ describe('what is left alone or only told', () => {
   it('are the sides, told of what is above the play and below it', () => {
     const before = video([
       box('song', 260, 340, { x: 0, width: 1080 }),
+      box('high', 350, 400, { x: 50 }),
       box('left', 1200, 1300, { x: 50 }),
-      box('right', 1200, 1300, { x: 800 }),
+      box('right', 1200, 1300, { x: 700 }),
       box('between', 1320, 1400, { x: 60, width: 900 }),
     ]);
-    expect(planOf(before).beside).toEqual(['song', 'left', 'right']);
+    expect(planOf(before).beside).toEqual(['high', 'left', 'right']);
     expect((clipOf(press(before), 'left') as ElementClip).transform.position.value[0]).toBe(0);
   });
 });
@@ -310,10 +311,23 @@ describe('the block of the buttons', () => {
     expect(told(1300, 1600, 899, 100)).toEqual(['it']);
   });
 
-  it('does not reach out of the picture, nor do sides of nothing', () => {
-    const wide = video([box('wide', 1300, 1400, { x: -20, width: 1120 })]);
-    expect(planOf(wide, { ...COVERED, left: 0, right: 0 }).beside).toEqual([]);
-    expect(planOf(wide, { ...COVERED, left: 1, right: 0 }).beside).toEqual(['wide']);
+  it('is not a side that an element touches the edge of the frame at, on purpose', () => {
+    const over = (left: number, right: number) => told(1150, 1250, left, right - left);
+    expect(over(1, 500)).toEqual(['it']);
+    expect(over(0, 500)).toEqual([]);
+    expect(over(-20, 500)).toEqual([]);
+    expect(over(500, 1079)).toEqual(['it']);
+    expect(over(500, 1080)).toEqual([]);
+    expect(over(500, 1100)).toEqual([]);
+    expect(over(0, 1080)).toEqual([]);
+    expect(over(0, 1079)).toEqual(['it']);
+    expect(over(1, 1080)).toEqual(['it']);
+  });
+
+  it('counts for an element that goes to the edge of the frame at its height', () => {
+    expect(told(1400, 1500, 500, 580)).toEqual(['it']);
+    expect(told(1400, 1500, 0, 1080)).toEqual(['it']);
+    expect(told(1400, 1500, 0, 900)).toEqual([]);
   });
 
   it('is told of where the elements stand once they moved', () => {

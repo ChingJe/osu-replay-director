@@ -70,14 +70,14 @@ const BELOW = ['hit-error-1', 'combo-1', 'pp-1', 'accuracy-1', 'leaderboard-1'];
 /** The elements of the built-in looks that are still to move out of what the platforms cover. */
 const WAITING: Readonly<Record<string, readonly string[]>> = {
   'Arc Vertical': [...ABOVE, 'pp-1', 'leaderboard-1'],
-  'Block Vertical': [...ABOVE, 'pp-1', 'accuracy-1'],
+  'Block Vertical': ['pp-1', 'accuracy-1'],
   'Hairline Vertical': [...ABOVE, 'pp-1', 'accuracy-1'],
   'Arcade Vertical': [...ABOVE, 'pp-1', 'accuracy-1'],
   'Riso Vertical': [...ABOVE, 'hit-error-1', 'pp-1', 'leaderboard-1'],
   'Visor Vertical': [...ABOVE, 'hit-error-1', 'pp-1', 'leaderboard-1'],
   'Facet Vertical': [...ABOVE, 'hit-error-1', 'pp-1', 'leaderboard-1'],
 };
-/** By how much the title over a picture made smaller is still too tall, reference pixels. */
+/** By how much the title over a picture made smaller is taller than its room, reference pixels. */
 const TITLE_TOO_TALL: Readonly<Record<string, number>> = { tiktok: 3.75, reels: 13.75, all: 13.75 };
 
 describe.each(AREAS)('for %s', (area, covered) => {
