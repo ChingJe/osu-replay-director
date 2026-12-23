@@ -5,6 +5,7 @@ import type { InstalledStylePack, ThumbnailDesign, ThumbnailElement } from '@ord
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import type { SourceData } from '../src/thumbnail/source-data.ts';
 import type { ThumbnailScene } from '../src/thumbnail/render.ts';
+import type { YoutubeFilesSource } from '../src/thumbnail/youtube-files.ts';
 
 const PNG = new Uint8Array([1, 2]);
 const thumbnailPng = vi.hoisted(() => vi.fn());
@@ -52,6 +53,9 @@ function packOf(id: string, node: object): InstalledStylePack {
 function filesOf(projectData: () => Promise<SourceData>, design = newThumbnailDesign()) {
   const source = {
     design: () => design,
+    save: vi.fn(async (draw: (kept: Readonly<ThumbnailDesign>) => Promise<unknown>) =>
+      draw(design),
+    ) as unknown as YoutubeFilesSource['save'] & ReturnType<typeof vi.fn>,
     templates: () => TEMPLATES,
     projectData: vi.fn(projectData),
     retry: vi.fn(),
@@ -79,6 +83,19 @@ describe('the files beside a video', () => {
     expect(size).toEqual({ width: 1280, height: 720 });
     expect(scene.data.values.pp).toBe('727');
     expect(scene.pictures.background).not.toBeNull();
+  });
+
+  it('are drawn from the design that is saved, and are not made when it is not', async () => {
+    const { files, source } = filesOf(async () => DATA);
+    const saved = { ...newThumbnailDesign(), styleHidden: true };
+    source.save.mockImplementationOnce(async (draw: (kept: object) => Promise<unknown>) =>
+      draw(saved),
+    );
+    expect(await files.make()).not.toBeNull();
+    expect((thumbnailPng.mock.calls[0]![0] as ThumbnailScene).design).toBe(saved);
+    source.save.mockResolvedValueOnce(null);
+    expect(await files.make()).toBeNull();
+    expect(thumbnailPng).toHaveBeenCalledTimes(1);
   });
 
   it('read once, until asked to again', async () => {

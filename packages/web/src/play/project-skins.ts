@@ -1,11 +1,12 @@
 /** What happens to a project on the player screen while its skins cannot be read, or are gone. */
 
-import type { ExportQueueState, SkinPresence } from '@ord/core';
+import type { ExportQueueState, SkinPresence, ThumbnailDesign } from '@ord/core';
 import { askToExportWithout } from '../export-ui/away-skins-question.ts';
 import { call, onEvent, onLibraryChanged } from '../ipc.ts';
 import { isTextEntry } from '../keys/control-keys.ts';
 import type { ToastKind } from '../messages.ts';
 import { LaterEdit } from '../project/later-edit.ts';
+import { settleProject } from '../project/save-guard.ts';
 import {
   awayMessage,
   backMessage,
@@ -13,7 +14,7 @@ import {
   replacementLabel,
   sourceOfSkin,
 } from '../project/skin-messages.ts';
-import type { AwaySkin, NamedSkin } from '../project/skin-messages.ts';
+import type { AwaySkin, MadeWithSkins, NamedSkin } from '../project/skin-messages.ts';
 import {
   skinUsesOf,
   skinsNamedBy,
@@ -23,6 +24,7 @@ import {
 import type { StudioState } from '../project/studio-state.ts';
 import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
+import { whyNotSaved } from '../save-problems.ts';
 import { absentSkin, askForSkins, defaultSkinName, takeAbsentSkins } from '../skin/absent-skins.ts';
 import type { AbsentSkin } from '../skin/absent-skins.ts';
 import { showToast } from '../ui/toast.ts';
@@ -40,6 +42,8 @@ const toldFiles = new Map<string, Set<string>>();
 export interface SkinnedMount {
   /** Mounts the playback again where it is, with the skins that can be read now. */
   reload(): void;
+  /** Mounts it again only when the project's look is another than the one it was mounted with. */
+  follow(): void;
   studioOpen(): boolean;
   playing(): boolean;
 }
@@ -88,6 +92,14 @@ export class ProjectSkins {
   private readonly next = new Set<string>();
   private stopFollowing: (() => void) | null = null;
   private exporting = false;
+  /** Held back by {@link keepsPlayback}. */
+  private followOwed = false;
+  /** The skins the user exports without, as long as the playback is held. */
+  private readonly agreed = new Set<string>();
+  /** The projects with skins replaced that were not seen to be saved since. */
+  private readonly unkept = new WeakSet<object>();
+  /** Why the project did not take the last replacement; null when it did, or none was due. */
+  private refused: string | null = null;
   private looking = false;
   private stopWatching: (() => void) | null = null;
   private disposed = false;
@@ -146,6 +158,7 @@ export class ProjectSkins {
     this.mount = mount;
     if (mount === null) return;
     this.reloadOwed = false;
+    this.followOwed = false;
     this.stopFollowing =
       this.host.state()?.subscribe((change) => {
         if (change === 'project') queueMicrotask(() => this.follow());
@@ -162,6 +175,7 @@ export class ProjectSkins {
   async settle(forExport = false): Promise<Found | null> {
     const state = this.host.state();
     if (state === null) return null;
+    this.refused = null;
     const found = await askForSkins(this.named());
     if (found === null || (await new LaterEdit(state).ready()) !== 'here' || this.disposed) {
       return null;
@@ -186,7 +200,12 @@ export class ProjectSkins {
     const replacement = withoutSkins(state.project, lost, currentStyles());
     if (replacement === null) return;
     const name = defaultSkinName();
-    if (!state.commit(replacement.changes, replacementLabel(replacement, name)).ok) return;
+    const outcome = state.commit(replacement.changes, replacementLabel(replacement, name));
+    if (!outcome.ok) {
+      this.refused = outcome.reason;
+      return;
+    }
+    this.unkept.add(state.lineage);
     this.replaced.set(
       state.lineage,
       new Set([...(this.replaced.get(state.lineage) ?? []), ...lost]),
@@ -238,20 +257,77 @@ export class ProjectSkins {
    * Before an export: the skins the job is made without; null when the user does not export
    * after all. Skins that are gone are replaced in the project first.
    */
-  async beforeExport(): Promise<ReadonlySet<string> | null> {
+  beforeExport(): Promise<ReadonlySet<string> | null> {
+    return this.before('video');
+  }
+
+  /**
+   * Has `save` write the project's thumbnail as a picture of the design it is given, after the
+   * same steps as an export; null when it is not saved after all.
+   */
+  async saveThumbnail<T>(
+    save: (design: Readonly<ThumbnailDesign>) => Promise<T>,
+  ): Promise<T | null> {
+    const release = this.hold();
+    try {
+      const state = this.host.state();
+      if (state === null) return null;
+      const without =
+        state.committed.thumbnail.skinId === undefined
+          ? new Set<string>()
+          : await this.before('thumbnail');
+      if (without === null) return null;
+      const { committed } = state;
+      const drawn = withoutSkins(committed, without, currentStyles())?.changes.thumbnail;
+      return await save(drawn ?? committed.thumbnail);
+    } finally {
+      release();
+    }
+  }
+
+  private async before(made: MadeWithSkins): Promise<ReadonlySet<string> | null> {
     const state = this.host.state();
     if (state === null) return new Set();
     const asked = new LaterEdit(state);
+    const gone = (): boolean => this.disposed || asked.status !== 'here';
     const found = await this.settle(true);
-    if (this.disposed || asked.status !== 'here') return null;
+    if (gone() || !(await this.keptReplacement(state, made)) || gone()) return null;
     // Without an answer, what was found last counts.
     const away: readonly NamedSkin[] = found === null ? this.absentNow() : skinsIn(found, 'away');
     const lost = new Set(away.map(({ id }) => id));
-    const inVideo = skinsOfVideo(state.committed.timeline, currentStyles());
-    const missed = away.filter(({ id }) => inVideo.has(id));
+    const { committed } = state;
+    const used =
+      made === 'video'
+        ? skinsOfVideo(committed.timeline, currentStyles())
+        : new Set([committed.thumbnail.skinId]);
+    const missed = away.filter(({ id }) => used.has(id) && !this.agreed.has(id));
     if (missed.length === 0) return lost;
-    const { video } = skinUsesOf(state.committed, lost, currentStyles());
-    return (await askToExportWithout(missed, video, defaultSkinName())) ? lost : null;
+    const uses = skinUsesOf(committed, new Set(missed.map(({ id }) => id)), currentStyles());
+    const without = made === 'video' ? uses.video : { skin: false, icons: true };
+    if (!(await askToExportWithout(missed, without, defaultSkinName(), made))) return null;
+    if (this.holds > 0) for (const { id } of missed) this.agreed.add(id);
+    return lost;
+  }
+
+  /** Whether the project is kept without the skins that are gone; says so when it is not. */
+  private async keptReplacement(state: StudioState, made: MadeWithSkins): Promise<boolean> {
+    if (this.refused !== null) {
+      this.say(
+        `The skins could not be changed, so the ${made} was not exported: ${this.refused}`,
+        'error',
+      );
+      return false;
+    }
+    if (!this.unkept.has(state.lineage)) return true;
+    if (!(await settleProject(() => this.host.projectId()))) {
+      this.say(
+        whyNotSaved(`The change of the skins is not kept, so the ${made} was not exported.`),
+        'error',
+      );
+      return false;
+    }
+    this.unkept.delete(state.lineage);
+    return true;
   }
 
   /** Until the function returned is called the playback is not mounted again for a skin. */
@@ -259,8 +335,21 @@ export class ProjectSkins {
     this.holds++;
     return () => {
       this.holds--;
+      if (this.holds === 0) {
+        this.agreed.clear();
+        if (this.followOwed) {
+          this.followOwed = false;
+          this.mount?.follow();
+        }
+      }
       void this.lookAgain();
     };
+  }
+
+  /** Whether the playback stays as it is for now, though the project has another look: it follows when the last hold ends. */
+  keepsPlayback(): boolean {
+    if (this.holds > 0) this.followOwed = true;
+    return this.holds > 0;
   }
 
   /** After a change of the project: an undo can bring back a skin that has come or gone since. */

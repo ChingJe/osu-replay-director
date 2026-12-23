@@ -34,9 +34,16 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
     const release = ctx.skins.hold();
     controller.pause();
     // The playback the export was asked of: one left or replaced while waiting makes no job.
-    const asked = { loaded: ctx.loaded, session: controller.current?.session };
+    const asked = {
+      loaded: ctx.loaded,
+      session: controller.current?.session,
+      whose: project.state?.lineage,
+    };
     const open = () =>
-      !ctx.disposed && ctx.loaded === asked.loaded && controller.current?.session === asked.session;
+      !ctx.disposed &&
+      ctx.loaded === asked.loaded &&
+      controller.current?.session === asked.session &&
+      project.state?.lineage === asked.whose;
     try {
       // A card whose look draws no place on this play asks for no board: what the cards draw is
       // worked out from the play's data, inside the same wait as the rest of the online data.
@@ -92,6 +99,7 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         without,
         youtubeFiles: youtubeFilesOf({
           design: () => project.state!.committed.thumbnail,
+          save: (draw) => ctx.skins.saveThumbnail(draw),
           templates: () => project.state!.committed.youtube,
           projectData: (query) => asked.loaded!.studio.thumbnailHost.projectData(query),
           retry: () => asked.loaded!.studio.thumbnailHost.retry(),

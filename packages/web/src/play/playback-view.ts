@@ -345,7 +345,7 @@ function mountOnce(
     const reshaped =
       drawn !== undefined && referenceFrameOf(drawn) !== REFERENCE_FRAMES[project.shape];
     if (reshaped || !sameLook(looks.wantedLook(), loadedAs)) {
-      reload(ctx.here());
+      if (!looks.skins.keepsPlayback()) reload(ctx.here());
       return;
     }
     // Auto's cursor is worked out again in place: the project's, after an undo or a layout preset.
@@ -395,6 +395,7 @@ function mountOnce(
       showLoadedPlayback(ctx, loaded, setup, resume, watchContext);
       looks.skins.shown({
         reload: () => reload(ctx.here()),
+        follow: syncLook,
         studioOpen: () => ctx.loaded?.studio.active ?? false,
         playing: () => controller.playing,
       });

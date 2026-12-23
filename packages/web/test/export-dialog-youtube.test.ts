@@ -43,7 +43,7 @@ function open(on: boolean) {
       reads.push(again);
       return lacking;
     }),
-    make: vi.fn(async () => FILES),
+    make: vi.fn(async (): Promise<typeof FILES | null> => FILES),
     dispose: vi.fn(),
   };
   const job = sampleExportJob();
@@ -117,6 +117,20 @@ describe('YouTube files in the export dialog', () => {
     expect(queued()).toBeUndefined();
     expect(kept).toEqual([]);
     expect(FakeElement.body.textContent).not.toContain('Queued');
+  });
+
+  it('queues nothing and stays open when the user does not export without a skin of the thumbnail', async () => {
+    const { kept, maker } = open(true);
+    maker.make.mockResolvedValueOnce(null);
+    const start = one('[data-export-action="export"]');
+    start.click();
+    await until(() => maker.make.mock.calls.length > 0 && !start.disabled);
+    expect(start.textContent).toBe('Export');
+    expect(one('.export-form').inert).toBe(false);
+    expect(queued()).toBeUndefined();
+    start.click();
+    await until(() => kept.length > 0);
+    expect(queued()).toMatchObject({ youtube: FILES });
   });
 
   it('can be exported again when the files could not be made', async () => {

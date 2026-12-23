@@ -264,6 +264,7 @@ export async function loadPlayback(
       markers,
       frameMs: () => project.frameMs(),
       timing: ctx.timing,
+      skins: ctx.skins,
       skinOf: (environment) => ctx.skinOf(environment),
       prefs: () => ({ ...loadPrefs(), volume: ctx.volume }),
       setListenVolume: (listen) => {
