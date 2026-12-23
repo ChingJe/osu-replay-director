@@ -163,6 +163,42 @@ describe('the rows a clip added, where the website has no board', () => {
     expect(pool.listedFor(PLAIN)).toBeNull();
   });
 
+  it.each(['local', 'both'] as const)(
+    'leave a board of %s as it is when all are unticked: the replays and the play',
+    (scoresFrom) => {
+      const query: BoardQuery = { ...unticked('one', 'two'), scoresFrom };
+      expect(drawn(poolOf(null), query)).toEqual(['1 Player']);
+      const pool = poolOf(null);
+      pool.seed([], {
+        rows: [
+          {
+            id: `r:${'a'.repeat(32)}`,
+            name: 'Player four',
+            source: 'imported',
+            client: 'lazer',
+            score: 90_000,
+            accuracy: 1,
+            combo: 1,
+            misses: 0,
+            mods: [],
+            grade: 'A',
+            pp: 90,
+          },
+        ],
+      });
+      expect(drawn(pool, query)).toEqual(['1 Player four', '2 Player']);
+    },
+  );
+
+  it('leave the play drawn where the website has a board, with every row unticked', () => {
+    const pool = poolOf(RANKED);
+    const score = sampleScore(100, { userId: 7, username: 'Player three', beatmapId: 42 });
+    pool.record([], [score]);
+    const none = unticked('one', 'two');
+    const edits = { ...none.rows!.edits, [`s:${score.scoreId}`]: { shown: false } };
+    expect(drawn(pool, { ...none, rows: { ...TWO_ROWS, edits } })).toEqual(['1 Player']);
+  });
+
   it('draw nothing for a clip that only changed rows of the website', () => {
     const pool = poolOf(null);
     const edited: BoardQuery = {
