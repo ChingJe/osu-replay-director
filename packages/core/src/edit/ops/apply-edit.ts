@@ -19,6 +19,7 @@ import { linkClips, unlinkClips } from './links.ts';
 import { addVideoSound, placeMedia } from './place-media.ts';
 import { monitorDrag } from './monitor-drag.ts';
 import { setLinkFades, setMaster } from './mix.ts';
+import { moveToEdges } from './move-to-edges.ts';
 import type { Outcome } from './outcome.ts';
 import { closeGap, rippleDelete } from './ripple.ts';
 import { setBehind } from './set-behind.ts';
@@ -168,6 +169,8 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return volumePoint(draft, edit);
     case 'monitorDrag':
       return monitorDrag(draft, edit);
+    case 'moveToEdges':
+      return moveToEdges(draft, edit);
   }
 }
 
