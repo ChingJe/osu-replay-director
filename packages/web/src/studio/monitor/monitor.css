@@ -69,7 +69,7 @@
   margin: -9% -16%;
 }
 .website-adds__picture {
-  background: #0b0e16;
+  background: var(--color-stage);
   border-radius: 4px;
   overflow: hidden;
 }
