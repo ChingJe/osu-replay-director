@@ -128,7 +128,10 @@ export async function confirmPlaces(file: string, places: readonly string[]): Pr
 
 export async function isEmptySkeletonFolder(dir: string, entry: Dirent): Promise<boolean> {
   if (!entry.isDirectory() || !SKELETON.has(entry.name)) return false;
-  return (await readdir(path.join(dir, entry.name))).length === 0;
+  return readdir(path.join(dir, entry.name)).then(
+    (held) => held.length === 0,
+    () => false,
+  );
 }
 
 /** Whether `dir` holds only the empty folders a library makes when it opens (see `dataPaths`). */

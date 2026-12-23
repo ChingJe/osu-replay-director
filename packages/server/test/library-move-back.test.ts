@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, readdir, rm, rmdir, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, readdir, rm, rmdir, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { snapshotTree } from '../../../test-support/stable-install.ts';
@@ -161,6 +161,24 @@ describe('a reset to a default folder with things of the user', () => {
     });
     expect([await snapshotTree(home), await snapshotTree(away)]).toEqual(before);
   });
+
+  // Root reads every folder, and Windows has no such permissions.
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'is refused for a folder that cannot be read, naming it',
+    async () => {
+      await writeIn('songs', 'x.txt');
+      await chmod(inHome('songs'), 0);
+      try {
+        await expect(service().resetLocation()).rejects.toMatchObject({
+          code: 'TARGET_NOT_EMPTY',
+          message: expect.stringContaining(inHome('songs')),
+        });
+      } finally {
+        await chmod(inHome('songs'), 0o755);
+      }
+      expect(await filesIn(inHome('songs'))).toEqual(['x.txt']);
+    },
+  );
 
   it('takes a name in other letters as the file system does', async () => {
     await writeIn('Songs', 'x.txt');
