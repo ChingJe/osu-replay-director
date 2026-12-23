@@ -11,7 +11,7 @@ import type { VerticalCardDrawing } from './drawing.ts';
 
 const { secondInk } = RISO_INKS;
 const OFF = 8;
-const PLATE = { x: PLATE_LEFT, y: 1180, width: WIDTH - OFF, height: 408 } as const;
+const PLATE = { x: PLATE_LEFT, y: 1180, width: WIDTH - OFF, height: 410 } as const;
 const SPINE = 26;
 const LEFT = SPINE + 22;
 const ROOM = PLATE.width - LEFT - 22;

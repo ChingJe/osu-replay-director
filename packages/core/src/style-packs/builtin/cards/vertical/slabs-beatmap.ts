@@ -17,7 +17,7 @@ import { slab } from './slab.ts';
 
 const LEAN = 10;
 const DROP = 10;
-const PLATE = { x: LEFT, y: 1204, width: WIDTH - DROP, height: 384 } as const;
+const PLATE = { x: LEFT, y: 1204, width: WIDTH - DROP, height: 386 } as const;
 const MARGIN = 38;
 const ROOM = PLATE.width - 2 * MARGIN;
 const CHIP = { x: 8, y: -26, width: 236, height: 96, lean: 28 } as const;

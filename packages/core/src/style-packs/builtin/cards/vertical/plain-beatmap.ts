@@ -8,7 +8,7 @@ import { cardFoot, cardHeading } from './beatmap-rows.ts';
 import { LEFT, WIDTH } from './drawing.ts';
 import type { VerticalCardDrawing } from './drawing.ts';
 
-const PLATE = { x: LEFT, y: 1196, width: WIDTH, height: 393 } as const;
+const PLATE = { x: LEFT, y: 1196, width: WIDTH, height: 394 } as const;
 const MARGIN = 28;
 const ROOM = PLATE.width - 2 * MARGIN;
 const RULE = 6;
