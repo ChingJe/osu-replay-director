@@ -15,12 +15,10 @@ export const CATCH_UP_MS = 2000;
 /** How many of the player's last asks are remembered (see `VideoView.noteAsked`). */
 const ASKS = 4;
 
-/** What a view needs of its video. */
 export interface ViewedVideo {
   /** The decoded frames kept, by their place in presentation order. */
   readonly frames: ReadonlyMap<number, Texture>;
   readonly lastFrame: number;
-  /** Whether it is loaded and can be decoded. */
   readonly ready: boolean;
   /** How many frames a decode hands over, from the one asked for. */
   readonly ahead: number;
@@ -28,15 +26,12 @@ export interface ViewedVideo {
   readonly reserve: number;
   /** Whether the memory holds the frames after the one asked for; else every few frames are shown. */
   readonly keepsRuns: boolean;
-  /** `CATCH_UP_MS` in frames. */
+  /** Frames. */
   readonly catchUpRange: number;
-  /** Whether the player may decode frames the clock has yet to come to. */
   readonly prefetches: boolean;
-  /** Whether `view` takes turns on its decoder with another. */
   takesTurns(view: VideoView): boolean;
   touch(index: number): void;
   keyFrameBefore(index: number): Promise<number>;
-  /** Runs `job` with a decoder when it is the view's turn to have one. */
   turn<T>(view: VideoView, job: (lane: DecoderLane) => Promise<T>): Promise<T>;
   /** Decodes frame `index` and up to `keep` in all, in a turn, unless the view has it already. */
   decodeOn(

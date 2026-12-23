@@ -6,19 +6,14 @@ import type { VideoView } from './video-view.ts';
 
 type OnFrame = (index: number, frame: DecodedFrame) => void;
 
-/** What a lane is told by its video. */
 export interface LaneVideo {
   /** Opens a decoder in a worker or in the page; may throw when the worker cannot be made. */
   open(inWorker: boolean, onFrame: OnFrame): TrackDecoder;
-  /** A decoder was opened. */
   opened(): void;
   /** A worker could not start: the lane went on in the page. */
   workerBroke(): void;
-  /** Whether an export holds the video, which keeps its decoder. */
   held(): boolean;
-  /** A frame came out, decoded for `view`. */
   frame(index: number, frame: DecodedFrame, view: VideoView): void;
-  /** The decoder was closed: the lane is of no more use. */
   closed(lane: DecoderLane): void;
 }
 
