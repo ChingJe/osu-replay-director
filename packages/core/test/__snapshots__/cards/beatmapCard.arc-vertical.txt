@@ -1,7 +1,7 @@
 ## online, 0 (0 ms)
 group#card 0,0 1080x1920
   group#plate 120,1222 840x361 translate -46,0 opacity 0
-    rect#plate-fill 0,0 840x361 fill #16181b@0.92
+    rect#plate-fill 0,0 840x361 fill #141619
     rect#plate-rule 0,0 0x6 fill #4aa3df
     group#heading 32,6 776x278
       group#heading-rows 0,41.7 776x194.6
@@ -38,7 +38,7 @@ group#card 0,0 1080x1920
 ## online, 700 (700 ms)
 group#card 0,0 1080x1920
   group#plate 120,1222 840x361
-    rect#plate-fill 0,0 840x361 fill #16181b@0.92
+    rect#plate-fill 0,0 840x361 fill #141619
     rect#plate-rule 0,0 840x6 fill #4aa3df
     group#heading 32,6 776x278
       group#heading-rows 0,41.7 776x194.6
@@ -75,7 +75,7 @@ group#card 0,0 1080x1920
 ## online, 1500 (1500 ms)
 group#card 0,0 1080x1920
   group#plate 120,1222 840x361
-    rect#plate-fill 0,0 840x361 fill #16181b@0.92
+    rect#plate-fill 0,0 840x361 fill #141619
     rect#plate-rule 0,0 840x6 fill #4aa3df
     group#heading 32,6 776x278
       group#heading-rows 0,41.7 776x194.6
@@ -112,7 +112,7 @@ group#card 0,0 1080x1920
 ## online, settle (600 ms)
 group#card 0,0 1080x1920
   group#plate 120,1222 840x361
-    rect#plate-fill 0,0 840x361 fill #16181b@0.92
+    rect#plate-fill 0,0 840x361 fill #141619
     rect#plate-rule 0,0 840x6 fill #4aa3df
     group#heading 32,6 776x278
       group#heading-rows 0,41.7 776x194.6
@@ -149,7 +149,7 @@ group#card 0,0 1080x1920
 ## online, exit (4300 ms)
 group#card 0,0 1080x1920
   group#plate 120,1222 840x361
-    rect#plate-fill 0,0 840x361 fill #16181b@0.92
+    rect#plate-fill 0,0 840x361 fill #141619
     rect#plate-rule 0,0 840x6 fill #4aa3df
     group#heading 32,6 776x278
       group#heading-rows 0,41.7 776x194.6
@@ -186,7 +186,7 @@ group#card 0,0 1080x1920
 ## online with the pictures, settled (600 ms)
 group#card 0,0 1080x1920
   group#plate 120,1222 840x361
-    rect#plate-fill 0,0 840x361 fill #16181b@0.92
+    rect#plate-fill 0,0 840x361 fill #141619
     rect#plate-rule 0,0 840x6 fill #4aa3df
     group#heading 32,6 776x278
       group#heading-rows 0,41.7 776x194.6
@@ -223,7 +223,7 @@ group#card 0,0 1080x1920
 ## without the osu! API, settled (600 ms)
 group#card 0,0 1080x1920
   group#plate 120,1222 840x361
-    rect#plate-fill 0,0 840x361 fill #16181b@0.92
+    rect#plate-fill 0,0 840x361 fill #141619
     rect#plate-rule 0,0 840x6 fill #4aa3df
     group#heading 32,6 776x278
       group#heading-rows 0,41.7 776x194.6
@@ -260,7 +260,7 @@ group#card 0,0 1080x1920
 ## Auto, settled (600 ms)
 group#card 0,0 1080x1920
   group#plate 120,1222 840x361
-    rect#plate-fill 0,0 840x361 fill #16181b@0.92
+    rect#plate-fill 0,0 840x361 fill #141619
     rect#plate-rule 0,0 840x6 fill #4aa3df
     group#heading 32,6 776x278
       group#heading-rows 0,41.7 776x194.6
@@ -297,7 +297,7 @@ group#card 0,0 1080x1920
 ## without the strain, settled (600 ms)
 group#card 0,0 1080x1920
   group#plate 120,1222 840x361
-    rect#plate-fill 0,0 840x361 fill #16181b@0.92
+    rect#plate-fill 0,0 840x361 fill #141619
     rect#plate-rule 0,0 840x6 fill #4aa3df
     group#heading 32,6 776x278
       group#heading-rows 0,41.7 776x194.6
@@ -334,7 +334,7 @@ group#card 0,0 1080x1920
 ## without the pp calculation, settled (600 ms)
 group#card 0,0 1080x1920
   group#plate 120,1222 840x361
-    rect#plate-fill 0,0 840x361 fill #16181b@0.92
+    rect#plate-fill 0,0 840x361 fill #141619
     rect#plate-rule 0,0 840x6 fill #4aa3df
     group#heading 32,6 776x278
       group#heading-rows 0,41.7 776x194.6
@@ -367,7 +367,7 @@ group#card 0,0 1080x1920
 ## long names, settled (600 ms)
 group#card 0,0 1080x1920
   group#plate 120,1222 840x361
-    rect#plate-fill 0,0 840x361 fill #16181b@0.92
+    rect#plate-fill 0,0 840x361 fill #141619
     rect#plate-rule 0,0 840x6 fill #4aa3df
     group#heading 32,6 776x278
       group#heading-rows 0,32.04 776x213.92
@@ -404,7 +404,7 @@ group#card 0,0 1080x1920
 ## long names and stars of two digits, settled (600 ms)
 group#card 0,0 1080x1920
   group#plate 120,1222 840x361
-    rect#plate-fill 0,0 840x361 fill #16181b@0.92
+    rect#plate-fill 0,0 840x361 fill #141619
     rect#plate-rule 0,0 840x6 fill #4aa3df
     group#heading 32,6 776x278
       group#heading-rows 0,32.04 776x213.92
@@ -441,7 +441,7 @@ group#card 0,0 1080x1920
 ## HR: the bars have a tick (600 ms)
 group#card 0,0 1080x1920
   group#plate 120,1222 840x361
-    rect#plate-fill 0,0 840x361 fill #16181b@0.92
+    rect#plate-fill 0,0 840x361 fill #141619
     rect#plate-rule 0,0 840x6 fill #4aa3df
     group#heading 32,6 776x278
       group#heading-rows 0,41.7 776x194.6
@@ -474,7 +474,7 @@ group#card 0,0 1080x1920
 ## EZ: the bars have a tick (600 ms)
 group#card 0,0 1080x1920
   group#plate 120,1222 840x361
-    rect#plate-fill 0,0 840x361 fill #16181b@0.92
+    rect#plate-fill 0,0 840x361 fill #141619
     rect#plate-rule 0,0 840x6 fill #4aa3df
     group#heading 32,6 776x278
       group#heading-rows 0,41.7 776x194.6
@@ -507,7 +507,7 @@ group#card 0,0 1080x1920
 ## DT: bpm and length before the mod (600 ms)
 group#card 0,0 1080x1920
   group#plate 120,1222 840x361
-    rect#plate-fill 0,0 840x361 fill #16181b@0.92
+    rect#plate-fill 0,0 840x361 fill #141619
     rect#plate-rule 0,0 840x6 fill #4aa3df
     group#heading 32,6 776x278
       group#heading-rows 0,41.7 776x194.6
@@ -540,7 +540,7 @@ group#card 0,0 1080x1920
 ## every switch off (600 ms)
 group#card 0,0 1080x1920
   group#plate 120,1222 840x361
-    rect#plate-fill 0,0 840x361 fill #16181b@0.92
+    rect#plate-fill 0,0 840x361 fill #141619
     rect#plate-rule 0,0 840x6 fill #4aa3df
     group#heading 32,6 776x278
       group#heading-rows 0,41.7 776x194.6
@@ -577,7 +577,7 @@ group#card 0,0 1080x1920
 ## a custom accent (600 ms)
 group#card 0,0 1080x1920
   group#plate 120,1222 840x361
-    rect#plate-fill 0,0 840x361 fill #16181b@0.92
+    rect#plate-fill 0,0 840x361 fill #141619
     rect#plate-rule 0,0 840x6 fill #4aa3df
     group#heading 32,6 776x278
       group#heading-rows 0,41.7 776x194.6
