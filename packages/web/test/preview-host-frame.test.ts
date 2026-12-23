@@ -341,7 +341,8 @@ describe('a saved frame', () => {
     );
     vi.useFakeTimers();
     const told = expect(hostOf({ feed }).host.framePicture(DURING)).rejects.toThrow(LATE);
-    await vi.advanceTimersByTimeAsync(30_000);
+    // The website's 30 s, and as long for what is worked out here.
+    await vi.advanceTimersByTimeAsync(60_000);
     await told;
     vi.useRealTimers();
     expect(drawn.files).toEqual([]);
