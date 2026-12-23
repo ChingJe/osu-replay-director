@@ -52,6 +52,7 @@ export {
   cardLooksOf,
   firstLooksOf,
   newCardLooksOf,
+  orderedCardsOf,
   styledClipsOf,
   styledLookKey,
 } from './card-look.ts';

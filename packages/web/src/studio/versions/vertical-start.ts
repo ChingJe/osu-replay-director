@@ -1,5 +1,5 @@
 import { ELEMENT_TYPE_INFO, builtinLayoutPresetById, isThemeUnedited } from '@ord/core';
-import type { BuiltinLayoutPreset, LayoutPresetParts, SkinInfo } from '@ord/core';
+import type { BuiltinLayoutPreset, LayoutPresetParts, SceneChoice, SkinInfo } from '@ord/core';
 import {
   backgroundsOfCards,
   behindField,
@@ -9,6 +9,7 @@ import {
   holdsPlay,
   newClipTheme,
   openedOnPlay,
+  orderedCardsOf,
   resultsOverPlay,
   timelineEnd,
   withClipTheme,
@@ -118,11 +119,27 @@ function builtinLook(
   };
 }
 
+/**
+ * What each results card of `timeline` does to the play under it: as its style says, or that of
+ * the look of `later` which the card takes afterwards.
+ */
+function behindIn(
+  timeline: Readonly<EditTimeline>,
+  later: readonly Readonly<SceneChoice>[],
+): BehindOf {
+  const order = orderedCardsOf(timeline, 'results').map(({ id }) => id);
+  return (card) => {
+    const look = later[Math.min(order.indexOf(card.id), later.length - 1)];
+    return cardBehindOf('results', look ?? card, 'vertical');
+  };
+}
+
 function inLook(
   { layoutPresetId, parts }: VerticalLook,
   project: StudioProject,
   horizontal: Readonly<EditTimeline>,
   on: Laying,
+  later: readonly Readonly<SceneChoice>[],
 ): VerticalMade {
   const notes: string[] = [];
   const warn = (note: string): void => void notes.push(note);
@@ -134,9 +151,7 @@ function inLook(
     project: {
       ...made,
       ...(layoutPresetId === null ? {} : { layoutPresetId }),
-      ...overPlay(timeline, made.inOut, on.context, (card) =>
-        cardBehindOf('results', card, 'vertical'),
-      ),
+      ...overPlay(timeline, made.inOut, on.context, behindIn(timeline, later)),
     },
     notes,
   };
@@ -207,8 +222,10 @@ export function verticalStarts(
         const small = shrunk(project)?.project;
         if (small === undefined) return null;
         const on = { fitter, skins, prefs: source.prefs(), context: source.context() };
-        const made = inLook(look, small, project.timeline, on);
-        return chosen?.kind === 'saved' ? inSavedLook(chosen, made, project.timeline, on) : made;
+        const saved = chosen?.kind === 'saved' ? chosen : null;
+        const later = saved?.preset.parts.scenes?.results ?? [];
+        const made = inLook(look, small, project.timeline, on, later);
+        return saved === null ? made : inSavedLook(saved, made, project.timeline, on);
       },
     },
     { name: 'Shrink this layout', prepare, make: shrunk },

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   BUILTIN_LAYOUT_PRESETS,
   builtinSceneLooks,
+  layoutPresetOfShape,
   sceneStyleTiming,
   shapeOfLayoutPreset,
   validateStylePack,
@@ -11,6 +12,7 @@ import { DEFAULT_TIMELINE_RULES, backgroundsOfCards } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
+import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { withPreset } from '../src/layout-presets/preset-on-project.ts';
 import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
@@ -18,8 +20,10 @@ import { projectMediaParamsOf } from '../src/project/new-project-media.ts';
 import { openProject, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { currentStyles, setInstalledPacks } from '../src/render/pack/installed-packs.ts';
+import { verticalStarts } from '../src/studio/versions/vertical-start.ts';
 import { PLAYER_DIM, editContext } from './project-fixtures.ts';
 import {
+  FAILED,
   PASSED,
   cardsOf,
   clipsOf,
@@ -112,22 +116,73 @@ describe.each(PRESETS)('the results of a vertical project in $name', (preset) =>
   });
 });
 
+it('of a failed play keep their background clip as their style says', async () => {
+  const { timeline } = await vertical(horizontal(FAILED), FAILED);
+  const [results] = cardsOf(timeline, 'results');
+  expect(results!.behind).toBeUndefined();
+  const own = backgroundsOfCards(timeline).get(results!.id);
+  expect(clipsOf(timeline).find(({ id }) => id === own)).toMatchObject(usualOf(results!.styleId));
+});
+
 it('follow the results that are there', async () => {
   const made = withResults(await vertical(horizontal(PASSED), PASSED), { dim: 0.4, blur: 9 });
   const { cards } = projectMediaParamsOf(made, DEFAULT_TIMELINE_RULES, false, DEFAULT_PREFS);
   expect(cards.results.behind).toEqual({ dim: 0.4, blur: 9 });
 });
 
-it('start as an installed style says', async () => {
+/** An installed style of the results with a dimming and a blur of its own. */
+function installStyle(): StylePackManifest {
   const manifest = scenePackManifest('results', {
     background: { dim: 0.35, blur: 6, colour: '#102030' },
   }) as unknown as StylePackManifest;
   const read = validateStylePack(JSON.parse(JSON.stringify(manifest)), ['style.json']);
   if (!read.ok) throw new Error('the pack is not sound');
   setInstalledPacks([{ sha256: 'c'.repeat(64), manifest, needs: read.pack.needs }]);
+  return manifest;
+}
+
+it('start as an installed style says', async () => {
+  const manifest = installStyle();
   const made = await vertical(horizontal(PASSED), PASSED);
   const choice = { ...made.scenes.results[0]!, styleId: manifest.id, options: {} };
   expect(fromMedia(made, choice).results.behind).toEqual({ dim: 0.35, blur: 6 });
+});
+
+it('start as the installed style of a saved look says, where the look does not', async () => {
+  const manifest = installStyle();
+  const { tracks, scenes } = PRESETS[0]!.parts;
+  const { behind: _, ...first } = scenes.results[0]!;
+  const madeIn = async (results: SceneChoice) => {
+    const parts = structuredClone({ tracks, scenes: { ...scenes, results: [results] } });
+    const preset = layoutPresetOfShape(
+      newLayoutPreset('Tall sample', parts, '1.0.0', null),
+      'vertical',
+    );
+    const [start] = verticalStarts(
+      {
+        fitter: new PresetFitter(
+          new SkinBoxes(() => Promise.reject(new Error('no skin'))),
+          currentStyles,
+        ),
+        listSkins: async () => [],
+        prefs: () => DEFAULT_PREFS,
+        context: () => editContext(PASSED),
+      },
+      null,
+      { kind: 'saved', id: 'layoutPreset:7', preset },
+    );
+    const wide = horizontal(PASSED);
+    await start!.prepare(wide);
+    return resultsOf(start!.make(wide)!.project);
+  };
+  const own = { ...first, styleId: manifest.id, options: {} };
+  expect(await madeIn(own)).toMatchObject({
+    styleId: manifest.id,
+    behind: { dim: 0.35, blur: 6 },
+  });
+  const said = { dim: 0.2, blur: 3 };
+  expect((await madeIn({ ...own, behind: said })).behind).toEqual(said);
+  expect((await madeIn(first)).behind).toEqual(START);
 });
 
 it('stay as they are in a project that is opened, and in the other version when one is changed', async () => {
