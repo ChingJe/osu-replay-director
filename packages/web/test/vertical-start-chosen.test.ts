@@ -1,7 +1,13 @@
 /** Vertical versions made from the layout preset chosen for them, a built-in one or the user's. */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILTIN_LAYOUT_PRESETS, builtinSceneLooks, layoutPresetOfShape } from '@ord/core';
-import type { FrameShape, LayoutPreset, LayoutPresetParts, SkinInfo } from '@ord/core';
+import type {
+  FrameShape,
+  LayoutPreset,
+  LayoutPresetParts,
+  SkinInfo,
+  SkinPresence,
+} from '@ord/core';
 import {
   editTimelineProblem,
   elementClipsOf,
@@ -37,7 +43,8 @@ import type { SelectedLayoutPreset } from '../src/prefs/prefs-store.ts';
 import { openProject as openStored, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { currentStyles } from '../src/render/pack/installed-packs.ts';
-import { askedStarts } from '../src/studio/versions/vertical-start.ts';
+import { takeAbsentSkins } from '../src/skin/absent-skins.ts';
+import { askedStarts, studioStarts } from '../src/studio/versions/vertical-start.ts';
 import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 import { element, videoTrack } from '../../core/test/edit-fixtures.ts';
 import { PLAYER_DIM, editContext } from './project-fixtures.ts';
@@ -469,6 +476,47 @@ describe('the skins of a layout preset the user saved', () => {
       applying(PASSED, (note) => void applied.push(note)),
     );
     expect(notes).toEqual(applied);
+  });
+});
+
+describe('what the studio offers', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is the layout preset chosen for vertical versions, with the skins that are away', async () => {
+    const parts = withSkinnedAccuracy(await tallParts(), 'Skin that is away');
+    const asked: unknown[] = [];
+    const answers: Record<string, unknown> = {
+      'library.listSkins': [HERE],
+      'layoutPresets.get': { layoutPreset: saved(parts) },
+    };
+    vi.stubGlobal('window', {
+      ord: {
+        invoke: async (channel: string, request: unknown) => {
+          asked.push([channel, request]);
+          return { ok: true, value: answers[channel] };
+        },
+      },
+    });
+    takeAbsentSkins(
+      new Map([['imported:away', { state: 'away', name: 'Skin that is away' } as SkinPresence]]),
+    );
+    rememberLayoutPreset({ id: 'layoutPreset:3', name: 'Wide sample' });
+    rememberLayoutPreset(MINE, 'vertical');
+    const source = {
+      fitter: applying(PASSED).fitter,
+      prefs: () => DEFAULT_PREFS,
+      context: () => editContext(PASSED),
+    };
+    const { starts: offered } = await studioStarts(source, null);
+    const was = horizontal(PASSED);
+    await offered[0]!.prepare(was);
+    const { project, notes } = offered[0]!.make(was)!;
+    expect(asked).toContainEqual(['layoutPresets.get', { id: '7' }]);
+    expect(notes).toEqual([]);
+    const accuracy = elementClipsOf(project.timeline).find(({ type }) => type === 'accuracy');
+    expect(accuracy!.skinId).toBe('imported:away');
+    takeAbsentSkins(new Map([['imported:away', { state: 'here' } as SkinPresence]]));
+    forgetLayoutPreset();
   });
 });
 

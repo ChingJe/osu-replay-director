@@ -4,7 +4,7 @@
  * as `Default`), and the two rows of Video export that the layout preset's own rules grey out.
  */
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BUILTIN_LAYOUT_PRESETS, DEFAULT_YOUTUBE_TEMPLATES, layoutPresetOfShape } from '@ord/core';
 import type { LayoutPresetParts, StoredLayoutPreset } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
@@ -22,6 +22,8 @@ import {
 } from '../src/prefs/prefs-store.ts';
 import { resetTip } from '../src/project/skin-gameplay.ts';
 import { BUILDERS } from '../src/settings/settings-builders.ts';
+import type { SettingsContext } from '../src/settings/settings-context.ts';
+import { startSettingsLoader } from '../src/settings/settings-loader.ts';
 import {
   CURSOR_PART_ROWS,
   GREYED_ROWS,
@@ -33,6 +35,7 @@ import {
   ownValueReason,
   startChoiceOf,
 } from '../src/settings/start-rows.ts';
+import { installFakeDom } from './fake-dom.ts';
 
 function stored(id: string, name: string, parts: LayoutPresetParts): StoredLayoutPreset {
   return { id, modifiedAt: 0, layoutPreset: newLayoutPreset(name, parts, '1.0.0', null) };
@@ -168,8 +171,49 @@ describe('the list of the layout preset new vertical versions start from', () =>
     forgetLayoutPreset();
   });
 
-  it('has a row of its own that is there to build', () => {
-    expect(BUILDERS['start-vertical-layout-preset']?.build).toBeTypeOf('function');
+  it('is a row beside the other one, each with its own choice', () => {
+    installFakeDom();
+    rememberLayoutPreset({ id: 'builtin:showcase', name: 'Showcase' });
+    rememberLayoutPreset({ id: 'builtin:riso-vertical', name: 'Riso Vertical' }, 'vertical');
+    const ctx = { data: { layoutPresets: [] } } as unknown as SettingsContext;
+    const shown = (id: string): string =>
+      BUILDERS[id]!.build(ctx).querySelector('button')!.textContent;
+    expect(shown('start-layout-preset')).toBe('Showcase');
+    expect(shown('start-vertical-layout-preset')).toBe('Riso Vertical');
+    for (const shape of ['horizontal', 'vertical'] as const) forgetLayoutPreset(shape);
+    vi.unstubAllGlobals();
+  });
+
+  it('is shown again, as the other one is, when the layout presets are read and when they change', async () => {
+    let changed = (): void => {};
+    vi.stubGlobal('window', {
+      ord: {
+        invoke: async (channel: string) =>
+          channel === 'layoutPresets.list'
+            ? { ok: true, value: [TALL] }
+            : { ok: false, error: { code: 'INTERNAL', message: channel } },
+        on: (event: string, listener: () => void) => {
+          if (event === 'layoutPresets.changed') changed = listener;
+          return () => {};
+        },
+      },
+    });
+    const refreshRow = vi.fn();
+    const data = { layoutPresets: null };
+    const ctx = { data, signal: new AbortController().signal, refreshRow, report: () => {} };
+    startSettingsLoader(ctx as unknown as SettingsContext)('playback');
+    const shownAgain = () =>
+      vi.waitFor(() => {
+        const rows = refreshRow.mock.calls.map(([id]) => id);
+        expect(rows).toContain('start-layout-preset');
+        expect(rows).toContain('start-vertical-layout-preset');
+      });
+    await shownAgain();
+    expect(data.layoutPresets).toEqual([TALL]);
+    refreshRow.mockClear();
+    changed();
+    await shownAgain();
+    vi.unstubAllGlobals();
   });
 });
 

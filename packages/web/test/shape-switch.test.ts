@@ -43,6 +43,7 @@ function mounted(
   open = ID_A,
   created: VerticalVersion | null = CREATED,
   notice: () => string | null = () => null,
+  reading: () => Promise<void> = async () => {},
 ) {
   const toasts: string[] = [];
   let listener = (): void => {};
@@ -85,7 +86,10 @@ function mounted(
   };
   const shape = new ShapeSwitch({
     file,
-    starts: async () => ({ starts: [start('First'), start('Second')], notice: notice() }),
+    starts: async () => {
+      await reading();
+      return { starts: [start('First'), start('Second')], notice: notice() };
+    },
     toast: (message) => void toasts.push(message),
   });
   const element = shape.element as unknown as FakeElement;
@@ -235,6 +239,29 @@ describe('the switch between the shapes', () => {
     shape.dispose();
     expect(goesOn()).toBe(true);
   });
+
+  it.each(['the horizontal side is pressed', 'the studio is gone'])(
+    'asks and says nothing when %s while the starts are read',
+    async (what) => {
+      let release!: () => void;
+      const read = new Promise<void>((resolve) => (release = resolve));
+      const { horizontal, vertical, menu, toasts, shape } = mounted(
+        [version(ID_A)],
+        ID_A,
+        CREATED,
+        () => 'It was deleted',
+        () => read,
+      );
+      vertical.click();
+      await settle();
+      if (what.startsWith('the horizontal')) horizontal.click();
+      else shape.element.remove();
+      release();
+      await settle();
+      expect(menu()).toEqual([]);
+      expect(toasts).toEqual([]);
+    },
+  );
 
   it('makes nothing from a menu left open by a studio that is gone', async () => {
     const { file, vertical, menu, shape } = mounted([version(ID_A)]);
