@@ -66,6 +66,12 @@ async function setup(
     ffmpeg: {} as FfmpegService,
     osuApi: {} as OsuApiService,
     pictures: { download: async () => [] },
+    knownPlayers: {
+      list: async () => [],
+      copy: async () => {
+        throw new Error();
+      },
+    },
     exports,
     storage,
     libraryLocation: { path: root, moving: false } as HandlerContext['libraryLocation'],

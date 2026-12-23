@@ -3,13 +3,14 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { IpcEventName, OsuBeatmap, OsuScore } from '@ord/core';
+import type { IpcEventName, OsuBeatmap, OsuScore, OsuUser } from '@ord/core';
 import { OrdError, dataPaths, openLibrary } from '@ord/server';
 import type { LibraryService, OsuApiService } from '@ord/server';
 import { makeZip } from '../../../test-support/archives.ts';
 import { osrFile } from '../../../test-support/osr.ts';
 import { sampleOsuFile } from '../../../test-support/osu-file.ts';
 import { createDispatcher } from '../src/ipc/dispatcher.ts';
+import type { HandlerContext } from '../src/handlers/handlers.ts';
 import { createOsuApiHandlers, downloadedReplayName } from '../src/handlers/osu-api-handlers.ts';
 
 const OSU = sampleOsuFile({ version: 'Fixture Insane' });
@@ -73,7 +74,11 @@ beforeEach(async () => {
 
 afterEach(() => rm(root, { recursive: true, force: true }));
 
-function setup(overrides: Partial<OsuApiService> = {}, pictures: unknown[] = []) {
+function setup(
+  overrides: Partial<OsuApiService> = {},
+  pictures: unknown[] = [],
+  known: Partial<HandlerContext['knownPlayers']> = {},
+) {
   const osuApi = {
     score: vi.fn(async () => ({ score: SCORE, beatmap: BEATMAP })),
     downloadReplay: vi.fn(async () => ({
@@ -91,6 +96,7 @@ function setup(overrides: Partial<OsuApiService> = {}, pictures: unknown[] = [])
         return urls.map(() => 'f'.repeat(64));
       },
     },
+    knownPlayers: known as HandlerContext['knownPlayers'],
     library,
     emit: (event, payload) => {
       events.push([event, payload]);
@@ -217,6 +223,23 @@ describe('osuApi.downloadReplay', () => {
     const result = await handlers['osuApi.downloadReplay']({ score: { kind: 'score', id: 1 } });
     expect(result).toMatchObject({ ok: false, error: { code: 'INVALID_REPLAY' } });
     expect(events).toEqual([]);
+  });
+});
+
+describe('the players looked up before', () => {
+  it('lists them and copies one from the cache, asking the website nothing', async () => {
+    const list = vi.fn(async () => []);
+    const copy = vi.fn(async () => ({
+      user: {} as OsuUser,
+      avatar: null,
+      cover: null,
+      badges: [],
+      refused: 0,
+    }));
+    const { handlers } = setup({}, [], { list, copy });
+    expect(await handlers['osuApi.knownPlayers']({})).toEqual([]);
+    await handlers['osuApi.copyPlayer']({ userId: 7, pictures: ['avatar'] });
+    expect(copy).toHaveBeenCalledWith(7, ['avatar']);
   });
 });
 

@@ -123,6 +123,8 @@ export const LIBRARY_WRITES = {
   'osuApi.pictures': NOTHING,
   'osuApi.scoreLink': NOTHING,
   'osuApi.downloadReplay': OWN_CHECK,
+  'osuApi.knownPlayers': NOTHING,
+  'osuApi.copyPlayer': ['assets'],
   'projects.list': NOTHING,
   'projects.get': IN_PASSING,
   'projects.setAside': ['projects'],

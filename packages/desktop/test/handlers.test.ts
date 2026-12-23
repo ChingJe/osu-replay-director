@@ -177,6 +177,12 @@ function setup(results: ImportResult[] = []) {
     },
     osuApi: {} as OsuApiService,
     pictures: { download: vi.fn(async () => []) },
+    knownPlayers: {
+      list: async () => [],
+      copy: async () => {
+        throw new Error();
+      },
+    },
     layoutPresets: {} as LayoutPresetService,
     stylePacks: {} as never,
     drafts: {} as never,
@@ -874,6 +880,7 @@ describe('library files', () => {
       'assets.removeUnused': { keep: [], only: null },
       'assets.unused': { keep: [] },
       'assets.trash': { sha256: 'c'.repeat(64) },
+      'osuApi.copyPlayer': { userId: 1, pictures: [] },
       'media.import': {
         items: [
           {

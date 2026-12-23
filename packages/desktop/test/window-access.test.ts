@@ -188,6 +188,8 @@ describe('channelAllowed', () => {
       'export.cancel',
       'osuApi.connect',
       'osuApi.downloadReplay',
+      'osuApi.knownPlayers',
+      'osuApi.copyPlayer',
       'dialog.pickFolder',
       'dialog.pickAsset',
       'assets.removeUnused',

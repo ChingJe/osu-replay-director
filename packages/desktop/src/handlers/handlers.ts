@@ -29,6 +29,7 @@ import type {
   FfmpegService,
   LibraryLocationService,
   LibraryService,
+  KnownPlayers,
   PictureStore,
   OsuApiService,
   TrashItem,
@@ -145,6 +146,8 @@ export interface HandlerContext
   osuApi: OsuApiService;
   /** The website's pictures (`osuApi.pictures`). */
   pictures: Pick<PictureStore, 'download'>;
+  /** The players looked up before (`osuApi.knownPlayers`, `osuApi.copyPlayer`). */
+  knownPlayers: Pick<KnownPlayers, 'list' | 'copy'>;
   /** The app window's full screen (`window.*`); false and nothing while there is no window. */
   isFullScreen(): boolean;
   setFullScreen(on: boolean): void;
@@ -259,6 +262,8 @@ export const REFUSED_WHILE_MOVING = [
   'assets.removeUnused',
   'assets.unused',
   'assets.trash',
+  // A player's kept pictures are copied there.
+  'osuApi.copyPlayer',
   // Files being brought into the library are written to it.
   'media.import',
   'media.relink',

@@ -135,6 +135,11 @@ const VALID: Record<string, unknown[]> = {
     { score: { kind: 'score', id: 123 } },
     { score: { kind: 'legacy', id: 456 } },
   ],
+  'osuApi.knownPlayers': [{}],
+  'osuApi.copyPlayer': [
+    { userId: 2, pictures: [] },
+    { userId: 2, pictures: ['avatar', 'cover', 'badges'] },
+  ],
 };
 
 /** A series with a hole in it: `[1, <empty>, 3]`. */
@@ -295,6 +300,16 @@ const INVALID: Record<string, unknown[]> = {
     { beatmapId: 1, mods: [], limit: 50, withinMs: 1000 },
     { beatmapId: -1, mods: [], limit: 50 },
   ],
+  'osuApi.knownPlayers': [{ query: 'a' }],
+  'osuApi.copyPlayer': [
+    { userId: 0, pictures: [] },
+    { userId: '2', pictures: [] },
+    { userId: 2 },
+    { userId: 2, pictures: ['banner'] },
+    { userId: 2, pictures: ['avatar', 'avatar'] },
+    { userId: 2, pictures: 'avatar' },
+    { userId: 2, pictures: [], path: '/tmp/x' },
+  ],
   'osuApi.user': [
     { userId: 0 },
     { userId: 'someone' },
@@ -371,7 +386,11 @@ function setup() {
     performance: {} as PerformanceRequests,
     exports: reaching<ExportQueue>('exports'),
     storage: reaching<StorageService>('storage'),
-    libraryLocation: { path: '/data', moving: false } as HandlerContext['libraryLocation'],
+    libraryLocation: {
+      path: '/data',
+      moving: false,
+      refuseWrites: async () => {},
+    } as unknown as HandlerContext['libraryLocation'],
     trashItem: async () => {},
     openFolder: async () => {},
     cacheDir: '/cache',
@@ -392,6 +411,10 @@ function setup() {
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
     osuApi: notConfiguredApi,
     pictures: { download: notConfiguredApi.status } as unknown as HandlerContext['pictures'],
+    knownPlayers: {
+      list: notConfiguredApi.status,
+      copy: notConfiguredApi.status,
+    } as unknown as HandlerContext['knownPlayers'],
     layoutPresets: {} as LayoutPresetService,
     projects: {} as ProjectService,
     assets: {} as AssetLibrary,

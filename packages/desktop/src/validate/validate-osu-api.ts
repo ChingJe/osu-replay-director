@@ -3,7 +3,13 @@
  * integers, the secret is checked for its length only (it is never logged), mod filters are
  * upper-case acronyms.
  */
-import { MAX_PICTURES_PER_REQUEST, MAX_READ_WITHIN_MS, isMd5Hex, isPlainObject } from '@ord/core';
+import {
+  MAX_PICTURES_PER_REQUEST,
+  MAX_READ_WITHIN_MS,
+  PLAYER_COPY_PICTURES,
+  isMd5Hex,
+  isPlainObject,
+} from '@ord/core';
 import type { OsuApiChannels, ReadTerms } from '@ord/core';
 import { hasExactKeys, isEmptyRequest, isIntegerIn, isText } from './request-shapes.ts';
 
@@ -73,6 +79,15 @@ function isLeaderboard({ beatmapId, mods, limit }: Record<string, unknown>): boo
   );
 }
 
+/** Which of a player's pictures to copy: each kind at most once. */
+function isPictureKinds(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.every((kind) => (PLAYER_COPY_PICTURES as readonly unknown[]).includes(kind)) &&
+    new Set(value).size === value.length
+  );
+}
+
 export const OSU_API_VALIDATORS: {
   readonly [C in keyof OsuApiChannels]: (request: unknown) => boolean;
 } = {
@@ -101,4 +116,9 @@ export const OSU_API_VALIDATORS: {
   'osuApi.scoreLink': (value) =>
     hasExactKeys(value, ['link']) && isText(value.link, MAX_LINK_LENGTH),
   'osuApi.downloadReplay': (value) => hasExactKeys(value, ['score']) && isScoreLink(value.score),
+  'osuApi.knownPlayers': isEmptyRequest,
+  'osuApi.copyPlayer': (value) =>
+    hasExactKeys(value, ['userId', 'pictures']) &&
+    isIntegerIn(value.userId, 1, MAX_ID) &&
+    isPictureKinds(value.pictures),
 };
