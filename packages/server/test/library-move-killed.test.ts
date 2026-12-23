@@ -2,7 +2,11 @@ import { existsSync } from 'node:fs';
 import { rename, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { MoveStep } from '../src/library/library-location.ts';
+import type {
+  LibraryLocationOptions,
+  LibraryLocationService,
+  MoveStep,
+} from '../src/library/library-location.ts';
 import type { LibraryService } from '../src/library/library.ts';
 import { importBytes, makeTempRoot, openTestLibrary, removeTempRoot } from './helpers.ts';
 import { moveService, openAtStart, textsIn } from './library-move-rig.ts';
@@ -40,21 +44,28 @@ let library: LibraryService;
 let texts: string[];
 const at = (name: string) => path.join(root, name);
 
-async function begin(): Promise<void> {
+const settingsFile = () => path.join(at('settings'), 'app-settings.json');
+const service = (options: Partial<LibraryLocationOptions> = {}) =>
+  moveService({ library, settingsFile: settingsFile(), defaultDir: at('old') }, options);
+
+/** `from` is the folder of the library; the default one is always `old`. */
+async function begin(from: 'old' | 'x' = 'old'): Promise<void> {
   root = await makeTempRoot();
   ({ library } = await openTestLibrary(at('old')));
+  if (from !== 'old') {
+    await openTestLibrary(at(from));
+    await service().use(at(from));
+  }
   await importBytes(library, root, 'mine.osz', oneSet);
-  await writeFile(path.join(at('old'), 'settings.json'), 'portable');
-  await writeFile(path.join(at('old'), 'songs', 'mine', 'b.txt'), 'second');
-  texts = await textsIn([at('old')]);
+  await writeFile(path.join(at(from), 'settings.json'), 'portable');
+  await writeFile(path.join(at(from), 'songs', 'mine', 'b.txt'), 'second');
+  texts = await textsIn([at(from)]);
 }
-beforeEach(begin);
+beforeEach(() => begin());
 afterEach(async () => {
   run.left = Infinity;
   await removeTempRoot(root);
 });
-
-const settingsFile = () => path.join(at('settings'), 'app-settings.json');
 
 async function linked(): Promise<void> {
   await rename(path.join(at('new'), 'songs'), at('moved off'));
@@ -62,15 +73,46 @@ async function linked(): Promise<void> {
 }
 
 async function move(failing: MoveStep | null, act?: () => Promise<void>): Promise<void> {
-  const places = { library, settingsFile: settingsFile(), defaultDir: at('old') };
   const beforeStep = async (step: MoveStep) => {
     if (step !== failing) return;
     await act?.();
     throw new Error('the step failed');
   };
-  await moveService(places, { beforeStep })
+  await service({ beforeStep })
     .move(at('new'))
     .catch(() => {});
+}
+
+async function startAgain(): Promise<LibraryLocationService> {
+  library = await openAtStart(settingsFile(), at('old'));
+  const started = service();
+  await started.removeLeftover();
+  return started;
+}
+
+const opensAll = async () => {
+  const held = await textsIn([library.dataDir()]);
+  return texts.every((text) => held.includes(text));
+};
+
+/**
+ * With the drive of the new folder taken out: starts, resets the location, and opens what the
+ * message names, at once or after another start.
+ */
+async function findsTheLibrary(atOnce: boolean): Promise<void> {
+  const taken = existsSync(at('new'));
+  if (taken) await rename(at('new'), at('taken out'));
+  let started = await startAgain();
+  if ((await started.problem())?.kind === 'missing') await started.resetLocation();
+  const [note] = await started.leftBehind(false);
+  if (!atOnce) {
+    await started.leftBehind(true);
+    started = await startAgain();
+  }
+  if (await opensAll()) return;
+  if (taken) await rename(at('taken out'), at('new'));
+  expect(note?.what).toMatch(/^(?:library|part)$/);
+  await started.use(note!.what === 'part' ? note!.complete : note!.folder);
 }
 
 /** Each text there was before is whole somewhere, not only through a link. */
@@ -100,12 +142,36 @@ it.each([
       await move(failing, act);
       run.left = Infinity;
       await nothingIsLost();
-      library = await openAtStart(settingsFile(), at('old'));
-      const places = { library, settingsFile: settingsFile(), defaultDir: at('old') };
-      await moveService(places).removeLeftover();
+      await startAgain();
       await nothingIsLost();
-      expect(await library.listBeatmapSets(), `after ${left} changes`).toHaveLength(1);
-      expect(existsSync(library.dataDir())).toBe(true);
+      expect(await opensAll(), `after ${left} changes`).toBe(true);
+    }
+  },
+  60_000,
+);
+
+it.each([
+  ['old', 'succeeds', null],
+  ['old', 'fails after the old folder was renamed', 'reopen'],
+  ['x', 'succeeds', null],
+  ['x', 'fails after the old folder was renamed', 'reopen'],
+] as ['old' | 'x', string, MoveStep | null][])(
+  'leads to the whole library without the new folder, from %s, when a move that %s is cut short',
+  async (from, _what, failing) => {
+    await removeTempRoot(root);
+    await begin(from);
+    run.made = 0;
+    await move(failing);
+    const all = run.made;
+    for (let left = 0; left < all; left += 3) {
+      await removeTempRoot(root);
+      await begin(from);
+      run.left = left;
+      await move(failing);
+      run.left = Infinity;
+      await findsTheLibrary(left % 2 === 0);
+      expect(await opensAll(), `after ${left} changes`).toBe(true);
+      await nothingIsLost();
     }
   },
   60_000,
