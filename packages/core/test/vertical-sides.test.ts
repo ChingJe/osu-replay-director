@@ -6,6 +6,7 @@ import type { ElementClip } from '../src/edit/edit-timeline.ts';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { IDENTITY, compose, own } from '../src/style-folders/frame-affine.ts';
+import { checkTextBoxes } from '../src/style-folders/frame-text-boxes.ts';
 import { TIME } from '../src/style-folders/hud-states.ts';
 import { shapeBounds } from '../src/style-folders/shape-bounds.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
@@ -57,6 +58,69 @@ const FULLEST: Record<string, Value> = {
   'beatmap.title': 'W'.repeat(80),
   'beatmap.version': 'W'.repeat(60),
 };
+/**
+ * What `type` of the vertical layout preset of `look` draws, in px of the video: its shapes, and
+ * its texts with the edge round them.
+ */
+function inkIn(look: Look, type: string, values: Record<string, Value>) {
+  const preset = BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === `builtin:${look}-vertical`)!;
+  const clip = savedElementClips(preset.parts.tracks).find((found) => found.type === type)!;
+  const manifest = manifestOf(clip.styleId);
+  const rect = clip.transform.rect ?? { ...manifest.place!, ...manifest.box };
+  const scale = rect.width / manifest.box.width;
+  const measurer = fontMeasurer(BUILTIN_THEMES[look].fonts);
+  const frame = frameIn(
+    manifest,
+    { name: 'ink', values, params: clip.options as Params, measurer },
+    BUILTIN_THEMES[look],
+  );
+  const edge = Math.max(
+    0,
+    ...placed(frame).map(({ node }) => (node.type === 'text' ? (node.outline?.width ?? 0) : 0)),
+  );
+  const texts = checkTextBoxes(frame, manifest.box, measurer).texts.map((text) => ({
+    id: text.id,
+    x0: text.x0 - edge,
+    x1: text.x1 + edge,
+    y0: (text.glyphs ?? text).y0 - edge,
+    y1: (text.glyphs ?? text).y1 + edge,
+    letters: true,
+  }));
+  const shapes = shapeBounds(frame).map((shape) => ({ ...shape, letters: false }));
+  return [...shapes, ...texts].map(({ id, x0, x1, y0, y1, letters }) => ({
+    id,
+    letters,
+    x0: rect.x + x0 * scale,
+    x1: rect.x + x1 * scale,
+    y0: rect.y + y0 * scale,
+    y1: rect.y + y1 * scale,
+  }));
+}
+
+const ACCURACIES = [
+  ['98.71', 'S'],
+  ['100.00', 'SS'],
+  ['100.00', 'SSH'],
+] as const;
+const accuracyOf = ([text, grade]: (typeof ACCURACIES)[number]): Record<string, Value> => ({
+  accuracy: Number(text) / 100,
+  'accuracy.text': text,
+  grade,
+});
+
+describe.each(['arc'] as const)('the accuracy and the place of %s side by side', (look) => {
+  it.each(ACCURACIES)('have 12 px between them at %s%% %s', (...shown) => {
+    const values = accuracyOf(shown);
+    const [accuracy, board] = [inkIn(look, 'accuracy', values), inkIn(look, 'leaderboard', values)];
+    const span = (ink: typeof accuracy) => ({
+      from: Math.min(...ink.map(({ x0 }) => x0)),
+      to: Math.max(...ink.map(({ x1 }) => x1)),
+    });
+    const [left, right] = [span(accuracy), span(board)].sort((a, b) => a.from - b.from);
+    expect(right!.from - left!.to).toBeGreaterThanOrEqual(12);
+  });
+});
+
 const TOP = ['mapInfo', 'playerInfo', 'health'];
 const MIDDLE = ['hitError', 'combo', 'pp', 'accuracy', 'leaderboard'];
 

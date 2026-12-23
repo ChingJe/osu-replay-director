@@ -311,7 +311,8 @@ const VERTICAL_PRESETS = [
     'For vertical videos: the song and the player over the playfield, the counters under it.',
     {
       health: [barAt(327.5), { thickness: 10 }],
-      accuracy: [box(200, 1516, 260, 72)],
+      // Left of 200: the edge round the grade stays clear of the plate of the place.
+      accuracy: [box(186, 1516, 260, 72)],
     },
   ),
   verticalPreset(
