@@ -403,6 +403,18 @@ describe('Used by and the removal of the unused files judge as one', () => {
         `Exports that this version cannot read use it: q.newer, q.damaged and q.damaged-2 in the app’s settings folder. ${MORE} ${LEFT}`,
       ],
       [
+        'five copies of the queue',
+        { keptJobs: 5, keptIn: { exports: ['a', 'b', 'c', 'd', 'e'] } },
+        'Kept exports',
+        `Exports that this version cannot read use it: a, b, c and 2 more in the app’s settings folder. ${MORE} ${LEFT}`,
+      ],
+      [
+        'a copy of a layout preset',
+        { keptIn: { layoutPresets: ['look.json.v1-backup'] } },
+        'Kept layout preset',
+        `A copy kept of a layout preset uses it: look.json.v1-backup in the layout-presets folder of the library. ${ONE} ${LEFT}`,
+      ],
+      [
         'one copy of a project',
         { keptIn: { projects: ['abc.json.damaged'] } },
         'Kept project',

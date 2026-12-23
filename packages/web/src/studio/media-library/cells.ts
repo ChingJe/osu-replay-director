@@ -6,6 +6,7 @@
 
 import { formatBytes, plural } from '../../text-format.ts';
 import { formatLength } from '../../ui/time-format.ts';
+import { exportCopiesText, otherCopies } from '../media/kept-copies.ts';
 import { usedByText, usedByTip } from './model.ts';
 import type { LibraryFile, LibraryKeep } from './model.ts';
 
@@ -54,46 +55,26 @@ function agoText(sinceMs: number, now: number): string {
   return minutes < 1 ? 'just now' : `${minutes} min ago`;
 }
 
-function namesText(names: readonly string[]): string {
-  return [names.slice(0, -1).join(', '), ...names.slice(-1)].filter(Boolean).join(' and ');
-}
-
 /** What a file is kept by: which copies, where they are, and how to let it go. */
 function keptCell(keep: Extract<LibraryKeep, { kind: 'kept' }>): UsedByCell {
-  const { exports = [], projects = [], settings = [] } = keep.in;
-  const uses: { label: string; tip: string }[] = [];
+  const inCopies = exportCopiesText(keep.in);
+  const uses = otherCopies(keep.in);
   if (keep.exports) {
-    const where =
-      exports.length === 0 ? '' : `: ${namesText(exports)} in the app’s settings folder`;
-    uses.push({
-      label: 'Kept exports',
-      tip: `Exports that this version cannot read use it${where}.`,
-    });
+    const where = inCopies === null ? '' : `: ${inCopies}`;
+    const sentence = `Exports that this version cannot read use it${where}.`;
+    uses.unshift({ label: 'Kept exports', sentence });
   }
-  if (projects.length > 0) {
-    const one = projects.length === 1;
-    uses.push({
-      label: one ? 'Kept project' : 'Kept projects',
-      tip: `${one ? 'A copy kept of a project file uses' : 'Copies kept of project files use'} it: ${namesText(projects)} in the projects folder of the library.`,
-    });
-  }
-  if (settings.length > 0) {
-    uses.push({
-      label: 'Kept settings',
-      tip: `${settings.length === 1 ? 'A copy kept of the settings uses' : 'Copies kept of the settings use'} it: ${namesText(settings)} in the library folder.`,
-    });
-  }
-  const copies = exports.length + projects.length + settings.length;
-  const allNamed = !keep.exports || exports.length > 0;
+  const copies = Object.values(keep.in).flat().length;
   const release =
     copies === 1
       ? 'Once you move that copy to another folder, it no longer counts as using this file.'
       : 'Once you move those copies to another folder, they no longer count as using this file.';
+  const allNamed = !keep.exports || inCopies !== null;
   return {
     text: uses.length === 1 ? uses[0]!.label : 'Kept copies',
     muted: true,
     tip: [
-      ...uses.map((use) => use.tip),
+      ...uses.map((use) => use.sentence),
       ...(allNamed ? [release] : []),
       'Remove unused files leaves it.',
     ].join(' '),
