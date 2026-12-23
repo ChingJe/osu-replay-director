@@ -30,6 +30,7 @@ import { countryControl, pictureControl } from '../../ui/player-controls.ts';
 import { NUMBER_KINDS } from '../../ui/player-numbers.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { PanelContext } from './context.ts';
+import { allSame, ownValueRow, valueTextControl } from './own-value-rows.ts';
 import { badgesControl, monthlyControl } from './player-lists.ts';
 import { fieldsToReset, placeOffTip } from './place-use.ts';
 import { withTip } from './parts.ts';
@@ -91,11 +92,6 @@ function typedOf(clip: StyledClip, field: PlayerField): PlayerOverrides[PlayerFi
   return clip.player !== undefined && Object.hasOwn(clip.player, field)
     ? clip.player[field]
     : undefined;
-}
-
-/** Whether the values of every clip are the same one. */
-function allSame(values: readonly unknown[]): boolean {
-  return values.every((value) => JSON.stringify(value) === JSON.stringify(values[0]));
 }
 
 /** The data's value of `field` as typed into a field, or '' when the data has none. */
@@ -359,105 +355,35 @@ function fieldRow(
     control = built.control;
     below = built.below;
   } else {
-    control = textControl(field, typed, mixed, dataValue, write, reset);
-  }
-
-  if (off !== null) tip = off;
-  const label = el('span', { class: 'studio-row__label', text: LABELS[field] });
-  const resetButton = el('button', {
-    class: 'icon-btn icon-btn--sm player-reset',
-    attrs: {
-      type: 'button',
-      'aria-label': `Reset ${LABELS[field]}`,
-      'data-tip': `Back to the ${from}’s`,
-      'data-studio': `player-reset-${field}`,
-    },
-  });
-  resetButton.append(icon('rotate-ccw', 'sm'));
-  resetButton.style.visibility = anyTyped ? 'visible' : 'hidden';
-  resetButton.addEventListener('click', reset);
-  if (off !== null) {
-    for (const part of [...control.querySelectorAll<HTMLInputElement>('input'), resetButton]) {
-      part.disabled = true;
-      part.dataset.tip = off;
-    }
-  }
-  const main = el('div', { class: 'studio-row studio-row--player' }, [label, control, resetButton]);
-  return withTip(
-    el(
-      'div',
-      {
-        class: `studio-player-field${anyTyped ? ' studio-player-field--edited' : ''}${off === null ? '' : ' studio-data--off'}`,
-        attrs: { 'data-prop': `player:${field}`, 'data-focus-key': `player:${field}` },
+    const kind = NUMBER_KINDS[field];
+    control = valueTextControl({
+      name: `player-${field}`,
+      label: LABELS[field],
+      typed: mixed || typed[0] === undefined ? '' : typedText(field, typed[0]),
+      hint: dataValue,
+      mixed,
+      number: field !== 'name',
+      maxLength: field === 'name' ? PLAYER_LIMITS.name : 16,
+      parse: (raw) => {
+        if (kind === undefined) return raw;
+        const value = kind.parse(raw);
+        return value === null && !NULLABLE_NUMBER_FIELDS.includes(field) ? undefined : value;
       },
-      [main, below],
-    ),
-    tip,
-  );
-}
+      write: (value) => write(value as PlayerOverrides[PlayerField]),
+      reset,
+    });
+  }
 
-/**
- * The text field of a name or a number: empty follows the data, `none` is no value for a rank. A
- * text that is not a value of the field is put back as it was; what was last kept is remembered, so
- * that leaving the field again (Enter, then the blur) changes nothing a second time.
- */
-function textControl(
-  field: PlayerField,
-  typed: readonly unknown[],
-  mixed: boolean,
-  dataValue: string,
-  write: (value: PlayerOverrides[PlayerField]) => void,
-  reset: () => void,
-): HTMLElement {
-  const kind = NUMBER_KINDS[field];
-  let kept = mixed || typed[0] === undefined ? '' : typedText(field, typed[0]);
-  const input = el('input', {
-    class: mixed ? 'is-mixed' : '',
-    attrs: {
-      type: 'text',
-      value: kept,
-      placeholder: mixed ? 'Mixed' : dataValue === '' ? '—' : dataValue,
-      maxlength: field === 'name' ? String(PLAYER_LIMITS.name) : '16',
-      'aria-label': LABELS[field],
-      'data-field': `player-${field}`,
-    },
+  return ownValueRow({
+    prop: `player:${field}`,
+    label: LABELS[field],
+    control,
+    below,
+    typed: anyTyped,
+    reset,
+    resetName: `player-reset-${field}`,
+    resetTip: `Back to the ${from}’s`,
+    tip,
+    off,
   });
-  const done = (): void => {
-    // A field drawn over (its text given to the one that replaced it) commits nothing.
-    if (!input.isConnected || 'replaced' in input.dataset) return;
-    const raw = input.value.trim();
-    if (raw === kept) {
-      input.value = kept;
-      return;
-    }
-    if (raw === '') {
-      kept = '';
-      reset();
-      return;
-    }
-    if (kind === undefined) {
-      kept = raw;
-      write(raw);
-      return;
-    }
-    const value = kind.parse(raw);
-    if (value === undefined || (value === null && !NULLABLE_NUMBER_FIELDS.includes(field))) {
-      // Not a value of the field: the field goes back to what the clip has.
-      input.value = kept;
-      input.setAttribute('aria-invalid', 'true');
-      return;
-    }
-    input.removeAttribute('aria-invalid');
-    kept = raw;
-    write(value);
-  };
-  input.addEventListener('change', done);
-  input.addEventListener('blur', done);
-  input.addEventListener('keydown', (event) => {
-    event.stopPropagation();
-    if (event.key !== 'Enter') return;
-    done();
-    input.blur();
-  });
-  return el('label', { class: `input input--sm${field === 'name' ? '' : ' studio-num'}` }, [input]);
 }

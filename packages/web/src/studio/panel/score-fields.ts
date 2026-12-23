@@ -13,6 +13,7 @@ import { el } from '../../dom.ts';
 import { icon } from '../../ui/icons.ts';
 import { Select } from '../../ui/select.ts';
 import type { PanelContext } from './context.ts';
+import { allSame } from './own-value-rows.ts';
 import { withTip } from './parts.ts';
 import type {
   ListChange,
@@ -29,11 +30,6 @@ const OFF_TIP = 'This clip’s style does not draw it.';
 
 /** What the delete button says of rows it cannot delete. */
 const ONLY_ADDED_TIP = 'Only a row you added can be deleted; untick a row to leave it off';
-
-/** Whether every value of `values` is the first one. */
-function allSame(values: readonly unknown[]): boolean {
-  return values.every((value) => JSON.stringify(value) === JSON.stringify(values[0]));
-}
 
 /** The text a score's value is typed as, '' for none. */
 function textOf(format: (value: string | number) => string, value: string | number | null): string {
