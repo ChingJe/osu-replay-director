@@ -301,6 +301,23 @@ describe('what appears in the default folder during a reset, under a name of the
     expect(await filesIn(inHome('songs'))).toEqual(['theirs.txt']);
     expect(await holdsAll(away)).toBe(true);
   });
+
+  it('copies nothing through a link to an empty folder that comes then', async () => {
+    const empty = path.join(root, 'empty');
+    await mkdir(empty);
+    let looks = 0;
+    const osuFolderIn = async () => {
+      if (++looks === 2) await symlink(empty, inHome('songs'), 'junction');
+      return null;
+    };
+    const seen: string[][] = [];
+    const beforeStep = async () => void seen.push(await readdir(empty));
+    const location = service({ osuFolderIn, beforeStep });
+    await expect(location.resetLocation()).rejects.toThrow(inHome('songs'));
+    expect(seen.flat()).toEqual([]);
+    expect(await readdir(empty)).toEqual([]);
+    expect(await holdsAll(away)).toBe(true);
+  });
 });
 
 describe('a reset that the application ended in', () => {
