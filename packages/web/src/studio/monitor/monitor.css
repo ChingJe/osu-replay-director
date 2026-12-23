@@ -61,10 +61,12 @@
 .website-adds figure {
   margin: 0;
 }
+/* The frame's empty border is cut off, so that the card is large enough to read. */
 .website-adds canvas {
   display: block;
-  width: 100%;
+  width: 132%;
   height: auto;
+  margin: -9% -16%;
 }
 .website-adds__picture {
   background: #0b0e16;

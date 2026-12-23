@@ -78,7 +78,11 @@ function figure(caption: string, connected: boolean): HTMLElement {
 }
 
 export function openWebsiteDialog(actions: { setUp(): void; hide(): void }): void {
-  const dialog = openDialog({ title: 'What the osu! API adds', name: 'website-data' });
+  const dialog = openDialog({
+    title: 'What the osu! API adds',
+    name: 'website-data',
+    size: 'lg',
+  });
   dialog.body.append(
     el('div', { class: 'website-adds' }, [
       figure('Not connected', false),
