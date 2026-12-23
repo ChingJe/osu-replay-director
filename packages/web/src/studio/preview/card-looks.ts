@@ -4,7 +4,7 @@
  * restyling a card does, while splitting, moving or trimming cards does not).
  */
 
-import { resolveSceneChoice } from '@ord/core';
+import { cardChangesOf, resolveSceneChoice } from '@ord/core';
 import type { CardChanges, SceneChoice, SceneKind } from '@ord/core';
 import { cardClipsOf, cardLookKey } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
@@ -14,7 +14,7 @@ import { currentStyles } from '../../render/pack/installed-packs.ts';
 export interface CardLook {
   readonly kind: SceneKind;
   readonly look: SceneChoice;
-  /** The card's own player values and best scores; absent: the data's. */
+  /** The card's own player values, beatmap values and best scores; absent: the data's. */
   readonly own: CardChanges;
 }
 
@@ -33,7 +33,7 @@ export function cardLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): Map<
       looks.set(key, {
         kind: card.scene,
         look: resolveSceneChoice(card.scene, card, styles).choice,
-        own: { player: card.player, topPlays: card.topPlays },
+        own: cardChangesOf(card),
       });
     }
   }

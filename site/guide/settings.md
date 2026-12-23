@@ -60,7 +60,8 @@ How the files you add in the studio are brought in. See [Media](/guide/media).
 
 ## osu! API
 
-Optional. Setting it up is in [Getting started](/guide/getting-started#the-osu-api-optional).
+Optional and free. You make a key on the osu! website and paste it here: the steps are in
+[Getting started](/guide/getting-started#the-osu-api-optional).
 
 | Row                         | What it does                                                                                                                                                                                                    | Default |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |

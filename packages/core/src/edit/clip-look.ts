@@ -5,6 +5,7 @@
 
 import type { StyledType } from '../styles/element-types.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
+import type { BeatmapOverrides } from '../styles/beatmap-overrides.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import { hiddenModsOf } from '../scenes/hidden-mods.ts';
 import type { BoardRows } from '../widgets/board-rows.ts';
@@ -23,6 +24,8 @@ export interface StyledLook {
   theme: Readonly<ComponentTheme>;
   /** The player values it shows in place of the data's; they are part of what is drawn. */
   player?: PlayerOverrides | undefined;
+  /** The website's beatmap values it shows in place of the data's; part of what is drawn. */
+  beatmap?: BeatmapOverrides | undefined;
   /** The rows a leaderboard changed; part of what is drawn. */
   rows?: BoardRows | undefined;
   /** The best scores a results card changed; part of what is drawn. */
@@ -77,7 +80,7 @@ export function styleKey(
 }
 
 /**
- * The look of a clip as a string: its type, its style, its options, its theme, the player values it
+ * The look of a clip as a string: its type, its style, its options, its theme, the player and beatmap values it
  * shows, the rows and the best scores it changed, the mods it hides and its skin (the skin of its mod icons, or the skin and switch it is drawn with). Clips with the same key are drawn by one part. A card's type is
  * its scene's name (`playerCard`...), which no element type shares, so the key of a card never
  * equals an element's. A clip with neither player values nor rows has no part for them in its key.
@@ -86,6 +89,8 @@ export function lookKey(clip: Readonly<StyledLook>): string {
   const key = styleKey(clip);
   const own: string[] = [];
   if (clip.player !== undefined) own.push(pairsKey(clip.player));
+  // Named, as both kinds of values have a `playCount`.
+  if (clip.beatmap !== undefined) own.push(`{"beatmap":${pairsKey(clip.beatmap)}}`);
   if (clip.rows !== undefined) own.push(rowsKey(clip.rows));
   if (clip.topPlays !== undefined) own.push(rowsKey(clip.topPlays));
   // A clip drawn with a skin's images (it has the switch) is another look for each skin and

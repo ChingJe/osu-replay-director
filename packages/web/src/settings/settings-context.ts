@@ -21,6 +21,7 @@ import type {
 import { el } from '../dom.ts';
 import type { KeyChord } from '../keys/shortcuts.ts';
 import type { Prefs } from '../prefs/prefs.ts';
+import type { KeyStepsState } from './api-key-player.ts';
 
 /** What the page gives the settings (`setSettingsHost`). */
 export interface SettingsHost {
@@ -81,6 +82,10 @@ export interface WizardState {
   result: { ok: true } | { ok: false; code: string; message: string } | null;
   /** The user chose to set the API up again while credentials are stored. */
   redo: boolean;
+  /** Where the animation of the first step is; null to start it over. */
+  keySteps: KeyStepsState | null;
+  /** Stops the animation as last drawn; null while there is none. */
+  endKeySteps: (() => void) | null;
 }
 
 /** The Keyboard shortcuts table's editing, kept while the settings are open. */

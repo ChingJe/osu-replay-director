@@ -157,6 +157,11 @@ because a leaderboard was loaded, so for Auto and for a player the website does 
 false. The beatmap's website data (`beatmap.status.text`, `beatmap.favourites`…) does not depend
 on it.
 
+A card whose pack shows `beatmap.status`, `beatmap.favourites`, `beatmap.playCount` or
+`beatmap.rankedDate` (or their `.text`) has a **Beatmap** section in the inspector with those of
+the four it shows, and the names give what is typed there in place of the website's value. A name
+that is only compared with `null` does not count.
+
 A pack of version 3 needs osu-replay-director 0.3.0 or later; an earlier release refuses it and
 says that the pack needs a newer version.
 

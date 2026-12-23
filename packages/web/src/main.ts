@@ -52,6 +52,7 @@ import './layout-presets-ui/layout-presets.css';
 import './export-ui/export.css';
 import './help/help.css';
 import './settings/settings.css';
+import './settings/api-key.css';
 // The CSP forbids eval(); this module swaps PixiJS's generated-code paths for
 // eval-free ones. It must be imported before anything renders.
 import 'pixi.js/unsafe-eval';

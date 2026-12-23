@@ -276,6 +276,15 @@ Its **Credit** option draws a small "made with osu-replay-director" line in the 
 it is on for new cards; a card in a project saved before the option existed has it off. Switch it
 on or off in the card's options.
 
+A beatmap card has a **Beatmap** section with what the osu! website says of the beatmap: its
+**Status** (Ranked, Loved, Graveyard…), **Favourites**, **Plays** and **Ranked date** (typed as
+`2024-02-29`). Each field shows the website's value as a hint until you type your own over it, and
+the button beside it, or emptying the field, goes back to the website's. What you type is drawn
+without the osu! API too, so a card of a beatmap the website does not have can show these values as
+well. They belong to that card: another card keeps its own, splitting a card copies them to both
+halves, and a layout preset does not keep them. With several cards selected an edit sets the value
+in all of them. A vertical beatmap card draws none of the four, so it has no such section.
+
 A clip that shows the player's place on a leaderboard has a **Data** section of its own: a
 leaderboard, a results card, a text that writes `{rank}` and the thumbnail (its Data tab). It sets how
 the clip ranks (PP or Score), how many scores it lists

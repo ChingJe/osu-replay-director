@@ -3,7 +3,7 @@
  * card clips the way the studio's preview makes them.
  */
 
-import { boardQueryOf, sceneDataForCard } from '@ord/core';
+import { boardQueryOf, cardChangesOf, sceneDataForCard } from '@ord/core';
 import type { CardChanges, SceneChoice, SceneKind } from '@ord/core';
 import { cardClipsOf, cardLookKey } from '@ord/core/edit';
 import { currentStyles } from '../render/pack/installed-packs.ts';
@@ -31,7 +31,7 @@ export async function createCardViews(loaded: LoadedExport): Promise<Map<string,
         ...(card.skinId === undefined ? {} : { skinId: card.skinId }),
         ...(card.hiddenMods === undefined ? {} : { hiddenMods: card.hiddenMods }),
       },
-      own: { player: card.player, topPlays: card.topPlays },
+      own: cardChangesOf(card),
     });
   }
   try {

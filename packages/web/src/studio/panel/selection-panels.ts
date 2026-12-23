@@ -27,6 +27,7 @@ import { gameSoundSkinRow, hitsoundsRow, selectionSkinRows, skinRows } from './s
 import { transformHeading } from './transform-rows.ts';
 import { cardStyleRows } from './scene-inspector.ts';
 import { clipRowRows } from './board-rows.ts';
+import { clipBeatmapRows } from './beatmap-data.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { clipTopPlayRows } from './top-plays-list.ts';
 import { themeSectionOf } from './look-edits.ts';
@@ -112,6 +113,7 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
         found.map((place) => place.clip),
       ),
     );
+  rows.push(...clipBeatmapRows(ctx, cards));
   // The player values: every selected element and card whose style shows the player, whatever
   // their types, is edited together.
   rows.push(

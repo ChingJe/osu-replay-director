@@ -80,7 +80,7 @@ export function openScoreLinkDialog(options: ScoreLinkDialogOptions): void {
   body.append(
     el('p', {
       class: 'faint',
-      text: 'Paste the link of a score on the osu! website, such as https://osu.ppy.sh/scores/1234567890. Its replay is downloaded into the library.',
+      text: 'Paste the link of a score on the osu! website: https://osu.ppy.sh/scores/ and a number. Its replay is downloaded into the library.',
     }),
     el('div', { class: 'score-link__field' }, [
       el('label', { class: 'input' }, [icon('link'), input]),
@@ -174,7 +174,7 @@ function stageBody(stage: Stage): HTMLElement[] {
       return [
         el('p', {
           class: 'online-error',
-          text: 'This is not a link to a score: it should look like https://osu.ppy.sh/scores/1234567890.',
+          text: 'This is not a link to a score: it should be https://osu.ppy.sh/scores/ and a number.',
         }),
       ];
     case 'loading':

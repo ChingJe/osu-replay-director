@@ -2,7 +2,7 @@
 // them back as they were; every category's controls change and save the prefs (still there
 // after a restart); the search finds settings in every category and marks the words; shortcut
 // keys are rebound (with swap, keep both and reset, a click on another key moving the recording
-// to it) and the keys follow; the osu! API wizard against made-up answers (it works, the secret
+// to it) and the keys follow; the steps to an osu! API key; the osu! API wizard against made-up answers (it works, the secret
 // is refused, osu! cannot be reached); ffmpeg found and not found; no sideways scrolling at
 // 1280×720 and 1920×1080.
 import { mkdir, rm, writeFile } from 'node:fs/promises';
@@ -17,6 +17,7 @@ import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { savedPrefs } from './saved.ts';
 import { saveShot } from './shots.ts';
+import { untilValue } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -928,6 +929,107 @@ describe('the settings screen', () => {
     await page.keyboard.press('Escape');
   });
 
+  it('shows how to get an osu! API key: the words, the animation and what it adds', async () => {
+    await openSettings('api');
+    await page.waitForSelector('[data-api="wizard"][data-step="1"]');
+    expect(await page.textContent('.settings__lead')).toBe(
+      'Optional and free. You make a key on the osu! website and paste it here.',
+    );
+    expect(
+      await page.$$eval('.setting-wizard__list li', (lines) => lines.map((li) => li.textContent)),
+    ).toEqual([
+      'Open the osu! account settings: the button below, or your picture → Settings on the website.',
+      'Under OAuth, press New OAuth Application. Any name will do; leave Application Callback URLs empty.',
+      'Press Show client secret and copy the Client ID and the Client Secret. The website shows the secret only right after registering; if you missed it, press Reset client secret there.',
+    ]);
+    expect(await page.textContent('.settings__page')).not.toContain('localhost');
+
+    // The card, the leaderboard and the circles beside it are drawn.
+    await page.waitForFunction(() => {
+      const drawn = (selector: string, points: [number, number][]): boolean => {
+        const canvas = document.querySelector<HTMLCanvasElement>(selector);
+        const context = canvas?.getContext('2d');
+        return (
+          !!canvas &&
+          !!context &&
+          points.every(([x, y]) => {
+            const at = [Math.round(x * canvas.width), Math.round(y * canvas.height)] as const;
+            return context.getImageData(...at, 1, 1).data[3]! > 0;
+          })
+        );
+      };
+      return (
+        drawn('[data-api-adds="cards"] canvas', [
+          [0.13, 0.31],
+          [0.5, 0.7],
+        ]) &&
+        drawn('[data-api-adds="leaderboard"] canvas', [
+          [0.4, 0.1],
+          [0.83, 0.27],
+        ])
+      );
+    });
+
+    const caption = (): Promise<string | null> => page.textContent('.key-steps__caption');
+    const picture = (): Promise<string> => page.innerHTML('.key-steps__picture');
+    // It plays by itself.
+    await page.click('[data-key-step="1"]');
+    await page.waitForSelector('[data-key-step="2"][aria-current="step"]');
+    await page.click('[data-action="key-steps-play"][aria-label="Pause"]');
+    await page.waitForSelector('[data-action="key-steps-play"][aria-label="Play"]');
+    const captions = [
+      'Click your picture, then Settings',
+      'Under OAuth, press New OAuth Application',
+      'Type any name and press Register application',
+      'Press Show client secret and copy both',
+      'Paste the id and the secret here',
+    ];
+    const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+    for (const [size, width] of [
+      ['wide', 1280],
+      ['narrow', 640],
+    ] as const) {
+      await page.setViewportSize({ width, height: 720 });
+      const heights = new Set<number>();
+      for (const [i, words] of captions.entries()) {
+        await page.click(`[data-key-step="${i + 1}"][aria-label="Step ${i + 1}: ${words}"]`);
+        expect(await caption()).toBe(`${i + 1}. ${words}`);
+        heights.add((await box('.key-steps')).height);
+        await shot(`settings-api-step-${i + 1}-${size}.png`);
+      }
+      expect([...heights], `the heights of the animation, ${size}`).toHaveLength(1);
+      const text = await box('.setting-wizard__text');
+      const animation = await box('.key-steps');
+      if (size === 'wide') expect(animation.x).toBeGreaterThanOrEqual(text.x + text.width);
+      else expect(animation.y).toBeGreaterThanOrEqual(text.y + text.height);
+      const cut = await page.$$eval(
+        '.settings__content, .setting-wizard, .setting-wizard *, .api-adds, .api-adds__link',
+        (elements) =>
+          elements
+            .filter((element) => element instanceof HTMLElement)
+            .filter(
+              (element) =>
+                element.scrollWidth > element.clientWidth + 1 &&
+                getComputedStyle(element).display !== 'inline',
+            )
+            .map((element) => element.className),
+      );
+      expect(cut, size).toEqual([]);
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const paused = await picture();
+    await page.click('[data-action="key-steps-play"][aria-label="Play"]');
+    await untilValue(picture, (now) => now !== paused);
+    await closeSettings();
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openSettings('api');
+    await page.waitForSelector('[data-action="key-steps-play"][aria-label="Play"]');
+    expect(await caption()).toBe(`1. ${captions[0]}`);
+    await page.emulateMedia({ reducedMotion: null });
+    await closeSettings();
+  });
+
   it('sets up the osu! API: a refused secret, osu! unreachable, then working', async () => {
     await openSettings('api');
     await page.waitForSelector('[data-api="wizard"][data-step="1"]');
@@ -978,6 +1080,7 @@ describe('the settings screen', () => {
     expect(await page.isDisabled('[data-action="api-connect"]')).toBe(true);
     await page.click('[data-action="api-finish"]');
     await page.waitForSelector('[data-api="connected"]');
+    expect(await page.$('.api-adds')).toBeNull();
     expect(await page.textContent('[data-field="client-id"]')).toBe('12345');
     expect(await page.textContent('[data-field="requests"]')).toBe('1 / 30');
     expect(await page.textContent('[data-api="connected"]')).toContain('the test keychain');
