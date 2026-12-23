@@ -226,7 +226,7 @@ describe('the notice', () => {
     ).toBe(
       'Moved 3 clips for YouTube Shorts. ' +
         'The lower elements are 36 px too tall for this area: they stop at the gameplay. ' +
-        'Error, Combo and PP still reach into the covered side. ' +
+        'Error, Combo and PP still reach into what is covered. ' +
         'Keys and Logo are locked and stay.',
     );
     const toast = allOf(FakeElement.body, '.toast')[0]!;

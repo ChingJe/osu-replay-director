@@ -163,9 +163,10 @@ edge of the gameplay, and the notice says how many pixels it lacks. When an elem
 is too tall already touches the gameplay, that whole group stays where it is, and the notice names
 the element. It happens once: choose another platform later and nothing moves until you press it
 again. The notice names what had to stay behind: elements on locked tracks, and those in the covered
-part that there is no room for. It also names the elements that still reach into the
-covered left or right side or into the block of the buttons, which you move yourself. An element that
-stands wholly inside that block is not named, and a side does not count for an element that touches
+part that there is no room for. Of the elements above and below
+the gameplay it also names those that still reach into the covered left or right side or into the
+block of the buttons, which you move yourself. An element at the height of the gameplay is
+never named, nor is one that stands wholly inside that block; and a side does not count for an element that touches
 the edge of the picture there.
 
 **Save frame** above the monitor (Ctrl+Shift+E) keeps the frame at the playhead as a PNG picture, at

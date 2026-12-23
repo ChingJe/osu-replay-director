@@ -27,7 +27,6 @@ export function safeRect(fraction: number, frame: Readonly<LayoutRect>): LayoutR
   return { x: (frame.width - width) / 2, y: (frame.height - height) / 2, width, height };
 }
 
-/** How far down a box goes: from `top` to `bottom`. */
 export interface Reach {
   readonly top: number;
   readonly bottom: number;
@@ -41,7 +40,7 @@ export interface SnapLines {
   readonly partOfX?: readonly (Reach & { readonly at: number })[];
 }
 
-/** The vertical lines there are for a box that would have `reachAt(x)` once it is on the line at `x`. */
+/** `reachAt`: the box's reach once it is on the line at `x`. */
 export function linesAcross(
   { x, partOfX = [] }: SnapLines,
   reachAt: (x: number) => Reach,

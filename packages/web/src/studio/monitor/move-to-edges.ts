@@ -48,7 +48,7 @@ function edgesNotice(
   say(plan.stays, 'stays in the covered part.', 'stay in the covered part.');
   tellTooTall('above', plan.tooTall.above);
   tellTooTall('below', plan.tooTall.below);
-  say(plan.beside, 'still reaches into the covered side.', 'still reach into the covered side.');
+  say(plan.beside, 'still reaches into what is covered.', 'still reach into what is covered.');
   say(plan.locked, 'is locked and stays.', 'are locked and stay.');
   const { size } = plan.moves;
   const area =

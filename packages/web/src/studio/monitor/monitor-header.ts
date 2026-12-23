@@ -153,7 +153,7 @@ export class MonitorHeader {
       options: PLATFORM_AREAS,
       value: platformAreas.get(),
       small: true,
-      tip: 'Shades what the platform’s own buttons and text cover on a phone (an estimate)',
+      tip: 'Shades what a phone cuts off, and what the platform’s text and buttons cover',
       name: 'platform-areas',
       panel: { value: 'custom', element: custom.element },
       onChange: (value) => {

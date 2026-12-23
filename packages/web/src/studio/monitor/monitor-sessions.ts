@@ -152,8 +152,7 @@ export function sizeClip(
   const { box, map, inverse } = target;
   const corner = apply(map, [box.x + box.width, box.y + box.height]);
   const lines = linesAround(targets, new Set([id]), frame);
-  /** How far down the whole box goes while its corner is at `x`, `y`. */
-  const reachOf = ({ x, y }: Point): Reach => {
+  const reachWithCornerAt = ({ x, y }: Point): Reach => {
     const [right, bottom] = apply(inverse, [x, y]);
     const down = [box.x, right].flatMap((px) =>
       [box.y, bottom].map((py) => apply(map, [px, py])[1]),
@@ -166,7 +165,12 @@ export function sizeClip(
       let goes = { x: corner[0] + (pointer.x - from.x), y: corner[1] + (pointer.y - from.y) };
       let guides: Guide[] = [];
       if (snap) {
-        const snapped = snapMove({ ...goes, width: 0, height: 0 }, lines, SNAP_DISTANCE, reachOf);
+        const snapped = snapMove(
+          { ...goes, width: 0, height: 0 },
+          lines,
+          SNAP_DISTANCE,
+          reachWithCornerAt,
+        );
         goes = { x: tidy(snapped.rect.x), y: tidy(snapped.rect.y) };
         guides = snapped.guides;
       }

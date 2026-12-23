@@ -61,9 +61,8 @@ export function factorOf(anchor: Point, grabbed: Point, pointer: Point): number 
 }
 
 /**
- * `factor`, changed so that the corner the drag moves (from `grabbed`, about `anchor`) lands on the
- * nearest line of `lines` within the snap distance, whichever of the two axes is nearer; and the
- * guide of that line. `bounds`: what is scaled, as it is at a factor of 1. `factor` itself when `lines` is null or nothing is near.
+ * `factor`, changed so that the corner that goes from `grabbed` about `anchor` lands on the nearest
+ * line, and that line's guide. `bounds`: what is scaled, at a factor of 1.
  */
 export function scaledTo(
   anchor: Point,
