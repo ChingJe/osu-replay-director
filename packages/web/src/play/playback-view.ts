@@ -350,8 +350,11 @@ function mountOnce(
       looks.wantedLook(),
       skins.held,
     );
-    if (again === 'later') return skins.followLater();
-    if (again === 'now') return reload(ctx.here());
+    if (again !== 'keep') {
+      if (again === 'later') skins.followLater();
+      else reload(ctx.here());
+      return;
+    }
     // Auto's cursor is worked out again in place: the project's, after an undo or a layout preset.
     ctx.loaded?.auto?.options.apply(looks.wanted().auto);
     // Skins the project's clips came to draw with are loaded beside the first one's, and the
