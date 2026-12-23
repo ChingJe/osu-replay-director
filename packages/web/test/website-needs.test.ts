@@ -124,6 +124,39 @@ describe('what a video draws of the website', () => {
     }
   });
 
+  const playerInfoSets = profileStyles.filter(
+    ({ type, options }) => type === 'playerInfo' && options.some(({ key }) => key === 'ranks'),
+  );
+
+  it.each([
+    ['ranks', ['globalRank', 'countryRank', 'country']],
+    ['country', ['country']],
+  ] as const)('leaves out what Player info’s option %s switches off', (option, fields) => {
+    expect(playerInfoSets.length).toBeGreaterThan(1);
+    for (const style of playerInfoSets) {
+      const clip = typedClip(style);
+      const shown = playerFieldsOf(currentStyles(), ownerOf(clip));
+      const hidden = fields.filter((field) => shown.includes(field));
+      // A vertical style has neither a country nor the option for one.
+      if (hidden.length === 0) continue;
+      for (const field of hidden) delete clip.player![field];
+      expect(playerNeeds(currentStyles(), [clip]).player).toBe(true);
+      clip.options = { [option]: false };
+      expect(playerNeeds(currentStyles(), [clip]).player).toBe(false);
+    }
+  });
+
+  it('needs nothing of a Player info with its ranks, country and picture off', () => {
+    for (const style of playerInfoSets) {
+      const clip = typedClip(style);
+      delete clip.player;
+      clip.options = { ranks: false, country: false, avatar: false };
+      expect(playerNeeds(currentStyles(), [clip])).toMatchObject({ player: false, untyped: false });
+      clip.options = { ranks: false, country: false };
+      expect(playerNeeds(currentStyles(), [clip]).player).toBe(true);
+    }
+  });
+
   it('asks for no best scores of a results card that lists none', () => {
     const off = only('results', (clip) => {
       typeOver(clip);

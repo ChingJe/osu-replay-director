@@ -49,7 +49,7 @@ const OF_THE_PLAY: ReadonlySet<PlayerField> = new Set(['name', 'place']);
 
 type Part = PlayerField | 'topPlays';
 
-/** What each option of a built-in card leaves out of the picture when it is off. */
+/** What each option of a built-in style leaves out of the picture when it is off. */
 const SWITCHED: Readonly<Partial<Record<StyledType, Readonly<Record<string, readonly Part[]>>>>> = {
   playerCard: {
     cover: ['cover'],
@@ -58,6 +58,8 @@ const SWITCHED: Readonly<Partial<Record<StyledType, Readonly<Record<string, read
     facts: ['accuracy', 'playCount', 'playTime', 'level'],
   },
   results: { topPlays: ['topPlays'] },
+  // The country code is drawn beside the country rank, so it goes with the ranks.
+  playerInfo: { ranks: ['globalRank', 'countryRank', 'country'], country: ['country'] },
 };
 
 export const ownerOf = (clip: StyledClip): BoardOwner => ({
