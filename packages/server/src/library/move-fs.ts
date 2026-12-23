@@ -5,12 +5,13 @@
 
 import { randomUUID } from 'node:crypto';
 import type { Dirent } from 'node:fs';
-import { readdir, stat, unlink, writeFile } from 'node:fs/promises';
+import { lstat, readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { dataPaths } from '../data-dir.ts';
 import { existingAncestor } from '../fs/free-space.ts';
 import { caseInsensitiveAt } from '../installs/folder-overlap.ts';
-import { ownName, writeCheckName } from './own-names.ts';
+import { isEmptySkeletonFolder } from './library-setting.ts';
+import { isWriteCheck, ownName, writeCheckName, writtenName } from './own-names.ts';
 
 /** What a library folder holds of the application's own (see `ownName`), relative to it. */
 export interface Tree {
@@ -22,6 +23,10 @@ export interface Tree {
   bytes: number;
   /** The other entries of the root, which are not looked into. */
   others: string[];
+}
+
+function byName(a: Dirent, b: Dirent): number {
+  return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
 }
 
 export async function ignoresCaseIn(library: string): Promise<boolean> {
@@ -44,7 +49,7 @@ export async function readTree(root: string): Promise<Tree> {
       if (relative === '' && (error as NodeJS.ErrnoException).code === 'ENOENT') return;
       throw error;
     }
-    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    entries.sort(byName);
     for (const entry of entries) {
       const name = relative === '' ? ownName(entry, ignoresCase) : entry.name;
       if (name === null) {
@@ -69,6 +74,35 @@ export async function readTree(root: string): Promise<Tree> {
   };
   await walk('');
   return tree;
+}
+
+/**
+ * The first entry of `folder` that has a name of the application's, whatever it is; the empty
+ * folders a library makes when it opens do not count, nor does what a copy of `copied` made.
+ */
+export async function ownNameIn(folder: string, copied?: Tree): Promise<string | null> {
+  const made = new Set([
+    ...(copied?.dirs ?? []),
+    ...(copied?.files ?? []).map((file) => file.path),
+  ]);
+  const entries = (await readdir(folder, { withFileTypes: true })).sort(byName);
+  const names = new Set(entries.map(({ name }) => name));
+  for (const entry of entries) {
+    const written = writtenName(entry.name, true);
+    if (written === null || made.has(entry.name)) continue;
+    if (copied !== undefined && isWriteCheck(entry.name)) continue;
+    if (await isEmptySkeletonFolder(folder, entry)) continue;
+    if (written === entry.name) return entry.name;
+    // In other letters: only the folder itself tells whether the two are one name.
+    const isOne =
+      !names.has(written) &&
+      (await lstat(path.join(folder, written)).then(
+        () => true,
+        () => false,
+      ));
+    if (isOne) return entry.name;
+  }
+  return null;
 }
 
 /** The osu! folder among the application's own folders, or the library folder itself. */

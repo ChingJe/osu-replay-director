@@ -9,6 +9,7 @@
  * confirmed (see `library-entry.ts`).
  */
 
+import type { Dirent } from 'node:fs';
 import { mkdir, readdir, rename, rmdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { LibraryProblem } from '@ord/core';
@@ -125,12 +126,16 @@ export async function confirmPlaces(file: string, places: readonly string[]): Pr
   await writeLibrarySetting(file, { ...setting, linkedFolders });
 }
 
+export async function isEmptySkeletonFolder(dir: string, entry: Dirent): Promise<boolean> {
+  if (!entry.isDirectory() || !SKELETON.has(entry.name)) return false;
+  return (await readdir(path.join(dir, entry.name))).length === 0;
+}
+
 /** Whether `dir` holds only the empty folders a library makes when it opens (see `dataPaths`). */
 export async function isEmptySkeleton(dir: string): Promise<boolean> {
   try {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
-      if (!entry.isDirectory() || !SKELETON.has(entry.name)) return false;
-      if ((await readdir(path.join(dir, entry.name))).length > 0) return false;
+      if (!(await isEmptySkeletonFolder(dir, entry))) return false;
     }
     return true;
   } catch {

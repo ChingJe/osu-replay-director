@@ -50,7 +50,7 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, Told>> = {
   ],
   INTERNAL: ['general', 'Something went wrong in the application.'],
   READ_ONLY: ['general', 'Items from an osu! folder are read-only and cannot be changed here.'],
-  TARGET_NOT_EMPTY: ['general', 'The destination folder must be empty.'],
+  TARGET_NOT_EMPTY: ['server', 'The destination folder must be empty.'],
   NO_SPACE: ['server', 'There is not enough free space at the destination.'],
   LIBRARY_MOVING: ['general', 'The library is being moved. Try again when the move has finished.'],
   IMPORT_RUNNING: [

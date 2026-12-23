@@ -24,7 +24,12 @@ export function problemError(problem: MoveProblem, place: string | null = null):
     case 'chooseOsu':
       return new OrdError('WRITE_FAILED', CHOOSE_OSU_AGAIN);
     case 'notEmpty':
-      return new OrdError('TARGET_NOT_EMPTY', 'The folder is not empty.');
+      return new OrdError(
+        'TARGET_NOT_EMPTY',
+        place === null
+          ? 'The destination folder must be empty.'
+          : `${place} has a name that the library needs there, so nothing was moved. Move it to another folder or rename it, then try again.`,
+      );
     case 'noSpace':
       return new OrdError('NO_SPACE', 'The drive has too little free space for the library.');
     case 'fixed':

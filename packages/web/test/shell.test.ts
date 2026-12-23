@@ -141,7 +141,10 @@ describe('messages', () => {
       ],
       INTERNAL: ['An internal error occurred.', /^Something went wrong in the application\.$/],
       READ_ONLY: ['Only imported items can be deleted.', /read-only/],
-      TARGET_NOT_EMPTY: ['The folder is not empty.', /must be empty/],
+      TARGET_NOT_EMPTY: [
+        '/home/me/library/songs has a name that the library needs there.',
+        'the same',
+      ],
       NO_SPACE: ['The drive ran out of space; nothing was imported.', 'the same'],
       LIBRARY_MOVING: ['The library is being moved already.', /when the move has finished\.$/],
       IMPORT_RUNNING: ['Files are being imported.', /or cancel them, then try again\.$/],

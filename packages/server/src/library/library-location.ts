@@ -24,7 +24,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { constants, copyFile, mkdir, readdir, rename, stat } from 'node:fs/promises';
+import { mkdir, readdir, rename, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type {
   LeftBehind,
@@ -75,7 +75,7 @@ import { USE_PROBLEM_MESSAGES, checkUse } from './library-use.ts';
 import { closedText, enterLibrary, resolveLibraryDir } from './library-entry.ts';
 import type { EntryOptions } from './library-entry.ts';
 import { libraryPlaces } from '../installs/library-places.ts';
-import { isWritable, osuInTree, readTree, underFile } from './move-fs.ts';
+import { isWritable, osuInTree, ownNameIn, readTree, underFile } from './move-fs.ts';
 import type { Tree } from './move-fs.ts';
 import { PhaseReporter } from './move-progress.ts';
 
@@ -102,6 +102,12 @@ function moveError(error: unknown, unfinished?: string): unknown {
   }
   return filesystemFailure(error, unfinished ?? 'nothing was moved', 'both') ?? error;
 }
+
+/**
+ * What a target is: a folder the user picked, the one a check answered with, or the default folder
+ * that the user asked to go back to, which may hold other things than the application's.
+ */
+type Target = 'picked' | 'checked' | 'reset';
 
 /** The steps of a move, for {@link LibraryLocationOptions.beforeStep}. */
 export type MoveStep =
@@ -228,27 +234,19 @@ export class LibraryLocationService {
    * it already holds other things.
    */
   async checkMove(target: string): Promise<MoveCheck> {
-    return this.#check(normaliseTarget(target), true);
+    return this.#check(normaliseTarget(target), 'picked');
   }
 
-  /** `library.checkMove` of `resolved`, used as it is unless `pick` lets it pick a subfolder. */
-  async #check(resolved: string, pick: boolean): Promise<MoveCheck> {
-    if (pick) resolved = await this.#destinationIn(resolved);
+  async #check(resolved: string, kind: Target): Promise<MoveCheck> {
+    if (kind === 'picked') resolved = await this.#destinationIn(resolved);
     const tree = await readTree(this.path);
     const freeBytes = await (this.#options.freeSpace ?? freeSpace)(resolved);
     const osu = await this.#osuInLibrary(tree);
-    const problem = await this.#problemOf(resolved, tree, osu, freeBytes);
+    const { problem, place = null } = await this.#problemOf(resolved, kind, tree, osu, freeBytes);
     return {
       target: resolved,
       problem,
-      place:
-        problem === 'linkedFolder'
-          ? path.join(this.path, tree.links[0]!)
-          : problem === 'holdsOsu'
-            ? osu
-            : problem === 'knownSongs'
-              ? ((await this.#options.knownSongsAt?.(resolved)) ?? null)
-              : null,
+      place,
       files: tree.files.length,
       bytes: tree.bytes,
       freeBytes,
@@ -303,13 +301,15 @@ export class LibraryLocationService {
    * did not see.
    */
   move(target: string): Promise<LibraryLocation> {
-    return this.#moveTo(normaliseTarget(target));
+    return this.#moveTo(normaliseTarget(target), 'checked');
   }
 
   /** See `library.resetLocation`. */
   async resetLocation(): Promise<LibraryLocation> {
     const { defaultDir, fixed, settingsFile } = this.#options;
-    if (fixed || !(await sameFolder(this.path, defaultDir))) return this.#moveTo(defaultDir);
+    if (fixed || !(await sameFolder(this.path, defaultDir))) {
+      return this.#moveTo(defaultDir, 'reset');
+    }
     const problem = await this.problem();
     if (problem === null || problem.kind === 'insideOsu') return this.location();
     // The default library is open already: only the choice that could not be followed goes, which
@@ -327,48 +327,58 @@ export class LibraryLocationService {
   /** The first problem of moving the library to `target` (see `MoveProblem` for the order). */
   async #problemOf(
     target: string,
+    kind: Target,
     tree: Tree,
     osuInLibrary: string | null,
     freeBytes: number | null,
-  ): Promise<MoveProblem | null> {
-    if (this.#options.fixed) return 'fixed';
-    if (tree.links.length > 0) return 'linkedFolder';
-    if (osuInLibrary !== null) return 'holdsOsu';
+  ): Promise<{ problem: MoveProblem | null; place?: string }> {
+    if (this.#options.fixed) return { problem: 'fixed' };
+    const [link] = tree.links;
+    if (link !== undefined) return { problem: 'linkedFolder', place: path.join(this.path, link) };
+    if (osuInLibrary !== null) return { problem: 'holdsOsu', place: osuInLibrary };
     let realTarget: string;
     try {
       realTarget = await realPathOf(target);
     } catch (error) {
       // A file where a folder of the path should be, or a folder that cannot be looked into.
       const code = (error as NodeJS.ErrnoException).code;
-      if (code === 'ENOTDIR' || code === 'ELOOP') return 'notFolder';
-      if (code === 'EACCES' || code === 'EPERM') return 'notWritable';
+      if (code === 'ENOTDIR' || code === 'ELOOP') return { problem: 'notFolder' };
+      if (code === 'EACCES' || code === 'EPERM') return { problem: 'notWritable' };
       throw error;
     }
-    if (await underFile(target)) return 'notFolder';
+    if (await underFile(target)) return { problem: 'notFolder' };
     const realLibrary = await realPathOf(this.path);
     const caseInsensitive =
       (await caseInsensitiveAt(realLibrary)) || (await caseInsensitiveAt(realTarget));
     const inLibrary = folderContains(realLibrary, realTarget, caseInsensitive);
     const holdsLibrary = folderContains(realTarget, realLibrary, caseInsensitive);
-    if (inLibrary && holdsLibrary) return 'same';
-    if (inLibrary) return 'insideLibrary';
-    if (holdsLibrary) return 'containsLibrary';
-    if ((await this.#options.knownSongsAt?.(target)) != null) return 'knownSongs';
-    if (await this.#options.overlapsOsu(target)) return 'overlapsOsu';
-    if (await this.#options.mustChooseOsu?.()) return 'chooseOsu';
-    if (await overlapsAny([target], this.#options.cacheDir)) return 'overlapsCache';
+    if (inLibrary && holdsLibrary) return { problem: 'same' };
+    if (inLibrary) return { problem: 'insideLibrary' };
+    if (holdsLibrary) return { problem: 'containsLibrary' };
+    const songs = (await this.#options.knownSongsAt?.(target)) ?? null;
+    if (songs !== null) return { problem: 'knownSongs', place: songs };
+    if (await this.#options.overlapsOsu(target)) return { problem: 'overlapsOsu' };
+    if (await this.#options.mustChooseOsu?.()) return { problem: 'chooseOsu' };
+    if (await overlapsAny([target], this.#options.cacheDir)) return { problem: 'overlapsCache' };
     let entries: string[] | null = null;
     try {
       const info = await stat(target);
-      if (!info.isDirectory()) return 'notFolder';
+      if (!info.isDirectory()) return { problem: 'notFolder' };
       entries = await readdir(target);
     } catch {
       // Not there yet: it is created.
     }
-    if (entries !== null && !(await this.#isEmptyTarget(target))) return 'notEmpty';
-    if (!(await isWritable(target))) return 'notWritable';
-    if (freeBytes !== null && freeBytes < tree.bytes + spaceMargin(tree.bytes)) return 'noSpace';
-    return null;
+    if (entries !== null && kind === 'reset') {
+      const name = await ownNameIn(target);
+      if (name !== null) return { problem: 'notEmpty', place: path.join(target, name) };
+    } else if (entries !== null && !(await this.#isEmptyTarget(target))) {
+      return { problem: 'notEmpty' };
+    }
+    if (!(await isWritable(target))) return { problem: 'notWritable' };
+    if (freeBytes !== null && freeBytes < tree.bytes + spaceMargin(tree.bytes)) {
+      return { problem: 'noSpace' };
+    }
+    return { problem: null };
   }
 
   /** See `library.checkUse`. */
@@ -484,11 +494,11 @@ export class LibraryLocationService {
     );
   }
 
-  async #moveTo(target: string): Promise<LibraryLocation> {
+  async #moveTo(target: string, kind: Target): Promise<LibraryLocation> {
     if (this.#options.fixed) throw problemError('fixed');
     return this.#change(async () => {
       await this.#old.settle();
-      const check = await this.#check(target, false);
+      const check = await this.#check(target, kind);
       if (check.problem !== null) throw problemError(check.problem, check.place);
       // The default folder under another spelling (case, a link) is used under its own, which
       // the next start looks for (and finds a renamed-aside copy of) by name.
@@ -550,21 +560,20 @@ export class LibraryLocationService {
       }
     };
     const places = { from: await placeAt(from), to: { folder: to, real: null } as Place };
-    const removeCopy = () => copy.remove(places, tree, copied, this.#options.warn);
+    const refuseOthers = async (): Promise<void> => {
+      const name = await ownNameIn(to, tree);
+      if (name !== null) throw problemError('notEmpty', path.join(to, name));
+    };
+    const removeCopy = () => copy.remove(places, copied, this.#options.warn);
     try {
       await mkdir(to, { recursive: true });
       places.to = await placeAt(to);
-      for (const dir of tree.dirs) await mkdir(path.join(to, dir), { recursive: true });
+      for (const dir of tree.dirs) await copy.makeFolder(dir);
 
       const copying = new PhaseReporter('copy', total, tree.bytes, onProgress);
       for (const file of tree.files) {
         await beforeStep?.('copy', file.path);
-        await copyFile(
-          path.join(from, file.path),
-          path.join(to, file.path),
-          constants.COPYFILE_EXCL,
-        );
-        copy.files.push(file.path);
+        await copy.copyFile(from, file.path);
         copying.step(file.size);
       }
       copying.end();
@@ -583,7 +592,7 @@ export class LibraryLocationService {
         verifying.step(file.size);
       }
       verifying.end();
-      for (const folder of copy.folders(tree, to)) {
+      for (const folder of copy.folders(tree)) {
         if (!(await flushFolder(folder))) holdBack(folder);
       }
     } catch (error) {
@@ -606,6 +615,7 @@ export class LibraryLocationService {
       // The setting names the verified copy before the old folder goes away: if the application
       // ends from here on, it opens a complete library (and removes the old folder at start).
       await beforeStep?.('settings');
+      await refuseOthers();
       const { real: asideReal } = await placeRenamed(places.from, aside);
       const real = { from: places.from.real, to: places.to.real, aside: asideReal };
       const dirs = new Set(tree.dirs);
@@ -620,10 +630,12 @@ export class LibraryLocationService {
       // Were the settings to name the old folder again, it would have to be whole.
       if (written.includes(false)) for (const file of tree.files) unflushed.add(file.path);
       await beforeStep?.('switch');
+      await refuseOthers();
       const now = await readTree(from);
       const mayMove = now.others.length === 0 && osuInTree(now) === null;
       renamed = mayMove && (await this.#setAside(from, aside));
       await beforeStep?.('reopen');
+      await copy.noteOpening();
       this.#options.onSwitch(await this.#options.library.relocate(to, 'move'), 'move');
     } catch (error) {
       if (await this.#rollBack(from, renamed ? aside : null, previousSetting)) {

@@ -145,6 +145,8 @@ export type MoveProblem =
   /**
    * The target is a folder with something in it (only empty or new folders are accepted): for
    * `library.checkMove`, the `osu-replay-director` folder inside a chosen folder that holds things.
+   * The default folder may hold other things for `library.resetLocation`, but none with a name the
+   * application uses.
    */
   | 'notEmpty'
   /** The target (or the folder that would hold it) cannot be written. */

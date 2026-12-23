@@ -122,7 +122,7 @@ export const API_ERROR_CODES = [
   'INTERNAL',
   /** Asked to delete or change an item of a local osu! installation or a built-in skin. */
   'READ_ONLY',
-  /** The folder to move the library to is not empty. */
+  /** The folder to move the library to holds what may not be there. */
   'TARGET_NOT_EMPTY',
   /** The drive to move the library to has too little free space. */
   'NO_SPACE',
@@ -371,7 +371,11 @@ export interface IpcContract
    * `library.location`, `library.checkMove`) answer as usual.
    */
   'library.move': { request: { token: string }; response: LibraryLocation };
-  /** Moves the library back to the default folder, like `library.move`; nothing when it is there. */
+  /**
+   * Moves the library back to the default folder, like `library.move`; nothing when it is there.
+   * Other things in that folder stay as they are; TARGET_NOT_EMPTY names one whose name the library
+   * needs.
+   */
   'library.resetLocation': { request: EmptyRequest; response: LibraryLocation };
   /**
    * Checks whether the folder `folder` names (a `dialog.pickFolder` token) can be used as the

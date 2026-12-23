@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
-import { rename, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, rename, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { snapshotTree } from '../../../test-support/stable-install.ts';
 import type {
   LibraryLocationOptions,
   LibraryLocationService,
@@ -80,6 +81,15 @@ async function move(failing: MoveStep | null, act?: () => Promise<void>): Promis
   };
   await service({ beforeStep })
     .move(at('new'))
+    .catch(() => {});
+}
+
+async function resetTo(failing: MoveStep | null): Promise<void> {
+  const beforeStep = (step: MoveStep) => {
+    if (step === failing) throw new Error('the step failed');
+  };
+  await service({ beforeStep })
+    .resetLocation()
     .catch(() => {});
 }
 
@@ -172,6 +182,42 @@ it.each([
       await findsTheLibrary(left % 2 === 0);
       expect(await opensAll(), `after ${left} changes`).toBe(true);
       await nothingIsLost();
+    }
+  },
+  60_000,
+);
+
+it.each([
+  ['succeeds', null],
+  ['fails after the settings are written', 'switch'],
+  ['fails after the old folder was renamed', 'reopen'],
+] as [string, MoveStep | null][])(
+  'leaves the things in the default folder alone when a reset that %s is cut short',
+  async (_what, failing) => {
+    const theirs = path.join(at('old'), 'theirs');
+    const beginBeside = async (): Promise<Record<string, string>> => {
+      await removeTempRoot(root);
+      await begin('x');
+      await mkdir(path.join(theirs, 'deep'), { recursive: true });
+      await writeFile(path.join(theirs, 'deep', 'a.osu'), 'theirs');
+      return snapshotTree(theirs);
+    };
+    let before = await beginBeside();
+    run.made = 0;
+    await resetTo(failing);
+    const all = run.made;
+    expect(all).toBeGreaterThan(15);
+    expect(library.dataDir()).toBe(at(failing === null ? 'old' : 'x'));
+    for (let left = 0; left < all; left += 2) {
+      before = await beginBeside();
+      run.left = left;
+      await resetTo(failing);
+      run.left = Infinity;
+      await nothingIsLost();
+      await startAgain();
+      expect(await opensAll(), `after ${left} changes`).toBe(true);
+      await nothingIsLost();
+      expect(await snapshotTree(theirs)).toEqual(before);
     }
   },
   60_000,
