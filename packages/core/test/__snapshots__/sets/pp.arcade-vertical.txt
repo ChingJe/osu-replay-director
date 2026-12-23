@@ -5,9 +5,9 @@ group#known 0,0 324x182
   group#shaken 0,0 316x174
     group#numbers 0,0 316x174
       group#main-line 0,0 316x174
-        group#main-fit 68,27.2 180x96
-          text#value 144,76.8 0x0 "515" numbers 96 w900 right/baseline #000000
-          text#unit 148,76.8 0x0 "pp" numbers 32 w900 left/baseline #000000
+        group#main-fit 79.75,37.6 156.5x83
+          text#value 124.5,66.4 0x0 "515" numbers 83 w900 right/baseline #000000
+          text#unit 128.5,66.4 0x0 "pp" numbers 28 w900 left/baseline #000000
     group#second 0,0 316x174
       group#second-fit 55.7,129.8 204.6x34
         text#second-label 0,27.2 0x0 "if FC" body 28 w900 left/baseline #000000
@@ -20,9 +20,9 @@ group#known 0,0 324x182
   group#shaken 0,0 316x174
     group#numbers 0,0 316x174
       group#main-line 0,0 316x174
-        group#main-fit 68,27.2 180x96
-          text#value 144,76.8 0x0 "515" numbers 96 w900 right/baseline #000000
-          text#unit 148,76.8 0x0 "pp" numbers 32 w900 left/baseline #000000
+        group#main-fit 79.75,37.6 156.5x83
+          text#value 124.5,66.4 0x0 "515" numbers 83 w900 right/baseline #000000
+          text#unit 128.5,66.4 0x0 "pp" numbers 28 w900 left/baseline #000000
     group#second 0,0 316x174
       group#second-fit 55.7,129.8 204.6x34
         text#second-label 0,27.2 0x0 "if FC" body 28 w900 left/baseline #000000
@@ -35,9 +35,9 @@ group#known 0,0 324x182
   group#shaken 0,0 316x174
     group#numbers 0,0 316x174
       group#main-line 0,0 316x174
-        group#main-fit 68,27.2 180x96
-          text#value 144,76.8 0x0 "515" numbers 96 w900 right/baseline #000000
-          text#unit 148,76.8 0x0 "pp" numbers 32 w900 left/baseline #000000
+        group#main-fit 79.75,37.6 156.5x83
+          text#value 124.5,66.4 0x0 "515" numbers 83 w900 right/baseline #000000
+          text#unit 128.5,66.4 0x0 "pp" numbers 28 w900 left/baseline #000000
     group#second 0,0 316x174
       group#second-fit 55.7,129.8 204.6x34
         text#second-label 0,27.2 0x0 "if FC" body 28 w900 left/baseline #000000
@@ -50,9 +50,9 @@ group#known 0,0 324x182
   group#shaken 0,0 316x174
     group#numbers 0,0 316x174
       group#main-line 0,0 316x174
-        group#main-fit 68,27.2 180x96
-          text#value 144,76.8 0x0 "515" numbers 96 w900 right/baseline #000000
-          text#unit 148,76.8 0x0 "pp" numbers 32 w900 left/baseline #000000
+        group#main-fit 79.75,37.6 156.5x83
+          text#value 124.5,66.4 0x0 "515" numbers 83 w900 right/baseline #000000
+          text#unit 128.5,66.4 0x0 "pp" numbers 28 w900 left/baseline #000000
     group#second 0,0 316x174
       group#second-fit 55.7,129.8 204.6x34
         text#second-label 0,27.2 0x0 "if FC" body 28 w900 left/baseline #000000
@@ -65,9 +65,9 @@ group#known 0,0 324x182
   group#shaken 0,0 316x174
     group#numbers 0,0 316x174
       group#main-line 0,0 316x174
-        group#main-fit 68,27.2 180x96
-          text#value 144,76.8 0x0 "515" numbers 96 w900 right/baseline #000000
-          text#unit 148,76.8 0x0 "pp" numbers 32 w900 left/baseline #000000
+        group#main-fit 79.75,37.6 156.5x83
+          text#value 124.5,66.4 0x0 "515" numbers 83 w900 right/baseline #000000
+          text#unit 128.5,66.4 0x0 "pp" numbers 28 w900 left/baseline #000000
     group#second 0,0 316x174
       group#second-fit 55.7,129.8 204.6x34
         text#second-label 0,27.2 0x0 "if FC" body 28 w900 left/baseline #000000
@@ -80,6 +80,6 @@ group#known 0,0 324x182
   group#shaken 0,0 316x174
     group#numbers 0,0 316x174
       group#main-line 0,0 316x174
-        group#main-fit 116,45.2 84x96
-          text#value 48,76.8 0x0 "—" numbers 96 w900 right/baseline #000000
-          text#unit 52,76.8 0x0 "pp" numbers 32 w900 left/baseline #000000
+        group#main-fit 121.25,55.6 73.5x83
+          text#value 41.5,66.4 0x0 "—" numbers 83 w900 right/baseline #000000
+          text#unit 45.5,66.4 0x0 "pp" numbers 28 w900 left/baseline #000000

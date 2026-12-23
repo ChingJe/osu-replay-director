@@ -5,9 +5,9 @@ group#known 0,0 354x182
   group#shaken 0,0 346x174
     group#numbers 0,0 346x174
       group#main-line 0,0 346x174
-        group#main-fit 75.34,23.8 195.31x104
-          text#value 161.66,83.2 0x0 "412" numbers 104 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
-          text#unit 165.66,83.2 0x0 "x" numbers 48 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
+        group#main-fit 83.84,31.8 178.31x94
+          text#value 146.66,75.2 0x0 "412" numbers 94 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
+          text#unit 150.66,75.2 0x0 "x" numbers 44 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
     group#second 0,0 346x174
       group#second-fit 98.1,129.8 149.79x34
         text#second-label 0,27.2 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
@@ -21,9 +21,9 @@ group#known 0,0 354x182
   group#shaken 0,0 346x174
     group#numbers 0,0 346x174
       group#main-line 0,0 346x174
-        group#main-fit 75.34,23.8 195.31x104
-          text#value 161.66,83.2 0x0 "412" numbers 104 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
-          text#unit 165.66,83.2 0x0 "x" numbers 48 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
+        group#main-fit 83.84,31.8 178.31x94
+          text#value 146.66,75.2 0x0 "412" numbers 94 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
+          text#unit 150.66,75.2 0x0 "x" numbers 44 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
     group#second 0,0 346x174
       group#second-fit 98.1,129.8 149.79x34
         text#second-label 0,27.2 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
@@ -37,9 +37,9 @@ group#known 0,0 354x182
   group#shaken -5.47,0 346x174
     group#numbers 0,0 346x174
       group#main-line 0,0 346x174
-        group#main-fit 127.34,23.8 91.31x104
-          text#value 57.66,83.2 0x0 "0" numbers 104 w900 right/baseline #ff7070 shadow 4,4 blur 0 #000000
-          text#unit 61.66,83.2 0x0 "x" numbers 48 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
+        group#main-fit 130.84,31.8 84.31x94
+          text#value 52.66,75.2 0x0 "0" numbers 94 w900 right/baseline #ff7070 shadow 4,4 blur 0 #000000
+          text#unit 56.66,75.2 0x0 "x" numbers 44 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
     group#second 0,0 346x174
       group#second-fit 98.1,129.8 149.79x34
         text#second-label 0,27.2 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
@@ -53,9 +53,9 @@ group#known 0,0 354x182
   group#shaken 0,0 346x174
     group#numbers 0,0 346x174
       group#main-line 0,0 346x174
-        group#main-fit 75.34,23.8 195.31x104
-          text#value 161.66,83.2 0x0 "412" numbers 104 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
-          text#unit 165.66,83.2 0x0 "x" numbers 48 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
+        group#main-fit 83.84,31.8 178.31x94
+          text#value 146.66,75.2 0x0 "412" numbers 94 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
+          text#unit 150.66,75.2 0x0 "x" numbers 44 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
     group#second 0,0 346x174
       group#second-fit 98.1,129.8 149.79x34
         text#second-label 0,27.2 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
@@ -69,9 +69,9 @@ group#known 0,0 354x182
   group#shaken 0,0 346x174
     group#numbers 0,0 346x174
       group#main-line 0,0 346x174
-        group#main-fit 75.34,23.8 195.31x104
-          text#value 161.66,83.2 0x0 "412" numbers 104 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
-          text#unit 165.66,83.2 0x0 "x" numbers 48 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
+        group#main-fit 83.84,31.8 178.31x94
+          text#value 146.66,75.2 0x0 "412" numbers 94 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
+          text#unit 150.66,75.2 0x0 "x" numbers 44 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
     group#second 0,0 346x174
       group#second-fit 98.1,129.8 149.79x34
         text#second-label 0,27.2 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
@@ -85,9 +85,9 @@ group#known 0,0 354x182
   group#shaken 0,0 346x174
     group#numbers 0,0 346x174
       group#main-line 0,0 346x174
-        group#main-fit 75.34,23.8 195.31x104
-          text#value 161.66,83.2 0x0 "412" numbers 104 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
-          text#unit 165.66,83.2 0x0 "x" numbers 48 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
+        group#main-fit 83.84,31.8 178.31x94
+          text#value 146.66,75.2 0x0 "412" numbers 94 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
+          text#unit 150.66,75.2 0x0 "x" numbers 44 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
     group#second 0,0 346x174
       group#second-fit 98.1,129.8 149.79x34
         text#second-label 0,27.2 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
