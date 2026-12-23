@@ -12,7 +12,10 @@ import type { Page } from 'playwright';
 import { build } from 'vite';
 import { closeOrKill } from './close-app.ts';
 import { launchDrawing } from './launch.ts';
-import { backgroundSwitches } from '../packages/desktop/src/windows/background-windows.ts';
+import {
+  backgroundSwitches,
+  invisibleWindowOptions,
+} from '../packages/desktop/src/windows/background-windows.ts';
 import { displaySwitches, GPU_REQUEST } from '../test-support/e2e-display.ts';
 import { electronEnvironment, electronExecutable, repoRoot } from './electron-env.ts';
 
@@ -38,16 +41,20 @@ app.whenReady().then(() => {
   const position = second
     ? { x: second.x, y: second.y }
     : { x: Math.min(...lefts) - 640 - 200, y: Math.min(...tops) };
+  const hidden = background ? ${JSON.stringify(invisibleWindowOptions(true, 640, 400))} : {};
+  // The default menu bar is part of what a frame holds here, so the content is measured in a framed window.
+  const framed = hidden.frame === false ? new BrowserWindow({ width: 640, height: 400, show: false }) : undefined;
+  const [width, height] = framed ? framed.getContentSize() : [640, 400];
   const window = new BrowserWindow({
-    width: 640,
-    height: 400,
     show: !background,
     skipTaskbar: background,
-    // Fully transparent from creation, as the application's background windows are on Windows
-    // (see background-windows.ts); ignored elsewhere.
-    ...(background ? { opacity: 0 } : {}),
+    // As the application's background windows (see background-windows.ts).
+    ...hidden,
+    width,
+    height,
     ...(background ? position : {}),
   });
+  framed?.destroy();
   if (background && second) window.setIgnoreMouseEvents(true);
   if (background) window.once('ready-to-show', () => window.showInactive());
   window.loadFile(process.env.ORD_SCENE_HARNESS);
