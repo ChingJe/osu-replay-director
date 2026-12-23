@@ -7,6 +7,7 @@
  */
 import { OVERPRINT, allow } from '../test-support/look-allowlist.ts';
 import type { Allowed } from '../test-support/look-allowlist.ts';
+import { VERTICAL_LOOKS } from '../packages/core/test/vertical-fixtures.ts';
 
 /**
  * For a font box taller than its pack, of a text that is held by its font box because it may have
@@ -23,6 +24,8 @@ const SQUEEZED_TO_FIT =
 /** For a name, which is never cut and has no least size: it is made smaller to fit its room. */
 const NAME_SHRUNK_TO_FIT =
   'A name is a username: fifteen of the widest letters (or a longer one the user typed in) are made smaller, evenly in width and height, to fit their room, below the least size a title is shrunk to, rather than shortened.';
+
+const VERTICAL = VERTICAL_LOOKS.map((look) => `${look}-vertical`);
 
 export const REAL_FONT_ALLOWED: readonly Allowed[] = [
   ...allow('builtin:results', ['riso'], {
@@ -79,21 +82,21 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       'A name of fifteen of the widest letters on a row with mods is shrunk to about half its size to end before the column of the mods, above the least a name is shrunk to; names that fit are not shrunk, and a row without mods gives the name that room.',
   },
-  ...allow('builtin:playerInfo', ['arc-vertical'], {
+  ...allow('builtin:playerInfo', VERTICAL, {
     rule: 'squashed',
     a: 'name',
     measurers: ['real-font'],
     tiers: ['extreme'],
     reason: NAME_SHRUNK_TO_FIT,
   }),
-  ...allow('builtin:beatmapCard', ['arc-vertical'], {
+  ...allow('builtin:beatmapCard', VERTICAL, {
     rule: 'squashed',
     a: 'mapper',
     measurers: ['real-font'],
     tiers: ['extreme'],
     reason: NAME_SHRUNK_TO_FIT,
   }),
-  ...allow('builtin:results', ['arc-vertical'], {
+  ...allow('builtin:results', VERTICAL, {
     rule: 'squashed',
     a: 'player-name',
     measurers: ['real-font'],
