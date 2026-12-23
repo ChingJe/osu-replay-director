@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUILTIN_LAYOUT_PRESETS, builtinSceneLooks, layoutPresetOfShape } from '@ord/core';
+import {
+  BUILTIN_LAYOUT_PRESETS,
+  builtinSceneLooks,
+  layoutPresetOfShape,
+  withBuiltinTheme,
+} from '@ord/core';
 import type {
+  ComponentTheme,
   FrameShape,
   LayoutPreset,
   LayoutPresetParts,
@@ -10,6 +16,7 @@ import type {
 import {
   editTimelineProblem,
   elementClipsOf,
+  newClipTheme,
   playfieldClipsOf,
   savedElementClips,
   shapeOf,
@@ -130,10 +137,12 @@ async function tallParts(
   });
 }
 
-async function shrunkParts(): Promise<{ small: StudioProject; parts: LayoutPresetParts }> {
+async function shrunkParts(
+  from = BUILTIN_LAYOUT_PRESETS[0],
+): Promise<{ small: StudioProject; parts: LayoutPresetParts }> {
   const [, shrink] = (await starts(null, async () => null)).starts;
-  await shrink!.prepare(horizontal(PASSED));
-  const { project: small } = shrink!.make(horizontal(PASSED))!;
+  await shrink!.prepare(horizontal(PASSED, from));
+  const { project: small } = shrink!.make(horizontal(PASSED, from))!;
   const parts = currentParts({
     project: small,
     prefs: DEFAULT_PREFS,
@@ -544,6 +553,54 @@ describe('what the studio offers', () => {
     expect(accuracy!.skinId).toBe('imported:away');
     takeAbsentSkins(new Map([['imported:away', { state: 'here' } as SkinPresence]]));
     forgetLayoutPreset();
+  });
+});
+
+describe('the colours of the texts of the horizontal project', () => {
+  const PICKED = { ...withBuiltinTheme('riso'), accent: '#0fc0de' } as ComponentTheme;
+  const withTexts = (): StudioProject => {
+    const was = structuredClone(horizontal(PASSED));
+    const texts = [
+      { ...element('plain', 'text', 12_000, 2000), theme: withBuiltinTheme('riso') },
+      { ...element('picked', 'text', 15_000, 2000), theme: PICKED },
+    ];
+    was.timeline.video.push(videoTrack('own', texts));
+    return was;
+  };
+  const themesOf = ({ timeline }: StudioProject) =>
+    ['plain', 'picked'].map((id) => elementClipsOf(timeline).find((clip) => clip.id === id)!.theme);
+
+  it('are those of the project in a built-in look, but for a text whose colours were picked', async () => {
+    const was = withTexts();
+    const theme = newClipTheme(was.timeline, editContext(PASSED).fallbackTheme);
+    expect(theme).not.toEqual(withBuiltinTheme('riso'));
+    expect(themesOf(await vertical(was, PASSED))).toEqual([theme, PICKED]);
+    const { id, name } = BUILTIN_LAYOUT_PRESETS.find((each) => each.name === 'Block Vertical')!;
+    const [start] = (await starts({ id, name }, async () => null)).starts;
+    await start!.prepare(was);
+    expect(themesOf(start!.make(was)!.project)).toEqual([theme, PICKED]);
+  });
+
+  it('are those of the user’s look that has such a track, but for a text whose colours were picked', async () => {
+    const theme = { ...withBuiltinTheme('block'), accent: ACCENT };
+    const parts = await tallParts(PASSED, ({ video }) => {
+      video.push(videoTrack('own', [{ ...element('mine', 'text', 0, 2000), theme }]));
+    });
+    const { project } = await madeFrom(saved(parts), withTexts());
+    expect(themesOf(project)).toEqual([theme, PICKED]);
+  });
+
+  it('are the user’s look’s for the texts and elements that the app put there', async () => {
+    const was = structuredClone(horizontal(PASSED, BUILTIN_LAYOUT_PRESETS[2]));
+    for (const clip of elementClipsOf(was.timeline)) clip.theme = PICKED;
+    const { parts } = await shrunkParts(BUILTIN_LAYOUT_PRESETS[2]);
+    const clips = savedElementClips(parts.tracks!);
+    expect(clips.some(({ type }) => type === 'text')).toBe(true);
+    for (const clip of clips) clip.theme = { ...clip.theme, accent: ACCENT };
+    const { project } = await madeFrom(saved(parts), was);
+    const made = elementClipsOf(project.timeline);
+    expect(made.some(({ type }) => type === 'text')).toBe(true);
+    for (const clip of made) expect(accentOf(clip), clip.id).toBe(ACCENT);
   });
 });
 

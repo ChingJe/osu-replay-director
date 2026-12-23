@@ -1,4 +1,4 @@
-import { builtinLayoutPresetById } from '@ord/core';
+import { ELEMENT_TYPE_INFO, builtinLayoutPresetById, isThemeUnedited } from '@ord/core';
 import type { BuiltinLayoutPreset, LayoutPresetParts, SkinInfo } from '@ord/core';
 import {
   backgroundsOfCards,
@@ -80,6 +80,9 @@ function withOwnOf(was: Readonly<EditTimeline>, timeline: Readonly<EditTimeline>
       const { player, rows } = own ?? there.find(same) ?? all.find(same) ?? {};
       if (player !== undefined) clip.player = structuredClone(player);
       if (rows !== undefined) clip.rows = structuredClone(rows);
+      if (own && ELEMENT_TYPE_INFO[clip.type].userAdded && !isThemeUnedited(own.theme)) {
+        clip.theme = structuredClone(own.theme);
+      }
     }
   }
   return result;
@@ -119,6 +122,7 @@ function builtinLook(
 function inLook(
   { layoutPresetId, parts }: VerticalLook,
   project: StudioProject,
+  horizontal: Readonly<EditTimeline>,
   on: Laying,
 ): VerticalMade {
   const notes: string[] = [];
@@ -126,7 +130,7 @@ function inLook(
   const made = withPreset({ shape: 'vertical', parts }, project, { ...on, warn }).project;
   const theme = newClipTheme(project.timeline, on.context.fallbackTheme);
   const coloured = withClipTheme(made.timeline, theme, ['element', 'scene', 'fail']);
-  const timeline = withOwnOf(project.timeline, coloured);
+  const timeline = withOwnOf(horizontal, coloured);
   return {
     project: {
       ...made,
@@ -138,13 +142,13 @@ function inLook(
 }
 
 /**
- * `usual`, which `project` was made into, in the look the user saved. A track that is locked or a
+ * `usual`, which the horizontal project was made into, in the look the user saved. A track that is locked or a
  * text over a card would keep the horizontal opening, so the look comes after the times are right.
  */
 function inSavedLook(
   { id, preset: { parts } }: Extract<ChosenStart, { kind: 'saved' }>,
   usual: VerticalMade,
-  project: StudioProject,
+  horizontal: Readonly<EditTimeline>,
   on: Laying,
 ): VerticalMade {
   const { tracks, scenes, skin } = parts;
@@ -157,7 +161,7 @@ function inSavedLook(
     ...on,
     warn,
   }).project;
-  const timeline = withOwnOf(project.timeline, made.timeline);
+  const timeline = withOwnOf(horizontal, made.timeline);
   return {
     project: {
       ...made,
@@ -202,8 +206,8 @@ export function verticalStarts(
         const small = shrunk(project)?.project;
         if (small === undefined) return null;
         const on = { fitter, skins, prefs: source.prefs(), context: source.context() };
-        const made = inLook(look, small, on);
-        return chosen?.kind === 'saved' ? inSavedLook(chosen, made, small, on) : made;
+        const made = inLook(look, small, project.timeline, on);
+        return chosen?.kind === 'saved' ? inSavedLook(chosen, made, project.timeline, on) : made;
       },
     },
     { name: 'Shrink this layout', prepare, make: shrunk },
