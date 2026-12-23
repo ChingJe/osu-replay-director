@@ -24,8 +24,8 @@ export const IMAGE_LIMITS = Object.freeze({
 });
 
 /**
- * The longest side, in pixels, of a picture that is scaled down before it is drawn: the most that
- * the 16-bit coordinates of Skia's raster image shader hold (its SkImageShader.cpp).
+ * The longest side, in pixels, of a picture that is scaled down before it is drawn. Skia's raster
+ * image shader has 16-bit coordinates and takes no side over this (its SkImageShader.cpp).
  */
 export const SCALED_IMAGE_SIDE = 32_767;
 
