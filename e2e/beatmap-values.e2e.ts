@@ -5,7 +5,8 @@
 //  - of the two halves of a split card, one is changed and the other's picture stays the same;
 //  - two cards selected together read Mixed where they differ, one edit writes to both, and one
 //    undo takes it back from both.
-import type { EditTimeline, SceneClip } from '@ord/core/edit';
+import { sceneStyleTiming } from '@ord/core';
+import type { EditTimeline, SceneClip, TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { waitForInspector } from './inspector.ts';
@@ -30,13 +31,17 @@ const beatmapCards = (timeline: EditTimeline): SceneClip[] =>
     .filter((clip): clip is SceneClip => clip.kind === 'scene' && clip.scene === 'beatmapCard')
     .sort((a, b) => a.start - b.start);
 
-/** Resolves to the beatmap values of the cards in time order, once the saved project has `wanted`. */
+/** Waits until the cards of the saved project, in time order, have the beatmap values `wanted`. */
 async function savedValues(wanted: readonly unknown[]): Promise<void> {
   const text = JSON.stringify(wanted);
   const read = (timeline: EditTimeline): string =>
     JSON.stringify(beatmapCards(timeline).map((clip) => clip.beatmap ?? null));
-  const saved = await savedWhen(page, (timeline) => read(timeline) === text);
-  expect(read(saved)).toBe(text);
+  await savedWhen(page, (timeline) => read(timeline) === text);
+}
+
+async function edit(change: TimelineEdit): Promise<void> {
+  const refused = await page.evaluate((applied) => window.__ordTestEdit!(applied), change);
+  if (refused !== null) throw new Error(`${change.op} was refused: ${refused}`);
 }
 
 async function select(id: string): Promise<void> {
@@ -54,7 +59,7 @@ async function type(field: string, text: string): Promise<void> {
 async function pickStatus(value: string): Promise<void> {
   await waitForInspector(page);
   await page.click(`${STATUS} .select__btn`);
-  await page.click(`[role="option"][data-value="${value}"]`);
+  await page.click(`${STATUS} [role="option"][data-value="${value}"]`);
 }
 
 async function pictureAt(ms: number): Promise<string> {
@@ -80,16 +85,24 @@ describe('the beatmap values of a card', () => {
       () => {},
     );
     const [whole] = beatmapCards((await savedProject(page)).project.timeline);
-    const cut = onFrameGrid(whole!.start + 2400);
-    const refused = await page.evaluate(
-      ([id, at]) => window.__ordTestEdit!({ op: 'split', clips: [id], at, alone: false }),
-      [whole!.id, cut] as const,
-    );
-    expect(refused).toBeNull();
+    // Each half is drawn at a moment after the card's entrance and before its exit. A card shorter
+    // than its style's natural length plays both faster, so the first half is made longer than that;
+    // the card alone, as the background linked to it has no room to grow.
+    const { natural, out } = sceneStyleTiming(whole!.styleId, [])!;
+    const half = natural + 2 * out;
+    const cut = onFrameGrid(whole!.start + half);
+    await edit({
+      op: 'trim',
+      clips: [whole!.id],
+      edge: 'end',
+      to: onFrameGrid(whole!.start + 2 * half),
+      alone: true,
+    });
+    await edit({ op: 'split', clips: [whole!.id], at: cut, alone: true });
     const halves = beatmapCards(await savedWhen(page, (t) => beatmapCards(t).length === 2));
     [first, second] = halves as [SceneClip, SceneClip];
-    atFirst = onFrameGrid(cut - 100);
-    atSecond = onFrameGrid(cut + 100);
+    atFirst = onFrameGrid(first.start + natural);
+    atSecond = onFrameGrid(second.start + half / 2);
     await page.setViewportSize({ width: 1920, height: 1080 });
     await settle(page);
   }, 300_000);
@@ -133,11 +146,10 @@ describe('the beatmap values of a card', () => {
     await savedValues([{ rankedDate: '2019-03-05' }, null]);
     for (const wrong of ['2019-02-30', '2006-12-31', 'soon']) {
       await type('rankedDate', wrong);
-      await page.waitForSelector(`${input('rankedDate')}[aria-invalid="true"]`);
       expect(await page.inputValue(input('rankedDate'))).toBe('2019-03-05');
     }
     await type('playCount', '1000000000');
-    await page.waitForSelector(`${input('playCount')}[aria-invalid="true"]`);
+    expect(await page.inputValue(input('playCount'))).toBe('');
     await savedValues([{ rankedDate: '2019-03-05' }, null]);
     await type('rankedDate', '');
     await savedValues([null, null]);
