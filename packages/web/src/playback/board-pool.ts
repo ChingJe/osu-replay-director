@@ -157,11 +157,9 @@ export interface LocalReplays {
   playedId: string | null;
 }
 
-/** The board of one query. */
 interface QueryBoard {
-  /** The board with every row there is to tick and type; null without one. */
   readonly listed: LeaderboardSource | null;
-  /** The board as it is drawn: none where the only rows are the clip's own and all are unticked. */
+  /** Null also where the only rows are the clip's own and all are unticked. */
   readonly drawn: LeaderboardSource | null;
 }
 
@@ -494,7 +492,6 @@ export class BoardPool {
     return this.queryBoard(query).listed;
   }
 
-  /** Whether the website has no scores for `query`: none to ask for, or no request could be answered. */
   private websiteHasNone(query: Readonly<BoardQuery>, loaded: LoadedBoard | null): boolean {
     if (loaded !== null && loaded.scores !== null) return false;
     if (this.seededFromJob) return true;
@@ -514,8 +511,7 @@ export class BoardPool {
       !usesLocal(query) &&
       (query.rows?.added.length ?? 0) > 0 &&
       this.websiteHasNone(query, loaded);
-    // A board that lists the library's replays or rows of the clip's own too lists them where the
-    // website has no scores.
+    // A board that lists the library's replays too lists them where the website has no scores.
     if ((usesLocal(query) || ownRowsAlone) && this.play !== null) {
       loaded = {
         scores: loaded?.scores ?? [],
