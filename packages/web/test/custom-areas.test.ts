@@ -8,6 +8,8 @@ import { MonitorHeader } from '../src/studio/monitor/monitor-header.ts';
 import type { MonitorZoom } from '../src/studio/monitor/monitor-zoom.ts';
 import { StudioLayout } from '../src/studio/workspace/panel-layout.ts';
 import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
+import { newState, project } from './monitor-fixtures.ts';
+import { newTimeline } from './project-fixtures.ts';
 
 beforeEach(() => {
   installFakeDom();
@@ -45,10 +47,12 @@ function opened(more: Partial<StudioLayoutPrefs> = {}) {
     toggleSafeAreas: () => true,
     platformAreas: {
       get: () => layout.platformAreas,
+      covered: () => layout.coveredSides,
       set: (platforms) => layout.setPlatformAreas(platforms),
       custom: () => layout.customAreas,
       setCustom: (sides) => layout.setCustomAreas(sides),
     },
+    state: newState(project(newTimeline())),
     saveFrame: () => {},
   });
   header.update({
@@ -73,6 +77,7 @@ function opened(more: Partial<StudioLayoutPrefs> = {}) {
     layout,
     list,
     field,
+    expanded: () => menu.querySelector('.select__btn')!.getAttribute('aria-expanded'),
     isOpen: () => list.classList.contains('is-open'),
     choose: (value: string) => menu.querySelector(`[data-value="${value}"]`)!.click(),
     fieldsShown: () => !field('top').closest('.studio-covered-fields')!.parentElement!.hidden,
@@ -115,6 +120,7 @@ describe('choosing Custom', () => {
     expect(menu.fieldsShown()).toBe(false);
     menu.choose('custom');
     expect([menu.isOpen(), menu.fieldsShown()]).toEqual([true, true]);
+    expect(menu.expanded()).toBe('true');
     const { top, bottom, left, right } = coveredSidesOf('shorts')!;
     expect(menu.values()).toEqual([top, bottom, left, right].map(String));
     menu.choose('shorts');

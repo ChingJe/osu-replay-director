@@ -245,10 +245,12 @@ describe('the safe areas in the monitor’s header', () => {
       toggleSafeAreas: () => true,
       platformAreas: {
         get: () => chosen,
+        covered: () => null,
         set: (next) => kept.push(next),
         custom: () => null,
         setCustom: () => {},
       },
+      state: newState(project(newTimeline())),
       saveFrame: () => {},
     });
     const element = made.element as unknown as FakeElement;
@@ -257,15 +259,16 @@ describe('the safe areas in the monitor’s header', () => {
       kept,
       toggle: () => element.querySelector('[data-studio="safe"]'),
       menu: () => element.querySelector('[data-select="platform-areas"]'),
+      moves: () => element.querySelector('[data-studio="move-to-edges"]') !== null,
     };
   }
 
   it('are a switch for a horizontal video and a list of the platforms for a vertical one', () => {
-    const { made, kept, toggle, menu } = header('reels');
+    const { made, kept, toggle, menu, moves } = header('reels');
     made.update(MARKS);
-    expect([toggle() !== null, menu()]).toEqual([true, null]);
+    expect([toggle() !== null, menu(), moves()]).toEqual([true, null, false]);
     made.update({ ...MARKS, shape: 'vertical' });
-    expect(toggle()).toBeNull();
+    expect([toggle(), moves()]).toEqual([null, true]);
     expect(menu()!.querySelector('.val')!.textContent).toBe('Reels');
     const options = allOf(menu()!, '[role="option"]');
     expect(options.map((option) => option.getAttribute('data-value'))).toEqual([
@@ -279,6 +282,6 @@ describe('the safe areas in the monitor’s header', () => {
     options[4]!.click();
     expect(kept).toEqual(['all']);
     made.update(MARKS);
-    expect([toggle() !== null, menu()]).toEqual([true, null]);
+    expect([toggle() !== null, menu(), moves()]).toEqual([true, null, false]);
   });
 });

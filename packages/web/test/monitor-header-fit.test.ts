@@ -5,6 +5,8 @@ import type { HeaderMarks } from '../src/studio/monitor/monitor-header.ts';
 import type { MonitorZoom } from '../src/studio/monitor/monitor-zoom.ts';
 import { installFakeDom } from './fake-dom.ts';
 import type { FakeElement } from './fake-dom.ts';
+import { newState, project } from './monitor-fixtures.ts';
+import { newTimeline } from './project-fixtures.ts';
 
 const MARKS: HeaderMarks = {
   looping: false,
@@ -47,7 +49,14 @@ function headerIn(room: { width: number }) {
       subscribe: () => {},
     } as unknown as MonitorZoom,
     toggleSafeAreas: () => true,
-    platformAreas: { get: () => 'shorts', set: () => {}, custom: () => null, setCustom: () => {} },
+    platformAreas: {
+      get: () => 'shorts',
+      covered: () => null,
+      set: () => {},
+      custom: () => null,
+      setCustom: () => {},
+    },
+    state: newState(project(newTimeline())),
     saveFrame: () => {},
   });
   const element = header.element as unknown as FakeElement;

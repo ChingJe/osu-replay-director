@@ -5,7 +5,7 @@
  */
 
 import type { FrameShape } from '@ord/core';
-import type { FramePlan } from '@ord/core/edit';
+import type { CoveredSides, FramePlan } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { PLATFORM_AREAS } from '../../geometry/platform-areas.ts';
 import type { PlatformAreas } from '../../geometry/platform-areas.ts';
@@ -16,9 +16,11 @@ import { CustomAreasFields } from './custom-areas.ts';
 import type { CustomAreasHost } from './custom-areas.ts';
 import { monitorBadges } from './monitor-badges.ts';
 import type { MonitorZoom } from './monitor-zoom.ts';
+import { MoveToEdgesButton } from './move-to-edges.ts';
 import { ZOOM_STEPS, exceedsQuickPicture, zoomLabel } from './monitor-zoom-model.ts';
 import { PREVIEW_SHORT_SIDE } from '../preview/preview-size.ts';
 import type { InOut } from '../../project/project.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 import { formatTenths } from '../../ui/time-format.ts';
 
 /** What the marks are drawn from. */
@@ -60,6 +62,8 @@ const FIT_STEPS = ['studio-monhead--icons', 'studio-monhead--bare'] as const;
 
 export interface PlatformAreasHost extends CustomAreasHost {
   get(): PlatformAreas;
+  /** What they cover; null while they are off. */
+  covered(): CoveredSides | null;
   set(platforms: PlatformAreas): void;
 }
 
@@ -67,6 +71,7 @@ export interface MonitorHeaderHost {
   readonly zoom: MonitorZoom;
   toggleSafeAreas(): boolean;
   readonly platformAreas: PlatformAreasHost;
+  readonly state: StudioState;
   saveFrame(): void;
 }
 
@@ -82,9 +87,10 @@ export class MonitorHeader {
   private frameReady = false;
   private saving = false;
   private saveMark: Element = icon('camera', 'sm');
-  /** The control of the safe areas of each shape of video; the header has one of them. */
-  private readonly safeControls: Readonly<Record<FrameShape, HTMLElement>>;
-  private safeControl: HTMLElement;
+  /** The controls of the safe areas of each shape of video, last in the header. */
+  private readonly safeControls: Readonly<Record<FrameShape, readonly HTMLElement[]>>;
+  private shape: FrameShape = 'horizontal';
+  private readonly moveToEdges: MoveToEdgesButton;
   private readonly zoomMenu: Select<string>;
   private readonly sharp: HTMLElement;
   private readonly zoom: MonitorZoom;
@@ -94,7 +100,7 @@ export class MonitorHeader {
   /** What the readouts and badges show now (to measure the header only when it changes). */
   private marksShown = '';
 
-  constructor({ toggleSafeAreas, platformAreas, zoom, saveFrame }: MonitorHeaderHost) {
+  constructor({ toggleSafeAreas, platformAreas, zoom, state, saveFrame }: MonitorHeaderHost) {
     this.zoom = zoom;
     this.saveButton = el(
       'button',
@@ -125,7 +131,18 @@ export class MonitorHeader {
     safe.addEventListener('click', () =>
       safe.setAttribute('aria-pressed', String(toggleSafeAreas())),
     );
-    const custom = new CustomAreasFields(platformAreas);
+    this.moveToEdges = new MoveToEdgesButton({
+      state,
+      platforms: () => platformAreas.get(),
+      covered: () => platformAreas.covered(),
+    });
+    const custom = new CustomAreasFields({
+      custom: () => platformAreas.custom(),
+      setCustom: (sides) => {
+        platformAreas.setCustom(sides);
+        this.moveToEdges.update();
+      },
+    });
     const platforms = new Select<PlatformAreas>({
       label: 'Safe areas',
       prefix: 'Safe areas',
@@ -138,13 +155,16 @@ export class MonitorHeader {
       onChange: (value) => {
         platformAreas.set(value);
         custom.show();
+        this.moveToEdges.update();
         // The keys go to the studio again, as after a zoom.
         platforms.element.querySelector('button')?.blur();
         this.fit();
       },
     });
-    this.safeControls = { horizontal: safe, vertical: platforms.element };
-    this.safeControl = safe;
+    this.safeControls = {
+      horizontal: [safe],
+      vertical: [platforms.element, this.moveToEdges.element],
+    };
     this.loop = el('span', {
       class: 'studio-readout studio-readout--loop',
       attrs: { 'data-studio': 'loop-range' },
@@ -303,11 +323,12 @@ export class MonitorHeader {
   /** Draws the loop range and the marks for `marks`, touching the page only where they changed. */
   update(marks: HeaderMarks): void {
     const { inOut } = marks;
-    const safeControl = this.safeControls[marks.shape];
-    if (safeControl !== this.safeControl) {
-      this.safeControl.replaceWith(safeControl);
-      this.safeControl = safeControl;
+    if (marks.shape !== this.shape) {
+      for (const control of this.safeControls[this.shape]) control.remove();
+      this.element.append(...this.safeControls[marks.shape]);
+      this.shape = marks.shape;
     }
+    if (marks.shape === 'vertical') this.moveToEdges.update();
     const range = `Loop ${formatTenths(inOut.in ?? 0)} – ${formatTenths(Math.min(inOut.out ?? marks.end, marks.end))}`;
     this.loop.hidden = !marks.looping;
     if (this.loop.textContent !== range) this.loop.textContent = range;

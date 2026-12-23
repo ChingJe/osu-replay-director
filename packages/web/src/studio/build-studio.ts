@@ -632,12 +632,14 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   });
   const monitorHead = new MonitorHeader({
     zoom,
+    state,
     toggleSafeAreas: () => {
       monitor.setSafeAreas(!monitor.safeAreas);
       return monitor.safeAreas;
     },
     platformAreas: {
       get: () => layout.platformAreas,
+      covered: () => layout.coveredSides,
       set: (platforms) => {
         layout.setPlatformAreas(platforms);
         monitor.draw();
