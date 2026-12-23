@@ -41,8 +41,8 @@ const COUNT_GAP = 6;
 /** The cells of the count row, by the id of their node. */
 type CountId = 'ok' | 'meh' | 'miss' | 'break';
 
-/** The share of its room a cell's name keeps beside a count of four digits or more. */
-const LONG_COUNT_NAME = 0.7;
+/** The share of its room the name of the misses, the longest, keeps beside four digits or more. */
+const LONG_MISS_NAME = 0.7;
 
 /** What one cell of the count row shows. */
 interface CountSpec {
@@ -181,7 +181,7 @@ function countCell(tokens: SetTokens, index: number, spec: CountSpec): StyleNode
   const { label } = tokens.ramp;
   // The name keeps what it needs and the number the rest of the cell, so that each is shrunk by
   // about the same share when a count has more digits than the cell has room for.
-  const nameShare = `(${spec.value} >= 1000 ? ${LONG_COUNT_NAME} : 1)`;
+  const nameShare = spec.id === 'miss' ? `(${spec.value} >= 1000 ? ${LONG_MISS_NAME} : 1)` : '1';
   const labelRoom = `${Math.ceil(label * spec.labelEm)} * ${nameShare}`;
   const parts = barParts(tokens);
   return {

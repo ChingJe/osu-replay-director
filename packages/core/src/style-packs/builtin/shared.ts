@@ -41,7 +41,7 @@ export const READABLE_SHRINK = 0.55;
 
 /** The `fitSpacing` of a text that keeps the room it has at a letter spacing of `em` em. */
 export function fitSpacingIn(em: number): string {
-  return `${em}em`;
+  return `${Number(em.toFixed(4))}em`;
 }
 
 /**

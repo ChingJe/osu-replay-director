@@ -112,8 +112,10 @@ describe('the leaderboard rows of a set with lines', () => {
       const { nameX } = tokens.leaderboard.shape as { nameX: number };
       const parts = ['score', 'combo', 'misses'].map((id) => find<TextFrame>(row.children, id)!);
       const accuracy = find<TextFrame>(row.children, 'accuracy')!;
-      // The details group lays its parts out in a row from the name's x, 12 px apart.
-      const details = parts.reduce((sum, part) => sum + part.textWidth, 0) + 2 * 12;
+      // The details group lays its parts out in a row from the name's x, 12 px apart, and is
+      // drawn smaller as a whole where they are long.
+      const { scaleX } = find<GroupFrame>(row.children, 'details')!;
+      const details = (parts.reduce((sum, part) => sum + part.textWidth, 0) + 2 * 12) * scaleX;
       expect(parts.map((part) => part.text)).toEqual(['100M', '12,345X', '1234 MISS']);
       expect(nameX + details).toBeLessThanOrEqual(accuracy.x - accuracy.textWidth);
     });

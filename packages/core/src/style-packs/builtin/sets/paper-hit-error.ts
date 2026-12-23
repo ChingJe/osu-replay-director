@@ -112,7 +112,7 @@ export function paperCountParts(
       y: tokens.hitError.countY,
       size: count.valueSize,
       tabular: true,
-      maxWidth: `var(--cellWidth) - 6 - ${room} - (${spec.value} >= 1000 ? ${2 * PLATE_EDGE} : 0)`,
+      maxWidth: `var(--cellWidth) - 6 - ${room} - (${spec.nameShare} < 1 ? ${2 * PLATE_EDGE} : 0)`,
       shrink: 'both',
     }),
   ];

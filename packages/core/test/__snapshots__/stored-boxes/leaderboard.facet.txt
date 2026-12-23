@@ -16,7 +16,7 @@ group#fit 0,0 0x0
               text#pp 252,14 0x0 "702pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,548x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,548x" numbers 14 w600 right/middle #a49dbb
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
             text#accuracy 252,33 0x0 "99.00%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
@@ -36,7 +36,7 @@ group#fit 0,0 0x0
               text#pp 252,14 0x0 "681pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,511x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,511x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "98.60%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -55,7 +55,7 @@ group#fit 0,0 0x0
               text#pp 252,14 0x0 "660pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,474x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,474x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "98.20%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -74,7 +74,7 @@ group#fit 0,0 0x0
               text#pp 252,14 0x0 "515pp" numbers 18 w800 right/middle #15111f
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #3a2d63
-              text#combo 170,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
+              text#combo 175,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
             text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #3a2d63
             group#mods 258,13 36x20
@@ -94,7 +94,7 @@ group#fit 0,0 0x0
               text#pp 252,14 0x0 "618pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,400x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,400x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "97.40%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -113,7 +113,7 @@ group#fit 0,0 0x0
               text#pp 252,14 0x0 "597pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,363x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,363x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "97.00%" numbers 14 w600 right/middle #a49dbb
       group#row 0,276 304x46
         group#content 0,0 304x46
@@ -129,7 +129,7 @@ group#fit 0,0 0x0
               text#pp 252,14 0x0 "576pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,326x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,326x" numbers 14 w600 right/middle #a49dbb
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
             text#accuracy 252,33 0x0 "96.60%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
@@ -149,7 +149,7 @@ group#fit 0,0 0x0
               text#pp 252,14 0x0 "555pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,289x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,289x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "96.20%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -175,7 +175,7 @@ group#fit 0,0 0x0
               text#pp 288,14 0x0 "702pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #a49dbb
-              text#combo 206,33 0x0 "1,548x" numbers 14 w600 right/middle #a49dbb
+              text#combo 211,33 0x0 "1,548x" numbers 14 w600 right/middle #a49dbb
             text#misses 230,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
             text#accuracy 288,33 0x0 "99.00%" numbers 14 w600 right/middle #a49dbb
             group#mods 294,13 36x20
@@ -195,7 +195,7 @@ group#fit 0,0 0x0
               text#pp 288,14 0x0 "681pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #a49dbb
-              text#combo 206,33 0x0 "1,511x" numbers 14 w600 right/middle #a49dbb
+              text#combo 211,33 0x0 "1,511x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 288,33 0x0 "98.60%" numbers 14 w600 right/middle #a49dbb
             group#mods 294,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -214,7 +214,7 @@ group#fit 0,0 0x0
               text#pp 288,14 0x0 "660pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #a49dbb
-              text#combo 206,33 0x0 "1,474x" numbers 14 w600 right/middle #a49dbb
+              text#combo 211,33 0x0 "1,474x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 288,33 0x0 "98.20%" numbers 14 w600 right/middle #a49dbb
             group#mods 294,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -233,7 +233,7 @@ group#fit 0,0 0x0
               text#pp 288,14 0x0 "515pp" numbers 18 w800 right/middle #15111f
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #3a2d63
-              text#combo 206,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
+              text#combo 211,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
             text#misses 230,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
             text#accuracy 288,33 0x0 "97.80%" numbers 14 w600 right/middle #3a2d63
             group#mods 294,13 36x20
@@ -253,7 +253,7 @@ group#fit 0,0 0x0
               text#pp 288,14 0x0 "618pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #a49dbb
-              text#combo 206,33 0x0 "1,400x" numbers 14 w600 right/middle #a49dbb
+              text#combo 211,33 0x0 "1,400x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 288,33 0x0 "97.40%" numbers 14 w600 right/middle #a49dbb
             group#mods 294,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -272,7 +272,7 @@ group#fit 0,0 0x0
               text#pp 288,14 0x0 "597pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #a49dbb
-              text#combo 206,33 0x0 "1,363x" numbers 14 w600 right/middle #a49dbb
+              text#combo 211,33 0x0 "1,363x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 288,33 0x0 "97.00%" numbers 14 w600 right/middle #a49dbb
       group#row 0,276 340x46
         group#content 0,0 340x46
@@ -288,7 +288,7 @@ group#fit 0,0 0x0
               text#pp 288,14 0x0 "576pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #a49dbb
-              text#combo 206,33 0x0 "1,326x" numbers 14 w600 right/middle #a49dbb
+              text#combo 211,33 0x0 "1,326x" numbers 14 w600 right/middle #a49dbb
             text#misses 230,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
             text#accuracy 288,33 0x0 "96.60%" numbers 14 w600 right/middle #a49dbb
             group#mods 294,13 36x20
@@ -308,7 +308,7 @@ group#fit 0,0 0x0
               text#pp 288,14 0x0 "555pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #a49dbb
-              text#combo 206,33 0x0 "1,289x" numbers 14 w600 right/middle #a49dbb
+              text#combo 211,33 0x0 "1,289x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 288,33 0x0 "96.20%" numbers 14 w600 right/middle #a49dbb
             group#mods 294,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -334,7 +334,7 @@ group#fit 0,0 0x0
               text#pp 252,14 0x0 "702pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,548x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,548x" numbers 14 w600 right/middle #a49dbb
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
             text#accuracy 252,33 0x0 "99.00%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
@@ -354,7 +354,7 @@ group#fit 0,0 0x0
               text#pp 252,14 0x0 "681pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,511x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,511x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "98.60%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -373,7 +373,7 @@ group#fit 0,0 0x0
               text#pp 252,14 0x0 "660pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,474x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,474x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "98.20%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -392,7 +392,7 @@ group#fit 0,0 0x0
               text#pp 252,14 0x0 "515pp" numbers 18 w800 right/middle #15111f
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #3a2d63
-              text#combo 170,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
+              text#combo 175,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
             text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #3a2d63
             group#mods 258,13 36x20
@@ -412,7 +412,7 @@ group#fit 0,0 0x0
               text#pp 252,14 0x0 "618pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,400x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,400x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "97.40%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -431,7 +431,7 @@ group#fit 0,0 0x0
               text#pp 252,14 0x0 "597pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,363x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,363x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "97.00%" numbers 14 w600 right/middle #a49dbb
       group#row 0,276 304x46
         group#content 0,0 304x46
@@ -447,7 +447,7 @@ group#fit 0,0 0x0
               text#pp 252,14 0x0 "576pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,326x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,326x" numbers 14 w600 right/middle #a49dbb
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
             text#accuracy 252,33 0x0 "96.60%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
@@ -467,7 +467,7 @@ group#fit 0,0 0x0
               text#pp 252,14 0x0 "555pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,289x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,289x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "96.20%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -493,7 +493,7 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
               text#pp 252,14 0x0 "702pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,548x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,548x" numbers 14 w600 right/middle #a49dbb
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
             text#accuracy 252,33 0x0 "99.00%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
@@ -513,7 +513,7 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
               text#pp 252,14 0x0 "681pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,511x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,511x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "98.60%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -532,7 +532,7 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
               text#pp 252,14 0x0 "660pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,474x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,474x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "98.20%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -551,7 +551,7 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
               text#pp 252,14 0x0 "515pp" numbers 18 w800 right/middle #15111f
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #3a2d63
-              text#combo 170,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
+              text#combo 175,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
             text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #3a2d63
             group#mods 258,13 36x20
@@ -571,7 +571,7 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
               text#pp 252,14 0x0 "618pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,400x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,400x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "97.40%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -590,7 +590,7 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
               text#pp 252,14 0x0 "597pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,363x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,363x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "97.00%" numbers 14 w600 right/middle #a49dbb
       group#row 0,276 304x46
         group#content 0,0 304x46
@@ -606,7 +606,7 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
               text#pp 252,14 0x0 "576pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,326x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,326x" numbers 14 w600 right/middle #a49dbb
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
             text#accuracy 252,33 0x0 "96.60%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
@@ -626,7 +626,7 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
               text#pp 252,14 0x0 "555pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,289x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,289x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "96.20%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -652,7 +652,7 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
               text#pp 252,14 0x0 "702pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,548x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,548x" numbers 14 w600 right/middle #a49dbb
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
             text#accuracy 252,33 0x0 "99.00%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
@@ -672,7 +672,7 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
               text#pp 252,14 0x0 "681pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,511x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,511x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "98.60%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -691,7 +691,7 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
               text#pp 252,14 0x0 "660pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,474x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,474x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "98.20%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -710,7 +710,7 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
               text#pp 252,14 0x0 "515pp" numbers 18 w800 right/middle #15111f
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #3a2d63
-              text#combo 170,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
+              text#combo 175,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
             text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #3a2d63
             group#mods 258,13 36x20
@@ -730,7 +730,7 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
               text#pp 252,14 0x0 "618pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,400x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,400x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "97.40%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -749,7 +749,7 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
               text#pp 252,14 0x0 "597pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,363x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,363x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "97.00%" numbers 14 w600 right/middle #a49dbb
       group#row 0,276 304x46
         group#content 0,0 304x46
@@ -765,7 +765,7 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
               text#pp 252,14 0x0 "576pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,326x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,326x" numbers 14 w600 right/middle #a49dbb
             text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
             text#accuracy 252,33 0x0 "96.60%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
@@ -785,7 +785,7 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
               text#pp 252,14 0x0 "555pp" numbers 18 w800 right/middle #f3efff
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #a49dbb
-              text#combo 170,33 0x0 "1,289x" numbers 14 w600 right/middle #a49dbb
+              text#combo 175,33 0x0 "1,289x" numbers 14 w600 right/middle #a49dbb
             text#accuracy 252,33 0x0 "96.20%" numbers 14 w600 right/middle #a49dbb
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
