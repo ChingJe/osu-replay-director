@@ -11,7 +11,8 @@ import { MEASURER } from '../../core/test/style-pack-run-fixtures.ts';
 import { savedElementClips } from '../../core/src/edit/preset-tracks.ts';
 import type { LookId } from '../../core/src/theme/looks.ts';
 import { shapeBounds } from '../../core/src/style-folders/shape-bounds.ts';
-import { freeRect } from '../src/geometry/platform-areas.ts';
+import { freeArea } from '@ord/core/edit';
+import { COVERED_BY_ANY } from '../src/geometry/platform-areas.ts';
 
 /**
  * Where the texts over the playfield stay, from left to right: the buttons that cover the right
@@ -65,7 +66,7 @@ describe.each(VERTICAL.map((manifest) => [manifest.id, manifest] as const))(
       ['pessimistic', PESSIMISTIC_MEASURER],
       ['real', fontMeasurer(themeOf(id).fonts)],
     ] as const)('are where no platform covers them (%s)', (_, measurer) => {
-      const { x, y, width, height } = freeRect('all');
+      const { x, y, width, height } = freeArea(COVERED_BY_ANY);
       const isOver = rect.y + rect.height <= PLAYFIELD_TOP;
       const free = {
         ...(isOver ? SIDES_OVER_PLAYFIELD : { x0: x, x1: x + width }),

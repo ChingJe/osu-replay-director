@@ -11,6 +11,8 @@ import { sessionReads } from '../../export/compose/session-reads.ts';
 export interface Badge {
   readonly id: 'layers' | 'solo';
   readonly text: string;
+  /** The end of `text` that a header too narrow for all of it leaves out. */
+  readonly more?: string;
   /** What it means, for the tooltip. */
   readonly tip: string;
   /** A plain fact, drawn quietly, not a warning in the warning colour. */
@@ -27,6 +29,7 @@ export function monitorBadges(plan: FramePlan | null, solo = false): Badge[] {
     badges.push({
       id: 'solo',
       text: 'SOLO · PREVIEW ONLY',
+      more: ' · PREVIEW ONLY',
       tip: 'Only the soloed audio tracks play in the preview. The export ignores solo and mixes every track.',
     });
   }

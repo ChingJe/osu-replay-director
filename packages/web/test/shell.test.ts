@@ -407,7 +407,8 @@ describe('remembered choices', () => {
         closedBins: ['media-imported'],
         styleFolds: { 'style:hp': false, 'packs:hp': true },
         markerKinds: ['miss', 'hit100'],
-        platformAreas: 'tiktok',
+        platformAreas: 'custom',
+        customAreas: { top: 0, bottom: 800, left: 12, right: 400 },
       },
       performance: {
         studioMemoryMb: 768,
@@ -511,6 +512,7 @@ describe('the studio layout prefs', () => {
       styleFolds: { 'style:hp': false },
       markerKinds: ['miss', 'hit50'],
       platformAreas: 'reels',
+      customAreas: null,
     });
     expect(
       parseStudioLayout({

@@ -4,7 +4,8 @@ import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
 import { cardFrame, lookOfCard, ONLINE } from '../../core/test/card-fixtures.ts';
 import { MEASURER } from '../../core/test/style-pack-run-fixtures.ts';
-import { freeRect } from '../src/geometry/platform-areas.ts';
+import { freeArea } from '@ord/core/edit';
+import { COVERED_BY_ANY } from '../src/geometry/platform-areas.ts';
 
 const CARDS = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
   ({ type, orientation }) => type === 'results' && orientation === 'vertical',
@@ -31,7 +32,7 @@ describe.each(CARDS.map((manifest) => [manifest.id, manifest] as const))('%s', (
 
   it.each([MEASURER, PESSIMISTIC_MEASURER])('has it where no platform covers it', (measurer) => {
     const { x0, y0, x1, y1 } = creditOf({}, measurer)!;
-    const free = freeRect('all');
+    const free = freeArea(COVERED_BY_ANY);
     expect(x0).toBeGreaterThanOrEqual(free.x);
     expect(y0).toBeGreaterThanOrEqual(free.y);
     expect(x1).toBeLessThanOrEqual(free.x + free.width);
