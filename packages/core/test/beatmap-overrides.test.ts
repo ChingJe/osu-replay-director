@@ -278,6 +278,19 @@ describe('a beatmap card', () => {
     expect(JSON.stringify(ONLINE)).toBe(before);
   });
 
+  it('shows a typed 0 over the website’s number, as text and as the number a style reads', () => {
+    expect(sceneText(ONLINE, 'beatmap.favourites')).not.toBe('0');
+    expect(sceneText(ONLINE, 'beatmap.playCount')).not.toBe('0');
+    const none = sceneDataForCard(ONLINE, { beatmap: { favourites: 0, playCount: 0 } });
+    const some = sceneDataForCard(ONLINE, { beatmap: { favourites: 7, playCount: 8 } });
+    expect(sceneText(none, 'beatmap.favourites')).toBe('0');
+    expect(sceneText(none, 'beatmap.playCount')).toBe('0');
+    expect(sceneValues(none).get('beatmap.favourites')).toBe(0);
+    expect(sceneValues(none).get('beatmap.playCount')).toBe(0);
+    expect(sceneValues(some).get('beatmap.playCount')).toBe(8);
+    expect(sceneValues(ONLINE).get('beatmap.playCount')).toBe(ONLINE.beatmap.online!.playCount);
+  });
+
   it('does not make a profile of them', () => {
     const typed = sceneValues(sceneDataForCard(OFFLINE, { beatmap: TYPED }));
     expect(typed.get('scene.online')).toBe(false);

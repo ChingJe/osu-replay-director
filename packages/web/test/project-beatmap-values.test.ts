@@ -1,7 +1,7 @@
-/** Opening a stored project whose cards have beatmap values: kept as they are, and read one by one. */
+/** Opening a stored project whose clips have beatmap values: kept as they are, and read one by one. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES, cardClipsOf } from '@ord/core/edit';
+import { DEFAULT_TIMELINE_RULES, cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { logToApp } from '../src/page-log.ts';
 import { openProject, projectOf } from '../src/project/project.ts';
@@ -27,7 +27,7 @@ function stored(beatmap?: unknown): StudioProject {
 const open = (project: StudioProject) =>
   projectOf(openProject(builtinSceneLooks(), project), DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM);
 
-describe('a stored project whose card has beatmap values', () => {
+describe('a stored project whose clip has beatmap values', () => {
   it('keeps them', () => {
     const file = stored({ status: 'loved', favourites: 0, rankedDate: '2019-03-05' });
     const { project, origin } = open(file);
@@ -62,4 +62,15 @@ describe('a stored project whose card has beatmap values', () => {
       expect(project.timeline).toEqual(stored().timeline);
     },
   );
+
+  it('reads the values of an element clip one by one too', () => {
+    const withElement = (beatmap: unknown): StudioProject => {
+      const file = stored();
+      Object.assign(elementClipsOf(file.timeline)[0]!, { beatmap });
+      return file;
+    };
+    const { project, origin } = open(withElement({ favourites: 12, playCount: -1 }));
+    expect(origin).toBe('kept');
+    expect(project.timeline).toEqual(withElement({ favourites: 12 }).timeline);
+  });
 });

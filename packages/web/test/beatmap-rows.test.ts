@@ -173,4 +173,60 @@ describe('several cards', () => {
       value: 5,
     });
   });
+
+  it('read Mixed in a field of theirs that differs, typed or not', () => {
+    const { field, text } = panel([
+      card(1, { favourites: 8, rankedDate: '2019-03-05' }),
+      card(2, { favourites: 9 }),
+    ]);
+    for (const name of ['favourites', 'rankedDate']) {
+      expect(text(name)).toBe('');
+      expect(field(name).getAttribute('placeholder')).toBe('Mixed');
+    }
+    expect(field('playCount').getAttribute('placeholder')).toBe('—');
+  });
+});
+
+describe('the tip of a row', () => {
+  const NONE = 'The website gives none: the look leaves it out until one is typed.';
+  const tips = (cards: SceneClip[], data: SceneData | null = null): (string | undefined)[] => {
+    const { rows } = panel(cards, data);
+    return rows.slice(1).map((row) => row.dataset.tip);
+  };
+
+  it('says where the value is from, and how a date is typed', () => {
+    expect(tips([card(1)], WEBSITE)).toEqual([
+      'From the website.',
+      'From the website.',
+      'From the website.',
+      'Typed as YYYY-MM-DD. From the website.',
+    ]);
+    expect(tips([card(1)])).toEqual([NONE, NONE, NONE, `Typed as YYYY-MM-DD. ${NONE}`]);
+  });
+
+  it('says the website’s value next to a typed one', () => {
+    const own = { status: 'loved', favourites: 8, playCount: 9, rankedDate: '2011-12-13' } as const;
+    const online = WEBSITE.beatmap.online!;
+    expect(tips([card(1, own)], WEBSITE).slice(0, 3)).toEqual([
+      'Typed in. The website: Ranked.',
+      `Typed in. The website: ${online.favouriteCount}.`,
+      `Typed in. The website: ${online.playCount}.`,
+    ]);
+    expect(tips([card(1, own)])).toEqual([
+      'Typed in. The website: none.',
+      'Typed in. The website: none.',
+      'Typed in. The website: none.',
+      'Typed as YYYY-MM-DD. Typed in. The website: none.',
+    ]);
+  });
+
+  it('says how many of the selected cards show it', () => {
+    const cards = [card(1), card(2), card(3, undefined, 'results')];
+    expect(tips(cards)).toEqual([
+      'Shown by 2 of the 3 selected clips.',
+      'Shown by 2 of the 3 selected clips.',
+      'Shown by 2 of the 3 selected clips.',
+      'Typed as YYYY-MM-DD. Shown by 2 of the 3 selected clips.',
+    ]);
+  });
 });
