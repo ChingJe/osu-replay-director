@@ -10,6 +10,7 @@ import type {
   IpcResult,
   OrdBridge,
   OsuApiState,
+  ReadTerms,
 } from '@ord/core';
 import { sameData } from '@ord/core';
 import { isApiUsable } from './api-usable.ts';
@@ -38,15 +39,12 @@ export type WebsiteRead<T> =
 
 export type ReadChannel =
   'osuApi.beatmap' | 'osuApi.leaderboard' | 'osuApi.user' | 'osuApi.userBest';
-/** What is asked on a channel; whether an expired answer will do is decided here. */
-type Question<C extends ReadChannel> = IpcRequest<C> & { allowExpired?: never };
+/** What is asked on a channel; the terms it is asked on are decided here. */
+type Question<C extends ReadChannel> = IpcRequest<C> & { [T in keyof ReadTerms]?: never };
 type Told<C extends ReadChannel> = NonNullable<IpcResponse<C>['value']>;
 
 /** How long a question that got no fresh answer is not asked again, ms. */
 const RETRY_AFTER_MS = 30_000;
-
-/** How much longer a question is waited for once there is a hurry: what is kept is told by then, ms. */
-const GRACE_MS = 1000;
 
 /** The states of the API in which nothing is asked. */
 const BARRING: ReadonlySet<string> = new Set<MissingReason>([
@@ -59,21 +57,9 @@ interface Asked {
   read: WebsiteRead<unknown> | null;
   pending: Promise<void> | null;
   triedAt: number;
-  /** Someone went on without the answer that is still to come. */
-  isGivenUp: boolean;
 }
 
-type Listener = (channel: ReadChannel, isLate: boolean) => void;
-
-function signal(): { readonly promise: Promise<void>; readonly resolve: () => void } {
-  let resolve = (): void => {};
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
-
-const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+type Listener = (channel: ReadChannel) => void;
 
 function reasonOfCode(code: ApiErrorCode): MissingReason {
   if (code === 'API_NOT_CONFIGURED') return 'notConfigured';
@@ -101,6 +87,13 @@ export function isWanting(read: WebsiteRead<unknown> | null): boolean {
   return read !== null && hasReason(read) && !BARRING.has(read.reason);
 }
 
+/** What is known after `told`: an expired answer stays when even that is gone (the cache was cleared). */
+function newer(known: WebsiteRead<unknown> | null, told: WebsiteRead<unknown>): typeof told {
+  return told.state === 'missing' && known?.state === 'expired'
+    ? { ...known, reason: told.reason }
+    : told;
+}
+
 /** Whether `read` is missing though the osu! API is set up. */
 export function isLost(read: WebsiteRead<unknown> | null): boolean {
   return (
@@ -116,11 +109,8 @@ export class PlayWebsite {
   private readonly now: () => number;
   private readonly questions = new Map<string, Asked>();
   private readonly listeners = new Set<Listener>();
-  private hurries = 0;
-  /** Resolves when a {@link hurry} begins. */
-  private hurried = signal();
-  /** The waits a hurry has cut short already: none is given its grace twice. */
-  private readonly overdue = new WeakSet<Promise<unknown>>();
+  /** When its answers are waited for no longer, on `now`'s clock; null: until the website has answered. */
+  private until: number | null = null;
   private barred: Promise<MissingReason | null> | null = null;
 
   constructor(bridge: Pick<OrdBridge, 'invoke'>, now: () => number = () => performance.now()) {
@@ -148,8 +138,7 @@ export class PlayWebsite {
 
   /**
    * What the website has: as known, else looked for. A question that got nothing, or only an expired
-   * answer, is asked again at the next need 30 s later, or after {@link forgetTries}. One that a
-   * {@link hurry} went on without is told as it is known by then.
+   * answer, is asked again at the next need 30 s later, or after {@link forgetTries}.
    */
   async have<C extends ReadChannel>(
     channel: C,
@@ -157,35 +146,26 @@ export class PlayWebsite {
   ): Promise<WebsiteRead<Told<C>>> {
     const key = keyOf(channel, question);
     if (!this.isSettled(channel, question)) {
-      const asked = this.questions.get(key) ?? {
-        read: null,
-        pending: null,
-        triedAt: 0,
-        isGivenUp: false,
-      };
+      const asked: Asked = this.questions.get(key) ?? { read: null, pending: null, triedAt: 0 };
       this.questions.set(key, asked);
       asked.pending ??= this.look(channel, question)
         .catch((): WebsiteRead<never> => ({ state: 'missing', reason: 'other' }))
         .then((told) => {
           asked.pending = null;
           asked.triedAt = this.now();
-          const isLate = asked.isGivenUp;
-          asked.isGivenUp = false;
-          // What is shown stays when even the expired answer is gone (the cache was cleared).
-          const read =
-            told.state === 'missing' && asked.read?.state === 'expired'
-              ? { ...asked.read, reason: told.reason }
-              : told;
-          // An expired answer given again leaves what was made of it as it is.
-          if (sameData(asked.read, read)) return;
-          asked.read = read;
-          for (const listener of [...this.listeners]) listener(channel, isLate);
+          this.tell(channel, asked, told);
         });
-      const { pending } = asked;
-      await this.inTime(pending);
-      asked.isGivenUp ||= asked.pending === pending;
+      await asked.pending;
     }
     return this.known(channel, question) ?? { state: 'missing', reason: 'other' };
+  }
+
+  private tell(channel: ReadChannel, asked: Asked, told: WebsiteRead<unknown>): void {
+    const read = newer(asked.read, told);
+    // An expired answer given again leaves what was made of it as it is.
+    if (sameData(asked.read, read)) return;
+    asked.read = read;
+    for (const listener of [...this.listeners]) listener(channel);
   }
 
   /** Every question that got nothing, or only an expired answer, is asked again at its next need. */
@@ -193,38 +173,44 @@ export class PlayWebsite {
     for (const asked of this.questions.values()) asked.triedAt = Number.NEGATIVE_INFINITY;
   }
 
-  /**
-   * Calls `listener` whenever another answer to a question is known; `isLate` when a hurry went on
-   * without it.
-   */
+  /** Calls `listener` whenever another answer to a question is known. */
   onAnswer(listener: Listener): void {
     this.listeners.add(listener);
   }
 
   /**
-   * Until the returned function is called, nothing of the website is waited for much longer: who
-   * waits goes on with what is known. What is asked stays asked, and its answer is told when it comes.
+   * The questions of a job of the play, which waits `withinMs` in all: what is fresh is known, and
+   * the rest is asked again at its first need. What the job is told is not known here until
+   * {@link take}.
    */
-  hurry(): () => void {
-    this.hurries++;
-    this.hurried.resolve();
-    let isOver = false;
-    return () => {
-      if (isOver) return;
-      isOver = true;
-      this.hurries--;
-      if (this.hurries === 0) this.hurried = signal();
-    };
+  forJob(withinMs: number): PlayWebsite {
+    const job = new PlayWebsite(this.bridge, this.now);
+    job.until = this.now() + withinMs;
+    for (const [key, { read }] of this.questions) {
+      job.questions.set(key, { read, pending: null, triedAt: Number.NEGATIVE_INFINITY });
+    }
+    return job;
   }
 
-  /** What `pending`, which waits for the website, gives; null when a {@link hurry} goes on without it. */
-  async inTime<T>(pending: Promise<T>): Promise<T | null> {
-    const over = this.hurried.promise.then(async () => {
-      if (!this.overdue.has(pending)) await wait(GRACE_MS);
-      this.overdue.add(pending);
-      return null;
-    });
-    return Promise.race([pending, over]);
+  /** How long the answers are waited for from now on, ms; undefined: until the website has answered. */
+  get leftMs(): number | undefined {
+    return this.until === null ? undefined : Math.max(0, Math.round(this.until - this.now()));
+  }
+
+  /**
+   * What `job` was told is known from now on; a question still being asked, or answered
+   * here meanwhile, keeps its own answer, which is waited for longer.
+   */
+  take(job: PlayWebsite): void {
+    for (const [key, { read, triedAt }] of job.questions) {
+      const asked: Asked = this.questions.get(key) ?? { read: null, pending: null, triedAt };
+      if (read === null || asked.pending !== null) continue;
+      // The play was answered after the job had gone on without.
+      if (asked.read !== null && !hasReason(asked.read) && hasReason(read)) continue;
+      this.questions.set(key, asked);
+      asked.triedAt = Math.max(asked.triedAt, triedAt);
+      this.tell(channelOf(key), asked, read);
+    }
   }
 
   private async look<C extends ReadChannel>(
@@ -233,7 +219,12 @@ export class PlayWebsite {
   ): Promise<WebsiteRead<Told<C>>> {
     const barred = await this.barredNow();
     if (barred !== null) return { state: 'missing', reason: barred };
-    const request = { ...question, allowExpired: true } as IpcRequest<C>;
+    const { leftMs } = this;
+    const terms: ReadTerms = {
+      allowExpired: true,
+      ...(leftMs === undefined ? {} : { withinMs: leftMs }),
+    };
+    const request = { ...question, ...terms } as IpcRequest<C>;
     const result: IpcResult<IpcResponse<C>> = await this.bridge.invoke(channel, request);
     if (!result.ok) {
       const { code } = result.error;
@@ -265,4 +256,8 @@ export class PlayWebsite {
 
 function keyOf(channel: ReadChannel, question: object): string {
   return `${channel} ${JSON.stringify(question)}`;
+}
+
+function channelOf(key: string): ReadChannel {
+  return key.slice(0, key.indexOf(' ')) as ReadChannel;
 }

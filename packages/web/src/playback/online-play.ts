@@ -6,21 +6,17 @@
 import { MAX_PICTURES_PER_REQUEST, TOP_PLAYS_SIZE, isMd5Hex } from '@ord/core';
 import type {
   AvatarRef,
-  ExportLocal,
   ExportOnline,
   IpcChannel,
   IpcRequest,
-  BoardQuery,
   IpcResponse,
   OrdBridge,
   OsuBeatmap,
   OsuScore,
   OsuUser,
-  RulesClient,
 } from '@ord/core';
-import { BoardPool } from './board-pool.ts';
-import { PlayWebsite, valueIn } from './play-website.ts';
-import type { WebsiteRead } from './play-website.ts';
+import { valueIn } from './play-website.ts';
+import type { PlayWebsite, WebsiteRead } from './play-website.ts';
 
 /** The name a play of Auto gives its player. */
 const AUTO_NAME = 'Auto';
@@ -41,14 +37,6 @@ export function askThrough(bridge: Pick<OrdBridge, 'invoke'>): Ask {
       return null;
     }
   };
-}
-
-/** What a leaderboard is asked for beside the difficulty: the play's mods and client. */
-export interface LeaderboardAsk {
-  /** The acronyms of the play's mods ("same as replay" asks for those). */
-  replayMods: readonly string[];
-  /** The play's client: a stable play is ranked by stable's score. */
-  client: RulesClient;
 }
 
 /** Whose play it is, on what. */
@@ -166,47 +154,4 @@ export async function loadTopPlays(
   return player === null
     ? null
     : valueIn(await website.have('osuApi.userBest', topPlaysOf(player)));
-}
-
-/**
- * Everything the website tells of the play `input` names, as an export job keeps it: its parts,
- * the boards `queries` name, the player's best scores when `topPlays` (the job shows scenes), and
- * the pictures when `avatars`; with the library's replays the boards list, as the job keeps those
- * (`replayId`: the replay being played, which is not another play of the difficulty).
- */
-export async function loadPlayOnline(
-  bridge: Pick<OrdBridge, 'invoke'>,
-  input: OnlinePlay &
-    LeaderboardAsk & {
-      /** The boards to load: a list, or a function of what the website told (when which boards are needed depends on it). */
-      queries:
-        | readonly Readonly<BoardQuery>[]
-        | ((parts: OnlineParts) => Promise<readonly Readonly<BoardQuery>[]>);
-      topPlays: boolean;
-      avatars: boolean;
-      replayId: string | null;
-    },
-): Promise<{ online: ExportOnline; local: ExportLocal | null }> {
-  const ask = askThrough(bridge);
-  const website = new PlayWebsite(bridge);
-  const parts = await askOnlineParts(website, input);
-  const pool = new BoardPool(
-    parts.beatmap,
-    input.replayMods,
-    input.client,
-    website,
-    isMd5Hex(input.md5) ? { md5: input.md5, playedId: input.replayId, ask } : null,
-  );
-  const queries = typeof input.queries === 'function' ? await input.queries(parts) : input.queries;
-  await pool.ensure(queries);
-  const [topPlays, avatars] = await Promise.all([
-    input.topPlays ? loadTopPlays(website, parts.player) : Promise.resolve(null),
-    input.avatars
-      ? loadAvatars(ask, { player: parts.player, scores: pool.knownScores(queries) })
-      : Promise.resolve([]),
-  ]);
-  return {
-    online: { ...parts, boards: pool.exported(queries), topPlays, avatars, pictures: [] },
-    local: pool.exportedLocal(queries),
-  };
 }

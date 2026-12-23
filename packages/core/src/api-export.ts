@@ -219,13 +219,18 @@ export interface ExportPageApi {
  */
 export const EXPORT_VIDEO_STALL_MS = 60_000;
 
+/** How long a job made without a playback, as on the command line, waits for the osu! website in all, ms. */
+export const EXPORT_WEBSITE_WAIT_MS = 120_000;
+
 /**
  * How long the main process waits for the page's answer to `replayJob` after the last sign of
- * life (a sign restarts it), ms. It is longer than the page's stall time by the time the page has
+ * life (a sign restarts it), ms. It is longer than the page's longest wait by the time the page has
  * for everything else (starting, loading the play, and finishing the job), so that a video that is
- * stuck is given up by the page before the main process gives up the page.
+ * stuck, or a website that is silent, is given up by the page before the main process gives up the
+ * page.
  */
-export const EXPORT_PAGE_ANSWER_MS = EXPORT_VIDEO_STALL_MS + 30_000;
+export const EXPORT_PAGE_ANSWER_MS =
+  Math.max(EXPORT_VIDEO_STALL_MS, EXPORT_WEBSITE_WAIT_MS) + 30_000;
 
 /** What the page answers with: the job, and what it has to tell the user of how the job was made (the beatmap's video left out, and why). */
 export interface ExportPageJob {

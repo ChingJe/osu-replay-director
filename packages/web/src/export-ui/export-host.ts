@@ -50,7 +50,7 @@ export interface ProjectExport {
   readonly source: ExportJobSource;
   readonly online: Readonly<ExportOnline>;
   /**
-   * The library's replays the leaderboards list (`WidgetFeed.exportedLocal`); null when none does.
+   * The library's replays the leaderboards list (`BoardPool.exportedLocal`); null when none does.
    */
   readonly local?: Readonly<ExportLocal> | null;
   /** The boards the job keeps are those of the cards that draw a place (`buildExportJob`). */

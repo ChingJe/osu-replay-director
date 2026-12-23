@@ -308,7 +308,7 @@ describeWithLocalData(
             const [sha256] = await avatars.download([avatarUrl!]);
             expect(sha256, what).toMatch(/^[0-9a-f]{64}$/);
             const [file = ''] = await readdir(avatarFolder);
-            expect(file.startsWith(sha256!), what).toBe(true);
+            expect(file.startsWith(String(sha256)), what).toBe(true);
             expect((await stat(path.join(avatarFolder, file))).size, what).toBe(
               entry.expected.bytes,
             );

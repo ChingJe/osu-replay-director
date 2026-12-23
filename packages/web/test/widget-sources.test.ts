@@ -150,7 +150,7 @@ async function input(
     // The website's data of a job: its boards are the ones the pool answers with.
     const boards = new BoardPool(online.beatmap, replayMods, asked.client);
     boards.seed(online.boards ?? []);
-    return { ...asked, online: Promise.resolve(online), boards };
+    return { ...asked, online, boards };
   }
   const ask = askThrough(bridge);
   const website = new PlayWebsite({
@@ -168,13 +168,9 @@ async function input(
   });
   const boards = new BoardPool(known.beatmap, replayMods, asked.client, website);
   await boards.ensure([board]);
-  return {
-    ...asked,
-    boards,
-    online: loadAvatars(ask, { player: known.player, scores: boards.knownScores([board]) }).then(
-      (avatars) => ({ ...known, avatars }),
-    ),
-  };
+  const scores = boards.knownScores([board]);
+  const avatars = await loadAvatars(ask, { player: known.player, scores });
+  return { ...asked, boards, online: { ...known, avatars } };
 }
 
 /** The sources of the input a test is about to make. */

@@ -31,7 +31,7 @@ export interface LoadedFrame {
 }
 
 const LATE =
-  'The osu! website’s data of this play is still loading. Save the frame again in a moment.';
+  'The values of this play are still being worked out. Save the frame again in a moment.';
 
 /** How often the frame is made ready when its data changes while it is. */
 const TRIES = 3;

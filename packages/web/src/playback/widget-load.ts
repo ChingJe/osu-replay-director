@@ -16,6 +16,7 @@ import {
 import type {
   AppliedMod,
   Beatmap,
+  DifficultyPerformance,
   GameEvent,
   OrdBridge,
   OsuBeatmap,
@@ -35,7 +36,8 @@ import { markedFailTime } from './timeline-markers.ts';
 /** Most snapshots `pp.play` takes in one request. */
 const MAX_SNAPSHOTS = 100_000;
 
-export interface WidgetSourceInput {
+/** The play as the program has it by itself. */
+export interface WidgetPlayInput {
   bridge: Pick<OrdBridge, 'invoke'>;
   /** The difficulty in the library (for the pp channels). */
   beatmapKey: { setId: string; md5: string };
@@ -68,15 +70,15 @@ export interface WidgetSourceInput {
    */
   skinNames?: ReadonlyMap<string, string>;
   /**
-   * What the website tells of the play (`askOnlineParts`, or an export job's `online`), which
-   * may still be coming: the pp are asked for meanwhile.
-   */
-  online: OnlineParts | Promise<OnlineParts>;
-  /**
    * Whether to ask the pp calculator (`pp.difficulty`, `pp.play`); when false the pp, stars and
    * strains stay null. True when absent.
    */
   performance?: boolean;
+}
+
+export interface WidgetSourceInput extends WidgetPlayInput {
+  /** What the website tells of the play (`askOnlineParts`, or an export job's `online`). */
+  online: OnlineParts;
   /** The website's leaderboards of the play: loaded (or kept by a job) by the caller, ranked here for the play. */
   boards: BoardPool;
 }
@@ -109,7 +111,7 @@ function uploadedPlay(
 
 /** The play as its boards rank it, played by the website's `player` (null: not known there). */
 export function rankedPlay(
-  input: Pick<WidgetSourceInput, 'client' | 'mods' | 'events' | 'playerName'>,
+  input: Pick<WidgetPlayInput, 'client' | 'mods' | 'events' | 'playerName'>,
   performance: Pick<PlayPerformance, 'finalPp'> | null,
   player: OsuUser | null,
 ): RankedPlay {
@@ -131,13 +133,19 @@ export function rankedPlay(
 /** `sources`, of the play `input` names, with what the website tells of it now. */
 export function withWebsite(
   sources: WidgetSources,
-  input: WidgetSourceInput,
+  input: WidgetPlayInput,
   online: Pick<OnlineParts, 'beatmap' | 'player'>,
 ): WidgetSources {
   return { ...sources, player: online.player, playText: playText(input, online.beatmap) };
 }
 
-export async function loadWidgetSources(input: WidgetSourceInput): Promise<WidgetSources> {
+/** What the pp calculator gives of a play; null for what it could not. */
+export interface PlayValues {
+  readonly difficulty: DifficultyPerformance | null;
+  readonly performance: PlayPerformance | null;
+}
+
+export async function loadPlayValues(input: WidgetPlayInput): Promise<PlayValues> {
   const { beatmap } = input;
   const ask = askThrough(input.bridge);
   const mods = [...input.mods];
@@ -146,18 +154,28 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
   const known = isMd5Hex(key.md5);
   const calculate = known && input.performance !== false;
   const snapshots = calculate ? scoreSnapshots(input.events, beatmap, input.client, mods) : [];
-  const [difficulty, performance, online] = await Promise.all([
+  const [difficulty, performance] = await Promise.all([
     calculate ? ask('pp.difficulty', { beatmap: key, mods }) : Promise.resolve(null),
     calculate && snapshots.length <= MAX_SNAPSHOTS
       ? ask('pp.play', { beatmap: key, mods, snapshots })
       : Promise.resolve(null),
-    input.online,
   ]);
+  return { difficulty, performance };
+}
+
+export async function loadWidgetSources(input: WidgetSourceInput): Promise<WidgetSources> {
+  return widgetSources(input, await loadPlayValues(input));
+}
+
+/** The sources made of the play's own `values` and what the website told; ranks the boards for the play. */
+export function widgetSources(input: WidgetSourceInput, values: PlayValues): WidgetSources {
+  const { beatmap, online } = input;
+  const { difficulty, performance } = values;
   const objects = beatmap.hitObjects;
   input.boards.setPlay(rankedPlay(input, performance, online.player));
   return {
     client: input.client,
-    mods,
+    mods: [...input.mods],
     clockRate: input.clockRate,
     firstObjectTime: objects[0]?.time ?? 0,
     lastObjectEnd: lastObjectEnd(objects),
@@ -189,7 +207,7 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
  */
 function playText(
   input: Pick<
-    WidgetSourceInput,
+    WidgetPlayInput,
     'parsed' | 'playerName' | 'mods' | 'playedAt' | 'utcOffset' | 'skinName'
   >,
   online: OsuBeatmap | null,

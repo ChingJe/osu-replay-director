@@ -3,18 +3,9 @@
  * playback and one made on the command line have of it then, and how many requests they send.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  DEFAULT_BOARD_QUERY,
-  checkExportJob,
-  createGame,
-  createRules,
-  parseBeatmap,
-  processBeatmap,
-  recordPlay,
-} from '@ord/core';
-import type { BoardQuery, CardPlaceJudge, OsuBeatmap, Replay } from '@ord/core';
+import { DEFAULT_BOARD_QUERY, checkExportJob } from '@ord/core';
+import type { BoardQuery, CardPlaceJudge, OsuBeatmap } from '@ord/core';
 import { sampleReplayJob } from '../../../test-support/export-job.ts';
-import { osuFile } from '../../../test-support/osu-file.ts';
 import {
   bridgeTo,
   fixture,
@@ -24,21 +15,16 @@ import {
 } from '../../../test-support/website-application.ts';
 import type { ClientSetup } from '../../../test-support/website-application.ts';
 import { previewOnline } from '../src/export/job-online.ts';
-import type { PreviewWait } from '../src/export/job-online.ts';
-import { askThrough, loadPlayOnline } from '../src/playback/online-play.ts';
-import type { PlayData } from '../src/playback/load.ts';
+import { previewJobOnline, replayOnline } from '../src/export/play-online.ts';
+import { askThrough } from '../src/playback/online-play.ts';
 import type { PlaybackSetup } from '../src/playback/playback-setup.ts';
-import { WidgetFeed, feedWidgets } from '../src/playback/widget-sources.ts';
 import type { BoardsFor, WidgetPlay } from '../src/playback/widget-sources.ts';
 import { loadPlayScenes } from '../src/studio/preview/play-scenes.ts';
 import { newTimeline } from './project-fixtures.ts';
 import { clipBoards } from './clip-boards.ts';
+import { MD5, PLAYER, ROUTES, TARGET, exportPlay, openPlay, serve } from './website-play.ts';
 
-const MD5 = '0123456789abcdef0123456789abcdef';
 const MONTH = 31 * 24 * 3600_000;
-const PLAYER = (fixture('user') as { username: string }).username;
-const LOOKUP = 'GET /beatmaps/lookup';
-const TARGET = { setId: 'imported:set', filename: 'a.osu', skinId: 'builtin:clean' };
 const HIDDEN: BoardQuery = {
   ...DEFAULT_BOARD_QUERY,
   mods: { ...DEFAULT_BOARD_QUERY.mods, mode: 'custom', combos: ['HD'], hd: false },
@@ -46,18 +32,11 @@ const HIDDEN: BoardQuery = {
 
 let root: string;
 let app: ClientSetup;
-let best: string;
 
 beforeEach(async () => {
   root = await makeTempRoot();
   app = setupClient(root);
-  const { website } = app;
-  website.on(LOOKUP, () => ({ json: fixture('beatmap-lookup') }));
-  website.on('GET /beatmaps/9000001/scores', () => ({ json: fixture('leaderboard') }));
-  website.on(`GET /users/${encodeURIComponent(PLAYER)}/osu`, () => ({ json: fixture('user') }));
-  const { id } = fixture('user') as { id: number };
-  best = `GET /users/${id}/scores/best`;
-  website.on(best, () => ({ json: fixture('user-best') }));
+  serve(app);
   vi.stubGlobal('window', { ord: bridgeTo(app) });
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
@@ -75,27 +54,6 @@ async function playView(more: Partial<WidgetPlay> = {}) {
   return played;
 }
 
-function openPlay(more: Partial<WidgetPlay> = {}) {
-  const parsed = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0'] }), 'stable');
-  const rules = createRules({ client: 'stable', mods: [] });
-  const beatmap = processBeatmap(parsed, { mods: [] });
-  const game = createGame(beatmap, { rules });
-  const { events } = recordPlay(game, []);
-  const data = { parsed, beatmap, backgroundUrl: null } as unknown as PlayData;
-  const replay = { beatmapMd5: MD5, playerName: PLAYER, score: 0, timestamp: 0 };
-  const setup = { data, rules, replay: replay as unknown as Replay };
-  const feed = new WidgetFeed();
-  feedWidgets(feed, events, {
-    ...setup,
-    target: TARGET,
-    startTime: 0,
-    playedAt: 0,
-    boards: clipBoards([DEFAULT_BOARD_QUERY]),
-    ...more,
-  });
-  return { feed, setup, result: game };
-}
-
 type PlayView = Awaited<ReturnType<typeof playView>>;
 
 const studio = async ({
@@ -110,36 +68,30 @@ const studio = async ({
     session: () => ({ widgetSources: feed.sources, widgetFeed: feed, result }) as never,
   }))!.data;
 
-async function exported(
-  { feed }: Pick<PlayView, 'feed'>,
-  askAgain = true,
-  waiting = () => {},
-  more: Partial<PreviewWait> = {},
-) {
-  const online = await previewOnline(askThrough(window.ord!), feed, newTimeline(), {
+const TIMELINE = newTimeline();
+
+async function exported({ feed }: Pick<PlayView, 'feed'>, waiting = () => {}) {
+  const told = await previewJobOnline(feed, {
     waiting,
     open: () => true,
-    boards: [DEFAULT_BOARD_QUERY],
-    askAgain,
-    ...more,
+    timeline: () => TIMELINE,
+    cardPlaces: () => feed.cardPlaces,
   });
-  if (online === 'loading' || online === 'closed') throw new Error(online);
-  return online;
+  if (typeof told === 'string') throw new Error(told);
+  return told.online;
 }
 
-const commandLine = async () =>
-  (
-    await loadPlayOnline(window.ord!, {
-      md5: MD5,
-      playerName: PLAYER,
-      replayMods: [],
-      client: 'stable',
-      queries: [DEFAULT_BOARD_QUERY],
-      topPlays: true,
-      avatars: false,
-      replayId: null,
-    })
-  ).online;
+const savedFrame = ({ feed }: PlayView) =>
+  previewOnline(askThrough(window.ord!), feed, TIMELINE, {
+    waiting: () => {},
+    open: () => true,
+    boards: () => [DEFAULT_BOARD_QUERY],
+  });
+
+const commandLine = async () => {
+  const beatmap = { setId: TARGET.setId, md5: MD5 };
+  return (await replayOnline('imported:r1', beatmap, TIMELINE, exportPlay())).online;
+};
 
 /** What every entrance has of the website for the play. */
 async function everywhere() {
@@ -196,11 +148,11 @@ describe('a play whose kept data of the website has expired', () => {
     // The beatmap, the player, the board, the best scores.
     expect(website.sent.length - before).toBe(4);
     // A frame saved meanwhile and another look of the studio ask nothing.
-    await exported(played, false);
+    await savedFrame(played);
     await studio(played);
     expect(website.sent.length - before).toBe(4);
     const waiting = vi.fn();
-    await exported(played, true, waiting);
+    await exported(played, waiting);
     expect(website.sent.length - before).toBe(8);
     expect(waiting).toHaveBeenCalledOnce();
   });
@@ -217,7 +169,7 @@ describe('a play whose kept data of the website has expired', () => {
     const heard = vi.fn();
     feed.onBoardsChange(heard);
     website.offline = null;
-    website.on(LOOKUP, {
+    website.on(ROUTES.beatmap, {
       json: { ...fixture('beatmap-lookup'), passcount: 99 },
     });
     const before = website.apiRequests().length;
@@ -252,7 +204,7 @@ describe('a leaderboard the website is asked for', () => {
   });
 
   it('is in a job without its scores when it could not be had, and the job is a valid one', async () => {
-    app.website.on('GET /beatmaps/9000001/scores', { status: 503, json: {} });
+    app.website.on(ROUTES.board, { status: 503, json: {} });
     const online = await exported(await playView());
     expect(online.beatmap).not.toBeNull();
     expect(online.boards).toMatchObject([{ scores: null }]);
@@ -261,8 +213,8 @@ describe('a leaderboard the website is asked for', () => {
 });
 
 describe('a play whose beatmap could not be looked up', () => {
-  const failLookup = () => app.website.on(LOOKUP, { status: 503, json: {} });
-  const recover = () => app.website.on(LOOKUP, () => ({ json: fixture('beatmap-lookup') }));
+  const failLookup = () => app.website.on(ROUTES.beatmap, { status: 503, json: {} });
+  const recover = () => app.website.on(ROUTES.beatmap, () => ({ json: fixture('beatmap-lookup') }));
 
   it('has its page and its board once it is asked again, the parts it has left alone', async () => {
     failLookup();
@@ -332,81 +284,6 @@ describe('a play whose beatmap could not be looked up', () => {
   });
 });
 
-describe('a play whose website takes too long', () => {
-  /** An export that waits for the website for a moment only. */
-  const hasty = (played: Pick<PlayView, 'feed'>, more: Partial<PreviewWait> = {}) =>
-    exported(played, true, () => {}, { waitMs: 50, ...more });
-  const combos = ['EZ', 'NF', 'HR', 'DT', 'FL', 'SO', 'EZDT', 'HRDT'];
-  const large: BoardQuery = { ...HIDDEN, mods: { ...HIDDEN.mods, combos, hd: true } };
-
-  it('is exported with the expired data in hand while the website asks to wait', async () => {
-    const { website, clock, limiter } = app;
-    const fresh = await exported(await playView());
-    clock.time += MONTH;
-    website.offline = new TypeError('fetch failed');
-    const played = await playView();
-    await studio(played);
-    limiter.pauseFor(30_000);
-    const before = website.sent.length;
-    expect(await hasty(played)).toEqual(fresh);
-    expect(website.sent).toHaveLength(before);
-  });
-
-  it('is exported again and again when a large board has used up the requests of a minute', async () => {
-    const { website, clock } = app;
-    const boards = clipBoards([large]);
-    await playView({ boards });
-    await clock.advance(60_000);
-    clock.time += MONTH;
-    website.offline = new TypeError('fetch failed');
-    const played = await playView({ boards });
-    const start = website.sent.length;
-    for (let round = 0; round < 3; round++) {
-      const online = await hasty(played, { boards: [large] });
-      expect(online.boards[0]!.scores!.length).toBeGreaterThan(0);
-    }
-    expect(website.sent.length - start).toBeLessThanOrEqual(30);
-  });
-
-  it('is exported without its data when there is none, and shows the data once it comes', async () => {
-    const { clock, limiter } = app;
-    limiter.pauseFor(30_000);
-    const played = openPlay();
-    const { feed } = played;
-    const online = await hasty(played);
-    expect(online).toMatchObject({ beatmap: null, player: null, boards: [{ scores: null }] });
-    expect(checkExportJob({ ...sampleReplayJob(), online })).toBeNull();
-    expect(feed.reads).toMatchObject({ beatmap: null, player: null });
-    const heard = vi.fn();
-    feed.onReadsChange(heard);
-    await clock.advance(30_000);
-    await vi.waitFor(() => expect(feed.reads!.boards).toMatchObject([{ state: 'fresh' }]));
-    expect(heard).toHaveBeenCalled();
-    expect(feed.sources!.player?.username).toBe(PLAYER);
-    expect(feed.sources!.boards(DEFAULT_BOARD_QUERY)!.scores.length).toBeGreaterThan(0);
-  });
-
-  it('is exported without the pictures that do not come', async () => {
-    const cover = { url: 'https://assets.ppy.sh/user-profile-covers/61/made-up.jpg' };
-    app.website.on(`GET /users/${encodeURIComponent(PLAYER)}/osu`, {
-      json: { ...fixture('user'), cover },
-    });
-    const { invoke } = window.ord!;
-    const asked: string[] = [];
-    window.ord!.invoke = ((channel: string, request: { urls: string[] }) => {
-      if (channel !== 'osuApi.pictures') return invoke(channel as never, request as never);
-      asked.push(...request.urls);
-      return new Promise(() => {});
-    }) as typeof invoke;
-    // The profile pictures are asked for as it is opened, the cover by the job.
-    const online = await hasty(openPlay());
-    expect(online.player?.username).toBe(PLAYER);
-    expect(online).toMatchObject({ avatars: [], pictures: [] });
-    expect(asked).toContain(cover.url);
-    expect(asked).toContain(online.player!.avatarUrl);
-  });
-});
-
 describe('what became of the parts of a play', () => {
   it('is told when only the reason or the date of a part changes, with nothing drawn again', async () => {
     const { website, clock } = app;
@@ -416,24 +293,53 @@ describe('what became of the parts of a play', () => {
     const { feed } = await playView();
     const drawn = vi.fn();
     const told = vi.fn();
-    const player = `GET /users/${encodeURIComponent(PLAYER)}/osu`;
     feed.onReadsChange(told);
     website.offline = null;
-    website.on(player, { status: 503, json: {} });
-    website.on(LOOKUP, { status: 503, json: {} });
-    website.on('GET /beatmaps/9000001/scores', { status: 503, json: {} });
+    website.on(ROUTES.player, { status: 503, json: {} });
+    website.on(ROUTES.beatmap, { status: 503, json: {} });
+    website.on(ROUTES.board, { status: 503, json: {} });
     await feed.askAgain();
     expect(feed.reads!.player).toMatchObject({ state: 'expired', reason: 'other' });
     // The beatmap, the player and the board.
     expect(told).toHaveBeenCalledTimes(3);
     feed.onBoardsChange(drawn);
     const { boardsVersion } = feed;
-    website.on(player, () => ({ json: fixture('user') }));
+    website.on(ROUTES.player, () => ({ json: fixture('user') }));
     await feed.askAgain();
     expect(feed.reads!.player).toMatchObject({ state: 'fresh', fetchedAt: clock.time });
     expect(told).toHaveBeenCalledTimes(4);
     // The profile itself says when it was had, which nothing draws.
     expect(feed.boardsVersion - boardsVersion).toBeLessThanOrEqual(1);
+  });
+
+  it('is told once the play is shown, and when boards already known are asked for', async () => {
+    const { feed } = openPlay();
+    const boards: (number | undefined)[] = [];
+    feed.onReadsChange(() => boards.push(feed.reads?.boards.length));
+    await feed.settled;
+    expect(boards).toEqual([1]);
+    await feed.ensure(clipBoards([DEFAULT_BOARD_QUERY, HIDDEN]));
+    boards.length = 0;
+    const before = app.website.sent.length;
+    await feed.ensure(clipBoards([DEFAULT_BOARD_QUERY]));
+    expect(app.website.sent).toHaveLength(before);
+    expect(boards).toEqual([1]);
+  });
+
+  it('is told when a beatmap turns out to have no leaderboard', async () => {
+    const { website, clock } = app;
+    await playView();
+    clock.time += MONTH;
+    website.offline = new TypeError('fetch failed');
+    const { feed } = await playView();
+    expect(feed.reads!.boards).toHaveLength(1);
+    let boards: number | undefined;
+    feed.onReadsChange(() => (boards = feed.reads?.boards.length));
+    website.offline = null;
+    website.on(ROUTES.beatmap, { status: 404, json: { error: null } });
+    await feed.askAgain();
+    expect(feed.reads!.boards).toEqual([]);
+    expect(boards).toBe(0);
   });
 
   it('is told when other boards are asked for, and not after the listener has left', async () => {
@@ -451,8 +357,7 @@ describe('what became of the parts of a play', () => {
 
 describe('a play that lacks one part of the website’s data', () => {
   it('has its player, whose own replays show their picture, once asked again', async () => {
-    const player = `GET /users/${encodeURIComponent(PLAYER)}/osu`;
-    app.website.on(player, { status: 503, json: {} });
+    app.website.on(ROUTES.player, { status: 503, json: {} });
     const { invoke } = window.ord!;
     const counts = { n300: 1, n100: 0, n50: 0, geki: 0, katu: 0, miss: 0 };
     const replay = {
@@ -469,14 +374,17 @@ describe('a play that lacks one part of the website’s data', () => {
     const picture = () => feed.rowsOf(own)!.find(({ row }) => !row.live)!.row.pictureOf;
     expect(feed.sources!.player).toBeNull();
     expect(picture()).toBeUndefined();
-    app.website.on(player, () => ({ json: fixture('user') }));
+    app.website.on(ROUTES.player, () => ({ json: fixture('user') }));
     await feed.askAgain();
     expect(feed.sources!.player?.username).toBe(PLAYER);
     expect(picture()).toBe((fixture('user') as { id: number }).id);
   });
 
   it('asks for no picture of its cards while its difficulty is not known', async () => {
+    const cover = 'https://assets.ppy.sh/user-profile-covers/61/made-up.jpg';
+    app.website.on(ROUTES.player, { json: { ...fixture('user'), cover: { url: cover } } });
     const played = await playView();
+    expect(played.feed.sources!.player!.coverUrl).toBe(cover);
     const { invoke } = window.ord!;
     const asked: string[] = [];
     window.ord!.invoke = ((channel: string, request: never) => {
@@ -490,7 +398,7 @@ describe('a play that lacks one part of the website’s data', () => {
   });
 
   it('has its scenes made again once the best scores are had', async () => {
-    app.website.on(best, { status: 503, json: {} });
+    app.website.on(ROUTES.best, { status: 503, json: {} });
     const played = await playView();
     expect((await studio(played)).online!.topPlays).toEqual([]);
     const { feed } = played;
@@ -499,7 +407,7 @@ describe('a play that lacks one part of the website’s data', () => {
     feed.onBoardsChange(heard);
     await feed.askAgain();
     expect(feed.boardsVersion).toBe(version);
-    app.website.on(best, () => ({ json: fixture('user-best') }));
+    app.website.on(ROUTES.best, () => ({ json: fixture('user-best') }));
     await feed.askAgain();
     expect(feed.boardsVersion).toBeGreaterThan(version);
     expect(heard).toHaveBeenCalledOnce();
@@ -507,11 +415,10 @@ describe('a play that lacks one part of the website’s data', () => {
   });
 
   it('is drawn from other sources once the board is had', async () => {
-    const board = 'GET /beatmaps/9000001/scores';
-    app.website.on(board, { status: 503, json: {} });
+    app.website.on(ROUTES.board, { status: 503, json: {} });
     const { feed } = await playView();
     const { sources } = feed;
-    app.website.on(board, () => ({ json: fixture('leaderboard') }));
+    app.website.on(ROUTES.board, () => ({ json: fixture('leaderboard') }));
     await feed.askAgain();
     expect(feed.sources).not.toBe(sources);
     expect(feed.sources!.boards(DEFAULT_BOARD_QUERY)!.scores.length).toBeGreaterThan(0);
@@ -522,8 +429,8 @@ describe('a play the website knows nothing of', () => {
   it('is told apart from one it could not be asked about', async () => {
     const { website } = app;
     const none = { status: 404, json: { error: null } };
-    website.on(LOOKUP, none);
-    website.on(`GET /users/${encodeURIComponent(PLAYER)}/osu`, none);
+    website.on(ROUTES.beatmap, none);
+    website.on(ROUTES.player, none);
     const { feed } = await playView();
     expect(feed.reads).toMatchObject({ beatmap: { state: 'none' }, player: { state: 'none' } });
     const before = website.sent.length;
@@ -539,7 +446,7 @@ describe('a play the website knows nothing of', () => {
     const missing = { state: 'missing', reason: 'notConfigured' };
     expect(played.feed.reads).toMatchObject({ beatmap: missing, player: missing });
     const waiting = vi.fn();
-    const online = await exported(played, true, waiting);
+    const online = await exported(played, waiting);
     expect(online).toMatchObject({ beatmap: null, player: null, topPlays: null });
     expect(app.website.sent).toEqual([]);
     // Nothing is on its way that the user would be told to wait for.

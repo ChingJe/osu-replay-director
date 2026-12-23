@@ -1,6 +1,7 @@
 /** What becomes of a play's questions to the website, and when each is asked again. */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ApiErrorCode, OrdBridge } from '@ord/core';
+import { until } from '../../../test-support/timing.ts';
 import { websiteAnswer } from '../../../test-support/website-answer.ts';
 import { PlayWebsite, isWanting } from '../src/playback/play-website.ts';
 
@@ -13,13 +14,13 @@ const KINDS = [
   ['osuApi.leaderboard', { beatmapId: 42, mods: ['HD'], limit: 100 }, { scores: [] }],
   ['osuApi.user', { username: 'Made Up' }, { userId: 7 }],
   ['osuApi.userBest', { userId: 7, limit: 100 }, [{ scoreId: 1 }]],
-] as unknown as readonly [Kind, ...Kind[]];
+] as unknown as readonly [Kind, Kind, ...Kind[]];
 
 /** The application answering `reply` now, in `state`; and the time, which a test moves. */
 function application() {
   const app = {
     state: 'connected' as string | null,
-    reply: { code: 'API_UNREACHABLE' } as Reply,
+    reply: { code: 'API_UNREACHABLE' } as Reply | Promise<Reply>,
     time: 0,
     asked: [] as unknown[],
     looks: 0,
@@ -32,10 +33,11 @@ function application() {
         : { ok: true, value: { state: app.state } };
     }
     app.asked.push(request);
-    if (app.reply instanceof Error) throw app.reply;
-    return 'code' in app.reply
-      ? { ok: false, error: { ...app.reply, message: 'x' } }
-      : { ok: true, value: app.reply.value };
+    const reply = await app.reply;
+    if (reply instanceof Error) throw reply;
+    return 'code' in reply
+      ? { ok: false, error: { ...reply, message: 'x' } }
+      : { ok: true, value: reply.value };
   };
   const website = new PlayWebsite({ invoke } as unknown as OrdBridge, () => app.time);
   return { app, website };
@@ -190,81 +192,88 @@ it.each([
   expect(isWanting({ state: 'missing', reason })).toBe(worth);
 });
 
-describe('a question the website takes long to answer, in a hurry', () => {
+describe('the questions of a job', () => {
   const [channel, question, value] = KINDS[0];
+  const [boards, board, scores] = KINDS[1];
+  const fresh = (of: unknown) => ({ value: websiteAnswer(of) });
 
-  beforeEach(() => {
-    vi.useFakeTimers();
+  it('are those of the play: what is fresh is not asked again, the rest is, in the time left', async () => {
+    const { app, website } = application();
+    app.reply = fresh(value);
+    await website.have(channel, question);
+    app.reply = { code: 'API_UNREACHABLE' };
+    await website.have(boards, board);
+    app.asked.length = 0;
+    const job = website.forJob(30_000);
+    expect(await job.have(channel, question)).toMatchObject({ state: 'fresh' });
+    app.time += 12_000;
+    await job.have(boards, board);
+    expect(app.asked).toEqual([{ ...board, allowExpired: true, withinMs: 18_000 }]);
+    app.time += 60_000;
+    expect(job.leftMs).toBe(0);
+    // Asked once by the job, however short ago.
+    await job.have(boards, board);
+    expect(app.asked).toHaveLength(2);
+    expect(app.asked[1]).toMatchObject({ withinMs: 0 });
   });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
 
-  /** A website that answers when it is told to, and what a wait for the question gave. */
-  function slow() {
-    let reply = (_: unknown): void => {};
-    const invoke = (asked: string) =>
-      asked === 'osuApi.status'
-        ? Promise.resolve({ ok: true, value: { state: 'connected' } })
-        : new Promise((resolve) => {
-            reply = (answer) => resolve({ ok: true, value: answer });
-          });
-    const website = new PlayWebsite({ invoke } as unknown as OrdBridge, () => 0);
-    const heard: boolean[] = [];
-    website.onAnswer((_, isLate) => heard.push(isLate));
-    const told: unknown[] = [];
-    const ask = () => void website.have(channel, question).then((read) => told.push(read));
-    return { website, heard, told, ask, answer: (answer: unknown) => reply(answer) };
-  }
-
-  it('is waited for one second more, and its answer told as a late one', async () => {
-    const { website, heard, told, ask, answer } = slow();
-    ask();
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(told).toEqual([]);
-    const patient = website.hurry();
-    await vi.advanceTimersByTimeAsync(999);
-    expect(told).toEqual([]);
-    await vi.advanceTimersByTimeAsync(1);
-    expect(told).toEqual([{ state: 'missing', reason: 'other' }]);
-    expect(website.known(channel, question)).toBeNull();
-    // Asked for again in the same hurry it is not waited for a second time.
-    ask();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(told).toHaveLength(2);
-    patient();
-    answer(websiteAnswer(value));
-    await vi.advanceTimersByTimeAsync(0);
+  it('change nothing of the play until it takes what the job was told', async () => {
+    const { app, website } = application();
+    app.reply = { code: 'API_ERROR' };
+    await website.have(channel, question);
+    const heard = vi.fn();
+    website.onAnswer(heard);
+    const job = website.forJob(30_000);
+    app.reply = fresh(value);
+    await job.have(channel, question);
+    app.reply = fresh(scores);
+    await job.have(boards, board);
+    expect(website.known(channel, question)).toMatchObject({ state: 'missing' });
+    expect(heard).not.toHaveBeenCalled();
+    website.take(job);
     expect(website.known(channel, question)).toMatchObject({ state: 'fresh', value });
-    expect(heard).toEqual([true]);
+    expect(website.known(boards, board)).toMatchObject({ state: 'fresh' });
+    expect(heard.mock.calls).toEqual([[channel], [boards]]);
+    website.take(job);
+    expect(heard).toHaveBeenCalledTimes(2);
   });
 
-  it('is waited for as before once the hurry is over', async () => {
-    const { website, heard, told, ask, answer } = slow();
-    const [first, second] = [website.hurry(), website.hurry()];
-    first();
-    first();
-    ask();
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(told).toHaveLength(1);
-    second();
-    ask();
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(told).toHaveLength(1);
-    answer(websiteAnswer(value));
-    await vi.advanceTimersByTimeAsync(0);
-    expect(told[1]).toMatchObject({ state: 'fresh' });
-    expect(heard).toHaveLength(1);
+  it('count as asked for the play, so that it does not ask again at once', async () => {
+    const { app, website } = application();
+    app.reply = { value: websiteAnswer(value, 500, 'API_UNREACHABLE') };
+    await website.have(channel, question);
+    app.time = 40_000;
+    const job = website.forJob(30_000);
+    app.reply = { code: 'API_ERROR' };
+    await job.have(channel, question);
+    website.take(job);
+    // The expired answer in hand stays, with the newer reason.
+    expect(website.known(channel, question)).toMatchObject({ state: 'expired', reason: 'other' });
+    expect(app.asked).toHaveLength(2);
+    await website.have(channel, question);
+    expect(app.asked).toHaveLength(2);
+    app.time += 30_000;
+    await website.have(channel, question);
+    expect(app.asked).toHaveLength(3);
   });
 
-  it('is told at once when it is kept, and is then not a late one', async () => {
-    const { website, heard, told, ask, answer } = slow();
-    website.hurry();
-    ask();
-    await vi.advanceTimersByTimeAsync(500);
-    answer(websiteAnswer(value));
-    await vi.advanceTimersByTimeAsync(0);
-    expect(told).toMatchObject([{ state: 'fresh' }]);
-    expect(heard).toEqual([false]);
-  });
+  it.each(['before', 'after'])(
+    'leave a question the play waits for longer to its own answer, taken %s it',
+    async (when) => {
+      const { app, website } = application();
+      let answer: (reply: Reply) => void = () => {};
+      app.reply = new Promise((resolve) => (answer = resolve));
+      const patient = website.have(channel, question);
+      await until(() => app.asked.length === 1);
+      const job = website.forJob(30_000);
+      app.reply = { code: 'API_UNREACHABLE' };
+      expect(await job.have(channel, question)).toMatchObject({ state: 'missing' });
+      if (when === 'before') website.take(job);
+      expect(website.known(channel, question)).toBeNull();
+      answer(fresh(value));
+      expect(await patient).toMatchObject({ state: 'fresh' });
+      website.take(job);
+      expect(website.known(channel, question)).toMatchObject({ state: 'fresh' });
+    },
+  );
 });

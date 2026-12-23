@@ -2,9 +2,9 @@
  * The player's online data of a play (`feedWidgets`, `WidgetFeed`) and what a job keeps of it
  * (`previewOnline`, `jobOnline`, `drawnAvatars`): the widgets show as soon as the website has
  * answered, with the players' initials, and the pictures replace them as they arrive; a job is
- * made only once all of it has settled (or not at all), with the best scores only when the video
- * shows scenes, and only the pictures its video draws; pictures deleted with the API cache are
- * downloaded again before a job names them. Every name and number is made up.
+ * made with the best scores only when the video shows scenes, and only the pictures its video
+ * draws; pictures deleted with the API cache are downloaded again before a job names them. Every
+ * name and number is made up.
  */
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import {
@@ -37,6 +37,7 @@ import { replyOn } from '../../../test-support/website-answer.ts';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import { SAMPLE_USER, sampleScore } from '../../../test-support/scene-data.ts';
 import { drawnAvatars, jobOnline, previewOnline } from '../src/export/job-online.ts';
+import { previewJobOnline } from '../src/export/play-online.ts';
 import { apiCacheCleared } from '../src/playback/api-cache.ts';
 import { BoardPool } from '../src/playback/board-pool.ts';
 import { askThrough, loadTopPlays } from '../src/playback/online-play.ts';
@@ -229,27 +230,18 @@ describe('the widgets’ online data', () => {
 });
 
 describe('a job’s online data', () => {
-  it('waits for the preview’s to settle, and is made without the pictures that take too long', async () => {
+  it('waits for the preview’s to settle, however long the pictures take, and says so', async () => {
     const website = bridge();
     const fed = feed(website.ord);
     const ask = askThrough(website.ord);
     const waiting = vi.fn();
     const open = () => true;
-    expect(
-      await previewOnline(ask, fed, NO_SCENES, {
-        waiting,
-        open,
-        boards: [DEFAULT_BOARD_QUERY],
-        waitMs: 50,
-      }),
-    ).toMatchObject({ player: PLAYER, avatars: [], boards: [{ scores: [RIVAL] }] });
-    expect(waiting).toHaveBeenCalledOnce();
     const later = previewOnline(ask, fed, NO_SCENES, {
       waiting,
       open,
-      boards: [DEFAULT_BOARD_QUERY],
-      waitMs: 10_000,
+      boards: () => [DEFAULT_BOARD_QUERY],
     });
+    expect(waiting).toHaveBeenCalledOnce();
     website.release();
     const online = await later;
     expect(online).toMatchObject({
@@ -258,13 +250,13 @@ describe('a job’s online data', () => {
       topPlays: null,
     });
     expect(typeof online === 'object' && online.avatars).toHaveLength(2);
-    // Settled: nothing to say.
+    // Settled: nothing more to say.
     await previewOnline(ask, fed, NO_SCENES, {
       waiting,
       open,
-      boards: [DEFAULT_BOARD_QUERY],
+      boards: () => [DEFAULT_BOARD_QUERY],
     });
-    expect(waiting).toHaveBeenCalledTimes(2);
+    expect(waiting).toHaveBeenCalledOnce();
   });
 
   it('is no job’s once the playback was closed while it waited', async () => {
@@ -275,26 +267,17 @@ describe('a job’s online data', () => {
     const later = previewOnline(ask, fed, NO_SCENES, {
       waiting: () => {},
       open: () => open,
-      boards: [DEFAULT_BOARD_QUERY],
+      boards: () => [DEFAULT_BOARD_QUERY],
     });
     open = false;
     website.release();
     expect(await later).toBe('closed');
-    // Without a feed too, and on time running out.
+    // Without a feed too.
     expect(
       await previewOnline(ask, null, NO_SCENES, {
         waiting: () => {},
         open: () => false,
-        boards: [DEFAULT_BOARD_QUERY],
-      }),
-    ).toBe('closed');
-    const slow = feed(bridge().ord);
-    expect(
-      await previewOnline(ask, slow, NO_SCENES, {
-        waiting: () => {},
-        open: () => false,
-        boards: [DEFAULT_BOARD_QUERY],
-        waitMs: 10,
+        boards: () => [DEFAULT_BOARD_QUERY],
       }),
     ).toBe('closed');
   });
@@ -677,7 +660,7 @@ describe('the boards follow the project', () => {
     const job = await previewOnline(askThrough(website.ord), fed, NO_SCENES, {
       waiting: () => {},
       open: () => true,
-      boards: [dt()],
+      boards: () => [dt()],
     });
     if (job === 'loading' || job === 'closed') throw new Error('not settled');
     expect(job.boards.some((board) => board.incomplete)).toBe(true);
@@ -728,18 +711,15 @@ describe('the boards follow the project', () => {
         asked: () => website.channels().filter((one) => one === 'osuApi.leaderboard').length,
       };
     };
-    const jobOf = async (
-      { website, fed }: Awaited<ReturnType<typeof failedFeed>>,
-      waiting = () => {},
-    ) => {
-      const online = await previewOnline(askThrough(website.ord), fed, NO_SCENES, {
+    const jobOf = async ({ fed }: Awaited<ReturnType<typeof failedFeed>>, waiting = () => {}) => {
+      const told = await previewJobOnline(fed, {
         waiting,
         open: () => true,
-        boards: [DEFAULT_BOARD_QUERY],
-        askAgain: true,
+        timeline: () => NO_SCENES,
+        cardPlaces: () => undefined,
       });
-      if (online === 'loading' || online === 'closed') throw new Error('not settled');
-      return online;
+      if (typeof told === 'string') throw new Error('not settled');
+      return told.online;
     };
 
     afterEach(() => vi.restoreAllMocks());
@@ -751,6 +731,7 @@ describe('the boards follow the project', () => {
       expect((await jobOf(play, waiting)).boards[0]!.scores).toEqual([RIVAL]);
       expect(waiting).toHaveBeenCalledOnce();
       expect(play.asked()).toBe(2);
+      await untilTurns(() => play.fed.sources!.boards(DEFAULT_BOARD_QUERY) !== null);
       expect(play.fed.sources?.boards(DEFAULT_BOARD_QUERY)?.scores).toEqual([RIVAL]);
       // Answered: another export asks nothing.
       await jobOf(play);
@@ -798,7 +779,7 @@ describe('the boards follow the project', () => {
     await previewOnline(askThrough(website.ord), fed, NO_SCENES, {
       waiting,
       open: () => true,
-      boards: [dt()],
+      boards: () => [dt()],
     });
     expect(waiting).toHaveBeenCalledOnce();
     expect(fed.leaderboardAsked(clipBoards([dt()]))).toBe(true);
@@ -814,7 +795,7 @@ describe('the boards follow the project', () => {
       previewOnline(askThrough(website.ord), fed, NO_SCENES, {
         waiting: () => {},
         open: () => true,
-        boards: [dt()],
+        boards: () => [dt()],
       }),
     ).rejects.toThrow('The leaderboard could not be loaded for its filter: offline');
   });
@@ -828,7 +809,7 @@ describe('the boards follow the project', () => {
     const online = await previewOnline(ask, fed, NO_SCENES, {
       waiting: () => {},
       open: () => true,
-      boards: [DEFAULT_BOARD_QUERY, dt()],
+      boards: () => [DEFAULT_BOARD_QUERY, dt()],
     });
     if (online === 'loading' || online === 'closed') throw new Error('not settled');
     // The global board once (its order is no matter), the filtered one in the order it asked.
@@ -846,7 +827,7 @@ describe('the boards follow the project', () => {
     const online = await previewOnline(askThrough(website.ord), fed, NO_SCENES, {
       waiting: () => {},
       open: () => true,
-      boards: [DEFAULT_BOARD_QUERY],
+      boards: () => [DEFAULT_BOARD_QUERY],
     });
     if (online === 'loading' || online === 'closed') throw new Error('not settled');
     expect(online.boards).toHaveLength(1);
@@ -930,7 +911,7 @@ describe('the players a library replay’s row can show the picture of', () => {
   /** What the exported video draws: a pool made of the job of the clips' boards. */
   const exported = (fed: WidgetFeed, clips: BoardQuery[]) => {
     const job = JSON.parse(
-      JSON.stringify({ boards: fed.exportedBoards(clips), local: fed.exportedLocal(clips) }),
+      JSON.stringify({ boards: fed.exportedBoards(clips), local: fed.pool!.exportedLocal(clips) }),
     ) as { boards: ExportBoard[]; local: ExportLocal | null };
     const drawn = new BoardPool(null, [], 'stable');
     drawn.setPlay({ client: 'stable', hasPp: true });

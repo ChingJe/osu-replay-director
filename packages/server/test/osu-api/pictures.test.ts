@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile, readdir, rm, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PictureAnswer } from '@ord/core';
 import { SVG_FILE, solidPng } from '../../../../test-support/images.ts';
 import { resolveOrdUrl } from '../../src/ord-url.ts';
 import { PictureStore } from '../../src/osu-api/pictures.ts';
@@ -393,7 +394,7 @@ describe('PictureStore', () => {
   async function eightToWrite(): Promise<{
     addresses: string[];
     pictures: PictureStore;
-    all: Promise<(string | null)[]>;
+    all: Promise<PictureAnswer[]>;
   }> {
     const addresses = Array.from({ length: 8 }, (_, n) => `https://a.ppy.sh/${6400000 + n}?1.png`);
     for (const address of addresses) website.on(`GET ${address}`, picture());

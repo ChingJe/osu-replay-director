@@ -25,8 +25,7 @@ import type {
 import { replyOn } from '../../../test-support/website-answer.ts';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import { SAMPLE_USER, sampleScore } from '../../../test-support/scene-data.ts';
-import type { ExportPlay } from '../src/export/export-play.ts';
-import { replayOnline } from '../src/export/replay-online.ts';
+import { replayOnline } from '../src/export/play-online.ts';
 import { autoFrames } from '../src/playback/auto-frames.ts';
 import { autoRules } from '../src/playback/auto-play.ts';
 import type { PlayData, PlayTarget } from '../src/playback/load.ts';
@@ -34,6 +33,7 @@ import { WidgetFeed, feedWidgets } from '../src/playback/widget-sources.ts';
 import { loadPlayScenes } from '../src/studio/preview/play-scenes.ts';
 import { clipBoards } from './clip-boards.ts';
 import { newTimeline } from './project-fixtures.ts';
+import { exportPlay } from './website-play.ts';
 
 const MD5 = 'a'.repeat(32);
 const TARGET: PlayTarget = { setId: 'imported:set', filename: 'a.osu', skinId: 'builtin:clean' };
@@ -112,20 +112,9 @@ async function scenesOf(played: Awaited<ReturnType<typeof playback>>) {
   });
 }
 
-/** The data of a job made on the command line, of a time line without cards. */
-async function jobData() {
-  const whole = newTimeline();
-  const timeline = {
-    ...whole,
-    video: whole.video.map((track) => ({
-      ...track,
-      clips: track.clips.filter((clip) => clip.kind !== 'scene' && clip.kind !== 'fail'),
-    })),
-  };
-  // Without a card nothing of the play is read.
-  const played = null as unknown as ExportPlay;
-  return replayOnline('imported:r1', { setId: TARGET.setId, md5: MD5 }, timeline, played);
-}
+/** The data of a job made on the command line. */
+const jobData = () =>
+  replayOnline('imported:r1', { setId: TARGET.setId, md5: MD5 }, newTimeline(), exportPlay());
 
 afterEach(() => vi.unstubAllGlobals());
 
