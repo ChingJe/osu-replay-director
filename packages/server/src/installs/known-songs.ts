@@ -1,18 +1,11 @@
 import type { Dirent } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { isUnreachable } from '../fs/failures.ts';
 import { folderContains } from '../inside.ts';
 import type { DetectHost } from './detect.ts';
-import {
-  caseInsensitiveAt,
-  insideAny,
-  realPathOf,
-  realPathOrGiven,
-  sameFolder,
-} from './folder-overlap.ts';
+import { insideAny, realPathOrGiven, sameFolder } from './folder-overlap.ts';
 import { libraryPlaces } from './library-places.ts';
-import { PlaceQuestions, within } from './questions.ts';
+import { within } from './questions.ts';
 import type { LocalSourceSettings } from './settings.ts';
 
 const ANSWER_LIMIT_MS = 1500;
@@ -96,78 +89,6 @@ async function looksLikeSongs(folder: string): Promise<boolean | null> {
 
 async function isSongsNow(folder: string): Promise<boolean> {
   return (await within(looksLikeSongs(folder), ANSWER_LIMIT_MS, true)) === true;
-}
-
-/**
- * Which of the remembered (`known`) folders to look into: those within the library's own folders
- * `own`. Those folders themselves are no Songs folder of osu!, whatever they hold.
- * @internal Exported for tests.
- */
-export function mayBeSongs(
-  own: readonly string[],
-  known: readonly string[],
-  ignoresCase: boolean,
-): string[] {
-  const contains = (a: string, b: string): boolean => folderContains(a, b, ignoresCase);
-  return known.filter(
-    (songs) =>
-      own.some((folder) => contains(folder, songs)) &&
-      !own.some((folder) => contains(folder, songs) && contains(songs, folder)),
-  );
-}
-
-/**
- * Which of `known` may lead into the folders `own` (real paths): all but those and the folders
- * that hold them, whose paths have no link in them. Any other may be a link, or be behind one.
- * @internal Exported for tests.
- */
-export function worthAsking(
-  own: readonly string[],
-  known: readonly string[],
-  paths: path.PlatformPath = path,
-): string[] {
-  return known.filter(
-    (songs) => !own.some((folder) => folderContains(songs, folder, false, paths)),
-  );
-}
-
-// One at a time: any that hangs keeps the library from moving, and leaves the links of the library
-// their turns.
-const songsAsked = new PlaceQuestions<string | null>(1);
-
-/** Null when that is not known: its drive does not answer in time, or cannot be reached. */
-function leadsTo(songs: string): Promise<string | null> {
-  const answer = songsAsked.ask(songs, () =>
-    realPathOf(songs).catch((error: unknown) =>
-      isUnreachable(error) ? null : path.resolve(songs),
-    ),
-  );
-  return within(answer, ANSWER_LIMIT_MS, null);
-}
-
-/** Why a library may not move: what is, or may be, among the folders that would. */
-export interface OsuWithin {
-  problem: 'holdsOsu' | 'songsNoAnswer';
-  place: string;
-}
-
-/** The remembered (`known`) Songs folders within the library's own folders `own`. */
-export async function songsWithin(
-  own: readonly string[],
-  known: readonly string[],
-): Promise<OsuWithin | null> {
-  const folders = await Promise.all(own.map(realPathOrGiven));
-  const asked = worthAsking(folders, known);
-  const leads = await Promise.all(asked.map(leadsTo));
-  const songs = leads.filter((lead) => lead !== null);
-  const ignoresCase = (await Promise.all(folders.map(caseInsensitiveAt))).includes(true);
-  for (const place of mayBeSongs(folders, songs, ignoresCase)) {
-    if (await isSongsNow(place)) return { problem: 'holdsOsu', place };
-  }
-  const unknown = asked.filter((_, i) => leads[i] === null);
-  // Not one that only waits for its turn behind another.
-  const place = unknown.find((folder) => songsAsked.isAsked(folder)) ?? unknown[0];
-  return place === undefined ? null : { problem: 'songsNoAnswer', place };
 }
 
 /** What to remember of `songs`, which is no longer chosen: nothing for one named by mistake. */

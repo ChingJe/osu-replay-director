@@ -125,12 +125,8 @@ export type MoveProblem =
   /** The location is fixed (`LibraryLocation.fixed`). */
   | 'fixed'
   | 'linkedFolder'
+  /** A folder of osu!, or one that looks like its Songs, is among the folders that would move. */
   | 'holdsOsu'
-  /**
-   * A Songs folder of osu! that was found before cannot be reached, and may lead into the folders
-   * that would move.
-   */
-  | 'songsNoAnswer'
   /** The target is the current library folder. */
   | 'same'
   /** The target is inside the current library folder. */
@@ -168,7 +164,7 @@ export interface MoveCheck {
   target: string;
   /** Null when the move can start. */
   problem: MoveProblem | null;
-  /** Absolute; null for every problem but `linkedFolder`, `holdsOsu`, `songsNoAnswer` and `knownSongs`. */
+  /** Absolute; null for every problem but `linkedFolder`, `holdsOsu` and `knownSongs`. */
   place: string | null;
   /** Files and bytes the move would copy (the library's current contents). */
   files: number;

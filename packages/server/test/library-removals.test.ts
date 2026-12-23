@@ -53,6 +53,7 @@ const IMPORTED: Record<string, string[]> = {
   'library-setting.ts': ['writeFileAtomic', 'keepCopy'],
   'move-record.ts': ['writeFileAtomic'],
   // Read names, and touch no file.
+  'move-fs.ts': ['isWorkDir'],
   'own-names.ts': ['atomicTemporaryTarget', 'asideOriginal'],
 };
 

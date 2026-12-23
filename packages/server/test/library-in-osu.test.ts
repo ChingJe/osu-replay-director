@@ -85,7 +85,7 @@ async function start(
     library,
     cacheDir: path.join(root, 'cache'),
     overlapsOsu: (folder) => sources.osuFolders.overlap(folder),
-    osuFolderIn: (...asked) => sources.osuFolders.foundIn(...asked),
+    osuFolderIn: (folder) => sources.osuFolders.foundIn(folder),
     ...(mustChooseOsu === undefined ? {} : { mustChooseOsu }),
     onSwitch: () => {},
     onProgress: () => {},

@@ -9,6 +9,7 @@ import { lstat, readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { dataPaths } from '../data-dir.ts';
 import { existingAncestor } from '../fs/free-space.ts';
+import { isWorkDir } from '../import/scratch.ts';
 import { caseInsensitiveAt } from '../installs/folder-overlap.ts';
 import { isEmptySkeletonFolder } from './library-setting.ts';
 import { isWriteCheck, ownName, writeCheckName, writtenName } from './own-names.ts';
@@ -25,8 +26,9 @@ export interface Tree {
   others: string[];
 }
 
-/** `songs/<Songs folder>/<beatmap set>/<file>.osu`. */
+/** `songs/<Songs folder>/<beatmap set>/<file>.osu`: an imported set lies one level higher. */
 const SONGS_FILE_DEPTH = 4;
+const SCRATCH = path.basename(dataPaths('').scratch);
 
 function byName(a: Dirent, b: Dirent): number {
   return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
@@ -108,7 +110,24 @@ export async function ownNameIn(folder: string, copied?: Tree): Promise<string |
   return null;
 }
 
-/** The osu! folder among the application's own folders, or the library folder itself. */
+/**
+ * The first folder in one of the application's own that holds folders with beatmaps, as a Songs
+ * folder of osu! does.
+ */
+function songsInTree({ dirs, files }: Tree): string | null {
+  const holders = [...dirs, ...files.map((file) => file.path)]
+    .filter((entry) => /\.osu$/i.test(entry))
+    .map((entry) => entry.split(path.sep))
+    .filter(([own, name]) => own !== SCRATCH || !isWorkDir(name!))
+    .filter((names) => names.length >= SONGS_FILE_DEPTH)
+    .map((names) => names.slice(0, 2).join(path.sep));
+  return holders.sort()[0] ?? null;
+}
+
+/**
+ * What is, or looks like, a folder of osu! among the application's own folders, or the library
+ * folder itself.
+ */
 export function osuInTree(tree: Tree): string | null {
   const names = new Map<string, Set<string>>();
   const add = (entry: string): void => {
@@ -121,19 +140,7 @@ export function osuInTree(tree: Tree): string | null {
     const stable = ['osu!.db', 'osu!.exe', 'songs'].filter((name) => held.has(name)).length;
     if (stable >= 2 || (held.has('client.realm') && held.has('files'))) return folder;
   }
-  return null;
-}
-
-/**
- * Whether a folder below the application's own ones can be a Songs folder of osu!, which holds
- * folders with beatmaps. An imported set lies one level too high for that.
- */
-export function mayHoldSongs({ dirs, files, links }: Tree): boolean {
-  if (links.length > 0) return true;
-  const entries = [...dirs, ...files.map((file) => file.path)];
-  return entries.some(
-    (entry) => /\.osu$/i.test(entry) && entry.split(path.sep).length >= SONGS_FILE_DEPTH,
-  );
+  return songsInTree(tree);
 }
 
 /**

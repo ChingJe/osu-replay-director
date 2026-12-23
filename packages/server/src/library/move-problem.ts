@@ -1,7 +1,6 @@
 import { CHOOSE_OSU_AGAIN } from '@ord/core';
 import type { MoveProblem } from '@ord/core';
 import { OrdError } from '../errors.ts';
-import { unreachable } from '../fs/failures.ts';
 import { knownSongsText } from '../installs/known-songs.ts';
 
 /** The error a move fails with when `library.checkMove` reports `problem`. */
@@ -10,12 +9,7 @@ export function problemError(problem: MoveProblem, place: string | null = null):
     case 'holdsOsu':
       return new OrdError(
         'WRITE_FAILED',
-        `${place} is an osu! folder among the folders of the library that would move, so nothing was moved. Move osu! out of them first.`,
-      );
-    case 'songsNoAnswer':
-      return unreachable(
-        `${place}, an osu! Songs folder that was found before and may lead into the library,`,
-        'nothing was moved',
+        `${place} is, or looks like, a folder of osu! inside the library, so nothing was moved. Move that folder out of the library folder, then try again.`,
       );
     case 'linkedFolder':
       return new OrdError(

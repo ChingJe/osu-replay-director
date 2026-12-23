@@ -28,6 +28,10 @@ export type LibraryDirName = 'songs' | 'skins';
 const WORK_DIR_PATTERN =
   /^ord-import-([1-9][0-9]*)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+export function isWorkDir(name: string): boolean {
+  return WORK_DIR_PATTERN.test(name);
+}
+
 /** Name of the folder, inside a work folder, where replaced data is parked. */
 const PARKED_DIR = 'previous';
 

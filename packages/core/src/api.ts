@@ -356,7 +356,7 @@ export interface IpcContract
    * (song previews, thumbnail decoding, `ord://` loads); the main process does not stop them.
    *
    * Fails with the code of the first problem `library.checkMove` would report
-   * (`TARGET_NOT_EMPTY`, `NO_SPACE`, FOLDER_UNREACHABLE, otherwise BAD_REQUEST), with `IN_USE` when a file is locked
+   * (`TARGET_NOT_EMPTY`, `NO_SPACE`, otherwise BAD_REQUEST), with `IN_USE` when a file is locked
    * (by another program, or a page still reading it; nothing has moved then), and with
    * `LIBRARY_MOVING` when a move is already running, with `IMPORT_RUNNING` while media files are
    * being imported into the library, and with `EXPORT_RUNNING` while a job of the export queue

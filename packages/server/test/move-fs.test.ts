@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { existingAncestor, freeSpace } from '../src/fs/free-space.ts';
-import { isWritable, mayHoldSongs, readTree, underFile } from '../src/library/move-fs.ts';
+import { isWritable, osuInTree, readTree, underFile } from '../src/library/move-fs.ts';
 
 let root: string;
 
@@ -15,31 +15,38 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-describe('mayHoldSongs', () => {
-  const holding = async (...names: string[]): Promise<boolean> => {
-    const file = path.join(root, ...names);
-    await mkdir(path.dirname(file), { recursive: true });
-    await writeFile(file, 'x');
-    return mayHoldSongs(await readTree(root));
-  };
-
-  it('is false for imported sets, with folders in them, and for what does not move', async () => {
-    expect(await holding('songs', 'a set', 'a.osu')).toBe(false);
-    expect(await holding('songs', 'a set', 'sb', 'a.osb')).toBe(false);
-    expect(await holding('maps', 'theirs', 'a set', 'a.osu')).toBe(false);
-  });
-
-  it.each([
-    ['songs', 'theirs', 'a set', 'a.osu'],
-    ['assets', 'osu!', 'Songs', 'a set', 'A.OSU'],
-  ])('is true with sets a level lower, in %s', async (...names) => {
-    expect(await holding(...names)).toBe(true);
-  });
-
-  it('is true with a link, which is not followed', async () => {
-    await mkdir(path.join(root, 'songs', 'a set'), { recursive: true });
-    await symlink(os.tmpdir(), path.join(root, 'songs', 'a set', 'sb'), 'junction');
-    expect(mayHoldSongs(await readTree(root))).toBe(true);
+describe('osuInTree, of folders with beatmaps', () => {
+  const work = 'ord-import-1-01234567-89ab-cdef-0123-456789abcdef';
+  const cases: [string, string[], string | null][] = [
+    ['imported sets', ['songs/a/a.osu', 'songs/b/b.osu', 'songs/b/c.osu'], null],
+    [
+      'a set with folders in it',
+      ['songs/a/a.osu', 'songs/a/sb/deep/x.png', 'songs/a/x/y.osb'],
+      null,
+    ],
+    ['nothing', [], null],
+    ['folders with sets that do not move', ['maps/theirs/a/a.osu'], null],
+    ['a folder of sets', ['songs/a/a.osu', 'songs/theirs/a/a.osu'], 'songs/theirs'],
+    ['one with a loose beatmap', ['songs/theirs/a.osu', 'songs/theirs/a/a.osu'], 'songs/theirs'],
+    ['one level deeper', ['songs/theirs/maps/a/A.OSU'], 'songs/theirs'],
+    [
+      'a few sets among others',
+      ['songs/x/1/a.txt', 'songs/x/2/a.txt', 'songs/x/3/a.osu'],
+      'songs/x',
+    ],
+    ['one below another folder', ['skins/theirs/a/a.osu'], 'skins/theirs'],
+    ['several, the first by name', ['songs/b/a/a.osu', 'songs/a/a/a.osu'], 'songs/a'],
+    ['an unfinished import', [`.ord-import-tmp/${work}/previous/songs/a/a.osu`], null],
+    ['another folder there', ['.ord-import-tmp/theirs/a/a.osu'], '.ord-import-tmp/theirs'],
+    ['a folder elsewhere named as such an import', [`songs/${work}/a/a.osu`], `songs/${work}`],
+  ];
+  it.each(cases)('%s', async (_what, files, found) => {
+    for (const name of files) {
+      const file = path.join(root, ...name.split('/'));
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(file, 'x');
+    }
+    expect(osuInTree(await readTree(root))).toBe(found === null ? null : path.normalize(found));
   });
 });
 
