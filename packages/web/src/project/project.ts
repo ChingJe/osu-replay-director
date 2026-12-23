@@ -29,12 +29,14 @@ import {
   checkStoredScenes,
   resolveSceneChoice,
   resolveStyle,
+  newCardBehind,
   sceneStyleTiming,
   newThumbnailDesign,
 } from '@ord/core';
 import type {
   AssetRef,
   ExportLoudness,
+  FrameShape,
   LayoutPresetParts,
   ProjectPlay,
   SceneChoice,
@@ -61,6 +63,7 @@ import {
 import type {
   BackgroundDefaults,
   BackgroundLook,
+  CardBehind,
   EditTimeline,
   PlayFacts,
   LayoutPresetTracks,
@@ -483,6 +486,16 @@ function usableTimeline(stored: EditTimeline): EditTimeline {
 export function cardBackgroundOf(kind: SceneKind, choice: Readonly<SceneChoice>): BackgroundLook {
   const { choice: resolved } = resolveSceneChoice(kind, choice, currentStyles());
   return { ...sceneStyleTiming(resolved.styleId, installedPacks())!.background };
+}
+
+/** What a new card of `kind` in the look `choice` does to the play in a video of `shape` (see `newCardBehind`). */
+export function cardBehindOf(
+  kind: SceneKind,
+  choice: Readonly<SceneChoice>,
+  shape: FrameShape,
+): CardBehind {
+  const { styleId } = resolveSceneChoice(kind, choice, currentStyles()).choice;
+  return newCardBehind({ scene: kind, styleId }, shape, installedPacks())!;
 }
 
 /**

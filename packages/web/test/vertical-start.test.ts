@@ -313,14 +313,14 @@ describe('a built-in vertical layout preset', () => {
     for (const styleId of styles) expect(saved).toContain(styleId);
   });
 
-  it('darkens the play under a results card, wherever that has no background of its own', async () => {
+  it('blurs the play under a results card, wherever that has no background of its own', async () => {
     const results = (project: StudioProject) =>
       cardClipsOf(project.timeline).find((card) => card.scene === 'results')!;
     const was = newProject();
     const [start] = starts();
     await start!.prepare(was);
     const made = start!.make(was)!.project;
-    expect(results(made).behind?.dim).toBeGreaterThan(0);
+    expect(results(made).behind).toEqual({ dim: 0, blur: 10 });
     expect(backgroundsOfCards(made.timeline).has(results(made).id)).toBe(false);
     // One that was moved keeps the background it came with, and is not darkened twice.
     const moved = edited(was, { op: 'endVideoAt', at: 15_000 });
@@ -333,7 +333,7 @@ describe('a built-in vertical layout preset', () => {
       track.clips = track.clips.filter((clip) => clip.id !== under);
     }
     bare.timeline.links = [];
-    expect(results(start!.make(bare)!.project).behind?.dim).toBeGreaterThan(0);
+    expect(results(start!.make(bare)!.project).behind).toEqual({ dim: 0, blur: 10 });
   });
 });
 

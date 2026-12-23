@@ -73,7 +73,7 @@ A layout preset is made for one shape of video: that of the project it was saved
   after it (`DT 1.15×`):
   - **Arc Vertical**: leaning plates with a thin rule, the song and the player on none. **Dark edge**,
     which this layout preset turns on, keeps those two and the accuracy readable on a bright
-    background.
+    background. The words on no plate of the results card have the same option.
   - **Block Vertical**: square black, yellow and white blocks set edge to edge.
   - **Hairline Vertical**: light type and thin lines on no plates. The letters and lines
     have a thin edge, so that they also read on a bright background. On the health bar, the hit

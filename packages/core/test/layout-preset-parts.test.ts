@@ -29,7 +29,7 @@ import {
   layoutPresetWithParts,
   skinByName,
 } from '../src/layout-presets/layout-preset-parts.ts';
-import { LAYOUT_PRESET_PARTS } from '../src/layout-presets/layout-preset.ts';
+import { LAYOUT_PRESET_PARTS, layoutPresetOfShape } from '../src/layout-presets/layout-preset.ts';
 import { CLASSIC_THEME, classicThemeWithAccent } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { applyStyle, newElement } from '../src/edit/thumbnail-edit.ts';
@@ -259,6 +259,31 @@ describe('applyLayoutPresetToJob', () => {
     expect(laid(false, false, behind)).toMatchObject({ on: behind, of: undefined });
     expect(laid(false, true, undefined).on).toEqual(mine);
     expect(laid(false, true, { dim: 0, blur: 0 }).on).toBeUndefined();
+  });
+
+  it('leaves the background clip of vertical results as their style has it, whatever they start with over a play', () => {
+    const { parts, ...rest } = layoutPresetWithParts(sampleLayoutPreset(), ['scenes']);
+    const start = { dim: 0, blur: 10 };
+    const scenes = structuredClone(parts.scenes!);
+    for (const look of scenes.results) look.behind = start;
+    const under = (shape: 'horizontal' | 'vertical') => {
+      const job = sampleExportJob();
+      if (shape === 'vertical') {
+        job.timeline.shape = shape;
+        Object.assign(job.video, { width: 1080, height: 1920 });
+      }
+      const preset = layoutPresetOfShape({ ...rest, parts: { scenes } }, shape);
+      const { timeline } = applyLayoutPresetToJob(job, preset, 'unused');
+      const card = cardClipsOf(timeline).find(({ scene }) => scene === 'results')!;
+      const own = backgroundsOfCards(timeline).get(card.id);
+      const { dim, blur } = sceneStyleTiming(card.styleId, [])!.background;
+      const clip = timeline.video.flatMap(({ clips }) => clips).find(({ id }) => id === own);
+      return { clip, style: { dim, blur } };
+    };
+    const tall = under('vertical');
+    expect(tall.style).not.toEqual(start);
+    expect(tall.clip).toMatchObject(tall.style);
+    expect(under('horizontal').clip).toMatchObject(start);
   });
 
   it('refuses a layout preset whose frame rate is not the job’s, as its time line is cut at the job’s frames', () => {

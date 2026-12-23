@@ -11,6 +11,7 @@ import type { BackgroundLook } from './build-timeline.ts';
 import { backgroundsOfCards, darkeningBackgrounds, layBehind } from './card-backgrounds.ts';
 import { orderedCardsOf } from './card-look.ts';
 import type { EditTimeline, VideoClip } from './edit-timeline.ts';
+import { shapeOf } from './frame-shape.ts';
 import { structureTracks } from './structure-tracks.ts';
 
 /**
@@ -59,7 +60,7 @@ export function presetScenesLookOf(
       else card.hiddenMods = [...choice.hiddenMods];
       changed.set(card.id, card);
       const twin = pictures?.clips.find((clip) => clip.id === twins.get(card.id));
-      const under = { own: twin, darkens: darkening.has(card.id) };
+      const under = { own: twin, darkens: darkening.has(card.id), shape: shapeOf(timeline) };
       layBehind(card, under, choice.behind, () => backgroundOf(kind, choice));
       if (twin !== undefined) changed.set(twin.id, twin);
     }

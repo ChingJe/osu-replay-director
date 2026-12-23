@@ -334,6 +334,9 @@ describe('a layout preset the user saved', () => {
     parts.scenes!.results[0]!.behind = { dim: 0, blur: 0 };
     const clear = (await madeFrom(saved(parts), horizontal(PASSED))).project;
     expect(cardsOf(clear.timeline, 'results')[0]!.behind).toBeUndefined();
+    delete parts.scenes!.results[0]!.behind;
+    const silent = (await madeFrom(saved(parts), horizontal(PASSED))).project;
+    expect(cardsOf(silent.timeline, 'results')[0]!.behind).toEqual({ dim: 0, blur: 10 });
   });
 
   it('ends a failed play with the results after its failure effect', async () => {
