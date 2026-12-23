@@ -12,16 +12,23 @@ import type { TextBox } from '../../../test-support/frame-text-boxes.ts';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
 import { TALL_BOX_MEASURER } from '../../../test-support/tall-box-measurer.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
-import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { modIconRef } from '../src/style-packs/run/mod-icon-items.ts';
 import type { ModIconLookup } from '../src/style-packs/run/mod-icon-items.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import { statesOf, timeOf } from './card-pack-states.ts';
-import { CHECKED_LOOKS, OFFLINE, ONLINE, byId, cardFrame, placed } from './card-fixtures.ts';
+import {
+  HORIZONTAL_CARDS,
+  OFFLINE,
+  ONLINE,
+  byId,
+  cardFrame,
+  placed,
+  lookOfCard,
+} from './card-fixtures.ts';
 import type { GroupFrame } from '../src/style-packs/run/frame-types.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
 
-const BEATMAP_CARDS = CARD_MANIFESTS.filter((manifest) => manifest.type === 'beatmapCard');
+const BEATMAP_CARDS = HORIZONTAL_CARDS.filter((manifest) => manifest.type === 'beatmapCard');
 
 const MEASURERS: readonly [string, TextMeasurer][] = [
   ['fixed-width', MEASURER],
@@ -104,7 +111,7 @@ function starsBottom(frame: ReturnType<typeof cardFrame>): number {
 }
 
 describe.each(BEATMAP_CARDS)('$id with mod chips', (manifest) => {
-  const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
+  const { theme } = lookOfCard(manifest.id);
   const at = manifest.scene!.settle!;
 
   for (const [measuring, measurer] of MEASURERS) {
@@ -195,7 +202,7 @@ describe.each(BEATMAP_CARDS)('$id with mod chips', (manifest) => {
 describe('the beatmap cards with Show mods off', () => {
   for (const manifest of BEATMAP_CARDS) {
     it(`${manifest.id} draws as it did before the option`, async () => {
-      const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
+      const { theme } = lookOfCard(manifest.id);
       const lines = statesOf(manifest).flatMap((state) =>
         MEASURERS.map(([measuring, measurer]) => {
           const time = timeOf(state, manifest);

@@ -184,6 +184,8 @@ export function fileRow(
       class: `library__row library__file${context.selected ? ' is-selected' : ''}`,
       attrs: {
         role: 'row',
+        tabindex: '-1',
+        'data-focus-key': file.key,
         'aria-selected': String(context.selected),
         'data-library-file': file.key,
         'data-storage': file.storage,

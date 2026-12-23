@@ -72,8 +72,8 @@ beforeAll(async () => {
   await openAutoStudio(launched);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.waitForSelector('[data-lane="ruler"]', { state: 'visible' });
-  // Zoomed in, so that the lanes are several screens wide.
-  for (let i = 0; i < 8; i++) await page.click('[data-studio="zoom-in"]');
+  // Zoomed in, so that the lanes are several screens wide and a screen is played through in seconds.
+  for (let i = 0; i < 11; i++) await page.click('[data-studio="zoom-in"]');
   await scrollTo(0);
 });
 

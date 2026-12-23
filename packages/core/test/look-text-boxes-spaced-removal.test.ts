@@ -126,6 +126,13 @@ const PLACES: readonly Place[] = [
     ],
   },
   {
+    name: 'the labels of the combo and the score of the results card for vertical videos',
+    ids: /^(combo|score)-label$/,
+    expect: [
+      { pack: 'builtin:results.arc-vertical', rule: 'same-row', a: 'score-label', b: 'score' },
+    ],
+  },
+  {
     name: 'the unit of the speed of a key',
     ids: /^speed-unit-\d$/,
     // Ends before the count (`endBefore`), so nothing runs into anything without `fitSpacing`.

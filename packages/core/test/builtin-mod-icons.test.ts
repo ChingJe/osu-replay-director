@@ -46,7 +46,9 @@ function boardOf(
 
 const PACKS = checkedPacks().filter(
   ({ manifest }) =>
-    lookOfPack(manifest.id) !== null && manifest.id.startsWith('builtin:leaderboard.'),
+    lookOfPack(manifest.id) !== null &&
+    manifest.orientation === undefined &&
+    manifest.id.startsWith('builtin:leaderboard.'),
 );
 
 /** Every node under `nodes` with the id `id`, depth first. */

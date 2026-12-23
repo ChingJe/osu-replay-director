@@ -1,7 +1,8 @@
-// End-to-end check of the sound the studio's preview really outputs (the worklet's samples, read
-// by the test build's tap) while the loudness of the mix is measured again after an edit: no
-// block of it may be louder than the steady sound around it when the measure finishes or when
-// playing starts during a measure.
+// End-to-end check of the sound that is output while the studio is open, read by the test build's
+// taps. The preview (the worklet's samples) while the loudness of the mix is measured again after
+// an edit: no block of it may be louder than the steady sound around it when the measure finishes
+// or when playing starts during a measure. The player under the studio, which has an audio output of
+// its own (music and hit sounds): it must be silent.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { wavFile } from './wav.ts';
@@ -14,13 +15,14 @@ import {
   previewDrained,
   previewStatus,
   waitForFrame,
+  waitForPreview,
 } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedTimeline } from './timeline-parts.ts';
 import { addedSound, bumps, eventTimes } from './tap-analysis.ts';
 import type { Recording } from './tap-analysis.ts';
 import { appendShotNote } from './shots.ts';
-import { untilValue } from './timing.ts';
+import { quietFor, untilValue } from './timing.ts';
 
 const LAST_MS = 60_000;
 /** The map's circles are 400 ms apart: 40 blocks of 10 ms. */
@@ -37,6 +39,8 @@ const POP_DB = 8;
  * unaligned start.
  */
 const ADDED_DB = 6;
+/** The loudest a player that plays nothing may be. */
+const SILENCE = 1e-4;
 const RESULT = '[data-mixer="loudness-result"]';
 const MEASURED = /^Measured /;
 
@@ -65,6 +69,35 @@ async function setFader(db: number): Promise<void> {
 
 const startTap = (): Promise<void> => page.evaluate(() => window.__ordTestPreview!.tap.start());
 const stopTap = (): Promise<Recording> => page.evaluate(() => window.__ordTestPreview!.tap.stop());
+
+/** Waits until the player (the screen under the studio) has played `ms` more of the beatmap. */
+async function playerPlayedFor(ms: number): Promise<void> {
+  const time = (): Promise<number> =>
+    page.evaluate(() => window.__ordTest!.playback()?.time ?? Number.NaN);
+  const wanted = (await time()) + ms;
+  await untilValue(time, (now) => now >= wanted, { timeoutMs: 60_000, intervalMs: 50 });
+}
+
+/** Presses Play with the key and waits until the preview in the studio is playing. */
+async function playWithKey(): Promise<void> {
+  await page.keyboard.press('Space');
+  await waitForPreview(page, (now) => now.playing);
+}
+
+/** Runs `steps` while the player's output is recorded, and says what it played. */
+async function playerOutput(steps: () => Promise<void>): Promise<{
+  loudest: number;
+}> {
+  await page.evaluate(() => window.__ordTestMasterTap!.start());
+  await steps();
+  const got = await page.evaluate(() => window.__ordTestMasterTap!.stop());
+  // The first 50 ms may hold the tail of what the player sounded before (the analyser keeps a window).
+  const loudest = Math.max(0, ...got.peak.slice(5));
+  await note(
+    `recorded ${(got.rms.length / 100).toFixed(1)} s; loudest ${loudest.toExponential(2)}`,
+  );
+  return { loudest };
+}
 
 async function report(name: string, whole: Recording, threshold: number): Promise<number> {
   // What the worklet outputs and, after the listening volume, what reaches the speakers.
@@ -131,33 +164,38 @@ afterAll(async () => {
 describe('the sound that is output when a loudness measure finishes', () => {
   it('has no block louder than the steady sound around it while a fader is moved in steps', async () => {
     await startTap();
-    await page.evaluate(() => window.__ordTestPreview!.play());
-    await playedFor(page, 1500);
-    for (const db of [-1, -2, -3, -4]) {
-      await setFader(db);
-      await waitLine((text) => text.startsWith('Measuring'), 20_000).catch(() => {});
-      await waitLine((text) => MEASURED.test(text));
-      await playedFor(page, 1200);
-    }
-    await page.evaluate(() => window.__ordTestPreview!.pause());
-    // The sound that was already queued is still heard for a moment, and the tap records it.
-    await previewDrained(page);
+    const player = await playerOutput(async () => {
+      await page.evaluate(() => window.__ordTestPreview!.play());
+      await playedFor(page, 1500);
+      for (const db of [-1, -2, -3, -4]) {
+        await setFader(db);
+        await waitLine((text) => text.startsWith('Measuring'), 20_000).catch(() => {});
+        await waitLine((text) => MEASURED.test(text));
+        await playedFor(page, 1200);
+      }
+      await page.evaluate(() => window.__ordTestPreview!.pause());
+      // The sound that was already queued is still heard for a moment, and the tap records it.
+      await previewDrained(page);
+    });
     const worst = await report('fader steps', await stopTap(), POP_DB);
     expect(worst).toBeLessThan(POP_DB);
+    expect(player.loudest, 'the player').toBeLessThan(SILENCE);
   }, 300_000);
 
   it('has none when playing starts during a measure', async () => {
     await startTap();
-    await setFader(-5);
-    await waitLine((text) => text.startsWith('Measuring'), 20_000).catch(() => {});
-    await page.evaluate(() => window.__ordTestPreview!.play());
-    await waitLine((text) => MEASURED.test(text));
-    await playedFor(page, 1500);
-    await page.evaluate(() => window.__ordTestPreview!.pause());
-    // The sound that was already queued is still heard for a moment, and the tap records it.
-    await previewDrained(page);
+    const player = await playerOutput(async () => {
+      await setFader(-5);
+      await waitLine((text) => text.startsWith('Measuring'), 20_000);
+      await page.evaluate(() => window.__ordTestPreview!.play());
+      await waitLine((text) => MEASURED.test(text));
+      await playedFor(page, 1500);
+      await page.evaluate(() => window.__ordTestPreview!.pause());
+      await previewDrained(page);
+    });
     const worst = await report('play during a measure', await stopTap(), POP_DB);
     expect(worst).toBeLessThan(POP_DB);
+    expect(player.loudest, 'the player').toBeLessThan(SILENCE);
   }, 300_000);
 
   /**
@@ -187,10 +225,13 @@ describe('the sound that is output when a loudness measure finishes', () => {
     // The same play with nothing edited is what the sound is compared with: a drag is a run of
     // small edits that each start a measure again while the play is heard.
     const control = await record(12_000, async () => {});
-    const test = await record(12_000, async () => {
-      await playedFor(page, 2500);
-      await dragFaderSlowly(page, gameId, 40, 150);
-      await waitLine((text) => MEASURED.test(text));
+    let test!: Recording;
+    const player = await playerOutput(async () => {
+      test = await record(12_000, async () => {
+        await playedFor(page, 2500);
+        await dragFaderSlowly(page, gameId, 40, 150);
+        await waitLine((text) => MEASURED.test(text));
+      });
     });
     const speakers = (rec: Recording): Recording => ({
       ...rec,
@@ -215,5 +256,88 @@ describe('the sound that is output when a loudness measure finishes', () => {
       );
     }
     expect(found).toEqual([]);
+    expect(player.loudest, 'the player').toBeLessThan(SILENCE);
+  }, 300_000);
+});
+
+describe('the player under the open studio', () => {
+  it('plays nothing after the studio is opened on a player that was playing', async () => {
+    // Back to the playback view, playing, then into the studio again.
+    await page.keyboard.press('KeyE');
+    await page.waitForFunction(() => !document.querySelector('.playback[data-studio]'));
+    await page.keyboard.press('Space');
+    // The player really plays before the studio opens over it.
+    await playerPlayedFor(1500);
+    const out = await playerOutput(async () => {
+      await page.keyboard.press('KeyE');
+      await page.waitForSelector('.playback[data-studio]');
+      await page.evaluate(() => window.__ordTestPreview!.play());
+      await playedFor(page, 1500);
+      await setFader(-6);
+      await waitLine((text) => MEASURED.test(text));
+      await playedFor(page, 800);
+    });
+    expect(out.loudest).toBeLessThan(SILENCE);
+  }, 300_000);
+
+  it('plays nothing when the studio is closed and opened during the preview', async () => {
+    const out = await playerOutput(async () => {
+      await page.evaluate(() => window.__ordTestPreview!.play());
+      await playedFor(page, 800);
+      for (let k = 0; k < 2; k++) {
+        await page.keyboard.press('KeyE');
+        await page.waitForFunction(() => !document.querySelector('.playback[data-studio]'));
+        // Nothing may sound from the player with the studio closed over a preview that played.
+        await quietFor(600);
+        await page.keyboard.press('KeyE');
+        await page.waitForSelector('.playback[data-studio]');
+        await page.evaluate(() => window.__ordTestPreview!.play());
+        await playedFor(page, 600);
+        await setFader(-7 - k);
+        await waitLine((text) => MEASURED.test(text));
+        await playedFor(page, 600);
+      }
+      await page.evaluate(() => window.__ordTestPreview!.pause());
+    });
+    expect(out.loudest).toBeLessThan(SILENCE);
+  }, 300_000);
+
+  it('plays nothing while other edits are saved and Play is pressed with the key', async () => {
+    const out = await playerOutput(async () => {
+      await playWithKey();
+      await playedFor(page, 1000);
+      for (const [k, db] of [-3, 0, -2].entries()) {
+        const clip = (await savedTimeline(page)).audio
+          .find((t) => t.id === gameId)!
+          .clips.find((c) => c.kind === 'gameplayAudio')!.id;
+        const refused = await page.evaluate((edit) => window.__ordTestEdit!(edit), {
+          op: 'setEnabled',
+          clips: [clip],
+          enabled: k !== 1,
+          alone: true,
+        } as never);
+        expect(refused).toBeNull();
+        await playedFor(page, 1200);
+        await setFader(db - 1);
+        await waitLine((text) => MEASURED.test(text));
+      }
+      await page.keyboard.press('Space');
+      await previewDrained(page);
+    });
+    expect(out.loudest).toBeLessThan(SILENCE);
+  }, 300_000);
+
+  it('plays nothing when the preview is made again while it plays', async () => {
+    const out = await playerOutput(async () => {
+      await page.evaluate(() => window.__ordTestPreview!.play());
+      await playedFor(page, 800);
+      await page.evaluate(() => window.__ordTestPreview!.loseContext());
+      // The preview is made again (it stands paused when it is): it plays again, so that the
+      // silence below is of a player beside a preview that really sounds.
+      await waitForPreview(page, (now) => now.ready && !now.playing);
+      await page.evaluate(() => window.__ordTestPreview!.play());
+      await playedFor(page, 3000);
+    });
+    expect(out.loudest).toBeLessThan(SILENCE);
   }, 300_000);
 });

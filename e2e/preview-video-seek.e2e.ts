@@ -13,16 +13,20 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForPreview } from './preview-rig.ts';
+import { playedFor, waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { addMediaElement, placeClipBox, savedElementClip } from './studio-elements.ts';
 import { ffmpeg } from './test-videos.ts';
 import { rulerBox, xOfTime } from './timeline-parts.ts';
-import { playFor, quietFor } from './timing.ts';
+import { quietFor, untilValue } from './timing.ts';
 
 const FPS = 60;
 const BITS = 12;
-const VIDEO_SECONDS = 24;
+const VIDEO_SECONDS = 40;
+/** The longest the picture is waited for to change after a seek, ms. */
+const PICTURE_WAIT_MS = 20_000;
+/** How far forward the player takes a jump of the clock for playing on, frames (`CATCH_UP_MS` of `video-clip.ts`). */
+const STEP_FRAMES = 2 * FPS;
 /** Where the element's box is (reference pixels); its top edge holds the frame number. */
 const BOX = { x: 100, y: 200, width: 960, height: 540 };
 
@@ -41,6 +45,18 @@ interface Reading {
   jump?: boolean;
 }
 
+/** What the page keeps while it reads. */
+interface ReadingState {
+  running: boolean;
+  readings: Reading[];
+  /** The target of the seek just made until the playhead is there, ms; null after. */
+  mark: number | null;
+  /** The first frame read after the last seek; null until its reading. */
+  first: number | null;
+  /** Whether another frame than `first` has been read since. */
+  changed: boolean;
+}
+
 /** Starts reading the picture in the page on every animation frame; `stopReading` ends it. */
 async function startReading(): Promise<void> {
   await page.evaluate(
@@ -53,9 +69,15 @@ async function startReading(): Promise<void> {
       strip.width = box.width * scale;
       strip.height = 1;
       const context = strip.getContext('2d', { willReadFrequently: true })!;
-      const readings: unknown[] = [];
-      const state = { running: true, readings, mark: null as number | null };
-      (window as unknown as { __seekReading: typeof state }).__seekReading = state;
+      const readings: Reading[] = [];
+      const state: ReadingState = {
+        running: true,
+        readings,
+        mark: null,
+        first: null,
+        changed: false,
+      };
+      (window as unknown as { __seekReading: ReadingState }).__seekReading = state;
       const tick = (): void => {
         if (!state.running) return;
         const at = performance.now();
@@ -80,11 +102,14 @@ async function startReading(): Promise<void> {
           if (luma > 70 && luma < 190) frame = -1;
           if (frame >= 0 && luma >= 190) frame += 1 << bit;
         }
-        const reading: Record<string, unknown> = { at, frame, time };
+        const reading: Reading = { at, frame, time };
         // The first reading with the playhead at the target of the seek just made.
         if (state.mark !== null && Math.abs(time - state.mark) < 400) {
           reading.jump = true;
           state.mark = null;
+          state.first = frame;
+        } else if (state.first !== null && frame !== -1 && frame !== state.first) {
+          state.changed = true;
         }
         readings.push(reading);
         requestAnimationFrame(tick);
@@ -98,13 +123,15 @@ async function startReading(): Promise<void> {
 /** Ends the reading and returns what it read. */
 async function stopReading(): Promise<Reading[]> {
   return page.evaluate(() => {
-    const state = (
-      window as unknown as { __seekReading: { running: boolean; readings: unknown[] } }
-    ).__seekReading;
+    const state = (window as unknown as { __seekReading: ReadingState }).__seekReading;
     state.running = false;
     return state.readings;
-  }) as Promise<Reading[]>;
+  });
 }
+
+/** Whether the picture has changed since the last seek. */
+const pictureChanged = (): Promise<boolean> =>
+  page.evaluate(() => (window as unknown as { __seekReading: ReadingState }).__seekReading.changed);
 
 /** Moves the playhead to clip time `ms` with a click on the ruler, marking the reading. */
 async function seekClip(clip: ElementClip, ms: number): Promise<void> {
@@ -112,8 +139,8 @@ async function seekClip(clip: ElementClip, ms: number): Promise<void> {
   const target = clip.start + ms - clip.media.inPoint;
   const x = await xOfTime(page, target);
   await page.evaluate((t) => {
-    const state = (window as unknown as { __seekReading?: { mark: number } }).__seekReading;
-    if (state !== undefined) state.mark = t;
+    const state = (window as unknown as { __seekReading?: ReadingState }).__seekReading;
+    if (state !== undefined) Object.assign(state, { mark: t, first: null, changed: false });
   }, target);
   await page.mouse.click(x, ruler.y + ruler.height / 2);
 }
@@ -180,39 +207,57 @@ describeWithFfmpeg('a video element in the preview around a seek', () => {
     await startReading();
     await page.keyboard.press('Space');
     await waitForPreview(page, (now) => now.playing);
-    await playFor(2500);
-    // Far forward (6.5 s from the key frame at 8 s), far back (6 s from the key frame at 0), back
-    // within the group of pictures it is in (8 to 16 s), and far forward within it.
-    const seeks = [14_500, 6000, 8400, 14_000];
-    const waits = [3000, 3000, 2000, 3000];
-    for (const [i, ms] of seeks.entries()) {
+    await playedFor(page, 500);
+    // Far forward (into the group of pictures from 8 to 16 s), back within that group, far forward
+    // within it (7 s from its key frame), and far back (6 s from the key frame at 0).
+    const seeks = [12_500, 8400, 15_000, 6000];
+    for (const ms of seeks) {
       await seekClip(clip, ms);
-      await playFor(waits[i]!);
+      const from = performance.now();
+      await untilValue(
+        pictureChanged,
+        (changed) => changed || performance.now() - from > PICTURE_WAIT_MS,
+      );
+      await playedFor(page, 400);
     }
     await page.keyboard.press('Space');
     const readings = await stopReading();
     const failures: string[] = [];
     let held = -1;
     let target = 0;
+    /** The earliest frame the seek may show besides the held one. */
+    let earliest = 0;
     let seen = -1;
     let afterSeek = false;
     let jumps = 0;
+    /** For each seek: its first reading, how many follow, how many show another picture, the first that does. */
+    const shown: { first: Reading; all: number; changed: number; change: Reading | null }[] = [];
     for (const [i, reading] of readings.entries()) {
       const before = readings[i - 1];
       if (before !== undefined && reading.jump === true) {
         // The playhead jumped: the picture shown just before is the one to hold.
         held = before.frame;
         target = frameOfMedia(mediaAt(reading.time));
+        // The clock may have come near the target while the picture was waited for.
+        const step = target - frameOfMedia(mediaAt(before.time));
+        earliest = step >= 0 && step <= STEP_FRAMES ? held : target - 3;
         seen = -1;
         afterSeek = true;
         jumps++;
+        shown.push({ first: reading, all: 0, changed: 0, change: null });
       }
       if (!afterSeek) continue;
+      const seek = shown.at(-1)!;
+      seek.all++;
+      if (reading.frame !== -1 && reading.frame !== seek.first.frame) {
+        seek.changed++;
+        seek.change ??= reading;
+      }
       const clock = frameOfMedia(mediaAt(reading.time));
       // Held on the frame before the seek, or at or after the new time and never going back.
       const isHeld = reading.frame === held && seen === -1;
       const isNew =
-        reading.frame >= target - 3 && reading.frame >= seen && reading.frame <= clock + 4;
+        reading.frame >= earliest && reading.frame >= seen && reading.frame <= clock + 4;
       if (!isHeld && !isNew) {
         // The first few of each seek say enough.
         if (failures.filter((failure) => failure.startsWith(`seek ${jumps}:`)).length < 4) {
@@ -224,9 +269,17 @@ describeWithFfmpeg('a video element in the preview around a seek', () => {
         seen = reading.frame;
       }
     }
-    expect(readings.length).toBeGreaterThan(300);
+    for (const [i, { first, all, changed, change }] of shown.entries()) {
+      const after = change === null ? 'never' : `after ${Math.round(change.at - first.at)} ms`;
+      console.log(
+        `Video seek ${i + 1} to ${seeks[i]} ms: ${changed} of ${all} readings with a new picture, the first ${after}`,
+      );
+    }
     expect(jumps).toBe(seeks.length);
     expect(failures).toEqual([]);
+    expect(Math.min(...shown.map(({ all }) => all)), 'readings after a seek').toBeGreaterThan(5);
+    const stood = seeks.filter((_, i) => shown[i]!.change === null);
+    expect(stood, 'the seeks (ms) after which the picture never changed').toEqual([]);
   }, 120_000);
 
   it('shows the frame of the new time when the seek is made while paused', async () => {

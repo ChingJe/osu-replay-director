@@ -74,6 +74,7 @@ export function builtinAsLayoutPreset(builtin: Readonly<BuiltinLayoutPreset>): L
   return {
     format: LAYOUT_PRESET_FORMAT,
     version: LAYOUT_PRESET_FORMAT_VERSION,
+    ...(builtin.shape === undefined ? {} : { shape: builtin.shape }),
     manifest: {
       name: builtin.name,
       author: '',

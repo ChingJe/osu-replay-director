@@ -4,12 +4,17 @@
 // and scene must be drawn in the style its preset names (the export reports no style warnings),
 // and one of them exported again draws the same pixels. A card of a pack that shows a file of the
 // library draws it.
-// A frame of each is written as a PNG to `test-results/e2e/layout-preset-export` (`ORD_EXPORT_FRAMES_DIR`
-// names another folder).
+// When the run saves pictures, a frame of each part is written as a PNG to
+// `test-results/e2e/layout-preset-export`, or to the folder `ORD_EXPORT_FRAMES_DIR` names.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BUILTIN_LAYOUT_PRESETS, BUILTIN_STYLES, applyBuiltinLayoutPreset } from '@ord/core';
-import type { ExportJob } from '@ord/core';
+import {
+  BUILTIN_LAYOUT_PRESETS,
+  BUILTIN_STYLES,
+  REFERENCE_FRAMES,
+  applyBuiltinLayoutPreset,
+} from '@ord/core';
+import type { ExportJob, ExportQueueItem } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -33,6 +38,7 @@ import {
 import { fakeOnlineAnswers, fakeOnlineOf } from './fake-online.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { SAVES_SHOTS } from './shots.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
 import { TEST_PLAN } from '../test-support/timeline-plan.ts';
@@ -40,6 +46,8 @@ import { TEST_PLAN } from '../test-support/timeline-plan.ts';
 const OSU_TEXT = syntheticOsuFile('click.wav');
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 const framesDir = exportFramesDir('layout-preset-export');
+/** A second of the video in which each part of it is shown. */
+const PARTS = { 'player-card': 0.75, 'beatmap-card': 1.75, gameplay: 2.5, results: 3.7 };
 
 let launched: LaunchedApp;
 let page: Page;
@@ -50,10 +58,10 @@ const PROGRAM = {
   ...TEST_PLAN,
   intro: {
     ...TEST_PLAN.intro,
-    playerCard: { enabled: true, duration: 2000 },
-    beatmapCard: { enabled: true, duration: 2000 },
+    playerCard: { enabled: true, duration: 1000 },
+    beatmapCard: { enabled: true, duration: 1000 },
   },
-  outro: { ...TEST_PLAN.outro, results: { enabled: true, duration: 2000 } },
+  outro: { ...TEST_PLAN.outro, results: { enabled: true, duration: 1000 } },
   keep: [{ start: 1600, end: 2600 }],
 };
 
@@ -97,21 +105,21 @@ beforeAll(async () => {
     utcOffset: null,
     skipIntro: job.source.skipIntro,
   };
-  job.video = { ...job.video, width: 1920, height: 1080, fps: 30 };
+  // The pixels are compared before they are encoded, so the encoder only has to be quick.
+  job.video = {
+    ...job.video,
+    width: 1280,
+    height: 720,
+    fps: 30,
+    quality: 'draft',
+    encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 },
+  };
   job.timeline = editTimelineOf(PROGRAM, job, longPlayFacts(1));
   job.online = await fakeOnlineOf(page, {
     md5: beatmap.md5,
     playerName: played.playerName ?? 'Synthetic Player',
     topPlays: true,
   });
-  job.video = {
-    ...job.video,
-    width: 1920,
-    height: 1080,
-    fps: 30,
-    quality: 'archive',
-    encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 },
-  };
   job.output = { folder: videos, fileNameTemplate: 'video', range: null };
   base = job;
 });
@@ -128,6 +136,11 @@ function inPreset(id: string, name: string): ExportJob {
   expect(applied.warnings.scenes).toEqual([]);
   const job = structuredClone(base);
   job.timeline = editTimelineOf(PROGRAM, job, longPlayFacts(1), applied.tracks);
+  if (preset.shape !== undefined) {
+    job.timeline.shape = preset.shape;
+    const { width, height } = REFERENCE_FRAMES[preset.shape];
+    job.video = { ...job.video, width, height };
+  }
   for (const card of cardClipsOf(job.timeline)) {
     card.styleId = applied.scenes[card.scene][0]!.styleId;
     card.options = structuredClone(applied.scenes[card.scene][0]!.options);
@@ -141,6 +154,12 @@ function inPreset(id: string, name: string): ExportJob {
   }
   job.output.fileNameTemplate = name;
   return job;
+}
+
+/** Writes the frame of `item` that shows `part`, as `<name>-<part>.png`, when the run saves pictures. */
+function keepFrame(item: ExportQueueItem, name: string, part: keyof typeof PARTS): void {
+  if (!SAVES_SHOTS && !process.env.ORD_EXPORT_FRAMES_DIR) return;
+  extractFrame(videoFile(videos, item), PARTS[part], path.join(framesDir, `${name}-${part}.png`));
 }
 
 describeWithFfmpeg('The built-in presets', () => {
@@ -161,15 +180,7 @@ describeWithFfmpeg('The built-in presets', () => {
         const second = await runExport(page, inPreset(id, `${name}-again`));
         expect(await drawnFrameHashes(page, second)).toEqual(drawn);
       }
-      // The player card, the beatmap card, the gameplay and the results.
-      for (const [at, part] of [
-        [1.5, 'player-card'],
-        [3.5, 'beatmap-card'],
-        [4.6, 'gameplay'],
-        [6.4, 'results'],
-      ] as const) {
-        extractFrame(videoFile(videos, first), at, path.join(framesDir, `${name}-${part}.png`));
-      }
+      for (const part of Object.keys(PARTS) as (keyof typeof PARTS)[]) keepFrame(first, name, part);
     }
     expect(render.errors).toEqual([]);
   }, 240_000);
@@ -200,7 +211,7 @@ describeWithFfmpeg('A card drawn in a style pack the job carries', () => {
     const before = Math.floor(drawn.length * 0.45);
     expect(drawn.slice(0, before)).toEqual(builtin.slice(0, before));
     expect(drawn.slice(-20).some((hash, i) => hash !== builtin.slice(-20)[i])).toBe(true);
-    extractFrame(videoFile(videos, first), 6.4, path.join(framesDir, 'card-pack-results.png'));
+    keepFrame(first, 'card-pack', 'results');
     expect(render.errors).toEqual([]);
   });
 });
@@ -231,16 +242,16 @@ describeWithFfmpeg('A card that shows a picture of the library', () => {
     expect(first.warnings).toEqual([]);
     const second = await runExport(page, without);
     expect(second.error).toBeNull();
-    // The pack draws the picture 400 × 225 px from (760, 180) of the 1920 × 1080 frame.
-    const region = { x: 800, y: 200, width: 320, height: 180 };
-    const a = greyFrame(videoFile(videos, first), 6.4);
-    const b = greyFrame(videoFile(videos, second), 6.4);
-    expect(regionDifference(a, b, 1920, region)).toBeGreaterThan(100);
+    // The pack draws the picture 400 × 225 px from (760, 180) of a 1920 × 1080 frame.
+    const region = { x: 534, y: 134, width: 212, height: 120 };
+    const a = greyFrame(videoFile(videos, first), PARTS.results);
+    const b = greyFrame(videoFile(videos, second), PARTS.results);
+    expect(regionDifference(a, b, 1280, region)).toBeGreaterThan(100);
     // Outside it the two frames are the same card.
-    expect(regionDifference(a, b, 1920, { x: 0, y: 700, width: 1920, height: 300 })).toBeLessThan(
+    expect(regionDifference(a, b, 1280, { x: 0, y: 467, width: 1280, height: 200 })).toBeLessThan(
       4,
     );
-    extractFrame(videoFile(videos, first), 6.4, path.join(framesDir, 'card-picture-results.png'));
+    keepFrame(first, 'card-picture', 'results');
     expect(render.errors).toEqual([]);
   });
 });

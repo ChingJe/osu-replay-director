@@ -83,7 +83,7 @@ export function cardSongFades(
 }
 
 /** The transition on `side` of `clip`, as a spec: on the edge itself or on the cut there. */
-function specAt(
+export function specAt(
   track: Readonly<VideoTrack>,
   clip: Readonly<VideoClip>,
   side: 'start' | 'end',

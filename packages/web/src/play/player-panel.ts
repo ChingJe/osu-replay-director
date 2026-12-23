@@ -19,6 +19,7 @@ import { formatPlayerTime, formatSpeed, timeAtFraction, timelineFraction } from 
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { TransportClock } from '../playback/transport.ts';
 import type { TimelineSpan } from './timeline-data.ts';
+import { holdPress } from '../ui/held-press.ts';
 import { TimelineDrag } from '../ui/timeline-drag.ts';
 import { TimelineMarkersView } from './timeline-markers-view.ts';
 import type { MarkersContent } from '../playback/timeline-markers.ts';
@@ -73,6 +74,7 @@ export class PlayerPanel {
   private readonly markers: TimelineMarkersView;
   private playing: boolean | null = null;
   private readonly drag: TimelineDrag;
+  private letGo = (): void => {};
   /** Ends the listeners on the window. */
   private readonly lifetime = new AbortController();
   private shownTime = '';
@@ -83,7 +85,25 @@ export class PlayerPanel {
     const { handlers } = config;
     this.range = config.range;
     this.density = config.density;
-    this.drag = new TimelineDrag(handlers);
+    this.drag = new TimelineDrag({
+      ...handlers,
+      scrubStart: () => {
+        this.letGo = holdPress({
+          drop: () => this.drag.end(),
+          takeBack: () => this.drag.takeBack(),
+        });
+        handlers.scrubStart();
+      },
+      scrubEnd: () => {
+        this.letGo();
+        handlers.scrubEnd();
+      },
+      scrubTakeBack: () => {
+        this.letGo();
+        handlers.scrubTakeBack();
+      },
+    });
+    this.lifetime.signal.addEventListener('abort', () => this.letGo());
     this.markers = new TimelineMarkersView({
       ...config.markers,
       range: this.range,

@@ -160,6 +160,8 @@ export class PlaybackController<
   private hudHiddenValue = false;
   /** A drag of the timeline: the time to move to on the next frame, and whether it was playing. */
   private pendingScrub: number | null = null;
+  /** The time the drag of the timeline began at. */
+  private scrubbedFrom: number | null = null;
   private resumeAfterScrub = false;
   /** Real time of the last input, resize, new renderer or stop of the clock: see `IDLE_AFTER_MS`. */
   private lastActivity: number;
@@ -497,6 +499,7 @@ export class PlaybackController<
       return;
     }
     this.endFail();
+    this.scrubbedFrom = this.playback?.session.time ?? null;
     this.resumeAfterScrub = this.playing;
     if (this.resumeAfterScrub) this.playback?.session.pause();
   }
@@ -523,6 +526,15 @@ export class PlaybackController<
       playback.session.begin();
     }
     this.resumeAfterScrub = false;
+  }
+
+  scrubTakeBack(): void {
+    if (this.delegate !== null) {
+      this.delegate.scrubTakeBack();
+      return;
+    }
+    this.pendingScrub = this.scrubbedFrom;
+    this.scrubEnd();
   }
 
   // ---- Auto ------------------------------------------------------------------

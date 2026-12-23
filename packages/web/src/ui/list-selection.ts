@@ -39,6 +39,18 @@ export function afterHeaderBox(
   return next;
 }
 
+/** The key still in `kept` nearest after the row `gone` (null: the last one lost), else before it. */
+export function nearestKept(
+  before: readonly string[],
+  kept: ReadonlySet<string>,
+  gone: string | null,
+): string | undefined {
+  const at = gone === null ? before.findLastIndex((key) => !kept.has(key)) : before.indexOf(gone);
+  if (at < 0) return undefined;
+  const isKept = (key: string): boolean => kept.has(key);
+  return before.slice(at).find(isKept) ?? before.slice(0, at).findLast(isKept);
+}
+
 export interface PressModifiers {
   readonly shiftKey: boolean;
   readonly ctrlKey: boolean;

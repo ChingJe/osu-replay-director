@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runStyleCommand } from '../src/cli/style-commands.ts';
 import { removeScratch, sweepStaleScratch } from '../src/cli/style-scratch.ts';
 
+vi.mock('electron', () => ({ BrowserWindow: class {}, protocol: {} }));
+
 const started = vi.hoisted(() => ({ calls: [] as unknown[][] }));
 vi.mock('node:child_process', async (importOriginal) => {
   const original = await importOriginal<typeof import('node:child_process')>();

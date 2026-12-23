@@ -16,7 +16,7 @@ import { sceneTimingOf } from '../src/style-packs/scene-timing.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
-import { CHECKED_LOOKS, cardFrame } from './card-fixtures.ts';
+import { cardFrame, lookOfCard } from './card-fixtures.ts';
 import { statesOf, timeOf } from './card-pack-states.ts';
 import type { CardState } from './card-pack-states.ts';
 import {
@@ -100,7 +100,7 @@ export function lookCases(
     cases.push({ ...rest, request, moments: momentsOf(request) });
   };
   for (const manifest of CARD_MANIFESTS) {
-    const own = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!.theme;
+    const own = lookOfCard(manifest.id).theme;
     const theme = adapt(own, manifest.id);
     const dressed = dress(manifest);
     const timing = sceneTimingOf(

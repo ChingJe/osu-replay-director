@@ -5,14 +5,20 @@
  * and for a mod written with its rate), and the card as it always was when no mod has an icon.
  */
 import { describe, expect, it } from 'vitest';
-import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { modIconRef } from '../src/style-packs/run/mod-icon-items.ts';
 import type { ModIconLookup } from '../src/style-packs/run/mod-icon-items.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { sceneValues } from '../src/style-packs/run/scene-values.ts';
 import type { Item, Value } from '../src/style-packs/run/values.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
-import { CHECKED_LOOKS, OFFLINE, ONLINE, cardFrame, placed } from './card-fixtures.ts';
+import {
+  HORIZONTAL_CARDS,
+  OFFLINE,
+  ONLINE,
+  cardFrame,
+  placed,
+  lookOfCard,
+} from './card-fixtures.ts';
 import type { Placed } from './card-fixtures.ts';
 
 const WIDE = 1.3;
@@ -27,8 +33,8 @@ const SKIN: ModIconLookup = (acronym) =>
 const NOTHING: ModIconLookup = () => null;
 
 const looksOf = (type: string) =>
-  CARD_MANIFESTS.filter((entry) => entry.type === type).map((manifest) => {
-    const look = CHECKED_LOOKS.find((entry) => manifest.id.endsWith(`.${entry.tokens.id}`))!;
+  HORIZONTAL_CARDS.filter((entry) => entry.type === type).map((manifest) => {
+    const look = lookOfCard(manifest.id);
     return [manifest.id, manifest, look.theme] as const;
   });
 

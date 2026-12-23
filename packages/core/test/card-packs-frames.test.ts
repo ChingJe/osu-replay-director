@@ -6,14 +6,13 @@
  */
 import { describe, it } from 'vitest';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
-import { cardFrame } from './card-fixtures.ts';
-import { CHECKED_LOOKS } from './card-fixtures.ts';
+import { cardFrame, lookOfCard } from './card-fixtures.ts';
 import { statesOf, timeOf } from './card-pack-states.ts';
 import { outline } from './set-pack-outline.ts';
 
 describe('the frames of the new cards', () => {
   for (const manifest of CARD_MANIFESTS) {
-    const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
+    const { theme } = lookOfCard(manifest.id);
     it(`${manifest.id} in its states`, async ({ expect }) => {
       // The extreme data set is read by the text box checks; its trees would add a third to the files.
       const sections = statesOf(manifest)

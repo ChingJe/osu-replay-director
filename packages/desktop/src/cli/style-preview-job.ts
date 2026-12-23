@@ -8,6 +8,7 @@
 
 import { createHash } from 'node:crypto';
 import { CLASSIC_THEME } from '@ord/core';
+import type { FrameShape } from '@ord/core';
 import { lookPreviewStyles, previewCases, singlePreviewStyle } from '@ord/core/style-commands';
 import type { FolderStyle } from '@ord/core/style-folders';
 import type { PreviewStyleInput } from '@ord/core/style-commands';
@@ -26,6 +27,8 @@ export interface PreviewJobData {
   styles: { key: string; manifest: unknown; sha256: string | null; theme: unknown }[];
   cases: PreviewCaseJob[];
   whole: { style: string; box: unknown; request: unknown }[];
+  /** The frame of the whole picture. */
+  shape: FrameShape;
 }
 
 /** The files of one style, served to the page under its hash. */
@@ -63,9 +66,10 @@ function planOf(
   inputs: readonly PreviewStyleInput[],
   filesOf: (input: PreviewStyleInput) => ReadonlyMap<string, Buffer>,
   only: string | null,
+  shape: FrameShape,
 ): PreviewPlan {
   const plan: PreviewPlan = {
-    job: { styles: [], cases: [], whole: [] },
+    job: { styles: [], cases: [], whole: [], shape },
     served: new Map(),
     styles: [],
     skipped: [],
@@ -120,6 +124,14 @@ export function previewInputs(read: FolderRead): PreviewStyleInput[] {
   return [...styles].map(([folder, style]) => ({ ...singlePreviewStyle(style), key: folder }));
 }
 
+/** A look says its shape itself: styles of both shapes can be in it. */
+function shapeOfFolder(read: FolderRead): FrameShape {
+  if (read.layout !== null) return read.layout.shape ?? 'horizontal';
+  const packs = [...read.packs.values()];
+  const vertical = packs.every(({ pack }) => pack.manifest.orientation === 'vertical');
+  return packs.length > 0 && vertical ? 'vertical' : 'horizontal';
+}
+
 /** The plan of a folder (or of an archive unpacked into a folder form). `only` keeps one type. */
 export function previewPlan(read: FolderRead, only: string | null): PreviewPlan {
   const held = new Map<string, FolderPack>(read.packs);
@@ -127,6 +139,7 @@ export function previewPlan(read: FolderRead, only: string | null): PreviewPlan 
     previewInputs(read),
     (input) => held.get(input.key === 'style' ? '' : input.key)!.files,
     only,
+    shapeOfFolder(read),
   );
   plan.job.styles = plan.job.styles.map((style) => ({
     ...style,

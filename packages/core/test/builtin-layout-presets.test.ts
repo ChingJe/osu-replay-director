@@ -41,12 +41,13 @@ function clipOfTrack(tracks: Readonly<LayoutPresetTracks>, id: string) {
 }
 
 describe('the built-in presets', () => {
-  it('are Stable+, Showcase, a preset for each set of styles and No HUD, with tracks that keep the playfield', () => {
+  it('are Stable+, Showcase, a preset for each set of styles, No HUD and Arc Vertical, with tracks that keep the playfield', () => {
     expect(BUILTIN_LAYOUT_PRESETS.map((preset) => preset.id)).toEqual([
       'builtin:stable-plus',
       'builtin:showcase',
       ...SETS.map((tokens) => `builtin:${tokens.id}`),
       'builtin:no-hud',
+      'builtin:arc-vertical',
     ]);
     for (const preset of BUILTIN_LAYOUT_PRESETS) {
       const { tracks, scenes } = preset.parts;
