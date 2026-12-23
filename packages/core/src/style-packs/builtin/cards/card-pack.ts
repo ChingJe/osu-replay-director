@@ -8,14 +8,12 @@
  */
 
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
+import { REFERENCE_FRAMES } from '../../../styles/reference-frame.ts';
 import { builtinManifest } from '../shared.ts';
 import { Motions } from './motion.ts';
 import type { PartContext } from './parts/common.ts';
 import { Tests } from './tests.ts';
 import type { CardTokens } from './token-types.ts';
-
-/** The frame every card is drawn in. */
-const FRAME = { width: 1920, height: 1080 } as const;
 
 /** How long a card takes to fade out, and how far it slides to the left while it does. */
 const EXIT_MS = 400;
@@ -26,6 +24,8 @@ export interface CardPackSpec {
   readonly type: StylePackManifest['type'];
   /** The kind of card (`playerCard`): the first part of the pack's id. */
   readonly kind: string;
+  /** Made for vertical videos (`builtin:results.arc-vertical`). */
+  readonly vertical?: true;
   readonly description: string;
   readonly params: readonly StyleParam[];
   /** The length the card is made for, ms. */
@@ -42,12 +42,15 @@ export function cardPack(spec: CardPackSpec): StylePackManifest {
   const tests = new Tests();
   const context: PartContext = { tokens: spec.tokens, motions, tests };
   const children = spec.nodes(context);
+  const frame = REFERENCE_FRAMES[spec.vertical === true ? 'vertical' : 'horizontal'];
+  const { id, name } = spec.tokens;
   return builtinManifest({
-    styleId: `${spec.kind}.${spec.tokens.id}`,
+    styleId: `${spec.kind}.${id}${spec.vertical === true ? '-vertical' : ''}`,
     type: spec.type,
-    name: spec.tokens.name,
+    name: spec.vertical === true ? `${name}: Vertical` : name,
     description: spec.description,
-    box: { width: FRAME.width, height: FRAME.height },
+    ...(spec.vertical === true ? { orientation: 'vertical' } : {}),
+    box: { width: frame.width, height: frame.height },
     place: { x: 0, y: 0 },
     scene: {
       natural: spec.natural,
@@ -65,8 +68,8 @@ export function cardPack(spec: CardPackSpec): StylePackManifest {
         id: 'card',
         x: 0,
         y: 0,
-        width: FRAME.width,
-        height: FRAME.height,
+        width: frame.width,
+        height: frame.height,
         ...(spec.centred ? { centerY: true } : {}),
         animations: [
           { keyframes: 'exit', on: 'scene.exit', duration: EXIT_MS, easing: 'out-cubic' },

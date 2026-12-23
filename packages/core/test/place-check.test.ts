@@ -14,13 +14,16 @@ import type { SceneTiming, StylePackManifest } from '../src/style-packs/types.ts
 import { validateStylePack } from '../src/style-packs/validate.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
-import { AUTO, CHECKED_LOOKS, OFFLINE, ONLINE } from './card-fixtures.ts';
+import { AUTO, CHECKED_LOOKS, HORIZONTAL_CARDS, OFFLINE, ONLINE } from './card-fixtures.ts';
 import { AUTO_TYPED, FAILED, FAILED_PLACED } from './card-pack-states.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 
 type ScenePack = StylePackManifest & { readonly scene: SceneTiming };
 
-const RESULTS = CARD_MANIFESTS.filter((manifest) => manifest.type === 'results') as ScenePack[];
+const RESULTS = HORIZONTAL_CARDS.filter((manifest) => manifest.type === 'results') as ScenePack[];
+const VERTICAL = CARD_MANIFESTS.find(
+  ({ id }) => id === 'builtin:results.arc-vertical',
+) as ScenePack;
 
 /** The parameters of a pack with `options` over its defaults, as the renderer fills them in. */
 function paramsOf(
@@ -147,6 +150,14 @@ describe('whether a card draws the place', () => {
         true,
       );
     }
+  });
+
+  it('says yes for the vertical card, which has it with the player, except for Auto', () => {
+    const check = new PlaceCheck();
+    expect(check.drawsPlace(inputOf(VERTICAL, ONLINE))).toBe(true);
+    // The place can come from the scores on this computer.
+    expect(check.drawsPlace(inputOf(VERTICAL, OFFLINE))).toBe(true);
+    expect(check.drawsPlace(inputOf(VERTICAL, AUTO))).toBe(false);
   });
 
   it('says yes for a style that writes the place as a text', () => {

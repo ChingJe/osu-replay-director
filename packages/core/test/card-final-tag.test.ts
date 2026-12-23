@@ -3,12 +3,15 @@
  * up when the play they show goes on.
  */
 import { describe, expect, it } from 'vitest';
+import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
+import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
 import { readsFinalTag } from '../src/styles/final-tag-reads.ts';
@@ -66,6 +69,33 @@ describe.each(RESULTS)('$id', ({ id, manifest, theme }) => {
       if (time >= 1620) expect(now, `at ${time} ms`).toBe(Math.round(score));
       before = now;
     }
+  });
+});
+
+describe('the results card for vertical videos', () => {
+  const { manifest } = BUILTIN_PACKS.find(
+    (pack) => pack.manifest.id === 'builtin:results.arc-vertical',
+  )!;
+  const { theme } = CHECKED_LOOKS.find(({ tokens }) => tokens.id === 'arc')!;
+  const frame = (finalTag: boolean, data: SceneData, measurer?: TextMeasurer): FrameNode[] =>
+    cardFrame(manifest, data, {}, manifest.scene!.natural, theme, measurer, null, [], {
+      'scene.finalTag': finalTag,
+    });
+
+  it('has the tag in the middle over the ring, clear of everything else', () => {
+    expect(byId(frame(false, ONLINE), 'final-tag')).toBeUndefined();
+    for (const measurer of [undefined, PESSIMISTIC_MEASURER]) {
+      const nodes = frame(true, ONLINE, measurer);
+      const { node, x, y } = byId(nodes, 'final-tag')!;
+      expect(x + node.width / 2).toBeCloseTo(540, 3);
+      expect([y, y + node.height]).toEqual([226, 278]);
+      expect(node.width).toBeLessThan(840);
+      const texts = placed(nodes).filter((entry) => entry.node.type === 'text' && entry.y < 290);
+      expect(texts.map((entry) => entry.node.id)).toEqual(['final-tag-text']);
+      expect(checkTextBoxes(nodes, manifest.box).violations).toEqual([]);
+    }
+    expect(textOf(frame(true, ONLINE), 'final-tag-text')).toMatch(/^final result$/i);
+    expect(readsFinalTag(BUILTIN_STYLES, { type: 'results', styleId: manifest.id })).toBe(true);
   });
 });
 

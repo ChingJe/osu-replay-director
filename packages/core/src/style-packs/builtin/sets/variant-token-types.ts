@@ -15,6 +15,21 @@ export interface SetVariants {
   readonly chase?: ChaseTokens;
   readonly badge?: BadgeTokens;
   readonly histogram?: HistogramTokens;
+  readonly vertical?: VerticalTokens;
+}
+
+/** The styles for vertical videos: the song, the player, the combo, the pp and the place on the leaderboard. */
+export interface VerticalTokens {
+  readonly shape: VerticalPlain;
+}
+
+/** Leaning plates with a rule along the top, the mods on plates of their own. */
+export interface VerticalPlain {
+  readonly kind: 'plain';
+  readonly lean: number;
+  readonly rule: number;
+  readonly pictureRadius: number;
+  readonly modRadius: number;
 }
 
 /** The combo over a track as long as the beatmap's full combo, with a notch at the highest combo. */

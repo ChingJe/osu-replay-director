@@ -181,9 +181,18 @@ export function applyEdit(
   edit: Readonly<TimelineEdit>,
   context: Readonly<EditContext>,
 ): EditResult {
+  return applyToDraft(timeline, context, (draft) => run(draft, edit));
+}
+
+/** {@link applyEdit} for a change that is no edit of the user's: `change` works on the draft. */
+export function applyToDraft(
+  timeline: Readonly<EditTimeline>,
+  context: Readonly<EditContext>,
+  change: (draft: Draft) => Outcome,
+): EditResult {
   const draft = newDraft(timeline, context);
   try {
-    const outcome = run(draft, edit);
+    const outcome = change(draft);
     settleTimelineRounding(draft.tl, draft.tracks);
     verifyTracks(draft);
     settleTimelineTransitions(draft.tl);

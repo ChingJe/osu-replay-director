@@ -24,7 +24,7 @@ export interface JudgementCellsSpec {
 }
 
 /** The colour of the judgement of an item of `play.judgements`. */
-const KIND_COLOUR =
+export const KIND_COLOUR =
   "match(item.kind, 'great', theme.judgement.great, 'ok', theme.judgement.ok, 'meh', theme.judgement.meh, theme.judgement.miss)";
 
 /** The texts of the four counts: a row of cells is drawn in the size of the longest of them. */

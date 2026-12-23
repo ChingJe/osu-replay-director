@@ -161,6 +161,9 @@ export const ARC_TOKENS: SetTokens = {
     plates: { raised: '#2a2d31', smallInk: '#dddddd', onLight: '#000000' },
   },
   variants: {
+    vertical: {
+      shape: { kind: 'plain', lean: 30, rule: 6, pictureRadius: 7, modRadius: 6 },
+    },
     comboTrack: {
       shape: {
         kind: 'plain',
