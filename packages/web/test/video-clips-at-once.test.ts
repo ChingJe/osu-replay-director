@@ -1,8 +1,10 @@
 // Several clips of one video file on the screen at once: each shows its own place in the file,
 // whatever the others do, with the decoders the memory has room for.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FRAME_BYTES, HASH, openStudio } from './clips-studio.ts';
 import type { Clocks } from './clips-studio.ts';
+
+afterEach(() => void vi.useRealTimers());
 
 type Pictures = Awaited<ReturnType<Awaited<ReturnType<typeof openStudio>>['play']>>;
 
@@ -184,6 +186,19 @@ describe('the decoders of the clips of one video', () => {
     const there = Object.fromEntries(Object.entries(places).map(([clip, at]) => [clip, at + 77]));
     expect(await exact(there)).toEqual(there);
     expect(codec.decoders.size).toBe(3);
+    await close();
+  });
+
+  it('go on from the exact frame of a pause, not from where the player was before', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    const { codec, settle, exact, work, close } = await openStudio();
+    await settle({ a: 110 });
+    await exact({ a: 160 });
+    const before = codec.decoded.length;
+    await work(80);
+    expect(codec.decoded.length).toBeGreaterThan(before);
+    // The key frame before the exact frame.
+    expect(Math.min(...codec.decoded.slice(before))).toBeGreaterThanOrEqual(150);
     await close();
   });
 
