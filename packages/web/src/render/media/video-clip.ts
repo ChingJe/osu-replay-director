@@ -11,10 +11,9 @@
  * closed) and are kept in the window's budget of decoded frames (`FrameCache`). The player shows
  * the latest frame decoded until the one asked for is there; an export first waits for the
  * frames of the times it draws (`prepare`). After a seek (or a loop) the player stays on the
- * frame it showed until a frame decoded for the new time is there; frames kept from the time
- * before, or still coming out of a decode that was under way, are not shown for it, and that
- * decode is stopped. A video that cannot be decoded is failed: the player stops asking for it, an
- * export fails naming the file.
+ * frame it showed until a frame decoded for the new time is there, and the decode for the time
+ * before is stopped. A video that cannot be decoded is failed: the player stops asking for it,
+ * an export fails naming the file.
  */
 
 import { ImageSource, Rectangle, Texture } from 'pixi.js';

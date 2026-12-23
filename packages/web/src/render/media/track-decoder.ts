@@ -22,9 +22,8 @@
  * `declareReorderFor`): the software decoder otherwise drops the first B-frame after the key frame
  * it starts at, and that frame never comes out.
  *
- * A call can be given a signal: when it aborts no more frames are handed over, and the call throws
- * the signal's reason as soon as the decoder or the source next reports back, leaving the run as it
- * stands for the next call.
+ * A call can be given a signal: when it aborts, no more frames are handed over and the call throws
+ * once the decoder or the source next reports back, leaving the run as it stands for the next call.
  *
  * Chunks are given their presentation index as their timestamp: a frame that comes out says by
  * that which frame it is. Frames of the window asked for are handed over (`onFrame`, which then
