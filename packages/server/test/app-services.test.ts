@@ -470,7 +470,9 @@ describe('createAppServices', () => {
       what: 'the leftover temporary file to be removed',
     });
     await until(
-      async () => (await readdir(folder)).filter((name) => name.startsWith('machine-settings.json.damaged')).length === 3,
+      async () =>
+        (await readdir(folder)).filter((name) => name.startsWith('machine-settings.json.damaged'))
+          .length === 3,
       { what: 'the older set-aside copies to be removed' },
     );
     expect((await readdir(folder)).sort()).toEqual(
