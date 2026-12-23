@@ -1,0 +1,56 @@
+## normal
+group#known 0,0 140x36
+  group#frame 0,0 140x36
+    polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 132,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 8,0 origin 0,0
+    polygon#frame-bl 0,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,8 origin 0,0
+    polygon#frame-br 132,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 8,8 origin 0,0
+  rect#cell 4,4 132x28 fill #4aa3df stroke 1 #3ee8c4@0.45
+  text#label 11,18.4 0x0 "STAR" body 12 w500 left/middle #03120f
+  text#value 129,18 0x0 "9.61" numbers 21 w600 right/middle #03120f
+
+## low-health
+group#known 0,0 140x36
+  group#frame 0,0 140x36
+    polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 132,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 8,0 origin 0,0
+    polygon#frame-bl 0,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,8 origin 0,0
+    polygon#frame-br 132,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 8,8 origin 0,0
+  rect#cell 4,4 132x28 fill #4aa3df stroke 1 #3ee8c4@0.45
+  text#label 11,18.4 0x0 "STAR" body 12 w500 left/middle #03120f
+  text#value 129,18 0x0 "9.61" numbers 21 w600 right/middle #03120f
+
+## after-break
+group#known 0,0 140x36
+  group#frame 0,0 140x36
+    polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 132,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 8,0 origin 0,0
+    polygon#frame-bl 0,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,8 origin 0,0
+    polygon#frame-br 132,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 8,8 origin 0,0
+  rect#cell 4,4 132x28 fill #4aa3df stroke 1 #3ee8c4@0.45
+  text#label 11,18.4 0x0 "STAR" body 12 w500 left/middle #03120f
+  text#value 129,18 0x0 "9.61" numbers 21 w600 right/middle #03120f
+
+## kiai-beat
+group#known 0,0 140x36
+  group#frame 0,0 140x36
+    polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 132,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 8,0 origin 0,0
+    polygon#frame-bl 0,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,8 origin 0,0
+    polygon#frame-br 132,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 8,8 origin 0,0
+  rect#cell 4,4 132x28 fill #4aa3df stroke 1 #3ee8c4@0.45
+  text#label 11,18.4 0x0 "STAR" body 12 w500 left/middle #03120f
+  text#value 129,18 0x0 "9.61" numbers 21 w600 right/middle #03120f
+
+## no-api
+group#known 0,0 140x36
+  group#frame 0,0 140x36
+    polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 132,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 8,0 origin 0,0
+    polygon#frame-bl 0,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,8 origin 0,0
+    polygon#frame-br 132,28 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 8,8 origin 0,0
+  rect#cell 4,4 132x28 fill #4aa3df stroke 1 #3ee8c4@0.45
+  text#label 11,18.4 0x0 "STAR" body 12 w500 left/middle #03120f
+  text#value 129,18 0x0 "9.61" numbers 21 w600 right/middle #03120f
+
+## no-performance

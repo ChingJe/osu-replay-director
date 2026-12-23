@@ -41,11 +41,14 @@ describe('two clips of one built-in style', () => {
   for (const look of LOOK_IDS) {
     const styles = BUILTIN_STYLES.styles.filter(
       (style) =>
-        style.id.endsWith(`.${look}`) &&
+        (style.id.endsWith(`.${look}`) || style.id === `builtin:stars.${look}-badge`) &&
         (isClipElementType(style.type) || SCENES.includes(style.type)),
     );
     it(`stay apart when one changes its option and theme (${look}, ${styles.length} styles)`, () => {
       expect(styles.length).toBeGreaterThanOrEqual(16);
+      expect(styles.some((style) => style.id === `builtin:stars.${look}-badge`)).toBe(
+        look !== 'hairline',
+      );
       for (const style of styles) {
         const clip = (id: string, at: number) =>
           isClipElementType(style.type)

@@ -7,7 +7,9 @@
  * (`studio.css`) reading the sizes from variables on the screen.
  */
 
+import type { CoveredSides } from '@ord/core/edit';
 import { el } from '../../dom.ts';
+import { COVERED_BY_ANY, coveredSidesOf } from '../../geometry/platform-areas.ts';
 import { holdPress } from '../../ui/held-press.ts';
 import type { MarkerKind, StudioLayoutPrefs } from '../../prefs/studio-layout-prefs.ts';
 import type { PlatformAreas } from '../../geometry/platform-areas.ts';
@@ -131,8 +133,25 @@ export class StudioLayout {
     return this.layout.platformAreas;
   }
 
+  /** Null while the platform areas are off. */
+  get coveredSides(): CoveredSides | null {
+    return coveredSidesOf(this.layout.platformAreas, this.layout.customAreas);
+  }
+
   setPlatformAreas(platformAreas: PlatformAreas): void {
-    this.set({ ...this.layout, platformAreas });
+    const customAreas =
+      platformAreas === 'custom'
+        ? (this.layout.customAreas ?? this.coveredSides ?? COVERED_BY_ANY)
+        : this.layout.customAreas;
+    this.set({ ...this.layout, platformAreas, customAreas });
+  }
+
+  get customAreas(): CoveredSides | null {
+    return this.layout.customAreas;
+  }
+
+  setCustomAreas(customAreas: CoveredSides): void {
+    this.set({ ...this.layout, customAreas });
   }
 
   private set(next: StudioLayoutPrefs): void {

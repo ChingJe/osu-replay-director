@@ -7,7 +7,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { newProjectId } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
-import { cardClipsOf } from '@ord/core/edit';
+import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
@@ -273,12 +273,89 @@ describe('a vertical project', () => {
     await page.screenshot({ path: path.join(screenshotDir, 'vertical-safe-areas.png') });
   }, 120_000);
 
+  it('shades the numbers of Custom, without changing the project', async () => {
+    const before = (await savedProject(page)).project.timeline;
+    await choosePlatform('custom');
+    const field = (side: string) => page.locator(`[data-covered="${side}"]`);
+    expect(await field('bottom').inputValue()).toBe('320');
+    await field('top').fill('150');
+    await field('top').press('Tab');
+    await field('bottom').fill('5000');
+    await field('bottom').press('Enter');
+    expect(await field('bottom').inputValue()).toBe('800');
+    await field('bottom').fill('400');
+    await field('left').fill('0');
+    await page
+      .locator('[data-select="platform-areas"] [role="listbox"]')
+      .screenshot({ path: path.join(screenshotDir, 'vertical-custom-areas.png') });
+    // What is still typed counts when the list closes.
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-covered="top"]', { state: 'hidden' });
+    const custom = [
+      [0, 0, 1080, 150],
+      [0, 1520, 1080, 400],
+      [960, 150, 120, 1370],
+    ];
+    expect(await shapesOver('.studio-safe__covered', WIDTH, HEIGHT)).toEqual(custom);
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      () => {},
+    );
+    await page.waitForSelector('[data-select="platform-areas"]');
+    expect(await page.textContent('[data-select="platform-areas"] .val')).toBe('Custom');
+    expect(await shapesOver('.studio-safe__covered', WIDTH, HEIGHT)).toEqual(custom);
+    expect((await savedProject(page)).project.timeline).toEqual(before);
+    await choosePlatform('all');
+  }, 300_000);
+
+  it('moves the elements to the edges once, and takes it back in one step', async () => {
+    const button = page.locator('[data-studio="move-to-edges"]');
+    const places = async (): Promise<Map<string, number>> =>
+      new Map(
+        elementClipsOf((await savedProject(page)).project.timeline).map((clip) => [
+          clip.id,
+          clip.transform.position.value[1],
+        ]),
+      );
+    const canPress = async (): Promise<boolean> =>
+      (await button.getAttribute('aria-disabled')) !== 'true';
+    const pressable = (wanted: boolean) =>
+      untilValue(canPress, (now) => now === wanted, { timeoutMs: 30_000 });
+    await choosePlatform('off');
+    await pressable(false);
+    expect(await button.getAttribute('data-tip')).toBe('Choose a platform in Safe areas first');
+    await choosePlatform('shorts');
+    await pressable(true);
+    const before = await places();
+    await button.click();
+    await pressable(false);
+    const after = await places();
+    expect([...after].filter(([id, y]) => y !== before.get(id)).length).toBeGreaterThan(0);
+    // Another platform changes what is shaded, not the project.
+    await choosePlatform('tiktok');
+    expect(await places()).toEqual(after);
+    await choosePlatform('shorts');
+    await page.locator('.studio-monhead').click({ position: { x: 4, y: 4 } });
+    await page.keyboard.press('Control+KeyZ');
+    await pressable(true);
+    expect(await places()).toEqual(before);
+    await choosePlatform('all');
+  }, 120_000);
+
   it('keeps the header over the monitor whole in a small window, a loop and a solo beside the list', async () => {
     const solo = '.studio-tl [data-act="solo"][data-track]';
-    await page.setViewportSize({ width: 1280, height: 720 });
-    for (const platform of ['off', 'shorts', 'tiktok', 'reels', 'all']) {
-      await choosePlatform(platform);
-      expect(await crampedInHeader(), platform).toEqual([]);
+    for (const [width, height] of [
+      [1920, 1080],
+      [1280, 720],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      for (const platform of ['off', 'shorts', 'tiktok', 'reels', 'all', 'custom']) {
+        await choosePlatform(platform);
+        if (platform === 'custom') await page.keyboard.press('Escape');
+        expect(await crampedInHeader(), `${platform} at ${width}`).toEqual([]);
+      }
     }
     await choosePlatform('shorts');
     await page.click('[data-studio="loop"]');

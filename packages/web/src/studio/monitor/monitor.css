@@ -21,15 +21,20 @@
 .studio-monhead .btn {
   margin-left: auto;
 }
-.studio-monhead .btn + .btn {
+.studio-monhead .btn ~ .btn {
   margin-left: 0;
 }
 /* `MonitorHeader.fit` measures what does not fit: a list that shrank would hide it. */
 .studio-monhead > .select {
   flex: none;
 }
-.studio-monhead--icons .studio-save-frame > span:not(.spinner),
-.studio-monhead--bare > :is(.studio-panel__title, .studio-readout--scene) {
+.studio-move-edges[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+.studio-monhead--icons :is(.studio-save-frame, .studio-move-edges) > span:not(.spinner),
+.studio-monhead--bare > :is(.studio-panel__title, .studio-readout--scene),
+.studio-monhead--short .studio-badge__more {
   display: none;
 }
 .studio-save-frame .spinner {
@@ -116,6 +121,15 @@
   touch-action: none;
   pointer-events: auto;
   outline: none;
+}
+.studio-covered-fields {
+  display: grid;
+  grid-template-columns: repeat(2, 104px);
+  gap: var(--space-1);
+  padding: var(--space-1);
+}
+.studio-covered-fields input {
+  width: 100%;
 }
 .studio-safe {
   position: absolute;

@@ -44,6 +44,7 @@ import { LibraryPanel } from './library/library-panel.ts';
 import { onAssetsChanged } from '../assets/asset-catalogue.ts';
 import { Monitor } from './monitor/monitor.ts';
 import { MonitorHeader } from './monitor/monitor-header.ts';
+import { platformAreasHost } from './monitor/platform-areas-host.ts';
 import { MonitorZoom } from './monitor/monitor-zoom.ts';
 import { MonitorNudge } from './monitor/monitor-nudge.ts';
 import { StudioKeys } from './control/keys.ts';
@@ -464,7 +465,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       at: (target, point) =>
         rowPickAt(elementClipById(state.timeline, target.clipId), target, point),
     },
-    platformAreas: () => layout.platformAreas,
+    coveredSides: () => layout.coveredSides,
   });
   // What new projects start with: the layout preset's skin part, else the settings (the player's,
   // which the project's start shares its read of the layout preset with).
@@ -630,17 +631,12 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   });
   const monitorHead = new MonitorHeader({
     zoom,
+    state,
     toggleSafeAreas: () => {
       monitor.setSafeAreas(!monitor.safeAreas);
       return monitor.safeAreas;
     },
-    platformAreas: {
-      get: () => layout.platformAreas,
-      set: (platforms) => {
-        layout.setPlatformAreas(platforms);
-        monitor.draw();
-      },
-    },
+    platformAreas: platformAreasHost(layout, () => monitor.draw()),
     saveFrame: () => hooks.saveFrame(),
   });
 

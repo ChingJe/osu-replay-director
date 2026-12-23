@@ -6,6 +6,7 @@
  * are in px of the element's box in the 1920 by 1080 reference frame.
  */
 
+import type { BadgeTokens } from './badge-token-types.ts';
 import type { BreakBurst } from './counter-token-types.ts';
 import type { ChaseTokens } from './chase-token-types.ts';
 import type { PaperInk } from './paper-token-types.ts';
@@ -120,24 +121,6 @@ export interface ComboTrackPlain {
   readonly fc: { readonly y: number; readonly size: number };
   /** How long the fill and the notch take to glide to a new combo, ms. */
   readonly glide: number;
-}
-
-/** The star rating on a plate in the colour of the difficulty. */
-export interface BadgeTokens {
-  readonly shape: BadgePlain;
-}
-
-/** The badge as a leaning plate with a star and the rating on it. */
-export interface BadgePlain {
-  readonly kind: 'plain';
-  /** How far the plate's sides lean, px. */
-  readonly lean: number;
-  /** The star: its middle across, and the radius of its points and of its inner corners. */
-  readonly star: { readonly x: number; readonly radius: number; readonly inner: number };
-  /** Where the rating starts. */
-  readonly numberX: number;
-  /** The ink on the plate, whose colour is the difficulty's or the accent. */
-  readonly ink: PlateInk;
 }
 
 /** The hit error as the distribution of the hits so far across the 50 window, with the counts under it. */

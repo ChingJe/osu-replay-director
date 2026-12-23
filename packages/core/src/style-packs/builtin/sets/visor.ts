@@ -249,6 +249,20 @@ export const VISOR_TOKENS: SetTokens = {
   },
   scoreSeparator: 'space',
   variants: {
+    badge: {
+      shape: {
+        kind: 'bracket',
+        arm: 7,
+        cell: { inset: 4, line: 'alpha(theme.accent, 0.45)' },
+        label: { x: 11, y: 18.4, size: 12 },
+        number: { x: 129, y: 18, size: 21, align: 'right', room: 76 },
+        ink: {
+          threshold: 0.18,
+          dark: { ink: VISOR_INKS.edge, muted: VISOR_INKS.edge },
+          light: { ink: '#ffffff', muted: '#ffffff' },
+        },
+      },
+    },
     vertical: { shape: { kind: 'bracket', arm: 24, stroke: 3, edge: VISOR_INKS.edge } },
     chase: {
       shape: {
