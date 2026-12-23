@@ -94,7 +94,7 @@ describe('a paused preview of clips of one video', () => {
   it.each([1, 2, 3])('comes to rest on the frames of the time, %i decoders', async (decoders) => {
     const runs: Promise<void>[] = [];
     for (const clips of [1, 2, 3, 4, 6, 8]) {
-      const budgets = new Set([48]);
+      const budgets = new Set([0, 1, clips - 1, clips, clips + 1, 2 * clips, 12, 48]);
       for (const frames of budgets) {
         const room = { clips, decoders, frames };
         runs.push(pauseJumpAndStep(room, false), pauseJumpAndStep(room, true));

@@ -68,6 +68,8 @@ export class VideoView {
   private readonly handedAt = new Map<number, number>();
   private handed = 0;
   private readonly asks: number[] = [];
+  /** The frames handed over since the clock came to its frame: one the budget let go is not asked for again. */
+  private readonly given = new Set<number>();
   /** Whether the frame shown is of where the clock was before it was moved. */
   private held = false;
   /** Where the clock was moved to last, and how many frames had been handed over then (a new object at each move). */
@@ -105,16 +107,22 @@ export class VideoView {
   /** A frame decoded for it was handed over: counted then, not when its texture is made, which varies. */
   handedOver(index: number): void {
     this.handedAt.set(index, ++this.handed);
+    this.given.add(index);
   }
 
   forget(index: number): void {
     this.handedAt.delete(index);
   }
 
+  /** The frame its clock is at; null before any. */
+  get clock(): number | null {
+    return this.asks.at(-1) ?? null;
+  }
+
   /** Whether the clock, going on, comes to frame `index` within `reach` frames. */
   comesTo(index: number, reach: number): boolean {
-    const at = this.asks.at(-1);
-    return at !== undefined && index >= at && index <= at + reach;
+    const at = this.clock;
+    return at !== null && index >= at && index <= at + reach;
   }
 
   /**
@@ -133,7 +141,7 @@ export class VideoView {
       this.prefetch(index);
       return frame;
     }
-    if (video.ready) this.want(index);
+    if (video.ready && !this.given.has(index)) this.want(index);
     const next = decodedToShow(
       { shown: this.shownIndex, held: this.held, ...this.move },
       index,
@@ -154,6 +162,7 @@ export class VideoView {
     const range = this.video.catchUpRange;
     const last = this.asks.at(-1);
     const moved = last === undefined || !goesOn(last, index, range);
+    if (index !== last) this.given.clear();
     // The playback view does not say which clip asks: two that show the file at once ask in turn,
     // and if each stopped the other's decode at every frame drawn, neither would ever be shown.
     const inTurn = this.asks.some((asked) => goesOn(asked, index, range));
@@ -191,6 +200,7 @@ export class VideoView {
     let last = index - 1;
     while (this.has(last + 1)) last++;
     if (last - index >= video.reserve || last + 1 > video.lastFrame) return;
+    if (this.given.has(last + 1)) return;
     this.want(last + 1);
   }
 
@@ -222,7 +232,7 @@ export class VideoView {
       .then(
         (decoded) => {
           // A turn with nothing left to do changes nothing: each redraw would ask for another.
-          if (decoded || this.shownIndex !== this.asks.at(-1)) this.video.changed();
+          if (decoded || this.shownIndex !== this.clock) this.video.changed();
           this.decodeWanted();
         },
         () => {

@@ -288,8 +288,11 @@ export class VideoClip implements FrameOwner, ViewedVideo {
     return view.lane !== null && this.usersOf(view.lane) > 1;
   }
 
+  /** The frame of a clock counts as shown while the budget holds one for each view: it is about to be. */
   shows(index: number): boolean {
-    for (const view of this.views.all) if (view.shown === index) return true;
+    const clocks = this.part > 0;
+    for (const view of this.views.all)
+      if (view.shown === index || (clocks && view.clock === index)) return true;
     return false;
   }
 
@@ -398,7 +401,7 @@ export class VideoClip implements FrameOwner, ViewedVideo {
     return Math.floor(this.cache.budget / Math.max(1, this.frameBytes));
   }
 
-  /** How many of them each view may have, of several. */
+  /** How many of them each view may have. */
   private get part(): number {
     return Math.floor(this.budgetFrames / this.sharers);
   }
