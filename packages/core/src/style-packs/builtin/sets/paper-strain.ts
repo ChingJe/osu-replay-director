@@ -76,11 +76,14 @@ export function paperStrain(
       { key: 'legend', kind: 'boolean', label: 'Legend', default: true },
       { key: 'dim', kind: 'boolean', label: 'Dim the part not played', default: true },
       DIM_PLAYED,
+      { key: 'darkPaper', kind: 'boolean', label: 'Dark paper', default: false },
       { key: 'showReading', kind: 'boolean', label: 'Show reading', default: true },
     ],
     vars: {
       graphWidth: `${FIT_WIDTH} - ${2 * chart.x + off}`,
       graphHeight: String(chart.height),
+      // How far over the chart the part played is dimmed: up to the texts, or the whole plate.
+      above: `(var(--title) or var(--legend)) ? 2 : ${chart.y}`,
       right: 'round((strains.position ?? 0) * var(--graphWidth) * 2) / 2',
     },
     root: [
@@ -144,10 +147,11 @@ export function paperStrain(
                 fill: `alpha(theme.surface, ${shape.cover})`,
               }),
               rect('dim-played', {
-                visible: 'var(--dimPlayed)',
-                y: -2,
-                width: 'var(--right)',
-                height: 'var(--graphHeight) + 3',
+                visible: 'var(--dimPlayed) or var(--darkPaper)',
+                x: -chart.x,
+                y: `-var(--above)`,
+                width: `var(--darkPaper) ? ${plateWidth} : var(--right) + ${chart.x}`,
+                height: `${HEIGHT - off - chart.y} + var(--above)`,
                 fill: 'alpha(theme.text, 0.6)',
               }),
               rect('marker', {
