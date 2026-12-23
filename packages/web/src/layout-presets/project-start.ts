@@ -33,7 +33,7 @@ import { readStart } from './start-choice.ts';
 import type { LayoutPresetSource } from './start-choice.ts';
 import { themedBy, thumbnailOfParts } from './start-thumbnail.ts';
 import { defaultLook, layoutPresetLook, withStart } from '../project/project.ts';
-import { call } from '../ipc.ts';
+import { skinsToName } from '../skin/absent-skins.ts';
 import { joinNotices } from '../text-format.ts';
 import { playfieldSeed } from '../prefs/gameplay-look.ts';
 import type { OpenedProject, SceneDefaults, Start } from '../project/project.ts';
@@ -294,6 +294,6 @@ export function startStudioProject(
   return startNewProject(opened, inputs, {
     source,
     forgetsGone: true,
-    skins: () => call('library.listSkins', {}),
+    skins: skinsToName,
   });
 }

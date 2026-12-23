@@ -7,6 +7,7 @@ import type { IpcEventName, IpcEvents } from '@ord/core';
 import { call, onEvent } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { refreshMediaLibrary } from './asset-rows.ts';
+import { askForSkins } from '../skin/absent-skins.ts';
 import type { SettingsCategory } from './setting-rows.ts';
 import type { SettingsContext } from './settings-context.ts';
 import { GREYED_ROWS } from './start-rows.ts';
@@ -98,7 +99,14 @@ export function startSettingsLoader(ctx: SettingsContext): (next: SettingsCatego
       );
     if (next === 'playback')
       once('skins', () =>
-        fetch(call('library.listSkins', {}), (skins) => (data.skins = skins), ['skin']),
+        fetch(
+          Promise.all([call('library.listSkins', {}), askForSkins([ctx.prefs().skinId])]),
+          ([skins, found]) => {
+            data.skins = skins;
+            data.skinsFound = found;
+          },
+          ['skin'],
+        ),
       );
     // The layout preset new projects start from is chosen in Playback, and has its say in two
     // rows of Video export.

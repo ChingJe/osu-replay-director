@@ -172,7 +172,7 @@ export function skinControl(ctx: SettingsContext): HTMLElement {
   const select = new Select<string>({
     label: 'Default skin',
     name: 'skin',
-    options: skinOptions(ctx.data.skins ?? [], selected),
+    options: skinOptions(ctx.data.skins ?? [], selected, ctx.data.skinsFound?.get(selected)),
     value: selected,
     onChange: (skinId) => ctx.update({ skinId }),
   });

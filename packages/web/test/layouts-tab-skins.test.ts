@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SKIN_ID, builtinSceneLooks, gameplayOfSeed } from '@ord/core';
-import type { LayoutPresetParts, SkinInfo, StoredLayoutPreset } from '@ord/core';
+import type { LayoutPresetParts, SkinInfo, StoredLayoutPreset, UnlistedSkin } from '@ord/core';
 import {
   elementClipsOf,
   layoutPresetTracksOf,
@@ -46,11 +46,16 @@ function tracksInEverySkin(): LayoutPresetTracks {
   return layoutPresetTracksOf(timeline, 1000 / 60, nameOf);
 }
 
-function open(count: number) {
+function open(count: number, unlisted: readonly UnlistedSkin[] = []) {
   const ord = {
     invoke: async (channel: string) => ({
       ok: true,
-      value: channel === 'library.listSkins' ? SKINS : [],
+      value:
+        channel === 'library.listSkins'
+          ? SKINS
+          : channel === 'library.unlistedSkins'
+            ? unlisted
+            : [],
     }),
     on: () => () => {},
   };
@@ -123,11 +128,37 @@ describe('applying a layout preset’s skin to a project with many skins', () =>
   });
 });
 
+describe('applying a layout preset whose skin the project does not name yet', () => {
+  const FAR = { id: 'stable:Far', name: 'Far' };
+  const skinsOf = (state: ReturnType<typeof open>['state']) => [
+    ...new Set(playfieldClipsOf(state.committed.timeline).map((clip) => clip.look.skinId)),
+  ];
+
+  it('keeps the choice when the skin is away', async () => {
+    const { state, apply } = open(0, [{ ...FAR, state: 'away' }]);
+    await apply({ skin: skinPart(FAR.name) });
+    expect(skinsOf(state)).toEqual([FAR.id]);
+  });
+
+  it('takes the default skin in the same step when the skin is gone', async () => {
+    const { state, apply } = open(0, [{ ...FAR, state: 'gone' }]);
+    const before = state.committed;
+    await apply({
+      skin: { ...skinPart(FAR.name), gameplay: { ...skinPart('').gameplay, cursorSize: 1.5 } },
+    });
+    expect(skinsOf(state)).toEqual([DEFAULT_SKIN_ID]);
+    expect(state.undoLabel).toBe('Apply Mine');
+    state.undo();
+    expect(state.committed.timeline).toEqual(before.timeline);
+    expect(state.undoLabel).toBeNull();
+  });
+});
+
 describe('saving a layout preset while the project’s skin cannot be read', () => {
   it('keeps the skin by the name it had, for the clips and the project', async () => {
     const far = { id: 'stable:Far', name: 'Far' };
     takeAbsentSkins(new Map([[far.id, { state: 'away', name: far.name, reason: 'off' }]]));
-    const { state, tab } = open(0);
+    const { state, tab } = open(0, [{ ...far, state: 'away' }]);
     const timeline = structuredClone(state.timeline);
     for (const clip of playfieldClipsOf(timeline)) clip.look.skinId = far.id;
     for (const clip of elementClipsOf(timeline))

@@ -22,6 +22,7 @@ import type {
   SkinInfo,
   SkinManifest,
   SkinPresence,
+  UnlistedSkin,
 } from './api-library.ts';
 import type {
   LocalSource,
@@ -230,6 +231,7 @@ export interface IpcContract
   'library.listSkins': { request: EmptyRequest; response: SkinInfo[] };
   /** Whether each of the skins `ids` can be read, is away or is gone, in the order of `ids`. */
   'library.skinPresence': { request: { ids: string[] }; response: SkinPresence[] };
+  'library.unlistedSkins': { request: EmptyRequest; response: UnlistedSkin[] };
   /** `id` is a library id; one without a known source prefix is a bad request. */
   'library.beatmapSetManifest': { request: { id: string }; response: BeatmapSetManifest };
   /** Works for built-in skins as well. `id` is a library id, as for beatmap sets. */
@@ -362,6 +364,7 @@ export interface IpcContract
    * being imported into the library, and with `EXPORT_RUNNING` while a job of the export queue
    * runs or waits (also while the queue is paused). While it runs, these channels fail with
    * `LIBRARY_MOVING`: `library.listBeatmapSets`, `library.listSkins`, `library.skinPresence`,
+   * `library.unlistedSkins`,
    * `library.beatmapSetManifest`, `library.skinManifest`, `library.listReplays`,
    * `library.import`, `library.listImportVideos`, `library.delete`, `shell.showItem`,
    * `shell.openLibraryFolder`,
@@ -432,6 +435,7 @@ export const IPC_CHANNELS = [
   'library.listBeatmapSets',
   'library.listSkins',
   'library.skinPresence',
+  'library.unlistedSkins',
   'library.beatmapSetManifest',
   'library.skinManifest',
   'library.listReplays',

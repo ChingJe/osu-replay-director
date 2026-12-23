@@ -54,15 +54,15 @@ export function defaultSkinName(): string {
   return defaultName;
 }
 
-/** `listed` and the skins the project keeps that are away, as far as their names are known. */
-export function withAwaySkins(listed: readonly SkinInfo[]): SkinInfo[] {
-  const ids = new Set(listed.map((skin) => skin.id));
-  return [
-    ...listed,
-    ...[...absent].flatMap(([id, { state, name }]) =>
-      state === 'away' && name !== null && !ids.has(id)
-        ? [{ id, name, author: '', builtin: false }]
-        : [],
-    ),
-  ];
+/**
+ * The skins a name in a layout preset can stand for: those of the library, then those that are
+ * away.
+ */
+export async function skinsToName(): Promise<SkinInfo[]> {
+  const [listed, unlisted] = await Promise.all([
+    call('library.listSkins', {}),
+    call('library.unlistedSkins', {}),
+  ]);
+  const away = unlisted.filter(({ state }) => state === 'away');
+  return [...listed, ...away.map(({ id, name }) => ({ id, name, author: '', builtin: false }))];
 }

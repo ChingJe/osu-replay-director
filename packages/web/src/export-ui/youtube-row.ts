@@ -21,7 +21,7 @@ const LACKS: Readonly<Record<ThumbnailLack, string>> = {
 export interface YoutubeFilesMaker {
   /** Reads what they show, unless it is read already (`again`: in any case); null when all of it could be. */
   read(again: boolean): Promise<ThumbnailLack | null>;
-  /** What could not be read or drawn is in the `warning`; null once disposed. */
+  /** What could not be read or drawn is in the `warning`; null once disposed, or when the user does not export after all. */
   make(): Promise<QueuedYoutube | null>;
   dispose(): void;
 }

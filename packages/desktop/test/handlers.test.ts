@@ -786,6 +786,7 @@ describe('library files', () => {
       'library.listBeatmapSets': {},
       'library.listSkins': {},
       'library.skinPresence': { ids: ['imported:a'] },
+      'library.unlistedSkins': {},
       'library.beatmapSetManifest': { id: 'imported:a' },
       'library.skinManifest': { id: 'imported:a' },
       'library.listReplays': {},

@@ -200,7 +200,8 @@ describe('the list of the layout preset new vertical versions start from', () =>
     });
     const refreshRow = vi.fn();
     const data = { layoutPresets: null };
-    const ctx = { data, signal: new AbortController().signal, refreshRow, report: () => {} };
+    const { signal } = new AbortController();
+    const ctx = { data, prefs: () => DEFAULT_PREFS, signal, refreshRow, report: () => {} };
     startSettingsLoader(ctx as unknown as SettingsContext)('playback');
     const shownAgain = () =>
       vi.waitFor(() => {

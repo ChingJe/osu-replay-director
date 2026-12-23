@@ -145,14 +145,17 @@ export function replacementLabel(replacement: SkinReplacement, defaultName: stri
     : 'Mod icons back to text badges';
 }
 
-/** The question before an export while the skins `skins` are away; `uses` is what of the video has them. */
+export type MadeWithSkins = 'video' | 'thumbnail';
+
+/** The question before `made` is exported while the skins `skins` are away; `uses` is what of it has them. */
 export function exportQuestion(
   skins: readonly NamedSkin[],
   uses: ClipUses,
   defaultName: string,
+  made: MadeWithSkins = 'video',
 ): string {
   return (
-    `${subject(skins)} cannot be read now. This video would use ` +
+    `${subject(skins)} cannot be read now. This ${made} would use ` +
     `${usedInstead(uses, defaultName)} instead. The project keeps your choice.`
   );
 }
