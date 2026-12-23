@@ -68,6 +68,12 @@ export interface VersionFile extends Pick<SaveStatusHost, 'id' | 'name'> {
    * has by now; the open one's file is not changed. Null when it was given up before a file was made.
    */
   createVertical(start: VerticalStart, asked?: Asked): Promise<VerticalVersion | null>;
+  /**
+   * Starts a new horizontal project of the play in place of the open one, as the first opening of
+   * the play does: it has no file until it is edited. Rejects when the open one cannot be written,
+   * false when it was given up.
+   */
+  startHorizontal(asked?: Asked): Promise<boolean>;
   /** Gives up what was asked and is not over: what comes now is meant for the version shown. */
   stay(): void;
   /** The play the versions are of, as the library lists it. */

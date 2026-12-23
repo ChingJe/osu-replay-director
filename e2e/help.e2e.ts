@@ -267,6 +267,21 @@ describe('the help', () => {
     await page.waitForSelector('[data-manual="drawer"]', { state: 'hidden' });
   });
 
+  it('closes the popover on top at Esc, not the player behind it', async () => {
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    // A click on its title takes the focus off its sliders.
+    await page.click('[aria-controls="volume-popover"]');
+    await page.click('#volume-popover h4');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#volume-popover', { state: 'hidden' });
+    expect(await playbackSnapshot(page)).not.toBeNull();
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  });
+
   it('keeps Space and Shift+Esc in the drawer beside the player', async () => {
     await page.click('button[data-help="search-syntax"]');
     await page.click('[data-help-manual="search-syntax"]');

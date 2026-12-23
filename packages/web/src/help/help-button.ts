@@ -191,6 +191,7 @@ function show(anchor: Anchor): void {
     (event) => {
       if (event.key !== 'Escape' || !button.isConnected) return;
       event.preventDefault();
+      event.stopPropagation();
       // The focus goes back to the "?" only when it was there or in the popover: a popover that
       // hovering opened can rest open while the user types somewhere else.
       const active = document.activeElement;
@@ -198,7 +199,7 @@ function show(anchor: Anchor): void {
       controller.escape();
       if (focusHere) button.focus();
     },
-    listen,
+    { ...listen, capture: true },
   );
   // A "?" that goes away (its panel is drawn again) or whose dialog closes takes its popover
   // with it: nothing would tell the controller otherwise, and a pinned one would block the next.

@@ -18,6 +18,7 @@ import {
 import type { ProjectFileEvent } from '../../project/project-files.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { showToast } from '../../ui/toast.ts';
+import { becomeDraft } from './version-ops.ts';
 import type { FileIdentity } from './version-ops.ts';
 
 /** How long the library's projects stay unchanged before the open version's file is looked for, ms. */
@@ -200,15 +201,8 @@ export class FileFollow {
     }
   }
 
-  /** The project is a draft from now on: it has no file. */
   private forget(): void {
-    const { ident } = this.h;
-    ident.id = null;
-    ident.hasFile = false;
-    ident.unusable = null;
-    ident.name = null;
-    ident.createdAt = null;
-    ident.storedAt = null;
+    becomeDraft(this.h.ident);
     void call('projects.list', {}).then(
       (listed) => {
         this.taken = versionNames(listed, this.h.play);

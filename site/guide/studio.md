@@ -502,7 +502,9 @@ Reels. Each is a version of its own: a change of one never changes the other.
    as you like.
 
 After that, **16:9** and **9:16** switch between the two; with several versions of a shape, the one
-edited last opens. **16:9** is grey when the replay has no horizontal version.
+edited last opens. When the replay has no horizontal version, for example because you made the
+vertical one without changing anything first, **16:9** starts a new one, the same as when you open the
+replay for the first time. It is saved once you change it; the vertical version stays as it is.
 
 You can also start from the library: **Make vertical version…** in a
 [replay's menu](/guide/library#replays). What you change in the horizontal version later is not

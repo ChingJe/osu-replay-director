@@ -140,17 +140,10 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     loadedWith: (mods) => autoCommit.loaded(mods),
   };
   // Paused at the start of the video, as a studio opened on a loaded playback is.
+  const inStudio: Resume = { time: 0, playing: false, speed: 1, hudHidden: false, studio: true };
   const first: Resume | null =
-    options.openStudio === true
-      ? {
-          time: 0,
-          playing: false,
-          speed: 1,
-          hudHidden: false,
-          studio: true,
-          vertical: options.newVertical === true,
-        }
-      : null;
+    options.openStudio === true ? { ...inStudio, vertical: options.newVertical === true } : null;
+  project.onStartedOver(() => reload(inStudio));
   let mounted = mountOnce(root, tracked(), first, looks);
   return {
     dispose() {

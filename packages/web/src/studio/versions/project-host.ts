@@ -60,7 +60,7 @@ import type { ProjectFile } from './file-host.ts';
 import { WrittenParts } from './written-parts.ts';
 import { FileFollow } from './file-follow.ts';
 import type { MadeInstead } from './made-instead.ts';
-import { VersionOps } from './version-ops.ts';
+import { VersionOps, becomeDraft } from './version-ops.ts';
 import type { FileIdentity } from './version-ops.ts';
 import { StyleLinks } from '../../project/style-links.ts';
 import { StudioState } from '../../project/studio-state.ts';
@@ -168,6 +168,7 @@ export class ProjectHost {
   private readonly begin: Begin;
   private starting: Promise<void> | null = null;
   private current: StudioState | null = null;
+  private stopState: (() => void) | null = null;
   /** Whether the state is being fitted to the play again: that is not a change to keep. */
   private fitting = false;
   private written: WrittenParts | null = null;
@@ -194,6 +195,7 @@ export class ProjectHost {
   /** Whether {@link opened} is the project as it started (`begin`), not the one made before. */
   private begun = false;
   private readonly listeners = new Set<() => void>();
+  private readonly startedOver = new Set<() => void>();
   /** The style folders watched for this project: what they show is what the project is drawn in. */
   readonly links = new StyleLinks(
     () => this.ident.id,
@@ -214,6 +216,7 @@ export class ProjectHost {
     switchTo: (id, asked) => this.ops.switchTo(id, asked),
     shape: () => this.shape,
     createVertical: (start, asked) => this.ops.createVertical(start, asked),
+    startHorizontal: (asked) => this.ops.startHorizontal(asked),
     stay: () => this.ops.stay(),
     play: () => {
       const { title, subtitle } = this.describe();
@@ -266,6 +269,8 @@ export class ProjectHost {
         this.follow.orphaned = false;
         this.written!.wrote(project);
       },
+      beginNew: () => this.begin(openProject(this.scenes)),
+      startOver: (opened) => this.startOver(opened),
       asFitting: (run) => this.asFitting(run),
       seeListing: (listed) => this.follow.seeListing(listed),
       gone: (id) => this.follow.markGone(id, writeStatusOf(id).edited),
@@ -299,12 +304,37 @@ export class ProjectHost {
     this.follow.dispose();
     this.links.dispose();
     this.listeners.clear();
+    this.startedOver.clear();
   }
 
   /** Calls `listener` when the version's id, name or file state changes; returns what stops it. */
   onChange(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  /**
+   * Calls `listener` when a new project was started in place of the open one: there is no state
+   * until the play has loaded for it (see {@link attach}). Returns what stops it.
+   */
+  onStartedOver(listener: () => void): () => void {
+    this.startedOver.add(listener);
+    return () => this.startedOver.delete(listener);
+  }
+
+  private startOver(opened: OpenedProject): void {
+    this.stopState?.();
+    this.current?.replaced();
+    this.current = null;
+    this.facts = null;
+    this.shown = null;
+    this.written = null;
+    this.attachedLook = null;
+    this.opened = opened;
+    becomeDraft(this.ident);
+    this.links.startOver();
+    this.changed(true);
+    for (const listener of this.startedOver) listener();
   }
 
   /** `switched`: another version was opened in place of this one (its folders are not this one's). */
@@ -494,7 +524,7 @@ export class ProjectHost {
       );
       const state = new StudioState(project, edit);
       this.written = new WrittenParts(state.committed);
-      state.subscribe(() => {
+      this.stopState = state.subscribe(() => {
         this.noteShown(state);
         this.writeUnwritten(state);
       });

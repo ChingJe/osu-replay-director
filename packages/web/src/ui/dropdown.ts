@@ -9,7 +9,7 @@ import { el } from '../dom.ts';
 import { closeWhenLeft } from './dismiss.ts';
 import { icon } from './icons.ts';
 import type { IconName } from './icons.ts';
-import { focusItem, overlayHost, placeVertically } from './popup-place.ts';
+import { focusItem, overlayHost, placeVertically, stepItem } from './popup-place.ts';
 import { openSelectIn } from './select.ts';
 
 export interface DropdownItem {
@@ -107,7 +107,12 @@ function showMenu(
     entries[at]!,
     ...(item.separated === true ? [el('hr', { class: 'menu__rule' })] : []),
   ]);
-  const menu = el('div', { class: 'menu is-open', attrs: { role: 'menu' } }, children);
+  // `tabindex`: a click on a heading keeps the keyboard, and Esc with it, in the menu.
+  const menu = el(
+    'div',
+    { class: 'menu is-open', attrs: { role: 'menu', tabindex: '-1' } },
+    children,
+  );
   menu.classList.toggle(
     'menu--pictures',
     items.some((item) => item.picture !== undefined),
@@ -137,15 +142,13 @@ function showMenu(
   menu.addEventListener(
     'keydown',
     (event) => {
-      const index = entries.indexOf(document.activeElement as HTMLButtonElement);
       if (event.key === 'Escape') {
         event.preventDefault();
         close();
         focusBack?.focus();
       } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
-        const step = event.key === 'ArrowDown' ? 1 : -1;
-        focusItem(menu, entries[(index + step + entries.length) % entries.length]);
+        stepItem(menu, entries, event.key === 'ArrowDown' ? 1 : -1);
       } else if (event.key === 'Home' || event.key === 'End') {
         event.preventDefault();
         focusItem(menu, entries[event.key === 'Home' ? 0 : entries.length - 1]);

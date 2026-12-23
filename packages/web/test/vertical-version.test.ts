@@ -15,6 +15,7 @@ import {
   writeStatusOf,
 } from '../src/project/project-files.ts';
 import { IpcCallError } from '../src/ipc.ts';
+import { LaterEdit } from '../src/project/later-edit.ts';
 import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
 import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
 import { describeError } from '../src/messages.ts';
@@ -447,5 +448,135 @@ describe('the versions of both shapes', () => {
     await rm(fileOf(ID_A));
     host = await open();
     expect(host.id).toBe(id);
+  });
+});
+
+describe('going back to a horizontal version the play does not have', () => {
+  /** The studio loads the play for the new project, as the player screen does when it is told. */
+  const reloads: string[] = [];
+  const follow = (): void => {
+    host.onStartedOver(() => {
+      expect(host.state).toBeNull();
+      reloads.push(host.shape);
+    });
+  };
+  const load = async (): Promise<string> => {
+    await host.ready();
+    return host.attach(FACTS, context, LOAD_LOOK).origin;
+  };
+  beforeEach(() => {
+    reloads.length = 0;
+    follow();
+  });
+
+  it('starts one as the first opening of the play does, and writes nothing until it is edited', async () => {
+    const first = JSON.stringify(host.state!.committed);
+    await host.file.createVertical(shrink());
+    const tall = host.id!;
+    const was = await readFile(fileOf(tall), 'utf8');
+    expect(await host.file.startHorizontal()).toBe(true);
+    expect(reloads).toEqual(['horizontal']);
+    expect(await load()).toBe('new');
+    expect([host.id, host.name, host.shape, host.storedAt]).toEqual([
+      null,
+      'Song',
+      'horizontal',
+      null,
+    ]);
+    const ids = (text: string): string => text.replace(/"id":"[^"]*"/g, '"id":""');
+    expect(ids(JSON.stringify(host.state!.committed))).toBe(ids(first));
+    expect(host.state!.undoLabel).toBeNull();
+    await flushProjects();
+    expect((await files()).map(({ id }) => id)).toEqual([tall]);
+    edit('wide');
+    await flushProjects();
+    expect((await files()).map(({ name, shape }) => [name, shape])).toEqual([
+      ['Song', 'horizontal'],
+      ['Song (Vertical)', 'vertical'],
+    ]);
+    expect(await readFile(fileOf(tall), 'utf8')).toBe(was);
+  });
+
+  it('leaves one vertical file however often it is gone between and opened again', async () => {
+    await host.file.createVertical(shrink());
+    const tall = host.id!;
+    for (let round = 0; round < 3; round++) {
+      expect(await host.file.startHorizontal()).toBe(true);
+      await load();
+      expect(await host.file.createVertical(shrink())).toMatchObject({ created: false });
+      expect(host.id).toBe(tall);
+      host.dispose();
+      await flushProjects();
+      host = await open();
+      follow();
+      expect([host.id, host.shape]).toEqual([tall, 'vertical']);
+    }
+    expect((await files()).map(({ id }) => id)).toEqual([tall]);
+  });
+
+  it('writes the edits that wait first, into the vertical one', async () => {
+    await host.file.createVertical(shrink());
+    const tall = host.id!;
+    edit('tall edit');
+    expect(await host.file.startHorizontal()).toBe(true);
+    expect(await readFile(fileOf(tall), 'utf8')).toContain('"tall edit"');
+    await load();
+    expect(host.state!.committed.layoutPresetId).not.toBe('tall edit');
+  });
+
+  it('stays in the vertical one while its edits cannot be written', async () => {
+    await host.file.createVertical(shrink());
+    const tall = host.id!;
+    edit('tall edit');
+    before = async (channel) => (channel === 'projects.save' ? 'WRITE_FAILED' : null);
+    await expect(host.file.startHorizontal()).rejects.toThrow('Not saved');
+    expect([host.id, host.shape, host.state!.undoLabel]).toEqual([tall, 'vertical', 'Edit']);
+    expect(reloads).toEqual([]);
+    before = async () => null;
+    await flushProjects();
+    expect(await readFile(fileOf(tall), 'utf8')).toContain('"tall edit"');
+  });
+
+  it('is given up when something else is asked meanwhile, and refused during a drag', async () => {
+    await host.file.createVertical(shrink());
+    const tall = host.id!;
+    const starting = host.file.startHorizontal();
+    host.file.stay();
+    expect(await starting).toBe(false);
+    host.state!.preview({ skipIntro: !host.state!.committed.skipIntro });
+    await expect(host.file.startHorizontal()).rejects.toThrow('Finish what is being');
+    host.state!.cancel();
+    expect([host.id, reloads]).toEqual([tall, []]);
+  });
+
+  it('follows no style folder of the vertical one, before it has a file or after', async () => {
+    await host.file.createVertical(shrink());
+    const invoke = vi.spyOn(window.ord!, 'invoke');
+    const followed = () =>
+      invoke.mock.calls.flatMap(([channel, request]) =>
+        channel === 'styleFolders.follow' ? [request] : [],
+      );
+    await host.file.startHorizontal();
+    await load();
+    edit('wide');
+    await flushProjects();
+    expect(followed()).toEqual([
+      { project: null, carry: false },
+      { project: host.id, carry: true },
+    ]);
+  });
+
+  it('takes nothing more from the project it left', async () => {
+    await host.file.createVertical(shrink());
+    const tall = host.id!;
+    const left = host.state!;
+    const late = new LaterEdit(left);
+    await host.file.startHorizontal();
+    expect(late.status).toBe('other');
+    left.commit({ layoutPresetId: 'late' }, 'Late');
+    await load();
+    await flushProjects();
+    expect((await files()).map(({ id }) => id)).toEqual([tall]);
+    expect(await readFile(fileOf(tall), 'utf8')).not.toContain('"late"');
   });
 });
