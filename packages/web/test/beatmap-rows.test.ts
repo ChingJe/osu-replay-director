@@ -187,6 +187,41 @@ describe('several cards', () => {
   });
 });
 
+describe('the date beside a status typed without one', () => {
+  const dateOf = (cards: SceneClip[]) => {
+    FakeElement.body.replaceChildren();
+    const { rows, field } = panel(cards, WEBSITE);
+    return {
+      hint: field('rankedDate').getAttribute('placeholder'),
+      tip: rows.at(-1)!.dataset.tip,
+    };
+  };
+  const day = (): string => dateOf([card(1)]).hint!;
+
+  it('is none, as the card writes none, and the tip says why', () => {
+    expect(day()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    for (const status of ['pending', 'wip', 'graveyard'] as const) {
+      expect(dateOf([card(1, { status })])).toEqual({
+        hint: '—',
+        tip: 'Typed as YYYY-MM-DD. The status typed here has no date: the look leaves it out until one is typed.',
+      });
+    }
+    expect(dateOf([card(1, { status: 'loved' })]).hint).toBe(day());
+  });
+
+  it('is named as the website’s next to a typed one', () => {
+    const own = { status: 'graveyard', rankedDate: '2011-12-13' } as const;
+    expect(dateOf([card(1, own)]).tip).toBe(
+      `Typed as YYYY-MM-DD. Typed in. The website: ${day()}.`,
+    );
+  });
+
+  it('reads Mixed when only some of the cards write one', () => {
+    expect(dateOf([card(1, { status: 'wip' }), card(2)]).hint).toBe('Mixed');
+    expect(dateOf([card(1, { status: 'wip' }), card(2, { status: 'pending' })]).hint).toBe('—');
+  });
+});
+
 describe('the tip of a row', () => {
   const NONE = 'The website gives none: the look leaves it out until one is typed.';
   const tips = (cards: SceneClip[], data: SceneData | null = null): (string | undefined)[] => {

@@ -38,7 +38,7 @@ group#card 0,0 1920x1080
               polygon#rating-right 265,0 10x104 4 points 0,10..0,104 #843271f85d closed fill #3e3bb5 rotate 180 origin 5,52
         rect#stars-slot-span 0,22 1x181 fill none
       group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36 translate 40,0 opacity 0
+        group#mods-row 962,130.9 300x36 translate 40,0 opacity 0
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -51,7 +51,7 @@ group#card 0,0 1920x1080
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #141414
         rect#mods-slot-span 0,57.9 1x109 fill none
       group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0 translate 0,8 opacity 0
+        group#ranked 762,171 0x0 translate 0,8 opacity 0
           group#ranked-row 0,0 500x30
             group#ranked-icon 229.6,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #a47dff cap round join round
@@ -469,7 +469,7 @@ group#card 0,0 1920x1080
               polygon#rating-right 265,0 10x104 4 points 0,10..0,104 #843271f85d closed fill #3e3bb5 rotate 180 origin 5,52
         rect#stars-slot-span 0,22 1x181 fill none
       group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36 translate 0.06,0 opacity 1
+        group#mods-row 962,130.9 300x36 translate 0.06,0 opacity 1
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -482,7 +482,7 @@ group#card 0,0 1920x1080
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #141414
         rect#mods-slot-span 0,57.9 1x109 fill none
       group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0 translate 0,8 opacity 0
+        group#ranked 762,171 0x0 translate 0,8 opacity 0
           group#ranked-row 0,0 500x30
             group#ranked-icon 229.6,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #a47dff cap round join round
@@ -900,7 +900,7 @@ group#card 0,0 1920x1080
               polygon#rating-right 265,0 10x104 4 points 0,10..0,104 #843271f85d closed fill #3e3bb5 rotate 180 origin 5,52
         rect#stars-slot-span 0,22 1x181 fill none
       group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        group#mods-row 962,130.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -913,7 +913,7 @@ group#card 0,0 1920x1080
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #141414
         rect#mods-slot-span 0,57.9 1x109 fill none
       group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0 translate 0,2.37 opacity 0.7
+        group#ranked 762,171 0x0 translate 0,2.37 opacity 0.7
           group#ranked-row 0,0 500x30
             group#ranked-icon 229.6,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #a47dff cap round join round
@@ -1331,7 +1331,7 @@ group#card 0,0 1920x1080
               polygon#rating-right 265,0 10x104 4 points 0,10..0,104 #843271f85d closed fill #3e3bb5 rotate 180 origin 5,52
         rect#stars-slot-span 0,22 1x181 fill none
       group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        group#mods-row 962,130.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -1344,7 +1344,7 @@ group#card 0,0 1920x1080
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #141414
         rect#mods-slot-span 0,57.9 1x109 fill none
       group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        group#ranked 762,171 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 229.6,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #a47dff cap round join round
@@ -1762,7 +1762,7 @@ group#card 0,0 1920x1080
               polygon#rating-right 265,0 10x104 4 points 0,10..0,104 #843271f85d closed fill #3e3bb5 rotate 180 origin 5,52
         rect#stars-slot-span 0,22 1x181 fill none
       group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        group#mods-row 962,130.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -1775,7 +1775,7 @@ group#card 0,0 1920x1080
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #141414
         rect#mods-slot-span 0,57.9 1x109 fill none
       group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        group#ranked 762,171 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 229.6,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #a47dff cap round join round
@@ -2195,7 +2195,7 @@ group#card 0,0 1920x1080
               polygon#rating-right 265,0 10x104 4 points 0,10..0,104 #843271f85d closed fill #3e3bb5 rotate 180 origin 5,52
         rect#stars-slot-span 0,22 1x181 fill none
       group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        group#mods-row 962,130.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -2208,7 +2208,7 @@ group#card 0,0 1920x1080
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #141414
         rect#mods-slot-span 0,57.9 1x109 fill none
       group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        group#ranked 762,171 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 229.6,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #a47dff cap round join round
@@ -2626,7 +2626,7 @@ group#card 0,0 1920x1080
               polygon#rating-right 265,0 10x104 4 points 0,10..0,104 #843271f85d closed fill #3e3bb5 rotate 180 origin 5,52
         rect#stars-slot-span 0,30.5 1x145 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,139.4 300x36
+        group#mods-row 962,139.4 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -3040,7 +3040,7 @@ group#card 0,0 1920x1080
               polygon#rating-right 265,0 10x104 4 points 0,10..0,104 #843271f85d closed fill #3e3bb5 rotate 180 origin 5,52
         rect#stars-slot-span 0,30.5 1x145 fill none
       group#mods-slot 0,0 1320x206
-        group#mods-row 984,139.4 300x36
+        group#mods-row 962,139.4 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -3454,7 +3454,7 @@ group#card 0,0 1920x1080
               polygon#rating-right 265,0 10x104 4 points 0,10..0,104 #843271f85d closed fill #3e3bb5 rotate 180 origin 5,52
         rect#stars-slot-span 0,22 1x181 fill none
       group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        group#mods-row 962,130.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -3467,7 +3467,7 @@ group#card 0,0 1920x1080
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #141414
         rect#mods-slot-span 0,57.9 1x109 fill none
       group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        group#ranked 762,171 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 229.6,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #a47dff cap round join round
@@ -3555,10 +3555,10 @@ group#card 0,0 1920x1080
         group#thumb 28,36.5 250x152
           rect#thumb-base 0,0 250x152 fill #15111f shadow 0,3 blur 0 #000000@0.45
         rect#thumb-slot-span 0,36.5 1x152 fill none
-      group#titles 312,22 648x182
-        group#title-block 0,0 648x82
+      group#titles 312,22 626x182
+        group#title-block 0,0 626x82
           rect#title-block-strut 0,0 1x82 fill none
-          text#title 0,4 648x0 "Velvet Horizon" display 64 w800 left/top #f3efff
+          text#title 0,4 626x0 "Velvet Horizon" display 64 w800 left/top #f3efff
         group#artist-row 0,82 0x42
           rect#artist-row-strut 0,0 1x42 fill none
           text#artist 0,0 0x0 "Lumen Drift" body 30 w700 left/top #a49dbb
@@ -3576,7 +3576,7 @@ group#card 0,0 1920x1080
                 rect#rating-rule 23,0 0x104 fill none
         rect#stars-slot-span 0,22 1x181 fill none
       group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        group#mods-row 962,130.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -3589,7 +3589,7 @@ group#card 0,0 1920x1080
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #141414
         rect#mods-slot-span 0,57.9 1x109 fill none
       group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        group#ranked 762,171 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 229.6,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #a47dff cap round join round
@@ -3683,9 +3683,9 @@ group#card 0,0 1920x1080
         group#mapper-slot 0,180 0x36
           rect#mapper-slot-strut 0,0 1x36 fill none
           group#mapper-row 0,0 0x0
-            text#version 0,28 0x0 "[Somebody's Extra I…" body 28 w700 left/baseline #a47dff
-            text#mapped-by 215,28 0x0 "mapped by" body 28 w700 left/baseline #a49dbb
-            text#creator 351,28 0x0 "ALongMapperName" body 28 w700 left/baseline #f3efff
+            text#version 0,28 0x0 "[Somebody's Extra…" body 28 w700 left/baseline #a47dff
+            text#mapped-by 187.68,28 0x0 "mapped by" body 28 w700 left/baseline #a49dbb
+            text#creator 323.68,28 0x0 "ALongMapperName" body 28 w700 left/baseline #f3efff
       group#stars-slot 0,0 1320x260
         group#stars -300,39.5 0x0
           group#rating-row 1142,0 420x0
@@ -3700,7 +3700,7 @@ group#card 0,0 1920x1080
               polygon#rating-right 265,0 10x104 4 points 0,10..0,104 #843271f85d closed fill #3e3bb5 rotate 180 origin 5,52
         rect#stars-slot-span 0,39.5 1x181 fill none
       group#mods-slot 0,0 1320x260
-        group#mods-row 984,148.4 300x36
+        group#mods-row 962,148.4 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -3713,7 +3713,7 @@ group#card 0,0 1920x1080
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #141414
         rect#mods-slot-span 0,75.4 1x109 fill none
       group#ranked-slot 0,0 1320x260
-        group#ranked 784,188.5 0x0
+        group#ranked 762,188.5 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 229.6,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #a47dff cap round join round
@@ -4114,9 +4114,9 @@ group#card 0,0 1920x1080
         group#mapper-slot 0,180 0x36
           rect#mapper-slot-strut 0,0 1x36 fill none
           group#mapper-row 0,0 0x0
-            text#version 0,28 0x0 "[Somebody's Extra I…" body 28 w700 left/baseline #a47dff
-            text#mapped-by 215,28 0x0 "mapped by" body 28 w700 left/baseline #a49dbb
-            text#creator 351,28 0x0 "ALongMapperName" body 28 w700 left/baseline #f3efff
+            text#version 0,28 0x0 "[Somebody's Extra…" body 28 w700 left/baseline #a47dff
+            text#mapped-by 187.68,28 0x0 "mapped by" body 28 w700 left/baseline #a49dbb
+            text#creator 323.68,28 0x0 "ALongMapperName" body 28 w700 left/baseline #f3efff
       group#stars-slot 0,0 1320x260
         group#stars -300,39.5 0x0
           group#rating-row 1142,0 420x0
@@ -4131,7 +4131,7 @@ group#card 0,0 1920x1080
               polygon#rating-right 301,0 10x104 4 points 0,10..0,104 #843271f85d closed fill #000000 rotate 180 origin 5,52
         rect#stars-slot-span 0,39.5 1x181 fill none
       group#mods-slot 0,0 1320x260
-        group#mods-row 984,148.4 300x36
+        group#mods-row 962,148.4 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -4144,7 +4144,7 @@ group#card 0,0 1920x1080
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #141414
         rect#mods-slot-span 0,75.4 1x109 fill none
       group#ranked-slot 0,0 1320x260
-        group#ranked 784,188.5 0x0
+        group#ranked 762,188.5 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 229.6,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #a47dff cap round join round
@@ -4562,7 +4562,7 @@ group#card 0,0 1920x1080
               polygon#rating-right 265,0 10x104 4 points 0,10..0,104 #843271f85d closed fill #3e3bb5 rotate 180 origin 5,52
         rect#stars-slot-span 0,22 1x181 fill none
       group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        group#mods-row 962,130.9 300x36
           group#beatmap-mods-fit 253.2,-0.2 46.8x36.4
             group#beatmap-mods -253.2,0.2 300x36
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
@@ -4571,7 +4571,7 @@ group#card 0,0 1920x1080
                 text#beatmap-mods-text 10.4,18.2 0x0 "HR" body 26 w900 left/middle #141414
         rect#mods-slot-span 0,57.9 1x109 fill none
       group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        group#ranked 762,171 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 229.6,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #a47dff cap round join round
@@ -4988,7 +4988,7 @@ group#card 0,0 1920x1080
               polygon#rating-right 265,0 10x104 4 points 0,10..0,104 #843271f85d closed fill #3e3bb5 rotate 180 origin 5,52
         rect#stars-slot-span 0,22 1x181 fill none
       group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        group#mods-row 962,130.9 300x36
           group#beatmap-mods-fit 253.2,-0.2 46.8x36.4
             group#beatmap-mods -253.2,0.2 300x36
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
@@ -4997,7 +4997,7 @@ group#card 0,0 1920x1080
                 text#beatmap-mods-text 10.4,18.2 0x0 "EZ" body 26 w900 left/middle #141414
         rect#mods-slot-span 0,57.9 1x109 fill none
       group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        group#ranked 762,171 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 229.6,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #a47dff cap round join round
@@ -5414,7 +5414,7 @@ group#card 0,0 1920x1080
               polygon#rating-right 265,0 10x104 4 points 0,10..0,104 #843271f85d closed fill #3e3bb5 rotate 180 origin 5,52
         rect#stars-slot-span 0,22 1x181 fill none
       group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        group#mods-row 962,130.9 300x36
           group#beatmap-mods-fit 253.2,-0.2 46.8x36.4
             group#beatmap-mods -253.2,0.2 300x36
               group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
@@ -5423,7 +5423,7 @@ group#card 0,0 1920x1080
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #141414
         rect#mods-slot-span 0,57.9 1x109 fill none
       group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        group#ranked 762,171 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 229.6,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #a47dff cap round join round
@@ -5841,7 +5841,7 @@ group#card 0,0 1920x1080
               polygon#rating-right 265,0 10x104 4 points 0,10..0,104 #843271f85d closed fill #3e3bb5 rotate 180 origin 5,52
         rect#stars-slot-span 0,22 1x181 fill none
       group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        group#mods-row 962,130.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -5854,7 +5854,7 @@ group#card 0,0 1920x1080
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #141414
         rect#mods-slot-span 0,57.9 1x109 fill none
       group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        group#ranked 762,171 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 229.6,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #a47dff cap round join round
@@ -5941,7 +5941,7 @@ group#card 0,0 1920x1080
               polygon#rating-right 265,0 10x104 4 points 0,10..0,104 #843271f85d closed fill #3e3bb5 rotate 180 origin 5,52
         rect#stars-slot-span 0,22 1x181 fill none
       group#mods-slot 0,0 1320x225
-        group#mods-row 984,130.9 300x36
+        group#mods-row 962,130.9 300x36
           group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
             group#beatmap-mods -202.4,0.2 300x36
               group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
@@ -5954,7 +5954,7 @@ group#card 0,0 1920x1080
                 text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #141414
         rect#mods-slot-span 0,57.9 1x109 fill none
       group#ranked-slot 0,0 1320x225
-        group#ranked 784,171 0x0
+        group#ranked 762,171 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 229.6,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #a47dff cap round join round
