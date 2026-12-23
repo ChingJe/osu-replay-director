@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MediaItem } from '@ord/core';
 import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
 
 vi.mock('../src/project/asset-keep.ts', () => ({
@@ -46,7 +45,7 @@ beforeEach(async () => {
   const { openMediaLibrary } = await import('../src/studio/media-library/media-library-window.ts');
   const state = {
     committed: { media: [] },
-    commit: ({ media }: { media: MediaItem[] }) =>
+    commit: ({ media }: { media: { sha256: string }[] }) =>
       added.push(media.map((item) => keyOf(item.sha256))),
   };
   openMediaLibrary({ project: { state: state as never, projectId: () => null } });
