@@ -293,14 +293,6 @@ export function leftWithGraph(context: PartContext): StyleNode {
           font: 'numbers',
           onPicture: PLAIN.ink,
         },
-        {
-          text: 'no player data',
-          size: 19,
-          weight: 700,
-          colour: 'theme.muted',
-          onPicture: PLAIN.muted,
-          visible: 'not scene.online',
-        },
       ],
     },
     {
@@ -323,21 +315,6 @@ export function leftWithGraph(context: PartContext): StyleNode {
       pieces: [
         {
           text: `{${CLIENT}}`,
-          size: 26,
-          weight: 900,
-          colour: 'theme.text',
-          font: 'numbers',
-          onPicture: PLAIN.ink,
-        },
-      ],
-    },
-    {
-      id: 'offline',
-      // Only when the website gave neither the player nor the beatmap.
-      visible: 'not scene.online and beatmap.status.text == null and not play.auto',
-      pieces: [
-        {
-          text: 'offline',
           size: 26,
           weight: 900,
           colour: 'theme.text',

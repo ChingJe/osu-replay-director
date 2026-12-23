@@ -2568,10 +2568,9 @@ group#card 0,0 1920x1080
     group#graph-figures 0,0 0x0
       rect#graph-line 80,728 680x1 fill #9aa0a6@0.24
       group#figures-at 80,742 0x0
-        group#figures 0,5.2 210.96x26
-          group#figures-auto 0,0 210.96x26
+        group#figures 0,5.2 54x26
+          group#figures-auto 0,0 54x26
             text#figures-auto-0 0,20.8 0x0 "Auto" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-            text#figures-auto-1 62,20.8 0x0 "no player data" body 19 w700 left/baseline #9aa0a6
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -2704,15 +2703,12 @@ group#card 0,0 1920x1080
     group#graph-figures 0,0 0x0
       rect#graph-line 80,728 680x1 fill #9aa0a6@0.24
       group#figures-at 80,742 0x0
-        group#figures 0,2 463x29.2
+        group#figures 0,2 317x29.2
           group#figures-date 0,3.2 132x26
             text#figures-date-0 0,20.8 0x0 "2026-10-12" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           rect#figures-line2 158,0 1x26 fill #9aa0a6@0.24
           group#figures-client 185,3.2 132x26
             text#figures-client-0 0,20.8 0x0 "osu!stable" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-          rect#figures-line3 343,0 1x26 fill #9aa0a6@0.24
-          group#figures-offline 370,3.2 93x26
-            text#figures-offline-0 0,20.8 0x0 "offline" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -4121,17 +4117,14 @@ group#card 0,0 1920x1080
     group#graph-figures 0,0 0x0
       rect#graph-line 80,728 680x1 fill #9aa0a6@0.24
       group#figures-at 80,742 0x0
-        group#figures 0,2 673.76x29.2
+        group#figures 0,2 527.76x29.2
           group#figures-date 0,3.2 132x26
             text#figures-date-0 0,20.8 0x0 "2026-10-12" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           rect#figures-line2 158,0 1x26 fill #9aa0a6@0.24
           group#figures-client 185,3.2 132x26
             text#figures-client-0 0,20.8 0x0 "osu!stable" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           rect#figures-line3 343,0 1x26 fill #9aa0a6@0.24
-          group#figures-offline 370,3.2 93x26
-            text#figures-offline-0 0,20.8 0x0 "offline" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-          rect#figures-line4 489,0 1x26 fill #9aa0a6@0.24
-          group#figures-combo 516,3.2 157.76x26
+          group#figures-combo 370,3.2 157.76x26
             text#figures-combo-0 0,20.8 0x0 "214x" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
             text#figures-combo-1 62,20.8 0x0 "max combo" body 19 w700 left/baseline #9aa0a6
   group#grade-circle 858,308 584x584
@@ -5414,15 +5407,12 @@ group#card 0,0 1920x1080
     group#graph-figures 0,0 0x0
       rect#graph-line 80,728 680x1 fill #9aa0a6@0.24
       group#figures-at 80,742 0x0
-        group#figures 0,2 463x29.2
+        group#figures 0,2 317x29.2
           group#figures-date 0,3.2 132x26
             text#figures-date-0 0,20.8 0x0 "2026-10-12" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           rect#figures-line2 158,0 1x26 fill #9aa0a6@0.24
           group#figures-client 185,3.2 132x26
             text#figures-client-0 0,20.8 0x0 "osu!stable" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-          rect#figures-line3 343,0 1x26 fill #9aa0a6@0.24
-          group#figures-offline 370,3.2 93x26
-            text#figures-offline-0 0,20.8 0x0 "offline" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
