@@ -127,6 +127,8 @@ describe.each(LOOKS)('the texts of %s in its own fonts', (look) => {
         .map(([, { text }]) => text);
     expect(shown(['DT', 'FL'], 1.3)).toEqual(['DT', '1.30×', 'FL']);
     expect(shown(['HT'], 0.9, 0.75)).toEqual(['HT', '0.90×']);
+    expect(shown(['DC'], 0.8, 0.75)).toEqual(['DC', '0.80×']);
+    expect(shown(['NC'], 1.3)).toEqual(['NC', '1.30×']);
     expect(shown(['NC'], 1.5)).toEqual(['NC']);
     expect(shown(['HD'], 1, 1)).toEqual(['HD']);
   });

@@ -12,7 +12,8 @@ import { colourOfHex } from '../src/style-packs/run/values.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import type { LookId } from '../src/theme/looks.ts';
 import { placed } from './card-fixtures.ts';
-import { frameIn } from './set-pack-states.ts';
+import { PACK_STATES, frameIn } from './set-pack-states.ts';
+import { strays } from '../src/style-folders/shape-bounds.ts';
 import type { PackState } from './set-pack-states.ts';
 
 const EDGED = BUILTIN_PACKS.map(({ manifest }) => manifest).filter((manifest) =>
@@ -97,6 +98,18 @@ describe('the Dark edge option', () => {
       elements: Record<string, { options?: Record<string, unknown> }>;
     };
     expect(Object.values(elements).filter(({ options }) => options?.edge === true)).toHaveLength(4);
+  });
+
+  it.each(EDGED)('of $id keeps the edge inside the box, wherever the play is', ({ id, box }) => {
+    for (const { name, values } of PACK_STATES.filter((state) => state.only === undefined))
+      for (const params of [{ edge: true }, { edge: true, legend: false, label: false }]) {
+        const known = EDGED.find((manifest) => manifest.id === id)!.params!.map(({ key }) => key);
+        const own = Object.fromEntries(
+          Object.entries(params).filter(([key]) => known.includes(key)),
+        );
+        const frame = frameOf(id, { ...(values === undefined ? {} : { values }), params: own });
+        expect(strays(box, frame), name).toEqual([]);
+      }
   });
 
   it('is light round a dark ink of Hairline', () => {
