@@ -265,6 +265,12 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
       }));
     expect(await ticked()).toEqual([]);
     expect(await header()).toEqual({ checked: false, indeterminate: false });
+    // It stands over the boxes of the rows.
+    const middle = async (selector: string): Promise<number> => {
+      const place = (await page.locator(selector).boundingBox())!;
+      return place.x + place.width / 2;
+    };
+    expect(await middle(all)).toBeCloseTo(await middle(box('spare.png')), 1);
     // A box ticks its row; the header shows some.
     await page.click(box('spare.png'));
     expect(await ticked()).toEqual([key('spare.png')]);

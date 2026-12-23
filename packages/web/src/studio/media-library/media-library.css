@@ -64,6 +64,11 @@
 .library__head .library__cell:last-child {
   border-right: 0;
 }
+.library__head .library__check {
+  justify-content: center;
+  /* As wide as the border on its other side, so that the box is over those of the rows. */
+  padding-left: 1px;
+}
 .library__head .library__cell--right {
   justify-content: flex-end;
 }
