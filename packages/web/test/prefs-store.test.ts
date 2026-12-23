@@ -1,6 +1,6 @@
 /** Where each pref is kept, and how the prefs are read at start and written back. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import { DEFAULT_PREFS, parsePrefs } from '../src/prefs/prefs.ts';
 import {
   flushPrefs,
   followsAppliedLayoutPreset,
@@ -389,5 +389,76 @@ describe('the switch that follows an applied layout preset', () => {
     // The list in the settings chooses whatever the switch says.
     rememberLayoutPreset({ id: 'builtin:no-hud', name: 'No HUD' });
     expect(selectedLayoutPreset()).toEqual({ id: 'builtin:no-hud', name: 'No HUD' });
+  });
+});
+
+describe('the layout preset new vertical versions start from', () => {
+  const TALL = { id: 'layoutPreset:8', name: 'Tall sample' };
+  const vertical = () => selectedLayoutPreset('vertical');
+
+  it('is none for a settings file without it, whose other choice and text stay', async () => {
+    const { writes } = page(OLD_FILE);
+    await initPrefs();
+    expect(vertical()).toBeNull();
+    expect(selectedLayoutPreset()).toEqual({ id: 'layoutPreset:7', name: 'Mine' });
+    await flushPrefs();
+    expect(writes).toEqual([]);
+  });
+
+  it('is kept beside the other one, which it never changes', async () => {
+    const { writes } = page(OLD_FILE);
+    await initPrefs();
+    rememberLayoutPreset(TALL, 'vertical');
+    await flushPrefs();
+    expect(writes).toEqual([
+      {
+        channel: 'settings.writePortable',
+        settings: { ...OLD_FILE.portable, selectedVerticalLayoutPreset: TALL },
+      },
+    ]);
+    page({ portable: writes[0]!.settings as never, machine: null, notices: [] });
+    await initPrefs();
+    expect([selectedLayoutPreset()?.name, vertical()]).toEqual(['Mine', TALL]);
+    forgetLayoutPreset();
+    expect(vertical()).toEqual(TALL);
+    forgetLayoutPreset('vertical');
+    expect(portableSettings()).toEqual({ skinId: 'builtin:neon' });
+  });
+
+  it('goes with an export, and an import without it takes it away', async () => {
+    page(NONE);
+    await initPrefs();
+    rememberLayoutPreset(TALL, 'vertical');
+    const exported = portableSettings();
+    importPortableSettings({});
+    expect(vertical()).toBeNull();
+    importPortableSettings(exported);
+    expect(vertical()).toEqual(TALL);
+  });
+
+  it('counts as not stored when nobody can read it, and leaves the rest', async () => {
+    for (const value of [
+      5,
+      'x',
+      null,
+      [],
+      { id: 3, name: 'x' },
+      { id: '', name: 'x' },
+      { id: 'a' },
+    ]) {
+      const portable = { ...OLD_FILE.portable, selectedVerticalLayoutPreset: value };
+      page({ portable, machine: null, notices: [] });
+      await initPrefs();
+      expect(vertical(), JSON.stringify(value)).toBeNull();
+      expect(selectedLayoutPreset()?.name).toBe('Mine');
+      expect(loadPrefs().skinId).toBe('builtin:neon');
+    }
+  });
+
+  it('is a value the settings themselves do not know, as in a version without it', () => {
+    const portable = { ...OLD_FILE.portable, selectedVerticalLayoutPreset: TALL };
+    expect(parsePrefs(joinPrefs(portable, null))).toEqual(
+      parsePrefs(joinPrefs(OLD_FILE.portable, null)),
+    );
   });
 });

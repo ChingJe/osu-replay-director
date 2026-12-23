@@ -24,8 +24,9 @@ export interface SelectedLayoutPreset {
 }
 
 /** The keys of the portable settings the layout preset chosen for each shape is kept under. */
-const SELECTED_KEYS: Readonly<Partial<Record<FrameShape, string>>> = {
+const SELECTED_KEYS: Readonly<Record<FrameShape, string>> = {
   horizontal: 'selectedLayoutPreset',
+  vertical: 'selectedVerticalLayoutPreset',
 };
 
 /**
