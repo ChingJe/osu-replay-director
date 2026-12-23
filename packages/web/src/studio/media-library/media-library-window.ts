@@ -286,6 +286,10 @@ class LibraryWindow {
     return this.#rowOf(this.#selected.cursor) ?? this.#rows()[0];
   }
 
+  #focusCursor(): void {
+    (this.#tabStop() ?? this.#list).focus({ preventScroll: true });
+  }
+
   #placeTabStop(): void {
     const stop = this.#tabStop();
     for (const row of this.#rows()) row.setAttribute('tabindex', row === stop ? '0' : '-1');
@@ -351,6 +355,7 @@ class LibraryWindow {
     const selected = this.#selection();
     const targets = actionTargets(action, selected, this.#context());
     if (targets.length === 0) return;
+    const fromList = this.#list.contains(document.activeElement);
     await runLibraryAction(
       { project: this.#options.project, say: (message, kind) => this.say(message, kind) },
       action,
@@ -358,6 +363,10 @@ class LibraryWindow {
       selected.length - targets.length,
     );
     await this.#readUsage();
+    // A question closed gives the focus back to the row it was asked from, which may be drawn again
+    // or gone by then.
+    const taken = document.activeElement?.closest('button, input, [data-library-file]') != null;
+    if (fromList && !taken) this.#focusCursor();
   }
 
   async #removeUnused(button: HTMLButtonElement): Promise<void> {
@@ -501,8 +510,7 @@ class LibraryWindow {
       if (near !== undefined) this.#selected.moveCursor(near);
     }
     this.#placeTabStop();
-    if (hadFocus && !this.#list.contains(document.activeElement))
-      (this.#tabStop() ?? this.#list).focus({ preventScroll: true });
+    if (hadFocus && !this.#list.contains(document.activeElement)) this.#focusCursor();
   }
 
   #drawRows(): void {

@@ -452,7 +452,15 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
         ((await savedProject(page)).project.media as { name: string }[]).map((m) => m.name),
       (media) => media.includes('second.mp4'),
     );
-    await page.click(libraryAction('unlink'));
+    await page.click(`${LIBRARY} [data-library-sort="name"]`);
+    const names = await page.$$eval(`${LIBRARY} [data-library-file]`, (all) =>
+      all.map((row) => row.getAttribute('data-library-file')!),
+    );
+    const at = names.indexOf(key('second.mp4'));
+    expect(at).toBeGreaterThan(0);
+    expect(at).toBeLessThan(names.length - 1);
+    await page.click(libraryFile(key('second.mp4')));
+    await page.keyboard.press('Delete');
     await page.waitForSelector('dialog[data-dialog="library-remove"][open]');
     expect(await page.locator('dialog[data-dialog="library-remove"] h3').innerText()).toBe(
       'Remove the link to “second.mp4”?',
@@ -466,6 +474,10 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await page.waitForSelector(libraryFile(key('second.mp4')), { state: 'detached' });
     // The row leaves the list a moment before the status line says what was done.
     await untilValue(status, (text) => text.includes('Removed 1 link'));
+    await untilValue(
+      () => page.evaluate(() => document.activeElement?.getAttribute('data-library-file')),
+      (focused) => focused === names[at + 1],
+    );
     await untilValue(
       async () =>
         ((await savedProject(page)).project.media as { name: string }[]).map((m) => m.name),
