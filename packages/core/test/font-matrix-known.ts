@@ -10,7 +10,6 @@ const withChase = (looks: readonly string[], rest: string): string[] =>
 export const KNOWN: readonly string[] = [
   // The font's box, 0.7 px under the style's; the digits are inside.
   'score.hairline | outside-pack | value | ',
-  // The comma counts as a letter with a descender: the digits themselves are 9 px above the line below.
   // A full-combo pp of four digits beside a pp of four digits.
   'results.block | squashed | pp-fc | ',
   // Three digits of misses beside their name.
