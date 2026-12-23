@@ -1,4 +1,3 @@
-import { STYLE_PACK_LIMITS } from '../../../styles/style-pack-limits.ts';
 import type { StyleNode } from '../../types.ts';
 import { hexagon } from './hexagon.ts';
 import { labelColour } from './hit-error.ts';
@@ -13,23 +12,20 @@ import {
   countColours,
   countRow,
   filledBars,
-  meanLine,
   meanX,
   windowBands,
   windowEdges,
   windowRect,
 } from './hit-histogram-parts.ts';
+import { LIT, inAllWindows, edgedMean, markVars } from './hit-histogram-marks.ts';
 import type { CountColours, DrawnHistogram } from './hit-histogram-parts.ts';
 import type {
-  HistogramBars,
   HistogramBlocks,
   HistogramBracket,
   HistogramCut,
   HistogramLines,
-  HistogramMean,
   HistogramPaper,
   HistogramSlabs,
-  MeanTip,
 } from './histogram-token-types.ts';
 import { inkText, plateInk, readableOn, readableOnSurface } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
@@ -38,14 +34,20 @@ const ACCENT = 'theme.accent';
 
 const TINT = 0.5;
 
-/** The colours of the bars, the names and the mean, dark on a surface too light for them. */
-function surfaceVars(tokens: SetTokens): Readonly<Record<string, string>> {
+function surfaceVars(
+  tokens: SetTokens,
+  mean: string,
+  lit: string = mean,
+): Readonly<Record<string, string>> {
   const own = Object.entries({ ...JUDGED, ...countColours(tokens) });
   return {
     ...Object.fromEntries(
       own.map(([name, colour]) => [name, readableOnSurface(colour, { keep: TINT })]),
     ),
-    mean: readableOnSurface(tokens.palette.mean),
+    ...markVars({
+      mean: { fill: mean, bars: ON_SURFACE },
+      lit: { fill: lit, bars: ON_SURFACE, other: inAllWindows(ACCENT) },
+    }),
   };
 }
 
@@ -55,39 +57,7 @@ const ON_SURFACE = {
   meh: 'var(--meh)',
   miss: 'var(--miss)',
   break: 'var(--break)',
-  mean: 'var(--mean)',
 } as const;
-
-// White is under 2:1 on the green and the yellow bars. A bin has the colour of its middle, so such a
-// bar starts up to half a bin before the edge.
-const PAST_THE_300S = `abs(hitError.average ?? 0) > hitWindow.great - hitWindow.meh / ${STYLE_PACK_LIMITS.hitErrorBins}`;
-
-function edgedMean(bars: HistogramBars, mean: HistogramMean): StyleNode[] {
-  return [
-    {
-      ...meanLine(bars, { ...mean, width: mean.width + 2 }, 'theme.surfaceSolid'),
-      id: 'mean-edge',
-      visible: `${MEAN_SHOWN} and ${PAST_THE_300S}`,
-    },
-    meanLine(bars, mean, ON_SURFACE.mean),
-  ];
-}
-
-function meanTip(bars: HistogramBars, { y, half, depth }: MeanTip, fill: string): StyleNode {
-  return {
-    type: 'polygon',
-    id: 'mean-tip',
-    visible: MEAN_SHOWN,
-    x: meanX(bars),
-    y,
-    points: [
-      [-half, 0],
-      [half, 0],
-      [0, depth],
-    ],
-    fill,
-  };
-}
 
 export function blocksHistogram(tokens: SetTokens, shape: HistogramBlocks): DrawnHistogram {
   const { bars, blocks } = shape;
@@ -103,9 +73,9 @@ export function blocksHistogram(tokens: SetTokens, shape: HistogramBlocks): Draw
     break: onBlock('count.sliderBreak', ON_SURFACE.break, otherwise('break')),
   });
   return {
-    vars: surfaceVars(tokens),
+    vars: surfaceVars(tokens, readableOnSurface(tokens.palette.mean)),
     nodes: [
-      filledBars(shape, { fill: barColour(ON_SURFACE), light: ON_SURFACE.mean }),
+      filledBars(shape, { fill: barColour(ON_SURFACE), light: barColour(LIT) }),
       ...windowBands(bars, ON_SURFACE, windowRect(shape.windows)),
       ...edgedMean(bars, shape.mean),
       countRow(
@@ -136,12 +106,23 @@ export function linesHistogram(tokens: SetTokens, shape: HistogramLines): DrawnH
   const { alpha, ...line } = axis;
   const own = countColours(tokens);
   return {
+    vars: markVars({
+      mean: { fill: tokens.palette.mean, bars: inAllWindows(ink) },
+      lit: { fill: ACCENT, bars: inAllWindows(ink), other: JUDGED },
+    }),
     nodes: [
       barRepeat(bars, ({ cell, ...upright }) => {
         const place = { ...upright, x: `(${cell}) / 2 - ${barWidth / 2}`, width: barWidth };
         return [
           { type: 'rect', id: 'bar', visible: HAS_HITS, ...place, fill: ink },
-          { type: 'rect', id: 'lit', visible: IS_LIT, ...place, fill: ACCENT, opacity: 'item.lit' },
+          {
+            type: 'rect',
+            id: 'lit',
+            visible: IS_LIT,
+            ...place,
+            fill: barColour(LIT),
+            opacity: 'item.lit',
+          },
         ];
       }),
       {
@@ -160,7 +141,7 @@ export function linesHistogram(tokens: SetTokens, shape: HistogramLines): DrawnH
         width: ticks.width,
         fill: `alpha(${ink}, ${ticks.alpha})`,
       })),
-      meanLine(bars, shape.mean, tokens.palette.mean),
+      ...edgedMean(bars, shape.mean),
       countRow(tokens, shape, {
         names: {
           ok: labelColour(tokens, own.ok),
@@ -177,9 +158,9 @@ export function slabsHistogram(tokens: SetTokens, shape: HistogramSlabs): DrawnH
   const { bars, cuts, axis, ticks } = shape;
   const across = { x: bars.x, width: bars.width };
   return {
-    vars: surfaceVars(tokens),
+    vars: surfaceVars(tokens, readableOnSurface(tokens.palette.mean)),
     nodes: [
-      filledBars(shape, { fill: barColour(ON_SURFACE), light: ON_SURFACE.mean }),
+      filledBars(shape, { fill: barColour(ON_SURFACE), light: barColour(LIT) }),
       ...Array.from({ length: cuts.count }, (_, index): StyleNode => ({
         type: 'rect',
         id: `cut-${index + 1}`,
@@ -207,11 +188,14 @@ export function paperHistogram(tokens: SetTokens, shape: HistogramPaper): DrawnH
   const plates = countColours(tokens);
   const ink = (id: keyof CountColours): string => plateInk(plates[id], shape.ink);
   return {
+    vars: markVars({
+      mean: { fill: ACCENT, bars: inAllWindows('theme.text') },
+      lit: { fill: ACCENT, bars: inAllWindows('theme.text'), other: JUDGED },
+    }),
     nodes: [
-      filledBars(shape, { fill: 'theme.text', light: ACCENT }),
+      filledBars(shape, { fill: 'theme.text', light: barColour(LIT) }),
       ...windowBands(bars, JUDGED, windowRect(shape.windows)),
-      meanLine(bars, shape.mean, ACCENT),
-      meanTip(bars, shape.tip, ACCENT),
+      ...edgedMean(bars, shape.mean, shape.tip),
       countRow(
         tokens,
         shape,
@@ -227,7 +211,14 @@ export function bracketHistogram(tokens: SetTokens, shape: HistogramBracket): Dr
   const { alpha, ...line } = axis;
   const light = 'var(--light)';
   return {
-    vars: { light: readableOn('theme.surfaceSolid', ACCENT, { least: 2, keep: TINT }) },
+    vars: {
+      light: readableOn('theme.surfaceSolid', ACCENT, { least: 2, keep: TINT }),
+      body: `mix(theme.surfaceSolid, ${light}, ${body.alpha})`,
+      ...markVars({
+        mean: { fill: 'theme.text', bars: inAllWindows('var(--body)') },
+        lit: { fill: 'theme.text', bars: inAllWindows(light), other: JUDGED },
+      }),
+    },
     nodes: [
       {
         type: 'rect',
@@ -248,7 +239,7 @@ export function bracketHistogram(tokens: SetTokens, shape: HistogramBracket): Dr
             id: 'lit',
             ...place,
             height: shape.lit,
-            fill: `mix(${light}, theme.text, item.lit)`,
+            fill: `mix(${light}, ${barColour(LIT)}, item.lit)`,
           },
         ];
       }),
@@ -259,8 +250,7 @@ export function bracketHistogram(tokens: SetTokens, shape: HistogramBracket): Dr
         x: `${at} - ${ticks.width / 2}`,
         fill: JUDGED[window],
       })),
-      meanLine(bars, shape.mean, 'theme.text'),
-      meanTip(bars, tip, 'theme.text'),
+      ...edgedMean(bars, shape.mean, tip),
       countRow(tokens, shape, { names: countColours(tokens) }),
     ],
   };
@@ -270,7 +260,7 @@ export function cutHistogram(tokens: SetTokens, shape: HistogramCut): DrawnHisto
   const { bars, gap, point, windows, diamond } = shape;
   const { half } = diamond;
   return {
-    vars: surfaceVars(tokens),
+    vars: surfaceVars(tokens, readableOnSurface(tokens.palette.mean), 'theme.text'),
     nodes: [
       barRepeat(bars, ({ cell, y, height }) => {
         const { x, width } = barIn(cell, gap);
@@ -297,7 +287,7 @@ export function cutHistogram(tokens: SetTokens, shape: HistogramCut): DrawnHisto
             x,
             y,
             points: tip,
-            fill: 'theme.text',
+            fill: barColour(LIT),
             opacity: 'item.lit',
           },
         ];

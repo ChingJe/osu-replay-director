@@ -149,7 +149,7 @@ builtin:leaderboard.hairline-chase
   leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.speed
 builtin:combo.hairline-track
 builtin:hitError.hairline-histogram
-  hitError.bins: item.count item.height item.lit
+  hitError.bins: item.count item.height item.lit item.result
 builtin:mapInfo.hairline-vertical
 builtin:playerInfo.hairline-vertical
   play.modList: item.acronym item.icon item.icon.aspect
@@ -219,7 +219,7 @@ builtin:leaderboard.riso-chase
   leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.rank.text item.score item.score.total item.speed
 builtin:combo.riso-track
 builtin:hitError.riso-histogram
-  hitError.bins: item.count item.height item.lit
+  hitError.bins: item.count item.height item.lit item.result
 builtin:mapInfo.riso-vertical
 builtin:playerInfo.riso-vertical
   play.modList: item.acronym item.icon item.icon.aspect
@@ -254,7 +254,7 @@ builtin:leaderboard.visor-chase
   leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.hasModIcons item.live item.modEnd item.modStart item.mods item.name item.pp item.rank item.score item.score.total item.speed
 builtin:combo.visor-track
 builtin:hitError.visor-histogram
-  hitError.bins: item.count item.height item.lit
+  hitError.bins: item.count item.height item.lit item.result
 builtin:mapInfo.visor-vertical
 builtin:playerInfo.visor-vertical
   play.modList: item.acronym item.icon item.icon.aspect

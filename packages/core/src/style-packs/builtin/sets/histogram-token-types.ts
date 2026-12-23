@@ -33,7 +33,6 @@ export interface HistogramTitle {
     readonly early: number;
     readonly late: number;
   } | null;
-  /** Whether the labels are drawn smaller, not wider, at a wide letter spacing. */
   readonly fitsSpacing?: true;
 }
 
@@ -148,7 +147,6 @@ export interface HistogramPaper extends HistogramWide {
 export interface HistogramBracket extends HistogramWide {
   readonly kind: 'bracket';
   readonly axis: Band & { readonly alpha: number };
-  /** How strong the body of a bar is, and the dark under it. */
   readonly body: { readonly alpha: number; readonly backAlpha: number };
   readonly ticks: Ticks;
   readonly tip: MeanTip;
@@ -156,7 +154,6 @@ export interface HistogramBracket extends HistogramWide {
 
 export interface HistogramCut extends Omit<HistogramWide, 'lit'> {
   readonly kind: 'cut';
-  /** How deep the pointed top of a bar is. */
   readonly point: number;
   readonly windows: Band & { readonly tip: number };
   readonly diamond: { readonly y: number; readonly half: number; readonly stroke: number };

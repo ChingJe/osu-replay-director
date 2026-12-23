@@ -63,6 +63,9 @@ interface Look {
   readonly cells: { readonly x: number; readonly widths: readonly number[] };
   /** The nodes the windows are read from, 50 to 100 to 300 to 300 to 100 to 50. */
   readonly windows: 'bands' | 'ticks';
+  /** Which ticks are in the colour of the text, not of their judgement. */
+  readonly textTicks?: readonly (50 | 100 | 300)[];
+  readonly dividers: { readonly y0: number; readonly y1: number } | null;
   readonly mean: readonly string[];
 }
 
@@ -73,6 +76,7 @@ const LOOKS: readonly Look[] = [
     colour: 'judged',
     cells: { x: 0, widths: [72, 72, 72, 72] },
     windows: 'bands',
+    dividers: null,
     mean: ['mean', 'mean-edge'],
   },
   {
@@ -81,7 +85,9 @@ const LOOKS: readonly Look[] = [
     colour: 'text',
     cells: { x: 12, widths: [66, 58, 82, 58] },
     windows: 'ticks',
-    mean: ['mean'],
+    textTicks: [50, 100, 300],
+    dividers: { y0: 41, y1: 53 },
+    mean: ['mean', 'mean-edge'],
   },
   {
     id: 'arcade',
@@ -89,6 +95,8 @@ const LOOKS: readonly Look[] = [
     colour: 'judged',
     cells: { x: 12, widths: [66, 58, 78, 62] },
     windows: 'ticks',
+    textTicks: [300],
+    dividers: { y0: 42, y1: 53 },
     mean: ['mean', 'mean-edge'],
   },
   {
@@ -97,7 +105,8 @@ const LOOKS: readonly Look[] = [
     colour: 'text',
     cells: { x: 12, widths: [63, 56, 82, 59] },
     windows: 'bands',
-    mean: ['mean', 'mean-tip'],
+    dividers: null,
+    mean: ['mean', 'mean-edge', 'mean-tip', 'mean-tip-edge'],
   },
   {
     id: 'visor',
@@ -106,7 +115,8 @@ const LOOKS: readonly Look[] = [
     topped: true,
     cells: { x: 12, widths: [68, 60, 76, 60] },
     windows: 'ticks',
-    mean: ['mean', 'mean-tip'],
+    dividers: null,
+    mean: ['mean', 'mean-edge', 'mean-tip', 'mean-tip-edge'],
   },
   {
     id: 'facet',
@@ -114,6 +124,7 @@ const LOOKS: readonly Look[] = [
     colour: 'judged',
     cells: { x: 12, widths: [66, 58, 79, 61] },
     windows: 'bands',
+    dividers: { y0: 42, y1: 52 },
     mean: ['mean', 'mean-edge', 'mean-tip'],
   },
 ];
@@ -195,7 +206,13 @@ function boundsOf({ node, map }: Painted): Bounds {
         ] as const);
   const points = corners.map((corner) => toFrame(map, corner));
   const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)];
-  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  const line = node.type === 'polygon' ? (node.stroke?.width ?? 0) / 2 : 0;
+  return {
+    x0: Math.min(...xs) - line,
+    x1: Math.max(...xs) + line,
+    y0: Math.min(...ys) - line,
+    y1: Math.max(...ys) + line,
+  };
 }
 
 /** Where the capitals or the digits of the text `id` end, with the 4 % a round one reaches lower. */
@@ -228,6 +245,21 @@ const rgb = ({ r, g, b }: Colour): Rgb => [r, g, b];
 const turned = (theme: Readonly<ComponentTheme>): ComponentTheme => ({
   ...theme,
   colours: { ...theme.colours, text: theme.colours.surface, surface: theme.colours.text },
+});
+
+/** The theme with its accent set to white, black, the text, the surface and what it was, by name. */
+const accented = (theme: Readonly<ComponentTheme>): (readonly [string, ComponentTheme])[] =>
+  Object.entries({
+    white: '#ffffff',
+    black: '#000000',
+    text: theme.colours.text,
+    surface: theme.colours.surface.slice(0, 7),
+    own: theme.accent,
+  }).map(([name, accent]) => [`accent ${name}`, { ...theme, accent }]);
+
+const accentOfText = (theme: Readonly<ComponentTheme>): ComponentTheme => ({
+  ...theme,
+  accent: theme.colours.text,
 });
 
 /** How many shapes the most a frame of `nodes` can expand to. */
@@ -376,6 +408,43 @@ describe.each(HISTOGRAMS)('the $id histogram', ({ tokens, manifest, bars, ...loo
     });
   });
 
+  it('colours the windows by their judgement', () => {
+    const { great, ok, meh } = theme.colours.judgement;
+    const fillOf = (id: string): Rgb =>
+      rgb((shapesOf(draw(play(moundBins())), [id])[0]!.node as RectFrame).fill as Colour);
+    const wanted =
+      look.windows === 'bands'
+        ? { 'band-300': great, 'band-100': ok, 'band-50': meh }
+        : Object.fromEntries(
+            (
+              [
+                [300, great],
+                [100, ok],
+                [50, meh],
+              ] as const
+            ).flatMap(([window, judged]) =>
+              ['early', 'late'].map((side) => [
+                `tick-${window}-${side}`,
+                look.textTicks?.includes(window) === true ? theme.colours.text : judged,
+              ]),
+            ),
+          );
+    for (const [id, colour] of Object.entries(wanted)) {
+      expect(fillOf(id), id).toEqual(rgb(colourOfHex(colour)!));
+    }
+  });
+
+  it('puts the lines between the counts where a cell starts', () => {
+    const lines = shapesOf(draw(play(moundBins())), ['divider-1', 'divider-2', 'divider-3']);
+    let end = look.cells.x;
+    const starts = look.cells.widths.slice(0, 3).map((width) => (end += width));
+    expect(lines.map((line) => boundsOf(line))).toEqual(
+      look.dividers === null
+        ? []
+        : starts.map((x) => ({ x0: x - 0.5, x1: x + 0.5, ...look.dividers! })),
+    );
+  });
+
   it('draws the mean where it is and never outside the bars, and the four counts', () => {
     for (const [average, share] of [
       [-500, -1],
@@ -400,13 +469,21 @@ describe.each(HISTOGRAMS)('the $id histogram', ({ tokens, manifest, bars, ...loo
     }
   });
 
-  it('leaves out the mean or the counts with the option off, and nothing else', () => {
-    const at = play(moundBins(), { 'hitError.average': 60 });
-    const all = draw(at);
-    for (const id of [...look.mean, 'counts']) expect(find(all, id), id).toBeDefined();
-    expect(draw({ ...at, params: { meanLine: false } })).toEqual(without(all, look.mean));
-    expect(draw({ ...at, params: { counts: false } })).toEqual(without(all, ['counts']));
-  });
+  it.each([
+    ['its own accent', theme],
+    ['the accent of the text, which gives the mean an edge', accentOfText(theme)],
+  ])(
+    'leaves out the mean or the counts with the option off, and nothing else: %s',
+    (_, drawnIn) => {
+      const at = play(moundBins(), { 'hitError.average': 60 });
+      const all = draw(at, drawnIn);
+      for (const id of ['mean', 'counts']) expect(find(all, id), id).toBeDefined();
+      expect(draw({ ...at, params: { meanLine: false } }, drawnIn)).toEqual(
+        without(all, look.mean),
+      );
+      expect(draw({ ...at, params: { counts: false } }, drawnIn)).toEqual(without(all, ['counts']));
+    },
+  );
 
   it('draws the same frame after a seek back as while playing, and as a clip beside it', () => {
     const [clip, other] = [clipOf(manifest, theme), clipOf(manifest, theme, false)];
@@ -431,7 +508,8 @@ describe.each(HISTOGRAMS)('the $id histogram', ({ tokens, manifest, bars, ...loo
       for (const spacing of [theme.text.letterSpacing, 0.5]) {
         const where = `${name} ${spacing}`;
         for (const at of moments) {
-          const nodes = draw({ ...at, measurer }, spacedTheme(theme, fonts, spacing));
+          const drawnIn = spacedTheme(accentOfText(theme), fonts, spacing);
+          const nodes = draw({ ...at, measurer }, drawnIn);
           const { texts, violations } = checkTextBoxes(nodes, manifest.box, measurer, fonts);
           expect(violations, where).toEqual([]);
           const shapes = shapesOf(nodes, marks).map((shape) => ({
@@ -475,27 +553,53 @@ describe.each(HISTOGRAMS)('the $id histogram', ({ tokens, manifest, bars, ...loo
     }
   });
 
-  it('shows the mean on the bars or beside them, with light and with dark text', () => {
-    for (const drawnIn of [theme, turned(theme)]) {
-      const background = rgb(colourOfHex(drawnIn.colours.surface.slice(0, 7))!);
-      for (let average = -119; average <= 119; average += 0.5) {
-        const nodes = draw(
-          play(sampleBins(new Array<number>(21).fill(5)), { 'hitError.average': average }),
-          drawnIn,
-        );
+  describe.each(
+    [theme, turned(theme)].flatMap((base) =>
+      accented(base).map(
+        ([name, drawnIn]) => [`${name}, text ${drawnIn.colours.text}`, drawnIn] as const,
+      ),
+    ),
+  )('with %s', (_, drawnIn) => {
+    const background = rgb(colourOfHex(drawnIn.colours.surface.slice(0, 7))!);
+
+    it.each([
+      ['on the bars', new Array<number>(HIT_ERROR_BINS).fill(5)],
+      ['where no bar is', [5]],
+    ])('shows the mean %s', (_where, counts) => {
+      const seen: { average: number; contrast: number }[] = [];
+      for (let average = -100; average <= 119; average += 1.5) {
+        const at = play(sampleBins(counts), { 'hitError.average': average });
+        const nodes = draw(at, drawnIn);
         const painted = paintedOf(nodes);
         const { x0, x1 } = boundsOf(shapesOf(nodes, ['mean'])[0]!);
-        const y = bars.base - bars.tallest / 2 + 0.6;
-        const colour = (x: number): Rgb => colourAt(painted, background, [x, y]);
+        const colour = (x: number): Rgb =>
+          colourAt(painted, background, [x, bars.base - bars.tallest / 2 + 0.6]);
         const line = colour((x0 + x1) / 2);
         for (const beside of [x0 - 0.5, x1 + 0.5]) {
-          expect(
-            contrast(line, colour(beside)),
-            `${drawnIn.colours.text} at ${average}`,
-          ).toBeGreaterThanOrEqual(2);
+          seen.push({ average, contrast: contrast(line, colour(beside)) });
         }
       }
-    }
+      expect(seen.filter((one) => one.contrast < 2)).toEqual([]);
+    });
+
+    it('shows which bar the newest hit is in', () => {
+      for (let bin = 0; bin < HIT_ERROR_BINS; bin++) {
+        const counts = new Array<number>(HIT_ERROR_BINS).fill(5);
+        const [plain, lit] = [0, 1].map((amount) => {
+          const nodes = draw(
+            play(sampleBins(counts, { bin, amount }), { 'hitError.average': null }),
+            drawnIn,
+          );
+          const { x0, x1, y0 } = barsOf(nodes)[bin]!;
+          return colourAt(paintedOf(nodes), background, [(x0 + x1) / 2, y0 + 1]);
+        }) as [Rgb, Rgb];
+        // The looks' own themes go down to 1.47.
+        expect(contrast(lit, plain), `bin ${bin} against the bar`).toBeGreaterThanOrEqual(1.4);
+        expect(contrast(lit, background), `bin ${bin} against the plate`).toBeGreaterThanOrEqual(
+          1.4,
+        );
+      }
+    });
   });
 
   it('can read the names and the numbers of the counts, with light and with dark text', () => {

@@ -32,7 +32,6 @@ interface BarPlace {
 
 export const barIn = (cell: string, gap: number) => ({ x: gap / 2, width: `${cell} - ${gap}` });
 
-/** The bars, one for each bin; `draw` gives what one is made of. */
 export function barRepeat(
   { x, width, base, height: tallest, minHeight }: HistogramBars,
   draw: (bar: BarPlace) => StyleNode[],
@@ -57,7 +56,6 @@ export const HAS_HITS = 'item.count > 0';
 
 export const IS_LIT = `${HAS_HITS} and item.lit > 0`;
 
-/** Bars filled in `fill`, the top of the newest hit's lit in `light`. */
 export function filledBars(
   shape: { readonly bars: HistogramBars; readonly gap: number; readonly lit: number },
   { fill, light }: { readonly fill: string; readonly light: string },
@@ -81,7 +79,6 @@ export function filledBars(
 
 const middleOf = (bars: HistogramBars): number => bars.x + bars.width / 2;
 
-/** The three windows, the 50's under the 100's under the 300's. */
 export function windowBands(
   bars: HistogramBars,
   colours: WindowColours,
@@ -186,14 +183,12 @@ interface CountInks {
   readonly numbers?: CountColours;
 }
 
-/** The counts of 100s, 50s, misses and slider breaks in four cells. */
 export function countRow(
   tokens: SetTokens,
   { bars, counts }: { readonly bars: HistogramBars; readonly counts: HistogramCounts },
   { names, numbers }: CountInks,
   more: {
     readonly behind?: (cell: CountCell) => StyleNode;
-    /** Added to the name of a count. */
     readonly name?: (cell: CountCell) => Partial<StyleNode>;
   } = {},
 ): StyleNode {
