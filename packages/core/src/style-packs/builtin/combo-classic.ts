@@ -42,14 +42,12 @@ export const COMBO_CLASSIC = builtinManifest({
       id: 'number',
       children: [
         {
-          // The number and its `x` share a baseline 75.25 px down: the number is 64 px high and
-          // the `x` 36 px, each placed by the top of its line. A number wider than the room the
-          // `x` leaves it (a `0` is wider than the other digits, a long combo reaches the edge)
-          // is squeezed in width to end before it.
+          // The number and its `x` share a baseline, 10.6 px above the box's bottom so that the tail
+          // of a comma ends inside it.
           type: 'text',
           id: 'value',
           text: '{thousands(combo)}',
-          y: 13.25,
+          y: 10.75,
           font: 'inter',
           size: 64,
           weight: 700,
@@ -66,7 +64,7 @@ export const COMBO_CLASSIC = builtinManifest({
           id: 'suffix',
           text: 'x',
           x: `min((var(--digits) * 0.64453125 + var(--separators) * 0.2445) * 64, box.width - ${SUFFIX_ROOM})`,
-          y: 40.375,
+          y: 37.875,
           font: 'inter',
           size: 36,
           weight: 700,

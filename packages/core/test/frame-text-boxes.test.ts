@@ -170,6 +170,17 @@ describe('the rules', () => {
     expect(rules([text({ x: 0, y: 190 })])).toEqual(['outside-pack']);
   });
 
+  it('finds the tail of a comma that sticks out of the pack', () => {
+    // On a baseline 2 px above the edge a comma reaches 1.4 px past it; at 0.6 of the size it does not.
+    const number = { x: 0, y: 182, ascent: 16, descent: 2, font: 'inter' };
+    expect(rules([text({ ...number, text: '1234' })])).toEqual([]);
+    expect(rules([text({ ...number, text: '1,234' })])).toEqual(['outside-pack']);
+    const half = { ...number, y: 188, ascent: 9.6, descent: 1.2, shrink: 0.6 };
+    expect(rules([text({ ...half, shrinkBoth: true, text: '1,234' })])).toEqual([]);
+    // A comma in a name is not that of a number.
+    expect(rules([text({ ...number, text: 'one, two' })])).toEqual([]);
+  });
+
   it('finds a text cut by a group that clips, and leaves out one that is wholly cut', () => {
     const window = (child: FrameNode) =>
       group({ x: 0, y: 0, width: 150, height: 100, clip: true, children: [child] });

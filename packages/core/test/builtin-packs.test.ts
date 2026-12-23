@@ -430,9 +430,9 @@ describe('the classic combo', () => {
     expect(label).toMatchObject({ text: 'COMBO', size: 13, weight: 700 });
     expect(value).toMatchObject({ text: '12', size: 64 });
     expect(suffix).toMatchObject({ text: 'x', size: 36, opacity: 0.9 });
-    // The tops are 75.25 px down less the ascent of each line (0.96875 of its size).
-    expect(value!.y).toBe(13.25);
-    expect(suffix!.y).toBe(40.375);
+    // The tops are 72.75 px down less the ascent of each line (0.96875 of its size).
+    expect(value!.y).toBe(10.75);
+    expect(suffix!.y).toBe(37.875);
   });
 
   it('puts the x after the digits and the comma, 0.64453125 and 0.2445 of the size, and no further than the box allows', () => {

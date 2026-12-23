@@ -10,7 +10,7 @@
  *  - `stacked`: any other two texts must not overlap once each box is cut by `ROW_INSET` of its
  *    height at the top and the bottom (a font's box is taller than its glyphs, and lines are
  *    set tight on purpose).
- *  - `outside-pack`: a text must be inside the pack's box.
+ *  - `outside-pack`: a text must be inside the pack's box, and so must the tails of its commas.
  *  - `clipped`: a text under a group that clips must be inside the group's box (a text wholly
  *    outside it is not drawn and is not looked at).
  *  - `outside-backing`: a text drawn on a rectangle (a plate, a panel, a label board) must be
@@ -88,6 +88,8 @@ export interface TextBox {
    * than the box (see the head of this file); left out for a text measured by its box.
    */
   readonly glyphs?: { readonly y0: number; readonly y1: number };
+  /** Where the commas of a number end, in the frame's pixels; left out for a text with none. */
+  readonly commas?: number;
 }
 
 /** The share of the text's height the round letters reach beyond the baseline and the capital height. */
@@ -99,6 +101,16 @@ export const OVERSHOOT = 0.025;
  * dips under the baseline and rises over the capital height in most fonts.
  */
 export const FLAT_GLYPHS = /^[A-IK-PR-Z0-9 .:#%+\-x]+$/u;
+
+/** How far a comma reaches under the baseline at the heaviest weight, in sizes of the text. */
+const COMMA_DEPTH: Readonly<Record<string, number>> = {
+  inter: 0.172,
+  outfit: 0.188,
+  nunito: 0.157,
+  newsreader: 0.188,
+  'saira-semi-condensed': 0.172,
+  'jetbrains-mono': 0.172,
+};
 
 export interface Violation {
   readonly rule: TextRule;
@@ -210,6 +222,15 @@ function glyphRange(
   return [baseline - metrics.capHeight * scale - height * OVERSHOOT, baseline + height * OVERSHOOT];
 }
 
+/** The y the commas of a number on one line reach, in the node's own pixels; null for other texts. */
+function commaTail(node: TextFrame, fonts: Readonly<Record<string, string>>): number | null {
+  const depth = COMMA_DEPTH[fonts[node.font] ?? node.font];
+  if (depth === undefined || !/\d,\d/.test(node.text) || node.lines.length > 0) return null;
+  // A text squeezed in width only keeps the height of its letters.
+  const scale = (node.shrinkBoth === true ? node.shrink : 1) * (node.fitScale ?? 1);
+  return localBox(node).y0 + node.ascent + depth * node.size * scale;
+}
+
 /** Whether `map` keeps horizontal and vertical lines so: a quarter turn or none. */
 function isAxisAligned(map: Map2): boolean {
   const flat = Math.abs(map.b) < 1e-6 && Math.abs(map.c) < 1e-6;
@@ -269,6 +290,7 @@ function walk(
       ]);
       glyphs = { y0: top, y1: bottom };
     }
+    const tail = commaTail(node, into.fonts);
     const text = {
       id: node.id,
       text: node.text,
@@ -281,6 +303,7 @@ function walk(
       size: node.size,
       lines: Math.max(1, node.lines.length),
       ...(glyphs === undefined ? {} : { glyphs }),
+      ...(tail === null ? {} : { commas: corners(map, [[local.x0, tail]])[3] }),
       order,
       clips,
     };
@@ -457,7 +480,10 @@ export function checkTextBoxes(
 
   for (const box of drawn) {
     const where = `"${box.text.slice(0, 24)}" [${px(box.x0)}, ${px(box.y0)}] to [${px(box.x1)}, ${px(box.y1)}]`;
-    const outPack = stickingOut(box, { x0: 0, y0: 0, x1: pack.width, y1: pack.height });
+    const outPack = Math.max(
+      stickingOut(box, { x0: 0, y0: 0, x1: pack.width, y1: pack.height }),
+      (box.commas ?? 0) - pack.height,
+    );
     if (outPack > TOLERANCE) {
       add(
         'outside-pack',
