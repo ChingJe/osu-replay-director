@@ -79,7 +79,11 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
       const folder = await context.pickFolder(title);
       if (folder === null) return null;
       if (!(await outputFolders.has(folder))) await context.refuseNewFolder?.();
-      await outputFolders.add(folder);
+      await outputFolders.add(folder).catch((error: unknown) => {
+        const newer = error instanceof OrdError && error.code === 'NEWER_VERSION';
+        // Only a network share has to be on the list to be used.
+        if (!newer || !isLocalPath(folder)) throw error;
+      });
       return folder;
     },
     'export.checkOutputFolder': ({ folder }) => usableFolder(folder),
