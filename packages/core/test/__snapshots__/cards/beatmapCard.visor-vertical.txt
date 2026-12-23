@@ -22,6 +22,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.4 250x32
             text#mapped-by 0,25.6 0x0 "mapped by" body 32 w500 left/baseline #8fb9b0
             text#mapper 154,25.6 0x0 "Kaelin" body 32 w500 left/baseline #8fb9b0
+          text#bpm 632,32 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
     group#scale 0,0 0x0
       rect#scale-tick 32,308 1x14 fill #8fb9b0
       rect#scale-tick 42.52,315 1x7 fill #8fb9b0
@@ -86,33 +87,31 @@ group#card 0,0 1080x1920
       rect#scale-tick 663,308 1x14 fill #8fb9b0
     rect#scale-line 32,322 0x3 fill #3ee8c4
     group#foot 32,338 632x56
-      group#foot-left 0,0 0x56
-        group#stars 0,0 158x56
-          group#stars-frame 0,0 158x56
-            polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
-            polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
-            polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
-            polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
-          polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-          text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
-        group#mods 172,0 290x56
-          group#mod-chips-fit 0,-0.1 142.8x53.2
-            group#mod-chips 0,0.1 290x53
-              group#mod-chips-chip 0,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
-              group#mod-chips-chip 74.4,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
-      text#bpm 632,42 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
+      group#stars 0,0 158x56
+        group#stars-frame 0,0 158x56
+          polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
+          polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
+          polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
+          polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
+        polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
+        text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
+      group#mods 172,0 442x56
+        group#mod-chips-fit 0,-0.1 142.8x53.2
+          group#mod-chips 0,0.1 442x53
+            group#mod-chips-chip 0,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
+            group#mod-chips-chip 74.4,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
 
 ## online, 700 (700 ms)
 group#card 0,0 1080x1920
@@ -138,6 +137,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.4 250x32
             text#mapped-by 0,25.6 0x0 "mapped by" body 32 w500 left/baseline #8fb9b0
             text#mapper 154,25.6 0x0 "Kaelin" body 32 w500 left/baseline #8fb9b0
+          text#bpm 632,32 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
     group#scale 0,0 0x0
       rect#scale-tick 32,308 1x14 fill #8fb9b0
       rect#scale-tick 42.52,315 1x7 fill #8fb9b0
@@ -202,33 +202,31 @@ group#card 0,0 1080x1920
       rect#scale-tick 663,308 1x14 fill #8fb9b0
     rect#scale-line 32,322 631.63x3 fill #3ee8c4
     group#foot 32,338 632x56
-      group#foot-left 0,0 0x56
-        group#stars 0,0 158x56
-          group#stars-frame 0,0 158x56
-            polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
-            polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
-            polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
-            polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
-          polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-          text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
-        group#mods 172,0 290x56
-          group#mod-chips-fit 0,-0.1 142.8x53.2
-            group#mod-chips 0,0.1 290x53
-              group#mod-chips-chip 0,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
-              group#mod-chips-chip 74.4,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
-      text#bpm 632,42 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
+      group#stars 0,0 158x56
+        group#stars-frame 0,0 158x56
+          polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
+          polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
+          polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
+          polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
+        polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
+        text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
+      group#mods 172,0 442x56
+        group#mod-chips-fit 0,-0.1 142.8x53.2
+          group#mod-chips 0,0.1 442x53
+            group#mod-chips-chip 0,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
+            group#mod-chips-chip 74.4,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
 
 ## online, 1500 (1500 ms)
 group#card 0,0 1080x1920
@@ -254,6 +252,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.4 250x32
             text#mapped-by 0,25.6 0x0 "mapped by" body 32 w500 left/baseline #8fb9b0
             text#mapper 154,25.6 0x0 "Kaelin" body 32 w500 left/baseline #8fb9b0
+          text#bpm 632,32 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
     group#scale 0,0 0x0
       rect#scale-tick 32,308 1x14 fill #8fb9b0
       rect#scale-tick 42.52,315 1x7 fill #8fb9b0
@@ -318,33 +317,31 @@ group#card 0,0 1080x1920
       rect#scale-tick 663,308 1x14 fill #8fb9b0
     rect#scale-line 32,322 632x3 fill #3ee8c4
     group#foot 32,338 632x56
-      group#foot-left 0,0 0x56
-        group#stars 0,0 158x56
-          group#stars-frame 0,0 158x56
-            polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
-            polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
-            polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
-            polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
-          polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-          text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
-        group#mods 172,0 290x56
-          group#mod-chips-fit 0,-0.1 142.8x53.2
-            group#mod-chips 0,0.1 290x53
-              group#mod-chips-chip 0,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
-              group#mod-chips-chip 74.4,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
-      text#bpm 632,42 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
+      group#stars 0,0 158x56
+        group#stars-frame 0,0 158x56
+          polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
+          polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
+          polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
+          polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
+        polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
+        text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
+      group#mods 172,0 442x56
+        group#mod-chips-fit 0,-0.1 142.8x53.2
+          group#mod-chips 0,0.1 442x53
+            group#mod-chips-chip 0,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
+            group#mod-chips-chip 74.4,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
 
 ## online, settle (750 ms)
 group#card 0,0 1080x1920
@@ -370,6 +367,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.4 250x32
             text#mapped-by 0,25.6 0x0 "mapped by" body 32 w500 left/baseline #8fb9b0
             text#mapper 154,25.6 0x0 "Kaelin" body 32 w500 left/baseline #8fb9b0
+          text#bpm 632,32 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
     group#scale 0,0 0x0
       rect#scale-tick 32,308 1x14 fill #8fb9b0
       rect#scale-tick 42.52,315 1x7 fill #8fb9b0
@@ -434,33 +432,31 @@ group#card 0,0 1080x1920
       rect#scale-tick 663,308 1x14 fill #8fb9b0
     rect#scale-line 32,322 632x3 fill #3ee8c4
     group#foot 32,338 632x56
-      group#foot-left 0,0 0x56
-        group#stars 0,0 158x56
-          group#stars-frame 0,0 158x56
-            polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
-            polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
-            polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
-            polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
-          polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-          text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
-        group#mods 172,0 290x56
-          group#mod-chips-fit 0,-0.1 142.8x53.2
-            group#mod-chips 0,0.1 290x53
-              group#mod-chips-chip 0,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
-              group#mod-chips-chip 74.4,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
-      text#bpm 632,42 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
+      group#stars 0,0 158x56
+        group#stars-frame 0,0 158x56
+          polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
+          polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
+          polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
+          polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
+        polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
+        text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
+      group#mods 172,0 442x56
+        group#mod-chips-fit 0,-0.1 142.8x53.2
+          group#mod-chips 0,0.1 442x53
+            group#mod-chips-chip 0,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
+            group#mod-chips-chip 74.4,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
 
 ## online, exit (4300 ms)
 group#card 0,0 1080x1920
@@ -486,6 +482,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.4 250x32
             text#mapped-by 0,25.6 0x0 "mapped by" body 32 w500 left/baseline #8fb9b0
             text#mapper 154,25.6 0x0 "Kaelin" body 32 w500 left/baseline #8fb9b0
+          text#bpm 632,32 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
     group#scale 0,0 0x0
       rect#scale-tick 32,308 1x14 fill #8fb9b0
       rect#scale-tick 42.52,315 1x7 fill #8fb9b0
@@ -550,33 +547,31 @@ group#card 0,0 1080x1920
       rect#scale-tick 663,308 1x14 fill #8fb9b0
     rect#scale-line 32,322 632x3 fill #3ee8c4
     group#foot 32,338 632x56
-      group#foot-left 0,0 0x56
-        group#stars 0,0 158x56
-          group#stars-frame 0,0 158x56
-            polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
-            polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
-            polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
-            polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
-          polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-          text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
-        group#mods 172,0 290x56
-          group#mod-chips-fit 0,-0.1 142.8x53.2
-            group#mod-chips 0,0.1 290x53
-              group#mod-chips-chip 0,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
-              group#mod-chips-chip 74.4,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
-      text#bpm 632,42 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
+      group#stars 0,0 158x56
+        group#stars-frame 0,0 158x56
+          polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
+          polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
+          polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
+          polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
+        polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
+        text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
+      group#mods 172,0 442x56
+        group#mod-chips-fit 0,-0.1 142.8x53.2
+          group#mod-chips 0,0.1 442x53
+            group#mod-chips-chip 0,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
+            group#mod-chips-chip 74.4,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
 
 ## online with the pictures, settled (750 ms)
 group#card 0,0 1080x1920
@@ -602,6 +597,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.4 250x32
             text#mapped-by 0,25.6 0x0 "mapped by" body 32 w500 left/baseline #8fb9b0
             text#mapper 154,25.6 0x0 "Kaelin" body 32 w500 left/baseline #8fb9b0
+          text#bpm 632,32 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
     group#scale 0,0 0x0
       rect#scale-tick 32,308 1x14 fill #8fb9b0
       rect#scale-tick 42.52,315 1x7 fill #8fb9b0
@@ -666,33 +662,31 @@ group#card 0,0 1080x1920
       rect#scale-tick 663,308 1x14 fill #8fb9b0
     rect#scale-line 32,322 632x3 fill #3ee8c4
     group#foot 32,338 632x56
-      group#foot-left 0,0 0x56
-        group#stars 0,0 158x56
-          group#stars-frame 0,0 158x56
-            polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
-            polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
-            polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
-            polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
-          polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-          text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
-        group#mods 172,0 290x56
-          group#mod-chips-fit 0,-0.1 142.8x53.2
-            group#mod-chips 0,0.1 290x53
-              group#mod-chips-chip 0,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
-              group#mod-chips-chip 74.4,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
-      text#bpm 632,42 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
+      group#stars 0,0 158x56
+        group#stars-frame 0,0 158x56
+          polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
+          polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
+          polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
+          polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
+        polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
+        text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
+      group#mods 172,0 442x56
+        group#mod-chips-fit 0,-0.1 142.8x53.2
+          group#mod-chips 0,0.1 442x53
+            group#mod-chips-chip 0,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
+            group#mod-chips-chip 74.4,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
 
 ## without the osu! API, settled (750 ms)
 group#card 0,0 1080x1920
@@ -718,6 +712,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.4 250x32
             text#mapped-by 0,25.6 0x0 "mapped by" body 32 w500 left/baseline #8fb9b0
             text#mapper 154,25.6 0x0 "Kaelin" body 32 w500 left/baseline #8fb9b0
+          text#bpm 632,32 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
     group#scale 0,0 0x0
       rect#scale-tick 32,308 1x14 fill #8fb9b0
       rect#scale-tick 42.52,315 1x7 fill #8fb9b0
@@ -782,33 +777,31 @@ group#card 0,0 1080x1920
       rect#scale-tick 663,308 1x14 fill #8fb9b0
     rect#scale-line 32,322 632x3 fill #3ee8c4
     group#foot 32,338 632x56
-      group#foot-left 0,0 0x56
-        group#stars 0,0 158x56
-          group#stars-frame 0,0 158x56
-            polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
-            polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
-            polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
-            polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
-          polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-          text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
-        group#mods 172,0 290x56
-          group#mod-chips-fit 0,-0.1 142.8x53.2
-            group#mod-chips 0,0.1 290x53
-              group#mod-chips-chip 0,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
-              group#mod-chips-chip 74.4,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
-      text#bpm 632,42 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
+      group#stars 0,0 158x56
+        group#stars-frame 0,0 158x56
+          polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
+          polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
+          polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
+          polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
+        polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
+        text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
+      group#mods 172,0 442x56
+        group#mod-chips-fit 0,-0.1 142.8x53.2
+          group#mod-chips 0,0.1 442x53
+            group#mod-chips-chip 0,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
+            group#mod-chips-chip 74.4,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
 
 ## Auto, settled (750 ms)
 group#card 0,0 1080x1920
@@ -834,6 +827,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.4 250x32
             text#mapped-by 0,25.6 0x0 "mapped by" body 32 w500 left/baseline #8fb9b0
             text#mapper 154,25.6 0x0 "Kaelin" body 32 w500 left/baseline #8fb9b0
+          text#bpm 632,32 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
     group#scale 0,0 0x0
       rect#scale-tick 32,308 1x14 fill #8fb9b0
       rect#scale-tick 42.52,315 1x7 fill #8fb9b0
@@ -898,33 +892,31 @@ group#card 0,0 1080x1920
       rect#scale-tick 663,308 1x14 fill #8fb9b0
     rect#scale-line 32,322 632x3 fill #3ee8c4
     group#foot 32,338 632x56
-      group#foot-left 0,0 0x56
-        group#stars 0,0 158x56
-          group#stars-frame 0,0 158x56
-            polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
-            polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
-            polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
-            polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
-          polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-          text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
-        group#mods 172,0 290x56
-          group#mod-chips-fit 0,-0.1 142.8x53.2
-            group#mod-chips 0,0.1 290x53
-              group#mod-chips-chip 0,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
-              group#mod-chips-chip 74.4,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
-      text#bpm 632,42 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
+      group#stars 0,0 158x56
+        group#stars-frame 0,0 158x56
+          polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
+          polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
+          polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
+          polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
+        polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
+        text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
+      group#mods 172,0 442x56
+        group#mod-chips-fit 0,-0.1 142.8x53.2
+          group#mod-chips 0,0.1 442x53
+            group#mod-chips-chip 0,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
+            group#mod-chips-chip 74.4,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
 
 ## without the strain, settled (750 ms)
 group#card 0,0 1080x1920
@@ -950,6 +942,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.4 250x32
             text#mapped-by 0,25.6 0x0 "mapped by" body 32 w500 left/baseline #8fb9b0
             text#mapper 154,25.6 0x0 "Kaelin" body 32 w500 left/baseline #8fb9b0
+          text#bpm 632,32 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
     group#scale 0,0 0x0
       rect#scale-tick 32,308 1x14 fill #8fb9b0
       rect#scale-tick 42.52,315 1x7 fill #8fb9b0
@@ -1014,33 +1007,31 @@ group#card 0,0 1080x1920
       rect#scale-tick 663,308 1x14 fill #8fb9b0
     rect#scale-line 32,322 632x3 fill #3ee8c4
     group#foot 32,338 632x56
-      group#foot-left 0,0 0x56
-        group#stars 0,0 158x56
-          group#stars-frame 0,0 158x56
-            polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
-            polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
-            polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
-            polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
-          polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-          text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
-        group#mods 172,0 290x56
-          group#mod-chips-fit 0,-0.1 142.8x53.2
-            group#mod-chips 0,0.1 290x53
-              group#mod-chips-chip 0,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
-              group#mod-chips-chip 74.4,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
-      text#bpm 632,42 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
+      group#stars 0,0 158x56
+        group#stars-frame 0,0 158x56
+          polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
+          polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
+          polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
+          polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
+        polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
+        text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
+      group#mods 172,0 442x56
+        group#mod-chips-fit 0,-0.1 142.8x53.2
+          group#mod-chips 0,0.1 442x53
+            group#mod-chips-chip 0,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
+            group#mod-chips-chip 74.4,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
 
 ## without the pp calculation, settled (750 ms)
 group#card 0,0 1080x1920
@@ -1066,6 +1057,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.4 250x32
             text#mapped-by 0,25.6 0x0 "mapped by" body 32 w500 left/baseline #8fb9b0
             text#mapper 154,25.6 0x0 "Kaelin" body 32 w500 left/baseline #8fb9b0
+          text#bpm 632,32 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
     group#scale 0,0 0x0
       rect#scale-tick 32,308 1x14 fill #8fb9b0
       rect#scale-tick 42.52,315 1x7 fill #8fb9b0
@@ -1130,25 +1122,23 @@ group#card 0,0 1080x1920
       rect#scale-tick 663,308 1x14 fill #8fb9b0
     rect#scale-line 32,322 632x3 fill #3ee8c4
     group#foot 32,338 632x56
-      group#foot-left 0,0 0x56
-        group#mods 0,0 290x56
-          group#mod-chips-fit 0,-0.1 142.8x53.2
-            group#mod-chips 0,0.1 290x53
-              group#mod-chips-chip 0,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
-              group#mod-chips-chip 74.4,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
-      text#bpm 632,42 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
+      group#mods 0,0 442x56
+        group#mod-chips-fit 0,-0.1 142.8x53.2
+          group#mod-chips 0,0.1 442x53
+            group#mod-chips-chip 0,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
+            group#mod-chips-chip 74.4,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
 
 ## long names, settled (750 ms)
 group#card 0,0 1080x1920
@@ -1174,6 +1164,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.4 394x32
             text#mapped-by 0,25.6 0x0 "mapped by" body 32 w500 left/baseline #8fb9b0
             text#mapper 154,25.6 0x0 "ALongMapperName" body 32 w500 left/baseline #8fb9b0
+          text#bpm 632,32 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
     group#scale 0,0 0x0
       rect#scale-tick 32,308 1x14 fill #8fb9b0
       rect#scale-tick 42.52,315 1x7 fill #8fb9b0
@@ -1238,33 +1229,31 @@ group#card 0,0 1080x1920
       rect#scale-tick 663,308 1x14 fill #8fb9b0
     rect#scale-line 32,322 632x3 fill #3ee8c4
     group#foot 32,338 632x56
-      group#foot-left 0,0 0x56
-        group#stars 0,0 158x56
-          group#stars-frame 0,0 158x56
-            polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
-            polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
-            polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
-            polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
-          polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-          text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
-        group#mods 172,0 290x56
-          group#mod-chips-fit 0,-0.1 142.8x53.2
-            group#mod-chips 0,0.1 290x53
-              group#mod-chips-chip 0,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
-              group#mod-chips-chip 74.4,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
-      text#bpm 632,42 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
+      group#stars 0,0 158x56
+        group#stars-frame 0,0 158x56
+          polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
+          polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
+          polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
+          polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
+        polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
+        text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
+      group#mods 172,0 442x56
+        group#mod-chips-fit 0,-0.1 142.8x53.2
+          group#mod-chips 0,0.1 442x53
+            group#mod-chips-chip 0,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
+            group#mod-chips-chip 74.4,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
 
 ## long names and stars of two digits, settled (750 ms)
 group#card 0,0 1080x1920
@@ -1290,6 +1279,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.4 394x32
             text#mapped-by 0,25.6 0x0 "mapped by" body 32 w500 left/baseline #8fb9b0
             text#mapper 154,25.6 0x0 "ALongMapperName" body 32 w500 left/baseline #8fb9b0
+          text#bpm 632,32 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
     group#scale 0,0 0x0
       rect#scale-tick 32,308 1x14 fill #8fb9b0
       rect#scale-tick 42.52,315 1x7 fill #8fb9b0
@@ -1354,33 +1344,31 @@ group#card 0,0 1080x1920
       rect#scale-tick 663,308 1x14 fill #8fb9b0
     rect#scale-line 32,322 632x3 fill #3ee8c4
     group#foot 32,338 632x56
-      group#foot-left 0,0 0x56
-        group#stars 0,0 158x56
-          group#stars-frame 0,0 158x56
-            polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
-            polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
-            polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
-            polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
-          polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-          text#stars-number 50,42 0x0 "10.23" numbers 40 w600 left/baseline #3ee8c4
-        group#mods 172,0 290x56
-          group#mod-chips-fit 0,-0.1 142.8x53.2
-            group#mod-chips 0,0.1 290x53
-              group#mod-chips-chip 0,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
-              group#mod-chips-chip 74.4,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
-      text#bpm 632,42 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
+      group#stars 0,0 158x56
+        group#stars-frame 0,0 158x56
+          polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
+          polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
+          polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
+          polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
+        polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
+        text#stars-number 50,42 0x0 "10.23" numbers 40 w600 left/baseline #3ee8c4
+      group#mods 172,0 442x56
+        group#mod-chips-fit 0,-0.1 142.8x53.2
+          group#mod-chips 0,0.1 442x53
+            group#mod-chips-chip 0,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
+            group#mod-chips-chip 74.4,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
 
 ## HR: the bars have a tick (750 ms)
 group#card 0,0 1080x1920
@@ -1406,6 +1394,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.4 250x32
             text#mapped-by 0,25.6 0x0 "mapped by" body 32 w500 left/baseline #8fb9b0
             text#mapper 154,25.6 0x0 "Kaelin" body 32 w500 left/baseline #8fb9b0
+          text#bpm 632,32 0x0 "180 bpm" numbers 36 w600 right/baseline #e6fff8
     group#scale 0,0 0x0
       rect#scale-tick 32,308 1x14 fill #8fb9b0
       rect#scale-tick 42.52,315 1x7 fill #8fb9b0
@@ -1470,26 +1459,24 @@ group#card 0,0 1080x1920
       rect#scale-tick 663,308 1x14 fill #8fb9b0
     rect#scale-line 32,322 632x3 fill #3ee8c4
     group#foot 32,338 632x56
-      group#foot-left 0,0 0x56
-        group#stars 0,0 158x56
-          group#stars-frame 0,0 158x56
-            polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
-            polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
-            polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
-            polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
-          polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-          text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
-        group#mods 172,0 290x56
-          group#mod-chips-fit 0,-0.1 68.4x53.2
-            group#mod-chips 0,0.1 290x53
-              group#mod-chips-chip 0,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ff7a6e translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ff7a6e scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ff7a6e scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ff7a6e scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "HR" body 38 w500 left/middle #ff7a6e
-      text#bpm 632,42 0x0 "180 bpm" numbers 36 w600 right/baseline #e6fff8
+      group#stars 0,0 158x56
+        group#stars-frame 0,0 158x56
+          polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
+          polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
+          polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
+          polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
+        polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
+        text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
+      group#mods 172,0 442x56
+        group#mod-chips-fit 0,-0.1 68.4x53.2
+          group#mod-chips 0,0.1 442x53
+            group#mod-chips-chip 0,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ff7a6e translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ff7a6e scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ff7a6e scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ff7a6e scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "HR" body 38 w500 left/middle #ff7a6e
 
 ## EZ: the bars have a tick (750 ms)
 group#card 0,0 1080x1920
@@ -1515,6 +1502,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.4 250x32
             text#mapped-by 0,25.6 0x0 "mapped by" body 32 w500 left/baseline #8fb9b0
             text#mapper 154,25.6 0x0 "Kaelin" body 32 w500 left/baseline #8fb9b0
+          text#bpm 632,32 0x0 "180 bpm" numbers 36 w600 right/baseline #e6fff8
     group#scale 0,0 0x0
       rect#scale-tick 32,308 1x14 fill #8fb9b0
       rect#scale-tick 42.52,315 1x7 fill #8fb9b0
@@ -1579,26 +1567,24 @@ group#card 0,0 1080x1920
       rect#scale-tick 663,308 1x14 fill #8fb9b0
     rect#scale-line 32,322 632x3 fill #3ee8c4
     group#foot 32,338 632x56
-      group#foot-left 0,0 0x56
-        group#stars 0,0 158x56
-          group#stars-frame 0,0 158x56
-            polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
-            polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
-            polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
-            polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
-          polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-          text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
-        group#mods 172,0 290x56
-          group#mod-chips-fit 0,-0.1 68.4x53.2
-            group#mod-chips 0,0.1 290x53
-              group#mod-chips-chip 0,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #8fe3a5 translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #8fe3a5 scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #8fe3a5 scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #8fe3a5 scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "EZ" body 38 w500 left/middle #8fe3a5
-      text#bpm 632,42 0x0 "180 bpm" numbers 36 w600 right/baseline #e6fff8
+      group#stars 0,0 158x56
+        group#stars-frame 0,0 158x56
+          polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
+          polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
+          polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
+          polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
+        polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
+        text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
+      group#mods 172,0 442x56
+        group#mod-chips-fit 0,-0.1 68.4x53.2
+          group#mod-chips 0,0.1 442x53
+            group#mod-chips-chip 0,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #8fe3a5 translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #8fe3a5 scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #8fe3a5 scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #8fe3a5 scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "EZ" body 38 w500 left/middle #8fe3a5
 
 ## DT: bpm and length before the mod (750 ms)
 group#card 0,0 1080x1920
@@ -1624,6 +1610,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.4 250x32
             text#mapped-by 0,25.6 0x0 "mapped by" body 32 w500 left/baseline #8fb9b0
             text#mapper 154,25.6 0x0 "Kaelin" body 32 w500 left/baseline #8fb9b0
+          text#bpm 632,32 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
     group#scale 0,0 0x0
       rect#scale-tick 32,308 1x14 fill #8fb9b0
       rect#scale-tick 42.52,315 1x7 fill #8fb9b0
@@ -1688,26 +1675,24 @@ group#card 0,0 1080x1920
       rect#scale-tick 663,308 1x14 fill #8fb9b0
     rect#scale-line 32,322 632x3 fill #3ee8c4
     group#foot 32,338 632x56
-      group#foot-left 0,0 0x56
-        group#stars 0,0 158x56
-          group#stars-frame 0,0 158x56
-            polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
-            polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
-            polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
-            polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
-          polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-          text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
-        group#mods 172,0 290x56
-          group#mod-chips-fit 0,-0.1 68.4x53.2
-            group#mod-chips 0,0.1 290x53
-              group#mod-chips-chip 0,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
-      text#bpm 632,42 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
+      group#stars 0,0 158x56
+        group#stars-frame 0,0 158x56
+          polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
+          polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
+          polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
+          polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
+        polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
+        text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
+      group#mods 172,0 442x56
+        group#mod-chips-fit 0,-0.1 68.4x53.2
+          group#mod-chips 0,0.1 442x53
+            group#mod-chips-chip 0,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
 
 ## every switch off (750 ms)
 group#card 0,0 1080x1920
@@ -1733,6 +1718,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.4 250x32
             text#mapped-by 0,25.6 0x0 "mapped by" body 32 w500 left/baseline #8fb9b0
             text#mapper 154,25.6 0x0 "Kaelin" body 32 w500 left/baseline #8fb9b0
+          text#bpm 632,32 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
     group#scale 0,0 0x0
       rect#scale-tick 32,308 1x14 fill #8fb9b0
       rect#scale-tick 42.52,315 1x7 fill #8fb9b0
@@ -1797,33 +1783,31 @@ group#card 0,0 1080x1920
       rect#scale-tick 663,308 1x14 fill #8fb9b0
     rect#scale-line 32,322 632x3 fill #3ee8c4
     group#foot 32,338 632x56
-      group#foot-left 0,0 0x56
-        group#stars 0,0 158x56
-          group#stars-frame 0,0 158x56
-            polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
-            polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
-            polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
-            polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
-          polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-          text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
-        group#mods 172,0 290x56
-          group#mod-chips-fit 0,-0.1 142.8x53.2
-            group#mod-chips 0,0.1 290x53
-              group#mod-chips-chip 0,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
-              group#mod-chips-chip 74.4,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
-      text#bpm 632,42 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
+      group#stars 0,0 158x56
+        group#stars-frame 0,0 158x56
+          polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
+          polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
+          polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
+          polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
+        polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
+        text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
+      group#mods 172,0 442x56
+        group#mod-chips-fit 0,-0.1 142.8x53.2
+          group#mod-chips 0,0.1 442x53
+            group#mod-chips-chip 0,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
+            group#mod-chips-chip 74.4,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
 
 ## a custom accent (750 ms)
 group#card 0,0 1080x1920
@@ -1849,6 +1833,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.4 250x32
             text#mapped-by 0,25.6 0x0 "mapped by" body 32 w500 left/baseline #8fb9b0
             text#mapper 154,25.6 0x0 "Kaelin" body 32 w500 left/baseline #8fb9b0
+          text#bpm 632,32 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
     group#scale 0,0 0x0
       rect#scale-tick 32,308 1x14 fill #8fb9b0
       rect#scale-tick 42.52,315 1x7 fill #8fb9b0
@@ -1913,30 +1898,28 @@ group#card 0,0 1080x1920
       rect#scale-tick 663,308 1x14 fill #8fb9b0
     rect#scale-line 32,322 632x3 fill #3ee8c4
     group#foot 32,338 632x56
-      group#foot-left 0,0 0x56
-        group#stars 0,0 158x56
-          group#stars-frame 0,0 158x56
-            polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
-            polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
-            polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
-            polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
-          polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
-          text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
-        group#mods 172,0 290x56
-          group#mod-chips-fit 0,-0.1 142.8x53.2
-            group#mod-chips 0,0.1 290x53
-              group#mod-chips-chip 0,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
-              group#mod-chips-chip 74.4,-0.1 68.4x53.2
-                rect#mod-chips-strut 15.2,0 0x53.2 fill none
-                polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
-                polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
-                polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
-                polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
-                text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff
-      text#bpm 632,42 0x0 "270 bpm" numbers 36 w600 right/baseline #e6fff8
+      group#stars 0,0 158x56
+        group#stars-frame 0,0 158x56
+          polygon#stars-frame-tl 0,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4
+          polygon#stars-frame-tr 142.5,0 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,1 translate 15.5,0 origin 0,0
+          polygon#stars-frame-bl 0,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,15.5 origin 0,0
+          polygon#stars-frame-br 142.5,40.5 0x0 3 points 14,1.5..1.5,14 #20b26a5c53 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 15.5,15.5 origin 0,0
+        polygon#stars-star 29,28 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #3ee8c4
+        text#stars-number 50,42 0x0 "7.21" numbers 40 w600 left/baseline #3ee8c4
+      group#mods 172,0 442x56
+        group#mod-chips-fit 0,-0.1 142.8x53.2
+          group#mod-chips 0,0.1 442x53
+            group#mod-chips-chip 0,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #ffd36e scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w500 left/middle #ffd36e
+            group#mod-chips-chip 74.4,-0.1 68.4x53.2
+              rect#mod-chips-strut 15.2,0 0x53.2 fill none
+              polygon#mod-chips-br-tl 15.2,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff translate -15.2,0
+              polygon#mod-chips-br-tr 68.4,0 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,1 origin 0,0
+              polygon#mod-chips-br-bl 15.2,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale 1,-1 translate -15.2,12.5 origin 0,0
+              polygon#mod-chips-br-br 68.4,40.7 0x0 3 points 11,1.5..1.5,11 #00db3825d7 open fill none stroke 3 #c79cff scale -1,-1 translate 0,12.5 origin 0,0
+              text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w500 left/middle #c79cff

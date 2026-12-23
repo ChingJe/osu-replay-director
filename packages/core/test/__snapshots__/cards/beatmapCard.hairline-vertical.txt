@@ -10,18 +10,17 @@ group#card 0,0 1080x1920
       group#stars 0,0 0x0
         polygon#stars-star 16,38 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #ff4f1f
         text#stars-number 44,54 0x0 "7.21" numbers 46 w500 left/baseline #f2efe8
-      group#mods 159,10 306x56
-        group#mod-chips-fit 81.6,-0.1 142.8x53.2
-          group#mod-chips -81.6,0.1 306x53
-            group#mod-chips-chip 81.6,-0.1 68.4x53.2
+      group#mods 178,10 462x56
+        group#mod-chips-fit 319.2,-0.1 142.8x53.2
+          group#mod-chips -319.2,0.1 462x53
+            group#mod-chips-chip 319.2,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #ffd36e
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w900 left/middle #ffd36e
-            group#mod-chips-chip 156,-0.1 68.4x53.2
+            group#mod-chips-chip 393.6,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #c79cff
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w900 left/middle #c79cff
-      text#bpm 640,54 0x0 "270 bpm" numbers 42 w400 right/baseline #f2efe8
     group#heading 28,78 640x318
       group#heading-rows 0,40 640x238
         group#heading-title 0,0 640x96
@@ -37,6 +36,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.8 265x34
             text#mapped-by 0,27.2 0x0 "mapped by" body 34 w400 left/baseline #f2efe8
             text#mapper 163,27.2 0x0 "Kaelin" body 34 w400 left/baseline #f2efe8
+          text#bpm 640,34 0x0 "270 bpm" numbers 38 w400 right/baseline #f2efe8
 
 ## online, 700 (700 ms)
 group#card 0,0 1080x1920
@@ -50,18 +50,17 @@ group#card 0,0 1080x1920
       group#stars 0,0 0x0
         polygon#stars-star 16,38 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #ff4f1f
         text#stars-number 44,54 0x0 "7.21" numbers 46 w500 left/baseline #f2efe8
-      group#mods 159,10 306x56
-        group#mod-chips-fit 81.6,-0.1 142.8x53.2
-          group#mod-chips -81.6,0.1 306x53
-            group#mod-chips-chip 81.6,-0.1 68.4x53.2
+      group#mods 178,10 462x56
+        group#mod-chips-fit 319.2,-0.1 142.8x53.2
+          group#mod-chips -319.2,0.1 462x53
+            group#mod-chips-chip 319.2,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #ffd36e
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w900 left/middle #ffd36e
-            group#mod-chips-chip 156,-0.1 68.4x53.2
+            group#mod-chips-chip 393.6,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #c79cff
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w900 left/middle #c79cff
-      text#bpm 640,54 0x0 "270 bpm" numbers 42 w400 right/baseline #f2efe8
     group#heading 28,78 640x318
       group#heading-rows 0,40 640x238
         group#heading-title 0,0 640x96
@@ -77,6 +76,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.8 265x34
             text#mapped-by 0,27.2 0x0 "mapped by" body 34 w400 left/baseline #f2efe8
             text#mapper 163,27.2 0x0 "Kaelin" body 34 w400 left/baseline #f2efe8
+          text#bpm 640,34 0x0 "270 bpm" numbers 38 w400 right/baseline #f2efe8
 
 ## online, 1500 (1500 ms)
 group#card 0,0 1080x1920
@@ -90,18 +90,17 @@ group#card 0,0 1080x1920
       group#stars 0,0 0x0
         polygon#stars-star 16,38 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #ff4f1f
         text#stars-number 44,54 0x0 "7.21" numbers 46 w500 left/baseline #f2efe8
-      group#mods 159,10 306x56
-        group#mod-chips-fit 81.6,-0.1 142.8x53.2
-          group#mod-chips -81.6,0.1 306x53
-            group#mod-chips-chip 81.6,-0.1 68.4x53.2
+      group#mods 178,10 462x56
+        group#mod-chips-fit 319.2,-0.1 142.8x53.2
+          group#mod-chips -319.2,0.1 462x53
+            group#mod-chips-chip 319.2,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #ffd36e
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w900 left/middle #ffd36e
-            group#mod-chips-chip 156,-0.1 68.4x53.2
+            group#mod-chips-chip 393.6,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #c79cff
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w900 left/middle #c79cff
-      text#bpm 640,54 0x0 "270 bpm" numbers 42 w400 right/baseline #f2efe8
     group#heading 28,78 640x318
       group#heading-rows 0,40 640x238
         group#heading-title 0,0 640x96
@@ -117,6 +116,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.8 265x34
             text#mapped-by 0,27.2 0x0 "mapped by" body 34 w400 left/baseline #f2efe8
             text#mapper 163,27.2 0x0 "Kaelin" body 34 w400 left/baseline #f2efe8
+          text#bpm 640,34 0x0 "270 bpm" numbers 38 w400 right/baseline #f2efe8
 
 ## online, settle (700 ms)
 group#card 0,0 1080x1920
@@ -130,18 +130,17 @@ group#card 0,0 1080x1920
       group#stars 0,0 0x0
         polygon#stars-star 16,38 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #ff4f1f
         text#stars-number 44,54 0x0 "7.21" numbers 46 w500 left/baseline #f2efe8
-      group#mods 159,10 306x56
-        group#mod-chips-fit 81.6,-0.1 142.8x53.2
-          group#mod-chips -81.6,0.1 306x53
-            group#mod-chips-chip 81.6,-0.1 68.4x53.2
+      group#mods 178,10 462x56
+        group#mod-chips-fit 319.2,-0.1 142.8x53.2
+          group#mod-chips -319.2,0.1 462x53
+            group#mod-chips-chip 319.2,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #ffd36e
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w900 left/middle #ffd36e
-            group#mod-chips-chip 156,-0.1 68.4x53.2
+            group#mod-chips-chip 393.6,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #c79cff
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w900 left/middle #c79cff
-      text#bpm 640,54 0x0 "270 bpm" numbers 42 w400 right/baseline #f2efe8
     group#heading 28,78 640x318
       group#heading-rows 0,40 640x238
         group#heading-title 0,0 640x96
@@ -157,6 +156,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.8 265x34
             text#mapped-by 0,27.2 0x0 "mapped by" body 34 w400 left/baseline #f2efe8
             text#mapper 163,27.2 0x0 "Kaelin" body 34 w400 left/baseline #f2efe8
+          text#bpm 640,34 0x0 "270 bpm" numbers 38 w400 right/baseline #f2efe8
 
 ## online, exit (4300 ms)
 group#card 0,0 1080x1920
@@ -170,18 +170,17 @@ group#card 0,0 1080x1920
       group#stars 0,0 0x0
         polygon#stars-star 16,38 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #ff4f1f
         text#stars-number 44,54 0x0 "7.21" numbers 46 w500 left/baseline #f2efe8
-      group#mods 159,10 306x56
-        group#mod-chips-fit 81.6,-0.1 142.8x53.2
-          group#mod-chips -81.6,0.1 306x53
-            group#mod-chips-chip 81.6,-0.1 68.4x53.2
+      group#mods 178,10 462x56
+        group#mod-chips-fit 319.2,-0.1 142.8x53.2
+          group#mod-chips -319.2,0.1 462x53
+            group#mod-chips-chip 319.2,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #ffd36e
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w900 left/middle #ffd36e
-            group#mod-chips-chip 156,-0.1 68.4x53.2
+            group#mod-chips-chip 393.6,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #c79cff
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w900 left/middle #c79cff
-      text#bpm 640,54 0x0 "270 bpm" numbers 42 w400 right/baseline #f2efe8
     group#heading 28,78 640x318
       group#heading-rows 0,40 640x238
         group#heading-title 0,0 640x96
@@ -197,6 +196,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.8 265x34
             text#mapped-by 0,27.2 0x0 "mapped by" body 34 w400 left/baseline #f2efe8
             text#mapper 163,27.2 0x0 "Kaelin" body 34 w400 left/baseline #f2efe8
+          text#bpm 640,34 0x0 "270 bpm" numbers 38 w400 right/baseline #f2efe8
 
 ## online with the pictures, settled (700 ms)
 group#card 0,0 1080x1920
@@ -211,18 +211,17 @@ group#card 0,0 1080x1920
       group#stars 0,0 0x0
         polygon#stars-star 16,38 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #ff4f1f
         text#stars-number 44,54 0x0 "7.21" numbers 46 w500 left/baseline #f2efe8
-      group#mods 159,10 306x56
-        group#mod-chips-fit 81.6,-0.1 142.8x53.2
-          group#mod-chips -81.6,0.1 306x53
-            group#mod-chips-chip 81.6,-0.1 68.4x53.2
+      group#mods 178,10 462x56
+        group#mod-chips-fit 319.2,-0.1 142.8x53.2
+          group#mod-chips -319.2,0.1 462x53
+            group#mod-chips-chip 319.2,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #ffd36e
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w900 left/middle #ffd36e
-            group#mod-chips-chip 156,-0.1 68.4x53.2
+            group#mod-chips-chip 393.6,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #c79cff
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w900 left/middle #c79cff
-      text#bpm 640,54 0x0 "270 bpm" numbers 42 w400 right/baseline #f2efe8
     group#heading 28,78 640x318
       group#heading-rows 0,40 640x238
         group#heading-title 0,0 640x96
@@ -238,6 +237,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.8 265x34
             text#mapped-by 0,27.2 0x0 "mapped by" body 34 w400 left/baseline #f2efe8
             text#mapper 163,27.2 0x0 "Kaelin" body 34 w400 left/baseline #f2efe8
+          text#bpm 640,34 0x0 "270 bpm" numbers 38 w400 right/baseline #f2efe8
 
 ## without the osu! API, settled (700 ms)
 group#card 0,0 1080x1920
@@ -251,18 +251,17 @@ group#card 0,0 1080x1920
       group#stars 0,0 0x0
         polygon#stars-star 16,38 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #ff4f1f
         text#stars-number 44,54 0x0 "7.21" numbers 46 w500 left/baseline #f2efe8
-      group#mods 159,10 306x56
-        group#mod-chips-fit 81.6,-0.1 142.8x53.2
-          group#mod-chips -81.6,0.1 306x53
-            group#mod-chips-chip 81.6,-0.1 68.4x53.2
+      group#mods 178,10 462x56
+        group#mod-chips-fit 319.2,-0.1 142.8x53.2
+          group#mod-chips -319.2,0.1 462x53
+            group#mod-chips-chip 319.2,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #ffd36e
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w900 left/middle #ffd36e
-            group#mod-chips-chip 156,-0.1 68.4x53.2
+            group#mod-chips-chip 393.6,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #c79cff
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w900 left/middle #c79cff
-      text#bpm 640,54 0x0 "270 bpm" numbers 42 w400 right/baseline #f2efe8
     group#heading 28,78 640x318
       group#heading-rows 0,40 640x238
         group#heading-title 0,0 640x96
@@ -278,6 +277,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.8 265x34
             text#mapped-by 0,27.2 0x0 "mapped by" body 34 w400 left/baseline #f2efe8
             text#mapper 163,27.2 0x0 "Kaelin" body 34 w400 left/baseline #f2efe8
+          text#bpm 640,34 0x0 "270 bpm" numbers 38 w400 right/baseline #f2efe8
 
 ## Auto, settled (700 ms)
 group#card 0,0 1080x1920
@@ -291,18 +291,17 @@ group#card 0,0 1080x1920
       group#stars 0,0 0x0
         polygon#stars-star 16,38 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #ff4f1f
         text#stars-number 44,54 0x0 "7.21" numbers 46 w500 left/baseline #f2efe8
-      group#mods 159,10 306x56
-        group#mod-chips-fit 81.6,-0.1 142.8x53.2
-          group#mod-chips -81.6,0.1 306x53
-            group#mod-chips-chip 81.6,-0.1 68.4x53.2
+      group#mods 178,10 462x56
+        group#mod-chips-fit 319.2,-0.1 142.8x53.2
+          group#mod-chips -319.2,0.1 462x53
+            group#mod-chips-chip 319.2,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #ffd36e
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w900 left/middle #ffd36e
-            group#mod-chips-chip 156,-0.1 68.4x53.2
+            group#mod-chips-chip 393.6,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #c79cff
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w900 left/middle #c79cff
-      text#bpm 640,54 0x0 "270 bpm" numbers 42 w400 right/baseline #f2efe8
     group#heading 28,78 640x318
       group#heading-rows 0,40 640x238
         group#heading-title 0,0 640x96
@@ -318,6 +317,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.8 265x34
             text#mapped-by 0,27.2 0x0 "mapped by" body 34 w400 left/baseline #f2efe8
             text#mapper 163,27.2 0x0 "Kaelin" body 34 w400 left/baseline #f2efe8
+          text#bpm 640,34 0x0 "270 bpm" numbers 38 w400 right/baseline #f2efe8
 
 ## without the strain, settled (700 ms)
 group#card 0,0 1080x1920
@@ -331,18 +331,17 @@ group#card 0,0 1080x1920
       group#stars 0,0 0x0
         polygon#stars-star 16,38 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #ff4f1f
         text#stars-number 44,54 0x0 "7.21" numbers 46 w500 left/baseline #f2efe8
-      group#mods 159,10 306x56
-        group#mod-chips-fit 81.6,-0.1 142.8x53.2
-          group#mod-chips -81.6,0.1 306x53
-            group#mod-chips-chip 81.6,-0.1 68.4x53.2
+      group#mods 178,10 462x56
+        group#mod-chips-fit 319.2,-0.1 142.8x53.2
+          group#mod-chips -319.2,0.1 462x53
+            group#mod-chips-chip 319.2,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #ffd36e
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w900 left/middle #ffd36e
-            group#mod-chips-chip 156,-0.1 68.4x53.2
+            group#mod-chips-chip 393.6,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #c79cff
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w900 left/middle #c79cff
-      text#bpm 640,54 0x0 "270 bpm" numbers 42 w400 right/baseline #f2efe8
     group#heading 28,78 640x318
       group#heading-rows 0,40 640x238
         group#heading-title 0,0 640x96
@@ -358,6 +357,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.8 265x34
             text#mapped-by 0,27.2 0x0 "mapped by" body 34 w400 left/baseline #f2efe8
             text#mapper 163,27.2 0x0 "Kaelin" body 34 w400 left/baseline #f2efe8
+          text#bpm 640,34 0x0 "270 bpm" numbers 38 w400 right/baseline #f2efe8
 
 ## without the pp calculation, settled (700 ms)
 group#card 0,0 1080x1920
@@ -368,18 +368,17 @@ group#card 0,0 1080x1920
     rect#rule-middle 28,76 640x2 fill #f2efe8@0.4
     rect#rule-bottom 0,396 696x2 fill #f2efe8
     group#top 28,0 640x76
-      group#mods 159,10 306x56
-        group#mod-chips-fit 81.6,-0.1 142.8x53.2
-          group#mod-chips -81.6,0.1 306x53
-            group#mod-chips-chip 81.6,-0.1 68.4x53.2
+      group#mods 178,10 462x56
+        group#mod-chips-fit 319.2,-0.1 142.8x53.2
+          group#mod-chips -319.2,0.1 462x53
+            group#mod-chips-chip 319.2,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #ffd36e
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w900 left/middle #ffd36e
-            group#mod-chips-chip 156,-0.1 68.4x53.2
+            group#mod-chips-chip 393.6,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #c79cff
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w900 left/middle #c79cff
-      text#bpm 640,54 0x0 "270 bpm" numbers 42 w400 right/baseline #f2efe8
     group#heading 28,78 640x318
       group#heading-rows 0,40 640x238
         group#heading-title 0,0 640x96
@@ -395,6 +394,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.8 265x34
             text#mapped-by 0,27.2 0x0 "mapped by" body 34 w400 left/baseline #f2efe8
             text#mapper 163,27.2 0x0 "Kaelin" body 34 w400 left/baseline #f2efe8
+          text#bpm 640,34 0x0 "270 bpm" numbers 38 w400 right/baseline #f2efe8
 
 ## long names, settled (700 ms)
 group#card 0,0 1080x1920
@@ -408,18 +408,17 @@ group#card 0,0 1080x1920
       group#stars 0,0 0x0
         polygon#stars-star 16,38 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #ff4f1f
         text#stars-number 44,54 0x0 "7.21" numbers 46 w500 left/baseline #f2efe8
-      group#mods 159,10 306x56
-        group#mod-chips-fit 81.6,-0.1 142.8x53.2
-          group#mod-chips -81.6,0.1 306x53
-            group#mod-chips-chip 81.6,-0.1 68.4x53.2
+      group#mods 178,10 462x56
+        group#mod-chips-fit 319.2,-0.1 142.8x53.2
+          group#mod-chips -319.2,0.1 462x53
+            group#mod-chips-chip 319.2,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #ffd36e
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w900 left/middle #ffd36e
-            group#mod-chips-chip 156,-0.1 68.4x53.2
+            group#mod-chips-chip 393.6,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #c79cff
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w900 left/middle #c79cff
-      text#bpm 640,54 0x0 "270 bpm" numbers 42 w400 right/baseline #f2efe8
     group#heading 28,78 640x318
       group#heading-rows 0,29.2 640x259.6
         group#heading-title 0,0 640x117.6
@@ -435,6 +434,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.8 418x34
             text#mapped-by 0,27.2 0x0 "mapped by" body 34 w400 left/baseline #f2efe8
             text#mapper 163,27.2 0x0 "ALongMapperName" body 34 w400 left/baseline #f2efe8
+          text#bpm 640,34 0x0 "270 bpm" numbers 38 w400 right/baseline #f2efe8
 
 ## long names and stars of two digits, settled (700 ms)
 group#card 0,0 1080x1920
@@ -448,18 +448,17 @@ group#card 0,0 1080x1920
       group#stars 0,0 0x0
         polygon#stars-star 16,38 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #ff4f1f
         text#stars-number 44,54 0x0 "10.23" numbers 46 w500 left/baseline #f2efe8
-      group#mods 159,10 306x56
-        group#mod-chips-fit 81.6,-0.1 142.8x53.2
-          group#mod-chips -81.6,0.1 306x53
-            group#mod-chips-chip 81.6,-0.1 68.4x53.2
+      group#mods 178,10 462x56
+        group#mod-chips-fit 319.2,-0.1 142.8x53.2
+          group#mod-chips -319.2,0.1 462x53
+            group#mod-chips-chip 319.2,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #ffd36e
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w900 left/middle #ffd36e
-            group#mod-chips-chip 156,-0.1 68.4x53.2
+            group#mod-chips-chip 393.6,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #c79cff
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w900 left/middle #c79cff
-      text#bpm 640,54 0x0 "270 bpm" numbers 42 w400 right/baseline #f2efe8
     group#heading 28,78 640x318
       group#heading-rows 0,29.2 640x259.6
         group#heading-title 0,0 640x117.6
@@ -475,6 +474,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.8 418x34
             text#mapped-by 0,27.2 0x0 "mapped by" body 34 w400 left/baseline #f2efe8
             text#mapper 163,27.2 0x0 "ALongMapperName" body 34 w400 left/baseline #f2efe8
+          text#bpm 640,34 0x0 "270 bpm" numbers 38 w400 right/baseline #f2efe8
 
 ## HR: the bars have a tick (700 ms)
 group#card 0,0 1080x1920
@@ -488,14 +488,13 @@ group#card 0,0 1080x1920
       group#stars 0,0 0x0
         polygon#stars-star 16,38 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #ff4f1f
         text#stars-number 44,54 0x0 "7.21" numbers 46 w500 left/baseline #f2efe8
-      group#mods 159,10 306x56
-        group#mod-chips-fit 118.8,-0.1 68.4x53.2
-          group#mod-chips -118.8,0.1 306x53
-            group#mod-chips-chip 118.8,-0.1 68.4x53.2
+      group#mods 178,10 462x56
+        group#mod-chips-fit 393.6,-0.1 68.4x53.2
+          group#mod-chips -393.6,0.1 462x53
+            group#mod-chips-chip 393.6,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #ff7a6e
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "HR" body 38 w900 left/middle #ff7a6e
-      text#bpm 640,54 0x0 "180 bpm" numbers 42 w400 right/baseline #f2efe8
     group#heading 28,78 640x318
       group#heading-rows 0,40 640x238
         group#heading-title 0,0 640x96
@@ -511,6 +510,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.8 265x34
             text#mapped-by 0,27.2 0x0 "mapped by" body 34 w400 left/baseline #f2efe8
             text#mapper 163,27.2 0x0 "Kaelin" body 34 w400 left/baseline #f2efe8
+          text#bpm 640,34 0x0 "180 bpm" numbers 38 w400 right/baseline #f2efe8
 
 ## EZ: the bars have a tick (700 ms)
 group#card 0,0 1080x1920
@@ -524,14 +524,13 @@ group#card 0,0 1080x1920
       group#stars 0,0 0x0
         polygon#stars-star 16,38 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #ff4f1f
         text#stars-number 44,54 0x0 "7.21" numbers 46 w500 left/baseline #f2efe8
-      group#mods 159,10 306x56
-        group#mod-chips-fit 118.8,-0.1 68.4x53.2
-          group#mod-chips -118.8,0.1 306x53
-            group#mod-chips-chip 118.8,-0.1 68.4x53.2
+      group#mods 178,10 462x56
+        group#mod-chips-fit 393.6,-0.1 68.4x53.2
+          group#mod-chips -393.6,0.1 462x53
+            group#mod-chips-chip 393.6,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #8fe3a5
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "EZ" body 38 w900 left/middle #8fe3a5
-      text#bpm 640,54 0x0 "180 bpm" numbers 42 w400 right/baseline #f2efe8
     group#heading 28,78 640x318
       group#heading-rows 0,40 640x238
         group#heading-title 0,0 640x96
@@ -547,6 +546,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.8 265x34
             text#mapped-by 0,27.2 0x0 "mapped by" body 34 w400 left/baseline #f2efe8
             text#mapper 163,27.2 0x0 "Kaelin" body 34 w400 left/baseline #f2efe8
+          text#bpm 640,34 0x0 "180 bpm" numbers 38 w400 right/baseline #f2efe8
 
 ## DT: bpm and length before the mod (700 ms)
 group#card 0,0 1080x1920
@@ -560,14 +560,13 @@ group#card 0,0 1080x1920
       group#stars 0,0 0x0
         polygon#stars-star 16,38 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #ff4f1f
         text#stars-number 44,54 0x0 "7.21" numbers 46 w500 left/baseline #f2efe8
-      group#mods 159,10 306x56
-        group#mod-chips-fit 118.8,-0.1 68.4x53.2
-          group#mod-chips -118.8,0.1 306x53
-            group#mod-chips-chip 118.8,-0.1 68.4x53.2
+      group#mods 178,10 462x56
+        group#mod-chips-fit 393.6,-0.1 68.4x53.2
+          group#mod-chips -393.6,0.1 462x53
+            group#mod-chips-chip 393.6,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #c79cff
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w900 left/middle #c79cff
-      text#bpm 640,54 0x0 "270 bpm" numbers 42 w400 right/baseline #f2efe8
     group#heading 28,78 640x318
       group#heading-rows 0,40 640x238
         group#heading-title 0,0 640x96
@@ -583,6 +582,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.8 265x34
             text#mapped-by 0,27.2 0x0 "mapped by" body 34 w400 left/baseline #f2efe8
             text#mapper 163,27.2 0x0 "Kaelin" body 34 w400 left/baseline #f2efe8
+          text#bpm 640,34 0x0 "270 bpm" numbers 38 w400 right/baseline #f2efe8
 
 ## every switch off (700 ms)
 group#card 0,0 1080x1920
@@ -596,18 +596,17 @@ group#card 0,0 1080x1920
       group#stars 0,0 0x0
         polygon#stars-star 16,38 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #ff4f1f
         text#stars-number 44,54 0x0 "7.21" numbers 46 w500 left/baseline #f2efe8
-      group#mods 159,10 306x56
-        group#mod-chips-fit 81.6,-0.1 142.8x53.2
-          group#mod-chips -81.6,0.1 306x53
-            group#mod-chips-chip 81.6,-0.1 68.4x53.2
+      group#mods 178,10 462x56
+        group#mod-chips-fit 319.2,-0.1 142.8x53.2
+          group#mod-chips -319.2,0.1 462x53
+            group#mod-chips-chip 319.2,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #ffd36e
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w900 left/middle #ffd36e
-            group#mod-chips-chip 156,-0.1 68.4x53.2
+            group#mod-chips-chip 393.6,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #c79cff
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w900 left/middle #c79cff
-      text#bpm 640,54 0x0 "270 bpm" numbers 42 w400 right/baseline #f2efe8
     group#heading 28,78 640x318
       group#heading-rows 0,40 640x238
         group#heading-title 0,0 640x96
@@ -623,6 +622,7 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.8 265x34
             text#mapped-by 0,27.2 0x0 "mapped by" body 34 w400 left/baseline #f2efe8
             text#mapper 163,27.2 0x0 "Kaelin" body 34 w400 left/baseline #f2efe8
+          text#bpm 640,34 0x0 "270 bpm" numbers 38 w400 right/baseline #f2efe8
 
 ## a custom accent (700 ms)
 group#card 0,0 1080x1920
@@ -636,18 +636,17 @@ group#card 0,0 1080x1920
       group#stars 0,0 0x0
         polygon#stars-star 16,38 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #ff4f1f
         text#stars-number 44,54 0x0 "7.21" numbers 46 w500 left/baseline #f2efe8
-      group#mods 159,10 306x56
-        group#mod-chips-fit 81.6,-0.1 142.8x53.2
-          group#mod-chips -81.6,0.1 306x53
-            group#mod-chips-chip 81.6,-0.1 68.4x53.2
+      group#mods 178,10 462x56
+        group#mod-chips-fit 319.2,-0.1 142.8x53.2
+          group#mod-chips -319.2,0.1 462x53
+            group#mod-chips-chip 319.2,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #ffd36e
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "HD" body 38 w900 left/middle #ffd36e
-            group#mod-chips-chip 156,-0.1 68.4x53.2
+            group#mod-chips-chip 393.6,-0.1 68.4x53.2
               rect#mod-chips-plate 0,0 68.4x53.2 fill none stroke 1.5 #c79cff
               rect#mod-chips-strut 15.2,0 0x53.2 fill none
               text#mod-chips-text 15.2,26.6 0x0 "DT" body 38 w900 left/middle #c79cff
-      text#bpm 640,54 0x0 "270 bpm" numbers 42 w400 right/baseline #f2efe8
     group#heading 28,78 640x318
       group#heading-rows 0,40 640x238
         group#heading-title 0,0 640x96
@@ -663,3 +662,4 @@ group#card 0,0 1080x1920
           group#mapper-line 0,6.8 265x34
             text#mapped-by 0,27.2 0x0 "mapped by" body 34 w400 left/baseline #f2efe8
             text#mapper 163,27.2 0x0 "Kaelin" body 34 w400 left/baseline #f2efe8
+          text#bpm 640,34 0x0 "270 bpm" numbers 38 w400 right/baseline #f2efe8

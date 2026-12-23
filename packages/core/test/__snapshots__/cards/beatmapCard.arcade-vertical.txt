@@ -1,8 +1,8 @@
 ## online, 0 (0 ms)
 group#card 0,0 1080x1920
-  group#plate 192,1204 686x384 translate -120,0 opacity 0
-    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #c6f432
-    polygon#plate-fill 0,0 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #111111
+  group#plate 192,1204 686x386 translate -120,0 opacity 0
+    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #c6f432
+    polygon#plate-fill 0,0 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #111111
     group#top 0,0 686x76
       group#mods 258,14 390x56
         group#mod-chips-fit 0,0 142x56
@@ -13,8 +13,8 @@ group#card 0,0 1080x1920
             group#mod-chips-chip 74,0 68x56
               rect#mod-chips-strut 14,0 0x56 fill none
               text#mod-chips-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
-    group#heading 38,74 610x306
-      group#heading-rows 0,36.25 610x233.5
+    group#heading 38,74 610x308
+      group#heading-rows 0,37.25 610x233.5
         group#heading-title 0,0 610x91.5
           text#title 0,0 610x0 "Velvet Horizon" display 92 w800 left/top #ffffff shadow 5,5 blur 0 #000000
         group#heading-version 0,91.5 0x58
@@ -38,9 +38,9 @@ group#card 0,0 1080x1920
 
 ## online, 700 (700 ms)
 group#card 0,0 1080x1920
-  group#plate 192,1204 686x384
-    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #c6f432
-    polygon#plate-fill 0,0 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #111111
+  group#plate 192,1204 686x386
+    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #c6f432
+    polygon#plate-fill 0,0 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #111111
     group#top 0,0 686x76
       group#mods 258,14 390x56
         group#mod-chips-fit 0,0 142x56
@@ -51,8 +51,8 @@ group#card 0,0 1080x1920
             group#mod-chips-chip 74,0 68x56
               rect#mod-chips-strut 14,0 0x56 fill none
               text#mod-chips-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
-    group#heading 38,74 610x306
-      group#heading-rows 0,36.25 610x233.5
+    group#heading 38,74 610x308
+      group#heading-rows 0,37.25 610x233.5
         group#heading-title 0,0 610x91.5
           text#title 0,0 610x0 "Velvet Horizon" display 92 w800 left/top #ffffff shadow 5,5 blur 0 #000000
         group#heading-version 0,91.5 0x58
@@ -76,9 +76,9 @@ group#card 0,0 1080x1920
 
 ## online, 1500 (1500 ms)
 group#card 0,0 1080x1920
-  group#plate 192,1204 686x384
-    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #c6f432
-    polygon#plate-fill 0,0 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #111111
+  group#plate 192,1204 686x386
+    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #c6f432
+    polygon#plate-fill 0,0 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #111111
     group#top 0,0 686x76
       group#mods 258,14 390x56
         group#mod-chips-fit 0,0 142x56
@@ -89,8 +89,8 @@ group#card 0,0 1080x1920
             group#mod-chips-chip 74,0 68x56
               rect#mod-chips-strut 14,0 0x56 fill none
               text#mod-chips-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
-    group#heading 38,74 610x306
-      group#heading-rows 0,36.25 610x233.5
+    group#heading 38,74 610x308
+      group#heading-rows 0,37.25 610x233.5
         group#heading-title 0,0 610x91.5
           text#title 0,0 610x0 "Velvet Horizon" display 92 w800 left/top #ffffff shadow 5,5 blur 0 #000000
         group#heading-version 0,91.5 0x58
@@ -114,9 +114,9 @@ group#card 0,0 1080x1920
 
 ## online, settle (700 ms)
 group#card 0,0 1080x1920
-  group#plate 192,1204 686x384
-    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #c6f432
-    polygon#plate-fill 0,0 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #111111
+  group#plate 192,1204 686x386
+    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #c6f432
+    polygon#plate-fill 0,0 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #111111
     group#top 0,0 686x76
       group#mods 258,14 390x56
         group#mod-chips-fit 0,0 142x56
@@ -127,8 +127,8 @@ group#card 0,0 1080x1920
             group#mod-chips-chip 74,0 68x56
               rect#mod-chips-strut 14,0 0x56 fill none
               text#mod-chips-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
-    group#heading 38,74 610x306
-      group#heading-rows 0,36.25 610x233.5
+    group#heading 38,74 610x308
+      group#heading-rows 0,37.25 610x233.5
         group#heading-title 0,0 610x91.5
           text#title 0,0 610x0 "Velvet Horizon" display 92 w800 left/top #ffffff shadow 5,5 blur 0 #000000
         group#heading-version 0,91.5 0x58
@@ -152,9 +152,9 @@ group#card 0,0 1080x1920
 
 ## online, exit (4300 ms)
 group#card 0,0 1080x1920
-  group#plate 192,1204 686x384
-    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #c6f432
-    polygon#plate-fill 0,0 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #111111
+  group#plate 192,1204 686x386
+    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #c6f432
+    polygon#plate-fill 0,0 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #111111
     group#top 0,0 686x76
       group#mods 258,14 390x56
         group#mod-chips-fit 0,0 142x56
@@ -165,8 +165,8 @@ group#card 0,0 1080x1920
             group#mod-chips-chip 74,0 68x56
               rect#mod-chips-strut 14,0 0x56 fill none
               text#mod-chips-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
-    group#heading 38,74 610x306
-      group#heading-rows 0,36.25 610x233.5
+    group#heading 38,74 610x308
+      group#heading-rows 0,37.25 610x233.5
         group#heading-title 0,0 610x91.5
           text#title 0,0 610x0 "Velvet Horizon" display 92 w800 left/top #ffffff shadow 5,5 blur 0 #000000
         group#heading-version 0,91.5 0x58
@@ -190,9 +190,9 @@ group#card 0,0 1080x1920
 
 ## online with the pictures, settled (700 ms)
 group#card 0,0 1080x1920
-  group#plate 192,1204 686x384
-    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #c6f432
-    polygon#plate-fill 0,0 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #111111
+  group#plate 192,1204 686x386
+    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #c6f432
+    polygon#plate-fill 0,0 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #111111
     group#top 0,0 686x76
       group#mods 258,14 390x56
         group#mod-chips-fit 0,0 142x56
@@ -203,8 +203,8 @@ group#card 0,0 1080x1920
             group#mod-chips-chip 74,0 68x56
               rect#mod-chips-strut 14,0 0x56 fill none
               text#mod-chips-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
-    group#heading 38,74 610x306
-      group#heading-rows 0,36.25 610x233.5
+    group#heading 38,74 610x308
+      group#heading-rows 0,37.25 610x233.5
         group#heading-title 0,0 610x91.5
           text#title 0,0 610x0 "Velvet Horizon" display 92 w800 left/top #ffffff shadow 5,5 blur 0 #000000
         group#heading-version 0,91.5 0x58
@@ -228,9 +228,9 @@ group#card 0,0 1080x1920
 
 ## without the osu! API, settled (700 ms)
 group#card 0,0 1080x1920
-  group#plate 192,1204 686x384
-    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #c6f432
-    polygon#plate-fill 0,0 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #111111
+  group#plate 192,1204 686x386
+    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #c6f432
+    polygon#plate-fill 0,0 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #111111
     group#top 0,0 686x76
       group#mods 258,14 390x56
         group#mod-chips-fit 0,0 142x56
@@ -241,8 +241,8 @@ group#card 0,0 1080x1920
             group#mod-chips-chip 74,0 68x56
               rect#mod-chips-strut 14,0 0x56 fill none
               text#mod-chips-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
-    group#heading 38,74 610x306
-      group#heading-rows 0,36.25 610x233.5
+    group#heading 38,74 610x308
+      group#heading-rows 0,37.25 610x233.5
         group#heading-title 0,0 610x91.5
           text#title 0,0 610x0 "Velvet Horizon" display 92 w800 left/top #ffffff shadow 5,5 blur 0 #000000
         group#heading-version 0,91.5 0x58
@@ -266,9 +266,9 @@ group#card 0,0 1080x1920
 
 ## Auto, settled (700 ms)
 group#card 0,0 1080x1920
-  group#plate 192,1204 686x384
-    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #c6f432
-    polygon#plate-fill 0,0 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #111111
+  group#plate 192,1204 686x386
+    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #c6f432
+    polygon#plate-fill 0,0 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #111111
     group#top 0,0 686x76
       group#mods 258,14 390x56
         group#mod-chips-fit 0,0 142x56
@@ -279,8 +279,8 @@ group#card 0,0 1080x1920
             group#mod-chips-chip 74,0 68x56
               rect#mod-chips-strut 14,0 0x56 fill none
               text#mod-chips-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
-    group#heading 38,74 610x306
-      group#heading-rows 0,36.25 610x233.5
+    group#heading 38,74 610x308
+      group#heading-rows 0,37.25 610x233.5
         group#heading-title 0,0 610x91.5
           text#title 0,0 610x0 "Velvet Horizon" display 92 w800 left/top #ffffff shadow 5,5 blur 0 #000000
         group#heading-version 0,91.5 0x58
@@ -304,9 +304,9 @@ group#card 0,0 1080x1920
 
 ## without the strain, settled (700 ms)
 group#card 0,0 1080x1920
-  group#plate 192,1204 686x384
-    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #c6f432
-    polygon#plate-fill 0,0 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #111111
+  group#plate 192,1204 686x386
+    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #c6f432
+    polygon#plate-fill 0,0 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #111111
     group#top 0,0 686x76
       group#mods 258,14 390x56
         group#mod-chips-fit 0,0 142x56
@@ -317,8 +317,8 @@ group#card 0,0 1080x1920
             group#mod-chips-chip 74,0 68x56
               rect#mod-chips-strut 14,0 0x56 fill none
               text#mod-chips-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
-    group#heading 38,74 610x306
-      group#heading-rows 0,36.25 610x233.5
+    group#heading 38,74 610x308
+      group#heading-rows 0,37.25 610x233.5
         group#heading-title 0,0 610x91.5
           text#title 0,0 610x0 "Velvet Horizon" display 92 w800 left/top #ffffff shadow 5,5 blur 0 #000000
         group#heading-version 0,91.5 0x58
@@ -342,9 +342,9 @@ group#card 0,0 1080x1920
 
 ## without the pp calculation, settled (700 ms)
 group#card 0,0 1080x1920
-  group#plate 192,1204 686x384
-    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #c6f432
-    polygon#plate-fill 0,0 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #111111
+  group#plate 192,1204 686x386
+    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #c6f432
+    polygon#plate-fill 0,0 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #111111
     group#top 0,0 686x76
       group#mods 258,14 390x56
         group#mod-chips-fit 0,0 142x56
@@ -355,8 +355,8 @@ group#card 0,0 1080x1920
             group#mod-chips-chip 74,0 68x56
               rect#mod-chips-strut 14,0 0x56 fill none
               text#mod-chips-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
-    group#heading 38,74 610x306
-      group#heading-rows 0,36.25 610x233.5
+    group#heading 38,74 610x308
+      group#heading-rows 0,37.25 610x233.5
         group#heading-title 0,0 610x91.5
           text#title 0,0 610x0 "Velvet Horizon" display 92 w800 left/top #ffffff shadow 5,5 blur 0 #000000
         group#heading-version 0,91.5 0x58
@@ -376,9 +376,9 @@ group#card 0,0 1080x1920
 
 ## long names, settled (700 ms)
 group#card 0,0 1080x1920
-  group#plate 192,1204 686x384
-    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #c6f432
-    polygon#plate-fill 0,0 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #111111
+  group#plate 192,1204 686x386
+    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #c6f432
+    polygon#plate-fill 0,0 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #111111
     group#top 0,0 686x76
       group#mods 258,14 390x56
         group#mod-chips-fit 0,0 142x56
@@ -389,8 +389,8 @@ group#card 0,0 1080x1920
             group#mod-chips-chip 74,0 68x56
               rect#mod-chips-strut 14,0 0x56 fill none
               text#mod-chips-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
-    group#heading 38,74 610x306
-      group#heading-rows 0,24.04 610x257.92
+    group#heading 38,74 610x308
+      group#heading-rows 0,25.04 610x257.92
         group#heading-title 0,0 610x115.92
           text#title 0,0 610x0 "A Title So Long That It Has To Be Squeezed…" display 92 w800 left/top #ffffff shadow 5,5 blur 0 #000000
         group#heading-version 0,115.92 0x58
@@ -414,9 +414,9 @@ group#card 0,0 1080x1920
 
 ## long names and stars of two digits, settled (700 ms)
 group#card 0,0 1080x1920
-  group#plate 192,1204 686x384
-    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #c6f432
-    polygon#plate-fill 0,0 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #111111
+  group#plate 192,1204 686x386
+    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #c6f432
+    polygon#plate-fill 0,0 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #111111
     group#top 0,0 686x76
       group#mods 258,14 390x56
         group#mod-chips-fit 0,0 142x56
@@ -427,8 +427,8 @@ group#card 0,0 1080x1920
             group#mod-chips-chip 74,0 68x56
               rect#mod-chips-strut 14,0 0x56 fill none
               text#mod-chips-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
-    group#heading 38,74 610x306
-      group#heading-rows 0,24.04 610x257.92
+    group#heading 38,74 610x308
+      group#heading-rows 0,25.04 610x257.92
         group#heading-title 0,0 610x115.92
           text#title 0,0 610x0 "A Title So Long That It Has To Be Squeezed…" display 92 w800 left/top #ffffff shadow 5,5 blur 0 #000000
         group#heading-version 0,115.92 0x58
@@ -452,9 +452,9 @@ group#card 0,0 1080x1920
 
 ## HR: the bars have a tick (700 ms)
 group#card 0,0 1080x1920
-  group#plate 192,1204 686x384
-    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #c6f432
-    polygon#plate-fill 0,0 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #111111
+  group#plate 192,1204 686x386
+    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #c6f432
+    polygon#plate-fill 0,0 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #111111
     group#top 0,0 686x76
       group#mods 258,14 390x56
         group#mod-chips-fit 0,0 68x56
@@ -462,8 +462,8 @@ group#card 0,0 1080x1920
             group#mod-chips-chip 0,0 68x56
               rect#mod-chips-strut 14,0 0x56 fill none
               text#mod-chips-text 14,28 0x0 "HR" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #ff7a6e
-    group#heading 38,74 610x306
-      group#heading-rows 0,36.25 610x233.5
+    group#heading 38,74 610x308
+      group#heading-rows 0,37.25 610x233.5
         group#heading-title 0,0 610x91.5
           text#title 0,0 610x0 "Velvet Horizon" display 92 w800 left/top #ffffff shadow 5,5 blur 0 #000000
         group#heading-version 0,91.5 0x58
@@ -487,9 +487,9 @@ group#card 0,0 1080x1920
 
 ## EZ: the bars have a tick (700 ms)
 group#card 0,0 1080x1920
-  group#plate 192,1204 686x384
-    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #c6f432
-    polygon#plate-fill 0,0 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #111111
+  group#plate 192,1204 686x386
+    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #c6f432
+    polygon#plate-fill 0,0 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #111111
     group#top 0,0 686x76
       group#mods 258,14 390x56
         group#mod-chips-fit 0,0 68x56
@@ -497,8 +497,8 @@ group#card 0,0 1080x1920
             group#mod-chips-chip 0,0 68x56
               rect#mod-chips-strut 14,0 0x56 fill none
               text#mod-chips-text 14,28 0x0 "EZ" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #8fe3a5
-    group#heading 38,74 610x306
-      group#heading-rows 0,36.25 610x233.5
+    group#heading 38,74 610x308
+      group#heading-rows 0,37.25 610x233.5
         group#heading-title 0,0 610x91.5
           text#title 0,0 610x0 "Velvet Horizon" display 92 w800 left/top #ffffff shadow 5,5 blur 0 #000000
         group#heading-version 0,91.5 0x58
@@ -522,9 +522,9 @@ group#card 0,0 1080x1920
 
 ## DT: bpm and length before the mod (700 ms)
 group#card 0,0 1080x1920
-  group#plate 192,1204 686x384
-    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #c6f432
-    polygon#plate-fill 0,0 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #111111
+  group#plate 192,1204 686x386
+    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #c6f432
+    polygon#plate-fill 0,0 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #111111
     group#top 0,0 686x76
       group#mods 258,14 390x56
         group#mod-chips-fit 0,0 68x56
@@ -532,8 +532,8 @@ group#card 0,0 1080x1920
             group#mod-chips-chip 0,0 68x56
               rect#mod-chips-strut 14,0 0x56 fill none
               text#mod-chips-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
-    group#heading 38,74 610x306
-      group#heading-rows 0,36.25 610x233.5
+    group#heading 38,74 610x308
+      group#heading-rows 0,37.25 610x233.5
         group#heading-title 0,0 610x91.5
           text#title 0,0 610x0 "Velvet Horizon" display 92 w800 left/top #ffffff shadow 5,5 blur 0 #000000
         group#heading-version 0,91.5 0x58
@@ -557,9 +557,9 @@ group#card 0,0 1080x1920
 
 ## every switch off (700 ms)
 group#card 0,0 1080x1920
-  group#plate 192,1204 686x384
-    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #c6f432
-    polygon#plate-fill 0,0 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #111111
+  group#plate 192,1204 686x386
+    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #c6f432
+    polygon#plate-fill 0,0 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #111111
     group#top 0,0 686x76
       group#mods 258,14 390x56
         group#mod-chips-fit 0,0 142x56
@@ -570,8 +570,8 @@ group#card 0,0 1080x1920
             group#mod-chips-chip 74,0 68x56
               rect#mod-chips-strut 14,0 0x56 fill none
               text#mod-chips-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
-    group#heading 38,74 610x306
-      group#heading-rows 0,36.25 610x233.5
+    group#heading 38,74 610x308
+      group#heading-rows 0,37.25 610x233.5
         group#heading-title 0,0 610x91.5
           text#title 0,0 610x0 "Velvet Horizon" display 92 w800 left/top #ffffff shadow 5,5 blur 0 #000000
         group#heading-version 0,91.5 0x58
@@ -595,9 +595,9 @@ group#card 0,0 1080x1920
 
 ## a custom accent (700 ms)
 group#card 0,0 1080x1920
-  group#plate 192,1204 686x384
-    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #c6f432
-    polygon#plate-fill 0,0 0x0 4 points 10,0..0,384 #9be26d8f14 closed fill #111111
+  group#plate 192,1204 686x386
+    polygon#plate-shadow 10,10 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #c6f432
+    polygon#plate-fill 0,0 0x0 4 points 10,0..0,386 #2197d74f55 closed fill #111111
     group#top 0,0 686x76
       group#mods 258,14 390x56
         group#mod-chips-fit 0,0 142x56
@@ -608,8 +608,8 @@ group#card 0,0 1080x1920
             group#mod-chips-chip 74,0 68x56
               rect#mod-chips-strut 14,0 0x56 fill none
               text#mod-chips-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
-    group#heading 38,74 610x306
-      group#heading-rows 0,36.25 610x233.5
+    group#heading 38,74 610x308
+      group#heading-rows 0,37.25 610x233.5
         group#heading-title 0,0 610x91.5
           text#title 0,0 610x0 "Velvet Horizon" display 92 w800 left/top #ffffff shadow 5,5 blur 0 #000000
         group#heading-version 0,91.5 0x58
