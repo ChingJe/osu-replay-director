@@ -5,7 +5,7 @@
 // its default folder (no ORD_DATA_DIR, which would fix it), under the test's temporary folder;
 // deleted items go to a folder of the test instead of the system's trash.
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -187,7 +187,6 @@ describe('the library’s files', () => {
     await saveShot(page, 'library-location-left');
     expect(await left.textContent()).toContain(defaultDir);
     expect(await left.locator('[data-toast-action="open folder"]').isVisible()).toBe(true);
-    await rm(defaultDir, { recursive: true });
     expect((await readdir(path.join(target, 'songs'))).length).toBe(SET_COUNT - 1);
     const info = await page.evaluate(() => window.ord!.invoke('app.info', {}));
     expect(info.ok && info.value.dataDir).toBe(target);
@@ -201,7 +200,7 @@ describe('the library’s files', () => {
     });
     expect(served).toBe(true);
 
-    // And back to the default folder.
+    // And back to the default folder, beside what stayed there.
     await page.click(`${LOCATION_DIALOG} [data-action="reset"]`);
     await page.waitForFunction(
       ({ selector, folder }) =>
@@ -212,6 +211,7 @@ describe('the library’s files', () => {
     expect(await lists()).toEqual(before);
     expect(existsSync(target)).toBe(false);
     expect(await readdir(picked)).toEqual(['notes.txt']);
+    expect(await readFile(path.join(defaultDir, 'mine.txt'), 'utf8')).toBe('not the app’s');
     await page.click(`${LOCATION_DIALOG} [data-action="close"]`);
     await page.waitForSelector(LOCATION_DIALOG, { state: 'detached' });
     // The settings' row follows the moves.
