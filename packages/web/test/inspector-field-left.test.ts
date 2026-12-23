@@ -129,6 +129,8 @@ describe('an answer of the website', () => {
     expect(root.querySelector('.website-line')!.textContent).toBe('after');
 
     const second = field();
+    inspector.update();
+    expect(field()).toBe(second);
     website.retrying = true;
     inspector.update();
     expect(field()).not.toBe(second);
