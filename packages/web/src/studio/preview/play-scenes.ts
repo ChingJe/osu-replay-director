@@ -36,14 +36,32 @@ export interface PlayScenes {
   covers(urls: readonly string[]): Promise<PictureRef[]>;
 }
 
-/** How long the widgets' sources are waited for (they load with the playback), ms. */
+/** How long a thumbnail waits for the widgets' sources before it is drawn without them, ms. */
 const SOURCES_WAIT_MS = 20_000;
 const SOURCES_POLL_MS = 100;
 
+/** Waits until the sources of the widgets have loaded or failed; `false` when `stopped` says so first. */
+async function sourcesSettled(
+  session: () => PlaybackSession | null,
+  stopped: () => boolean,
+): Promise<boolean> {
+  for (;;) {
+    if (stopped()) return false;
+    const current = session();
+    if (current !== null && current.widgetFeed?.isSettled !== false) return true;
+    await new Promise((resolve) => setTimeout(resolve, SOURCES_POLL_MS));
+  }
+}
+
+export function sourcesInTime(session: () => PlaybackSession | null): Promise<boolean> {
+  const started = performance.now();
+  return sourcesSettled(session, () => performance.now() - started > SOURCES_WAIT_MS);
+}
+
 /**
  * Makes the scene data of the play `setup` plays (`session` is the current one: Auto's is made
- * again when Auto is), as an export of it would: null when it cannot be made, or when `signal`
- * aborts first.
+ * again when Auto is), as an export of it would, however long its sources take: null when it
+ * cannot be made, or when `signal` aborts first.
  */
 export async function loadPlayScenes(parts: {
   readonly setup: Pick<PlaybackSetup, 'data' | 'rules' | 'replay'>;
@@ -52,17 +70,10 @@ export async function loadPlayScenes(parts: {
   session(): PlaybackSession | null;
 }): Promise<PlayScenes | null> {
   const { signal } = parts;
-  const started = performance.now();
-  // The sources with the pictures: the scenes show the player's.
-  const ready = (current: PlaybackSession | null): current is PlaybackSession =>
-    current?.widgetSources != null && current.widgetFeed?.isSettled !== false;
-  let session = parts.session();
-  while (!ready(session)) {
-    if (signal.aborted || performance.now() - started > SOURCES_WAIT_MS) return null;
-    await new Promise((resolve) => setTimeout(resolve, SOURCES_POLL_MS));
-    session = parts.session();
-  }
-  const widgets = session.widgetSources!;
+  if (!(await sourcesSettled(parts.session, () => signal.aborted))) return null;
+  const session = parts.session()!;
+  const widgets = session.widgetSources;
+  if (widgets == null) return null;
   const { data, rules, replay } = parts.setup;
   const [md5, online] = await Promise.all([
     // The playback looked the difficulty up already: the library's whole listing is not asked for

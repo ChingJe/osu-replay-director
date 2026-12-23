@@ -50,6 +50,7 @@ export interface TransportDelegate {
   scrubStart(): void;
   scrub(time: number): void;
   scrubEnd(): void;
+  scrubTakeBack(): void;
   /**
    * Called on every animation frame; says what the panel shows: the beatmap time (for the
    * panel's own timeline) and the clock the transport's time text reads, the video's.

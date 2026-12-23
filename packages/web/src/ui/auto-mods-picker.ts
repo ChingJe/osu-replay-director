@@ -15,6 +15,7 @@ import {
   toggleAutoMod,
   withAutoSpeed,
 } from '../playback/auto-mods-edit.ts';
+import { onSlider } from './slider-press.ts';
 import { formatSeconds } from './time-format.ts';
 
 /** What a difficulty plays with before any mods, as the picker compares it. */
@@ -107,15 +108,18 @@ function speedRow(
       'data-field': 'auto-speed',
     },
   });
-  slider.addEventListener('input', () => {
-    output.textContent = `${Number(slider.value).toFixed(2)}×`;
-    const dragged = withAutoSpeed(mods, Number(slider.value));
+  const show = (value: number): void => {
+    output.textContent = `${value.toFixed(2)}×`;
+    const dragged = withAutoSpeed(mods, value);
     showValues(dragged);
     options.onPreview?.(dragged);
+  };
+  onSlider(slider, {
+    move: show,
+    commit: (value) => options.onChange(withAutoSpeed(mods, value)),
+    takeBack: show,
+    drop: show,
   });
-  slider.addEventListener('change', () =>
-    options.onChange(withAutoSpeed(mods, Number(slider.value))),
-  );
   return el('label', { class: 'auto-speed' }, [
     el('span', { text: `${speed.acronym} speed` }),
     slider,

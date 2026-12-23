@@ -588,6 +588,10 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       },
       move: (ms) => playhead.scrubMove(ms),
       end: () => config.controller.scrubEnd(),
+      takeBack: () => {
+        playhead.scrubTakeBack();
+        config.controller.scrubTakeBack();
+      },
     },
     loop: { active: () => hooks.isLooping(), toggle: () => hooks.toggleLoop() },
     soloChanged: () => {

@@ -20,6 +20,7 @@ import { el } from '../dom.ts';
 import { isTextEntry } from '../keys/control-keys.ts';
 import { COMMON_SHORTCUTS, matchShortcut } from '../keys/shortcuts.ts';
 import type { CommonAction } from '../keys/shortcuts.ts';
+import { holdPress } from './held-press.ts';
 import { icon } from './icons.ts';
 import { HIDE_DELAY_MS, VolumeOverlayModel } from './volume-overlay-model.ts';
 import type { Meter, OverlayKey } from './volume-overlay-model.ts';
@@ -328,7 +329,11 @@ export function mountVolumeOverlay(parent: HTMLElement = document.body): () => v
     render();
   });
 
-  let drag: { meter: Meter; y: number } | null = null;
+  let drag: { meter: Meter; y: number; letGo(): void } | null = null;
+  const endDrag = (): void => {
+    drag?.letGo();
+    drag = null;
+  };
   root.addEventListener('pointerdown', (event) => {
     // Pressing the display must not take the keyboard focus from the page (Space would then
     // press the mute button instead of playing).
@@ -338,7 +343,16 @@ export function mountVolumeOverlay(parent: HTMLElement = document.body): () => v
     if (event.target instanceof Element && event.target.closest('[data-volume-overlay="mute"]')) {
       return;
     }
-    drag = { meter, y: event.clientY };
+    endDrag();
+    const was = currentVolume()[meter];
+    const muted = currentMutes();
+    const takeBack = (): void => {
+      endDrag();
+      setVolume(meter, was);
+      if (meter === 'master' || meter === 'listen') setMuted(meter, muted[meter]);
+      render();
+    };
+    drag = { meter, y: event.clientY, letGo: holdPress({ drop: endDrag, takeBack }) };
     root.setPointerCapture(event.pointerId);
   });
   root.addEventListener('pointermove', (event) => {
@@ -347,9 +361,6 @@ export function mountVolumeOverlay(parent: HTMLElement = document.body): () => v
     drag.y = event.clientY;
     render();
   });
-  const endDrag = (): void => {
-    drag = null;
-  };
   root.addEventListener('pointerup', endDrag);
   root.addEventListener('pointercancel', endDrag);
 
@@ -357,6 +368,7 @@ export function mountVolumeOverlay(parent: HTMLElement = document.body): () => v
   render();
   return () => {
     lifetime.abort();
+    endDrag();
     clearTimeout(timer);
     root.remove();
   };

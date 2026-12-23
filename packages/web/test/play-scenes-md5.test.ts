@@ -3,7 +3,7 @@
  * own (Auto), the library's whole listing is asked for once for the playback, not again each time
  * a leaderboard answers and the scene data is made again; another difficulty or another replay
  * is looked up again. The real widget feed, leaderboards and scene data cache, with a bridge that
- * counts what is asked. Every name and number is made up.
+ * counts what is asked. And how long the scene data waits for the playback's sources. Every name and number is made up.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -31,7 +31,11 @@ import { autoFrames } from '../src/playback/auto-frames.ts';
 import { autoRules } from '../src/playback/auto-play.ts';
 import type { PlayData, PlayTarget } from '../src/playback/load.ts';
 import { WidgetFeed, feedWidgets } from '../src/playback/widget-sources.ts';
-import { PlayScenesCache, loadPlayScenes } from '../src/studio/preview/play-scenes.ts';
+import {
+  PlayScenesCache,
+  loadPlayScenes,
+  sourcesInTime,
+} from '../src/studio/preview/play-scenes.ts';
 
 const MD5_A = 'a'.repeat(32);
 const MD5_B = 'b'.repeat(32);
@@ -276,5 +280,70 @@ describe('the MD5 the play’s scene data is looked up by', () => {
     expect(website.listings()).toBe(2);
     expect(website.beatmaps.at(-1)).toBe(MD5_A);
     cache.destroy();
+  });
+});
+
+describe('scene data whose sources are slow', () => {
+  const HOUR = 3_600_000;
+
+  /**
+   * A playback whose widgets have loaded once `settled` says so, of the times they were looked at;
+   * each look at the clock is an hour later.
+   */
+  async function slow(settled: (looks: number) => boolean, hasSources = true) {
+    vi.stubGlobal('window', { ord: bridge().ord });
+    const played = await playback(TARGET_A, null);
+    let looks = 0;
+    const widgetFeed = {
+      get isSettled() {
+        return settled(++looks);
+      },
+      md5Of: async () => MD5_A,
+    };
+    const widgetSources = hasSources ? played.feed.sources : null;
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => (now += HOUR));
+    return {
+      ...played,
+      session: { ...played.session, widgetFeed, widgetSources },
+    } as unknown as Playback;
+  }
+  afterEach(() => vi.restoreAllMocks());
+
+  it('is made when they arrive, however long that took', async () => {
+    const played = await slow((looks) => looks > 3);
+    const { cache, loads } = scenesOf(() => played);
+    const made = await cache.playScenes();
+    expect(made).not.toBeNull();
+    expect(await cache.playScenes()).toBe(made);
+    expect(loads()).toBe(1);
+    cache.destroy();
+  });
+
+  it('is not made for a studio that closed meanwhile', async () => {
+    const played = await slow((looks) => {
+      if (looks === 2) cache.destroy();
+      return looks > 2;
+    });
+    const { cache } = scenesOf(() => played);
+    expect(await cache.playScenes()).toBeNull();
+  });
+
+  it('fails at once when the playback has none', async () => {
+    const played = await slow(() => true, false);
+    const { cache, loads } = scenesOf(() => played);
+    expect(await cache.playScenes()).toBeNull();
+    expect(await cache.playScenes()).toBeNull();
+    expect(loads()).toBe(1);
+    cache.destroy();
+  });
+
+  it('is waited for only so long by a thumbnail', async () => {
+    const never = await slow(() => false);
+    expect(await sourcesInTime(() => never.session as never)).toBe(false);
+    vi.restoreAllMocks();
+    const soon = await slow((looks) => looks > 1);
+    vi.spyOn(performance, 'now').mockReturnValue(0);
+    expect(await sourcesInTime(() => soon.session as never)).toBe(true);
   });
 });

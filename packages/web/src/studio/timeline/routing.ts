@@ -235,7 +235,8 @@ export class PointerRouter {
         if (isClick(event, ev)) deselect();
         return false;
       },
-      cancel: () => this.host.scrub.end(),
+      cancel: () => this.host.scrub.takeBack(),
+      drop: () => this.host.scrub.end(),
     });
   }
 

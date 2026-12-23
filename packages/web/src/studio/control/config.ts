@@ -42,6 +42,7 @@ export interface StudioController {
   scrubStart(): void;
   scrub(time: number): void;
   scrubEnd(): void;
+  scrubTakeBack(): void;
   /** Pauses and moves the playback to beatmap time `time`. */
   seekTo(time: number): void;
   playPause(): void;
