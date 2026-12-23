@@ -12,7 +12,7 @@ import { icon } from '../../ui/icons.ts';
 import type { IconName } from '../../ui/icons.ts';
 import { keepingFocus } from '../../ui/keep-focus.ts';
 import { rowKey } from '../../ui/list-keys.ts';
-import { ListSelection } from '../../ui/list-selection.ts';
+import { ListSelection, nearestKept } from '../../ui/list-selection.ts';
 import { isFolded, takeRevealed, toggleFolded, unfold } from './project-groups.ts';
 import { ProjectPictures } from './project-pictures.ts';
 import { pickBox, unreadableRow, versionRow } from './project-rows.ts';
@@ -71,18 +71,6 @@ function awayNote(folder: string | null): HTMLElement {
 }
 
 const readable = (project: ProjectSummary): boolean => !project.damaged && project.meta !== null;
-
-/** The key still in `kept` nearest after the row `gone` (null: the last one lost), else before it. */
-function nearestKept(
-  before: readonly string[],
-  kept: ReadonlySet<string>,
-  gone: string | null,
-): string | undefined {
-  const at = gone === null ? before.findLastIndex((key) => !kept.has(key)) : before.indexOf(gone);
-  if (at < 0) return undefined;
-  const isKept = (key: string): boolean => kept.has(key);
-  return before.slice(at).find(isKept) ?? before.slice(0, at).findLast(isKept);
-}
 
 export class ProjectsTab {
   readonly element: HTMLElement;

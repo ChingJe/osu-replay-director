@@ -36,6 +36,8 @@ export class StudioPlayhead {
   private wasPlaying = false;
   /** Whether the next scrub move is the press that began it. */
   private pressed = false;
+  /** Where it was when the scrub began, video ms. */
+  private scrubbedFrom = 0;
   /** Whether the playhead was moved since the studio opened (see {@link adoptPlayer}). */
   private moved = false;
 
@@ -55,6 +57,7 @@ export class StudioPlayhead {
   /** A press on the ruler or a lane begins to place the playhead (see {@link scrubMove}). */
   scrubStart(): void {
     this.pressed = true;
+    this.scrubbedFrom = this.videoTime;
   }
 
   /**
@@ -66,6 +69,10 @@ export class StudioPlayhead {
     const how = this.pressed ? 'jump' : 'drag';
     this.pressed = false;
     this.seek(ms, how);
+  }
+
+  scrubTakeBack(): void {
+    this.seek(this.scrubbedFrom, 'drag');
   }
 
   /** Moves the playhead to video time `ms` (`how`: a jump, or the drag of the playhead on the ruler). */

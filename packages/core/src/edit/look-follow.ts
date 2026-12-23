@@ -13,10 +13,18 @@ import type { SceneChoice, SceneLooks } from '../style-packs/scene-styles.ts';
 import { withoutKept } from '../styles/kept-options.ts';
 import type { ThumbnailDesign } from '../thumbnail/design.ts';
 import type { BackgroundLook } from './build-timeline.ts';
-import type { EditTimeline, ElementClip, SceneClip, VideoClip } from './edit-timeline.ts';
+import type {
+  ClipTransform,
+  EditTimeline,
+  ElementClip,
+  PlayfieldClip,
+  SceneClip,
+  VideoClip,
+} from './edit-timeline.ts';
 import { mergeOne } from './look-merge-one.ts';
 import type { Valued } from './look-merge-one.ts';
 import type { Appearances } from './play-facts.ts';
+import { withDrawnPlayfield } from './playfield-box.ts';
 import { presetScenesLookOf } from './preset-scenes-apply.ts';
 import { presetTracksLookOf } from './preset-tracks-apply.ts';
 import { layLayoutPresetTracks } from './preset-tracks-place.ts';
@@ -60,6 +68,9 @@ export type PlacedClip =
   | { readonly kind: 'element'; readonly type: string }
   | { readonly kind: 'scene'; readonly scene: SceneKind };
 
+/** The place `modifiedPlaces` names the playfield clips by: `playfield` in `layout.json`. */
+export const PLAYFIELD_PLACE = 'playfield';
+
 /** What the merge made of a clip of the link. */
 export interface MergedClip {
   readonly track: string;
@@ -78,6 +89,8 @@ export interface LookFollowInput {
   readonly placeOf: (clip: PlacedClip) => string | null;
   /** The place of the thumbnail. */
   readonly thumbnailPlace: string;
+  /** Whether the look says where the playfield is: only a vertical one without a horizontal picture does. */
+  readonly placesPlayfield: boolean;
   /**
    * What the version applied last gives (the parts of the layout preset its folder makes); null
    * when none was applied: the styles change and the values stay as they are.
@@ -176,7 +189,15 @@ function differingPlaces(input: LookFollowInput): Set<string> {
   if (next.thumb !== undefined && !sameData(plain(next.thumb), plain(base?.thumb))) {
     out.add(input.thumbnailPlace);
   }
+  if (input.placesPlayfield && !sameData(savedPlayfield(base), savedPlayfield(next))) {
+    out.add(PLAYFIELD_PLACE);
+  }
   return out;
+}
+
+function savedPlayfield(parts: LookParts | null): ClipTransform | undefined {
+  const entry = parts?.tracks?.video.find((track) => 'role' in track && track.role === 'playfield');
+  return entry !== undefined && 'role' in entry ? entry.transform : undefined;
 }
 
 /** The places the element tracks of `parts` are for (a track is for the places of its clips). */
@@ -469,6 +490,48 @@ function mergedClips(
   return result;
 }
 
+/** The playfield clips of `project`, each merged by its own place as an element is by its. */
+function mergedPlayfields(
+  project: LookProject,
+  input: LookFollowInput,
+  differing: ReadonlySet<string> | null,
+  told: Told,
+): Map<string, VideoClip> {
+  const result = new Map<string, VideoClip>();
+  const { mode, baseParts } = mergeSetup(input);
+  if (!input.placesPlayfield || input.next.tracks === undefined) return result;
+  if (differing !== null && !differing.has(PLAYFIELD_PLACE)) return result;
+  if (mode !== 'replace' && !holdsLook(project, input)) return result;
+  const { timeline } = project;
+  const tracksContext = { appears: input.appears, styles: input.context.styles };
+  const nextOf = presetTracksLookOf(timeline, input.next.tracks, tracksContext);
+  const baseOf =
+    baseParts?.tracks === undefined
+      ? null
+      : presetTracksLookOf(timeline, baseParts.tracks, tracksContext);
+  const placeOf = (clip: PlayfieldClip) => withDrawnPlayfield(clip.transform);
+  const merge = (mine: PlayfieldClip, track: string): MergedClip | null => {
+    const next = nextOf(mine, track)?.clip as PlayfieldClip | undefined;
+    const base = baseOf?.(mine, track)?.clip as PlayfieldClip | undefined;
+    if (next === undefined || (mode === 'merge' && base === undefined)) return null;
+    const same = sameData(placeOf(mine), placeOf(next));
+    const taken = mode === 'replace' || sameData(placeOf(mine), placeOf(base!));
+    const made = taken && !same ? next : null;
+    return { track, where: '', made, modified: taken || same ? [] : ['place'] };
+  };
+  for (const track of timeline.video) {
+    for (const clip of track.clips) {
+      if (clip.kind !== 'playfield') continue;
+      const merged = input.memo?.get(clip) ?? merge(clip, track.id);
+      if (merged === null) continue;
+      input.memo?.set(clip, merged);
+      told.add(merged.modified, PLAYFIELD_PLACE);
+      if (merged.made !== null) result.set(clip.id, merged.made);
+    }
+  }
+  return result;
+}
+
 /** The new-card looks and the thumbnail after the merge of their values. */
 function mergedLooks<P extends LookProject>(
   project: P,
@@ -556,7 +619,8 @@ function swapsOf(places: LookFollowInput['places']): StyleVersionSwap[] {
  * (`presetTracksLookOf`, `presetScenesLookOf`): an item the person left as the version applied
  * last gave it takes the new version's value, an item they changed stays theirs. A clip that is
  * not of the link is never touched, nor are the values of a clip of the link the layout has no
- * place for. A kind of element the new version lacks keeps its clips.
+ * place for. A kind of element the new version lacks keeps its clips. The playfield clips have the
+ * place `playfield` gives, while the project holds something of the link.
  *
  * The project itself is returned when nothing changes (and always for `compare`).
  */
@@ -582,7 +646,10 @@ export function followLook<P extends LookProject>(
   let gave: string[] = [];
   let limited = false;
   if (!skip && (differing === null || differing.size > 0)) {
-    const merged = mergedClips(project.timeline, timeline, input, differing, told);
+    const merged = new Map([
+      ...mergedClips(project.timeline, timeline, input, differing, told),
+      ...mergedPlayfields(project, input, differing, told),
+    ]);
     if (merged.size > 0 && input.mode !== 'compare') {
       valued = {
         ...timeline,

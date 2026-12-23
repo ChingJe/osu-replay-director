@@ -1,8 +1,16 @@
 // Checks of `launchDrawing`, which makes a launch again when the window of the app never draws a
-// frame (see its comment), with fake apps: no Electron is started.
+// frame (see its comment), with fake apps: no Electron is started or asked for.
 import type { ElectronApplication, Page } from 'playwright';
 import { describe, expect, it, vi } from 'vitest';
-import { frameHasPassed, launchDrawing } from './launch.ts';
+import { appLaunch, frameHasPassed, launchDrawing } from './launch.ts';
+
+const electronExecutable = vi.hoisted(() => vi.fn(() => 'the-executable'));
+vi.mock('./electron-env.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./electron-env.ts')>()),
+  electronExecutable,
+}));
+// Read before any test: Vitest clears the calls of a mock before each one.
+const askedAtLoad = electronExecutable.mock.calls.length;
 
 /** A fake launch whose n-th app draws (or not) as `draws[n]` says; `closed` counts the closes. */
 function fakeLaunches(
@@ -35,6 +43,13 @@ function fakeLaunches(
   };
   return { state, launch };
 }
+
+describe('appLaunch', () => {
+  it('asks for the executable of Electron only when it is read, not when loaded', () => {
+    expect(askedAtLoad).toBe(0);
+    expect(appLaunch.executablePath).toBe('the-executable');
+  });
+});
 
 describe('launchDrawing', () => {
   it('keeps the first app when its window draws a frame', async () => {

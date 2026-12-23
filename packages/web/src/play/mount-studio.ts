@@ -23,7 +23,8 @@ import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-librar
 import type { StartSeedSource } from '../layout-presets/start-seed-source.ts';
 import { tellOfStudioSong } from '../audio/long-song.ts';
 import { beatmapVideoFile } from '../assets/beatmap-video-import.ts';
-import { PlayScenesCache, loadPlayScenes } from '../studio/preview/play-scenes.ts';
+import { PlayScenesCache, loadPlayScenes, sourcesInTime } from '../studio/preview/play-scenes.ts';
+import type { PlayScenes } from '../studio/preview/play-scenes.ts';
 import { showSongNotice } from './song-notice.ts';
 import { exposeScenesHook } from './test-hook.ts';
 import { Studio } from '../studio/studio.ts';
@@ -83,14 +84,18 @@ export interface StudioHost {
 
 /**
  * Where the thumbnail of the play `host` plays takes its data: the play's scene data (as its
- * scenes show it); without it (it could not be made), what the beatmap and the replay's header
- * say.
+ * scenes show it); without it (it could not be made, or takes too long), what the beatmap and the
+ * replay's header say.
  */
 function thumbnailHost(host: StudioHost, scenes: PlayScenesCache): ThumbnailHost {
+  const playScenes = async (): Promise<PlayScenes | null> =>
+    (await sourcesInTime(() => host.controller.current?.session ?? null))
+      ? scenes.playScenes()
+      : null;
   return {
     retry: () => scenes.retry(),
     async projectData(query) {
-      const [played, skin] = await Promise.all([scenes.playScenes(), skinName(host.target.skinId)]);
+      const [played, skin] = await Promise.all([playScenes(), skinName(host.target.skinId)]);
       const { data, replay } = host.setup;
       const { metadata } = data.parsed;
       const map = `${metadata.artist} - ${metadata.title} [${metadata.version}]`;
@@ -155,6 +160,7 @@ export function mountStudio(host: StudioHost): Studio {
       scrubStart: () => controller.scrubStart(),
       scrub: (time) => controller.scrub(time),
       scrubEnd: () => controller.scrubEnd(),
+      scrubTakeBack: () => controller.scrubTakeBack(),
       seekTo: (time) => controller.seekTo(time),
       playPause: () => controller.playPause(),
       get playing() {

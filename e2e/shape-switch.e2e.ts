@@ -4,6 +4,8 @@
 // horizontal one however old it is, or the vertical one when there is no other.
 import { readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { timelineEnd } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
@@ -12,9 +14,10 @@ import { probe } from './export-run.ts';
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
+import { onFrameGrid, playStart, previewHash, previewLevel } from './preview-rig.ts';
 import { flushSaves, savedProject, savedProjectWhen } from './saved.ts';
 import { leaveToLibrary } from './screen-report.ts';
-import { saveShot } from './shots.ts';
+import { saveShot, saveShotOf } from './shots.ts';
 import { addElement } from './studio-elements.ts';
 import { spacedBy, untilValue } from './timing.ts';
 import { expectWholeBar } from './top-bar.ts';
@@ -22,6 +25,8 @@ import { expectWholeBar } from './top-bar.ts';
 /** Closed lists stay on the page: only the open menu is meant. */
 const MENU = '.menu.is-open';
 const START = `${MENU} [data-item="vertical-start"]`;
+const SHRINK = 'Shrink this layout';
+const ARC = 'Arc Vertical';
 const VERTICAL_ITEM = `${MENU} [data-item="vertical-version"]`;
 /** Versions are ordered by the time of their files, in whole milliseconds. */
 const DISTINCT_TIME_MS = 30;
@@ -32,6 +37,8 @@ let replayFile: string;
 let horizontal = '';
 let vertical = '';
 
+const start = (name: string) => page.locator(START, { hasText: name });
+const clipsOf = (timeline: EditTimeline) => timeline.video.flatMap((track) => track.clips);
 const side = (shape: 'horizontal' | 'vertical') => `[data-studio="shape"] [data-shape="${shape}"]`;
 const projectsDir = () => path.join(launched.dataDir, 'projects');
 
@@ -96,25 +103,35 @@ describe('a horizontal and a vertical version of a replay', () => {
       timeoutMs: 120_000,
     });
     const before = await readFile(await fileOf(horizontal));
-    await page.click(side('vertical'));
-    await page.waitForSelector(START);
-    expect(await page.locator(START).last().innerText()).toContain('Shrink this layout');
-    await waitForStableLayout(page, [MENU, START]);
-    const menu = await page.locator(MENU).evaluate((node) => {
-      const box = node.getBoundingClientRect();
-      const middle = box.left + box.width / 2;
-      return {
-        cut: node.scrollWidth - node.clientWidth,
-        onTop: node.contains(document.elementFromPoint(middle, box.top + 3)),
-      };
-    });
-    expect(menu).toEqual({ cut: 0, onTop: true });
-    await saveShot(page, 'shape-switch-start');
+    for (const [width, height] of [
+      [1280, 720],
+      [1600, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.click(side('vertical'));
+      await page.waitForSelector(START);
+      expect(await page.locator(START).count()).toBe(2);
+      for (const name of [SHRINK, ARC]) expect(await start(name).count(), name).toBe(1);
+      await waitForStableLayout(page, [MENU, START]);
+      const menu = await page.locator(MENU).evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        const middle = box.left + box.width / 2;
+        const parts = [node, ...node.querySelectorAll<HTMLElement>('.menu__item, .shortcut')];
+        return {
+          cut: Math.max(...parts.map((part) => part.scrollWidth - part.clientWidth)),
+          low: Math.max(...parts.map((part) => part.scrollHeight - part.clientHeight)),
+          onTop: node.contains(document.elementFromPoint(middle, box.top + 3)),
+        };
+      });
+      expect(menu, `${width}`).toEqual({ cut: 0, low: 0, onTop: true });
+      await saveShot(page, `shape-switch-start-${width}`);
+      if (width === 1280) await page.keyboard.press('Escape');
+    }
     // Closing the menu makes nothing.
     await page.keyboard.press('Escape');
     expect(await verticalIds()).toEqual([]);
     await page.click(side('vertical'));
-    await page.locator(START).last().click();
+    await start(SHRINK).click();
     await page.waitForSelector('.toast:has-text("The 16:9 version is unchanged.")');
     await shapeOpen('vertical');
     const made = await verticalIds();
@@ -188,12 +205,49 @@ describe('a horizontal and a vertical version of a replay', () => {
     await page.click(VERTICAL_ITEM);
     await page.waitForSelector(START, { timeout: 60_000 });
     await shapeOpen('horizontal');
-    await page.locator(START).last().click();
+    await page.keyboard.press('Escape');
+    // The texts of the tests before stand over the opening cards, which would then stay.
+    const { timeline } = (await savedProject(page)).project;
+    const texts = clipsOf(timeline).filter(
+      (clip) => clip.kind === 'element' && clip.type === 'text',
+    );
+    expect(texts.length).toBeGreaterThan(0);
+    const refused = await page.evaluate(
+      (clips) => window.__ordTestEdit!({ op: 'delete', clips, alone: false }),
+      texts.map(({ id }) => id),
+    );
+    expect(refused).toBeNull();
+    await page.click(side('vertical'));
+    await start(ARC).click();
     await shapeOpen('vertical');
     const made = await verticalIds();
     expect(made).toHaveLength(1);
     vertical = made[0]!;
   });
+
+  it('opens that one on the play, and ends it with the results over the play', async () => {
+    const { timeline } = (await savedProject(page)).project;
+    const cards = clipsOf(timeline).filter((clip) => clip.kind === 'scene');
+    expect(cards.map(({ scene }) => scene)).toEqual(['beatmapCard', 'results']);
+    const [beatmap, results] = cards;
+    expect(playStart(timeline)).toBe(0);
+    expect([beatmap!.start, beatmap!.duration]).toEqual([0, 2000]);
+    expect(results!.duration).toBeCloseTo(5000, 3);
+    expect(timelineEnd(timeline)).toBeCloseTo(results!.start + 5000, 3);
+    // The play is there from the first frame, and goes on under both cards.
+    expect(await previewLevel(page, 0)).toBeGreaterThan(5);
+    for (const [name, ms] of [
+      ['0s', 0],
+      ['1s', 1000],
+      ['2.5s', 2500],
+      ['results', results!.start + 2500],
+    ] as const) {
+      await previewHash(page, onFrameGrid(ms));
+      const url = await page.evaluate(() => window.__ordTestPreview!.png());
+      await saveShotOf(() => Buffer.from(url!.split(',')[1]!, 'base64'), `shape-opening-${name}`);
+    }
+    await saveShot(page, 'shape-opening-studio');
+  }, 180_000);
 
   it('opens the vertical version when there is no horizontal one', async () => {
     const file = await fileOf(horizontal);

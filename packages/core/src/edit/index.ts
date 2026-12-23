@@ -11,6 +11,7 @@ export type * from './ops/timeline-edit.ts';
 export { applyEdit } from './ops/apply-edit.ts';
 export { lockedPastEnd, videoEndsRefusal } from './ops/video-ends.ts';
 export type { VideoEnd } from './ops/video-ends.ts';
+export { holdsPlay, openedOnPlay, resultsOverPlay } from './ops/vertical-ends.ts';
 export { buildEditTimeline, DEFAULT_BACKGROUNDS } from './build-timeline.ts';
 export type { BackgroundDefaults, BackgroundLook } from './build-timeline.ts';
 export { resolveClipLooks } from './resolve-clip-looks.ts';
@@ -173,9 +174,9 @@ export {
   swapTimelineStyles,
 } from './style-versions.ts';
 export type { StylePick, StyleVersionContext, StyleVersionSwap } from './style-versions.ts';
-export { followLook, holdsLook, placesOfTracks } from './look-follow.ts';
+export { PLAYFIELD_PLACE, followLook, holdsLook, placesOfTracks } from './look-follow.ts';
 export type { LookFollowInput, PlaceVersions, PlacedClip } from './look-follow.ts';
-export { HORIZONTAL_PLAYFIELD } from './shrink-frame.ts';
+export { BACKDROP_TRACK, HORIZONTAL_PLAYFIELD } from './shrink-frame.ts';
 export { shrunkTracks } from './shrink-tracks.ts';
 export { shrunkScenes } from './shrink-transform.ts';
 export type { ShrinkContext, ShrinkableElement } from './shrink-transform.ts';
@@ -183,5 +184,6 @@ export {
   /** @internal Not used by another package yet. */
   shrunkTimeline,
   withHorizontalPicture,
+  withoutAdded,
   withoutHorizontalPicture,
 } from './shrink-timeline.ts';

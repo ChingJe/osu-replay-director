@@ -146,7 +146,7 @@ describe('the layout preset new projects start from', () => {
     );
     expect(options).toEqual([
       'Default',
-      ...BUILTIN_LAYOUT_PRESETS.map((preset) => preset.name),
+      ...BUILTIN_LAYOUT_PRESETS.filter(({ shape }) => shape === undefined).map(({ name }) => name),
       REASON_NAME,
     ]);
     await saveShot(page, 'settings-start-rows');

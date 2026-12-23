@@ -17,7 +17,7 @@ import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import type { StyleNeed } from '../styles/registry.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import { FOLLOW_VALUES } from './follow-names.ts';
-import { FORMAT_VERSION_3, FORMAT_VERSION_4 } from './types.ts';
+import { FORMAT_VERSION_3, FORMAT_VERSION_4, FORMAT_VERSION_5 } from './types.ts';
 
 /** The types an expression can have. `null` (no data) is a value of every type. */
 export type ExprType =
@@ -277,6 +277,22 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'beatmap.artist': general('text', 'Artist of the beatmap.'),
   'beatmap.version': general('text', 'Difficulty name of the beatmap.'),
   'beatmap.creator': general('text', 'Mapper of the beatmap.'),
+  'beatmap.stars': {
+    ...general(
+      'number',
+      'Star rating of the whole beatmap under the play’s mods, the same all through the play (`stars` follows the play).',
+      { need: 'performance' },
+    ),
+    since: FORMAT_VERSION_5,
+  },
+  'beatmap.stars.text': {
+    ...general(
+      'text',
+      '`beatmap.stars` as written, rounded down to two decimals, with no star (`5.99` for 5.996).',
+      { need: 'performance' },
+    ),
+    since: FORMAT_VERSION_5,
+  },
   'beatmap.bpm': general(
     'number',
     'Tempo as heard, as the BPM widget shows it (it ignores a line with a beat length of 0 or less); no value without timing points. In a scene the name is the scene field of the same name (see Scenes).',

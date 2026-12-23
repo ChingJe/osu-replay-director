@@ -132,7 +132,17 @@ describe('Shrink this layout', () => {
     const [backdrop, ...backgrounds] = kind(made.timeline, 'background');
     expect(made.timeline.video[0]!.clips).toEqual([backdrop]);
     expect(clipDuration(backdrop!, 1)).toBe(timelineEnd(project.timeline));
-    expect(backgrounds.map((clip) => clip.transform.rect)).toEqual(backgrounds.map(() => BAND));
+    // A card in a vertical style fills the frame, and so does the background under it.
+    const full = new Set(
+      cardClipsOf(made.timeline)
+        .filter((card) => currentStyles().get(card.styleId)?.orientation === 'vertical')
+        .map((card) => backgroundsOfCards(made.timeline).get(card.id)),
+    );
+    expect(full.size).toBe(2);
+    expect(backgrounds).toHaveLength(4);
+    for (const { id, transform } of backgrounds) {
+      expect(transform.rect, id).toEqual(full.has(id) ? null : BAND);
+    }
   });
 
   it('keeps a failed replay’s failure effect over the smaller play', async () => {
@@ -273,15 +283,18 @@ describe('a built-in vertical layout preset', () => {
   });
 
   it('gives its places and styles, and keeps the skin, the colours, the sound and the marks', async () => {
-    const was = { ...newProject(), inOut: { in: 2000, out: null } };
+    const was = { ...newProject(), inOut: { in: 11_000, out: null } };
     for (const clip of elementClipsOf(was.timeline))
       clip.theme = { ...clip.theme, accent: '#123456' } as never;
     const [start] = starts([VERTICAL]);
     await start!.prepare(was);
     const { project } = start!.make(was)!;
     expect(shapeOf(project.timeline)).toBe('vertical');
-    expect(project.inOut).toEqual(was.inOut);
-    expect(project.timeline.audio).toEqual(was.timeline.audio);
+    // The play starts 10 s earlier than after the cards of the horizontal version.
+    expect(project.inOut).toEqual({ in: 1000, out: null });
+    const stems = (timeline: EditTimeline) =>
+      timeline.audio.map(({ id, volumeDb, clips }) => [id, volumeDb, clips[0]?.kind]);
+    expect(stems(project.timeline)).toEqual(stems(was.timeline));
     const looks = (timeline: EditTimeline) =>
       kind(timeline, 'playfield').map((clip) => (clip as { skinId?: string }).skinId);
     expect(looks(project.timeline)).toEqual(looks(was.timeline));
@@ -294,20 +307,27 @@ describe('a built-in vertical layout preset', () => {
     for (const styleId of styles) expect(saved).toContain(styleId);
   });
 
-  it('darkens the play under a results card that has no background of its own', async () => {
-    const was = structuredClone(newProject());
+  it('darkens the play under a results card, wherever that has no background of its own', async () => {
+    const results = (project: StudioProject) =>
+      cardClipsOf(project.timeline).find((card) => card.scene === 'results')!;
+    const was = newProject();
     const [start] = starts([VERTICAL]);
     await start!.prepare(was);
-    const own = cardClipsOf(start!.make(was)!.project.timeline).find((c) => c.scene === 'results');
-    expect(own!.behind).toBeUndefined();
-    const results = cardClipsOf(was.timeline).find((card) => card.scene === 'results')!;
-    const under = backgroundsOfCards(was.timeline).get(results.id)!;
-    for (const track of was.timeline.video) {
+    const made = start!.make(was)!.project;
+    expect(results(made).behind?.dim).toBeGreaterThan(0);
+    expect(backgroundsOfCards(made.timeline).has(results(made).id)).toBe(false);
+    // One that was moved keeps the background it came with, and is not darkened twice.
+    const moved = edited(was, { op: 'endVideoAt', at: 15_000 });
+    const own = start!.make(moved)!.project;
+    expect(results(own).behind).toBeUndefined();
+    expect(backgroundsOfCards(own.timeline).has(results(own).id)).toBe(true);
+    const bare = structuredClone(moved);
+    const under = backgroundsOfCards(bare.timeline).get(results(bare).id)!;
+    for (const track of bare.timeline.video) {
       track.clips = track.clips.filter((clip) => clip.id !== under);
     }
-    was.timeline.links = [];
-    const over = cardClipsOf(start!.make(was)!.project.timeline).find((c) => c.scene === 'results');
-    expect(over!.behind?.dim).toBeGreaterThan(0);
+    bare.timeline.links = [];
+    expect(results(start!.make(bare)!.project).behind?.dim).toBeGreaterThan(0);
   });
 });
 

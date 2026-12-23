@@ -75,6 +75,7 @@ function createPanel(ctx: PlayContext, setup: PlaybackSetup): PlayerPanel {
       scrubStart: () => controller.scrubStart(),
       scrub: (time) => controller.scrub(time),
       scrubEnd: () => controller.scrubEnd(),
+      scrubTakeBack: () => controller.scrubTakeBack(),
       setSpeed: (speed) => controller.setSpeed(speed),
       setVolume: (next) => {
         ctx.volume = next;

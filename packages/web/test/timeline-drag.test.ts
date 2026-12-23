@@ -7,6 +7,7 @@ function setUp() {
     scrubStart: () => void calls.push('start'),
     scrub: (time) => void calls.push(`scrub ${time}`),
     scrubEnd: () => void calls.push('end'),
+    scrubTakeBack: () => void calls.push('take back'),
   });
   return { drag, calls };
 }
@@ -38,6 +39,17 @@ describe('dragging the timeline', () => {
     drag.move(300, 0);
     drag.move(400, 2);
     expect(calls).toEqual(['start', 'scrub 100', 'end']);
+  });
+
+  it('is taken back once, and moves nothing after that', () => {
+    const { drag, calls } = setUp();
+    drag.takeBack();
+    drag.press(100);
+    drag.takeBack();
+    drag.move(200, 1);
+    drag.end();
+    drag.takeBack();
+    expect(calls).toEqual(['start', 'scrub 100', 'take back']);
   });
 
   it('ignores a second press during a drag', () => {

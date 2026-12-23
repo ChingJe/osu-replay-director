@@ -325,10 +325,11 @@ describe('the picture --style-preview writes', () => {
   ): Promise<void> {
     const plan = previewPlan(check.folder!, null);
     const whole = await harness.page.evaluate(
-      ({ drawn: styles, placed }) => window.__lookChecks!.whole(styles, placed),
+      ({ drawn: styles, placed, shape }) => window.__lookChecks!.whole(styles, placed, shape),
       {
         drawn: plan.job.styles.map((style) => ({ ...style, sha256: null })),
         placed: plan.job.whole,
+        shape: plan.job.shape,
       } as never,
     );
     expect((await readFile(path.join(pictures, 'whole.png'))).equals(bytes(whole))).toBe(true);

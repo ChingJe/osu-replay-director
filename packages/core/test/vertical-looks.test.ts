@@ -1,0 +1,567 @@
+/** The styles, the cards and the layout preset of a look made for vertical videos. */
+import { describe, expect, it } from 'vitest';
+import { fontMeasurer } from '../../../test-support/font-measurer.ts';
+import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
+import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
+import { savedElementClips } from '../src/edit/preset-tracks.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
+import { builtinAsLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
+import { shapeOfLayoutPreset } from '../src/layout-presets/layout-preset.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
+import type { FrameNode, RectFrame } from '../src/style-packs/run/frame-types.ts';
+import { PlaceTimeline } from '../src/style-packs/run/follow-places.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
+import { REFERENCE_FRAMES } from '../src/styles/reference-frame.ts';
+import type { LayoutRect } from '../src/styles/reference-frame.ts';
+import { verticalStyleOf } from '../src/styles/style-shape.ts';
+import { shapeBounds, strays } from '../src/style-folders/shape-bounds.ts';
+import { ARC_THEME } from '../src/theme/theme.ts';
+import { AUTO, OFFLINE, ONLINE, byId, cardFrame, placed } from './card-fixtures.ts';
+import { lookCases } from './look-cases.ts';
+import { TIME } from '../src/style-folders/hud-states.ts';
+import { frameIn, longBoard } from './set-pack-states.ts';
+import type { PackState } from './set-pack-states.ts';
+import { MEASURER } from './style-pack-run-fixtures.ts';
+
+const VERTICAL = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
+  (manifest) => manifest.orientation === 'vertical',
+);
+const pack = (id: string): StylePackManifest =>
+  VERTICAL.find((manifest) => manifest.id === `builtin:${id}`)!;
+
+const texts = (nodes: readonly FrameNode[]): Record<string, string> =>
+  Object.fromEntries(
+    placed(nodes).flatMap(({ node }) =>
+      node.type === 'text' && node.opacity > 0 && node.id !== null ? [[node.id, node.text]] : [],
+    ),
+  );
+
+describe('the vertical styles of Arc', () => {
+  it('are of five elements and two cards, each found from the horizontal ones of the look', () => {
+    expect(VERTICAL.map(({ id }) => id)).toEqual([
+      'builtin:mapInfo.arc-vertical',
+      'builtin:playerInfo.arc-vertical',
+      'builtin:combo.arc-vertical',
+      'builtin:pp.arc-vertical',
+      'builtin:leaderboard.arc-vertical',
+      'builtin:beatmapCard.arc-vertical',
+      'builtin:results.arc-vertical',
+    ]);
+    for (const id of ['playerInfo.arc', 'combo.arc-track', 'leaderboard.arc-chase', 'results.arc'])
+      expect(verticalStyleOf(BUILTIN_STYLES, `builtin:${id}`)?.id).toBe(
+        `builtin:${id.split('-')[0]}-vertical`,
+      );
+  });
+
+  it('stand in the vertical frame', () => {
+    for (const { id, box, place } of VERTICAL) {
+      const own = { ...place, width: box.width, height: box.height };
+      expect(within(own, REFERENCE_FRAMES.vertical), id).toBe(true);
+    }
+  });
+});
+
+function within(box: LayoutRect, room: LayoutRect): boolean {
+  return (
+    box.x >= room.x &&
+    box.y >= room.y &&
+    box.x + box.width <= room.x + room.width &&
+    box.y + box.height <= room.y + room.height
+  );
+}
+
+describe('every vertical style, in every state', () => {
+  const cases = lookCases().filter(({ pack: id }) => id.endsWith('-vertical'));
+
+  it('is looked at with ordinary and extreme data', () => {
+    expect(new Set(cases.map((found) => found.pack)).size).toBe(VERTICAL.length);
+    for (const { id } of VERTICAL) {
+      const tiers = cases.filter((found) => found.pack === id).map(({ tier }) => tier);
+      expect(new Set(tiers), id).toEqual(new Set(['ordinary', 'extreme']));
+    }
+  });
+
+  it.each([
+    ['fixed-width', MEASURER],
+    ['pessimistic', PESSIMISTIC_MEASURER],
+  ] as const)('has its texts in its box, none over another (%s)', (_, measurer) => {
+    const found = cases.flatMap((entry) => {
+      const { violations } = checkTextBoxes(entry.frame(measurer, entry.moments[0]!), entry.box);
+      return violations.map(
+        ({ rule, a, b, detail }) => `${entry.pack} ${entry.where}: ${rule} ${a} ${b} ${detail}`,
+      );
+    });
+    expect(found).toEqual([]);
+  });
+
+  it('has its shapes in its box', () => {
+    const found = cases.flatMap((entry) =>
+      strays(entry.box, entry.frame(MEASURER, entry.moments[0]!)).map(
+        (stray) => `${entry.pack} ${entry.where}: ${stray}`,
+      ),
+    );
+    expect(found).toEqual([]);
+  });
+});
+
+/** What the board says for the play at `place` (0 is first) of three scores. */
+function board(place: number, state: Partial<PackState> = {}): Record<string, string> {
+  const rows = longBoard(3, place).map((row) => (row.live === true ? { ...row, pp: 650 } : row));
+  const values = {
+    pp: 650,
+    score: 9_000_000,
+    'leaderboard.rows': rows,
+    'leaderboard.order': 'pp',
+    ...state.values,
+  };
+  return texts(
+    frameIn(pack('leaderboard.arc-vertical'), { name: 'board', ...state, values }, ARC_THEME),
+  );
+}
+
+describe('the place on the leaderboard', () => {
+  it('is over the gap to the next place and who holds it', () => {
+    expect(board(2)).toEqual({ rank: '#3', gap: '49', 'gap-unit': 'pp', rival: 'Rival 2' });
+  });
+
+  it('says how far a play that is first is ahead, and of whom', () => {
+    expect(board(0)).toEqual({ rank: '#1', gap: '52', 'gap-unit': 'pp', rival: 'Rival 1' });
+  });
+
+  it('says who is behind a play that is first past the break of a place not known', () => {
+    const rows = longBoard(3, 0, false);
+    expect(board(0, { values: { 'leaderboard.rows': rows } })).toMatchObject({
+      rank: '—',
+      rival: 'Rival 1',
+    });
+  });
+
+  it('says only the place of a play that is alone', () => {
+    const rows = longBoard(1, 0).filter((row) => row.live === true);
+    expect(board(0, { values: { 'leaderboard.rows': rows } })).toEqual({ rank: '#1' });
+  });
+
+  it('keeps the name when the pp is not known, and says a place below the list as a dash', () => {
+    expect(board(2, { values: { pp: null } })).toEqual({ rank: '#3', rival: 'Rival 2' });
+    expect(board(2, { values: { 'leaderboard.rows': longBoard(3, 3, false) } })).toMatchObject({
+      rank: '—',
+      rival: 'Rival 3',
+    });
+  });
+
+  it.each([
+    ['fixed-width', MEASURER],
+    ['pessimistic', PESSIMISTIC_MEASURER],
+    ['real', fontMeasurer(ARC_THEME.fonts)],
+  ] as const)('has room for the widest name beside the longest gap (%s)', (_, measurer) => {
+    const wide = 'W'.repeat(15);
+    for (const place of [0, 1]) {
+      for (const order of ['pp', 'score']) {
+        const rows = longBoard(3, place).map((row) =>
+          row.live === true ? row : { ...row, name: wide, pp: 1399.9, score: 2_147_483_647 },
+        );
+        const values = {
+          pp: 0,
+          score: 0,
+          'leaderboard.rows': rows,
+          'leaderboard.order': order,
+        };
+        const manifest = pack('leaderboard.arc-vertical');
+        const frame = frameIn(manifest, { name: 'wide', values, measurer }, ARC_THEME);
+        expect(texts(frame).rival).toBe(wide);
+        // A name is made smaller rather than cut, also past what the checker calls readable.
+        const { violations } = checkTextBoxes(frame, manifest.box, measurer);
+        expect(violations.filter(({ rule }) => rule !== 'squashed')).toEqual([]);
+      }
+    }
+  });
+
+  it('writes the gap of a leaderboard by score without a unit, a long one shortened', () => {
+    const by = (score: number) => board(2, { values: { 'leaderboard.order': 'score', score } });
+    expect(by(9_000_000)).toEqual({ rank: '#3', gap: '64,770', rival: 'Rival 2' });
+    expect(by(4_064_770)).toEqual({ rank: '#3', gap: '5.00M', rival: 'Rival 2' });
+  });
+
+  it('draws nothing without a leaderboard', () => {
+    expect(board(2, { values: { 'leaderboard.rows': null } })).toEqual({});
+  });
+
+  it('flashes and slides while the play passes a row, and rests after', () => {
+    const at = (since: number) =>
+      placed(
+        frameIn(
+          pack('leaderboard.arc-vertical'),
+          {
+            name: 'passing',
+            values: { 'leaderboard.rows': longBoard(40, 25) },
+            places: [
+              [Number.NEGATIVE_INFINITY, 26],
+              [TIME - since, 25],
+            ],
+          },
+          ARC_THEME,
+        ),
+      ).filter(({ node }) => node.id === 'flash');
+    expect(at(150)).toHaveLength(1);
+    expect(at(5000)).toEqual([]);
+  });
+});
+
+describe('the place on the leaderboard while it changes', () => {
+  const manifest = pack('leaderboard.arc-vertical');
+  type Change = [time: number, place: number, known?: boolean];
+  const changes: [string, number, Change[]][] = [
+    [
+      'to the first place',
+      50,
+      [
+        [0, 1],
+        [TIME, 0],
+      ],
+    ],
+    [
+      'from the first place',
+      50,
+      [
+        [0, 0],
+        [TIME, 1],
+      ],
+    ],
+    [
+      'from the third place to the first',
+      50,
+      [
+        [0, 2],
+        [TIME, 0],
+      ],
+    ],
+    [
+      'from the first place to the third',
+      50,
+      [
+        [0, 0],
+        [TIME, 2],
+      ],
+    ],
+    [
+      'to the first place and back at once',
+      50,
+      [
+        [0, 1],
+        [TIME, 0],
+        [TIME + 150, 1],
+      ],
+    ],
+    [
+      'to the first place of two',
+      1,
+      [
+        [0, 1],
+        [TIME, 0],
+      ],
+    ],
+    [
+      'from under the list',
+      50,
+      [
+        [0, 50, false],
+        [TIME, 49],
+      ],
+    ],
+    [
+      'from under the list to the first place',
+      50,
+      [
+        [0, 50, false],
+        [TIME, 0],
+      ],
+    ],
+    [
+      'from under a list of one to the first place',
+      1,
+      [
+        [0, 1, false],
+        [TIME, 0],
+      ],
+    ],
+    [
+      'from under a list of two to the first place',
+      2,
+      [
+        [0, 2, false],
+        [TIME, 0],
+      ],
+    ],
+  ];
+
+  describe.each(changes)('%s', (_name, others, places) => {
+    const at = (time: number, measurer = MEASURER) => {
+      const [, place, known = true] = places.findLast(([from]) => from <= time)!;
+      const values = {
+        pp: 650,
+        'leaderboard.rows': longBoard(others, place, known),
+        'leaderboard.order': 'pp',
+      };
+      return frameIn(
+        manifest,
+        {
+          name: 'changing',
+          values,
+          measurer,
+          places: () =>
+            new PlaceTimeline(
+              places.map(([from, own, isKnown = true], index) => ({
+                time: index === 0 ? Number.NEGATIVE_INFINITY : from,
+                place: own,
+                known: isKnown,
+              })),
+            ),
+        },
+        ARC_THEME,
+        time,
+      );
+    };
+    const times = Array.from({ length: 100 }, (_, frame) => TIME - 50 + (frame * 1000) / 60);
+
+    it('never writes one row over another, nor two at once', () => {
+      for (const time of times) {
+        for (const measurer of [MEASURER, PESSIMISTIC_MEASURER]) {
+          const frame = at(time, measurer);
+          const { violations } = checkTextBoxes(frame, manifest.box);
+          const over = violations.filter(({ rule }) => rule === 'same-row' || rule === 'stacked');
+          expect(over, `${time - TIME} ms`).toEqual([]);
+          const clear = placed(frame).filter(({ node }) => node.id === 'row' && node.opacity > 0.5);
+          expect(clear.length, `${time - TIME} ms`).toBeLessThanOrEqual(1);
+        }
+      }
+    });
+
+    it('lets no row that is seen jump', () => {
+      const rows = (time: number) =>
+        new Map(
+          placed(at(time)).flatMap(({ node, y }): [string, { y: number; opacity: number }][] => {
+            if (node.type !== 'group' || node.id !== 'row') return [];
+            const name = placed([node]).find((child) => child.node.id === 'rival')!.node;
+            return [[(name as { text: string }).text, { y, opacity: node.opacity }]];
+          }),
+        );
+      const close = Array.from({ length: 240 }, (_, step) => TIME - 10 + step * 2);
+      let before = rows(close[0]!);
+      for (const time of close.slice(1)) {
+        const now = rows(time);
+        for (const name of new Set([...before.keys(), ...now.keys()])) {
+          const [was, is] = [before.get(name), now.get(name)];
+          const step = Math.abs((is?.opacity ?? 0) - (was?.opacity ?? 0));
+          expect(step, `${name} at ${time - TIME} ms`).toBeLessThan(0.5);
+          if (was === undefined || is === undefined || was.opacity * is.opacity < 0.25) continue;
+          expect(Math.abs(is.y - was.y), `${name} at ${time - TIME} ms`).toBeLessThan(20);
+        }
+        before = now;
+      }
+    });
+
+    it('is the same frame when the video goes back to it', () => {
+      const forth = times.map((time) => JSON.stringify(at(time)));
+      const back = times.toReversed().map((time) => JSON.stringify(at(time)));
+      expect(back.toReversed()).toEqual(forth);
+    });
+  });
+});
+
+describe('the song at the top', () => {
+  it('has the stars of the whole beatmap from the first frame, as the beatmap card has', () => {
+    const values = { stars: 0, 'stars.text': '0.00', 'beatmap.stars.text': '6.78' };
+    const frame = frameIn(pack('mapInfo.arc-vertical'), { name: 'start', values }, ARC_THEME);
+    expect(texts(frame).stars).toBe('6.78');
+  });
+});
+
+describe('the vertical beatmap card', () => {
+  it('has an opaque plate in the colour its surface has over black', () => {
+    const manifest = pack('beatmapCard.arc-vertical');
+    const nodes = cardFrame(manifest, ONLINE, {}, manifest.scene!.natural / 2, ARC_THEME);
+    const { fill } = byId(nodes, 'plate-fill')!.node as RectFrame;
+    const { surface, surfaceAlpha } = ARC_THEME.colours;
+    const over = (from: number) =>
+      Number.parseInt(surface.slice(from, from + 2), 16) * surfaceAlpha;
+    const [r, g, b] = [1, 3, 5].map((from) => expect.closeTo(over(from), 0));
+    expect(fill).toEqual({ kind: 'colour', r, g, b, a: 1 });
+  });
+});
+
+describe('the counters', () => {
+  it('put the number in the middle of the plate when there is no second line', () => {
+    const baseline = (id: string, state: Partial<PackState>): number =>
+      byId(frameIn(pack(id), { name: 'counter', ...state }, ARC_THEME), 'value')!.y;
+    const without = baseline('combo.arc-vertical', { params: { max: false } });
+    expect(without - baseline('combo.arc-vertical', {})).toBe(15);
+    expect(baseline('pp.arc-vertical', { params: { fc: false } })).toBe(without);
+    expect(baseline('pp.arc-vertical', { values: { 'pp.fcNow': null } })).toBe(without);
+  });
+
+  it('write a dash for a pp that is not known', () => {
+    const { value } = texts(
+      frameIn(pack('pp.arc-vertical'), { name: 'none', values: { pp: null } }, ARC_THEME),
+    );
+    expect(value).toBe('—');
+  });
+});
+
+describe('the vertical results card', () => {
+  const manifest = pack('results.arc-vertical');
+  const frame = (data = ONLINE, options = {}) =>
+    cardFrame(manifest, data, options, manifest.scene!.natural, ARC_THEME);
+  const failed = {
+    ...ONLINE,
+    play: {
+      ...ONLINE.play,
+      grade: 'F' as const,
+      failed: { atMs: 62_000, fraction: 0.4 },
+    },
+  };
+
+  it('says FAILED and when in place of the pp, with the grade F', () => {
+    const said = texts(frame(failed));
+    expect(said).toMatchObject({ failed: 'FAILED', 'grade-letter': 'F' });
+    expect(said['failed-at']).toMatch(/^at /u);
+    expect(said).not.toHaveProperty('pp');
+    const passed = texts(frame());
+    expect(passed).not.toHaveProperty('failed');
+    expect(passed).toMatchObject({ pp: '584', 'pp-unit': 'pp', place: '#1' });
+  });
+
+  it('says who played without the osu! API, and Auto', () => {
+    expect(texts(frame(OFFLINE))['player-played']).toMatch(/^played /u);
+    const auto = texts(frame(AUTO));
+    expect(auto['pp-unit']).toBe('SS pp');
+    expect(auto).not.toHaveProperty('place');
+    // The website's data can be there: the beatmap has a leaderboard, and Auto is not on it.
+    const { online } = ONLINE;
+    expect(texts(frame({ ...AUTO, online }))).not.toHaveProperty('place');
+  });
+
+  it('writes a dash and no unit for a pp that is not known', () => {
+    const said = texts(frame({ ...ONLINE, play: { ...ONLINE.play, pp: null } }));
+    expect(said.pp).toBe('—');
+    expect(said).not.toHaveProperty('pp-unit');
+  });
+
+  it('grows its ring to the accuracy from a few lengths of arc, without a jump', () => {
+    const lengths = new Set<string>();
+    const shares: number[] = [];
+    for (let time = 0; time <= 1100; time += 1000 / 60) {
+      const nodes = placed(cardFrame(manifest, ONLINE, {}, time, ARC_THEME)).map(
+        ({ node }) => node,
+      );
+      const points = (id: string) => {
+        const found = nodes.find((node) => node.id === id);
+        return found?.type === 'polygon' ? found.points : null;
+      };
+      const [start, turned] = [points('grade-ring'), points('grade-ring-end')];
+      if (start === null) continue;
+      for (const own of [start, turned]) if (own !== null) lengths.add(JSON.stringify(own));
+      const angleOf = ([x, y]: readonly number[]) =>
+        ((Math.atan2(y!, x!) * 180) / Math.PI - 129.6 + 720) % 360;
+      const reach = angleOf(start.slice(-2));
+      const turn = nodes.find((node) => node.id === 'grade-ring-turned')?.rotation ?? 0;
+      expect(turn, `the two copies meet at ${time} ms`).toBeLessThanOrEqual(reach + 0.5);
+      shares.push((reach + turn) / 280.8);
+    }
+    expect(lengths.size).toBeLessThanOrEqual(8);
+    expect(shares).toEqual(shares.toSorted((a, b) => a - b));
+    expect(shares.at(-1)).toBeCloseTo(ONLINE.play.accuracy, 2);
+    for (const [index, share] of shares.slice(1).entries())
+      expect(share - shares[index]!).toBeLessThan(0.07);
+  });
+
+  it('leaves the room over the ring, where the tag of a whole result goes, empty', () => {
+    const tag = { x0: 400, y0: 226, x1: 680, y1: 278 };
+    const inTag = shapeBounds(frame()).filter(
+      ({ x0, y0, x1, y1 }) => x0 < tag.x1 && x1 > tag.x0 && y0 < tag.y1 && y1 > tag.y0,
+    );
+    expect(inTag).toEqual([]);
+    const { texts: written } = checkTextBoxes(frame(), manifest.box);
+    // The letter's box is the font's, higher than the letter.
+    for (const text of written.filter(({ id }) => id !== 'grade-letter'))
+      expect(text.y0, text.text).toBeGreaterThan(tag.y1);
+  });
+});
+
+describe('the names on the vertical cards', () => {
+  const wide = 'W'.repeat(15);
+  const named = {
+    ...ONLINE,
+    player: { ...ONLINE.player, name: wide },
+    beatmap: { ...ONLINE.beatmap, creator: wide, title: 'W'.repeat(80), artist: 'W'.repeat(80) },
+  };
+
+  it.each(['beatmapCard', 'results'])(
+    'are made smaller on the %s, never cut, unlike the song',
+    (card) => {
+      const manifest = pack(`${card}.arc-vertical`);
+      const shown = Object.values(
+        texts(cardFrame(manifest, named, {}, 2400, ARC_THEME, PESSIMISTIC_MEASURER)),
+      );
+      expect(shown.some((text) => text.endsWith(wide) && !text.includes('…'))).toBe(true);
+    },
+  );
+
+  it.each(['beatmapCard', 'results'])(
+    'and the mods of the %s are those that are not hidden',
+    (card) => {
+      const manifest = pack(`${card}.arc-vertical`);
+      const chips = (hidden: string[]) =>
+        placed(cardFrame(manifest, ONLINE, {}, 2400, ARC_THEME, undefined, null, hidden)).flatMap(
+          ({ node }) => (node.type === 'text' && /^(HD|DT)$/u.test(node.text) ? [node.text] : []),
+        );
+      expect(chips([])).toEqual(['HD', 'DT']);
+      expect(chips(['HD'])).toEqual(['DT']);
+    },
+  );
+});
+
+describe('Arc Vertical', () => {
+  const preset = BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === 'builtin:arc-vertical')!;
+
+  it('is a vertical layout preset, also for the command line, with the vertical styles and cards', () => {
+    expect(preset.name).toBe('Arc Vertical');
+    expect(shapeOfLayoutPreset(preset)).toBe('vertical');
+    expect(shapeOfLayoutPreset(builtinAsLayoutPreset(preset))).toBe('vertical');
+    const used = [
+      ...savedElementClips(preset.parts.tracks).map(({ styleId }) => styleId),
+      ...Object.values(preset.parts.scenes).map(([card]) => card!.styleId),
+    ];
+    for (const { id } of VERTICAL) expect(used).toContain(id);
+  });
+
+  it('has every element in the frame, clear of the playfield and of each other', () => {
+    const playfield = preset.parts.tracks.video.find(
+      (entry) => 'role' in entry && entry.role === 'playfield',
+    );
+    const playfieldBox =
+      playfield !== undefined && 'transform' in playfield ? playfield.transform?.rect : null;
+    const boxes = savedElementClips(preset.parts.tracks)
+      .filter(({ type }) => type !== 'skip' && type !== 'countdown')
+      .map(({ type, styleId, transform }): [string, LayoutRect] => {
+        const own = VERTICAL.find(({ id }) => id === styleId);
+        const natural = own && { ...own.place, width: own.box.width, height: own.box.height };
+        return [type, (transform.rect ?? natural)!];
+      });
+    expect(boxes).toHaveLength(9);
+    const all: [string, LayoutRect][] = [...boxes, ['playfield', playfieldBox!]];
+    const crossing: string[] = [];
+    for (const [index, [type, box]] of all.entries()) {
+      expect(within(box, REFERENCE_FRAMES.vertical), type).toBe(true);
+      for (const [other, second] of all.slice(index + 1)) {
+        const width =
+          Math.min(box.x + box.width, second.x + second.width) - Math.max(box.x, second.x);
+        const height =
+          Math.min(box.y + box.height, second.y + second.height) - Math.max(box.y, second.y);
+        if (width > 0 && height > 0) crossing.push(`${type} ${other}`);
+      }
+    }
+    // The health bar has room over its line: the line itself is lower than both.
+    expect(crossing.toSorted()).toEqual(['mapInfo health', 'playerInfo health']);
+  });
+});

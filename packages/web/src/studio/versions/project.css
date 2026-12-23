@@ -195,4 +195,11 @@
 .menu__item[data-item='vertical-start'] {
   height: auto;
   min-height: 28px;
+  padding-block: var(--space-1);
+}
+.menu__item[data-item='vertical-start'] .shortcut {
+  min-width: 0;
+  line-height: 1.4;
+  text-align: right;
+  white-space: normal;
 }

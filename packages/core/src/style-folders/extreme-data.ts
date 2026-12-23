@@ -168,7 +168,11 @@ function variant(
     about,
     surfaces: options.surfaces ?? ALL_SURFACES,
     scene: data,
-    hud: hudValues,
+    hud: {
+      'beatmap.title': data.beatmap.title,
+      'beatmap.version': data.beatmap.version,
+      ...hudValues,
+    },
     thumbnail: sceneFacts(data, 'Sample skin', SAMPLE_NOW, null),
   };
 }
@@ -305,6 +309,8 @@ const BIG_NUMBERS = variant(
     'pp.ss': 1_399.99,
     stars: 15.99,
     'stars.text': '15.99',
+    'beatmap.stars': 15.99,
+    'beatmap.stars.text': '15.99',
     'beatmap.bpm': 999,
     'beat.bpm': 999,
     'progress.total': 3_725_000,
@@ -530,6 +536,8 @@ const EMPTY = variant(
     stars: null,
     'stars.text': null,
     'stars.colour': null,
+    'beatmap.stars': null,
+    'beatmap.stars.text': null,
     strains: null,
     'strains.position': null,
     'strains.readingPeak': null,

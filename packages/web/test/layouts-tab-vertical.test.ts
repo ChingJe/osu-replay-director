@@ -30,6 +30,7 @@ import {
   setFollowsAppliedLayoutPreset,
 } from '../src/prefs/prefs-store.ts';
 import type { StudioProject } from '../src/project/project.ts';
+import { styleDefaultBox } from '../src/render/hud/hud-styles.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import { LayoutsTab } from '../src/studio/layout-presets/layouts-tab.ts';
 import type { ToastOptions } from '../src/ui/toast.ts';
@@ -311,6 +312,69 @@ describe('a horizontal layout preset in a vertical project', () => {
     expect(tab.status()).toEqual({ name, modified: false });
   });
 
+  it.each(BUILTIN_LAYOUT_PRESETS.map((preset) => [preset.name, preset] as const))(
+    'looks the same after %s as in a project that had none',
+    async (_name, before) => {
+      const apply = async (
+        { state, tab }: ReturnType<typeof open>,
+        { id, name }: typeof before,
+      ) => {
+        tab.applyBuiltin(id, name);
+        await vi.waitFor(() => expect(state.committed.layoutPresetId).toBe(id));
+      };
+      for (const after of BUILTIN_LAYOUT_PRESETS) {
+        const [fresh, used] = [open('vertical'), open('vertical')];
+        await apply(fresh, after);
+        await apply(used, before);
+        await apply(used, after);
+        const { timeline } = used.state.committed;
+        expect(timeline.video, after.name).toEqual(fresh.state.committed.timeline.video);
+        expect(timeline.links, after.name).toEqual(fresh.state.committed.timeline.links);
+        expect(used.tab.status(), after.name).toEqual({ name: after.name, modified: false });
+      }
+    },
+  );
+
+  it('adds its text clear of the elements in a vertical style, which have no box of their own', async () => {
+    const { id, name } = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.name === 'Arc')!;
+    const { state, tab } = open('vertical');
+    tab.applyBuiltin(id, name);
+    await vi.waitFor(() => expect(state.committed.layoutPresetId).toBe(id));
+    const clips = elementClipsOf(state.committed.timeline);
+    const text = clips.find(({ type }) => type === 'text')!.transform.rect!;
+    const own = clips.filter((clip) => clip.styleId.endsWith('-vertical'));
+    expect(own.length).toBeGreaterThan(0);
+    for (const clip of own) {
+      expect(clip.transform.rect, clip.type).toBeNull();
+      const box = styleDefaultBox(clip, 'vertical')!;
+      const apart = box.y + box.height <= text.y || text.y + text.height <= box.y;
+      expect(apart, clip.type).toBe(true);
+    }
+  });
+
+  it('keeps an added text that the user wrote other words in', async () => {
+    const [arc, block] = ['Arc', 'Block'].map((name) =>
+      BUILTIN_LAYOUT_PRESETS.find((preset) => preset.name === name)!,
+    );
+    const { state, tab } = open('vertical');
+    tab.applyBuiltin(block!.id, block!.name);
+    await vi.waitFor(() => expect(state.committed.layoutPresetId).toBe(block!.id));
+    const { timeline } = state.committed;
+    const video = timeline.video.map((track) => ({
+      ...track,
+      clips: track.clips.map((clip) =>
+        clip.id === 'vertical-player-text' && clip.kind === 'element'
+          ? { ...clip, options: { ...clip.options, text: 'Mine' } }
+          : clip,
+      ),
+    }));
+    state.commit({ timeline: { ...timeline, video } }, 'Mine');
+    tab.applyBuiltin(arc!.id, arc!.name);
+    await vi.waitFor(() => expect(state.committed.layoutPresetId).toBe(arc!.id));
+    const kept = state.committed.timeline.video.find(({ id }) => id === 'vertical-player');
+    expect(kept?.clips).toMatchObject([{ options: { text: 'Mine' } }]);
+  });
+
   it('is not saved over: the look is saved as a new, vertical one', async () => {
     const preset = boxed('1');
     const { tab, saves } = open('vertical', [preset]);
@@ -501,7 +565,9 @@ describe('the list of layout presets', () => {
       .render()
       .filter((node) => node.getAttribute('data-studio') === 'vertical-layouts')
       .map((node) => node.textContent);
-  const builtins = BUILTIN_LAYOUT_PRESETS.map(({ name }) => name);
+  const builtins = BUILTIN_LAYOUT_PRESETS.filter(({ shape }) => shape === undefined).map(
+    ({ name }) => name,
+  );
 
   beforeEach(() => installFakeDom());
   afterEach(() => vi.unstubAllGlobals());
@@ -509,7 +575,7 @@ describe('the list of layout presets', () => {
   it('has the vertical ones first in a vertical project, and says the others shrink', () => {
     const { tab } = open('vertical', [boxed('1', 'Wide'), tall('2', 'Tall')]);
     expect(sections(tab)).toEqual({
-      Vertical: ['Tall'],
+      Vertical: ['Arc Vertical', 'Tall'],
       Horizontal: [...builtins, 'Wide'].map((name) => `${name} | Shrinks to 56%`),
     });
     expect(note(tab)).toEqual([]);
@@ -519,11 +585,8 @@ describe('the list of layout presets', () => {
     const wide = boxed('1', 'Wide');
     const { tab } = open('horizontal', [wide, tall('2', 'Tall'), tall('3', 'Taller')]);
     expect(sections(tab)).toEqual({ 'Built-in': builtins, Mine: ['Wide'] });
-    expect(note(tab)).toEqual(['2 vertical layouts are in 9:16 projects']);
+    expect(note(tab)).toEqual(['3 vertical layouts are in 9:16 projects']);
     expect(tab.render().at(-1)!.getAttribute('data-studio')).toBe('vertical-layouts');
-    expect(note(open('horizontal', [tall('2', 'Tall')]).tab)).toEqual([
-      '1 vertical layout is in 9:16 projects',
-    ]);
-    expect(note(open('horizontal', [wide]).tab)).toEqual([]);
+    expect(note(open('horizontal', [wide]).tab)).toEqual(['1 vertical layout is in 9:16 projects']);
   });
 });

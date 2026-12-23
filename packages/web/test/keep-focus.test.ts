@@ -78,6 +78,9 @@ const page = {
   get activeElement(): FakeElement {
     return this.focused?.isConnected === true ? this.focused : this.body;
   },
+  /** The text selected in the field that has the focus. */
+  chosen: '',
+  getSelection: () => page.chosen,
 };
 
 const button = (attributes: Record<string, string> = {}) =>
@@ -105,6 +108,7 @@ beforeEach(() => {
   root = new FakeElement('div');
   page.body.replaceChildren(root);
   page.focused = null;
+  page.chosen = '';
   vi.stubGlobal('document', page);
 });
 afterEach(() => {
@@ -246,6 +250,25 @@ describe('keeping the focus on a control as its panel is drawn again', () => {
       { fields: true },
     );
     expect(page.activeElement).toBe(root.querySelectorAll('input')[0]);
+  });
+
+  it.each([
+    ['selects the text of the field drawn again when all of it was selected', '7', 1],
+    ['leaves the text of the field drawn again when none of it was selected', '', 0],
+  ])('%s', (_name, chosen, times) => {
+    const select = vi.fn();
+    const field = () =>
+      Object.assign(new FakeElement('input', { type: 'number', 'data-focus-key': 'x' }), {
+        value: '7',
+        select,
+      });
+    root.replaceChildren(field());
+    root.querySelectorAll('input')[0]!.focus();
+    page.chosen = chosen;
+    keepingFocus(root as unknown as HTMLElement, () => root.replaceChildren(field()), {
+      fields: true,
+    });
+    expect(select).toHaveBeenCalledTimes(times);
   });
 
   it('gives the focus to the first control of its row when asked to and the control is gone', () => {

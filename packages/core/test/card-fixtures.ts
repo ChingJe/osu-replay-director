@@ -4,6 +4,7 @@
  * moment of its own time.
  */
 import type { SceneData } from '../src/scenes/scene-data.ts';
+import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
 import type { CardTokens } from '../src/style-packs/builtin/cards/token-types.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
@@ -14,11 +15,28 @@ import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
+import { lookOfPack } from '../../../test-support/look-of-pack.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';
 
+interface CheckedLook {
+  readonly tokens: CardTokens;
+  readonly theme: Readonly<ComponentTheme>;
+}
+
 /** The looks that are checked: all of `CARD_LOOKS`, each with the theme it is made for. */
-export const CHECKED_LOOKS: readonly { tokens: CardTokens; theme: Readonly<ComponentTheme> }[] =
-  CARD_LOOKS.map((tokens) => ({ tokens, theme: tokens.theme }));
+export const CHECKED_LOOKS: readonly CheckedLook[] = CARD_LOOKS.map((tokens) => ({
+  tokens,
+  theme: tokens.theme,
+}));
+
+/** The look a card's id is of, in either shape (`builtin:results.arc-vertical` is of `arc`). */
+export function lookOfCard(id: string): CheckedLook {
+  return CHECKED_LOOKS.find((look) => look.tokens.id === lookOfPack(id))!;
+}
+
+export const HORIZONTAL_CARDS = CARD_MANIFESTS.filter(
+  (manifest) => manifest.orientation === undefined,
+);
 
 // The sample plays are data the command that draws a folder of styles uses as well: they live in the
 // package, and the tests import them from here.
@@ -60,7 +78,7 @@ export function cardFrame(
     params,
     theme: Object.fromEntries(themeValues(theme)),
     time,
-    box: { width: 1920, height: 1080 },
+    box: manifest.box,
     ...(measurer === undefined ? {} : { measurer }),
   });
 }

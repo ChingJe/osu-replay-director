@@ -68,8 +68,9 @@ describe('the folder a new look starts from', () => {
     }
   });
 
-  it('lists the looks in the text of the guide and the help as it always has', () => {
-    const names = 'arc, block, hairline, arcade, riso, visor, facet, stable-plus, showcase, no-hud';
+  it('lists the looks in the text of the guide and the help in one order', () => {
+    const names =
+      'arc, block, hairline, arcade, riso, visor, facet, stable-plus, showcase, no-hud, arc-vertical';
     expect(builtinLookNamesForText().join(', ')).toBe(names);
     const list = names
       .split(', ')

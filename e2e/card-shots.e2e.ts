@@ -5,6 +5,7 @@
 // pictures being drawn when it is not there. The moments are listed below.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { BUILTIN_STYLES, REFERENCE_FRAMES } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import type { CardShot, ShotPictures } from '../packages/web/test/card-shot-harness/main.ts';
@@ -90,6 +91,24 @@ describe.skipIf(outDir === undefined)('the new cards drawn at chosen moments', (
             `ours-${look}-${card}-${variant}-${sceneTime}.png`,
           );
         }
+      }
+    }
+    for (const { card, variant, times } of SHOTS) {
+      const pack = `builtin:${card}.arc-vertical`;
+      if (BUILTIN_STYLES.get(pack) === undefined) continue;
+      for (const sceneTime of times) {
+        await draw(
+          {
+            pack,
+            variant,
+            preset: 'builtin:arc-vertical',
+            sceneTime,
+            duration: NATURAL[card],
+            ...REFERENCE_FRAMES.vertical,
+            pictures,
+          },
+          `ours-arc-vertical-${card}-${variant}-${sceneTime}.png`,
+        );
       }
     }
     // Hairline writes in the theme's text colour straight on the background: on a pale one the

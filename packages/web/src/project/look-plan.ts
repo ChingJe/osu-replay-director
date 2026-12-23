@@ -127,8 +127,8 @@ function shownFrame(state: StyleFolderState): LookFrame {
 }
 
 /**
- * Whether the version shown is for another frame than the one in the project: the play and the
- * background would have to move with the elements, which following does not do.
+ * Whether the version shown is for another frame than the one in the project: the background and
+ * what is added round a horizontal picture would have to change too, which following does not do.
  */
 export function isReshaped(state: StyleFolderState, told: ToldVersion | null): boolean {
   if (state.kind !== 'look' || state.shownLayout === null) return false;
@@ -268,6 +268,7 @@ export function lookInput(
     places: plan.places,
     placeOf: placeOfClip,
     thumbnailPlace: THUMBNAIL_PLACE,
+    placesPlayfield: plan.frame === 'vertical',
     base: plan.base,
     next: plan.next,
     mode,
