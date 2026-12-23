@@ -310,21 +310,15 @@ async function lazerFolders(setting: LazerSetting, host: DetectHost): Promise<st
   return [...folders];
 }
 
-async function foldersThere(folders: readonly string[], host: DetectHost): Promise<string[]> {
-  const kinds = await Promise.all(folders.map((folder) => host.kind(folder)));
-  return folders.filter((_, i) => kinds[i] === 'directory');
-}
-
 export async function allOsuFolders(
   settings: LocalSourceSettings,
   host: DetectHost,
 ): Promise<string[]> {
-  const [stable, lazer, songs] = await Promise.all([
+  const [stable, lazer] = await Promise.all([
     stableFolders(settings.stable, host),
     lazerFolders(settings.lazer, host),
-    foldersThere(settings.knownSongs ?? [], host),
   ]);
-  return [...stable, ...lazer, ...songs];
+  return [...stable, ...lazer];
 }
 
 /**

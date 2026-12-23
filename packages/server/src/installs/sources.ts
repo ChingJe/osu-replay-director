@@ -37,7 +37,8 @@ import { nodeDetectHost } from './detect.ts';
 import type { DetectHost } from './detect.ts';
 import { LazerAdapter } from './lazer/lazer-adapter.ts';
 import { insideAny } from './folder-overlap.ts';
-import { songsLeft, songsToRemember, withKnownSongs } from './known-songs.ts';
+import { personalFolders, songsLeft, songsToRemember, withKnownSongs } from './known-songs.ts';
+import type { SongsHolders } from './known-songs.ts';
 import { libraryPlaces } from './library-places.ts';
 import { OsuFolders } from './osu-folders.ts';
 import type { KnownOsu } from './osu-folders.ts';
@@ -337,16 +338,18 @@ export class LocalSources implements LocalFileResolver {
     const songsOf = ({ stable }: LocalSourceSettings): string | undefined =>
       stable.songsPath ?? (stable.path && path.join(stable.path, 'Songs'));
     const left = songsOf(this.settings);
-    return left === undefined || left === songsOf(next)
-      ? []
-      : songsLeft(left, this.options.openLibrary?.());
+    return left === undefined || left === songsOf(next) ? [] : songsLeft(left, this.songsHolders());
+  }
+
+  private songsHolders(): SongsHolders {
+    return { library: this.options.openLibrary?.(), personal: personalFolders(this.host) };
   }
 
   /** One in the osu! folder itself is remembered when another osu! is chosen: see `songsLeft`. */
   private rememberSongs(root: string, songs: string): void {
     this.track(async () => {
       if (await insideAny([root], songs)) return;
-      const found = await songsToRemember(songs, this.options.openLibrary?.());
+      const found = await songsToRemember(songs, this.songsHolders());
       const saved = this.settingsSaved.then(async () => {
         const next = withKnownSongs(this.settings, found);
         if (next === this.settings) return;

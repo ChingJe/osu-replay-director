@@ -75,6 +75,7 @@ import type { LibraryProblemsOptions } from './library-problem.ts';
 import { USE_PROBLEM_MESSAGES, checkUse } from './library-use.ts';
 import { closedText, enterLibrary, resolveLibraryDir } from './library-entry.ts';
 import type { EntryOptions } from './library-entry.ts';
+import { knownSongsText } from '../installs/known-songs.ts';
 import { libraryPlaces } from '../installs/library-places.ts';
 import { isWritable, osuInTree, readTree, underFile } from './move-fs.ts';
 import type { Tree } from './move-fs.ts';
@@ -98,6 +99,11 @@ function problemError(problem: MoveProblem, place: string | null = null): OrdErr
       return new OrdError(
         'WRITE_FAILED',
         `${place} is a link to another folder, whose files would not be moved, so nothing was moved. Replace the link with the folder itself, then try again.`,
+      );
+    case 'knownSongs':
+      return new OrdError(
+        'BAD_REQUEST',
+        `The library cannot be inside ${knownSongsText(place!)}. Choose another folder.`,
       );
     case 'chooseOsu':
       return new OrdError('WRITE_FAILED', CHOOSE_OSU_AGAIN);
@@ -150,6 +156,8 @@ export interface LibraryLocationOptions extends EntryOptions {
   /** The application's cache folder, which the library must keep clear of. */
   cacheDir: string;
   overlapsOsu(folder: string): Promise<boolean>;
+  /** The Songs folder found before that holds `folder`. */
+  knownSongsAt?(folder: string): Promise<string | null>;
   osuFolderIn?(folder: string): Promise<string | null>;
   mustChooseOsu?(): Promise<boolean>;
   onProblem?: LibraryProblemsOptions['onProblem'];
@@ -259,7 +267,9 @@ export class LibraryLocationService {
           ? path.join(this.path, tree.links[0]!)
           : problem === 'holdsOsu'
             ? osu
-            : null,
+            : problem === 'knownSongs'
+              ? ((await this.#options.knownSongsAt?.(resolved)) ?? null)
+              : null,
       files: tree.files.length,
       bytes: tree.bytes,
       freeBytes,
@@ -363,6 +373,7 @@ export class LibraryLocationService {
     if (inLibrary && holdsLibrary) return 'same';
     if (inLibrary) return 'insideLibrary';
     if (holdsLibrary) return 'containsLibrary';
+    if ((await this.#options.knownSongsAt?.(target)) != null) return 'knownSongs';
     if (await this.#options.overlapsOsu(target)) return 'overlapsOsu';
     if (await this.#options.mustChooseOsu?.()) return 'chooseOsu';
     if (await overlapsAny([target], this.#options.cacheDir)) return 'overlapsCache';
@@ -391,6 +402,10 @@ export class LibraryLocationService {
       libraryPath: this.path,
       overlapsOsu: async (folder) =>
         (await this.#options.overlapsOsu(folder)) && !(await this.#mayReturnTo(target)),
+      knownSongsAt: async (folder) => {
+        const songs = (await this.#options.knownSongsAt?.(folder)) ?? null;
+        return songs !== null && (await this.#mayReturnTo(target)) ? null : songs;
+      },
     });
 
   /**
@@ -416,6 +431,7 @@ export class LibraryLocationService {
       await this.#refuseWithLeftover();
       const check = await this.#checkUse(target);
       if (check.problem !== null) {
+        if (check.problem === 'knownSongs') throw problemError('knownSongs', check.place);
         throw new OrdError('BAD_REQUEST', USE_PROBLEM_MESSAGES[check.problem]);
       }
       const closed = await enterLibrary(check.target, this.#options, 'stay');

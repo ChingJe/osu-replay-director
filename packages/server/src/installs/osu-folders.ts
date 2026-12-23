@@ -13,6 +13,7 @@ import {
   realPathOf,
   realPathOrGiven,
 } from './folder-overlap.ts';
+import { knownSongsHolding, knownSongsText } from './known-songs.ts';
 import type { LibraryPlace } from './library-places.ts';
 import { Questions } from './questions.ts';
 import type { Ask } from './questions.ts';
@@ -30,6 +31,8 @@ export interface LibraryLook {
   /** The library is a folder of its own within osu!'s. */
   inside: boolean;
   outward: readonly LibraryPlace[];
+  /** The Songs folder found before (see `LocalSourceSettings`) that `own` or `inside` is about. */
+  songs?: string;
 }
 
 export const CLEAR_OF_OSU: LibraryLook = { own: null, inside: false, outward: [] };
@@ -55,11 +58,21 @@ export class OsuFolders {
   }
 
   async contain(target: string): Promise<boolean> {
-    return (await insideAny(await this.#found(), target)) || (await this.#insideUnknown(target));
+    if (await insideAny(await this.#found(), target)) return true;
+    return (await this.#insideUnknown(target)) || (await this.knownSongsAt(target)) !== null;
   }
 
   async overlap(folder: string): Promise<boolean> {
-    return (await overlapsAny(await this.#found(), folder)) || (await this.#insideUnknown(folder));
+    if (await overlapsAny(await this.#found(), folder)) return true;
+    return (await this.#insideUnknown(folder)) || (await this.knownSongsAt(folder)) !== null;
+  }
+
+  /** The Songs folder found before that holds `target`. */
+  async knownSongsAt(target: string): Promise<string | null> {
+    const { knownSongs = [] } = (await this.#known()).settings;
+    if (knownSongs.length === 0) return null;
+    const real = await realPathOrGiven(target);
+    return knownSongsHolding(knownSongs, real, () => caseInsensitiveAt(real));
   }
 
   async foundIn(folder: string): Promise<string | null> {
@@ -80,9 +93,11 @@ export class OsuFolders {
 
   async refuse(target: string): Promise<void> {
     if (!(await this.contain(target))) return;
+    const songs = await this.knownSongsAt(target);
+    const folder = songs === null ? 'an osu! folder' : knownSongsText(songs);
     throw new OrdError(
       'WRITE_FAILED',
-      'Nothing can be saved inside an osu! folder. Choose another folder.',
+      `Nothing can be saved inside ${folder}. Choose another folder.`,
     );
   }
 
@@ -98,38 +113,48 @@ export class OsuFolders {
       const osu = await unknownAround(host, place.real);
       if (osu !== null) for (const folder of osuDataFolders(osu)) folders.add(folder);
     }
-    for (const folder of await this.#search(host)) folders.add(folder);
+    const { settings, folders: known } = await this.#search(host);
+    for (const folder of known) folders.add(folder);
     const found: string[] = [];
     for (const folder of folders) found.push(await ask(() => realPathOf(folder), folder));
     const ignoresCase = ({ real }: LibraryPlace): Promise<boolean> =>
       ask(() => caseInsensitiveAt(real), defaultCaseInsensitive(process.platform, real));
     const libraryIgnoresCase = await ignoresCase(library);
-    const own: LibraryPlace[] = [];
-    let inside = false;
+    const before = new Set<string>();
+    for (const place of [library, ...outward]) {
+      const songs = await knownSongsHolding(settings.knownSongs ?? [], place.real, () =>
+        ignoresCase(place),
+      );
+      if (songs !== null && !found.includes(songs)) before.add(songs);
+    }
+    const own: (LibraryPlace & { osu: string })[] = [];
+    let inside: string | null = null;
     for (const place of places) {
       const caseInsensitive = place.outward ? await ignoresCase(place) : libraryIgnoresCase;
-      for (const osu of found) {
+      for (const osu of [...found, ...before]) {
         if (!folderContains(osu, place.real, caseInsensitive)) continue;
         // An installation's folder also holds what is not osu!'s: only the folders in it are.
         if (
           folderContains(place.real, osu, caseInsensitive) ||
           (place.outward && !(await looksLikeOsu(host, osu)))
         ) {
-          own.push(place);
-        } else inside ||= place === library;
+          own.push({ ...place, osu });
+        } else if (place === library) inside ??= osu;
       }
     }
     const [first] = own;
-    if (first === undefined) return { own: null, inside, outward };
-    const all = first === library ? places : own;
+    const about = first?.osu ?? inside;
+    const songs = about !== null && before.has(about) ? { songs: about } : {};
+    if (first === undefined) return { own: null, inside: inside !== null, outward, ...songs };
+    const all = first.name === library.name ? places : own;
     const names = [...new Set(all.map(({ name }) => name))];
-    return { own: { folder: first.folder, places: names }, inside: false, outward };
+    return { own: { folder: first.folder, places: names }, inside: false, outward, ...songs };
   }
 
-  async #search(host: DetectHost): Promise<string[]> {
+  async #search(host: DetectHost): Promise<{ settings: LocalSourceSettings; folders: string[] }> {
     const nothing: KnownOsu = { settings: defaultLocalSourceSettings() };
     const { settings, read = [] } = await this.#known().catch(() => nothing);
-    return [...read, ...(await allOsuFolders(settings, host))];
+    return { settings, folders: [...read, ...(await allOsuFolders(settings, host))] };
   }
 
   async #insideUnknown(target: string): Promise<boolean> {

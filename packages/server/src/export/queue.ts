@@ -46,6 +46,7 @@ import { OrdError } from '../errors.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import { guardedCalls } from '../logging/guarded.ts';
 import type { Guarded } from '../logging/guarded.ts';
+import { knownSongsText } from '../installs/known-songs.ts';
 import { ActiveJob, audioFileOf, writeFailure } from './active-job.ts';
 import { ffmpegExecutable } from './job-ffmpeg.ts';
 import { causeCode, jobLine, jobSummary, onlineSummary } from './job-log.ts';
@@ -108,6 +109,8 @@ export interface ExportQueueOptions {
    * (checked when a job is queued and again when it starts). None does when absent.
    */
   overlapsOsu?(folder: string): Promise<boolean>;
+  /** The Songs folder found before that holds `folder`, for the message. */
+  knownSongsAt?(folder: string): Promise<string | null>;
   libraryMoving?(): boolean;
   /** Logs a problem that does not fail the job. */
   warn?(message: string, error: unknown): void;
@@ -655,9 +658,11 @@ export class ExportQueue {
   private async checkOutputFolder(job: ExportJob): Promise<void> {
     const folder = job.output.folder ?? this.options.defaultFolder;
     if ((await this.options.overlapsOsu?.(folder)) === true) {
+      const songs = (await this.options.knownSongsAt?.(folder)) ?? null;
+      const where = songs === null ? 'an osu! folder, or contain one' : knownSongsText(songs);
       throw new OrdError(
         'BAD_REQUEST',
-        'The folder for videos cannot be inside an osu! folder, or contain one. Choose another folder (Change… in the video settings).',
+        `The folder for videos cannot be inside ${where}. Choose another folder (Change… in the video settings).`,
       );
     }
   }

@@ -90,3 +90,12 @@ describe('canReset', () => {
     expect(canReset({ ...location, problem: away })).toBe(false);
   });
 });
+
+it.each(['osuData', 'writesOsu', 'insideOsu'] as const)(
+  'names the Songs folder found before that %s is about',
+  (kind) => {
+    const about = { kind, folder: 'D:\\Mine', songs: 'E:\\Songs' };
+    expect(libraryProblemWords(about).advice).toMatch(/^E:\\Songs was found before/);
+    expect(libraryProblemWords({ kind, folder: 'D:\\Mine' }).advice).not.toContain('found before');
+  },
+);

@@ -21,6 +21,7 @@ import { LibraryRig, namesIn, oneSet } from './library-rig.ts';
 const drive = vi.hoisted(() => ({
   dead: null as string | null,
   code: 'UNKNOWN',
+  hangs: false,
   asked: 0,
 }));
 vi.mock('node:fs/promises', async (importOriginal) => {
@@ -34,6 +35,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
           return (actual[name] as unknown as Call)(target, ...rest);
         }
         drive.asked++;
+        if (drive.hangs) return new Promise(() => {});
         return Promise.reject(Object.assign(new Error(drive.code), { code: drive.code }));
       };
       return [name, call];
@@ -53,7 +55,7 @@ beforeEach(async () => {
   home = rig.home;
 });
 afterEach(async () => {
-  Object.assign(drive, { dead: null, code: 'UNKNOWN', asked: 0 });
+  Object.assign(drive, { dead: null, code: 'UNKNOWN', hangs: false, asked: 0 });
   await services?.close();
   services = undefined;
   vi.unstubAllEnvs();
@@ -456,5 +458,122 @@ describe('a damaged file of the osu! folders', () => {
     await expect(readdir(cacheDir)).rejects.toThrow('ENOENT');
     await mkdir(path.join(cacheDir, 'local'), { recursive: true });
     services = await rig.start(fixed);
+  });
+});
+
+describe('a Songs folder that was found before', () => {
+  const beatmap = async (folder: string): Promise<void> => {
+    await mkdir(folder, { recursive: true });
+    await writeFile(path.join(folder, 'a.osu'), 'x');
+  };
+  const known = (folder: string) =>
+    rig.writeSettings('local-sources.json', {
+      stable: { mode: 'off' },
+      lazer: { mode: 'off' },
+      knownSongs: [folder],
+    });
+
+  it('leaves the library alone that is in it, or moves in it, when it was named by mistake', async () => {
+    const stuff = path.join(root, 'stuff');
+    rig.chosen = path.join(stuff, 'mine');
+    await rig.makeLibrary();
+    await rig.choose();
+    await beatmap(path.join(stuff, '1 a - b'));
+    await mkdir(path.join(stuff, 'holiday'));
+    await known(stuff);
+    const { library, libraryLocation } = await start();
+    expect(await libraryLocation.problem(true)).toBeNull();
+    expect(await importBytes(library, root, 'later.osz', oneSet)).toMatchObject({ ok: true });
+    const next = path.join(stuff, 'next');
+    expect((await libraryLocation.checkMove(next)).problem).toBeNull();
+    await libraryLocation.move(next);
+    expect(await libraryLocation.problem(true)).toBeNull();
+  });
+
+  it('leaves the library alone that is that very folder', async () => {
+    await rig.makeLibrary();
+    await rig.choose();
+    await known(rig.chosen);
+    const { library, libraryLocation } = await start();
+    expect(await libraryLocation.problem(true)).toBeNull();
+    expect(await importBytes(library, root, 'later.osz', oneSet)).toMatchObject({ ok: true });
+  });
+
+  it('is named where the library cannot go', async () => {
+    const songs = path.join(root, 'disk', 'Songs');
+    await beatmap(path.join(songs, '1 a - b'));
+    await rig.makeLibrary(path.join(songs, 'old'));
+    await beatmap(path.join(songs, '2 a - b'));
+    await known(songs);
+    const { libraryLocation } = await start();
+    const target = path.join(songs, 'new');
+    const found = { problem: 'knownSongs', place: songs };
+    expect(await libraryLocation.checkMove(target)).toMatchObject(found);
+    await expect(libraryLocation.move(target)).rejects.toThrow(songs);
+    expect(await libraryLocation.checkUse(path.join(songs, 'old'))).toMatchObject(found);
+    await expect(libraryLocation.use(path.join(songs, 'old'))).rejects.toThrow(songs);
+  });
+
+  it('keeps nothing waiting that is written elsewhere, and counts when it does not answer', async () => {
+    const songs = path.join(root, 'disk', 'Songs');
+    await beatmap(path.join(songs, '1 a - b'));
+    await known(songs);
+    const { local } = await start();
+    await local.start();
+    await local.idle();
+    Object.assign(drive, { dead: songs, hangs: true, asked: 0 });
+    const folders = local.osuFolders;
+    expect(await folders.contain(path.join(root, 'elsewhere', 'a.mp4'))).toBe(false);
+    expect(await folders.overlap(path.join(root, 'elsewhere'))).toBe(false);
+    expect(drive.asked).toBe(0);
+    drive.hangs = false;
+    expect(await folders.contain(path.join(songs, 'a.mp4'))).toBe(true);
+    drive.code = 'ENOENT';
+    expect(await folders.contain(path.join(songs, 'a.mp4'))).toBe(false);
+  });
+
+  it('is no reason against another osu!, though the library writes there', async () => {
+    const songs = path.join(root, 'disk', 'Songs');
+    await beatmap(path.join(songs, '1 a - b'));
+    await linkedLibrary('songs', songs);
+    await known(songs);
+    const osu = path.join(root, 'games', 'osu!');
+    await makeFakeStableInstall(osu);
+    const { local } = await start();
+    const named = { source: 'stable', mode: 'manual', path: osu } as const;
+    expect(await local.configure(named)).toMatchObject({ mode: 'manual', path: osu });
+  });
+
+  it('is not remembered while the library writes there', async () => {
+    const osu = autoStableFolder(home);
+    const { root: stable } = await makeFakeStableInstall(osu);
+    await rig.makeLibrary();
+    await rig.choose();
+    const own = dataPaths(rig.chosen).songs;
+    const { local, libraryLocation } = await start();
+    await local.start();
+    await local.idle();
+    await rename(path.join(stable, 'Songs'), path.join(root, 'aside'));
+    // It lists the folders set aside, without which Songs would count as missing.
+    await rm(path.join(stable, 'osu!.db'));
+    await symlink(own, path.join(stable, 'Songs'), 'junction');
+    await local.rescan();
+    await local.idle();
+    expect(local.listBeatmapSets('stable')).toHaveLength(1);
+    await rm(path.join(stable, 'Songs'));
+    await mkdir(path.join(stable, 'Songs'));
+    await local.rescan();
+    await local.idle();
+    expect(await libraryLocation.problem(true)).toBeNull();
+    await expect(readFile(rig.settingsFile('local-sources.json'))).rejects.toThrow('ENOENT');
+  });
+
+  it('is named where a link of the library leads into it', async () => {
+    const songs = path.join(root, 'disk', 'Songs');
+    await beatmap(path.join(songs, '1 a - b'));
+    const folder = await linkedLibrary('songs', songs);
+    await known(songs);
+    const { libraryLocation } = await start();
+    expect(await libraryLocation.problem()).toEqual({ kind: 'osuData', folder, songs });
   });
 });

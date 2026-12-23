@@ -6,6 +6,7 @@ import { isFolder } from '../fs/is-folder.ts';
 import { isLink, requireReachable } from '../fs/reachable.ts';
 import { sameFolder } from '../installs/folder-overlap.ts';
 import { CLEAR_OF_OSU } from '../installs/osu-folders.ts';
+import { knownSongsText } from '../installs/known-songs.ts';
 import { libraryPlaces } from '../installs/library-places.ts';
 import type { LibraryLook } from '../installs/osu-folders.ts';
 import { whyClosed } from './library-entry.ts';
@@ -51,13 +52,15 @@ async function folderAway(library: string): Promise<LibraryProblem | null> {
   return away === undefined ? null : { kind: 'folderAway', folder: away.folder, place: away.real };
 }
 
+type Own = NonNullable<LibraryLook['own']>;
+
 export class LibraryProblems {
   readonly #options: LibraryProblemsOptions;
   readonly #open: () => string;
   readonly #moving: () => boolean;
   readonly #looks = new Map<string, Promise<LibraryLook>>();
   /** Folders of the open library that are osu!'s: nothing is written there. */
-  #own: LibraryLook['own'] = null;
+  #own: (Own & { songs?: string | undefined }) | null = null;
   #looking: Promise<void> = Promise.resolve();
   #told = '';
 
@@ -85,7 +88,7 @@ export class LibraryProblems {
     if (own !== null && places.some((place) => own.places.includes(place))) {
       throw new OrdError(
         'WRITE_FAILED',
-        `${own.folder} leads into osu!’s own files, where nothing is ever written, so nothing was changed.`,
+        `${own.folder} leads into ${own.songs === undefined ? 'osu!’s own files' : knownSongsText(own.songs)}, where nothing is ever written, so nothing was changed.`,
       );
     }
     const paths = dataPaths(this.#open());
@@ -114,15 +117,18 @@ export class LibraryProblems {
   #look(again: boolean): Promise<void> {
     const look = this.#looking.then(async () => {
       this.#looks.clear();
-      const { own } = await this.#inOsu(this.#open());
-      if (own !== null || again) this.#own = own;
+      const { own, songs } = await this.#inOsu(this.#open());
+      if (own !== null || again) this.#own = own && { ...own, songs };
     });
     this.#looking = look.catch(() => {});
     return look;
   }
 
   async #find(): Promise<LibraryProblem | null> {
-    if (this.#own !== null) return { kind: 'writesOsu', folder: this.#own.folder };
+    if (this.#own !== null) {
+      const { folder, songs } = this.#own;
+      return { kind: 'writesOsu', folder, songs };
+    }
     const { defaultDir, fixed, settingsFile } = this.#options;
     const open = this.#open();
     if (fixed) return folderAway(open);
@@ -140,18 +146,18 @@ export class LibraryProblems {
           if (closed === null) return { kind: 'missing', folder: dir };
           memory.passedOver = { dir, closed };
         }
-        const { kind, folder } = memory.passedOver.closed;
-        return { kind, folder };
+        const { closed } = memory.passedOver;
+        return closed.kind === 'osuData' ? closed : { kind: closed.kind, folder: closed.folder };
       }
     }
     const away = await folderAway(open);
     if (away !== null) return away;
-    const { own, inside } = await this.#inOsu(open);
+    const { own, inside, songs } = await this.#inOsu(open);
     if (own !== null) {
-      this.#own = own;
-      return { kind: 'writesOsu', folder: own.folder };
+      this.#own = { ...own, songs };
+      return { kind: 'writesOsu', folder: own.folder, songs };
     }
-    return inside ? { kind: 'insideOsu', folder: open } : null;
+    return inside ? { kind: 'insideOsu', folder: open, songs } : null;
   }
 
   #inOsu(library: string): Promise<LibraryLook> {
