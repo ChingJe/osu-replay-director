@@ -22,8 +22,9 @@
  * `declareReorderFor`): the software decoder otherwise drops the first B-frame after the key frame
  * it starts at, and that frame never comes out.
  *
- * A call can be given a signal: when it aborts the call throws the signal's reason as soon as the
- * decoder or the source next reports back, leaving the run as it stands for the next call.
+ * A call can be given a signal: when it aborts no more frames are handed over, and the call throws
+ * the signal's reason as soon as the decoder or the source next reports back, leaving the run as it
+ * stands for the next call.
  *
  * Chunks are given their presentation index as their timestamp: a frame that comes out says by
  * that which frame it is. Frames of the window asked for are handed over (`onFrame`, which then
@@ -54,6 +55,13 @@ export interface FrameSource {
   startsAround(sample: number): Promise<{ before: number; after: number }>;
   /** The samples from `from` to `to` (excluded), in decode order. */
   samples(from: number, to: number): Promise<FedSample[]>;
+}
+
+/** The frame a decoder starts from to get to frame `index`: the key frame that starts its group. */
+export async function keyFrameOf(source: FrameSource, index: number): Promise<number> {
+  const { before } = await source.startsAround(await source.decodeIndexOf(index));
+  const [first] = await source.samples(before, before + 1);
+  return first === undefined ? index : first.presentation;
 }
 
 /** A decoded frame (WebCodecs' `VideoFrame`, or a fake in tests). */
@@ -161,12 +169,15 @@ export class TrackDecoder {
   async decode(index: number, keep: number, signal?: AbortSignal): Promise<void> {
     if (this.closed) throw new Error('The video was closed.');
     signal?.throwIfAborted();
-    const wake = (): void => this.wake();
-    signal?.addEventListener('abort', wake);
+    const stop = (): void => {
+      this.windowLength = 0;
+      this.wake();
+    };
+    signal?.addEventListener('abort', stop);
     try {
       await this.decodeFrame(index, keep, signal);
     } finally {
-      signal?.removeEventListener('abort', wake);
+      signal?.removeEventListener('abort', stop);
     }
   }
 

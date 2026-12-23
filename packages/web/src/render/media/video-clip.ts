@@ -12,8 +12,9 @@
  * the latest frame decoded until the one asked for is there; an export first waits for the
  * frames of the times it draws (`prepare`). After a seek (or a loop) the player stays on the
  * frame it showed until a frame decoded for the new time is there; frames kept from the time
- * before, or still coming out of a decode that was under way, are not shown for it. A video that
- * cannot be decoded is failed: the player stops asking for it, an export fails naming the file.
+ * before, or still coming out of a decode that was under way, are not shown for it, and that
+ * decode is stopped. A video that cannot be decoded is failed: the player stops asking for it, an
+ * export fails naming the file.
  */
 
 import { ImageSource, Rectangle, Texture } from 'pixi.js';
@@ -23,7 +24,8 @@ import type { DecoderPool, PooledDecoder } from './decoder-pool.ts';
 import type { FrameCache, FrameOwner } from './frame-cache.ts';
 import { BROWSER_MEDIA_SOURCE, MediaFile } from './media-file.ts';
 import { shownSize } from './orient.ts';
-import { TrackDecoder } from './track-decoder.ts';
+import { decodedToShow, goesOn } from './player-frame.ts';
+import { TrackDecoder, keyFrameOf } from './track-decoder.ts';
 import type { CodecFactory, DecodedFrame } from './track-decoder.ts';
 
 /** How the videos of the asset folder are decoded (the browser's by default; tests pass fakes). */
@@ -135,8 +137,10 @@ const MIN_AHEAD = 4;
 const CATCH_UP_STEP = 6;
 /** How long the player may not ask for a frame, ms, before the next one it asks for is a jump and not a step. */
 const CATCH_UP_IDLE_MS = 300;
-/** How much media time behind the clock, ms, a decoder goes on in steps rather than jumping to the clock's frame. */
+/** How far, ms of media time, the clock goes on from one ask to the next; also how far behind it a decoder goes through every frame rather than to a later key frame. */
 const CATCH_UP_MS = 2000;
+/** How many of the player's last asks are remembered (see `VideoClip.noteAsked`). */
+const ASKS = 4;
 
 /**
  * What a video decoder holds per pixel of the coded frame, bytes: the frames it works on and the
@@ -171,25 +175,24 @@ export class VideoClip implements FrameOwner, PooledDecoder {
   private queue: Promise<unknown> = Promise.resolve();
   /** The frame the player wants next while a decode runs (only the latest is kept). */
   private wanted: number | null = null;
-  private busy = false;
+  /** The player's decode under way: the frame wanted when it began, and what stops it. */
+  private running: { readonly target: number; readonly stop: AbortController } | null = null;
   private shown: number | null = null;
-  /** The latest frame the player's decodes reached (a step's last, or the one asked for); null after an exact decode. */
+  /** The latest frame the player's decodes reached (a step's last, or the one asked for); null after an exact decode or a move of the clock. */
   private head: number | null = null;
+  /** What `head` is: the frame asked for, a step's last frame, or one ahead of the clock (see `decodeToward`). */
+  private reached: 'asked' | 'step' | 'ahead' = 'asked';
   /** When `head` was reached (`performance.now`). */
   private headAt = 0;
   /** When each decoded frame was handed over by the decoder (a count): the latest one not past the clock is shown. */
   private readonly handedAt = new Map<number, number>();
   private handed = 0;
-  /** The frame the player asked for last; null before the first ask. */
-  private asked: number | null = null;
-  /**
-   * What the player may show of the frames it did not ask for exactly: the frames from here on
-   * that were handed over after `jumpedAt` frames had been. A seek (or a loop) moves both, so
-   * that frames of where the video was before it (kept from an earlier visit, or still coming
-   * out of a decode that was under way) are never shown for the new time.
-   */
-  private floor = 0;
-  private jumpedAt = 0;
+  /** The frames the player asked for last, the latest at the end. */
+  private readonly asks: number[] = [];
+  /** Whether the frame shown is of where the clock was before it was moved. */
+  private held = false;
+  /** Where the clock was moved to last, and how many frames had been handed over then (a new object at each move). */
+  private move = { floor: 0, since: 0 };
   private closed = false;
   private readonly backend: VideoBackend;
   private readonly changed: () => void;
@@ -357,12 +360,13 @@ export class VideoClip implements FrameOwner, PooledDecoder {
 
   /**
    * Decodes frame `index` (one decode at a time), handing over it and the frames after it up to
-   * `keep` in all; resolves to its texture once it is kept.
+   * `keep` in all; resolves to its texture once it is kept. Rejects when `signal` aborts.
    */
-  private ensure(index: number, keep = this.ahead): Promise<Texture | null> {
+  private ensure(index: number, keep = this.ahead, signal?: AbortSignal): Promise<Texture | null> {
     const known = this.frames.get(index);
     if (known !== undefined) return Promise.resolve(known);
     const run = this.queue.then(async () => {
+      signal?.throwIfAborted();
       const kept = this.frames.get(index);
       if (kept !== undefined) return kept;
       if (this.closed) throw new Error('The video was closed.');
@@ -370,9 +374,9 @@ export class VideoClip implements FrameOwner, PooledDecoder {
       if (!this.converting.has(index)) {
         try {
           this.decoding++;
-          await this.decoderOf().decode(index, keep);
+          await this.decoderOf().decode(index, keep, signal);
         } catch (error) {
-          if (!this.closed) this.fail(error);
+          if (!this.closed && signal?.aborted !== true) this.fail(error);
           throw error;
         } finally {
           this.decoding--;
@@ -406,57 +410,60 @@ export class VideoClip implements FrameOwner, PooledDecoder {
     if (frame !== undefined) {
       this.cache.touch(this, index);
       this.shown = index;
+      this.held = false;
       this.prefetch(index);
       return frame;
     }
     if (this.status === 'ready') this.want(index);
-    const earlier = this.latestUpTo(index);
-    // The picture never goes back to an earlier frame of the same stretch of the video: a frame
-    // shown for the clock a moment ago (one kept from a window decoded ahead) stays until a later
-    // one is there.
-    const standing =
-      this.shown !== null && this.shown >= this.floor && this.shown <= index ? this.shown : null;
-    if (earlier !== null && (standing === null || earlier > standing)) this.shown = earlier;
+    const next = decodedToShow(
+      { shown: this.shown, held: this.held, ...this.move },
+      index,
+      this.kept(),
+    );
+    if (next !== null) {
+      this.shown = next;
+      this.held = false;
+    }
     return this.shown === null ? null : (this.frames.get(this.shown) ?? null);
   }
 
-  /** How many frames behind the clock, at most, a decoder goes on in steps (see `decodeToward`). */
+  /** The decoded frames, each with its place in the order the decoder handed them over. */
+  private *kept(): Iterable<[frame: number, handed: number]> {
+    for (const frame of this.frames.keys()) yield [frame, this.handedAt.get(frame) ?? 0];
+  }
+
+  /** The frames in `CATCH_UP_MS`. */
   private get catchUpRange(): number {
     const info = this.info;
     return info === null ? 0 : Math.ceil((info.frames * CATCH_UP_MS) / (info.durationUs / 1000));
   }
 
   /**
-   * Notes the frame the player asks for. When the clock is not where going on from the last ask
-   * leads (it went back, or far on: a seek or a loop), what was decoded for the time before is
-   * not shown for the new one (see `floor`): the picture stays on the frame it was on until a
-   * frame decoded for the new time is there.
+   * Notes the frame the player asks for. When the clock did not go on there from the last ask (a
+   * seek or a loop), the picture stays on the frame it was on until a frame decoded for the new
+   * time is there, and the decode for the time before is stopped.
    */
   private noteAsked(index: number): void {
-    const last = this.asked;
-    this.asked = index;
-    if (last !== null && index >= last && index - last <= this.catchUpRange) return;
-    this.floor = index;
-    this.jumpedAt = this.handed;
+    const range = this.catchUpRange;
+    const last = this.asks.at(-1);
+    const moved = last === undefined || !goesOn(last, index, range);
+    // Two clips that show the file at once ask in turn: if each stopped the other's decode at
+    // every frame drawn, neither would ever be shown.
+    const inTurn = this.asks.some((asked) => goesOn(asked, index, range));
+    this.asks.push(index);
+    if (this.asks.length > ASKS) this.asks.shift();
+    if (!moved) return;
+    this.held = true;
+    this.move = { floor: index, since: this.handed };
+    this.head = null;
+    if (!inTurn) this.supersede(index);
   }
 
-  /**
-   * The frame the decoder gave last among those at or before `index` that are shown for the
-   * clock's time (see `floor`); null when there is none. (Not the highest: a frame kept from an
-   * earlier visit, past where the decoder is now, would stand in for every frame the decoder
-   * reaches after it.)
-   */
-  private latestUpTo(index: number): number | null {
-    let found: number | null = null;
-    let at = this.jumpedAt;
-    for (const decoded of this.frames.keys()) {
-      const when = this.handedAt.get(decoded) ?? 0;
-      if (decoded >= this.floor && decoded <= index && when > at) {
-        found = decoded;
-        at = when;
-      }
-    }
-    return found;
+  /** Stops the player's decode under way unless it is on the way to frame `index`. */
+  private supersede(index: number): void {
+    this.wanted = null;
+    const running = this.running;
+    if (running !== null && !goesOn(running.target, index, this.catchUpRange)) running.stop.abort();
   }
 
   /**
@@ -477,55 +484,72 @@ export class VideoClip implements FrameOwner, PooledDecoder {
 
   /**
    * Decodes for the player towards frame `target`, the clock's. A decoder that is behind the
-   * clock (a video it cannot decode as fast as it plays) goes on in steps from the frame it
-   * reached, each step's last frame handed over, so that the picture moves on at the pace the
-   * decoder has, the frames decoded on the way closed: asked for the clock's frame in one go, it
-   * would be further away by the time it is there, and the picture would stand still. Far behind
-   * (a seek, a loop), the clock's frame is decoded from its key frame, as for an export.
+   * clock (a video it cannot decode as fast as it plays, or one that took long to get to the
+   * frame of a seek) goes on in steps from the frame it reached, each step's last frame handed
+   * over, so that the picture moves on at the pace the decoder has, the frames decoded on the way
+   * closed: asked for the clock's frame in one go, it would be further away by the time it is
+   * there, and the picture would stand still. Far behind, it goes to the last key frame before
+   * the clock when that is ahead of it, which leaves out the frames between. After a seek or a
+   * loop, the clock's frame is decoded from its key frame, as for an export.
    */
-  private async decodeToward(target: number): Promise<Texture | null> {
+  private async decodeToward(target: number, signal: AbortSignal): Promise<void> {
     const head = this.head;
+    const { move } = this;
     let index = target;
     let keep = this.ahead;
     // Only while the player keeps asking: a frame asked for after a pause is a jump.
     const playing = performance.now() - this.headAt < CATCH_UP_IDLE_MS;
-    if (head !== null && playing && head < target && this.info !== null) {
-      const behind = target - head;
-      if (behind > CATCH_UP_STEP && behind <= this.catchUpRange) {
-        index = head + CATCH_UP_STEP;
+    let reached: typeof this.reached = 'asked';
+    if (head !== null && playing) {
+      // The frames after a step's last that came out with it are closed, and one of them would be
+      // decoded again from its key frame: the decoder goes on past them, and the clock comes to meet it.
+      if (target < head && this.reached === 'ahead') return;
+      const step = Math.min(head + CATCH_UP_STEP, this.info!.frames - 1);
+      if (target > step) {
+        const far = target - head > this.catchUpRange;
+        const key = far ? await keyFrameOf(this.file!.frameSource(), target) : 0;
+        index = Math.max(step, key);
         keep = 1;
+        reached = 'step';
+      } else if (target > head && this.reached === 'step') {
+        index = step;
+        reached = 'ahead';
       }
     }
-    const texture = await this.ensure(index, keep);
-    this.head = index;
+    await this.ensure(index, keep, signal);
+    this.reached = reached;
+    // The clock was moved meanwhile: how far this is from it says nothing about being behind.
+    this.head = this.move === move ? index : null;
     this.headAt = performance.now();
-    return texture;
   }
 
   /** Starts decoding `index` for the player, or after the decode that runs. */
   private want(index: number): void {
     this.wanted = index;
-    if (this.busy) return;
-    this.busy = true;
-    const next = (): void => {
-      const target = this.wanted;
-      this.wanted = null;
-      if (target === null || this.closed || this.status !== 'ready') {
-        this.busy = false;
-        return;
-      }
-      void this.decodeToward(target).then(
-        () => {
-          this.changed();
-          next();
-        },
-        () => {
-          this.changed();
-          this.busy = false;
-        },
-      );
-    };
-    next();
+    if (this.running === null) this.decodeWanted();
+  }
+
+  private decodeWanted(): void {
+    const target = this.wanted;
+    this.wanted = null;
+    this.running = null;
+    if (target === null || this.closed || this.status !== 'ready') return;
+    const stop = new AbortController();
+    this.running = { target, stop };
+    void this.decodeToward(target, stop.signal).then(
+      () => {
+        this.changed();
+        this.decodeWanted();
+      },
+      () => {
+        if (stop.signal.aborted) {
+          this.decodeWanted();
+          return;
+        }
+        this.changed();
+        this.running = null;
+      },
+    );
   }
 
   /**
@@ -542,6 +566,7 @@ export class VideoClip implements FrameOwner, PooledDecoder {
       index = this.frameAt(time, loop);
     }
     if (index < 0) throw new Error('The video could not be read.');
+    this.supersede(index);
     await this.ensure(index);
     // The decoder is where the exact frame is, not where the player's steps were.
     this.head = null;
