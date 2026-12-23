@@ -226,6 +226,15 @@ describe('a file that comes or changes during a move', () => {
   });
 });
 
+it('keeps an old file that was not copied, though the library has one of its name', async () => {
+  const name = path.join('songs', 'mine', 'late.txt');
+  await killedAt('reopen');
+  await writeFile(path.join(root, (await placeOfOld())[0]!, name), 'old');
+  await writeFile(path.join(target, name), 'new');
+  await restart();
+  expect(await readFile(path.join(old, name), 'utf8')).toBe('old');
+});
+
 describe('a move that the application ended in', () => {
   it.each(during)('leaves a complete library and no old files (%s, %i)', async (step, which) => {
     const before = await library.listBeatmapSets();
