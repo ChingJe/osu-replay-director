@@ -30,7 +30,8 @@ import type { TrashItem } from '../fs/trash.ts';
 import { AssetFiles, TEMPORARY_PREFIX } from './asset-files.ts';
 import { AssetNames } from './asset-names.ts';
 import { removeTemporaries } from './asset-temporaries.ts';
-import { keptByGrace, keptInUse } from './asset-grace.ts';
+import { AssetUseReader } from './asset-uses.ts';
+import type { Uses } from './asset-uses.ts';
 import { copyHashed, readHead, readLimited, throwIfAborted, untilAborted } from './file-io.ts';
 import type { AddOptions } from './file-io.ts';
 import type { AssetImport } from './asset-files.ts';
@@ -63,15 +64,6 @@ const MISSING_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 const STALE_TEMPORARY_MS = 24 * 60 * 60 * 1000;
 
 const UNREAD_USES = 'What uses the files could not be read, so any file may be in use.';
-
-/** What is in use, as read once (see {@link AssetLibraryOptions.usesChanged}). */
-interface Uses {
-  readonly used: ReadonlySet<string>;
-  /** Why any file may be in use; null when that can be told. */
-  readonly unsure: string | null;
-  /** What `#usesVersion` gave before the reading. */
-  readonly version: string | null;
-}
 
 export interface AssetLibraryOptions {
   /** The asset folder (the library's, which can move). */
@@ -108,6 +100,7 @@ export class AssetLibrary {
   readonly files: AssetFiles;
   readonly #options: AssetLibraryOptions;
   readonly #names: AssetNames;
+  readonly #uses: AssetUseReader;
   /** The last of the additions and removals, which run one at a time. */
   #turn: Promise<unknown> = Promise.resolve();
   /** How long each file plays, by hash: a file's content never changes under its hash. */
@@ -128,6 +121,13 @@ export class AssetLibrary {
       ...(options.now === undefined ? {} : { now: options.now }),
       ...(options.forgetCaches === undefined ? {} : { forgetCaches: options.forgetCaches }),
       ...(options.realpath === undefined ? {} : { realpath: options.realpath }),
+    });
+    this.#uses = new AssetUseReader({
+      files: this.files,
+      links: this.links,
+      inUse: () => options.inUse(),
+      usesChanged: () => options.usesChanged?.(),
+      whyNotCleaned: () => this.whyNotCleaned(),
     });
   }
 
@@ -542,12 +542,12 @@ export class AssetLibrary {
       const links: string[] = [];
       for (const asset of unused) {
         // The files before took a while, and the application was not stopped meanwhile.
-        uses = await this.#usesNow(keep, uses).catch((error: unknown) => {
+        uses = await this.#uses.again(keep, uses).catch((error: unknown) => {
           this.#options.warn?.('What uses the files could not be read.', error);
           const unsure = error instanceof OrdError ? error.message : UNREAD_USES;
           return { ...uses, unsure, version: null };
         });
-        const why = await this.#whyKept(asset, uses, now);
+        const why = await this.#uses.whyKept(asset, uses, now);
         if (why !== null) {
           keepOne(why);
           continue;
@@ -723,58 +723,15 @@ export class AssetLibrary {
     keep: Iterable<string>,
     now: number,
   ): Promise<{ unused: AssetInfo[]; kept: KeptAsset[]; uses: Uses }> {
-    const uses = await this.#readUses(keep);
+    const uses = await this.#uses.read(keep);
     const unused: AssetInfo[] = [];
     const kept: KeptAsset[] = [];
     for (const asset of await this.list()) {
-      const why = await this.#whyKept(asset, uses, now);
+      const why = await this.#uses.whyKept(asset, uses, now);
       if (why === null) unused.push(asset);
       else kept.push(why);
     }
     return { unused, kept, uses };
-  }
-
-  #usesVersion(): string | null {
-    const changed = this.#options.usesChanged?.();
-    return changed === undefined ? null : `${changed} ${this.links.changes}`;
-  }
-
-  /** `last` while nothing was written since it was read, else what is in use now. */
-  async #usesNow(keep: Iterable<string>, last: Uses): Promise<Uses> {
-    const same = last.version !== null && last.version === this.#usesVersion();
-    return same ? last : this.#readUses(keep);
-  }
-
-  async #readUses(keep: Iterable<string>): Promise<Uses> {
-    // Before the reading: a write during it is then met by the next look.
-    const version = this.#usesVersion();
-    const used = new Set([...keep, ...(await this.#options.inUse())]);
-    // Before the check: a list that is damaged between the two is then not taken for an empty one.
-    const links = await this.links.links().catch(() => null);
-    const unsure = await this.whyNotCleaned();
-    if (unsure === null) {
-      // The copy a link reads is in use as long as the link is.
-      for (const link of (links ?? (await this.links.links())).values()) {
-        if (link.copy !== null) used.add(link.copy);
-      }
-    }
-    return { used, unsure, version };
-  }
-
-  /** Why `asset` stays by `uses`; null when nothing uses it and it is old enough to go. */
-  async #whyKept(asset: AssetInfo, uses: Uses, now: number): Promise<KeptAsset | null> {
-    if (uses.used.has(asset.sha256)) return keptInUse(asset.sha256);
-    if (uses.unsure !== null) return keptInUse(asset.sha256, uses.unsure);
-    try {
-      const sinceMs =
-        asset.linked === true
-          ? Date.parse((await this.links.link(asset.sha256))?.linkedAt ?? '')
-          : (await stat(this.files.file(asset))).mtimeMs;
-      return keptByGrace(asset.sha256, sinceMs, now);
-    } catch {
-      // Not readable now: kept rather than removed.
-      return keptInUse(asset.sha256);
-    }
   }
 
   /**
