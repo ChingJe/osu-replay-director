@@ -605,6 +605,16 @@ describe.each(LOOKS)('the vertical layout preset of %s', (look) => {
     for (const { id } of own) expect(used).toContain(id);
   });
 
+  it('has no text in the graph of the strain, where it would be too small to read', () => {
+    const { styleId, options } = savedElementClips(preset.parts.tracks).find(
+      ({ type }) => type === 'strainGraph',
+    )!;
+    const { manifest } = BUILTIN_PACKS.find((found) => found.manifest.id === styleId)!;
+    const nodes = frameIn(manifest, { name: 'strain', params: options }, themeOf(look));
+    expect(nodes).not.toEqual([]);
+    expect(texts(nodes)).toEqual({});
+  });
+
   it('has every element in the frame, clear of the playfield and of each other', () => {
     const playfield = preset.parts.tracks.video.find(
       (entry) => 'role' in entry && entry.role === 'playfield',

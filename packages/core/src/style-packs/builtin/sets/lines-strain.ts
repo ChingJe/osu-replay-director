@@ -82,6 +82,7 @@ export function linesGraph(
       { key: 'aim', kind: 'colour', label: 'Aim colour', default: shape.aim },
       { key: 'speed', kind: 'colour', label: 'Speed colour', default: shape.speed },
       { key: 'reading', kind: 'colour', label: 'Reading colour', default: shape.reading },
+      { key: 'title', kind: 'boolean', label: 'Title', default: true },
       { key: 'legend', kind: 'boolean', label: 'Legend', default: true },
       { key: 'dim', kind: 'boolean', label: 'Dim the part not played', default: true },
       { key: 'showReading', kind: 'boolean', label: 'Show reading', default: true },
@@ -101,6 +102,7 @@ export function linesGraph(
       {
         ...setLabel(tokens, {
           id: 'title',
+          visible: 'var(--title)',
           text: 'Difficulty',
           x: inset.x,
           y: shape.title.y,

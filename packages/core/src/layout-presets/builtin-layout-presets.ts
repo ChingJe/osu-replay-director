@@ -244,7 +244,8 @@ interface VerticalPlaces {
   readonly health: readonly [rect: LayoutRect, options: OptionValues];
   readonly hitError: LayoutRect;
   readonly accuracy: readonly [rect: LayoutRect, options: OptionValues];
-  readonly strainGraph: LayoutRect;
+  /** What else keeps the graph without texts, which are too small to read on a phone. */
+  readonly strainOptions?: OptionValues;
 }
 
 function verticalPreset(
@@ -269,7 +270,10 @@ function verticalPreset(
           element('pp', 'pp', own, null),
           element('accuracy', 'accuracy', id, ...places.accuracy),
           element('leaderboard', 'leaderboard', own, null),
-          element('strain-graph', 'strainGraph', id, places.strainGraph, { legend: false }),
+          element('strain-graph', 'strainGraph', id, VERTICAL_STRAIN, {
+            legend: false,
+            ...places.strainOptions,
+          }),
         ],
         theme,
         VERTICAL_PLAYFIELD,
@@ -294,7 +298,6 @@ const VERTICAL_PRESETS = [
       health: [box(120, 304, 840, 53.76), { thickness: 12 }],
       hitError: box(208.8, 1222, 662.4, 128.8),
       accuracy: [box(128, 1509, 260, 72), {}],
-      strainGraph: VERTICAL_STRAIN,
     },
   ),
   verticalPreset(
@@ -304,7 +307,7 @@ const VERTICAL_PRESETS = [
       health: [box(120, 342, 840, 53.76), { gap: 60 }],
       hitError: VERTICAL_HIT_ERROR,
       accuracy: [VERTICAL_ACCURACY, {}],
-      strainGraph: VERTICAL_STRAIN,
+      strainOptions: { title: false },
     },
   ),
   verticalPreset(
@@ -314,7 +317,7 @@ const VERTICAL_PRESETS = [
       health: [box(120, 340, 840, 53.76), { gap: 60 }],
       hitError: VERTICAL_HIT_ERROR,
       accuracy: [VERTICAL_ACCURACY, { label: false }],
-      strainGraph: VERTICAL_STRAIN,
+      strainOptions: { title: false },
     },
   ),
   verticalPreset(
@@ -324,7 +327,6 @@ const VERTICAL_PRESETS = [
       health: [box(120, 261.7, 840, 53.76), { gap: 172 }],
       hitError: VERTICAL_HIT_ERROR,
       accuracy: [VERTICAL_ACCURACY, {}],
-      strainGraph: VERTICAL_STRAIN,
     },
   ),
 ];
