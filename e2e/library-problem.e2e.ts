@@ -1,6 +1,7 @@
 import { mkdir, readFile, readdir, realpath, rename, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
+import { PROJECT_FORMAT } from '@ord/core';
 import { afterEach, expect, it } from 'vitest';
 import { makeFakeLibrary } from './fake-library.ts';
 import { answerImportDialog, importFiles, launchApp } from './launch.ts';
@@ -259,4 +260,50 @@ it('asks to choose each osu! again after the file with them was damaged', async 
     stable: { mode: 'auto' },
     lazer: { mode: 'auto', chooseAgain: true },
   });
+});
+
+const PROJECT_ID = 'aaaaaaaaaaaa';
+const PROJECT_META = {
+  name: 'Kept',
+  plays: [{ kind: 'replay', hash: 'a'.repeat(32) }],
+  title: 'T',
+  subtitle: 'S',
+  beatmapMd5: null,
+  durationMs: 1000,
+  mediaCount: 0,
+  createdAt: 1,
+};
+const PROJECT_FILE = `{"format":"${PROJECT_FORMAT}","version":2,"id":"${PROJECT_ID}","meta":${JSON.stringify(PROJECT_META)},"project":\n{}}\n`;
+
+it('says that the drive with the projects is away, not that there are none, until it is back', async () => {
+  const { page, tempDir } = await launchWith(async (dir) => {
+    const mine = path.join(dir, 'mine');
+    const disk = path.join(dir, 'disk', 'Projects');
+    await mkdir(mine);
+    await mkdir(disk, { recursive: true });
+    await symlink(disk, path.join(mine, 'projects'), 'junction');
+    const linkedFolders = [await realpath(disk)];
+    await writeFile(path.join(disk, `${PROJECT_ID}.json`), PROJECT_FILE);
+    await rename(path.join(dir, 'disk'), path.join(dir, 'unplugged'));
+    return JSON.stringify({ version: 1, libraryDir: mine, linkedFolders });
+  });
+  const link = path.join(tempDir, 'mine', 'projects');
+  await page.waitForSelector(`${NOTICE} [data-library-problem="folderAway"]`);
+  expect(await page.textContent(`${NOTICE} [data-field="problem-path"]`)).toBe(link);
+  expect(await page.textContent(NOTICE)).toContain(path.join(tempDir, 'disk', 'Projects'));
+  await page.click('button[data-tab="projects"]');
+  await page.waitForSelector('.toast--error:has-text("cannot be reached")');
+  expect(await page.textContent('#project-list')).not.toContain('No projects');
+  await saveShot(page, 'library-problem-folder-away');
+
+  const retry = `${NOTICE} [data-action="retry-library"]`;
+  await page.click(retry);
+  await page.waitForSelector('.toast--warning:has-text("not there")');
+  expect(await page.isEnabled(retry)).toBe(true);
+
+  await rename(path.join(tempDir, 'unplugged'), path.join(tempDir, 'disk'));
+  await page.click(retry);
+  await page.waitForSelector(`${NOTICE} > *`, { state: 'detached' });
+  await page.click('button[data-tab="projects"]');
+  await page.waitForSelector(`[data-project="${PROJECT_ID}"]`);
 });

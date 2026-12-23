@@ -22,7 +22,11 @@ function actionButton(label: string, action: string, run: () => void): HTMLButto
 
 export async function openChosenLibrary(): Promise<boolean> {
   // Lets the folders be written again that are out of osu! now, before what waits is saved.
-  await call('library.problem', { again: true });
+  const problem = await call('library.problem', { again: true });
+  if (problem?.kind === 'folderAway') {
+    showToast(`${problem.folder} still leads to a place that is not there.`, 'warning');
+    return false;
+  }
   return switchLibrary(
     () => call('library.openChosen', {}),
     () =>

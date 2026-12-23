@@ -73,7 +73,9 @@ export type LibraryProblem =
   | { kind: 'unconfirmed'; folder: string }
   | { kind: 'insideOsu'; folder: string }
   /** What would write into `folder` fails with WRITE_FAILED. */
-  | { kind: 'writesOsu'; folder: string };
+  | { kind: 'writesOsu'; folder: string }
+  /** `folder` of the open library is a link to `place`, which is not there now. */
+  | { kind: 'folderAway'; folder: string; place: string };
 
 /**
  * Why a folder cannot become the library folder. The checks run in this order and the first

@@ -84,6 +84,14 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
         retry: true,
         settingsAdvice: 'Try again is on the library screen.',
       };
+    case 'folderAway':
+      return {
+        lead: 'This folder of your library is a link to a place that is not there now:',
+        path: problem.folder,
+        advice: `It leads to ${problem.place}. Nothing is saved in it until that is back. Connect the drive, then try again.`,
+        retry: true,
+        settingsAdvice: 'Try again is on the library screen.',
+      };
     case 'insideOsu':
       return {
         lead: 'Your library is inside an osu! folder:',
@@ -97,6 +105,6 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
 
 export function canReset({ fixed, isDefault, problem }: LibraryLocation): boolean {
   const kept =
-    problem?.kind === 'insideOsu' || problem?.kind === 'writesOsu' || problem?.kind === 'newer';
+    problem !== null && ['insideOsu', 'writesOsu', 'folderAway', 'newer'].includes(problem.kind);
   return !fixed && (!isDefault || (problem !== null && !kept));
 }

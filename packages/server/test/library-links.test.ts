@@ -378,7 +378,11 @@ describe('a link to a drive that is slow to answer', () => {
       if (!settled && drive.waiting.size > 0 && vi.getTimerCount() > 0) {
         await vi.advanceTimersByTimeAsync(10);
       }
-      if (drive.wakesAt !== null && performance.now() >= drive.wakesAt) goOn();
+      if (drive.wakesAt !== null && performance.now() >= drive.wakesAt) {
+        // The real clock, which is behind this one, must not put it to sleep again.
+        drive.wakesAt = 0;
+        goOn();
+      }
     }
     const tookMs = performance.now() - before;
     vi.useRealTimers();

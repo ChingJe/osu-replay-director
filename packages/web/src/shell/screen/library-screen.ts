@@ -8,7 +8,14 @@ import type { LibraryLocation, LibraryProblem, LocalSourceStatus } from '@ord/co
 import { audibleVolume } from '../../audio/volume.ts';
 import { currentMutes } from '../../audio/volume-sync.ts';
 import { el } from '../../dom.ts';
-import { call, dropFiles, dropProjectFile, onEvent, onLibraryChanged } from '../../ipc.ts';
+import {
+  IpcCallError,
+  call,
+  dropFiles,
+  dropProjectFile,
+  onEvent,
+  onLibraryChanged,
+} from '../../ipc.ts';
 import { DifficultyLoader } from '../../library/difficulty-loader.ts';
 import { describeError, describeIpcError, importSummary } from '../../messages.ts';
 import { DEFAULT_PREFS } from '../../prefs/prefs.ts';
@@ -249,6 +256,7 @@ export class LibraryScreen {
     if (this.disposed) return;
     console.error(error);
     showToast(describeError(error), 'error');
+    if (error instanceof IpcCallError && error.code === 'FOLDER_UNREACHABLE') this.#askProblem();
   }
 
   #stopFileWork(): void {
@@ -273,6 +281,15 @@ export class LibraryScreen {
       this.#showProblem(location.problem);
     }
     this.data.refresh().catch((error) => this.reportError(error));
+  }
+
+  #askProblem(): void {
+    call('library.problem', {}).then(
+      (problem) => {
+        if (!this.disposed) this.#showProblem(problem);
+      },
+      (error) => this.reportError(error),
+    );
   }
 
   #showProblem(problem: LibraryProblem | null): void {
@@ -315,12 +332,7 @@ export class LibraryScreen {
       },
       (error) => this.reportError(error),
     );
-    call('library.problem', {}).then(
-      (problem) => {
-        if (!this.disposed) this.#showProblem(problem);
-      },
-      (error) => this.reportError(error),
-    );
+    this.#askProblem();
     this.#stopProblems = onEvent(window.ord, 'library.problemChanged', ({ problem }) =>
       this.#showProblem(problem),
     );

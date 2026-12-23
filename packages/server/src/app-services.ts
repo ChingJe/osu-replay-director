@@ -565,7 +565,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     appVersion: options.appVersion,
     emit: (state) => emit('styleFolders.changed', state),
     refuseWrite: (folder) => local.osuFolders.refuse(folder),
-    suspended: async () => libraryLocation.moving || !libraryLocation.writable('styleDrafts'),
+    suspended: async () =>
+      libraryLocation.moving || !(await libraryLocation.writable('styleDrafts')),
     warn: (message, error) => log.warn(message, error),
   });
   const layoutPresets = new LayoutPresetService({

@@ -449,11 +449,11 @@ export class LibraryLocationService {
     return this.#problems.osuChanged();
   }
 
-  async refuseWrites(places: readonly (keyof DataPaths)[]): Promise<void> {
-    this.#problems.refuseWrites(places);
+  refuseWrites(places: readonly (keyof DataPaths)[]): Promise<void> {
+    return this.#problems.refuseWrites(places);
   }
 
-  writable(place: keyof DataPaths): boolean {
+  writable(place: keyof DataPaths): Promise<boolean> {
     return this.#problems.writable(place);
   }
 

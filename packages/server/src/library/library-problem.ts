@@ -1,7 +1,9 @@
 import type { LibraryProblem } from '@ord/core';
+import { dataPaths } from '../data-dir.ts';
 import type { DataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
 import { isFolder } from '../fs/is-folder.ts';
+import { isLink, requireReachable } from '../fs/reachable.ts';
 import { sameFolder } from '../installs/folder-overlap.ts';
 import { CLEAR_OF_OSU } from '../installs/osu-folders.ts';
 import { libraryPlaces } from '../installs/library-places.ts';
@@ -34,9 +36,19 @@ export function stillError(problem: LibraryProblem): OrdError {
       );
     case 'unconfirmed':
       return new OrdError('CANCELLED', `${place} was not confirmed, so your library stays closed.`);
+    case 'folderAway':
+      return new OrdError(
+        'NOT_FOUND',
+        `${place} still leads to ${problem.place}, which is not there.`,
+      );
     default:
       return new OrdError('NOT_FOUND', 'The library folder is still not there.');
   }
+}
+
+async function folderAway(library: string): Promise<LibraryProblem | null> {
+  const away = (await libraryPlaces(library)).find(({ state }) => state !== 'there');
+  return away === undefined ? null : { kind: 'folderAway', folder: away.folder, place: away.real };
 }
 
 export class LibraryProblems {
@@ -61,16 +73,27 @@ export class LibraryProblems {
     return problem;
   }
 
-  writable(place: keyof DataPaths): boolean {
-    return this.#own?.places.includes(place) !== true;
+  writable(place: keyof DataPaths): Promise<boolean> {
+    return this.refuseWrites([place]).then(
+      () => true,
+      () => false,
+    );
   }
 
-  refuseWrites(places: readonly (keyof DataPaths)[]): void {
-    if (places.every((place) => this.writable(place))) return;
-    throw new OrdError(
-      'WRITE_FAILED',
-      `${this.#own!.folder} leads into osu!’s own files, where nothing is ever written, so nothing was changed.`,
-    );
+  async refuseWrites(places: readonly (keyof DataPaths)[]): Promise<void> {
+    const own = this.#own;
+    if (own !== null && places.some((place) => own.places.includes(place))) {
+      throw new OrdError(
+        'WRITE_FAILED',
+        `${own.folder} leads into osu!’s own files, where nothing is ever written, so nothing was changed.`,
+      );
+    }
+    const paths = dataPaths(this.#open());
+    for (const place of places) {
+      const folder = paths[place];
+      if (!(await isLink(folder))) continue;
+      await requireReachable(folder, `The library folder ${folder}`, 'nothing was changed');
+    }
   }
 
   /** With `again`, folders that were osu!'s are written again when they no longer are. */
@@ -101,8 +124,8 @@ export class LibraryProblems {
   async #find(): Promise<LibraryProblem | null> {
     if (this.#own !== null) return { kind: 'writesOsu', folder: this.#own.folder };
     const { defaultDir, fixed, settingsFile } = this.#options;
-    if (fixed) return null;
     const open = this.#open();
+    if (fixed) return folderAway(open);
     if (await sameFolder(open, defaultDir).catch(() => false)) {
       const choice = await readChoice(settingsFile);
       if (!('dir' in choice)) return choice.problem;
@@ -121,6 +144,8 @@ export class LibraryProblems {
         return { kind, folder };
       }
     }
+    const away = await folderAway(open);
+    if (away !== null) return away;
     const { own, inside } = await this.#inOsu(open);
     if (own !== null) {
       this.#own = own;
