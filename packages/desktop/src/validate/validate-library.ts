@@ -181,4 +181,7 @@ export const LIBRARY_VALIDATORS: { readonly [C in LibraryChannel]: (request: unk
     'library.problem': (value) =>
       isEmptyRequest(value) || (hasExactKeys(value, ['again']) && typeof value.again === 'boolean'),
     'library.openChosen': isEmptyRequest,
+    'library.leftBehind': (value) =>
+      isEmptyRequest(value) || (hasExactKeys(value, ['told']) && typeof value.told === 'boolean'),
+    'library.openLeft': isTokenRequest('token'),
   };

@@ -5,7 +5,7 @@
 // its default folder (no ORD_DATA_DIR, which would fix it), under the test's temporary folder;
 // deleted items go to a folder of the test instead of the system's trash.
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -153,6 +153,7 @@ describe('the library’s files', () => {
     await mkdir(picked, { recursive: true });
     await writeFile(path.join(picked, 'notes.txt'), 'not the library');
     const target = path.join(picked, 'osu-replay-director');
+    await writeFile(path.join(defaultDir, 'mine.txt'), 'not the app’s');
     await openLibrarySettings();
     expect(await page.textContent(`${LOCATION_ROW} [data-field="path"]`)).toBe(defaultDir);
     // Change… picks the folder, then the move dialog checks it and shows where it will go.
@@ -172,7 +173,14 @@ describe('the library’s files', () => {
     await saveShot(page, 'library-location-moved');
     await page.locator('.toast', { hasText: target }).first().waitFor({ timeout: 10_000 });
     expect(await lists()).toEqual(before);
-    expect(existsSync(defaultDir)).toBe(false);
+    // What is not the app's stays, and the user is told of it.
+    expect(await readdir(defaultDir)).toEqual(['mine.txt']);
+    const left = page.locator('.toast', { hasText: 'mine.txt' });
+    await left.waitFor({ timeout: 10_000 });
+    await saveShot(page, 'library-location-left');
+    expect(await left.textContent()).toContain(defaultDir);
+    expect(await left.locator('[data-toast-action="open folder"]').isVisible()).toBe(true);
+    await rm(defaultDir, { recursive: true });
     expect((await readdir(path.join(target, 'songs'))).length).toBe(SET_COUNT - 1);
     const info = await page.evaluate(() => window.ord!.invoke('app.info', {}));
     expect(info.ok && info.value.dataDir).toBe(target);

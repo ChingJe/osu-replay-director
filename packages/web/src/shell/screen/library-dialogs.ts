@@ -13,6 +13,7 @@ import { showToast } from '../../ui/toast.ts';
 import { MOVE_PROBLEM_TEXTS, describeError, moveProgressText } from '../../messages.ts';
 import { formatBytes, plural } from '../../text-format.ts';
 import { canReset } from '../../library/library-problem.ts';
+import { tellLeftBehind } from './left-behind.ts';
 import { goesInside } from './move-target.ts';
 
 function button(
@@ -128,7 +129,7 @@ export function openMoveDialog(options: MoveDialogOptions): void {
     progress,
     el('p', {
       class: 'faint',
-      text: 'Only the app’s own library moves (imported beatmaps, skins and replays); the osu! folders are not affected. Every file is copied and checked before the old ones are removed; if anything fails, everything stays in the old folder.',
+      text: 'Only the app’s own library moves (imported beatmaps, skins and replays); the osu! folders are not affected, and whatever else is in the folder stays there. Every file is copied and checked before the old ones are removed; if anything fails, everything stays in the old folder.',
     }),
     el('p', {
       class: 'faint',
@@ -195,6 +196,7 @@ export function openMoveDialog(options: MoveDialogOptions): void {
       console.error(error);
       options.onFinished(null, error);
     } finally {
+      void tellLeftBehind();
       moving = false;
       progress.hidden = true;
       for (const stop of stopProgress.splice(0)) stop();

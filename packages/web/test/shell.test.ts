@@ -149,7 +149,7 @@ describe('messages', () => {
       RESTART_REQUIRED: ['The library folder could not be switched.', /Restart the application/],
       OLD_LIBRARY_LEFT: [
         'The old folder of an earlier move is still there (/home/me/Library.ord-moved-0a1b2c3d).',
-        /^The old folder of an earlier library move is still there\. Restart/,
+        /^The old folder of an earlier library move is still there, .* Close that program/,
       ],
       HELPER_UNAVAILABLE: ['The helper answered nothing.', /the helper program is missing/],
       WRITE_FAILED: [
