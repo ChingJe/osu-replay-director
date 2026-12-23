@@ -107,7 +107,12 @@ function showMenu(
     entries[at]!,
     ...(item.separated === true ? [el('hr', { class: 'menu__rule' })] : []),
   ]);
-  const menu = el('div', { class: 'menu is-open', attrs: { role: 'menu' } }, children);
+  // `tabindex`: a click on a heading keeps the keyboard, and Esc with it, in the menu.
+  const menu = el(
+    'div',
+    { class: 'menu is-open', attrs: { role: 'menu', tabindex: '-1' } },
+    children,
+  );
   menu.classList.toggle(
     'menu--pictures',
     items.some((item) => item.picture !== undefined),

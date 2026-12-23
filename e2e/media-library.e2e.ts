@@ -537,6 +537,40 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await closeLibrary(page);
   });
 
+  it('has the keys while it is open, also with the focus on the page', async () => {
+    await openLibraryFromMedia(page);
+    const onPage = (): Promise<boolean> =>
+      page.evaluate(() => document.activeElement === document.body);
+    // Asking for the unused files switches their button off for a moment: it has the focus again.
+    await page.click(`${LIBRARY} [data-library-unused]`);
+    await untilValue(status, (text) => text.startsWith('No unused files'));
+    await untilValue(
+      () => page.evaluate(() => document.activeElement?.hasAttribute('data-library-unused')),
+      (focused) => focused === true,
+    );
+    // So has the row whose menu asked a question that was answered with no.
+    await page.click(libraryFile(key('used.png')), { button: 'right' });
+    await page.click('.menu.is-open [data-item="delete"]');
+    await page.click('dialog[data-dialog="library-remove"] [data-action="cancel"]');
+    await page.waitForSelector('dialog[data-dialog="library-remove"]', { state: 'detached' });
+    await untilValue(
+      () => page.evaluate(() => (document.activeElement as HTMLElement).dataset.libraryFile),
+      (focused) => focused === key('used.png'),
+    );
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+    expect(await onPage()).toBe(true);
+    const before = JSON.stringify((await savedProject(page)).project);
+    for (const pressed of ['Space', 'KeyV', 'Delete', 'Control+KeyZ', 'KeyE']) {
+      await page.keyboard.press(pressed);
+    }
+    expect(await page.locator('.playback[data-studio]').count()).toBe(1);
+    expect(JSON.stringify((await savedProject(page)).project)).toBe(before);
+    expect(await page.locator(`${LIBRARY}[open]`).count()).toBe(1);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(LIBRARY, { state: 'detached' });
+    expect(await page.locator('.playback[data-studio][data-state="ready"]').count()).toBe(1);
+  });
+
   it('opens from the settings with no project: Add to project is off', async () => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('KeyE');

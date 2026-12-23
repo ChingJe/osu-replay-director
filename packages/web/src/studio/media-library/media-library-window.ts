@@ -384,6 +384,7 @@ class LibraryWindow {
   }
 
   async #removeUnused(button: HTMLButtonElement): Promise<void> {
+    const focused = document.activeElement === button;
     button.disabled = true;
     await removeUnusedFiles({
       say: (message, kind) => this.say(message, kind),
@@ -394,6 +395,8 @@ class LibraryWindow {
       readUsage: () => this.#readUsage(),
     });
     button.disabled = false;
+    // Switched off, the button lost the focus to the page.
+    if (focused && document.activeElement === document.body) button.focus();
   }
 
   /** A press in the list: sorts by a header, selects a row (Ctrl toggles, Shift extends), or clears. */
@@ -481,7 +484,10 @@ class LibraryWindow {
         icon: name,
         disabled: !enabled,
         ...(note === undefined ? {} : { note }),
-        run: () => void this.#run(action),
+        run: () => {
+          this.#focusCursor();
+          void this.#run(action);
+        },
       };
     };
     const [only] = selected;
@@ -498,7 +504,10 @@ class LibraryWindow {
                 name: 'relink',
                 label: 'Relink…',
                 icon: 'link' as const,
-                run: () => void this.#relink(only),
+                run: () => {
+                  this.#focusCursor();
+                  void this.#relink(only);
+                },
               },
             ]
           : []),

@@ -4,6 +4,7 @@
  * focused again, and full screen.
  */
 
+import { dialogHasKeys } from '../keys/control-keys.ts';
 import { isRepeatedPlayPause } from '../keys/shortcuts.ts';
 import { playerKey } from './controls.ts';
 import type { PlayContext } from './playback-types.ts';
@@ -19,16 +20,16 @@ export function listenToWindow(ctx: PlayContext, exportVideo: () => Promise<void
     'keydown',
     (event) => {
       if (isRepeatedPlayPause(event)) return;
+      const target = event.target as Element | null;
+      const inDialog = dialogHasKeys(target);
       // Ctrl+E exports what the player shows (with Shift it is the studio's: the frame).
       if (event.ctrlKey && !event.altKey && !event.shiftKey && event.code === 'KeyE') {
         event.preventDefault();
-        if (!event.repeat && !document.querySelector('dialog[open]')) void exportVideo();
+        if (!event.repeat && !inDialog) void exportVideo();
         return;
       }
-      // Keys typed into a dialog (the export dialog's file name) are not the player's.
-      if ((event.target as Element | null)?.closest?.('dialog')) return;
-      // An open listbox handles its own keys.
-      if ((event.target as Element | null)?.closest?.('.menu')) return;
+      // An open listbox handles its own keys, as a dialog does.
+      if (inDialog || target?.closest?.('.menu')) return;
       const action = playerKey(event);
       if (action === null) return;
       event.preventDefault();
