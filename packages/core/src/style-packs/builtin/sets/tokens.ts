@@ -45,10 +45,7 @@ export function plateInk(plate: string, ink: PlateInk, which: 'ink' | 'muted' = 
   return `(luma(${plate}) > ${ink.threshold} ? ${ink.dark[which]} : ${ink.light[which]})`;
 }
 
-/**
- * The least opacity of a plate whose texts change colour for it: the built-in themes draw their
- * solid plates at 0.86 or more, and through a fainter one the gameplay is what a text stands on.
- */
+/** The least opacity of a plate whose texts change colour for it: a fainter one shows the gameplay. */
 const SOLID_PLATE = 0.85;
 
 /** What decides whether a text keeps its colour on a plate. */
