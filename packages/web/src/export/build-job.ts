@@ -57,7 +57,7 @@ export interface ExportJobInput {
    */
   online?: Readonly<ExportOnline>;
   /**
-   * The library's replays the leaderboards of the time line list (`WidgetFeed.exportedLocal`);
+   * The library's replays the leaderboards of the time line list (`BoardPool.exportedLocal`);
    * null when none does.
    */
   local?: Readonly<ExportLocal> | null;

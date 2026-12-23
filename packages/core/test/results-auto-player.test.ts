@@ -1,8 +1,7 @@
 /**
  * The results card of an Auto play draws the values typed for the player the way it draws them for
- * a player: a chosen picture instead of Auto's cursor, a typed rank in the line under the name,
- * and `no player data` only while the card has no player data. The best scores typed for it are
- * listed, with no place and no row for this play. Without typed values it draws what it draws for
+ * a player: a chosen picture instead of Auto's cursor and a typed rank in the line under the name.
+ * The best scores typed for it are listed, with no place and no row for this play. Without typed values it draws what it draws for
  * Auto.
  */
 import { describe, expect, it } from 'vitest';
@@ -102,14 +101,13 @@ describe.each(CHECKED_LOOKS)('the results card of Auto in the $tokens.id look', 
     ['on a beatmap the website has', AUTO_ON_WEBSITE],
   ] as const) {
     describe(what, () => {
-      it('draws Auto’s cursor, `Auto · mods` and `no player data` without typed values', () => {
+      it('draws Auto’s cursor and `Auto · mods` without typed values', () => {
         const frame = settled(look, data);
         expect(byId(frame, 'cursor')).toBeDefined();
         expect(byId(frame, 'player-picture')).toBeUndefined();
         expect(textOf(frame, 'player-client')).toMatch(/^Auto · /);
         expect(byId(frame, 'player-line')).toBeUndefined();
         expect(textOf(frame, 'figures-auto-0')).toBe('Auto');
-        expect(textOf(frame, 'figures-auto-1')?.toLowerCase()).toBe('no player data');
       });
 
       it('draws a chosen picture and not the cursor', () => {
@@ -118,7 +116,6 @@ describe.each(CHECKED_LOOKS)('the results card of Auto in the $tokens.id look', 
         expect(pictures(frame)).toBeGreaterThan(0);
         // A picture alone is not player data: the lines stay Auto's.
         expect(textOf(frame, 'player-client')).toMatch(/^Auto · /);
-        expect(textOf(frame, 'figures-auto-1')?.toLowerCase()).toBe('no player data');
       });
 
       it('keeps the cursor when the picture is typed as none', () => {
@@ -135,7 +132,6 @@ describe.each(CHECKED_LOOKS)('the results card of Auto in the $tokens.id look', 
         // The picture is not typed: the cursor stays.
         expect(byId(frame, 'cursor')).toBeDefined();
         expect(textOf(frame, 'figures-auto-0')).toBe('Auto');
-        expect(byId(frame, 'figures-auto-1')).toBeUndefined();
       });
 
       it('writes a typed pp with the rank', () => {
@@ -149,7 +145,6 @@ describe.each(CHECKED_LOOKS)('the results card of Auto in the $tokens.id look', 
         expect(pictures(frame)).toBeGreaterThan(0);
         expect(textOf(frame, 'player-name')).toBe('Typed');
         expect(textOf(frame, 'player-line')).toBe('#1');
-        expect(byId(frame, 'figures-auto-1')).toBeUndefined();
       });
 
       it('keeps Auto’s line when only values with no line of their own are typed', () => {
@@ -157,8 +152,6 @@ describe.each(CHECKED_LOOKS)('the results card of Auto in the $tokens.id look', 
           const frame = settled(look, typed(data, player));
           expect(textOf(frame, 'player-client'), JSON.stringify(player)).toMatch(/^Auto · /);
           expect(byId(frame, 'player-line'), JSON.stringify(player)).toBeUndefined();
-          // The values are player data all the same: the note is not drawn.
-          expect(byId(frame, 'figures-auto-1'), JSON.stringify(player)).toBeUndefined();
         }
       });
 
@@ -168,7 +161,6 @@ describe.each(CHECKED_LOOKS)('the results card of Auto in the $tokens.id look', 
         expect(textOf(frame, 'player-name')).toBe('Typed');
         expect(textOf(frame, 'player-client')).toMatch(/^Auto · /);
         expect(byId(frame, 'player-line')).toBeUndefined();
-        expect(textOf(frame, 'figures-auto-1')?.toLowerCase()).toBe('no player data');
       });
 
       it('draws the difficulty, not the best scores, when none is typed', () => {

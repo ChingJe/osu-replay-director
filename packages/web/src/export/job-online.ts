@@ -18,6 +18,7 @@ import type {
   BoardQuery,
   ExportBoard,
   ExportOnline,
+  OsuScore,
   OsuUser,
   SceneData,
 } from '@ord/core';
@@ -25,9 +26,8 @@ import { cardClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { packSourceOf } from '../render/pack/installed-packs.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
-import type { BoardAsk } from '../playback/board-pool.ts';
 import { loadPictures, loadScenePictures } from '../playback/online-pictures.ts';
-import { NO_ONLINE, loadTopPlays } from '../playback/online-play.ts';
+import { NO_ONLINE } from '../playback/online-play.ts';
 import type { Ask, OnlineParts } from '../playback/online-play.ts';
 import type { WidgetFeed } from '../playback/widget-sources.ts';
 import type { ScenePlay } from '../scenes/build-scene-data.ts';
@@ -55,17 +55,21 @@ function drawnClips(timeline: Readonly<EditTimeline>): ElementClip[] {
   );
 }
 
+/** Whose profile pictures a video draws: the player's, and those of every player of its leaderboards. */
+export interface DrawnFaces {
+  readonly player: boolean;
+  readonly board: boolean;
+}
+
 /**
- * The pictures of `online` that a video of `timeline` draws, each once: the player's when an
- * element whose style reads it (the application's or an installed pack's) or a scene is drawn,
- * and every player's of the leaderboard when a leaderboard whose style reads the pictures of its
- * rows is drawn. `packOf` finds the pack behind a style id.
+ * The player's is drawn when an element whose style reads it (the application's or an installed
+ * pack's) or a scene is, or a leaderboard whose style reads the pictures of its rows (its live row
+ * is the player's), which draws every player's. `packOf` finds the pack behind a style id.
  */
-export function drawnAvatars(
-  online: Pick<ExportOnline, 'boards' | 'player' | 'avatars'>,
+export function drawnFaces(
   timeline: Readonly<EditTimeline>,
   packOf: (styleId: string) => PackSource | undefined = packSourceOf,
-): AvatarRef[] {
+): DrawnFaces {
   let board = false;
   let player = timelineNeedsScenes(timeline);
   for (const clip of drawnClips(timeline)) {
@@ -75,9 +79,18 @@ export function drawnAvatars(
     if (reads.player) player = true;
     if (reads.rows && clip.type === 'leaderboard') board = true;
   }
+  return { player: player || board, board };
+}
+
+/** The pictures of `online` that a video of `timeline` draws ({@link drawnFaces}), each once. */
+export function drawnAvatars(
+  online: Pick<ExportOnline, 'boards' | 'player' | 'avatars'>,
+  timeline: Readonly<EditTimeline>,
+  packOf: (styleId: string) => PackSource | undefined = packSourceOf,
+): AvatarRef[] {
+  const { player, board } = drawnFaces(timeline, packOf);
   const wanted = new Set<number>();
-  // The live row of a board is the player's.
-  if ((player || board) && online.player !== null) wanted.add(online.player.userId);
+  if (player && online.player !== null) wanted.add(online.player.userId);
   if (board) {
     for (const { scores } of online.boards) {
       for (const score of scores ?? []) wanted.add(score.user.userId);
@@ -119,7 +132,7 @@ function ownCoverUrls(
 
 /**
  * The website's data of a play as a job keeps it: `parts` (what the preview was told; null when
- * nothing, as without the API) and, when `timeline` shows scenes, the player's best scores and
+ * nothing, as without the API) and, when `timeline` shows scenes, the player's `bestScores` and
  * the pictures the scenes show (the player's cover and badges, the covers of the best scores in
  * view around the place `play` takes among them; when `play` is not known, the covers of the
  * first nine rows).
@@ -129,6 +142,7 @@ function ownCoverUrls(
 export async function jobOnline(
   ask: Ask,
   parts: Readonly<OnlineParts> | null,
+  bestScores: () => Promise<OsuScore[] | null>,
   boards: readonly Readonly<ExportBoard>[],
   timeline: Readonly<EditTimeline>,
   play: Readonly<ScenePlay> | null = null,
@@ -137,7 +151,7 @@ export async function jobOnline(
   if (!timelineNeedsScenes(timeline)) {
     return structuredClone({ ...parts, boards: [...boards], topPlays: null, pictures: [] });
   }
-  const topPlays = await loadTopPlays(ask, parts.player);
+  const topPlays = await bestScores();
   const place =
     play === null
       ? null
@@ -173,50 +187,38 @@ export async function jobOnline(
   return structuredClone({ ...parts, boards: [...boards], topPlays, pictures });
 }
 
-/** How long a job waits for a preview's online data to settle. */
-const ONLINE_WAIT_MS = 30_000;
+/** How long a frame waits for what is worked out here of its play. */
+const OWN_WAIT_MS = 30_000;
 
-/** How {@link previewOnline} waits for a preview's online data. */
+/** What {@link previewOnline} asks of the playback a frame is saved of. */
 export interface PreviewWait {
   /** Called when the data is not settled yet, to say so. */
   waiting: () => void;
   /** Whether the playback asked of is still the one open; asked again after every wait. */
   open: () => boolean;
-  /**
-   * The boards the video asks of the website now: the job keeps those. A function is asked once
-   * `judge` is done, so that what it says of the cards is in it.
-   */
-  boards: readonly Readonly<BoardQuery>[] | (() => readonly Readonly<BoardQuery>[]);
-  /**
-   * Works out what the cards draw before the boards are asked for (the cards that draw no place
-   * ask for none); inside the same wait as the rest, and it is not waited for beyond it.
-   */
+  /** The boards the video asks of the website now; asked once `judge` is done, so that what it says of the cards is in it. */
+  boards: () => readonly Readonly<BoardQuery>[];
+  /** Works out what the cards draw before the boards are asked for (the cards that draw no place ask for none). */
   judge?: () => Promise<unknown>;
-  /** At most this long (ms). */
-  waitMs?: number;
-  /** See {@link BoardAsk}. */
-  retryFailed?: boolean;
   /** What the playback shows of the play now (its pp, whether it failed); null when not known. */
   play?: () => Readonly<ScenePlay> | null;
 }
 
 /**
- * What a job of the preview keeps of the website's data: the `feed`'s once it has settled (the
- * answers and the pictures) and its boards are the ones the clips currently ask for (a load that
- * is still running is waited for, and one is made for a board not loaded yet), at most
- * `waitMs`; `'loading'` when it has not by then, so that no
- * job is made of less than the preview shows. Nothing without a feed (a play the website is not
- * asked of). `'closed'` when the playback was closed or replaced meanwhile: no job is made of a
- * playback no longer shown.
+ * What the preview draws of the website's data, as a job keeps it: the `feed`'s once it has settled
+ * (the answers and the pictures) and its boards are the ones the clips currently ask for. Nothing
+ * without a feed (a play the website is not asked of). `'loading'` when the play's own values are
+ * still being worked out after {@link OWN_WAIT_MS}, `'closed'` when the playback was closed or
+ * replaced meanwhile.
  */
 export async function previewOnline(
   ask: Ask,
-  feed: Pick<WidgetFeed, 'waitsFor' | 'current' | 'exportedBoards'> | null,
+  feed: Pick<WidgetFeed, 'own' | 'waitsFor' | 'current' | 'exportedBoards' | 'topPlays'> | null,
   timeline: Readonly<EditTimeline>,
-  { waiting, open, boards, judge, waitMs = ONLINE_WAIT_MS, retryFailed = false, play }: PreviewWait,
+  { waiting, open, boards, judge, play }: PreviewWait,
 ): Promise<ExportOnline | 'loading' | 'closed'> {
   if (feed === null) {
-    const online = await jobOnline(ask, null, [], timeline);
+    const online = await jobOnline(ask, null, async () => null, [], timeline);
     return open() ? online : 'closed';
   }
   // The sources not in yet, or a leaderboard to load for the layout: the wait can take a while.
@@ -225,44 +227,39 @@ export async function previewOnline(
     if (!told) waiting();
     told = true;
   };
-  const boardsNow = (): readonly Readonly<BoardQuery>[] =>
-    typeof boards === 'function' ? boards() : boards;
-  const load = async () => {
-    if (judge !== undefined) {
-      if (feed.waitsFor([])) tell();
-      await judge();
-    }
-    const queries = boardsNow();
-    if (feed.waitsFor(queries, { retryFailed })) tell();
-    const parts = await feed.current(queries, { retryFailed }).catch((error: unknown) => {
-      // Not exported from the boards of other filters: the video would not show what was chosen.
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new Error(`The leaderboard could not be loaded for its filter: ${reason}`, {
-        cause: error,
-      });
+  if (feed.waitsFor([])) tell();
+  const own = await within(feed.own, OWN_WAIT_MS);
+  if (!open()) return 'closed';
+  if (own === 'late') return 'loading';
+  await judge?.();
+  const queries = boards();
+  if (feed.waitsFor(queries)) tell();
+  const parts = await feed.current(queries).catch((error: unknown) => {
+    // Not saved from the boards of other filters: the frame would not show what was chosen.
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`The leaderboard could not be loaded for its filter: ${reason}`, {
+      cause: error,
     });
-    return { parts, queries };
-  };
+  });
+  if (!open()) return 'closed';
+  const online = await jobOnline(
+    ask,
+    parts,
+    () => feed.topPlays(),
+    feed.exportedBoards(queries),
+    timeline,
+    play?.() ?? null,
+  );
+  return open() ? online : 'closed';
+}
+
+export async function within<T>(pending: Promise<T>, ms: number): Promise<T | 'late'> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<'loading'>((resolve) => {
-    timer = setTimeout(() => resolve('loading'), waitMs);
+  const late = new Promise<'late'>((resolve) => {
+    timer = setTimeout(() => resolve('late'), ms);
   });
   try {
-    const loading = load();
-    // A load that outlasts the wait is not waited for: what it fails with is not a failure of the job.
-    loading.catch(() => {});
-    const loaded = await Promise.race([loading, late]);
-    if (!open()) return 'closed';
-    if (loaded === 'loading') return loaded;
-    const { parts, queries } = loaded;
-    const online = await jobOnline(
-      ask,
-      parts,
-      feed.exportedBoards(queries),
-      timeline,
-      play?.() ?? null,
-    );
-    return open() ? online : 'closed';
+    return await Promise.race([pending, late]);
   } finally {
     clearTimeout(timer);
   }

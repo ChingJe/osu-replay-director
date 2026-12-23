@@ -4,10 +4,11 @@
  */
 
 import { findOfflineMedia } from '@ord/core';
-import type { CardPlaceJudge, ExportJob, ExportLocal, ExportOnline } from '@ord/core';
+import type { AssetRef, CardPlaceJudge, ExportJob, ExportLocal, ExportOnline } from '@ord/core';
 import type { ExportJobSource } from '../export/build-job.ts';
 import { timelineEnd } from '@ord/core/edit';
 import { hasAsset, knownAssets, refreshAssets } from '../assets/asset-catalogue.ts';
+import { replaceEverywhere } from '../assets/replace-file.ts';
 import { buildExportJob } from '../export/build-job.ts';
 import { withExportChoice } from '../prefs/export-prefs.ts';
 import type { Prefs } from '../prefs/prefs.ts';
@@ -24,33 +25,38 @@ import { replaceMissingFile } from './replace-missing.ts';
 import type { YoutubeFilesMaker } from './youtube-row.ts';
 
 /**
- * The dialog's host for `state`'s project; `makeJob` makes the job from the project as it is
- * now (after a file was replaced).
+ * The dialog's host for the job of the project `exported` gives, opened in the studio as `state`;
+ * `remake` makes the job again with a file replaced in the former.
  */
 function exportDialogHost(
+  exported: () => StudioProject,
   state: StudioState,
-  makeJob: () => ExportJob,
+  remake: (replaced: string, by: AssetRef) => ExportJob,
   remember: ExportDialogHost['remember'],
   youtube: ExportDialogHost['youtube'],
   openMixer: () => void,
 ): ExportDialogHost {
   const files = libraryFileChooser((message, kind) => showToast(message, kind), state);
+  const { inOut, timeline } = exported();
   return {
-    marks: { ...state.committed.inOut, end: timelineEnd(state.committed.timeline) },
+    marks: { ...inOut, end: timelineEnd(timeline) },
     remember,
     youtube,
     openMixer,
     missing: (job) => findOfflineMedia(job, hasAsset),
-    replace: (sha256) => replaceMissingFile(state, files, sha256, makeJob),
+    replace: (sha256) =>
+      replaceMissingFile(exported().timeline, state, files, sha256, (by) => remake(sha256, by)),
   };
 }
 
 /** What the export of the project is made from. */
 export interface ProjectExport {
+  /** The project as it was when `online` was asked for: later edits are not in the job. */
+  readonly project: StudioProject;
   readonly source: ExportJobSource;
   readonly online: Readonly<ExportOnline>;
   /**
-   * The library's replays the leaderboards list (`WidgetFeed.exportedLocal`); null when none does.
+   * The library's replays the leaderboards list (`BoardPool.exportedLocal`); null when none does.
    */
   readonly local?: Readonly<ExportLocal> | null;
   /** The boards the job keeps are those of the cards that draw a place (`buildExportJob`). */
@@ -72,15 +78,15 @@ function projectWithout(project: StudioProject, skins: ReadonlySet<string>): Stu
   return { ...project, ...withoutSkins(project, skins, currentStyles())?.changes };
 }
 
-/** Opens the export dialog on the project as it is; resolves when it closes. */
+/** Opens the export dialog on the project; resolves when it closes. */
 export async function openProjectExport(input: ProjectExport): Promise<void> {
   await refreshAssets();
   if (!input.stillOpen()) return;
-  const makeJob = (): ExportJob =>
+  const makeJob = (project: StudioProject): ExportJob =>
     buildExportJob({
       source: input.source,
       prefs: input.prefs,
-      project: projectWithout(input.state.committed, input.without),
+      project: projectWithout(project, input.without),
       assets: knownAssets(),
       online: input.online,
       local: input.local ?? null,
@@ -90,11 +96,17 @@ export async function openProjectExport(input: ProjectExport): Promise<void> {
   const remember: ExportDialogHost['remember'] = (choice) => {
     input.onPrefsChange(withExportChoice(loadPrefs(), choice));
   };
+  let { project } = input;
+  const remake = (replaced: string, by: AssetRef): ExportJob => {
+    project = { ...project, timeline: replaceEverywhere(project.timeline, replaced, by) };
+    return makeJob(project);
+  };
   await openExportDialog(
-    makeJob(),
+    makeJob(project),
     exportDialogHost(
+      () => project,
       input.state,
-      makeJob,
+      remake,
       remember,
       { on: input.prefs.export.youtubeFiles, maker: input.youtubeFiles },
       () => input.openMixer(),

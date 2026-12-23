@@ -33,7 +33,7 @@ import type { PerformancePrefs } from '../prefs/performance-prefs.ts';
 import { buildExportJob } from './build-job.ts';
 import { exportPlayFacts, loadExportPlay } from './export-play.ts';
 import { openJobProject } from './job-project.ts';
-import { replayOnline } from './replay-online.ts';
+import { replayOnline } from './play-online.ts';
 import { timelineWithStoryboard } from '../project/new-project-media.ts';
 import { timelineWithBeatmapVideo } from './job-beatmap-video.ts';
 import { listenToImports } from '../assets/import-jobs.ts';
@@ -410,10 +410,11 @@ export async function startExportPage(): Promise<void> {
         project = { ...project, timeline: video.timeline, media: video.media };
         if (video.note !== null) notes.push(video.note);
       }
-      const [assets, { online, local, drawsPlace }] = await Promise.all([
+      const [assets, { online, local, drawsPlace, lacks }] = await Promise.all([
         refreshAssets(),
         replayOnline(replayId, beatmap, project.timeline, played),
       ]);
+      notes.push(...lacks);
       try {
         const job = buildExportJob({
           // Made and drawn on this computer: its date in this computer's zone.

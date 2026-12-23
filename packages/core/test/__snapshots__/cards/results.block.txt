@@ -5612,10 +5612,9 @@ group#card 0,0 1920x1080
     group#graph-figures 0,0 0x0
       rect#graph-line 80,728 680x1 fill #8d8d93@0.24
       group#figures-at 80,742 0x0
-        group#figures 0,5.2 224.92x26
-          group#figures-auto 0,0 224.92x26
+        group#figures 0,5.2 52x26
+          group#figures-auto 0,0 52x26
             text#figures-auto-0 0,20.8 0x0 "Auto" numbers 26 w800 left/baseline #f4f4f0
-            text#figures-auto-1 60,20.8 0x0 "NO PLAYER DATA" body 19 w700 left/baseline #8d8d93
   group#grade-circle 872,322 556x556
     rect#grade-frame 0,0 556x556 fill #0b0b0c
     group#grade-inside 16,16 524x524
@@ -6039,15 +6038,12 @@ group#card 0,0 1920x1080
     group#graph-figures 0,0 0x0
       rect#graph-line 80,728 680x1 fill #8d8d93@0.24
       group#figures-at 80,742 0x0
-        group#figures 0,5.2 455x26
+        group#figures 0,5.2 312x26
           group#figures-date 0,0 130x26
             text#figures-date-0 0,20.8 0x0 "2026-10-12" numbers 26 w800 left/baseline #f4f4f0
           rect#figures-line2 152,3.8 8x8 fill #ffd200
           group#figures-client 182,0 130x26
             text#figures-client-0 0,20.8 0x0 "osu!stable" numbers 26 w800 left/baseline #f4f4f0
-          rect#figures-line3 334,3.8 8x8 fill #ffd200
-          group#figures-offline 364,0 91x26
-            text#figures-offline-0 0,20.8 0x0 "offline" numbers 26 w800 left/baseline #f4f4f0
   group#grade-circle 872,322 556x556
     rect#grade-frame 0,0 556x556 fill #0b0b0c
     group#grade-inside 16,16 524x524
@@ -8904,17 +8900,14 @@ group#card 0,0 1920x1080
     group#graph-figures 0,0 0x0
       rect#graph-line 80,728 680x1 fill #8d8d93@0.24
       group#figures-at 80,742 0x0
-        group#figures 0,5.2 673.02x26
+        group#figures 0,5.2 530.02x26
           group#figures-date 0,0 130x26
             text#figures-date-0 0,20.8 0x0 "2026-10-12" numbers 26 w800 left/baseline #f4f4f0
           rect#figures-line2 152,3.8 8x8 fill #ffd200
           group#figures-client 182,0 130x26
             text#figures-client-0 0,20.8 0x0 "osu!stable" numbers 26 w800 left/baseline #f4f4f0
           rect#figures-line3 334,3.8 8x8 fill #ffd200
-          group#figures-offline 364,0 91x26
-            text#figures-offline-0 0,20.8 0x0 "offline" numbers 26 w800 left/baseline #f4f4f0
-          rect#figures-line4 477,3.8 8x8 fill #ffd200
-          group#figures-combo 507,0 166.02x26
+          group#figures-combo 364,0 166.02x26
             text#figures-combo-0 0,20.8 0x0 "214x" numbers 26 w800 left/baseline #f4f4f0
             text#figures-combo-1 60,20.8 0x0 "MAX COMBO" body 19 w700 left/baseline #8d8d93
   group#grade-circle 872,322 556x556
@@ -11738,15 +11731,12 @@ group#card 0,0 1920x1080
     group#graph-figures 0,0 0x0
       rect#graph-line 80,728 680x1 fill #8d8d93@0.24
       group#figures-at 80,742 0x0
-        group#figures 0,5.2 455x26
+        group#figures 0,5.2 312x26
           group#figures-date 0,0 130x26
             text#figures-date-0 0,20.8 0x0 "2026-10-12" numbers 26 w800 left/baseline #f4f4f0
           rect#figures-line2 152,3.8 8x8 fill #ffd200
           group#figures-client 182,0 130x26
             text#figures-client-0 0,20.8 0x0 "osu!stable" numbers 26 w800 left/baseline #f4f4f0
-          rect#figures-line3 334,3.8 8x8 fill #ffd200
-          group#figures-offline 364,0 91x26
-            text#figures-offline-0 0,20.8 0x0 "offline" numbers 26 w800 left/baseline #f4f4f0
   group#grade-circle 872,322 556x556
     rect#grade-frame 0,0 556x556 fill #0b0b0c
     group#grade-inside 16,16 524x524

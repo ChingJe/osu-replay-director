@@ -254,19 +254,19 @@ describeWithLocalData(
         const what = `call ${index} (${entry.call})`;
         switch (entry.call) {
           case 'user': {
-            const user = await client.user(entry.args);
+            const { value: user } = await client.user(entry.args);
             expect(userFields(user, entry.expected), what).toEqual(entry.expected);
             break;
           }
           case 'userBest': {
-            const scores = await client.userBest(entry.args.userId, entry.args.limit);
+            const { value: scores } = await client.userBest(entry.args.userId, entry.args.limit);
             expect(scores, what).toHaveLength(entry.expected.count);
             expect(scores.map(scoreFields), what).toEqual(inGameOrder(entry.expected.scores));
             break;
           }
           case 'leaderboard': {
             const { beatmapId, mods, limit } = entry.args;
-            const board = await client.leaderboard(beatmapId, mods, limit);
+            const { value: board } = await client.leaderboard(beatmapId, mods, limit);
             expect(board.beatmapId, what).toBe(beatmapId);
             expect(board.mods, what).toEqual(mods);
             expect(board.scores, what).toHaveLength(entry.expected.count);
@@ -283,7 +283,7 @@ describeWithLocalData(
             break;
           }
           case 'beatmap': {
-            const beatmap = await client.beatmap(entry.args.md5);
+            const { value: beatmap } = await client.beatmap(entry.args.md5);
             if (entry.expected === null) expect(beatmap, what).toBeNull();
             else {
               expect(beatmap, what).not.toBeNull();
@@ -303,12 +303,12 @@ describeWithLocalData(
           case 'avatar': {
             // The picture's address comes with the layout preset (cached by now); the picture from the
             // image host, checked by its bytes whatever its address says.
-            const { avatarUrl } = await client.user({ userId: entry.args.userId });
+            const { avatarUrl } = (await client.user({ userId: entry.args.userId })).value;
             expect(avatarUrl, what).not.toBeNull();
             const [sha256] = await avatars.download([avatarUrl!]);
             expect(sha256, what).toMatch(/^[0-9a-f]{64}$/);
             const [file = ''] = await readdir(avatarFolder);
-            expect(file.startsWith(sha256!), what).toBe(true);
+            expect(file.startsWith(String(sha256)), what).toBe(true);
             expect((await stat(path.join(avatarFolder, file))).size, what).toBe(
               entry.expected.bytes,
             );

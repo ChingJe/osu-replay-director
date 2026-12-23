@@ -6,10 +6,13 @@
 import { describe, expect, it } from 'vitest';
 import type { IpcChannel, OsuBeatmap, OsuScore } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
+import { replyOn } from '../../../test-support/website-answer.ts';
 import { SAMPLE_USER, sampleScore } from '../../../test-support/scene-data.ts';
 import { jobOnline } from '../src/export/job-online.ts';
 import type { Ask } from '../src/playback/online-play.ts';
 import { newTimeline } from './project-fixtures.ts';
+import { loadTopPlays } from '../src/playback/online-play.ts';
+import { websiteOf } from './website-of.ts';
 
 const PLAYER = SAMPLE_USER;
 const coverOf = (at: number): string => `https://assets.example/c${at}.jpg`;
@@ -28,7 +31,7 @@ function website(): { ask: Ask; channels: IpcChannel[] } {
   const channels: IpcChannel[] = [];
   const ask = (async (channel: IpcChannel, request: unknown) => {
     channels.push(channel);
-    if (channel === 'osuApi.userBest') return BEST;
+    if (channel === 'osuApi.userBest') return replyOn(channel, BEST);
     if (channel === 'osuApi.pictures') {
       return (request as { urls: string[] }).urls.map((_, at) => String(at % 10).repeat(64));
     }
@@ -43,7 +46,14 @@ const urlsOf = (online: { pictures: readonly { url: string }[] }): string[] =>
 describe('the covers a job keeps for a results card', () => {
   it('are those around the place the website gives the play for a card that changed nothing', async () => {
     const { ask } = website();
-    const job = await jobOnline(ask, PARTS, [], newTimeline(), PLAY);
+    const job = await jobOnline(
+      ask,
+      PARTS,
+      () => loadTopPlays(websiteOf(ask), PLAYER),
+      [],
+      newTimeline(),
+      PLAY,
+    );
     // The play is second: the first nine places, the play one of them.
     expect(urlsOf(job).filter((url) => url.includes('/c'))).toEqual(
       [0, 1, 2, 3, 4, 5, 6, 7].map(coverOf),
@@ -61,7 +71,14 @@ describe('the covers a job keeps for a results card', () => {
       added: [],
     };
     const { ask, channels } = website();
-    const job = await jobOnline(ask, PARTS, [], timeline, PLAY);
+    const job = await jobOnline(
+      ask,
+      PARTS,
+      () => loadTopPlays(websiteOf(ask), PLAYER),
+      [],
+      timeline,
+      PLAY,
+    );
     expect(urlsOf(job).filter((url) => url.includes('/c'))).toEqual(
       [0, 1, 2, 3, 4, 5, 6, 7, 15, 16, 17, 18, 19].map(coverOf),
     );

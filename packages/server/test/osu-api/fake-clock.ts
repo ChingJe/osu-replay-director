@@ -1,3 +1,5 @@
+import { defaultSleep } from '../../src/osu-api/rate-limit.ts';
+
 /** A clock for the osu! API tests: time moves only when a test (or `autoAdvance`) moves it. */
 export class FakeClock {
   time: number;
@@ -57,6 +59,13 @@ export class FakeClock {
   get sleepers(): number {
     return this.timers.length;
   }
+}
+
+/** One that follows the timers of the test, which fakes them: `time` is what it said at their start. */
+export class TimerClock extends FakeClock {
+  override readonly now = (): number => this.time + performance.now();
+
+  override readonly sleep = defaultSleep;
 }
 
 /** Lets pending promise callbacks run. */

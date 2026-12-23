@@ -7,10 +7,10 @@ import type { EditTimeline } from '@ord/core/edit';
 import { knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
 import { loadPictures } from '../../export/export-load.ts';
 import type { LoadedPictures } from '../../export/export-load.ts';
+import { jobLacks } from '../../export/job-lacks.ts';
 import { drawnAvatars, previewOnline } from '../../export/job-online.ts';
 import { NO_ONLINE, askThrough } from '../../playback/online-play.ts';
 import { projectBoardQueries } from '../../playback/project-boards.ts';
-import { INCOMPLETE_LEADERBOARD_MESSAGE } from '../../playback/widget-sources.ts';
 import { resolveHudStyle } from '../../render/hud/hud-styles.ts';
 import { readsFeed } from '../../render/pack/feed-reads.ts';
 import { currentStyles, installedPacks, packSourceOf } from '../../render/pack/installed-packs.ts';
@@ -31,7 +31,7 @@ export interface LoadedFrame {
 }
 
 const LATE =
-  'The osu! website’s data of this play is still loading. Save the frame again in a moment.';
+  'The values of this play are still being worked out. Save the frame again in a moment.';
 
 /** How often the frame is made ready when its data changes while it is. */
 const TRIES = 3;
@@ -69,19 +69,29 @@ function showsFeed(shown: EditTimeline): boolean {
   });
 }
 
+interface Told {
+  readonly online: ExportOnline;
+  readonly sources: WidgetSources | null;
+  /** To be asked once the cards are made, which ask for their pictures too. */
+  readonly lacks: () => readonly string[];
+}
+
 async function loadOnline(
   host: FrameHost,
   timeline: EditTimeline,
   shown: EditTimeline,
   open: () => boolean,
-): Promise<{ online: ExportOnline; sources: WidgetSources | null } | null> {
+): Promise<Told | null> {
   const { feed } = host;
   let sources = host.sources();
-  const online = await previewOnline(askThrough(window.ord!), feed, shown, {
+  const asking = askThrough(window.ord!);
+  const queriesOf = (drawn: EditTimeline) =>
+    projectBoardQueries(drawn, null, currentStyles(), host.cardPlaces());
+  const online = await previewOnline(feed?.noting(asking) ?? asking, feed, shown, {
     waiting: () => host.waiting(),
     open,
     // Every clip's, not only the shown ones': the feed lets go of the boards it is not asked for.
-    boards: () => projectBoardQueries(timeline, null, currentStyles(), host.cardPlaces()),
+    boards: () => queriesOf(timeline),
     ...(feed !== null && cardClipsOf(timeline).length > 0
       ? { judge: () => feed.judgeCards() }
       : {}),
@@ -93,7 +103,15 @@ async function loadOnline(
   });
   if (online === 'closed') return null;
   if (online === 'loading') throw new Error(LATE);
-  return { online, sources };
+  const lacks = (): string[] => {
+    const reads = feed?.reads ?? null;
+    if (feed === null || reads === null) return [];
+    const drawn = { ...online, boards: feed.exportedBoards(queriesOf(shown)) };
+    const page = sources?.playText?.beatmap_url ?? '';
+    const { lostPictures } = feed;
+    return jobLacks({ timeline: shown, online: drawn, page }, { ...reads, lostPictures });
+  };
+  return { online, sources, lacks };
 }
 
 function withAbsent(
@@ -117,6 +135,7 @@ interface Ready {
   readonly pictures: LoadedPictures;
   readonly scenes: PreviewScenes | null;
   readonly parts: FrameParts;
+  readonly lacks: readonly string[];
 }
 
 /** What the frame is drawn from once all of it has loaded; null once `read` gives nothing. */
@@ -131,9 +150,9 @@ async function waitFor(
   for (let tried = 0; tried < TRIES; tried++) {
     const told = feeds
       ? await loadOnline(host, timeline, shown, () => read() !== null)
-      : { online: NO_ONLINE, sources: null };
+      : { online: NO_ONLINE, sources: null, lacks: () => [] };
     if (told === null) return null;
-    const { online, sources } = told;
+    const { online, sources, lacks } = told;
     const pictures = await loadPictures({
       look: { assets },
       online: { avatars: drawnAvatars(online, shown), pictures: online.pictures },
@@ -145,7 +164,7 @@ async function waitFor(
       const parts = read();
       if (parts === null) return null;
       kept = !feeds || host.sources() === sources;
-      if (kept) return { pictures, scenes, parts };
+      if (kept) return { pictures, scenes, parts, lacks: lacks() };
     } finally {
       if (!kept) pictures.release();
     }
@@ -186,14 +205,13 @@ export async function loadFrame(host: FrameHost, ms: number): Promise<LoadedFram
   const ready = await waitFor(host, timeline, shown, assets, unchanged);
   if (ready === null) return null;
 
-  const { pictures, scenes, parts } = ready;
+  const { pictures, scenes, parts, lacks } = ready;
   const missing = offlineWarning(
     findOfflineMedia(
       { look: { assets, stylePacks }, timeline: shown },
       (sha256) => !pictures.absent.has(sha256),
     ),
   );
-  const boards = host.feed?.exportedBoards(projectBoardQueries(shown)) ?? [];
   const { video, ...drawn } = parts;
   return {
     index,
@@ -210,7 +228,7 @@ export async function loadFrame(host: FrameHost, ms: number): Promise<LoadedFram
       ...(missing === null ? [] : [missing]),
       ...pictures.warnings,
       ...packs.problems,
-      ...(boards.some((board) => board.incomplete) ? [INCOMPLETE_LEADERBOARD_MESSAGE] : []),
+      ...lacks,
     ],
     release: pictures.release,
   };

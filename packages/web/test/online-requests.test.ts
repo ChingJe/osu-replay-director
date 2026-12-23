@@ -26,7 +26,9 @@ import type {
   OrdBridge,
   OsuScore,
   OsuUser,
+  ReadTerms,
 } from '@ord/core';
+import { replyOn } from '../../../test-support/website-answer.ts';
 import {
   FLOW_BEATMAP_ID,
   FLOW_MD5,
@@ -40,13 +42,15 @@ import { sampleScore } from '../../../test-support/scene-data.ts';
 import { buildExportJob } from '../src/export/build-job.ts';
 import { buildSceneData } from '../src/scenes/build-scene-data.ts';
 import { previewOnline } from '../src/export/job-online.ts';
+import { previewJobOnline } from '../src/export/play-online.ts';
 import type { PlayData } from '../src/playback/load.ts';
 import { DEFAULT_BOARD_QUERY } from '@ord/core';
 import { BoardPool } from '../src/playback/board-pool.ts';
 import { askThrough } from '../src/playback/online-play.ts';
 import type { ProjectVideo } from '../src/playback/video-look.ts';
-import { WidgetFeed, feedWidgets, loadWidgetSources } from '../src/playback/widget-sources.ts';
-import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
+import { loadWidgetSources } from '../src/playback/widget-load.ts';
+import type { WidgetSourceInput } from '../src/playback/widget-load.ts';
+import { WidgetFeed, feedWidgets } from '../src/playback/widget-sources.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { loadSceneOnline } from '../src/scenes/scene-sources.ts';
 import { SKIN_LOOK, newTimeline } from './project-fixtures.ts';
@@ -130,7 +134,7 @@ function flowBridge(answers: typeof ANSWERS = {}) {
       if (answer === undefined) {
         return { ok: false, error: { code: 'INTERNAL', message: 'not here' } } as IpcResult<never>;
       }
-      return { ok: true, value: answer(request as never) } as IpcResult<never>;
+      return { ok: true, value: replyOn(channel, answer(request as never)) } as IpcResult<never>;
     },
   };
   return { bridge, calls };
@@ -208,20 +212,22 @@ const SOURCE: ExportSource = {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the API requests of a typical play', () => {
-  it('ask each of the flow’s questions, the pictures once, and the export nothing', async () => {
+  it('ask each of the flow’s questions, and the export nothing', async () => {
     const { bridge, calls } = flowBridge();
     vi.stubGlobal('window', { ord: bridge });
     // The playback's widgets, and its scenes from them.
     const fed = await preview();
-    await loadSceneOnline(fed.sources!, FLOW_MD5, true);
+    await loadSceneOnline(fed.sources!, fed, FLOW_MD5);
     // A job of the play, made once its online data has settled.
     const project = showcase();
-    const online = await previewOnline(askThrough(bridge), fed, project.timeline!, {
+    const told = await previewJobOnline(fed, {
       waiting: () => {},
       open: () => true,
-      boards: [DEFAULT_BOARD_QUERY],
+      timeline: project.timeline!,
+      cardPlaces: () => undefined,
     });
-    if (online === 'loading' || online === 'closed') throw new Error('not settled');
+    if (typeof told === 'string') throw new Error('not settled');
+    const { online } = told;
     const job = buildExportJob({
       source: SOURCE,
       prefs: DEFAULT_PREFS,
@@ -238,22 +244,24 @@ describe('the API requests of a typical play', () => {
       calls
         .filter((call) => call.channel !== 'osuApi.status' && call.channel !== 'osuApi.pictures')
         .filter((call) => call.channel.startsWith('osuApi.'))
-        // What was kept, read without a request.
-        .filter((call) => call.channel !== 'osuApi.cachedLeaderboard')
-        .filter((call) => (call.request as { cachedOnly?: boolean }).cachedOnly !== true)
-        .map((call) => [JSON.stringify([call.channel, call.request]), call]),
+        .map((call) => {
+          const { allowExpired, withinMs: _, ...question } = call.request as ReadTerms;
+          expect(allowExpired).toBe(true);
+          return [JSON.stringify([call.channel, question]), call];
+        }),
     );
     expect([...questions.keys()].sort()).toEqual(
       FLOW_QUESTIONS.map((question) => JSON.stringify(question)).sort(),
     );
 
     const downloads = calls.filter((call) => call.channel === 'osuApi.pictures');
-    // The preview's: the player and the leaderboard's 100.
-    expect(downloads).toHaveLength(1);
-    const [all] = downloads.map((call) => (call.request as { urls: string[] }).urls);
-    expect(new Set(all)).toEqual(
-      new Set([FLOW_PLAYER.userId, ...flowRivalIds()].map(flowAvatarUrl)),
-    );
+    // The preview's and the job's, which has those it kept: the player and the leaderboard's 100.
+    expect(downloads).toHaveLength(2);
+    for (const { request } of downloads) {
+      expect(new Set((request as { urls: string[] }).urls)).toEqual(
+        new Set([FLOW_PLAYER.userId, ...flowRivalIds()].map(flowAvatarUrl)),
+      );
+    }
     expect(exportCalls.map((call) => call.channel).filter((c) => c.startsWith('osuApi.'))).toEqual(
       [],
     );
@@ -294,7 +302,7 @@ describe('the pictures of a play’s scenes', () => {
     const online = await previewOnline(askThrough(bridge), fed, project.timeline!, {
       waiting: () => {},
       open: () => true,
-      boards: [DEFAULT_BOARD_QUERY],
+      boards: () => [DEFAULT_BOARD_QUERY],
       ...(play === null ? {} : { play: () => ({ ...play, mods: [], client: 'lazer' as const }) }),
     });
     if (online === 'loading' || online === 'closed') throw new Error('not settled');

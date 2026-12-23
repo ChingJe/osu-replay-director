@@ -1,141 +1,143 @@
 /**
- * What the player's export button does about the cards of the project: a project with cards has
- * them judged inside the wait for the online data and asks only for the boards of the cards that
- * draw the play's place; a project without cards has nothing to judge. And that an export the
- * user does not want without a skin leaves nothing.
+ * What the player's export button makes a job of and says of it, and that an export the user does
+ * not want without a skin leaves nothing.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BoardQuery } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
+import { youtubeFilesOf } from '../src/thumbnail/youtube-files.ts';
 import { newTimeline } from './project-fixtures.ts';
 
 const calls = vi.hoisted(() => ({
-  previewOnline: vi.fn(),
+  previewJobOnline: vi.fn(),
   openProjectExport: vi.fn(),
   toast: vi.fn(),
 }));
 
-vi.mock('../src/export/job-online.ts', () => ({ previewOnline: calls.previewOnline }));
+vi.mock('../src/export/play-online.ts', () => ({ previewJobOnline: calls.previewJobOnline }));
 vi.mock('../src/export-ui/export-host.ts', () => ({ openProjectExport: calls.openProjectExport }));
 vi.mock('../src/export/export-source.ts', () => ({ exportSourceOf: () => Promise.resolve({}) }));
+vi.mock('../src/thumbnail/youtube-files.ts', () => ({ youtubeFilesOf: vi.fn() }));
 vi.mock('../src/ui/toast.ts', () => ({ showToast: calls.toast }));
-vi.mock('../src/playback/online-play.ts', () => ({
-  askThrough: () => () => Promise.resolve(null),
-}));
 vi.mock('../src/prefs/prefs-store.ts', () => ({ loadPrefs: () => ({}) }));
 
 const { exportVideoOf } = await import('../src/play/export-video.ts');
 type Ctx = Parameters<typeof exportVideoOf>[0];
 
-/** `timeline` without its results cards: a project that draws no place. */
-function withoutCards(timeline: EditTimeline): EditTimeline {
-  return {
-    ...timeline,
-    video: timeline.video.map((track) => ({
-      ...track,
-      clips: track.clips.filter((clip) => clip.kind !== 'scene'),
-    })),
-  };
-}
+const FEED = {};
+const TOLD = { online: { boards: [] }, local: null, drawsPlace: () => false, lacks: [] };
 
-function contextOf(timeline: EditTimeline, judged: () => Promise<void>, drawsPlace: () => boolean) {
-  const feed = {
-    judgeCards: judged,
-    exportedLocal: vi.fn(() => null),
-    isSettled: true,
-  };
-  const session = { widgetFeed: feed, widgetSources: null };
+function contextOf(timeline = newTimeline()) {
   const studio = {
     exportProblem: () => null,
-    cardPlaces: () => drawsPlace,
+    cardPlaces: () => undefined,
     showMixer: () => {},
   };
-  const ctx = {
+  return {
     options: { onPrefsChange: () => {} },
     project: { state: { committed: { timeline, auto: {} } } },
-    controller: { pause: () => {}, current: { session } },
+    controller: { pause: () => {}, current: { session: { widgetFeed: FEED } } },
     loaded: { studio, playedAt: 1 },
     disposed: false,
     volume: {},
     skins: { hold: () => () => {}, beforeExport: () => Promise.resolve(new Set()) },
   } as unknown as Ctx;
-  return { ctx, feed };
 }
 
 beforeEach(() => {
   vi.stubGlobal('window', { ord: {} });
-  calls.previewOnline.mockReset().mockResolvedValue({ beatmap: null, boards: [] });
+  calls.previewJobOnline.mockReset().mockResolvedValue(TOLD);
   calls.openProjectExport.mockReset().mockResolvedValue(undefined);
   calls.toast.mockReset();
 });
 
 describe('the export of the playback on screen', () => {
-  it('has the cards judged inside the wait, and asks for the boards the studio’s judge allows', async () => {
+  it('makes the job of what the website told of the playback, for the project as it was when asked', async () => {
     const timeline = newTimeline();
-    const judged = vi.fn(() => Promise.resolve());
-    const drawsPlace = vi.fn(() => false);
-    const { ctx } = contextOf(timeline, judged, drawsPlace);
+    const ctx = contextOf(timeline);
+    const pressed = ctx.project.state!.committed;
+    calls.previewJobOnline.mockImplementation(async () => {
+      Object.assign(ctx.project.state!, { committed: { timeline: newTimeline(), auto: {} } });
+      return TOLD;
+    });
     await exportVideoOf(ctx)();
-    expect(calls.previewOnline).toHaveBeenCalledTimes(1);
-    const wait = calls.previewOnline.mock.calls[0]![3] as {
-      judge?: () => Promise<void>;
-      boards: () => BoardQuery[];
+    const [feed, wait] = calls.previewJobOnline.mock.calls[0]!;
+    expect(feed).toBe(FEED);
+    expect((wait as { timeline: EditTimeline }).timeline).toBe(timeline);
+    const { online, local, drawsPlace } = TOLD;
+    const job = calls.openProjectExport.mock.calls[0]![0];
+    expect(job).toMatchObject({ online, local });
+    expect(job.project).toBe(pressed);
+    expect(job.drawsPlace).toBe(drawsPlace);
+    expect(calls.toast).not.toHaveBeenCalled();
+  });
+
+  it('has its thumbnail and texts made of the project as it was when asked', async () => {
+    const ctx = contextOf();
+    const saveThumbnail = vi.fn();
+    Object.assign(ctx.skins, { saveThumbnail });
+    const project = (name: string) =>
+      ({ timeline: newTimeline(), auto: {}, thumbnail: { name }, youtube: { name } }) as never;
+    const state = ctx.project.state as unknown as { committed: object };
+    state.committed = project('Asked');
+    calls.previewJobOnline.mockImplementation(async () => {
+      state.committed = project('Edited');
+      return TOLD;
+    });
+    await exportVideoOf(ctx)();
+    const source = vi.mocked(youtubeFilesOf).mock.calls.at(-1)![0];
+    expect([source.design(), source.templates()]).toEqual([{ name: 'Asked' }, { name: 'Asked' }]);
+    const draw = vi.fn();
+    await source.save(draw);
+    expect(saveThumbnail).toHaveBeenCalledWith(draw, { name: 'Asked' });
+  });
+
+  it('has a skin that is gone replaced in the project before that', async () => {
+    const ctx = contextOf();
+    const replaced = { timeline: newTimeline(), auto: {} };
+    const beforeExport = async () => {
+      Object.assign(ctx.project.state!, { committed: replaced });
+      return new Set<string>();
     };
-    // The judgement is handed to the bounded wait, not awaited before it.
-    expect(judged).not.toHaveBeenCalled();
-    await wait.judge!();
-    expect(judged).toHaveBeenCalledTimes(1);
-    // No card draws a place by the judge: only the board of the leaderboard element is left.
-    const kept = wait.boards();
-    expect(drawsPlace).toHaveBeenCalled();
-    expect(kept).toHaveLength(1);
-    // The job gets the same judge.
-    expect(calls.openProjectExport.mock.calls[0]![0].drawsPlace).toBe(drawsPlace);
-  });
-
-  it('has the requests that failed made again, however short ago', async () => {
-    const { ctx } = contextOf(
-      newTimeline(),
-      () => Promise.resolve(),
-      () => true,
-    );
+    Object.assign(ctx.skins, { beforeExport });
     await exportVideoOf(ctx)();
-    expect(calls.previewOnline.mock.calls[0]![3]).toMatchObject({ retryFailed: true });
+    expect(calls.previewJobOnline.mock.calls[0]![1].timeline).toBe(replaced.timeline);
+    expect(calls.openProjectExport.mock.calls[0]![0].project).toBe(replaced);
   });
 
-  it('has nothing to judge in a project without cards', async () => {
-    const { ctx } = contextOf(
-      withoutCards(newTimeline()),
-      () => Promise.resolve(),
-      () => true,
+  it('says what the job lacks, in one message, before the dialog opens', async () => {
+    calls.previewJobOnline.mockResolvedValue({
+      ...TOLD,
+      lacks: ['One is missing.', 'So is another.'],
+    });
+    calls.openProjectExport.mockImplementation(async () => {
+      expect(calls.toast).toHaveBeenCalledOnce();
+    });
+    await exportVideoOf(contextOf())();
+    expect(calls.openProjectExport).toHaveBeenCalledOnce();
+    expect(calls.toast).toHaveBeenCalledWith(
+      'One is missing. So is another.',
+      'warning',
+      expect.objectContaining({ inPage: true }),
     );
-    await exportVideoOf(ctx)();
-    const wait = calls.previewOnline.mock.calls[0]![3] as { judge?: unknown };
-    expect(wait.judge).toBeUndefined();
   });
 
-  it('says the data is still loading when the wait gives up, and leaves the button usable', async () => {
-    calls.previewOnline.mockResolvedValueOnce('loading');
-    const { ctx } = contextOf(
-      newTimeline(),
-      () => new Promise(() => {}),
-      () => true,
-    );
+  it('says that the values of the play are not ready when the wait gives up, and leaves the button usable', async () => {
+    calls.previewJobOnline.mockResolvedValueOnce('loading');
+    const ctx = contextOf();
     const exportVideo = exportVideoOf(ctx);
     await exportVideo();
     expect(calls.openProjectExport).not.toHaveBeenCalled();
-    expect(calls.toast).toHaveBeenCalledWith(expect.stringContaining('still loading'), 'warning');
+    expect(calls.toast).toHaveBeenCalledWith(
+      'The values of this play are still being worked out: export again in a moment.',
+      'warning',
+    );
     // Asked again: the first one is over.
     await exportVideo();
-    expect(calls.previewOnline).toHaveBeenCalledTimes(2);
+    expect(calls.previewJobOnline).toHaveBeenCalledTimes(2);
   });
 
   it('makes no job of another version opened meanwhile', async () => {
-    const { ctx } = contextOf(
-      newTimeline(),
-      () => Promise.resolve(),
-      () => true,
-    );
+    const ctx = contextOf();
     const state = ctx.project.state as unknown as { lineage: object };
     state.lineage = {};
     await exportVideoOf(ctx)();
@@ -146,11 +148,7 @@ describe('the export of the playback on screen', () => {
   });
 
   it('makes no job and holds nothing back when the user cancels over a skin', async () => {
-    const { ctx } = contextOf(
-      newTimeline(),
-      () => Promise.resolve(),
-      () => true,
-    );
+    const ctx = contextOf();
     const release = vi.fn();
     const beforeExport = vi.fn<Ctx['skins']['beforeExport']>().mockResolvedValueOnce(null);
     Object.assign(ctx.skins, { hold: () => release, beforeExport });
