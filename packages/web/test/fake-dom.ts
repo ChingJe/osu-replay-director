@@ -345,11 +345,12 @@ export const documentListeners: {
   listener: (event: unknown) => void;
 }[] = [];
 
-/** Installs the fake as the global `document`; undone by `vi.unstubAllGlobals()`. */
+/** Installs the fake as the global `document`, with a `window` when there is none; undone by `vi.unstubAllGlobals()`. */
 export function installFakeDom(): void {
   FakeElement.focused = null;
   FakeElement.body = new FakeElement('body');
   documentListeners.length = 0;
+  if (!('window' in globalThis)) vi.stubGlobal('window', { addEventListener: () => {} });
   vi.stubGlobal('document', {
     addEventListener: (
       type: string,

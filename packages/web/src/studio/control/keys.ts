@@ -58,7 +58,7 @@ export class StudioKeys {
       if (this.h.isOpen() && (this.h.workspaces.thumbnail || entering)) event.stopPropagation();
       return;
     }
-    if (event.code === 'Escape' && this.escape()) {
+    if (event.code === 'Escape' && ((event.repeat && this.h.isOpen()) || this.escape())) {
       event.preventDefault();
       event.stopPropagation();
       return;
@@ -152,8 +152,8 @@ export class StudioKeys {
   }
 
   /**
-   * Esc in the studio: cancels a drag, pauses the preview, drops the selection. With nothing to
-   * cancel it does nothing, so that a press too many loses no work: it neither closes the studio
+   * Esc in the studio: cancels a drag, pauses the preview, drops the selection, one for each press
+   * (the repeats of a key held down do nothing). With nothing to cancel it does nothing, so that a press too many loses no work: it neither closes the studio
    * (E does) nor goes back to the library as the player's Esc does, and it never leaves
    * fullscreen (F11 does). Returns whether the key is taken from the player.
    */

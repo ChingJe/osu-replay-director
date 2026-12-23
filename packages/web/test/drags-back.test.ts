@@ -22,7 +22,11 @@ import { FakeElement, allOf, fireOnDocument, installFakeDom } from './fake-dom.t
 import { installFakeRanges } from './fake-range.ts';
 import type { FakeRange } from './fake-range.ts';
 
-const onWindow = new Map<string, (event: unknown) => void>();
+let onWindow: { type: string; signal: AbortSignal | undefined; listener(): void }[] = [];
+const fireOnWindow = (type: string): void => {
+  for (const { type: of, signal, listener } of [...onWindow])
+    if (of === type && signal?.aborted !== true) listener();
+};
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -33,8 +37,9 @@ beforeEach(() => {
     innerHeight: 900,
     innerWidth: 1600,
     devicePixelRatio: 1,
-    addEventListener: (type: string, listener: (event: unknown) => void) =>
-      onWindow.set(type, listener),
+    clearTimeout,
+    addEventListener: (type: string, listener: () => void, options?: { signal?: AbortSignal }) =>
+      onWindow.push({ type, listener, signal: options?.signal }),
   });
   vi.stubGlobal('Element', FakeElement);
   vi.stubGlobal('getComputedStyle', () => ({ color: '' }));
@@ -50,12 +55,13 @@ afterEach(() => {
   leaveHalfDone();
   setVolumeHost(null);
   setMuted('master', false);
-  onWindow.clear();
+  onWindow = [];
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
-const pressEscape = (): boolean => fireOnDocument('keydown', { code: 'Escape', key: 'Escape' });
+const pressEscape = (repeat = false): boolean =>
+  fireOnDocument('keydown', { code: 'Escape', key: 'Escape', repeat });
 const fake = (element: unknown): FakeElement => element as FakeElement;
 const rangeIn = (root: unknown, selector: string): FakeRange =>
   allOf(fake(root), selector)[0] as FakeRange;
@@ -165,7 +171,7 @@ describe('the player’s time line dragged', () => {
     });
     const fire = (type: string, clientX: number, buttons = 1): void =>
       void fake(panel.track).dispatch(type, { button: 0, pointerId: 1, clientX, buttons });
-    return { calls, fire };
+    return { calls, fire, panel };
   }
 
   it('is taken back at Esc, and does nothing until it is pressed again', () => {
@@ -180,12 +186,33 @@ describe('the player’s time line dragged', () => {
     expect(pressEscape()).toBe(false);
   });
 
+  it('keeps Esc held down from doing more until it is let go or pressed again', () => {
+    const { fire } = player();
+    const takeBack = (): void => {
+      fire('pointerdown', 20);
+      expect(pressEscape()).toBe(true);
+      expect(pressEscape(true)).toBe(true);
+      expect(pressEscape(true)).toBe(true);
+    };
+    takeBack();
+    fireOnDocument('keyup', { code: 'KeyA' });
+    expect(pressEscape(true)).toBe(true);
+    fireOnDocument('keyup', { code: 'Escape' });
+    expect(pressEscape(true)).toBe(false);
+    takeBack();
+    fireOnWindow('blur');
+    expect(pressEscape(true)).toBe(false);
+    takeBack();
+    expect(pressEscape()).toBe(false);
+    expect(pressEscape(true)).toBe(false);
+  });
+
   it.each(['pointerup', 'pointercancel', 'blur', 'another project', 'a missed release'])(
     'stays where it is at %s, and Esc is not the time line’s after it',
     (end) => {
       const { calls, fire } = player();
       fire('pointerdown', 20);
-      if (end === 'blur') onWindow.get('blur')!({});
+      if (end === 'blur') fireOnWindow('blur');
       else if (end === 'another project') dropHalfDone();
       else if (end === 'a missed release') fire('pointermove', 60, 0);
       else fire(end, 20);

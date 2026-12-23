@@ -152,10 +152,12 @@ describe('the playhead dragged on the ruler', () => {
     await page.waitForFunction(() => window.__ordTestPreview!.snapshot().time > 1100);
     await page.mouse.move(await xOfTime(page, 7000), y);
     await page.mouse.down();
-    await page.keyboard.press('Escape');
+    // Held down: the browser repeats the key, and only the first of them does something.
+    for (let i = 0; i < 3; i++) await page.keyboard.down('Escape');
     const back = await now();
     expect(back.time).toBeLessThan(6000);
     expect(back.playing).toBe(true);
+    await page.keyboard.up('Escape');
     await page.mouse.up();
     expect((await now()).playing).toBe(true);
     await page.keyboard.press('Space');
@@ -208,4 +210,26 @@ describe('the top bar of the thumbnail workspace', () => {
     await page.waitForSelector('[data-workspace="video"]');
     expect(await controls()).toEqual(before);
   });
+});
+
+it('keeps Esc held down over the player’s time line from leaving for the library', async () => {
+  await page.locator('[data-studio="timeline"]').focus();
+  await page.keyboard.press('KeyE');
+  const track = page.locator('.timeline__track');
+  const at = async () => Number(await track.getAttribute('aria-valuenow'));
+  await track.waitFor();
+  const { x, y, width, height } = (await track.boundingBox())!;
+  const opened = await at();
+  await page.mouse.click(x + width * 0.4, y + height / 2);
+  const before = await untilValue(at, (time) => time !== opened);
+  await page.mouse.move(x + width * 0.8, y + height / 2);
+  await page.mouse.down();
+  await untilValue(at, (time) => time !== before);
+  for (let i = 0; i < 3; i++) await page.keyboard.down('Escape');
+  await untilValue(at, (time) => time === before);
+  expect(await track.isVisible()).toBe(true);
+  await page.keyboard.up('Escape');
+  await page.mouse.up();
+  await page.keyboard.press('Escape');
+  await track.waitFor({ state: 'detached' });
 });
