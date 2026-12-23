@@ -41,6 +41,9 @@ const COUNT_GAP = 6;
 /** The cells of the count row, by the id of their node. */
 type CountId = 'ok' | 'meh' | 'miss' | 'break';
 
+/** The share of its room the name of the misses, the longest, keeps beside four digits or more. */
+const LONG_MISS_NAME = 0.7;
+
 /** What one cell of the count row shows. */
 interface CountSpec {
   readonly id: CountId;
@@ -61,7 +64,7 @@ interface BarParts {
   readonly countGap: number;
   readonly urGap: number;
   readonly dividers: boolean;
-  count(spec: CountSpec & { readonly labelRoom: number }): StyleNode[];
+  count(spec: CountSpec & { readonly labelRoom: string; readonly nameShare: string }): StyleNode[];
   unstableRate(id: string, y: number, align: 'start' | 'center'): StyleNode[];
   mean(x: number): StyleNode;
   meanTick(at: string): StyleNode;
@@ -178,7 +181,8 @@ function countCell(tokens: SetTokens, index: number, spec: CountSpec): StyleNode
   const { label } = tokens.ramp;
   // The name keeps what it needs and the number the rest of the cell, so that each is shrunk by
   // about the same share when a count has more digits than the cell has room for.
-  const labelRoom = Math.ceil(label * spec.labelEm);
+  const nameShare = spec.id === 'miss' ? `(${spec.value} >= 1000 ? ${LONG_MISS_NAME} : 1)` : '1';
+  const labelRoom = `${Math.ceil(label * spec.labelEm)} * ${nameShare}`;
   const parts = barParts(tokens);
   return {
     type: 'group',
@@ -187,7 +191,7 @@ function countCell(tokens: SetTokens, index: number, spec: CountSpec): StyleNode
     x: `var(--x0) + ${index} * var(--cellWidth)`,
     width: 'var(--cellWidth)',
     layout: { direction: 'row', gap: parts.countGap, align: 'center' },
-    children: parts.count({ ...spec, labelRoom }),
+    children: parts.count({ ...spec, labelRoom, nameShare }),
   };
 }
 

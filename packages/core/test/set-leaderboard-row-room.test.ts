@@ -33,10 +33,10 @@ const COMBOS = [8, 88, 888, 8888, 88_888];
 const MODS = ['', 'HDHRDT'];
 /** How small the score gets at its smallest beside many misses and a long combo; 1 elsewhere. */
 const SMALLEST_SCORE: Readonly<Record<string, number>> = {
-  arc: 0.47,
-  block: 0.58,
-  facet: 0.27,
-  hairline: 0.78,
+  arc: 0.52,
+  block: 0.63,
+  facet: 0.31,
+  hairline: 0.79,
 };
 /** Fifteen of the widest letters, and fifteen full-width ones. */
 const WIDE_NAMES = ['WWWWWWWWWWWWWWW', 'MMMMMMMMMMMMMMM', '夜明けの空に架かる虹の橋を渡っ'];
@@ -127,6 +127,15 @@ function texts(nodes: readonly FrameNode[], id: string): TextFrame[] {
   });
 }
 
+/** How small each score is drawn: its own squeeze, and that of the line it stands in. */
+function scoreScales(nodes: readonly FrameNode[], line = 1): number[] {
+  return nodes.flatMap((node) => {
+    if (node.type === 'group')
+      return scoreScales(node.children, node.id === 'details' ? node.scaleX : 1);
+    return node.type === 'text' && node.id === 'score' ? [node.shrink * line] : [];
+  });
+}
+
 describe('the numbers of a leaderboard row', () => {
   for (const set of CHECKED_SETS) {
     const rows = MODS.flatMap((mods) =>
@@ -138,9 +147,7 @@ describe('the numbers of a leaderboard row', () => {
 
     it(`squeeze the score no further than known, in the ${set.tokens.id} set`, () => {
       const scales = rows.flatMap((_, from) =>
-        from % ROWS === 0
-          ? texts(drawRows(set, rows.slice(from, from + ROWS)).frame, 'score').map((s) => s.shrink)
-          : [],
+        from % ROWS === 0 ? scoreScales(drawRows(set, rows.slice(from, from + ROWS)).frame) : [],
       );
       expect(scales).toHaveLength(rows.length);
       expect(Math.min(...scales)).toBeCloseTo(SMALLEST_SCORE[set.tokens.id] ?? 1, 2);
@@ -160,8 +167,20 @@ describe('the numbers of a leaderboard row', () => {
       const moved = places.map((x) => Math.round(places[0]! - x));
       const { hundreds, thousands } = shape.comboGives;
       expect(moved).toEqual([0, 0, 0, hundreds, hundreds, thousands]);
-      const scores = texts(frame, 'score').map((score) => score.textWidth);
-      expect(new Set(scores).size).toBe(1);
+      const scores = texts(frame, 'score').map((score) => score.shrink);
+      expect(scores.slice(0, 3)).toEqual([1, 1, 1]);
+    });
+  }
+
+  for (const set of CHECKED_SETS) {
+    it(`write the score, the combo and up to 99 misses at full size, in the ${set.tokens.id} set`, () => {
+      const rows = [0, 1, 9, 12].flatMap((misses) =>
+        [888, 2888].map((combo) => ({ misses, combo })),
+      );
+      const { frame } = drawRows(set, rows);
+      const least = set.tokens.id === 'hairline' ? 0.9 : 1;
+      for (const scale of scoreScales(frame)) expect(scale).toBeGreaterThanOrEqual(least);
+      for (const combo of texts(frame, 'combo')) expect(combo.shrink).toBe(1);
     });
   }
 });

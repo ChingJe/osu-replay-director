@@ -1,9 +1,12 @@
-import { PP_TEXT, READY, builtinManifest, plateNodes, themeLabel } from './shared.ts';
+import { PP_TEXT, READY, boxNumbers, builtinManifest, plateNodes, themeLabel } from './shared.ts';
 import type { StyleNode } from '../types.ts';
 
 /** The length of the corner marks' strokes, and how thick they are. */
 const CORNER = 14;
 const STROKE = 2;
+
+/** The room of the numbers, px: from a gap after the label `PP` to the right padding. */
+const NUMBERS_ROOM = 160;
 
 /** Corner marks in the accent: at each corner two strokes that meet there. */
 function cornerNodes(): StyleNode[] {
@@ -63,38 +66,32 @@ export const PP_BOX = builtinManifest({
           }),
           x: 16,
         },
-        {
-          type: 'group',
-          id: 'numbers',
-          width: 'box.width - 16',
-          layout: { direction: 'row', align: 'end' },
-          children: [
-            {
-              type: 'text',
-              id: 'value',
-              text: PP_TEXT,
-              y: 32,
-              align: 'right',
-              valign: 'middle',
-              font: 'theme.numbers',
-              size: 32,
-              weight: 600,
-              colour: 'theme.text',
-            },
-            {
-              type: 'text',
-              id: 'rest',
-              text: "{var(--show) ? ' / ' : ''}{var(--show) ? thousands(pp.fcNow ?? 0) : ''}",
-              y: 34.2,
-              align: 'right',
-              valign: 'middle',
-              font: 'theme.numbers',
-              size: 22,
-              weight: 600,
-              colour: 'theme.muted',
-            },
-          ],
-        },
+        boxNumbers(16, NUMBERS_ROOM, [
+          {
+            type: 'text',
+            id: 'value',
+            text: PP_TEXT,
+            y: 32,
+            align: 'right',
+            valign: 'middle',
+            font: 'theme.numbers',
+            size: 32,
+            weight: 600,
+            colour: 'theme.text',
+          },
+          {
+            type: 'text',
+            id: 'rest',
+            text: "{var(--show) ? ' / ' : ''}{var(--show) ? thousands(pp.fcNow ?? 0) : ''}",
+            y: 34.2,
+            align: 'right',
+            valign: 'middle',
+            font: 'theme.numbers',
+            size: 22,
+            weight: 600,
+            colour: 'theme.muted',
+          },
+        ]),
       ],
     },
   ],

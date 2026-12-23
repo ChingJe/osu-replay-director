@@ -115,7 +115,9 @@ const CHIPS_SHOWN = 'var(--showMods) and length(play.modBadges) > 0';
  */
 function titleRoom(context: PartContext): string {
   const plate = `(length(beatmap.stars.text ?? '') + 2) * ${STARS_SIZE * STARS_GLYPH} + ${2 * STARS_PADDING}`;
-  return context.tests.use(`${RIGHT} - ${TITLES_X} - ${TITLES_GAP} - (${plate})`);
+  // With no rating the chips stand in its place.
+  const column = `beatmap.stars.text == null and ${CHIPS_SHOWN} ? ${MODS_WIDTH} : ${plate}`;
+  return context.tests.use(`${RIGHT} - ${TITLES_X} - ${TITLES_GAP} - (${column})`);
 }
 
 const HAS_CHART = 'var(--chart) and length(beatmap.strainCurve) >= 2';

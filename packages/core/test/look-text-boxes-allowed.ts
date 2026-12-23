@@ -19,12 +19,6 @@ const SQUEEZED_TO_FIT =
 const NAME_SHRUNK_TO_FIT =
   'A name is a username, never cut and with no least size: when it is wider than the room the rank or the mods leave it (the wide measurer draws every letter as wide as a W) it is made smaller, evenly in width and height, below the least size a title is shrunk to.';
 
-const SCORE_RUNS_IN =
-  'A score of ten digits (an extreme one) is wider than the room the bar leaves it beside the map; the bar does not give way to it. An ordinary score fits.';
-
-const LABEL_RUNS_IN =
-  'The wide measurer draws the label with wide letters and a four-digit pp is as wide as the box allows; the label and the value share a baseline and touch. The values of ordinary plays do not.';
-
 export const ALLOWED: readonly Allowed[] = [
   ...allow('builtin:results', ['riso'], {
     rule: 'same-row',
@@ -51,24 +45,6 @@ export const ALLOWED: readonly Allowed[] = [
     reason:
       'A score of ten digits is drawn at about a third of the room of the row, so that a name of the widest letters has room beside it. The pessimistic measurer draws the thousands separators as wide as digits, so the score is wider than the shipped fonts make it, and the squeeze is under the least a text is shrunk to there; with the real fonts it is above it.',
   })),
-  {
-    pack: 'builtin:mapInfo.broadcast',
-    rule: 'same-row',
-    a: 'map',
-    b: 'score',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: SCORE_RUNS_IN,
-  },
-  {
-    pack: 'builtin:pp.box',
-    rule: 'same-row',
-    a: 'label',
-    b: 'value',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: LABEL_RUNS_IN,
-  },
   {
     pack: 'builtin:thumbnail.arc',
     rule: 'squashed',
@@ -100,33 +76,12 @@ export const ALLOWED: readonly Allowed[] = [
     reason:
       'Measured with wide letters the facts row is drawn smaller to the width of the panel and its last word reaches the slanted corner of the strip by 2 px; in the real fonts the row ends well inside it.',
   }),
-  ...allow('builtin:keys', ['block'], {
-    rule: 'outside-backing',
-    a: 'speed-1',
-    measurers: ['pessimistic'],
-    tiers: ['extreme', 'ordinary'],
-    reason: 'The BPM label is wider than its block when measured wide.',
-  }),
-  ...allow('builtin:keys', ['block'], {
-    rule: 'outside-backing',
-    a: 'speed-2',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'The BPM label is wider than its block when measured wide.',
-  }),
   ...allow('builtin:playerInfo', ['block'], {
     rule: 'squashed',
     a: 'global-rank-number',
     measurers: ['pessimistic'],
     tiers: ['extreme'],
     reason: SQUEEZED_TO_FIT,
-  }),
-  ...allow('builtin:results', ['arc', 'arcade', 'block', 'riso'], {
-    rule: 'outside-pack',
-    a: 'score',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A ten-digit score leaves the card on the right.',
   }),
   ...allow('builtin:results', ['block'], {
     rule: 'squashed',

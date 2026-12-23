@@ -165,6 +165,7 @@ export function rightColumn(context: PartContext): StyleNode {
             widths: lookFigures(context.tokens),
             lengths: [lengthOf('play.score.text')],
           }),
+          evenFit: 400,
           weight: 900,
           colour: 'theme.text',
           onPicture: PLAIN.ink,

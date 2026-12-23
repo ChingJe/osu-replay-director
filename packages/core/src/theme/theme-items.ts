@@ -265,6 +265,16 @@ export function editedThemeItems(theme: Readonly<ComponentTheme>): ThemeItem[] {
   return THEME_ITEMS.filter((item) => themeItemValue(theme, item) !== themeItemValue(base, item));
 }
 
+/**
+ * Whether the value of the item `id` was picked for `theme`: it is not the one of the built-in theme
+ * it started from. In a theme that started from none (a hand-made file) every value was.
+ */
+export function isThemeItemEdited(theme: Readonly<ComponentTheme>, id: ThemeItemId): boolean {
+  const base = baseThemeOf(theme);
+  const item = themeItemOf(id)!;
+  return base === undefined || themeItemValue(theme, item) !== themeItemValue(base, item);
+}
+
 /** `value` as JSON with the fields of every object in order of their names. */
 function canonical(value: unknown): string {
   return JSON.stringify(value, (_key, field: unknown) =>
