@@ -6,6 +6,7 @@ import { readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises
 import path from 'node:path';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
+import { VERTICAL_LOOKS } from '../packages/core/test/vertical-fixtures.ts';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
@@ -110,7 +111,7 @@ describe('a horizontal and a vertical version of a replay', () => {
       await page.setViewportSize({ width, height });
       await page.click(side('vertical'));
       await page.waitForSelector(START);
-      expect(await page.locator(START).count()).toBe(2);
+      expect(await page.locator(START).count()).toBe(1 + VERTICAL_LOOKS.length);
       for (const name of [SHRINK, ARC]) expect(await start(name).count(), name).toBe(1);
       await waitForStableLayout(page, [MENU, START]);
       const menu = await page.locator(MENU).evaluate((node) => {

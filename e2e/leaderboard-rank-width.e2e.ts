@@ -9,6 +9,7 @@
 import { BUILTIN_PACKS, FONT_IDS } from '@ord/core';
 import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
 import type { FontId } from '@ord/core';
+import { VERTICAL_LOOKS } from '../packages/core/test/vertical-fixtures.ts';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
@@ -36,7 +37,7 @@ const RANK_STYLES_OF_NO_LOOK = [
 const RANK_STYLES_OF_VARIANTS = LOOK_IDS.map((look) => `builtin:leaderboard.${look}-chase`);
 
 /** The strips that show the place of the play alone: one text for the rank, in no list of rows. */
-const RANK_STRIPS = ['builtin:leaderboard.arc-vertical'];
+const RANK_STRIPS = VERTICAL_LOOKS.map((look) => `builtin:leaderboard.${look}-vertical`);
 
 /** The themes the styles come with (see `theme/theme.ts`): the fonts and text settings of each. */
 const THEMES: readonly TextTheme[] = [
