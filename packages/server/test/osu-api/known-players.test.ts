@@ -153,6 +153,19 @@ describe('the list of players looked up before', () => {
     expect(most).toBe(32);
   });
 
+  it('gives a kept picture however long ago it was downloaded', async () => {
+    const profile = user(1, { avatarUrl: AVATAR, coverUrl: COVER });
+    await cache.set('user', 'id:1', profile);
+    const avatar = await keepPicture(AVATAR, solidPng(4, 4, RED));
+    const cover = await keepPicture(COVER, solidPng(5, 4, RED));
+    clock += 400 * 24 * HOUR;
+    expect((await players.list())[0]!.avatar).toBe(avatar);
+    const copy = await players.copy(1, ['avatar', 'cover']);
+    expect(copy.avatar!.sha256).toBe(avatar);
+    expect(copy.cover!.sha256).toBe(cover);
+    expect(asked).toEqual([]);
+  });
+
   it('gives the avatar only when its picture is kept', async () => {
     await cache.set('user', 'id:1', user(1, { avatarUrl: AVATAR }));
     await cache.set('user', 'id:2', user(2, { avatarUrl: 'https://a.ppy.sh/62?1.png' }));

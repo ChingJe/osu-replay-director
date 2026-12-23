@@ -39,11 +39,11 @@ afterEach(() => vi.unstubAllGlobals());
 let keys = 0;
 
 /** A panel with the section's heading in it, as a draw makes it. */
-function panel(key: string) {
+function panel(key: string, chosen: typeof choose = choose) {
   const parts = playerFill({
     key,
     marker: ['data-studio', 'player-fill'],
-    choose,
+    choose: chosen,
     toast,
   });
   const button = parts.button as unknown as FakeElement;
@@ -201,6 +201,18 @@ describe('the list of players looked up before', () => {
     expect(redrawn.button.getAttribute('aria-expanded')).toBe('true');
     expect(FakeElement.focused).toBe(search);
     expect(panel('another').body.querySelector('.player-fill')).toBeNull();
+  });
+
+  it('chooses with the options of the latest drawing of its section', async () => {
+    const drawn = panel('newer');
+    drawn.button.dispatch('click');
+    await vi.waitFor(() => expect(drawn.body.querySelector('.player-fill__row')).not.toBeNull());
+    const newer = vi.fn();
+    const redrawn = panel('newer', newer);
+    redrawn.body.querySelector('.player-fill__row')!.dispatch('click');
+    expect(newer).toHaveBeenCalledExactlyOnceWith(known[0]);
+    expect(choose).not.toHaveBeenCalled();
+    expect(FakeElement.focused).toBe(redrawn.button);
   });
 
   it('closes and says why when the players cannot be read', async () => {
