@@ -1,0 +1,51 @@
+## normal
+group#known 0,0 140x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #bc4da5a912 closed fill #4aa3df stroke 1.5 #d9cbff
+  polygon#facet-light 0,0 0x0 5 points 2,9.5..2,18 #9e311c4a44 closed fill #ffffff@0.28
+  polygon#facet-dark 0,0 0x0 4 points 2,18..2,34 #ff2af30cda closed fill #000000@0.22
+  group#diamond 14,9.5 0x0
+    polygon#star 0,0 0x0 4 points 8.5,0..0,8.5 #daf31166e9 closed fill #15111f
+    polygon#star-ring 0,0 0x0 4 points 8.5,3.4..3.4,8.5 #fdc95161bd closed fill none stroke 1.27 #4aa3df
+  text#value 50,18 0x0 "9.61" numbers 22 w600 left/middle #15111f
+
+## low-health
+group#known 0,0 140x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #bc4da5a912 closed fill #4aa3df stroke 1.5 #d9cbff
+  polygon#facet-light 0,0 0x0 5 points 2,9.5..2,18 #9e311c4a44 closed fill #ffffff@0.28
+  polygon#facet-dark 0,0 0x0 4 points 2,18..2,34 #ff2af30cda closed fill #000000@0.22
+  group#diamond 14,9.5 0x0
+    polygon#star 0,0 0x0 4 points 8.5,0..0,8.5 #daf31166e9 closed fill #15111f
+    polygon#star-ring 0,0 0x0 4 points 8.5,3.4..3.4,8.5 #fdc95161bd closed fill none stroke 1.27 #4aa3df
+  text#value 50,18 0x0 "9.61" numbers 22 w600 left/middle #15111f
+
+## after-break
+group#known 0,0 140x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #bc4da5a912 closed fill #4aa3df stroke 1.5 #d9cbff
+  polygon#facet-light 0,0 0x0 5 points 2,9.5..2,18 #9e311c4a44 closed fill #ffffff@0.28
+  polygon#facet-dark 0,0 0x0 4 points 2,18..2,34 #ff2af30cda closed fill #000000@0.22
+  group#diamond 14,9.5 0x0
+    polygon#star 0,0 0x0 4 points 8.5,0..0,8.5 #daf31166e9 closed fill #15111f
+    polygon#star-ring 0,0 0x0 4 points 8.5,3.4..3.4,8.5 #fdc95161bd closed fill none stroke 1.27 #4aa3df
+  text#value 50,18 0x0 "9.61" numbers 22 w600 left/middle #15111f
+
+## kiai-beat
+group#known 0,0 140x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #bc4da5a912 closed fill #4aa3df stroke 1.5 #d9cbff
+  polygon#facet-light 0,0 0x0 5 points 2,9.5..2,18 #9e311c4a44 closed fill #ffffff@0.28
+  polygon#facet-dark 0,0 0x0 4 points 2,18..2,34 #ff2af30cda closed fill #000000@0.22
+  group#diamond 14,9.5 0x0
+    polygon#star 0,0 0x0 4 points 8.5,0..0,8.5 #daf31166e9 closed fill #15111f
+    polygon#star-ring 0,0 0x0 4 points 8.5,3.4..3.4,8.5 #fdc95161bd closed fill none stroke 1.27 #4aa3df
+  text#value 50,18 0x0 "9.61" numbers 22 w600 left/middle #15111f
+
+## no-api
+group#known 0,0 140x36
+  polygon#plate 0,0 0x0 6 points 0.75,9.75..0.75,35.25 #bc4da5a912 closed fill #4aa3df stroke 1.5 #d9cbff
+  polygon#facet-light 0,0 0x0 5 points 2,9.5..2,18 #9e311c4a44 closed fill #ffffff@0.28
+  polygon#facet-dark 0,0 0x0 4 points 2,18..2,34 #ff2af30cda closed fill #000000@0.22
+  group#diamond 14,9.5 0x0
+    polygon#star 0,0 0x0 4 points 8.5,0..0,8.5 #daf31166e9 closed fill #15111f
+    polygon#star-ring 0,0 0x0 4 points 8.5,3.4..3.4,8.5 #fdc95161bd closed fill none stroke 1.27 #4aa3df
+  text#value 50,18 0x0 "9.61" numbers 22 w600 left/middle #15111f
+
+## no-performance

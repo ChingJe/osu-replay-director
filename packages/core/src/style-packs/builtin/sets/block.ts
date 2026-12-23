@@ -159,6 +159,20 @@ export const BLOCK_TOKENS: SetTokens = {
     plates: { raised: '#26262a', smallInk: '#f4f4f0', onLight: '#000000' },
   },
   variants: {
+    badge: {
+      shape: {
+        kind: 'blocks',
+        blockWidth: 48,
+        edgeHeight: 5,
+        star: { x: 24, y: 18, radius: 11, inner: 5 },
+        number: { x: 60, y: 16.5, size: 22, room: 76 },
+        ink: {
+          threshold: 0.18,
+          dark: { ink: '#000000', muted: '#000000' },
+          light: { ink: '#ffffff', muted: '#ffffff' },
+        },
+      },
+    },
     chase: {
       shape: {
         kind: 'blocks',

@@ -184,6 +184,20 @@ export const ARCADE_TOKENS: SetTokens = {
     plates: { raised: '#2a2a2a', smallInk: '#ffffff', onLight: '#000000' },
   },
   variants: {
+    badge: {
+      shape: {
+        kind: 'slabs',
+        plate: { x: 16, y: 4, width: 121, height: 28, lean: 8, drop: 3 },
+        coin: { side: 34, ring: 3, drop: 2 },
+        star: { x: 17, y: 17.5, radius: 11, inner: 5 },
+        number: { x: 45, y: 18, size: 22, room: 84 },
+        ink: {
+          threshold: 0.18,
+          dark: { ink: '#000000', muted: '#000000' },
+          light: { ink: '#ffffff', muted: '#ffffff' },
+        },
+      },
+    },
     chase: {
       shape: {
         kind: 'slabs',

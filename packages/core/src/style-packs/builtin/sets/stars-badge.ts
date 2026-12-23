@@ -3,6 +3,13 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, starPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
+import {
+  bracketBadge,
+  blocksBadge,
+  cutBadge,
+  paperBadge,
+  slabsBadge,
+} from './stars-badge-plates.ts';
 import { plateInk, setManifest, setText, slantedPlate } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 import type { BadgePlain, BadgeShape } from './badge-token-types.ts';
@@ -50,6 +57,16 @@ function badgeNodes(tokens: SetTokens, shape: BadgeShape): StyleNode[] {
   switch (shape.kind) {
     case 'plain':
       return plainBadge(tokens, shape);
+    case 'blocks':
+      return blocksBadge(tokens, shape);
+    case 'slabs':
+      return slabsBadge(tokens, shape);
+    case 'paper':
+      return paperBadge(tokens, shape);
+    case 'bracket':
+      return bracketBadge(tokens, shape);
+    case 'cut':
+      return cutBadge(tokens, shape);
   }
 }
 

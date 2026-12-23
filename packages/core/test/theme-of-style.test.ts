@@ -140,6 +140,11 @@ describe('themeOfStyle', () => {
       ['builtin:pp.riso-vertical', 'riso'],
       ['builtin:pp.visor-vertical', 'visor'],
       ['builtin:stars.arc-badge', 'arc'],
+      ['builtin:stars.arcade-badge', 'arcade'],
+      ['builtin:stars.block-badge', 'block'],
+      ['builtin:stars.facet-badge', 'facet'],
+      ['builtin:stars.riso-badge', 'riso'],
+      ['builtin:stars.visor-badge', 'visor'],
     ] as const;
     expect(VARIANT_MANIFESTS.map((manifest) => manifest.id).sort()).toEqual(
       expected.map(([id]) => id),
@@ -154,7 +159,7 @@ describe('themeOfStyle', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const sets = ids.filter((id) => themeOfStyle(id) !== null);
     // A look for vertical videos has five elements and two cards.
-    expect(sets).toHaveLength(119 + 10 + VERTICAL_LOOKS.length * 7);
+    expect(sets).toHaveLength(119 + 15 + VERTICAL_LOOKS.length * 7);
     expect(ids.filter((id) => themeOfStyle(id) === null)).toEqual(IN_NO_SET);
     for (const id of IN_NO_SET) expect(themeOfStyle(id), id).toBeNull();
   });
