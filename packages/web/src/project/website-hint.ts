@@ -96,7 +96,7 @@ const COMES_FROM: Readonly<Record<WebsiteSection, string>> = {
   youtube: 'Country and rank come from the osu! website.',
 };
 
-const AUTO = 'Auto has no profile on the osu! website. Type the values, or fill in a player.';
+const AUTO = 'Auto has no profile on the osu! website. Type the values.';
 
 export interface WebsiteHint {
   readonly text: string;

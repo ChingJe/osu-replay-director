@@ -123,7 +123,7 @@ describe('a section that draws nothing of the website', () => {
 });
 
 describe('a project of Auto', () => {
-  const AUTO = 'Auto has no profile on the osu! website. Type the values, or fill in a player.';
+  const AUTO = 'Auto has no profile on the osu! website. Type the values.';
 
   it.each(['notConfigured', 'connected', 'unreachable', null] as const)(
     'says of the player that Auto has none, connected or not (%s)',
