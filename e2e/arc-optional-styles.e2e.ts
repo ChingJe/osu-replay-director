@@ -42,10 +42,11 @@ import { INSPECTOR, undo, undoNames } from './theme-section.ts';
 let app: PreviewApp;
 let page: Page;
 
-/** The two halves of each element's clip: A, whose style is chosen, and B, which is left alone. */
+/** The two halves of each element's clip. */
 const pairs = new Map<PropertyOwner, { a: string; b: string }>();
 const OWNERS: readonly PropertyOwner[] = [
   'element:combo',
+  'element:stars',
   'element:hitError',
   'element:leaderboard',
 ];
@@ -134,6 +135,7 @@ describe('an optional style chosen in the inspector', () => {
     ['element:combo', 'builtin:combo.arc-track', 'arc'],
     ['element:hitError', 'builtin:hitError.arc-histogram', 'arc'],
     ['element:leaderboard', 'builtin:leaderboard.riso-chase', 'riso'],
+    ['element:stars', 'builtin:stars.riso-badge', 'riso'],
   ] as const) {
     it(`brings the look’s theme to an unedited theme in one step, which one Undo takes back (${styleId})`, async () => {
       const { a } = pairs.get(owner)!;
@@ -172,18 +174,26 @@ describe('an optional style chosen in the inspector', () => {
     });
   }
 
-  it('leaves the picture of the element’s other clip as it was, with an option changed too', async () => {
-    const styleId = 'builtin:combo.arc-track';
-    const { a, b } = pairs.get('element:combo')!;
-    const otherBefore = await pictureOf(b);
-    const ownBefore = await pictureOf(a);
-    await applyToStudio({ op: 'setLook', clips: [a], styleId });
-    const ownStyled = await pictureOf(a);
-    expect(ownStyled, 'the style is seen').not.toBe(ownBefore);
-    await applyToStudio({ op: 'setLook', clips: [a], option: { key: 'notch', value: false } });
-    expect(await pictureOf(a), 'the option is seen').not.toBe(ownStyled);
-    expect(await pictureOf(b), 'the other clip').toBe(otherBefore);
-  });
+  // The two halves of the stars take turns, so that each badge comes to a clip nobody changed.
+  it.each([
+    ['builtin:combo.arc-track', 'element:combo', 'a', 'notch'],
+    ['builtin:stars.riso-badge', 'element:stars', 'a', 'difficulty'],
+    ['builtin:stars.visor-badge', 'element:stars', 'b', 'difficulty'],
+  ] as const)(
+    'leaves the picture of the element’s other clip as it was, with an option changed too (%s)',
+    async (styleId, owner, half, key) => {
+      const own = pairs.get(owner)![half];
+      const other = pairs.get(owner)![half === 'a' ? 'b' : 'a'];
+      const otherBefore = await pictureOf(other);
+      const ownBefore = await pictureOf(own);
+      await applyToStudio({ op: 'setLook', clips: [own], styleId });
+      const ownStyled = await pictureOf(own);
+      expect(ownStyled, 'the style is seen').not.toBe(ownBefore);
+      await applyToStudio({ op: 'setLook', clips: [own], option: { key, value: false } });
+      expect(await pictureOf(own), 'the option is seen').not.toBe(ownStyled);
+      expect(await pictureOf(other), 'the other clip').toBe(otherBefore);
+    },
+  );
 });
 
 // ---- the rank chase outside the board ------------------------------------------------------------
