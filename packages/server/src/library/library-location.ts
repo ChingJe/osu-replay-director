@@ -36,7 +36,6 @@ import {
   unlink,
 } from 'node:fs/promises';
 import path from 'node:path';
-import { CHOOSE_OSU_AGAIN } from '@ord/core';
 import type {
   LibraryLocation,
   LibraryProblem,
@@ -70,12 +69,12 @@ import {
   writeLibrarySetting,
 } from './library-setting.ts';
 import type { LibrarySetting } from './library-setting.ts';
+import { problemError } from './move-problem.ts';
 import { LibraryProblems, stillError } from './library-problem.ts';
 import type { LibraryProblemsOptions } from './library-problem.ts';
 import { USE_PROBLEM_MESSAGES, checkUse } from './library-use.ts';
 import { closedText, enterLibrary, resolveLibraryDir } from './library-entry.ts';
 import type { EntryOptions } from './library-entry.ts';
-import { knownSongsText } from '../installs/known-songs.ts';
 import { libraryPlaces } from '../installs/library-places.ts';
 import { isWritable, osuInTree, readTree, underFile } from './move-fs.ts';
 import type { Tree } from './move-fs.ts';
@@ -86,37 +85,6 @@ import { PhaseReporter } from './move-progress.ts';
  * things, so that the library does not mix its files with them.
  */
 export const LIBRARY_SUBFOLDER = 'osu-replay-director';
-
-/** The error a move fails with when `library.checkMove` reports `problem`. */
-function problemError(problem: MoveProblem, place: string | null = null): OrdError {
-  switch (problem) {
-    case 'holdsOsu':
-      return new OrdError(
-        'WRITE_FAILED',
-        `${place} is an osu! folder inside the library folder, so nothing was moved. Move osu! out of it first.`,
-      );
-    case 'linkedFolder':
-      return new OrdError(
-        'WRITE_FAILED',
-        `${place} is a link to another folder, whose files would not be moved, so nothing was moved. Replace the link with the folder itself, then try again.`,
-      );
-    case 'knownSongs':
-      return new OrdError(
-        'BAD_REQUEST',
-        `The library cannot be inside ${knownSongsText(place!)}. Choose another folder.`,
-      );
-    case 'chooseOsu':
-      return new OrdError('WRITE_FAILED', CHOOSE_OSU_AGAIN);
-    case 'notEmpty':
-      return new OrdError('TARGET_NOT_EMPTY', 'The folder is not empty.');
-    case 'noSpace':
-      return new OrdError('NO_SPACE', 'The drive has too little free space for the library.');
-    case 'fixed':
-      return new OrdError('BAD_REQUEST', 'The library folder is fixed and cannot be moved.');
-    default:
-      return new OrdError('BAD_REQUEST', 'The library cannot be moved to this folder.');
-  }
-}
 
 /**
  * What a failure of a move step means for the user. `unfinished` is for a move that went too
