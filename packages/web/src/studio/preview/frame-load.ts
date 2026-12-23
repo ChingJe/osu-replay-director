@@ -7,10 +7,10 @@ import type { EditTimeline } from '@ord/core/edit';
 import { knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
 import { loadPictures } from '../../export/export-load.ts';
 import type { LoadedPictures } from '../../export/export-load.ts';
+import { boardLacks } from '../../export/job-lacks.ts';
 import { drawnAvatars, previewOnline } from '../../export/job-online.ts';
 import { NO_ONLINE, askThrough } from '../../playback/online-play.ts';
 import { projectBoardQueries } from '../../playback/project-boards.ts';
-import { INCOMPLETE_LEADERBOARD_MESSAGE } from '../../playback/widget-sources.ts';
 import { resolveHudStyle } from '../../render/hud/hud-styles.ts';
 import { readsFeed } from '../../render/pack/feed-reads.ts';
 import { currentStyles, installedPacks, packSourceOf } from '../../render/pack/installed-packs.ts';
@@ -210,7 +210,7 @@ export async function loadFrame(host: FrameHost, ms: number): Promise<LoadedFram
       ...(missing === null ? [] : [missing]),
       ...pictures.warnings,
       ...packs.problems,
-      ...(boards.some((board) => board.incomplete) ? [INCOMPLETE_LEADERBOARD_MESSAGE] : []),
+      ...boardLacks(boards),
     ],
     release: pictures.release,
   };

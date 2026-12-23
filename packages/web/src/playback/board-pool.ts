@@ -53,7 +53,7 @@ import type {
 } from '@ord/core';
 import { libraryReplaysGeneration } from './library-replays.ts';
 import type { Ask } from './online-play.ts';
-import { valueIn } from './play-website.ts';
+import { isLost, valueIn } from './play-website.ts';
 import type { PlayWebsite, WebsiteRead } from './play-website.ts';
 
 /** The website's states whose difficulties have a leaderboard. */
@@ -581,7 +581,11 @@ export class BoardPool {
       const { filter, order } = exportBoardKey(query);
       const key = `${filter}|${String(order)}`;
       if (boards.has(key)) continue;
-      const loaded = this.merged(query) ?? { scores: null, incomplete: false, limits: [] };
+      const loaded = this.merged(query) ?? {
+        scores: null,
+        incomplete: this.readsOf(query).some((read) => read === null || isLost(read)),
+        limits: [],
+      };
       boards.set(key, {
         filter,
         order: order as ExportBoard['order'],

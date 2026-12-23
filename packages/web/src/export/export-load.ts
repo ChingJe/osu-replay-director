@@ -29,11 +29,11 @@ import { currentStyles, setInstalledPacks } from '../render/pack/installed-packs
 import { preparePacks } from '../render/pack/pack-resources.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import { loadWidgetSources } from '../playback/widget-load.ts';
-import { INCOMPLETE_LEADERBOARD_MESSAGE } from '../playback/widget-sources.ts';
 import { avatarOf, pictureUrl } from '../render/media/pictures.ts';
 import { sceneDataFor } from '../scenes/build-scene-data.ts';
 import { BoardPool } from '../playback/board-pool.ts';
 import { lacksCardRows, missingCardBoards } from './card-boards.ts';
+import { boardLacks } from './job-lacks.ts';
 import { ExportFailure } from './export-failure.ts';
 import { SkinLoadError } from '../playback/load.ts';
 import { skinFailure } from './skin-failure.ts';
@@ -270,9 +270,7 @@ export async function loadExport(job: ExportJob): Promise<LoadedExport> {
         ...packProblems,
         ...(unranked.length === 0 ? [] : [MISSING_CARD_BOARD_MESSAGE]),
         ...(unlisted ? [MISSING_CARD_ROWS_MESSAGE] : []),
-        ...(job.online.boards.some((board) => board.incomplete)
-          ? [INCOMPLETE_LEADERBOARD_MESSAGE]
-          : []),
+        ...boardLacks(job.online.boards),
       ],
       releasePictures: pictures.release,
     };

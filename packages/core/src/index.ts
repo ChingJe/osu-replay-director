@@ -274,7 +274,7 @@ export {
   rowFieldEditableInAny,
   topPlayFieldsOf,
 } from './style-packs/row-fields.ts';
-export { ROW_GRADES } from './scores/score-rows.ts';
+export { ROW_GRADES, rowIdOfScore } from './scores/score-rows.ts';
 export * from './widgets/board-rows.ts';
 export * from './widgets/local-rows.ts';
 export { isUploadedScore, uploadedValueFloor } from './widgets/uploaded-score.ts';
@@ -287,6 +287,7 @@ export {
   boardQueryOf,
   keptBoardData,
   playerFieldsOf,
+  writesToken,
   readsBoard,
   resolveStoredOptions,
 } from './scenes/stored-options.ts';

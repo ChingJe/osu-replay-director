@@ -101,6 +101,15 @@ export function isWanting(read: WebsiteRead<unknown> | null): boolean {
   return read !== null && hasReason(read) && !BARRING.has(read.reason);
 }
 
+/** Whether `read` is missing though the osu! API is set up. */
+export function isLost(read: WebsiteRead<unknown> | null): boolean {
+  return (
+    read?.state === 'missing' &&
+    read.reason !== 'notConfigured' &&
+    read.reason !== 'keychainUnavailable'
+  );
+}
+
 /** The questions asked for one play, each once: whoever asks it again gets the same answer. */
 export class PlayWebsite {
   private readonly bridge: Pick<OrdBridge, 'invoke'>;
