@@ -5,9 +5,7 @@ import type { WebsiteBadge } from '../../project/website-hint.ts';
 import { icon } from '../../ui/icons.ts';
 
 export interface WebsiteMarkHost {
-  /** Says what the osu! API adds. */
   explain(): void;
-  /** Shows the project's panel, which says why there is no data or how old it is. */
   showProject(): void;
 }
 
@@ -57,7 +55,6 @@ export class WebsiteMark {
     return shown;
   }
 
-  /** The words are in the tip while the header has no room for them. */
   tip(iconAlone: boolean): void {
     const { badge } = this;
     if (badge === null) return;

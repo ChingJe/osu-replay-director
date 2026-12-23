@@ -19,14 +19,10 @@ import { packSourceOf } from '../render/pack/installed-packs.ts';
 
 export type StyledClip = ElementClip | SceneClip;
 
-/** The parts of a play that a place draws of the website. */
 export interface WebsiteNeeds {
-  /** The player's profile. */
   readonly player: boolean;
-  /** The player's best scores. */
   readonly topPlays: boolean;
   readonly beatmap: boolean;
-  /** The boards that list scores of the website. */
   readonly boards: readonly Readonly<BoardQuery>[];
   /** Some clip of the place shows the profile and has no player value of its own at all. */
   readonly untyped?: boolean;
@@ -105,7 +101,6 @@ export function drawsBoard(styles: StyleRegistry, clip: StyledClip): boolean {
   return style?.reads?.items['leaderboard.rows'] !== undefined;
 }
 
-/** Of `queries`, those that ask the website, each once. */
 function websiteBoards(queries: readonly Readonly<BoardQuery>[]): Readonly<BoardQuery>[] {
   const found = queries.filter(usesWebsite);
   return [...new Map(found.map((query) => [boardQueryKey(query), query])).values()];
@@ -141,7 +136,6 @@ export interface VideoPlay {
   readonly drawsPlace?: CardPlaceJudge | undefined;
 }
 
-/** What the video of `timeline` draws of the website. */
 export function videoNeeds(
   styles: StyleRegistry,
   timeline: Readonly<Pick<EditTimeline, 'video'>>,

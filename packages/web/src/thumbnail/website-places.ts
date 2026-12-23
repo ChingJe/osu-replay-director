@@ -35,7 +35,6 @@ function drawsCountry(design: Readonly<ThumbnailDesign>): boolean {
   );
 }
 
-/** The Data tab's Player section. */
 export function thumbnailPlayerNeeds(design: Readonly<ThumbnailDesign>): WebsiteNeeds {
   const avatar = shownPictures(design).avatar;
   const country = drawsCountry(design);
@@ -47,7 +46,6 @@ export function thumbnailPlayerNeeds(design: Readonly<ThumbnailDesign>): Website
   };
 }
 
-/** The texts for YouTube: the country and the place their templates write. */
 export function youtubeNeeds(
   design: Readonly<ThumbnailDesign>,
   { title, description }: Readonly<YoutubeTemplates>,

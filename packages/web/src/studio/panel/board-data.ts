@@ -127,7 +127,6 @@ export interface BoardDataInput {
   readonly leaderboards: boolean;
   /** Keeps the mods picked for the next combination while the panel is drawn again. */
   readonly draft: ModsDraft;
-  /** The line about the website's scores the section lacks, under its title. */
   readonly line?: HTMLElement | null;
   /**
    * Why nothing in the section can be changed (the tip it shows), when what it sets decides no

@@ -28,7 +28,6 @@ const SIZE = Object.freeze({ width: 640, height: 360 });
 
 const NO_IMAGES = Object.freeze({ avatar: null, background: null });
 
-/** The sample play as it is without the website. */
 function offline(): SceneData {
   const data: SceneData = SAMPLE_SCENE_DATA;
   return { ...data, player: { ...data.player, online: null }, online: null };
@@ -44,7 +43,6 @@ function playerCard(connected: boolean): HTMLCanvasElement {
   const pack = scenePackOf(id);
   if (context === null || style === undefined || pack === undefined) return canvas;
   const timing = sceneTimingOf(pack.manifest);
-  // The card once its entrance is done.
   const clock = sceneClock(timing, timing.settle, timing.natural);
   const values = new Map(sceneValues(connected ? SAMPLE_SCENE_DATA : offline()));
   withoutMissingPictures(values, NO_IMAGES);

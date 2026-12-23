@@ -106,7 +106,6 @@ export interface Prefs {
   apiRefreshMs: number;
   /** The main process follows them from the settings of this computer (`EXPORT_NOTICES_SETTING`). */
   exportNotices: ExportNotices;
-  /** Whether the monitor leaves out its mark that the osu! API is not set up ("Don’t show again"). */
   hideWebsiteDataBadge: boolean;
 }
 

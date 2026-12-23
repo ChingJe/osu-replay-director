@@ -86,9 +86,7 @@ export interface PanelContext {
   reveal(id: string): void;
   /** Shows the Mixer tab of the timeline panel. */
   openMixer(): void;
-  /** The line of a section about the website's data it lacks. */
   readonly websiteLine: WebsiteLineOf;
-  /** What the project's video draws of the website. */
   videoNeeds(): WebsiteNeeds;
   /** The library's files were read again or changed: reads them and draws what shows them. */
   refreshFiles(): void;

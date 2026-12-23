@@ -38,7 +38,6 @@ export class WebsiteStatus implements WebsiteLineActions {
   private readonly stop: () => void;
   private readonly listeners = new Set<() => void>();
   private asking = false;
-  /** Changes whenever what the lines and the mark are made of does. */
   version = 0;
 
   constructor(config: WebsiteStatusConfig) {
@@ -123,7 +122,6 @@ export class WebsiteStatus implements WebsiteLineActions {
     return websiteHint(section, needs, this.play());
   }
 
-  /** What the video of `timeline` draws of the website. */
   videoNeeds(timeline: Readonly<Pick<EditTimeline, 'video'>>): WebsiteNeeds {
     return videoNeeds(currentStyles(), timeline, {
       page: this.config.feed()?.sources?.playText?.beatmap_url ?? null,

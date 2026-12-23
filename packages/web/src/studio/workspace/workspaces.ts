@@ -41,7 +41,6 @@ export interface StudioWorkspacesConfig {
   readonly styleRows: ThumbnailStyleRows;
   /** The acronyms of the replay's mods ("Same as replay" lists those). */
   replayMods(): readonly string[];
-  /** What the panels lack of the osu! website. */
   readonly website: WebsiteStatus;
   pause(): void;
   toast(message: string, kind?: ToastKind): void;

@@ -31,7 +31,6 @@ export interface DataPanelConfig {
   toast(message: string): void;
   /** The rows that say which scores the thumbnail's place is among (its own Data), above the tokens. */
   boardRows(): HTMLElement[];
-  /** The Player section's line about the website's data it lacks. */
   playerLine(): HTMLElement | null;
 }
 

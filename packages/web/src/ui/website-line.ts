@@ -51,7 +51,6 @@ export function websiteLine(
   );
 }
 
-/** The lines as `source` words them, for a panel that holds its drawing back while typed in. */
 export function websiteLines(
   source: WebsiteLineActions & {
     hint(section: WebsiteSection, needs: WebsiteNeeds): WebsiteHint | null;

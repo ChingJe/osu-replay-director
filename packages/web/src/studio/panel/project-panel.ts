@@ -48,7 +48,6 @@ function skipIntroRow(ctx: PanelContext): HTMLElement {
   );
 }
 
-/** The website's data of the project: nothing while there is nothing to say of it. */
 function websiteRows(ctx: PanelContext): HTMLElement[] {
   const line = ctx.websiteLine('project', ctx.videoNeeds());
   return line === null ? [] : [section('Website data'), line];

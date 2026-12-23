@@ -92,7 +92,6 @@ export interface InspectorConfig {
   refreshFiles(): void;
   /** Shows the Mixer tab of the timeline panel. */
   openMixer(): void;
-  /** What the sections that draw the osu! website's values lack of them. */
   readonly website: WebsiteStatus;
 }
 
@@ -276,7 +275,7 @@ export class Inspector {
     return clip === undefined ? 'playfield' : lookKey(clip);
   }
 
-  /** What the timeline's panels read of the studio now; `typing`: a field of the panel is typed in. */
+  /** What the timeline's panels read of the studio now. */
   private context(typing = false): PanelContext {
     const { state } = this.config;
     return {

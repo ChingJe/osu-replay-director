@@ -91,7 +91,6 @@ export interface ThumbnailWorkspaceConfig {
   readonly layoutPresets: LayoutPresetLibrary;
   pictures(): readonly AssetRef[];
   toast(message: string, kind?: ToastKind): void;
-  /** What the panels lack of the osu! website. */
   readonly website: WebsiteStatus;
 }
 

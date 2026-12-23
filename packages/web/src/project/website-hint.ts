@@ -11,11 +11,9 @@ import { isWanting } from '../playback/play-website.ts';
 import type { MissingReason, WebsiteRead } from '../playback/play-website.ts';
 import type { WebsiteNeeds } from './website-needs.ts';
 
-/** What is known of the play and of the osu! API. */
 export interface WebsitePlay {
   /** Null until the application has said it. */
   readonly state: OsuApiState | null;
-  /** Whom the website can be asked about: a named player, nobody, or Auto, which has no profile. */
   readonly player: 'named' | 'auto' | 'nobody';
   /** Null until the play has its first answers. */
   readonly reads: OnlineReads | null;
@@ -89,7 +87,6 @@ function websiteDay(ms: number): string {
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
 
-/** The sections of the panels that have a line. */
 export type WebsiteSection = 'player' | 'beatmap' | 'board' | 'project' | 'youtube';
 
 const COMES_FROM: Readonly<Record<WebsiteSection, string>> = {
@@ -105,7 +102,6 @@ const AUTO = 'Auto has no profile on the osu! website. Type the values, or fill 
 export interface WebsiteHint {
   readonly text: string;
   readonly action: 'setup' | 'retry' | null;
-  /** Something that was to work does not. */
   readonly warning: boolean;
 }
 
@@ -147,13 +143,9 @@ function words(section: WebsiteSection, { why, since }: WebsiteLack): WebsiteHin
   }
 }
 
-/** What a line's button does. */
 export interface WebsiteLineActions {
-  /** Opens the settings of the osu! API. */
   setUp(): void;
-  /** Asks the website again for what it did not give. */
   retry(): void;
-  /** Whether a retry is under way. */
   readonly retrying: boolean;
 }
 
@@ -170,16 +162,13 @@ export function websiteHint(
   return lack === null ? null : words(section, lack);
 }
 
-/** The mark in the monitor's header. */
 export interface WebsiteBadge {
-  /** `setup`: the API is not set up; `old`: expired data is in use; `missing`: there is none. */
   readonly kind: 'setup' | 'old' | 'missing';
   readonly text: string;
   /** What it says on hover; null where the text says all. */
   readonly tip: string | null;
 }
 
-/** How a tip of the mark begins. */
 function cause(why: MissingReason): string {
   if (why === 'unreachable') return 'The website cannot be reached';
   if (why === 'refused') return 'The osu! website refused the client id or secret';

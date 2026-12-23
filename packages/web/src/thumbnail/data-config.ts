@@ -1,5 +1,3 @@
-/** What the Data tab reads and writes of the project. */
-
 import type { ThumbnailDesign } from '@ord/core';
 import type { StudioState } from '../project/studio-state.ts';
 import { libraryFileChooser } from '../ui/asset-chooser.ts';
