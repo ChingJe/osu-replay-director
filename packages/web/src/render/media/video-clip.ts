@@ -177,20 +177,17 @@ export class VideoClip implements FrameOwner, PooledDecoder {
   private queue: Promise<unknown> = Promise.resolve();
   /** The frame the player wants next while a decode runs (only the latest is kept). */
   private wanted: number | null = null;
-  /** The player's decode under way: the frame wanted when it began, and what stops it. */
   private running: { readonly target: number; readonly stop: AbortController } | null = null;
   private shown: number | null = null;
   /** The latest frame the player's decodes reached (a step's last, or the one asked for); null after an exact decode or a move of the clock. */
   private head: number | null = null;
   private reached: Reached = 'asked';
-  /** The frames of the next step towards the clock. */
   private step = MIN_STEP;
   /** When `head` was reached (`performance.now`). */
   private headAt = 0;
   /** When each decoded frame was handed over by the decoder (a count): the latest one not past the clock is shown. */
   private readonly handedAt = new Map<number, number>();
   private handed = 0;
-  /** The frames the player asked for last, the latest at the end. */
   private readonly asks: number[] = [];
   /** Whether the frame shown is of where the clock was before it was moved. */
   private held = false;
@@ -432,12 +429,10 @@ export class VideoClip implements FrameOwner, PooledDecoder {
     return this.shown === null ? null : (this.frames.get(this.shown) ?? null);
   }
 
-  /** The decoded frames, each with its place in the order the decoder handed them over. */
   private *kept(): Iterable<[frame: number, handed: number]> {
     for (const frame of this.frames.keys()) yield [frame, this.handedAt.get(frame) ?? 0];
   }
 
-  /** The frames in `CATCH_UP_MS`. */
   private get catchUpRange(): number {
     const info = this.info;
     return info === null ? 0 : Math.ceil((info.frames * CATCH_UP_MS) / (info.durationUs / 1000));

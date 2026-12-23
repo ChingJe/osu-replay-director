@@ -170,7 +170,6 @@ export class TrackDecoder {
     this.codec.window?.(start, length);
   }
 
-  /** Starts a run from the key frame `key`. */
   private startRun(key: number): void {
     if (this.next >= 0) this.codec.reset();
     this.codec.configure();

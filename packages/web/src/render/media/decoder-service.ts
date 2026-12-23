@@ -1,6 +1,5 @@
 /** The other end of `workerCodec`: decodes the chunks it is sent, and closes at once the frames nobody asked for. */
 
-/** What a worker is told. */
 export type DecoderOrder =
   | { readonly kind: 'configure'; readonly config: VideoDecoderConfig }
   | { readonly kind: 'window'; readonly start: number; readonly length: number }
@@ -12,13 +11,11 @@ export type DecoderOrder =
     }
   | { readonly kind: 'flush' | 'reset' | 'close' };
 
-/** What a worker tells. */
 export interface DecoderNews {
   /** How many resets it has done: news from before the last one asked for is of no use. */
   readonly resets: number;
   /** How many chunks sent since the last reset the decoder has taken from its queue. */
   readonly taken: number;
-  /** The frames that came out and were closed since the last news. */
   readonly skipped: readonly number[];
   readonly frame: VideoFrame | null;
   readonly flushed: boolean;

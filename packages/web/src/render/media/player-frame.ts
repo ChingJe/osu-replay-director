@@ -5,9 +5,7 @@ export function goesOn(from: number, to: number, range: number): boolean {
   return to >= from && to - from <= range;
 }
 
-/** What is on show since the clock was last moved. */
 interface Showing {
-  /** The frame shown; null before any. */
   readonly shown: number | null;
   /** Whether `shown` is of where the clock was before it was moved. */
   readonly held: boolean;
@@ -47,7 +45,6 @@ const MAX_STEP = 60;
 /** How long a step should take, ms: the time a picture stands while the decoder catches up. */
 export const STEP_MS = 150;
 
-/** The frames of the next step after one of `frames` that took `tookMs`. */
 export function stepAfter(frames: number, tookMs: number): number {
   const fitting = Math.round((frames * STEP_MS) / Math.max(1, tookMs));
   return Math.min(MAX_STEP, 2 * frames, Math.max(MIN_STEP, fitting));
