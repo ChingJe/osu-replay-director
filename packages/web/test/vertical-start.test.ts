@@ -268,10 +268,10 @@ const [base] = BUILTIN_LAYOUT_PRESETS;
 const [VERTICAL] = BUILTIN_LAYOUT_PRESETS.filter(({ id }) => id === 'builtin:arc-vertical');
 
 describe('a built-in vertical layout preset', () => {
-  it.each([
+  it.each<[string | null, string]>([
     ...BUILTIN_LAYOUT_PRESETS.filter(({ id }) =>
       BUILTIN_LAYOUT_PRESETS.some((other) => other.id === `${id}-vertical`),
-    ).map(({ id, name }) => [id, `${name} Vertical`]),
+    ).map(({ id, name }): [string, string] => [id, `${name} Vertical`]),
     ['builtin:stable-plus', 'Arc Vertical'],
     ['builtin:showcase', 'Arc Vertical'],
     ['builtin:no-hud', 'Arc Vertical'],
