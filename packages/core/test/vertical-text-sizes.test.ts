@@ -1,6 +1,8 @@
 /** How large the texts of the vertical styles come out in their own fonts: 28 px is read on a phone. */
 import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
+import { savedElementClips } from '../src/edit/preset-tracks.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { IDENTITY, compose, own } from '../src/style-folders/frame-affine.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
@@ -55,5 +57,25 @@ describe.each(LOOKS)('the texts of %s in its own fonts', (look) => {
     }).get('difficulty')!;
     expect(text.replace(/^\[|\]$/gu, '')).toBe(name);
     expect(size).toBeGreaterThanOrEqual(28);
+  });
+
+  it('are as large in the elements the layout preset takes from the horizontal look', () => {
+    const preset = BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === `builtin:${look}-vertical`)!;
+    const small: string[] = [];
+    let seen = 0;
+    for (const { type, styleId, options, transform } of savedElementClips(preset.parts.tracks)) {
+      const pack = BUILTIN_PACKS.find(({ manifest }) => manifest.id === styleId);
+      if (pack === undefined || !['health', 'hitError', 'accuracy', 'strainGraph'].includes(type))
+        continue;
+      const { manifest } = pack;
+      const scale = transform.rect!.height / manifest.box.height;
+      const frame = frameIn(manifest, { name: 'sizes', params: options, measurer }, theme);
+      for (const [id, { text, size }] of written(frame)) {
+        seen += 1;
+        if (size * scale < 27.7) small.push(`${type} ${id} ${text} ${size * scale}`);
+      }
+    }
+    expect(seen).toBeGreaterThan(5);
+    expect(small).toEqual([]);
   });
 });
