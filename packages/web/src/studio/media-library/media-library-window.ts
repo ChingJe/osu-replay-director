@@ -376,11 +376,12 @@ class LibraryWindow {
       targets,
       selected.length - targets.length,
     );
-    await this.#readUsage();
     // A question closed gives the focus back to the row it was asked from, which may be drawn again
     // or gone by then.
     const taken = document.activeElement?.closest('button, input, [data-library-file]') != null;
+    // Before the reading: once it is awaited, the focus may have been moved elsewhere on purpose.
     if (fromList && !taken) this.#focusCursor();
+    await this.#readUsage();
   }
 
   async #removeUnused(button: HTMLButtonElement): Promise<void> {
@@ -392,7 +393,7 @@ class LibraryWindow {
         this.#judgement = judgement;
         this.#rebuild();
       },
-      readUsage: () => this.#readUsage(),
+      readUsage: () => void this.#readUsage(),
     });
     button.disabled = false;
     // Switched off, the button lost the focus to the page.
