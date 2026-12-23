@@ -504,6 +504,17 @@ export async function takeWebsiteAway(launchedApp: LaunchedApp, since: number): 
   }, since);
 }
 
+/** The website answers again, after `takeWebsiteAway`. */
+export async function bringWebsiteBack(launchedApp: LaunchedApp): Promise<void> {
+  await launchedApp.app.evaluate(() => {
+    const { __ordWebsiteAway: away } = globalThis as {
+      __ordWebsiteAway?: { since: number | null };
+    };
+    if (away === undefined) throw new Error('fakeOnlineAnswers was not called.');
+    away.since = null;
+  });
+}
+
 /**
  * From now on the website answers nothing, and no answer of it is kept. The function returned ends
  * the application's wait for every answer, now and later, as its own time limits do.
