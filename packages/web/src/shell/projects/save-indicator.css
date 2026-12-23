@@ -17,10 +17,6 @@
   cursor: pointer;
 }
 
-.save-indicator[hidden] {
-  display: none;
-}
-
 .save-indicator__text {
   min-width: 0;
   color: var(--color-text);

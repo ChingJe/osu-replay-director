@@ -4,6 +4,10 @@
 *::after {
   box-sizing: border-box;
 }
+/* Beats every `display` of a class, which would draw an element that is marked hidden. */
+[hidden] {
+  display: none !important;
+}
 html {
   background: var(--color-bg);
 }

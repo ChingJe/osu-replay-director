@@ -22,10 +22,6 @@
   animation: filter-in var(--duration-emphasis) var(--ease-emphasis);
 }
 
-.filter-panel[hidden] {
-  display: none;
-}
-
 @keyframes filter-in {
   from {
     opacity: 0;

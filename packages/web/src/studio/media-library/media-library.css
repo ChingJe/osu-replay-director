@@ -209,7 +209,7 @@
 }
 /* Keeps its place: a long message beside it would wrap anew, and the bar change its height. */
 .library__clear.btn[hidden] {
-  display: inline-flex;
+  display: inline-flex !important;
   visibility: hidden;
 }
 .library__status {

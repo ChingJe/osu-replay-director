@@ -159,9 +159,6 @@
   border-radius: var(--radius-control);
   background: none;
 }
-.studio-colour[hidden] {
-  display: none;
-}
 /* A colour option: the swatch (the colour input lies over it) beside the select of its role. */
 .studio-colour-pair {
   display: flex;
