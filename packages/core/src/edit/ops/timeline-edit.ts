@@ -280,6 +280,11 @@ export type TimelineEdit =
       field: 'avatar' | 'cover';
       pictures: { clip: string; value: FramedPicture }[];
     }
+  /**
+   * Fill in a player looked up before: on each clip named, the fields its style shows of
+   * `FILLED_PLAYER_FIELDS` become those of `player`, and those `player` has not are reset.
+   */
+  | { op: 'fillPlayer'; clips: string[]; player: PlayerOverrides }
   /** Put player values back to the data's on clips: the fields given, else all of them. */
   | { op: 'resetPlayer'; clips: string[]; fields?: PlayerField[] }
   /** As `setPlayer`, for one of the website's beatmap values. */

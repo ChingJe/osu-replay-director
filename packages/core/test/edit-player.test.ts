@@ -428,3 +428,101 @@ describe('the thumbnail’s own player values', () => {
     expect(withoutPlayValues(design())).not.toHaveProperty('player');
   });
 });
+
+describe('fillPlayer', () => {
+  const PLAIN = { asset: null, frame: { x: 0, y: 0, scale: 1 } };
+  const FILLED: PlayerOverrides = {
+    name: 'Invented Player',
+    country: 'NO',
+    globalRank: 12,
+    avatar: OWN,
+    cover: PLAIN,
+  };
+  /** A player tag, a results card and a player card, which show different fields. */
+  const cards = (): EditTimeline =>
+    timeline({
+      video: [
+        videoTrack('tags', [
+          element('a', 'playerInfo', 0, 4000),
+          element('b', 'playerInfo', 4000, 4000),
+        ]),
+        videoTrack('counter', [element('pp', 'pp', 0, 8000)]),
+        videoTrack('cards', [
+          scene('card', 9000, 3000, { scene: 'results' }),
+          scene('profile', 12_000, 3000, { scene: 'playerCard' }),
+        ]),
+      ],
+    });
+
+  it('writes to each clip the fields its style shows, and nothing to the rest', () => {
+    const result = ok(cards(), {
+      op: 'fillPlayer',
+      clips: ['a', 'pp', 'card', 'profile'],
+      player: FILLED,
+    });
+    expect(playerOf(result.timeline, 'a')).toEqual({
+      name: 'Invented Player',
+      country: 'NO',
+      globalRank: 12,
+      avatar: OWN,
+    });
+    expect(playerOf(result.timeline, 'card')).toEqual({
+      name: 'Invented Player',
+      globalRank: 12,
+      avatar: OWN,
+    });
+    expect(playerOf(result.timeline, 'profile')).toEqual(FILLED);
+    expect(playerOf(result.timeline, 'b')).toBeUndefined();
+    expect(playerOf(result.timeline, 'pp')).toBeUndefined();
+    expect(result.label).toBe('Player filled in on 3 clips');
+  });
+
+  it('replaces what was typed in a filled field, also where the player has no value, and keeps the place and the pp gain', () => {
+    const typed = cards();
+    (clipOf(typed, 'card') as SceneClip).player = { pp: 100, place: 3, ppGain: 12, name: 'Typed' };
+    const result = ok(typed, { op: 'fillPlayer', clips: ['card'], player: FILLED });
+    expect(playerOf(result.timeline, 'card')).toEqual({
+      name: 'Invented Player',
+      globalRank: 12,
+      avatar: OWN,
+      place: 3,
+      ppGain: 12,
+    });
+  });
+
+  it('gives each clip its own copy, which a change to another leaves alone', () => {
+    const filled = ok(cards(), { op: 'fillPlayer', clips: ['a', 'b'], player: FILLED });
+    const changed = ok(filled.timeline, {
+      op: 'setPlayer',
+      clips: ['a'],
+      field: 'name',
+      value: 'Another',
+    });
+    expect(playerOf(changed.timeline, 'b')!.name).toBe('Invented Player');
+    expect(playerOf(filled.timeline, 'a')!.avatar).not.toBe(playerOf(filled.timeline, 'b')!.avatar);
+  });
+
+  it('copies the values to both halves of a split, each its own', () => {
+    const filled = ok(cards(), { op: 'fillPlayer', clips: ['a'], player: FILLED });
+    const split = ok(filled.timeline, { op: 'split', clips: ['a'], at: 2000, alone: true });
+    const halves = split.timeline.video[0]!.clips.filter((clip) => clip.start < 4000);
+    expect(halves).toHaveLength(2);
+    for (const half of halves)
+      expect((half as ElementClip).player).toEqual(playerOf(filled.timeline, 'a'));
+    expect((halves[0] as ElementClip).player).not.toBe((halves[1] as ElementClip).player);
+  });
+
+  it('counts the filled picture as a use of its file', () => {
+    const filled = ok(cards(), { op: 'fillPlayer', clips: ['a'], player: FILLED });
+    expect(assetUses(filled.timeline, PICTURE).pictures.map((use) => use.id)).toEqual(['a']);
+  });
+
+  it('refuses when no clip named shows the player, and values no clip may store', () => {
+    expect(refused(cards(), { op: 'fillPlayer', clips: ['pp'], player: FILLED })).toMatch(
+      /shows no/,
+    );
+    expect(
+      refused(cards(), { op: 'fillPlayer', clips: ['a'], player: { globalRank: 0 } }),
+    ).toBeTruthy();
+  });
+});

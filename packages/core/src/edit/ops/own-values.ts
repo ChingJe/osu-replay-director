@@ -47,6 +47,18 @@ function store(
   else target[key] = values;
 }
 
+function fieldsOf<F extends string>(
+  draft: Draft,
+  kind: OwnValuesKind<F>,
+  clip: OwnValuesClip,
+): readonly F[] {
+  return kind.shownBy(draft.ctx.styles, {
+    type: clip.kind === 'scene' ? clip.scene : clip.type,
+    styleId: clip.styleId,
+    options: clip.options,
+  });
+}
+
 /**
  * Sets `field` of each clip in `values` to the value given for it, on the clips whose style shows
  * it. Refuses when none does, or a value is not one the field takes. Gives what was changed, in
@@ -64,15 +76,7 @@ export function setOwnValues<F extends string>(
     if (problem !== null) refuse(`Not a valid value: ${problem}`);
   }
   const clips = listed(draft, [...values.keys()]).map((id) => ownClip(draft, kind, id));
-  const shown = clips.filter((clip) =>
-    kind
-      .shownBy(draft.ctx.styles, {
-        type: clip.kind === 'scene' ? clip.scene : clip.type,
-        styleId: clip.styleId,
-        options: clip.options,
-      })
-      .includes(field),
-  );
+  const shown = clips.filter((clip) => fieldsOf(draft, kind, clip).includes(field));
   if (shown.length === 0) refuse(`${subject(clips)} does not show a ${kind.labels[field]}`);
   for (const clip of shown) {
     touch(draft, clip.id);
@@ -82,6 +86,37 @@ export function setOwnValues<F extends string>(
     });
   }
   return subject(shown);
+}
+
+/**
+ * On each of `ids`, makes the fields of `fields` that its style shows those of `values`; a field
+ * `values` has not goes back to the data's. Refuses when no clip shows any of them, or `values` may
+ * not be stored. Gives what was changed, in words.
+ */
+export function replaceOwnValues<F extends string>(
+  draft: Draft,
+  kind: OwnValuesKind<F>,
+  ids: readonly string[],
+  fields: readonly F[],
+  values: Readonly<Partial<Record<F, unknown>>>,
+): string {
+  const problem = firstProblem(() => kind.check(values, kind.key));
+  if (problem !== null) refuse(`Not a valid value: ${problem}`);
+  const clips = listed(draft, [...ids]).map((id) => ownClip(draft, kind, id));
+  const changed = clips.filter((clip) => {
+    const shown = fieldsOf(draft, kind, clip).filter((field) => fields.includes(field));
+    if (shown.length === 0) return false;
+    touch(draft, clip.id);
+    const next = valuesOf(clip, kind.key);
+    for (const field of shown) {
+      if (values[field] === undefined) delete next[field];
+      else next[field] = copyData(values[field]);
+    }
+    store(clip, kind.key, next);
+    return true;
+  });
+  if (changed.length === 0) refuse(`${subject(clips)} shows no ${kind.key}`);
+  return subject(changed);
 }
 
 /** Puts `fields` back to the data's on `ids`; refuses when none has a value there. Gives what was changed, in words. */

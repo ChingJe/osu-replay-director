@@ -333,6 +333,8 @@ export {
   sceneDataForCard,
 } from './scenes/player-values.ts';
 export type { CardChanges, PlayerPicture, PlayerValues } from './scenes/player-values.ts';
+export { FILLED_PLAYER_FIELDS, filledPlayer, foundPlayerWithin } from './scenes/player-fill.ts';
+export type { FoundPlayer } from './scenes/player-fill.ts';
 export * from './scenes/top-plays.ts';
 export {
   addedTopPlayOfPlay,
@@ -692,6 +694,7 @@ export {
   thumbnailData,
 } from './thumbnail/thumbnail-data.ts';
 export type { BadgeState, ThumbnailData, ThumbnailFacts } from './thumbnail/thumbnail-data.ts';
+export { filledThumbnail } from './thumbnail/thumbnail-fill.ts';
 export {
   DEFAULT_YOUTUBE_TEMPLATES,
   checkYoutubeTemplates,

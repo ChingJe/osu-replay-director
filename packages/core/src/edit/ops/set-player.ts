@@ -3,15 +3,17 @@
 import { PLAYER_FIELDS, checkPlayerOverrides } from '../../styles/player-overrides.ts';
 import type { PlayerField } from '../../styles/player-overrides.ts';
 import { playerFieldsOf } from '../../scenes/stored-options.ts';
+import { FILLED_PLAYER_FIELDS } from '../../scenes/player-fill.ts';
 import { refuse } from './draft.ts';
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
-import { resetOwnValues, setOwnValues } from './own-values.ts';
+import { replaceOwnValues, resetOwnValues, setOwnValues } from './own-values.ts';
 import type { OwnValuesKind } from './own-values.ts';
 import type { TimelineEdit } from './timeline-edit.ts';
 
 type SetPlayer = Extract<TimelineEdit, { op: 'setPlayer' }>;
 type SetPlayerPictures = Extract<TimelineEdit, { op: 'setPlayerPictures' }>;
+type FillPlayer = Extract<TimelineEdit, { op: 'fillPlayer' }>;
 type ResetPlayer = Extract<TimelineEdit, { op: 'resetPlayer' }>;
 
 const PLAYER: OwnValuesKind<PlayerField> = {
@@ -50,6 +52,11 @@ export function setPlayerPictures(draft: Draft, edit: SetPlayerPictures): Outcom
   const values = new Map(edit.pictures.map(({ clip, value }) => [clip, value]));
   const changed = setOwnValues(draft, PLAYER, field, values);
   return { label: `Player ${PLAYER.labels[field]} of ${changed}` };
+}
+
+export function fillPlayer(draft: Draft, edit: FillPlayer): Outcome {
+  const filled = replaceOwnValues(draft, PLAYER, edit.clips, FILLED_PLAYER_FIELDS, edit.player);
+  return { label: `Player filled in on ${filled}` };
 }
 
 export function resetPlayer(draft: Draft, edit: ResetPlayer): Outcome {
