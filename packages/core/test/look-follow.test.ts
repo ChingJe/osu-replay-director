@@ -7,6 +7,8 @@ import type { EditTimeline, ElementClip, SceneClip, VideoClip } from '../src/edi
 import { followLook } from '../src/edit/look-follow.ts';
 import { EDIT_LIMITS } from '../src/edit/limits.ts';
 import { KEPT_BOX_KEY } from '../src/styles/kept-options.ts';
+import { boxAfterStyleChange } from '../src/styles/reference-frame.ts';
+import { CTX, ok } from './edit-ops-fixtures.ts';
 import type { SceneChoice } from '../src/style-packs/scene-styles.ts';
 import type { LookProject } from '../src/edit/look-follow.ts';
 import {
@@ -363,6 +365,55 @@ describe('what the person changed stays theirs', () => {
       );
     },
   );
+
+  it.each([
+    ['its options are reset', { resetOptions: true }],
+    ['its style is chosen again', { styleId: draftId('a', 'styles/combo', 2) }],
+  ] as const)('keeps the size of a clip the person only moved after %s', (_name, change) => {
+    const boxed = versionOf(
+      'a',
+      1,
+      spec((s) => (s.layout.boxes = { combo: BOX })),
+    );
+    const wide = versionOf(
+      'a',
+      2,
+      spec((s) => {
+        s.places['styles/combo'].box = 300;
+        s.layout.boxes = { combo: { ...BOX, width: 400 } };
+      }),
+    );
+    const versions = [boxed, wide];
+    const position = { value: [70, 30] as [number, number], keys: [] };
+    const base = projectIn(boxed);
+    const moved = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      transform: { ...clip.transform, position },
+    }));
+    const { project } = follow(moved, versions, boxed, wide);
+    const { styles, placeOf } = inputOf(versions, boxed, wide).context;
+    const boxOnStyleChange = (from: string, to: string) =>
+      boxAfterStyleChange(placeOf(from), placeOf(to));
+    const { timeline } = ok(
+      project.timeline,
+      { op: 'setLook', clips: [combo(project).id], ...change },
+      { ...CTX, styles, boxOnStyleChange },
+    );
+    const back = follow({ ...project, timeline }, versions, wide, boxed).project;
+    expect(combo(back).transform).toMatchObject({ rect: BOX, position });
+    const other = ok(
+      project.timeline,
+      {
+        op: 'setLook',
+        clips: [combo(project).id],
+        styleId: boxed.styles['styles/combo'].manifest.id,
+      },
+      { ...CTX, styles, boxOnStyleChange },
+    );
+    expect(combo({ ...project, timeline: other.timeline }).options).not.toHaveProperty(
+      KEPT_BOX_KEY,
+    );
+  });
 
   it('keeps what the layout says of an option when only the style’s default changes', () => {
     const said = spec((s) => {
