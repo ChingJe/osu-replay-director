@@ -641,6 +641,34 @@ it('cleans only the folder set aside once a library was opened in the old place'
   expect(await snapshotTree(old)).toEqual(before);
 });
 
+describe('an old folder that is not empty of files yet', () => {
+  const folders = async (folder: string) =>
+    (await readdir(folder, { recursive: true, withFileTypes: true }))
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => path.join(path.relative(folder, entry.parentPath), entry.name))
+      .sort();
+
+  it.each(['settings.json', SET])('keeps every folder while %s cannot go', async (held) => {
+    await mkdir(path.join(old, 'songs', 'empty'));
+    const before = await folders(old);
+    await service({
+      beforeStep: async (step, file) => {
+        if (step === 'remove' && file === held)
+          throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+      },
+    }).move(target);
+    expect(await folders(await oldNow())).toEqual(before);
+    await restart();
+    expect(await placeOfOld()).toEqual([]);
+  });
+
+  it('keeps every folder when the application ends before the last file', async () => {
+    const before = await folders(old);
+    await killedAt('remove', undefined, 2);
+    expect(await folders(await oldNow())).toEqual(before);
+  });
+});
+
 it('takes no record of another move for its own', async () => {
   await killedAt('reopen');
   const { move, ...rest } = JSON.parse(await readFile(recordFile(), 'utf8'));

@@ -244,6 +244,8 @@ class Removal {
   readonly #reporter: PhaseReporter | null;
   #doomed: Place = { folder: '', real: null };
   #keeper: Place = { folder: '', real: null };
+  /** Without files of their own to keep, the inner ones first. */
+  readonly #folders: string[] = [];
   #failed = false;
 
   constructor(
@@ -278,7 +280,8 @@ class Removal {
     }
     for (const [entry, name] of own) await this.#remove(entry, name);
     this.#reporter?.end();
-    if (this.kept.length === 0 && !this.later) await this.#removeFolder('');
+    // An old library that still holds files has all its folders, so that it can be opened.
+    if (!this.later) await this.#removeFolders();
   }
 
   async #remove(entry: Dirent, name: string): Promise<void> {
@@ -291,25 +294,33 @@ class Removal {
       return;
     }
     const before = this.kept.length;
-    const laterBefore = this.later;
-    this.later = false;
     try {
       const entries = await readdir(path.join(this.#old.folder, name), { withFileTypes: true });
       for (const child of entries) await this.#remove(child, path.join(name, child.name));
-      if (this.kept.length === before && !this.later) await this.#removeFolder(name);
+      if (this.kept.length === before) this.#folders.push(name);
     } catch (error) {
       this.#keep(name, error);
     }
-    this.later ||= laterBefore;
   }
 
-  async #removeFolder(name: string): Promise<void> {
+  async #removeFolders(): Promise<void> {
+    const held = new Set<string>();
+    for (const name of this.#folders) {
+      if (held.has(name) || !(await this.#removeFolder(name))) held.add(path.dirname(name));
+    }
+    if (this.kept.length === 0 && held.size === 0) await this.#removeFolder('');
+  }
+
+  async #removeFolder(name: string): Promise<boolean> {
     try {
-      if (!(await removeEmptyFolder(name, this.#doomed)) && name !== '') this.kept.push(name);
+      const removed = await removeEmptyFolder(name, this.#doomed);
+      if (!removed && name !== '') this.kept.push(name);
+      return removed;
     } catch (error) {
       const held = await readdir(path.join(this.#old.folder, name));
       if (name === '' && held.length > 0) this.kept.push(...held);
       else if (name !== '' || isLockError(error)) this.#keep(name, error, held.length === 0);
+      return false;
     }
   }
 
