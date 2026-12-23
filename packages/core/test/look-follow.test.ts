@@ -285,9 +285,84 @@ describe('what the person changed stays theirs', () => {
     }));
     const out = follow(mine, [a, b], a, b);
     expect(combo(out.project).transform).toMatchObject({ rect: BOX, position });
-    expect(combo(out.project).options[KEPT_BOX_KEY]).toBeUndefined();
     expect(out.modified).toEqual(['place']);
   });
+
+  it.each<[string, [number, number | null][], number[]]>([
+    [
+      'one version changes both',
+      [
+        [200, 200],
+        [300, 400],
+      ],
+      [1, 0, 1],
+    ],
+    [
+      'one version takes the box out',
+      [
+        [200, 200],
+        [300, null],
+      ],
+      [1, 0, 1],
+    ],
+    [
+      'the box changes before the style',
+      [
+        [200, 200],
+        [200, 400],
+        [300, 400],
+      ],
+      [1, 2, 1, 0, 2],
+    ],
+    [
+      'the box goes before the style changes',
+      [
+        [200, 200],
+        [200, null],
+        [300, null],
+      ],
+      [1, 2, 0],
+    ],
+  ])(
+    'keeps the size of a clip the person only moved over many versions: %s',
+    (_name, sizes, trip) => {
+      const versions = sizes.map(([natural, width], index) =>
+        versionOf(
+          'a',
+          index + 1,
+          spec((s) => {
+            s.places['styles/combo'].box = natural;
+            s.layout.boxes = width === null ? {} : { combo: { ...BOX, width } };
+          }),
+        ),
+      );
+      const first = projectIn(versions[0]!);
+      const position = { value: [70, 30] as [number, number], keys: [] };
+      let project = edit(first, combo(first).id, (clip) => ({
+        ...clip,
+        transform: { ...clip.transform, position },
+      }));
+      let at = versions[0]!;
+      for (const index of trip) {
+        const to = versions[index]!;
+        project = follow(project, versions, at, to).project;
+        expect(combo(project).transform, `version ${to.n}`).toMatchObject({ rect: BOX, position });
+        at = to;
+      }
+      // From here on the size is the person's too.
+      const sized = edit(project, combo(project).id, (clip) => ({
+        ...clip,
+        transform: { ...clip.transform, rect: { ...BOX, width: 120 } },
+      }));
+      const other = versions.find(
+        ({ spec: { places } }) => places['styles/combo'].box !== at.spec.places['styles/combo'].box,
+      )!;
+      const natural = (version: Version) => version.spec.places['styles/combo'].box;
+      expect(combo(follow(sized, versions, at, other).project).transform.rect?.width).toBe(
+        (120 * natural(other)) / natural(at),
+      );
+    },
+  );
 
   it('keeps what the layout says of an option when only the style’s default changes', () => {
     const said = spec((s) => {

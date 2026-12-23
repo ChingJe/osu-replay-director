@@ -25,6 +25,7 @@ import type {
 } from '../styles/option-schema.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { isBoardDataKey } from '../widgets/board-query.ts';
+import { withKeptBox } from './kept-box.ts';
 import { mergeLook } from './look-merge.ts';
 import type { MergedLook } from './look-merge.ts';
 import type { StyleVersionContext } from './style-versions.ts';
@@ -200,7 +201,8 @@ export function mergeOne(
     { anchor: base.anchor, transform: base.transform },
     { anchor: mine.anchor, transform: mine.transform },
   );
-  // A box the layout gave and the person did not size is not scaled with the style.
+  // A box the layout gave and the person did not size is not scaled with the style: kept without a
+  // place, it stays at every later version too, whose layouts give other boxes.
   const boxGiven = from.transform?.rect ?? null;
   const leftBox = boxGiven !== null && sameData(was.transform?.rect, boxGiven);
   const place = tookPlace
@@ -212,10 +214,14 @@ export function mergeOne(
   for (const [key, value] of Object.entries(waiting)) {
     const option = optionOfKept(key);
     const moved = option !== null && !sameData(merged.look.options[option], given[option]);
-    if (!moved && !((tookPlace || leftBox) && key === KEPT_BOX_KEY)) kept[key] = value;
+    if (!moved && !(tookPlace && key === KEPT_BOX_KEY)) kept[key] = value;
   }
+  const options = { ...merged.look.options, ...kept };
   return {
-    options: { ...merged.look.options, ...kept },
+    options:
+      leftBox && !tookPlace
+        ? withKeptBox(options, { origin: boxGiven, place: null, shown: boxGiven })
+        : options,
     theme: merged.look.theme,
     ...place,
     modified: merged.modified,
