@@ -4,6 +4,7 @@ import type { Page } from 'playwright';
 
 /** The row that lists the layout preset new projects start from. */
 export const START_ROW = '[data-setting="start-layout-preset"]';
+export const VERTICAL_START_ROW = '[data-setting="start-vertical-layout-preset"]';
 /** The row of the switch that follows an applied layout preset, and the switch in it. */
 export const FOLLOW_ROW = '[data-setting="follow-applied-layout-preset"]';
 export const FOLLOW_SWITCH = `${FOLLOW_ROW} [data-switch="follow-applied-layout-preset"]`;
@@ -24,23 +25,22 @@ export async function closeSettings(page: Page): Promise<void> {
   await page.waitForSelector('.settings', { state: 'detached' });
 }
 
-/** What the first row of Playback shows as the layout preset new projects start from. */
-export const shownStart = (page: Page): Promise<string | null> =>
-  page.textContent(`${START_ROW} .select__btn .val`);
+export const shownStart = (page: Page, row = START_ROW): Promise<string | null> =>
+  page.textContent(`${row} .select__btn .val`);
 
 /**
  * Chooses `value` (an option's id: `default`, `builtin:…` or `layoutPreset:<id>`) in the list of
- * the first row of Playback; the settings must be open on it.
+ * `row`; the settings must be open on Playback.
  */
-export async function chooseStart(page: Page, value: string): Promise<void> {
+export async function chooseStart(page: Page, value: string, row = START_ROW): Promise<void> {
   // The user's layout presets are read when the category opens; the list is final once they are.
   if (value.startsWith('layoutPreset:')) {
-    await page.waitForSelector(`${START_ROW} [role="option"][data-value="${value}"]`, {
+    await page.waitForSelector(`${row} [role="option"][data-value="${value}"]`, {
       state: 'attached',
     });
   }
-  await page.click(`${START_ROW} .select__btn`);
-  await page.click(`${START_ROW} [role="option"][data-value="${value}"]`);
+  await page.click(`${row} .select__btn`);
+  await page.click(`${row} [role="option"][data-value="${value}"]`);
 }
 
 /** Has new projects start from `value` (see `chooseStart`), then goes back to where the test was. */

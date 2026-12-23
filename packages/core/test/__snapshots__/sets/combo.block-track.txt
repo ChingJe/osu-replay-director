@@ -1,0 +1,92 @@
+## normal
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #0b0b0c
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 12,0 0x0
+    text#value 0,24.5 0x0 "412" numbers 28 w800 left/middle #f4f4f0
+    text#mark 42,26.26 0x0 "X" numbers 20 w800 left/middle #ffd200
+  group#length 0,0 0x0
+    rect#track 0,44 194x12 fill #26262a
+    rect#fill 0,44 51.63x12 fill #f4f4f0
+    rect#cap 194,44 3x12 fill #6a6a70
+    rect#notch 65.17,44 5x12 fill #8d8d93
+
+## low-health
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #0b0b0c
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 12,0 0x0
+    text#value 0,24.5 0x0 "412" numbers 28 w800 left/middle #f4f4f0
+    text#mark 42,26.26 0x0 "X" numbers 20 w800 left/middle #ffd200
+  group#length 0,0 0x0
+    rect#track 0,44 194x12 fill #26262a
+    rect#fill 0,44 51.63x12 fill #f4f4f0
+    rect#cap 194,44 3x12 fill #6a6a70
+    rect#notch 65.17,44 5x12 fill #8d8d93
+
+## after-break
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #bf5252
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 12,0 0x0
+    text#value 0,24.5 0x0 "0" numbers 28 w800 left/middle #f4f4f0
+    text#mark 14,26.26 0x0 "X" numbers 20 w800 left/middle #ffd200
+  group#length 0,0 0x0
+    rect#track 0,44 194x12 fill #26262a
+    rect#fill 0,44 0x12 fill #fc8f8e
+    rect#cap 194,44 3x12 fill #6a6a70
+    rect#notch 65.17,44 5x12 fill #8d8d93
+
+## steady
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #0b0b0c
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 12,0 0x0
+    text#value 0,24.5 0x0 "520" numbers 28 w800 left/middle #f4f4f0
+    text#mark 42,26.26 0x0 "X" numbers 20 w800 left/middle #ffd200
+  group#length 0,0 0x0
+    rect#track 0,44 194x12 fill #26262a
+    rect#fill 0,44 65.17x12 fill #f4f4f0
+    rect#notch 60.17,44 5x12 fill #ffd200
+    group#fc-tag 194,5 0x0
+      rect#fc-plate 0,0 46x51 fill #ffd200
+      text#fc 24,25.5 0x0 "FC" body 20 w800 center/middle #000000
+
+## kiai-beat
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #0b0b0c
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 12,0 0x0
+    text#value 0,24.5 0x0 "412" numbers 28 w800 left/middle #f4f4f0
+    text#mark 42,26.26 0x0 "X" numbers 20 w800 left/middle #ffd200
+  group#length 0,0 0x0
+    rect#track 0,44 194x12 fill #26262a
+    rect#fill 0,44 51.63x12 fill #f4f4f0
+    rect#cap 194,44 3x12 fill #6a6a70
+    rect#notch 65.17,44 5x12 fill #8d8d93
+
+## no-api
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #0b0b0c
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 12,0 0x0
+    text#value 0,24.5 0x0 "412" numbers 28 w800 left/middle #f4f4f0
+    text#mark 42,26.26 0x0 "X" numbers 20 w800 left/middle #ffd200
+  group#length 0,0 0x0
+    rect#track 0,44 194x12 fill #26262a
+    rect#fill 0,44 51.63x12 fill #f4f4f0
+    rect#cap 194,44 3x12 fill #6a6a70
+    rect#notch 65.17,44 5x12 fill #8d8d93
+
+## no-performance
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #0b0b0c
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 12,0 0x0
+    text#value 0,24.5 0x0 "412" numbers 28 w800 left/middle #f4f4f0
+    text#mark 42,26.26 0x0 "X" numbers 20 w800 left/middle #ffd200
+  group#length 0,0 0x0
+    rect#track 0,44 194x12 fill #26262a
+    rect#fill 0,44 51.63x12 fill #f4f4f0
+    rect#cap 194,44 3x12 fill #6a6a70
+    rect#notch 65.17,44 5x12 fill #8d8d93

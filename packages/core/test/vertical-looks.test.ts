@@ -55,7 +55,12 @@ describe('the vertical styles of the looks', () => {
         expect(verticalStyleOf(BUILTIN_STYLES, `builtin:${id}.${look}`)?.id).toBe(
           `builtin:${id}.${look}-vertical`,
         );
-    for (const id of ['combo.arc-track', 'leaderboard.arc-chase', 'leaderboard.block-chase'])
+    for (const id of [
+      'combo.arc-track',
+      'combo.riso-track',
+      'leaderboard.arc-chase',
+      'leaderboard.block-chase',
+    ])
       expect(verticalStyleOf(BUILTIN_STYLES, `builtin:${id}`)?.id).toBe(
         `builtin:${id.split('-')[0]}-vertical`,
       );

@@ -10,7 +10,6 @@ import type { CardPlaceJudge } from '@ord/core';
 import { lookKey, shapeOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { el } from '../dom.ts';
-import { call } from '../ipc.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
 import { icon } from '../ui/icons.ts';
@@ -30,7 +29,7 @@ import { ListenControl } from './transport/listen-control.ts';
 import { SaveStatusChip } from './versions/save-status.ts';
 import { ShapeSwitch } from './versions/shape-switch.ts';
 import { VersionMenu } from './versions/version-menu.ts';
-import { verticalStarts } from './versions/vertical-start.ts';
+import { studioStarts } from './versions/vertical-start.ts';
 import { Inspector } from './panel/inspector.ts';
 import { StudioPlayhead } from './control/playhead.ts';
 import { PlanSource } from './preview/plan-source.ts';
@@ -45,6 +44,7 @@ import { LibraryPanel } from './library/library-panel.ts';
 import { onAssetsChanged } from '../assets/asset-catalogue.ts';
 import { Monitor } from './monitor/monitor.ts';
 import { MonitorHeader } from './monitor/monitor-header.ts';
+import { platformAreasHost } from './monitor/platform-areas-host.ts';
 import { MonitorZoom } from './monitor/monitor-zoom.ts';
 import { MonitorNudge } from './monitor/monitor-nudge.ts';
 import { StudioKeys } from './control/keys.ts';
@@ -416,10 +416,9 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   const shape = new ShapeSwitch({
     file: config.file,
     starts: () =>
-      verticalStarts(
+      studioStarts(
         {
           fitter: new PresetFitter(new SkinBoxes(skinPictures), () => state.editContext().styles),
-          listSkins: () => call('library.listSkins', {}),
           prefs: () => config.prefs(),
           context: () => state.editContext(),
         },
@@ -466,7 +465,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       at: (target, point) =>
         rowPickAt(elementClipById(state.timeline, target.clipId), target, point),
     },
-    platformAreas: () => layout.platformAreas,
+    coveredSides: () => layout.coveredSides,
   });
   // What new projects start with: the layout preset's skin part, else the settings (the player's,
   // which the project's start shares its read of the layout preset with).
@@ -632,17 +631,12 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   });
   const monitorHead = new MonitorHeader({
     zoom,
+    state,
     toggleSafeAreas: () => {
       monitor.setSafeAreas(!monitor.safeAreas);
       return monitor.safeAreas;
     },
-    platformAreas: {
-      get: () => layout.platformAreas,
-      set: (platforms) => {
-        layout.setPlatformAreas(platforms);
-        monitor.draw();
-      },
-    },
+    platformAreas: platformAreasHost(layout, () => monitor.draw()),
     saveFrame: () => hooks.saveFrame(),
   });
 

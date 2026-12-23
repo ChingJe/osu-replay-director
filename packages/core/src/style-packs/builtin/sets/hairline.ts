@@ -155,6 +155,18 @@ export const HAIRLINE_TOKENS: SetTokens = {
     plates: null,
   },
   variants: {
+    comboTrack: {
+      shape: {
+        kind: 'lines',
+        number: { x: 12, y: 31, markSize: 20 },
+        track: { x: 0, y: 0, width: 240, height: 4 },
+        ruleY: 1,
+        now: { width: 2, height: 13 },
+        best: { width: 1, height: 9, alpha: 0.85 },
+        end: { width: 1, aliveWidth: 2, height: 9 },
+        fc: { x: 228, y: 32, size: 14 },
+      },
+    },
     chase: {
       shape: {
         kind: 'lines',

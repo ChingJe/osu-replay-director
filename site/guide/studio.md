@@ -144,9 +144,22 @@ drawn at a lower resolution while the video plays; paused, it is the exported pi
 **Safe areas** above the monitor draws the title and action safe areas over the picture. In a
 vertical project it is a list instead: choose **YouTube Shorts**, **TikTok**, **Reels** or **All
 platforms** to shade what the app's own buttons and text cover on a phone. These are estimates (the
-platforms publish numbers for ads only). A drag on the picture snaps to the edges of what the chosen
-platform covers; while the list is on **Off**, to those of **All platforms**. The choice is
-remembered on this computer, and nothing of it is in the video.
+platforms publish numbers for ads only). For another app, or when one has moved its buttons, choose
+**Custom** and type how much is covered at the **Top**, **Bottom**, **Left** and **Right**, in
+pixels of a 1080 × 1920 video. A drag on the picture snaps to the edges of what the chosen platform
+covers; while the list is on **Off**, to those of **All platforms**. The choice is remembered on
+this computer, and nothing of it is in the video.
+
+**Move to edges**, beside the list, makes the most of the room the platform leaves: everything above
+the gameplay moves together to the top edge of the safe area, and everything below it to the bottom
+edge. Sizes and the distances within each group stay, and one Ctrl+Z takes it all back. Pictures,
+videos and the skin's skip button are left alone. A group that is too tall for its room stops at the
+edge of the gameplay, and the notice says how many pixels it lacks. When an element of a group that
+is too tall already touches the gameplay, that whole group stays where it is, and the notice names
+the element. It happens once: choose another platform later and nothing moves until you press it
+again. The notice names what had to stay behind: elements on locked tracks, and those in the covered
+part that there is no room for. It also names elements below the gameplay that reach into the
+covered left or right side, which you move yourself.
 
 **Save frame** above the monitor (Ctrl+Shift+E) keeps the frame at the playhead as a PNG picture, at
 the size the video is exported at and the same as that frame of the video. While the video plays, it
@@ -347,11 +360,13 @@ clip saved without the option keeps the 4 px it always had.
 Some elements have a second way to be drawn, listed right after the look's own style in **Style**.
 **Rank chase** (the leaderboard, in every look) adds how far the player is behind the row above and
 ahead of the row below; a gap under **Near level** stands out. **Chips** turns the two marks off,
-and they are not drawn when a board of many rows leaves no room for them. The Arc look has three
-more: **Difficulty badge** (the stars) puts the rating on the colour of its difficulty, **Combo
-track** (the combo) shows the combo against the full combo of the beatmap, with a mark at the best
-so far and **FC** while nothing has been missed, and **Histogram** (the hit error) shows every hit
-of the play from early to late. The built-in layout presets use none of them.
+and they are not drawn when a board of many rows leaves no room for them. **Difficulty badge** (the
+stars, in every look but Hairline) shows the rating with the colour of its difficulty, or with the
+theme's accent with **Difficulty colour** off. **Combo track** (the combo, in every look) shows the
+combo against the full combo of the beatmap, with a mark at the best so far and **FC** while nothing
+has been missed; **Best notch** and **FC tag** turn those two off. The Arc look has one more:
+**Histogram** (the hit error) shows every hit of the play from early to late. The built-in layout
+presets use none of them.
 
 The **Mods** element writes the mods of the play, one mark each in the order players write them (HDDTHR), and
 after the speed mod its speed (`1.30×`) when that is not the usual one. It draws nothing
@@ -485,7 +500,9 @@ Reels. Each is a version of its own: a change of one never changes the other.
 1. Choose **9:16** in the header, beside the save state. The first time, a small menu asks what the
    vertical version starts from.
 2. Choose one of the two:
-   - The first one is a built-in vertical layout preset: **Block Vertical** for a project that has
+   - The first one is the layout preset chosen in **Settings → Playback → New vertical versions start
+     from** (see [New vertical versions](/guide/layout-presets#new-vertical-versions)). With none
+     chosen it is a built-in vertical layout preset: **Block Vertical** for a project that has
      the **Block** layout preset, and the same for the other layout presets that have a vertical
      one. For any other (**Stable+**, **Showcase**, **No HUD**, your own, or none) it is **Arc
      Vertical**. The [Layouts tab](/guide/layout-presets) of the new version has the other vertical

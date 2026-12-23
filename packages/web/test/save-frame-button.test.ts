@@ -7,6 +7,8 @@ import type { MonitorZoom } from '../src/studio/monitor/monitor-zoom.ts';
 import { attachDropdown } from '../src/ui/dropdown.ts';
 import { el } from '../src/dom.ts';
 import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
+import { newState, project } from './monitor-fixtures.ts';
+import { newTimeline } from './project-fixtures.ts';
 
 beforeEach(() => installFakeDom());
 afterEach(() => vi.unstubAllGlobals());
@@ -25,7 +27,14 @@ describe('the Save frame button', () => {
     const header = new MonitorHeader({
       zoom,
       toggleSafeAreas: () => true,
-      platformAreas: { get: () => 'off', set: () => {} },
+      platformAreas: {
+        get: () => 'off',
+        covered: () => null,
+        set: () => {},
+        custom: () => null,
+        setCustom: () => {},
+      },
+      state: newState(project(newTimeline())),
       saveFrame: () => saves++,
     });
     const element = header.element as unknown as FakeElement;

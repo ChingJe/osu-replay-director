@@ -1,12 +1,23 @@
-/**
- * The set's optional combo style: the combo number over a track as long as the beatmap's full
- * combo, with a fill for the combo so far, a notch at the highest combo and an `FC` tag. The
- * counter's backing and its break flash are the set's own (`counters.ts`); this file adds the
- * track and decides when `FC` and the notch show.
- */
-
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY } from '../shared.ts';
+import {
+  blocksTrack,
+  bracketTrack,
+  cutTrack,
+  linesTrack,
+  paperTrack,
+  slabsTrack,
+} from './combo-track-bars.ts';
+import {
+  ALIVE,
+  AT_BEST,
+  BEST_SHOWN,
+  FC_SHOWN,
+  LENGTH_KNOWN,
+  comboFill,
+  share,
+} from './combo-track-values.ts';
+import type { DrawnTrack } from './combo-track-values.ts';
 import {
   BREAK_FLASH,
   breakKeyframes,
@@ -18,76 +29,71 @@ import {
 import { boxAndPlace } from './geometry.ts';
 import { baselineDrop, inkMuted, inkText, setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
-import type { ComboTrackPlain } from './variant-token-types.ts';
+import type { ComboTrackShape, TrackPlain } from './track-token-types.ts';
 
-/** No miss and no slider break yet: a full combo is still possible. */
-const ALIVE = '(count.miss ?? 0) + (count.sliderBreak ?? 0) == 0';
-
-/** Whether the beatmap's full combo is known: the track has a length. */
-const LENGTH_KNOWN = '(beatmap.maxCombo ?? 0) > 0';
-
-/** The share of the full combo that `value` is, 0 to 1. */
-function share(value: string): string {
-  return `clamp(${value} / beatmap.maxCombo, 0, 1)`;
-}
-
-/** The track: its ground, the fill of the combo so far, the cap at its end and the notch at the highest combo. */
-function trackNodes(tokens: SetTokens, shape: ComboTrackPlain): StyleNode[] {
-  const { track, cap, notch } = shape;
-  const glide = (name: string): string => `transition(${name}, ${shape.glide}ms, linear)`;
-  const notchX = `${track.x} + ${share(glide('combo.max'))} * ${track.width}`;
+function plainTrack(tokens: SetTokens, shape: TrackPlain): DrawnTrack {
+  const { track, cap, notch, fc } = shape;
   const rise = notch.half * 0.7;
-  return [
-    {
-      type: 'rect',
-      id: 'track',
-      x: track.x,
-      y: track.y,
-      width: track.width,
-      height: track.height,
-      fill: tokens.palette.rest,
-    },
-    {
-      type: 'rect',
-      id: 'fill',
-      x: track.x,
-      y: track.y,
-      width: `${share(glide('combo'))} * ${track.width}`,
-      height: track.height,
-      fill: 'theme.accent',
-      animations: [{ keyframes: 'break-fill', ...BREAK_FLASH }],
-    },
-    {
-      type: 'rect',
-      id: 'cap',
-      ...cap,
-      fill: `${ALIVE} ? theme.accent : alpha(theme.muted, 0.5)`,
-    },
-    {
-      type: 'polygon',
-      id: 'notch',
-      visible: 'var(--notch) and (combo.max ?? 0) > 0',
-      x: notchX,
-      y: notch.y,
-      // Bright while the combo is the highest so far: the notch rides on the fill's end.
-      fill: `(combo ?? 0) >= combo.max ? ${inkText(tokens)} : ${inkMuted(tokens)}`,
-      points: [
-        [-notch.half, rise],
-        [notch.half, rise],
-        [0, -rise],
-      ],
-    },
-  ];
+  return {
+    numberMarkColour: inkMuted(tokens),
+    fillColour: 'theme.accent',
+    nodes: [
+      { type: 'rect', id: 'track', ...track, fill: tokens.palette.rest },
+      comboFill(track, 'theme.accent'),
+      {
+        type: 'rect',
+        id: 'cap',
+        ...cap,
+        fill: `${ALIVE} ? theme.accent : alpha(theme.muted, 0.5)`,
+      },
+      {
+        type: 'polygon',
+        id: 'notch',
+        visible: BEST_SHOWN,
+        x: `${track.x} + ${share('combo.max')} * ${track.width}`,
+        y: notch.y,
+        fill: `${AT_BEST} ? ${inkText(tokens)} : ${inkMuted(tokens)}`,
+        points: [
+          [-notch.half, rise],
+          [notch.half, rise],
+          [0, -rise],
+        ],
+      },
+      setLabel(tokens, {
+        id: 'fc',
+        visible: FC_SHOWN,
+        text: 'FC',
+        ...fc,
+        align: 'right',
+        colour: 'theme.accent',
+      }),
+    ],
+  };
 }
 
-/**
- * The combo over a track that is the whole beatmap's full combo: the fill is the combo so far,
- * the notch the highest combo, and `FC` stands while there has been no miss and no slider break.
- * A break flashes the fill, and the number or the plate as the set's combo does (with its burst).
- */
-export function comboTrackSet(tokens: SetTokens, shape: ComboTrackPlain): StylePackManifest {
+function drawnTrack(tokens: SetTokens, shape: ComboTrackShape): DrawnTrack {
+  switch (shape.kind) {
+    case 'plain':
+      return plainTrack(tokens, shape);
+    case 'blocks':
+      return blocksTrack(tokens, shape);
+    case 'lines':
+      return linesTrack(tokens, shape);
+    case 'slabs':
+      return slabsTrack(tokens, shape);
+    case 'paper':
+      return paperTrack(tokens, shape);
+    case 'bracket':
+      return bracketTrack(tokens, shape);
+    case 'cut':
+      return cutTrack(tokens, shape);
+  }
+}
+
+export function comboTrackSet(tokens: SetTokens, shape: ComboTrackShape): StylePackManifest {
   const { width, height } = boxAndPlace('combo').box;
-  const { number, fc, track } = shape;
+  const { number } = shape;
+  const { nodes, numberMarkColour, fillColour, rule } = drawnTrack(tokens, shape);
   const { breakFlash } = tokens.counters;
   const burst = typeof breakFlash === 'object' ? breakFlash : null;
   const flash = { keyframes: 'break', ...BREAK_FLASH };
@@ -114,7 +120,7 @@ export function comboTrackSet(tokens: SetTokens, shape: ComboTrackPlain): StyleP
         y: number.y + baselineDrop(tokens.ramp.primary, number.markSize),
         size: number.markSize,
         weight: tokens.numberWeight,
-        colour: inkMuted(tokens),
+        colour: numberMarkColour,
       }),
     ],
   };
@@ -123,7 +129,7 @@ export function comboTrackSet(tokens: SetTokens, shape: ComboTrackPlain): StyleP
     'combo',
     {
       description:
-        'The combo over a track as long as the full combo, with a notch at the highest combo and FC while there is no miss.',
+        'The combo over a track as long as the full combo, with a mark at the highest combo and FC while there is no miss.',
       ...boxAndPlace('combo'),
       params: [
         { key: 'notch', kind: 'boolean', label: 'Best notch', default: true },
@@ -131,10 +137,14 @@ export function comboTrackSet(tokens: SetTokens, shape: ComboTrackPlain): StyleP
       ],
       keyframes: {
         ...breakKeyframes(tokens),
-        'break-fill': {
-          '0%': { fill: tokens.counters.breakColour },
-          '100%': { fill: 'theme.accent' },
-        },
+        ...(fillColour === null
+          ? {}
+          : {
+              'break-fill': {
+                '0%': { fill: tokens.counters.breakColour },
+                '100%': { fill: fillColour },
+              },
+            }),
         ...(burst === null ? {} : burstKeyframes(burst)),
       },
       root: [
@@ -150,6 +160,7 @@ export function comboTrackSet(tokens: SetTokens, shape: ComboTrackPlain): StyleP
               width,
               height,
               ...(breakFlash === 'plate' ? { plate: { animations: [flash] } } : {}),
+              ...(rule === undefined ? {} : { rule }),
             }),
             // The numbers' shake moves a group of its own: the keyframes set its x from 0.
             burst === null
@@ -160,24 +171,7 @@ export function comboTrackSet(tokens: SetTokens, shape: ComboTrackPlain): StyleP
                   animations: [shakeAnimation(burst)],
                   children: [numbers],
                 },
-            {
-              type: 'group',
-              id: 'length',
-              visible: LENGTH_KNOWN,
-              children: [
-                ...trackNodes(tokens, shape),
-                setLabel(tokens, {
-                  id: 'fc',
-                  visible: `var(--fcTag) and ${ALIVE}`,
-                  text: 'FC',
-                  x: track.x + track.width,
-                  y: fc.y,
-                  align: 'right',
-                  size: fc.size,
-                  colour: 'theme.accent',
-                }),
-              ],
-            },
+            { type: 'group', id: 'length', visible: LENGTH_KNOWN, children: nodes },
             ...(burst === null
               ? []
               : [burstFrame(burst, { width, height }, tokens.counters.breakColour)]),

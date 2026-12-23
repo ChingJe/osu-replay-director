@@ -162,6 +162,18 @@ const PLACES: readonly Place[] = [
     expect: [{ pack: 'builtin:pp.box', rule: 'same-row', a: 'label', b: 'value' }],
   },
   {
+    name: 'the FC of the combo track in blocks',
+    ids: /^fc$/,
+    expect: [{ pack: 'builtin:combo.block-track', rule: 'outside-pack', a: 'fc' }],
+    fonts: ['body=inter'],
+  },
+  {
+    name: 'the label of the difficulty badge in brackets',
+    ids: /^label$/,
+    // The states rate the play under 10 stars; set-look-badge.test.ts holds it with two digits.
+    expect: [],
+  },
+  {
     name: 'the count of a key of the trail',
     ids: /^count-\d$/,
     expect: [{ pack: 'builtin:keys.trail', rule: 'outside-pack', a: 'count-1' }],

@@ -363,32 +363,39 @@ describe('resolveClipLooks', () => {
     expect(clip(known.timeline, 'c1').options.notch).toBe(false);
   });
 
-  it('draws each look’s rank chase in the default in a program that knows no optional style, with a warning', () => {
-    const optional = VARIANT_MANIFESTS.map((manifest) => manifest.id);
-    const older = createStyleRegistry(
-      BUILTIN_STYLES.styles.filter((style) => !optional.includes(style.id)),
-    );
-    const chases = optional.filter((id) => id.endsWith('-chase'));
-    expect(chases).toHaveLength(LOOK_IDS.length);
-    for (const styleId of chases) {
-      const saved = timeline({
-        video: [
-          videoTrack('hud', [
-            element('l1', 'leaderboard', 0, 1000, { styleId, options: { near: 3 } }),
-          ]),
-        ],
-      });
-      const { timeline: resolved, warnings } = resolveClipLooks(saved, older);
-      expect(
-        warnings.map((warning) => warning.style?.problem),
-        styleId,
-      ).toEqual(['unknown']);
-      expect(clip(resolved, 'l1').styleId, styleId).toBe(older.defaultOf('leaderboard')!.id);
-      const known = resolveClipLooks(saved, BUILTIN_STYLES);
-      expect(known.warnings, styleId).toEqual([]);
-      expect(clip(known.timeline, 'l1').options.near, styleId).toBe(3);
-    }
-  });
+  it.each([
+    ['chase', 'leaderboard', 'near', 3, LOOK_IDS.length],
+    ['track', 'combo', 'notch', false, LOOK_IDS.length],
+    ['badge', 'stars', 'difficulty', false, LOOK_IDS.length - 1],
+  ] as const)(
+    'draws each look’s %s in the default in a program that knows no optional style, with a warning',
+    (variant, type, option, value, count) => {
+      const optional = VARIANT_MANIFESTS.map((manifest) => manifest.id);
+      const older = createStyleRegistry(
+        BUILTIN_STYLES.styles.filter((style) => !optional.includes(style.id)),
+      );
+      const styles = optional.filter((id) => id.endsWith(`-${variant}`));
+      expect(styles).toHaveLength(count);
+      for (const styleId of styles) {
+        const saved = timeline({
+          video: [
+            videoTrack('hud', [
+              element('e1', type, 0, 1000, { styleId, options: { [option]: value } }),
+            ]),
+          ],
+        });
+        const { timeline: resolved, warnings } = resolveClipLooks(saved, older);
+        expect(
+          warnings.map((warning) => warning.style?.problem),
+          styleId,
+        ).toEqual(['unknown']);
+        expect(clip(resolved, 'e1').styleId, styleId).toBe(older.defaultOf(type)!.id);
+        const known = resolveClipLooks(saved, BUILTIN_STYLES);
+        expect(known.warnings, styleId).toEqual([]);
+        expect(clip(known.timeline, 'e1').options[option], styleId).toBe(value);
+      }
+    },
+  );
 });
 
 /** A play of 60 s that has one skip stretch (the first 4 s of the replay) and a failed variant. */

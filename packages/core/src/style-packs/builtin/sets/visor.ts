@@ -249,6 +249,32 @@ export const VISOR_TOKENS: SetTokens = {
   },
   scoreSeparator: 'space',
   variants: {
+    comboTrack: {
+      shape: {
+        kind: 'bracket',
+        number: { x: 13, y: 20, markSize: 20 },
+        track: { x: 13, y: 40, width: 214, height: 4 },
+        edge: { colour: 'theme.surfaceSolid', opacity: 0.6 },
+        line: { height: 2, fill: 'alpha(theme.accent, 0.45)' },
+        ticks: { y: 46, count: 21, every: 5, long: 6, short: 3, fill: 'alpha(theme.accent, 0.8)' },
+        best: { y: 33, half: 5, depth: 6, stroke: 1.5 },
+        fc: { x: 191, y: 11, width: 36, height: 19, arm: 5, text: { x: 19.5, y: 9.7, size: 14 } },
+      },
+    },
+    badge: {
+      shape: {
+        kind: 'bracket',
+        arm: 7,
+        cell: { inset: 4, line: 'alpha(theme.accent, 0.45)' },
+        label: { x: 11, y: 18.4, size: 12 },
+        number: { x: 129, y: 18, size: 21, align: 'right', room: 76 },
+        ink: {
+          threshold: 0.18,
+          dark: { ink: VISOR_INKS.edge, muted: VISOR_INKS.edge },
+          light: { ink: '#ffffff', muted: '#ffffff' },
+        },
+      },
+    },
     vertical: { shape: { kind: 'bracket', arm: 24, stroke: 3, edge: VISOR_INKS.edge } },
     chase: {
       shape: {

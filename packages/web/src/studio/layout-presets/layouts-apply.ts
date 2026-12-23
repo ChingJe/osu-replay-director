@@ -1,5 +1,6 @@
 import { shapeOfLayoutPreset } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
+import { shapeOf } from '@ord/core/edit';
 import type { PresetFitter } from '../../layout-presets/fit-preset.ts';
 import {
   LayoutPresetApplyError,
@@ -153,9 +154,10 @@ export class LayoutsApply {
     else this.source.toast(message, kind);
   }
 
-  /** No project starts from a look without tracks, nor from a vertical one: a new project is horizontal. */
+  /** No project starts from a look without tracks, and one that was made smaller is for no vertical version. */
   remember(id: string, name: string, preset: ShapedParts): void {
-    if (preset.parts.tracks === undefined || shapeOfLayoutPreset(preset) === 'vertical') return;
-    rememberAppliedLayoutPreset({ id, name });
+    const shape = shapeOfLayoutPreset(preset);
+    const own = shape === shapeOf(this.source.state.project.timeline);
+    if (preset.parts.tracks !== undefined && own) rememberAppliedLayoutPreset({ id, name }, shape);
   }
 }

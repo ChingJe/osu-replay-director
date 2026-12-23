@@ -12,7 +12,6 @@ import {
   SCENE_KINDS,
   defaultPresetTracks,
   legacyThemePaste,
-  shapeOfLayoutPreset,
   skinByName,
   withFollowedAccent,
 } from '@ord/core';
@@ -26,22 +25,19 @@ import {
   skinFromPartsOf,
   withModIconSkins,
 } from './layout-preset-look.ts';
-import { layoutPresetIdOf, readLayoutPreset } from './layout-preset-library.ts';
+import { readLayoutPreset } from './layout-preset-library.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { forgetLayoutPreset, selectedLayoutPreset } from '../prefs/prefs-store.ts';
 import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
+import { readStart } from './start-choice.ts';
+import type { LayoutPresetSource } from './start-choice.ts';
 import { themedBy, thumbnailOfParts } from './start-thumbnail.ts';
 import { defaultLook, layoutPresetLook, withStart } from '../project/project.ts';
 import { call } from '../ipc.ts';
-import { describeFailure } from '../messages.ts';
-import { logToApp } from '../page-log.ts';
 import { joinNotices } from '../text-format.ts';
 import { playfieldSeed } from '../prefs/gameplay-look.ts';
 import type { OpenedProject, SceneDefaults, Start } from '../project/project.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
-
-/** Reads the layout preset of the library with this id; null when the library has none. */
-export type LayoutPresetSource = (id: string) => Promise<LayoutPreset | null>;
 
 /** What a new project's look is made with besides the layout preset: the settings' scenes and theme. */
 export interface StartInputs {
@@ -112,61 +108,35 @@ async function startOf(
   inputs: StartInputs,
   source: LayoutPresetSource,
 ): Promise<Resolved> {
-  const label = selected.name === '' ? selected.id : selected.name;
-  const gone = (what: string): Resolved => ({
-    start: defaultStart(
-      inputs,
-      `${what} ‘${label}’ is not available (deleted or unreadable); the new project starts from Default`,
-    ),
-    gone: true,
-  });
-  const layoutPresetId = layoutPresetIdOf(selected.id);
-  if (layoutPresetId === null) {
-    const look = layoutPresetLook(selected.id);
-    if (look === null) return gone('The layout preset');
-    const base = defaultLook(inputs.scenes);
-    return {
-      start: {
-        look: {
-          ...base,
-          scenes: look.scenes,
-          // A preset with no thumbnail of its own leaves the default design: Arc's style in the Arc
-          // theme, as for a project with no start.
-          thumbnail: look.thumbnail ?? base.thumbnail,
-          layoutPresetId: selected.id,
+  const chosen = await readStart(selected, 'horizontal', source);
+  switch (chosen.kind) {
+    case 'none': {
+      const notice = chosen.told('the new project starts from Default');
+      return { start: defaultStart(inputs, notice), gone: chosen.gone };
+    }
+    case 'saved':
+      return { start: startFromLayoutPreset(selected.id, chosen.preset, inputs), gone: false };
+    case 'builtin': {
+      const look = layoutPresetLook(chosen.preset.id)!;
+      const base = defaultLook(inputs.scenes);
+      return {
+        start: {
+          look: {
+            ...base,
+            scenes: look.scenes,
+            // A preset with no thumbnail of its own leaves the default design: Arc's style in the Arc
+            // theme, as for a project with no start.
+            thumbnail: look.thumbnail ?? base.thumbnail,
+            layoutPresetId: selected.id,
+          },
+          rules: null,
+          tracks: look.tracks,
+          notice: null,
         },
-        rules: null,
-        tracks: look.tracks,
-        notice: null,
-      },
-      gone: false,
-    };
+        gone: false,
+      };
+    }
   }
-  let layoutPreset: LayoutPreset | null;
-  try {
-    layoutPreset = await source(layoutPresetId);
-  } catch (error) {
-    logToApp('warn', 'The layout preset of new projects could not be read.', error);
-    return {
-      start: defaultStart(
-        inputs,
-        `The layout preset ‘${label}’ could not be read, so the new project starts from Default. ${describeFailure(error)}`,
-      ),
-      gone: false,
-    };
-  }
-  if (layoutPreset !== null && shapeOfLayoutPreset(layoutPreset) === 'vertical') {
-    return {
-      start: defaultStart(
-        inputs,
-        `The layout preset ‘${label}’ is for vertical (9:16) videos; the new project starts from Default`,
-      ),
-      gone: false,
-    };
-  }
-  return layoutPreset === null
-    ? gone('The layout preset')
-    : { start: startFromLayoutPreset(selected.id, layoutPreset, inputs), gone: false };
 }
 
 /** Where a new project starts from besides the choice: a layout preset given for it. */

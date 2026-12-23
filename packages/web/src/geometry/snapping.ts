@@ -6,8 +6,9 @@
 
 import { REFERENCE_FRAMES } from '@ord/core';
 import type { FrameShape, LayoutRect } from '@ord/core';
-import { freeRect } from './platform-areas.ts';
-import type { PlatformAreas } from './platform-areas.ts';
+import { freeArea } from '@ord/core/edit';
+import type { CoveredSides } from '@ord/core/edit';
+import { COVERED_BY_ANY } from './platform-areas.ts';
 
 /**
  * The safe areas of broadcast video (drawn over a horizontal one), as fractions of the frame kept
@@ -43,15 +44,15 @@ export const SNAP_DISTANCE = 8;
 
 /**
  * The lines of the reference frame of `shape` and of its safe areas, shown or not: in a vertical
- * one the edges of what `platforms` leave free, of all of them while none is shown.
+ * one the edges of what `covered` leaves free, or all the platforms while it is null.
  */
-export function frameLines(shape: FrameShape, platforms: PlatformAreas): SnapLines {
+export function frameLines(shape: FrameShape, covered: CoveredSides | null): SnapLines {
   const frame = REFERENCE_FRAMES[shape];
   const x: number[] = [0, frame.width / 2, frame.width];
   const y: number[] = [0, frame.height / 2, frame.height];
   const safe =
     shape === 'vertical'
-      ? [freeRect(platforms === 'off' ? 'all' : platforms)]
+      ? [freeArea(covered ?? COVERED_BY_ANY)]
       : SAFE_AREAS.map(({ fraction }) => safeRect(fraction, frame));
   for (const rect of safe) {
     x.push(rect.x, rect.x + rect.width);

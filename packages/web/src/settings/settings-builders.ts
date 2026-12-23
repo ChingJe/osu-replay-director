@@ -61,7 +61,7 @@ import {
   ownCursorReason,
   ownRulesReason,
   ownSkinReason,
-  startLayoutPresetControl,
+  startControlOf,
 } from './start-rows.ts';
 import {
   audioCodecControl,
@@ -150,7 +150,8 @@ export const BUILDERS: Readonly<
   'detail-side': { build: detailSideControl },
   arc: { build: arcControl },
   backdrop: { build: backdropControl },
-  'start-layout-preset': { build: startLayoutPresetControl },
+  'start-layout-preset': { build: (ctx) => startControlOf(ctx, 'horizontal') },
+  'start-vertical-layout-preset': { build: (ctx) => startControlOf(ctx, 'vertical') },
   'follow-applied-layout-preset': { build: followAppliedControl },
   skin: { build: skinControl, off: ownSkinReason },
   'auto-cursor': { build: autoCursorControl, off: ownCursorReason },

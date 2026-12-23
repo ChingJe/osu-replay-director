@@ -7,6 +7,12 @@ const PLATE_INK: PlateInk = {
   light: { ink: '#f4f4f0', muted: '#dddddd' },
 };
 
+const ON_COLOUR: PlateInk = {
+  threshold: 0.18,
+  dark: { ink: '#000000', muted: '#000000' },
+  light: { ink: '#ffffff', muted: '#ffffff' },
+};
+
 /**
  * Block: square black blocks under the numbers, a yellow accent, a condensed face in capitals,
  * a block for each rank, the play's row of the leaderboard turned light, and no shadows.
@@ -159,6 +165,27 @@ export const BLOCK_TOKENS: SetTokens = {
     plates: { raised: '#26262a', smallInk: '#f4f4f0', onLight: '#000000' },
   },
   variants: {
+    comboTrack: {
+      shape: {
+        kind: 'blocks',
+        number: { x: 12, y: 24.5, markSize: 20 },
+        track: { x: 0, y: 44, width: 194, height: 12 },
+        bestWidth: 5,
+        stub: { width: 3, fill: '#6a6a70' },
+        fc: { x: 194, y: 5, width: 46, height: 51, text: { x: 24, y: 25.5, size: 20 } },
+        ink: ON_COLOUR,
+      },
+    },
+    badge: {
+      shape: {
+        kind: 'blocks',
+        blockWidth: 48,
+        edgeHeight: 5,
+        star: { x: 24, y: 18, radius: 11, inner: 5 },
+        number: { x: 60, y: 16.5, size: 22, room: 76 },
+        ink: ON_COLOUR,
+      },
+    },
     chase: {
       shape: {
         kind: 'blocks',

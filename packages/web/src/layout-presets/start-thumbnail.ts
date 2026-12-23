@@ -4,6 +4,7 @@
  */
 
 import {
+  builtinLayoutPresetById,
   legacyThemePaste,
   newThumbnailDesign,
   shapeOfLayoutPreset,
@@ -68,7 +69,10 @@ export function startThumbnailOf(
 ): ThumbnailDesign {
   let thumbnail = newThumbnailDesign();
   if (selected !== null && layoutPresetIdOf(selected.id) === null) {
-    thumbnail = layoutPresetLook(selected.id)?.thumbnail ?? thumbnail;
+    const builtin = builtinLayoutPresetById(selected.id);
+    if (builtin !== undefined && shapeOfLayoutPreset(builtin) === 'horizontal') {
+      thumbnail = layoutPresetLook(builtin.id)!.thumbnail ?? thumbnail;
+    }
   } else if (selected !== null) {
     const chosen = presets === null ? null : startPresetIn(presets, selected);
     if (chosen !== null) thumbnail = thumbnailOfParts(chosen.parts);

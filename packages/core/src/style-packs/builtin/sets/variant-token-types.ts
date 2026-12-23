@@ -6,11 +6,13 @@
  * are in px of the element's box in the 1920 by 1080 reference frame.
  */
 
+import type { BadgeTokens } from './badge-token-types.ts';
 import type { BreakBurst } from './counter-token-types.ts';
 import type { ChaseTokens } from './chase-token-types.ts';
 import type { PaperInk } from './paper-token-types.ts';
 import type { PlayerRing } from './player-token-types.ts';
 import type { PlateInk } from './token-types.ts';
+import type { ComboTrackTokens } from './track-token-types.ts';
 import type { SwitchedEdge } from '../switched-edge.ts';
 
 /** The optional styles a set has, by the part of their ids after the set's (`track` of `combo.arc-track`). */
@@ -88,56 +90,6 @@ export interface VerticalCut {
   readonly kind: 'cut';
   readonly cut: number;
   readonly counterCut: number;
-}
-
-/** The combo over a track as long as the beatmap's full combo, with a notch at the highest combo. */
-export interface ComboTrackTokens {
-  readonly shape: ComboTrackPlain;
-}
-
-/** The combo track on the set's backing, its number above the track. */
-export interface ComboTrackPlain {
-  readonly kind: 'plain';
-  /** Where the number starts and the middle line it stands on; the mark after it is `markSize` px. */
-  readonly number: { readonly x: number; readonly y: number; readonly markSize: number };
-  /** The track, the whole beatmap's combo. */
-  readonly track: {
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    readonly height: number;
-  };
-  /** The cap at the track's right end. */
-  readonly cap: {
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    readonly height: number;
-  };
-  /** The notch at the highest combo: a triangle pointing up, `half` px either side of its middle, centred on `y`. */
-  readonly notch: { readonly half: number; readonly y: number };
-  /** The `FC` tag, right-aligned at the track's right end, on the middle line `y`, `size` px high. */
-  readonly fc: { readonly y: number; readonly size: number };
-  /** How long the fill and the notch take to glide to a new combo, ms. */
-  readonly glide: number;
-}
-
-/** The star rating on a plate in the colour of the difficulty. */
-export interface BadgeTokens {
-  readonly shape: BadgePlain;
-}
-
-/** The badge as a leaning plate with a star and the rating on it. */
-export interface BadgePlain {
-  readonly kind: 'plain';
-  /** How far the plate's sides lean, px. */
-  readonly lean: number;
-  /** The star: its middle across, and the radius of its points and of its inner corners. */
-  readonly star: { readonly x: number; readonly radius: number; readonly inner: number };
-  /** Where the rating starts. */
-  readonly numberX: number;
-  /** The ink on the plate, whose colour is the difficulty's or the accent. */
-  readonly ink: PlateInk;
 }
 
 /** The hit error as the distribution of the hits so far across the 50 window, with the counts under it. */

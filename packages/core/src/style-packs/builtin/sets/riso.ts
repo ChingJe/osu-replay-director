@@ -4,6 +4,11 @@ import type { SetTokens } from './token-types.ts';
 
 const { ink: INK, secondInk: SECOND_INK } = RISO_INKS;
 
+// Not simply the text and the paper: a theme with light text on dark would swap them.
+const DARK_TEXT = 'luma(theme.text) < luma(theme.surfaceSolid)';
+const DARKER = `(${DARK_TEXT} ? theme.text : theme.surfaceSolid)`;
+const LIGHTER = `(${DARK_TEXT} ? theme.surfaceSolid : theme.text)`;
+
 /**
  * Riso: paper plates with a second ink slipped beside them, a pink print and black ink, a round
  * heavy face in capitals, the play's row of the leaderboard in the accent and no shadows.
@@ -233,6 +238,35 @@ export const RISO_TOKENS: SetTokens = {
     plates: { raised: RISO_INKS.flat, smallInk: INK, onLight: INK },
   },
   variants: {
+    comboTrack: {
+      shape: {
+        kind: 'paper',
+        secondInk: SECOND_INK,
+        number: { x: 13, y: 17.5, markSize: 20 },
+        track: { x: 14, y: 33, width: 202, height: 9 },
+        off: 3,
+        base: { y: 45, height: 2 },
+        cap: { x: 216, y: 30, width: 3, height: 17 },
+        fc: { x: 217, y: 17, size: 19, weight: 900, off: 1.5 },
+      },
+    },
+    badge: {
+      shape: {
+        kind: 'paper',
+        secondInk: SECOND_INK,
+        off: 4,
+        width: 136,
+        height: 32,
+        stubWidth: 50,
+        star: { x: 25, y: 16.5, radius: 11, inner: 5 },
+        number: { x: 62, y: 16, size: 21, room: 70 },
+        ink: {
+          threshold: 0.18,
+          dark: { ink: DARKER, muted: DARKER },
+          light: { ink: LIGHTER, muted: LIGHTER },
+        },
+      },
+    },
     vertical: { shape: { kind: 'paper', secondInk: SECOND_INK, off: 6 } },
     chase: {
       shape: {

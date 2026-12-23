@@ -26,6 +26,7 @@ import type { LoadSkinPictures } from '../src/layout-presets/skin-boxes.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import {
   forgetLayoutPreset,
+  rememberLayoutPreset,
   selectedLayoutPreset,
   setFollowsAppliedLayoutPreset,
 } from '../src/prefs/prefs-store.ts';
@@ -95,6 +96,8 @@ function projectOfShape(shape: FrameShape): StudioProject {
 interface Tab {
   applyBuiltin(id: string, name: string): void;
   applyLayoutPreset(preset: StoredLayoutPreset): Promise<void>;
+  revertBuiltin(id: string, name: string): void;
+  revertLayoutPreset(preset: StoredLayoutPreset): Promise<void>;
   saveTo(preset: StoredLayoutPreset): Promise<void>;
   saveAsNew(): Promise<void>;
   render(): FakeElement[];
@@ -143,6 +146,7 @@ const elementOf = (timeline: EditTimeline, type: string): ElementClip =>
 beforeEach(() => {
   toasts.show.mockReset();
   forgetLayoutPreset();
+  forgetLayoutPreset('vertical');
   setFollowsAppliedLayoutPreset(true);
 });
 afterEach(() => {
@@ -476,12 +480,66 @@ describe('a vertical layout preset', () => {
     expect(toast.mock.calls).toEqual([[expect.stringMatching(/vertical \(9:16\)/), 'error']]);
   });
 
-  it('is not made the one new projects start from', async () => {
-    const { tab } = open('vertical');
+  const chosen = () => [selectedLayoutPreset()?.id, selectedLayoutPreset('vertical')?.id];
+
+  it('is made the one vertical versions start from, and only that', async () => {
+    const { tab } = open('vertical', [vertical()]);
+    rememberLayoutPreset({ id: 'builtin:showcase', name: 'Showcase' });
     await tab.applyLayoutPreset(vertical());
-    expect(selectedLayoutPreset()).toBeNull();
+    expect(chosen()).toEqual(['builtin:showcase', layoutPresetKey('2')]);
+    expect(selectedLayoutPreset('vertical')!.name).toBe('Tall');
+    tab.applyBuiltin('builtin:riso-vertical', 'Riso Vertical');
+    expect(chosen()).toEqual(['builtin:showcase', 'builtin:riso-vertical']);
+  });
+
+  it('leaves both choices when it is saved, reverted to, or applied with the switch off', async () => {
+    const { tab, state } = open('vertical', [vertical()]);
+    rememberLayoutPreset({ id: 'builtin:arc-vertical', name: 'Arc Vertical' }, 'vertical');
+    const kept = [undefined, 'builtin:arc-vertical'];
+    await tab.saveAsNew();
+    await tab.saveTo(vertical());
+    await tab.revertLayoutPreset(vertical());
+    tab.revertBuiltin('builtin:riso-vertical', 'Riso Vertical');
+    expect(chosen()).toEqual(kept);
+    setFollowsAppliedLayoutPreset(false);
+    await tab.applyLayoutPreset(vertical());
+    expect(state.committed.layoutPresetId).toBe(layoutPresetKey('2'));
+    expect(chosen()).toEqual(kept);
+  });
+
+  it('leaves both choices alone when a horizontal one is made smaller', async () => {
+    const { tab } = open('vertical');
+    rememberLayoutPreset({ id: 'builtin:showcase', name: 'Showcase' });
+    rememberLayoutPreset({ id: 'builtin:arc-vertical', name: 'Arc Vertical' }, 'vertical');
     await tab.applyLayoutPreset(boxed('1'));
-    expect(selectedLayoutPreset()?.id).toBe(layoutPresetKey('1'));
+    await tab.applyLayoutPreset(stored('3', 'Cards', { scenes: builtinSceneLooks() }));
+    expect(chosen()).toEqual(['builtin:showcase', 'builtin:arc-vertical']);
+  });
+
+  it('has the mark on its row when vertical versions start from it', () => {
+    installFakeDom();
+    const marks = (tab: Tab) =>
+      tab
+        .render()
+        .flatMap((node) => allOf(node, '[data-layout-preset]'))
+        .flatMap((row) =>
+          allOf(row, '.studio-layout-preset__start').map((mark) => [
+            row.getAttribute('data-layout-preset'),
+            mark.getAttribute('data-tip'),
+            mark.getAttribute('aria-label'),
+          ]),
+        );
+    const tip =
+      'New vertical versions start from this layout preset. Change it in Settings › Playback.';
+    const { tab } = open('vertical', [boxed('1'), vertical()]);
+    expect(marks(tab)).toEqual([]);
+    tab.applyBuiltin('builtin:block-vertical', 'Block Vertical');
+    expect(marks(tab)).toEqual([['builtin:block-vertical', tip, tip]]);
+    rememberLayoutPreset({ id: layoutPresetKey('2'), name: 'Tall' }, 'vertical');
+    expect(marks(tab)).toEqual([[layoutPresetKey('2'), tip, tip]]);
+    rememberLayoutPreset({ id: layoutPresetKey('1'), name: 'Boxed' }, 'vertical');
+    expect(marks(tab)).toEqual([]);
+    expect(marks(open('horizontal', [boxed('1'), vertical()]).tab)).toEqual([]);
   });
 
   it('is what saving a vertical project makes, and saved over with its shape', async () => {

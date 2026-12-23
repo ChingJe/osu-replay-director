@@ -1,6 +1,7 @@
 /** The safe areas of the monitor: the title and action areas of a 16:9 video, what the platforms cover of a 9:16 one. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FrameShape } from '@ord/core';
+import { COVERED_BY_ANY, coveredSidesOf } from '../src/geometry/platform-areas.ts';
 import type { PlatformAreas } from '../src/geometry/platform-areas.ts';
 import { snapLines, frameLines } from '../src/geometry/snapping.ts';
 import { DEFAULT_STUDIO_LAYOUT } from '../src/prefs/studio-layout-prefs.ts';
@@ -22,7 +23,7 @@ function monitor(shape: FrameShape, platforms: PlatformAreas) {
   const host = new FakeElement('div');
   const view = new MonitorView(host as never, {
     shape: () => video.shape,
-    platformAreas: () => video.platforms,
+    coveredSides: () => coveredSidesOf(video.platforms),
   });
   const layer = host.querySelector('[data-studio="safe-areas"]')!;
   return {
@@ -119,19 +120,21 @@ describe('the safe areas drawn over the picture', () => {
 
 describe('the lines of a vertical frame', () => {
   it('are its edges, its middle and the edges of what the platform leaves free', () => {
-    expect(snapLines([], frameLines('vertical', 'tiktok'))).toEqual({
+    expect(snapLines([], frameLines('vertical', coveredSidesOf('tiktok')))).toEqual({
       x: [0, 540, 1080, 60, 960],
       y: [0, 960, 1920, 108, 1600],
     });
-    expect(frameLines('vertical', 'reels')).toEqual({
+    expect(frameLines('vertical', coveredSidesOf('reels'))).toEqual({
       x: [0, 540, 1080, 0, 996],
       y: [0, 960, 1920, 210, 1610],
     });
   });
 
   it('are those of all the platforms while none is shown, as the horizontal ones hold unseen', () => {
-    expect(frameLines('vertical', 'off')).toEqual(frameLines('vertical', 'all'));
-    expect(frameLines('horizontal', 'off')).toEqual(frameLines('horizontal', 'shorts'));
+    expect(frameLines('vertical', null)).toEqual(frameLines('vertical', COVERED_BY_ANY));
+    expect(frameLines('horizontal', null)).toEqual(
+      frameLines('horizontal', coveredSidesOf('shorts')),
+    );
   });
 });
 
@@ -179,7 +182,7 @@ describe('the platform chosen', () => {
       surface: { alphaAt: () => 1, textLines: () => null },
       playhead: () => T,
       rows: { selection: {} as never, at: () => null },
-      platformAreas: () => platforms,
+      coveredSides: () => coveredSidesOf(platforms),
     });
     const frame = studioMonitor.layer.querySelector(
       '[data-studio="monitor"]',
@@ -240,7 +243,14 @@ describe('the safe areas in the monitor’s header', () => {
         subscribe: () => {},
       } as unknown as MonitorZoom,
       toggleSafeAreas: () => true,
-      platformAreas: { get: () => chosen, set: (next) => kept.push(next) },
+      platformAreas: {
+        get: () => chosen,
+        covered: () => null,
+        set: (next) => kept.push(next),
+        custom: () => null,
+        setCustom: () => {},
+      },
+      state: newState(project(newTimeline())),
       saveFrame: () => {},
     });
     const element = made.element as unknown as FakeElement;
@@ -249,15 +259,16 @@ describe('the safe areas in the monitor’s header', () => {
       kept,
       toggle: () => element.querySelector('[data-studio="safe"]'),
       menu: () => element.querySelector('[data-select="platform-areas"]'),
+      moves: () => element.querySelector('[data-studio="move-to-edges"]') !== null,
     };
   }
 
   it('are a switch for a horizontal video and a list of the platforms for a vertical one', () => {
-    const { made, kept, toggle, menu } = header('reels');
+    const { made, kept, toggle, menu, moves } = header('reels');
     made.update(MARKS);
-    expect([toggle() !== null, menu()]).toEqual([true, null]);
+    expect([toggle() !== null, menu(), moves()]).toEqual([true, null, false]);
     made.update({ ...MARKS, shape: 'vertical' });
-    expect(toggle()).toBeNull();
+    expect([toggle(), moves()]).toEqual([null, true]);
     expect(menu()!.querySelector('.val')!.textContent).toBe('Reels');
     const options = allOf(menu()!, '[role="option"]');
     expect(options.map((option) => option.getAttribute('data-value'))).toEqual([
@@ -266,10 +277,11 @@ describe('the safe areas in the monitor’s header', () => {
       'tiktok',
       'reels',
       'all',
+      'custom',
     ]);
-    options.at(-1)!.click();
+    options[4]!.click();
     expect(kept).toEqual(['all']);
     made.update(MARKS);
-    expect([toggle() !== null, menu()]).toEqual([true, null]);
+    expect([toggle() !== null, menu(), moves()]).toEqual([true, null, false]);
   });
 });

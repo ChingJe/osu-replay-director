@@ -9,6 +9,7 @@
 
 import { VIDEO_TYPES } from '@ord/core';
 import { shapeOf, styledClipsOf } from '@ord/core/edit';
+import type { CoveredSides } from '@ord/core/edit';
 import type { LayoutRect, SceneKind } from '@ord/core';
 import { assetName, assetType } from '../../assets/asset-catalogue.ts';
 import { watchFramedSites } from '../../render/pack/framed-sites.ts';
@@ -22,7 +23,6 @@ import { MonitorView } from './monitor-view.ts';
 import { frameLines } from '../../geometry/snapping.ts';
 import { peekTarget } from './peek-target.ts';
 import { pictureSizeOf } from '../../assets/picture-size.ts';
-import type { PlatformAreas } from '../../geometry/platform-areas.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 
 export interface MonitorConfig {
@@ -37,7 +37,7 @@ export interface MonitorConfig {
   playhead(): number;
   /** The inspector's Rows list and what a click on a row of a leaderboard here selects in it. */
   readonly rows: MonitorInputConfig['rows'];
-  platformAreas(): PlatformAreas;
+  coveredSides(): CoveredSides | null;
 }
 
 export class Monitor {
@@ -57,7 +57,7 @@ export class Monitor {
     const shape = () => shapeOf(config.state.timeline);
     this.shown = new MonitorView(config.view, {
       shape,
-      platformAreas: () => config.platformAreas(),
+      coveredSides: () => config.coveredSides(),
     });
     this.layer = this.shown.layer;
     this.input = new MonitorInput({
@@ -66,7 +66,7 @@ export class Monitor {
       targets: () => config.targets(),
       surface: config.surface,
       playhead: () => config.playhead(),
-      frame: () => frameLines(shape(), config.platformAreas()),
+      frame: () => frameLines(shape(), config.coveredSides()),
       rows: config.rows,
     });
     this.shown.frame.append(this.peek.element);

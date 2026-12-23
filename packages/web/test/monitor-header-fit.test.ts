@@ -5,6 +5,8 @@ import type { HeaderMarks } from '../src/studio/monitor/monitor-header.ts';
 import type { MonitorZoom } from '../src/studio/monitor/monitor-zoom.ts';
 import { installFakeDom } from './fake-dom.ts';
 import type { FakeElement } from './fake-dom.ts';
+import { newState, project } from './monitor-fixtures.ts';
+import { newTimeline } from './project-fixtures.ts';
 
 const MARKS: HeaderMarks = {
   looping: false,
@@ -19,6 +21,7 @@ const MARKS: HeaderMarks = {
 };
 const ICONS = 'studio-monhead--icons';
 const BARE = 'studio-monhead--bare';
+const SHORT = 'studio-monhead--short';
 
 let resized = (): void => {};
 
@@ -36,7 +39,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-/** A header `room.width` wide whose words take 600, 530 and 400 pixels, a loop range 150 more. */
+/** A header `room.width` wide whose words take 600, 530, 400 and 300 pixels, a loop range 150 more. */
 function headerIn(room: { width: number }) {
   const header = new MonitorHeader({
     zoom: {
@@ -47,7 +50,14 @@ function headerIn(room: { width: number }) {
       subscribe: () => {},
     } as unknown as MonitorZoom,
     toggleSafeAreas: () => true,
-    platformAreas: { get: () => 'shorts', set: () => {} },
+    platformAreas: {
+      get: () => 'shorts',
+      covered: () => null,
+      set: () => {},
+      custom: () => null,
+      setCustom: () => {},
+    },
+    state: newState(project(newTimeline())),
     saveFrame: () => {},
   });
   const element = header.element as unknown as FakeElement;
@@ -56,10 +66,11 @@ function headerIn(room: { width: number }) {
   Object.defineProperties(element, {
     clientWidth: { get: () => room.width },
     scrollWidth: {
-      get: () => (has(BARE) ? 400 : has(ICONS) ? 530 : 600) + (loop.hidden ? 0 : 150),
+      get: () =>
+        (has(SHORT) ? 300 : has(BARE) ? 400 : has(ICONS) ? 530 : 600) + (loop.hidden ? 0 : 150),
     },
   });
-  return { header, steps: () => [ICONS, BARE].filter(has) };
+  return { header, steps: () => [ICONS, BARE, SHORT].filter(has) };
 }
 
 it('shows every word while they fit, and gives them back when there is room again', () => {
@@ -84,7 +95,7 @@ it('gives up words before it cuts a badge short', () => {
     for (const badge of badges.children) Object.assign(badge, cutShort);
   };
   header.update({ ...MARKS, solo: true });
-  expect(steps()).toEqual([ICONS, BARE]);
+  expect(steps()).toEqual([ICONS, BARE, SHORT]);
 });
 
 it('follows its own width, and gives up no more than it must', () => {
@@ -97,4 +108,28 @@ it('follows its own width, and gives up no more than it must', () => {
   room.width = 650;
   resized();
   expect(steps()).toEqual([]);
+});
+
+it('shortens the badges last, and gives their words back when there is room', () => {
+  const room = { width: 650 };
+  const { header, steps } = headerIn(room);
+  header.update({ ...MARKS, solo: true });
+  const badge = header.element.querySelector('[data-badge="solo"]')!;
+  Object.assign(badge, { scrollWidth: 90, clientWidth: 90 });
+  const seen = [550, 450, 350, 450, 550, 650].map((width) => {
+    room.width = width;
+    resized();
+    return steps();
+  });
+  expect(seen).toEqual([[ICONS], [ICONS, BARE], [ICONS, BARE, SHORT], [ICONS, BARE], [ICONS], []]);
+});
+
+it('keeps all of what a badge says for a reader of the screen when it is short', () => {
+  const { header } = headerIn({ width: 350 });
+  header.update({ ...MARKS, solo: true });
+  const badge = header.element.querySelector('[data-badge="solo"]') as unknown as FakeElement;
+  expect(badge.textContent).toBe('SOLO · PREVIEW ONLY');
+  expect(badge.querySelector('.studio-badge__more')!.textContent).toBe(' · PREVIEW ONLY');
+  expect(badge.getAttribute('aria-label')).toBe('SOLO · PREVIEW ONLY');
+  expect(badge.getAttribute('data-tip')).toContain('in the preview. The export ignores solo');
 });

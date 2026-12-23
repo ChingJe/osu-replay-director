@@ -40,26 +40,26 @@ const FITTING = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
 const FITTING_BY_LOOK: Record<LookId | 'standalone', number> = {
   // The vertical results card of the looks that have one too.
   arc: 4,
-  block: 6,
+  block: 7,
   hairline: 8,
   arcade: 5,
   riso: 6,
-  visor: 4,
+  visor: 5,
   facet: 5,
   standalone: 7,
 };
 /** The results card; the beatmap card for vertical videos has no spaced label. */
 const VERTICAL_CARDS = VERTICAL_LOOKS.length;
 const SETS_BY_LOOK: Record<LookId, number> = {
-  // With its optional Rank chase, Combo track and Histogram, and the vertical combo and pp of the
-  // looks that have them.
+  // With its optional Rank chase, Combo track, Histogram and Difficulty badge, and the vertical combo
+  // and pp of the looks that have them.
   arc: 9,
-  block: 9,
-  hairline: 13,
-  arcade: 5,
-  riso: 10,
-  visor: 12,
-  facet: 10,
+  block: 10,
+  hairline: 14,
+  arcade: 6,
+  riso: 11,
+  visor: 14,
+  facet: 11,
 };
 
 /** The spacing of the texts that write a share of the theme's (the score line of the rows). */

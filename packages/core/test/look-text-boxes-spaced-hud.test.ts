@@ -17,8 +17,7 @@ const SURFACE = 'hud';
 
 /**
  * Whether a look's labels are made smaller at 0.5 em of letter spacing. Arc has no label that runs
- * into anything at that spacing. Visor's labels are short, and a capital of JetBrains Mono is
- * 0.6 em wide like every other glyph of it, so they keep their room.
+ * into anything at that spacing.
  */
 const MAKES_LABELS_SMALLER: Readonly<Record<LookId, boolean>> = {
   arc: false,
@@ -26,7 +25,7 @@ const MAKES_LABELS_SMALLER: Readonly<Record<LookId, boolean>> = {
   hairline: true,
   arcade: true,
   riso: true,
-  visor: false,
+  visor: true,
   facet: true,
 };
 
