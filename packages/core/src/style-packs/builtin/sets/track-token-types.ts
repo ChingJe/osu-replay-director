@@ -21,7 +21,6 @@ interface TrackNumber {
 }
 
 interface TrackShape extends TrackNumber {
-  /** As long as the beatmap's full combo. */
   readonly track: TrackBox;
 }
 
@@ -48,7 +47,6 @@ export interface TrackPlain extends TrackShape {
 export interface TrackBlocks extends TrackShape {
   readonly kind: 'blocks';
   readonly bestWidth: number;
-  /** What is left of the block of `FC` once a full combo is lost. */
   readonly stub: { readonly width: number; readonly fill: string };
   readonly fc: TagBox;
   readonly ink: PlateInk;
@@ -115,7 +113,6 @@ export interface TrackBracket extends TrackShape {
 export interface TrackCut extends TrackShape {
   readonly kind: 'cut';
   readonly tip: number;
-  /** The bright line along the fill, `inset` px from its ends. */
   readonly core: { readonly height: number; readonly inset: number; readonly alpha: number };
   /** The diamond, `half` px from its middle to a point, kept `margin` px inside the track. */
   readonly best: { readonly half: number; readonly margin: number; readonly stroke: number };

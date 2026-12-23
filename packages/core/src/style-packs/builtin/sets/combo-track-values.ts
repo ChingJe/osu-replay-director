@@ -17,15 +17,8 @@ type ComboValue = 'combo' | 'combo.max';
 
 const glide = (value: ComboValue): string => `transition(${value}, 70ms, linear)`;
 
-/** The share of the full combo that the value is, 0 to 1. */
 export function share(value: ComboValue): string {
   return `clamp(${glide(value)} / beatmap.maxCombo, 0, 1)`;
-}
-
-/** How many of `parts` equal parts of the full combo the value makes. */
-export function partsReached(value: ComboValue, parts: number): string {
-  // Multiplied before it is divided: 0.55 * 20 is a hair over 11, which `ceil` would make 12.
-  return `clamp(${glide(value)} * ${parts} / beatmap.maxCombo, 0, ${parts})`;
 }
 
 export function comboFill(track: TrackBox, colour: string): StyleNode {
@@ -44,6 +37,5 @@ export interface DrawnTrack {
   readonly numberMarkColour: string;
   /** What the fill settles back to after a break; null: it does not flash. */
   readonly fillColour: string | null;
-  /** Added to the rule the look backs the element with. */
   readonly rule?: Partial<StyleNode>;
 }

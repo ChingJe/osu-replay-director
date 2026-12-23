@@ -2,15 +2,7 @@ import type { StyleNode } from '../../types.ts';
 import { brackets } from '../bracket-draw.ts';
 import { CUT_COLOURS, cutPlate } from '../cut-draw.ts';
 import { tickRow } from '../tick-scale.ts';
-import {
-  ALIVE,
-  AT_BEST,
-  BEST_SHOWN,
-  FC_SHOWN,
-  comboFill,
-  partsReached,
-  share,
-} from './combo-track-values.ts';
+import { ALIVE, AT_BEST, BEST_SHOWN, FC_SHOWN, comboFill, share } from './combo-track-values.ts';
 import type { DrawnTrack } from './combo-track-values.ts';
 import { hexagon } from './hexagon.ts';
 import { inkMuted, inkText, plateInk, setLabel, slantedPlate } from './tokens.ts';
@@ -135,7 +127,7 @@ export function linesTrack(tokens: SetTokens, shape: TrackLines): DrawnTrack {
 export function slabsTrack(tokens: SetTokens, shape: TrackSlabs): DrawnTrack {
   const { chips, fc } = shape;
   const { count, pitch, gap, height, lean } = chips;
-  const lit = (value: 'combo' | 'combo.max'): string => `ceil(${partsReached(value, count)})`;
+  const lit = (value: 'combo' | 'combo.max'): string => `ceil(${share(value)} * ${count})`;
   const isBest = `${BEST_SHOWN} and index == max(1, ${lit('combo.max')}) - 1`;
   return {
     numberMarkColour: ACCENT,
@@ -177,7 +169,6 @@ export function slabsTrack(tokens: SetTokens, shape: TrackSlabs): DrawnTrack {
   };
 }
 
-/** Two inks printed over each other: the second as far as the best, the accent as far as the combo. */
 export function paperTrack(tokens: SetTokens, shape: TrackPaper): DrawnTrack {
   const { track, off, base, cap, secondInk, fc } = shape;
   const letters = (id: string, shift: number, colour: string): StyleNode =>
@@ -325,7 +316,7 @@ export function cutTrack(tokens: SetTokens, shape: TrackCut): DrawnTrack {
         type: 'polygon',
         id: 'notch',
         visible: BEST_SHOWN,
-        x: `${x} + clamp(${share('combo.max')} * ${width} - ${margin}, ${margin}, ${width - margin})`,
+        x: `${x} + max(${margin}, ${share('combo.max')} * ${width} - ${margin})`,
         y: y + height / 2,
         points: [
           [0, -half],
