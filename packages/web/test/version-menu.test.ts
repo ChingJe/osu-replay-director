@@ -24,6 +24,7 @@ function file(more: Partial<VersionFile> = {}): VersionFile {
     switchTo: async () => true,
     shape: () => 'horizontal',
     createVertical: async () => null,
+    startHorizontal: async () => true,
     stay: () => {},
     play: () => ({ title: 'Song', subtitle: 'Auto' }),
     ...more,
