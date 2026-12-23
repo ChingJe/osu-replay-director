@@ -118,7 +118,10 @@ function avatarPictures(): StillPictures {
   let texture: Texture | null = null;
   return {
     identity: 'sample-avatar',
-    of: () => ({ texture: (texture ??= Texture.from(drawAvatar(), true)), slice: null }),
+    of: () => {
+      texture ??= Texture.from(drawAvatar(), true);
+      return { texture, slice: null };
+    },
     release: () => {
       texture?.destroy(true);
       texture = null;

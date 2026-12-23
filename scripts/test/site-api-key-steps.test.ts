@@ -41,12 +41,16 @@ const page = createRenderer<PageNode, PageNode>({
   createElement: (tag) => node(tag),
   createText: (text) => node('#text', text),
   createComment: (text) => node('#comment', text),
-  setText: (target, text) => void (target.text = text),
+  setText: (target, text) => {
+    target.text = text;
+  },
   setElementText: (target, text) => {
     target.children.length = 0;
     target.text = text;
   },
-  patchProp: (target, key, _, value) => void (target.props[key] = value),
+  patchProp: (target, key, _, value) => {
+    target.props[key] = value;
+  },
   insert: (child, parent, before) => {
     take(child);
     child.parent = parent;
