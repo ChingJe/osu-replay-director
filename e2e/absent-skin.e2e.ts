@@ -11,9 +11,9 @@ import { osuDbFile } from '../test-support/osu-db.ts';
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { answerSaveDialog, shownDefaultPaths } from './save-dialog.ts';
-import { layoutPresetNamed, savedProject, savedProjectWhen } from './saved.ts';
+import { layoutPresetNamed, savedPrefs, savedProject, savedProjectWhen } from './saved.ts';
 import type { SavedProject } from './saved.ts';
-import { startNewProjectsFrom } from './settings-start-rows.ts';
+import { closeSettings, openSettings, startNewProjectsFrom } from './settings-start-rows.ts';
 import { openAutoStudio, playerJob } from './studio-elements.ts';
 import { openThumbnailWorkspace } from './thumbnail-sets-rig.ts';
 import { savedWhen } from './timeline-parts.ts';
@@ -23,6 +23,7 @@ const SKIN = 'stable:Far Skin';
 const SKIN_INI = '[General]\nName: Far Away\nAuthor: e2e\n';
 const DEFAULT_SKIN = 'builtin:clean';
 const QUESTION = 'dialog[data-dialog="away-skins"]';
+const SETTINGS_SKIN = '[data-setting="skin"] [data-select="skin"]';
 const SAVE_LAYOUT = 'dialog[data-dialog="layout-preset-save"]';
 
 let launched: LaunchedApp;
@@ -81,6 +82,11 @@ beforeAll(async () => {
   await page.fill(`${SAVE_LAYOUT} [data-field="layout-preset-name"]`, 'Far look');
   await page.click(`${SAVE_LAYOUT} [data-action="confirm"]`);
   await page.waitForSelector(SAVE_LAYOUT, { state: 'detached' });
+  // Before a layout preset with a skin of its own is chosen, which turns this row off.
+  await openSettings(page, 'playback');
+  await page.click(`${SETTINGS_SKIN} .select__btn`);
+  await page.click(`${SETTINGS_SKIN} [role="option"][data-value="${SKIN}"]`);
+  await closeSettings(page);
   await startNewProjectsFrom(
     page,
     `layoutPreset:${(await layoutPresetNamed(page, 'Far look')).id}`,
@@ -95,6 +101,13 @@ describe('a project whose skin is in an osu! folder that is away', () => {
   it('says so once, draws the default skin and leaves the project as it is', async () => {
     launched = await launched.restart(() => rename(osu, `${osu}-unplugged`));
     page = launched.page;
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]', { state: 'attached' });
+    await openSettings(page, 'playback');
+    await page.waitForSelector(
+      `${SETTINGS_SKIN} .select__btn >> text=Far Away (cannot be read now)`,
+    );
+    await closeSettings(page);
+    expect((await savedPrefs(page)).skinId).toBe(SKIN);
     await openStudio();
     await toast(
       'The skin “Far Away” is in a folder of osu! stable that cannot be read now.',
