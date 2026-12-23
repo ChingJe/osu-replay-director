@@ -1,4 +1,14 @@
-import { mkdir, readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import {
+  lstat,
+  mkdir,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  symlink,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -229,4 +239,11 @@ it('nothing is cleaned up while the list cannot be read', async () => {
   await mkdir(list());
   await expectKept(/could not be read/);
   expect((await stat(list())).isDirectory()).toBe(true);
+});
+
+it('nothing is cleaned up, nor written, while the list is a link to a drive that is not there', async () => {
+  await symlink(path.join(root, 'unplugged', 'media.json'), list(), 'junction');
+  await expectKept(/could not be read/);
+  await expect(change()).rejects.toMatchObject({ code: 'INTERNAL' });
+  expect((await lstat(list())).isSymbolicLink()).toBe(true);
 });

@@ -255,7 +255,7 @@ export class AssetLibrary {
         bytes,
         lastUsedMs,
         durationMs: await this.#lengthOf(asset),
-        ...(record === undefined ? {} : { sounds: record.sounds }),
+        ...(record?.sounds === undefined ? {} : { sounds: record.sounds }),
         ...(record?.converted == null ? {} : { converted: record.converted }),
         ...(record?.beatmapVideo === undefined ? {} : { beatmapVideo: record.beatmapVideo }),
       });
@@ -270,7 +270,7 @@ export class AssetLibrary {
         durationMs: link.durationMs,
         linked: true,
         ...(link.copy === null ? {} : { copied: true as const }),
-        sounds: link.sounds,
+        ...(link.sounds === undefined ? {} : { sounds: link.sounds }),
         ...(link.beatmapVideo === undefined ? {} : { beatmapVideo: link.beatmapVideo }),
       });
     }
