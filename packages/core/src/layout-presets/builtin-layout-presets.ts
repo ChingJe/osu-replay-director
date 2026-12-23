@@ -250,11 +250,12 @@ interface VerticalPlaces {
 }
 
 function verticalPreset(
-  { id, name, theme, edges = {} }: SetTokens,
+  { id, name, theme, edges = {}, variants }: SetTokens,
   description: string,
   places: VerticalPlaces,
 ): Readonly<BuiltinLayoutPreset> {
   const own = `${id}-vertical`;
+  const overPlayfield: OptionValues = variants?.vertical?.edges === undefined ? {} : { edge: true };
   /** An element in the style of the horizontal look, with the edge that has as an option. */
   const shared = (
     type: SetElementType,
@@ -273,8 +274,8 @@ function verticalPreset(
       tracks: builtinTracks(
         [
           ...GAME_PROMPTS,
-          element('map-info', 'mapInfo', own, null),
-          element('player-info', 'playerInfo', own, null),
+          element('map-info', 'mapInfo', own, null, overPlayfield),
+          element('player-info', 'playerInfo', own, null, overPlayfield),
           shared('health', ...places.health),
           shared('hitError', places.hitError),
           element('combo', 'combo', own, null),

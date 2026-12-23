@@ -13,6 +13,7 @@ import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import type { SetElementType } from './geometry.ts';
 import { builtinManifest, fitSpacingIn } from '../shared.ts';
 import { EDGE_PARAM, withEdgeOption } from '../switched-edge.ts';
+import type { SwitchedEdge } from '../switched-edge.ts';
 import { fitRoot, fitVars } from './fit.ts';
 import type { PlateInk, PlatePalette, SetTokens } from './token-types.ts';
 
@@ -129,6 +130,7 @@ export function platePalette(tokens: SetTokens): PlatePalette {
 export interface SetVariant {
   readonly id: LookStyleVariant;
   readonly name: string;
+  readonly edge?: SwitchedEdge | undefined;
 }
 
 /** The id (without the namespace) and the name of the pack of `type` of a set, or of one of its optional styles. */
@@ -154,7 +156,7 @@ export function setManifest(
   spec: Omit<PackSpec, 'styleId' | 'name' | 'type'>,
   variant?: SetVariant,
 ): StylePackManifest {
-  const edge = variant === undefined ? tokens.edges?.[type as SetElementType] : undefined;
+  const edge = variant === undefined ? tokens.edges?.[type as SetElementType] : variant.edge;
   const params = [
     ...(tokens.ink === null ? [] : [INK_PARAM]),
     ...(spec.params ?? []),

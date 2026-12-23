@@ -43,12 +43,10 @@ const FAINT = 0.7;
 const PRESETS = BUILTIN_LAYOUT_PRESETS.filter(({ shape }) => shape === 'vertical');
 
 /**
- * What falls short, by element: texts and marks that stand on the picture itself (Arc, the marks of
+ * What falls short, by element: texts and marks that stand on the picture itself (the health and the strain of Arc, the marks of
  * Hairline, the bars of Arcade), and colours of a look that are close to its own plate.
  */
 const KNOWN: Readonly<Record<string, readonly string[]>> = {
-  'mapInfo.arc-vertical': ['difficulty', 'star', 'stars', 'title'],
-  'playerInfo.arc-vertical': ['global-number', 'globe-dot', 'globe-ring', 'name'],
   'health.arc': ['fill-left', 'fill-right'],
   'strainGraph.arc': ['speed-area'],
   'mapInfo.hairline-vertical': ['star'],

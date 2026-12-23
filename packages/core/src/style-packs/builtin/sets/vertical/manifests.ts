@@ -42,7 +42,7 @@ function songStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManife
       ],
       root: known(drawing.song(tokens)),
     },
-    VERTICAL,
+    { ...VERTICAL, edge: tokens.variants?.vertical?.edges?.mapInfo },
   );
 }
 
@@ -71,7 +71,7 @@ function playerStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackMani
       },
       root: known(drawing.player(tokens)),
     },
-    VERTICAL,
+    { ...VERTICAL, edge: tokens.variants?.vertical?.edges?.playerInfo },
   );
 }
 

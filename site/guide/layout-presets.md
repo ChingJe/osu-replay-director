@@ -71,7 +71,9 @@ A layout preset is made for one shape of video: that of the project it was saved
   playfield, and the combo, the pp and your place on the leaderboard under it, with a beatmap card
   and a results card of the same look. A speed mod that runs at a rate of its own has it written
   after it (`DT 1.15×`):
-  - **Arc Vertical**: leaning plates with a thin rule, the song and the player on none.
+  - **Arc Vertical**: leaning plates with a thin rule, the song and the player on none. **Dark edge**,
+    which this layout preset turns on, keeps those two and the accuracy readable on a bright
+    background.
   - **Block Vertical**: square black, yellow and white blocks set edge to edge.
   - **Hairline Vertical**: light type and thin lines on no plates. The letters and lines
     have a thin edge, so that they also read on a bright background. On the health bar, the hit

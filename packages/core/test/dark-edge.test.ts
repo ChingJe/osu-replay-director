@@ -35,6 +35,8 @@ describe('the Dark edge option', () => {
   it('is of the elements that have no plate, off unless it is asked for', () => {
     expect(EDGED.map(({ id }) => id.replace('builtin:', ''))).toEqual([
       'accuracy.arc',
+      'mapInfo.arc-vertical',
+      'playerInfo.arc-vertical',
       'health.hairline',
       'accuracy.hairline',
       'strainGraph.hairline',
@@ -59,8 +61,9 @@ describe('the Dark edge option', () => {
         ({ styleId, options }) => styleId === id && options.edge === true,
       );
       expect(vertical, id).toHaveLength(1);
-      expect(vertical[0]!.transform.rect!.y, id).toBeGreaterThan(200);
-      expect(CLIPS.filter(({ styleId }) => styleId === id).length, id).toBe(2);
+      const own = id.endsWith('-vertical');
+      if (!own) expect(vertical[0]!.transform.rect!.y, id).toBeGreaterThan(200);
+      expect(CLIPS.filter(({ styleId }) => styleId === id).length, id).toBe(own ? 1 : 2);
     }
   });
 

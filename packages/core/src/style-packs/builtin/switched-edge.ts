@@ -11,6 +11,8 @@ export interface SwitchedEdge {
   readonly shape: number;
   /** The same round a text; as the size of the text asks for when left out. */
   readonly text?: number;
+  /** Its rects are plates and pictures, which need no edge. */
+  readonly platedRects?: true;
 }
 
 /** What a drawing of lines too fine for an edge of their own has behind it instead. */
@@ -46,7 +48,7 @@ function under(node: StyleNode, edge: SwitchedEdge): StyleNode | null {
   const by = own(edge, edge.shape);
   switch (node.type) {
     case 'rect':
-      if (node.fill === edge.colour) return null;
+      if (edge.platedRects === true || node.fill === edge.colour) return null;
       return {
         ...node,
         ...(node.id === undefined ? {} : { id: `${String(node.id)}-edge` }),
@@ -106,6 +108,9 @@ function withSwitchedEdge(
           outline: { width: `var(--edge) ? ${own(edge, px)} : ${width}`, colour: edge.colour },
         };
       }
+      const item = node.item as StyleNode | undefined;
+      if (item?.children !== undefined)
+        return { ...node, item: withSwitchedEdge([item], edge, node.layout !== undefined).at(-1)! };
       if (node.children === undefined) return node;
       const children = node.children as StyleNode[];
       return { ...node, children: withSwitchedEdge(children, edge, node.layout !== undefined) };
