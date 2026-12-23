@@ -176,7 +176,10 @@ describe('a video in the player after a seek', () => {
     // The decoder gives four frames in the time the clock goes one on.
     let clock = 150;
     const { seen } = await decodeUntil(
-      () => Math.floor((clock += 0.25)),
+      () => {
+        clock += 0.25;
+        return Math.floor(clock);
+      },
       (shown) => shown === Math.floor(clock),
     );
     expect(seen.slice(0, 2)).toEqual([null, 10]);
