@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { nextTurn } from '../../../test-support/timing.ts';
 import { decoderService } from '../src/render/media/decoder-service.ts';
-import type { DecoderNews } from '../src/render/media/decoder-service.ts';
+import type { DecoderNews, DecoderOrder } from '../src/render/media/decoder-service.ts';
 import { TrackDecoder } from '../src/render/media/track-decoder.ts';
 import type { FrameSource } from '../src/render/media/track-decoder.ts';
 import { workerCodec } from '../src/render/media/worker-codec.ts';
@@ -35,6 +35,8 @@ class FakeDecoder extends EventTarget {
   readonly open: Set<number>;
   readonly configured: VideoDecoderConfig[] = [];
   failOn = -1;
+  /** The most frames open at once. */
+  mostOpen = 0;
   private queue: number[] = [];
   private readonly init: VideoDecoderInit;
 
@@ -65,6 +67,7 @@ class FakeDecoder extends EventTarget {
         return;
       }
       this.open.add(timestamp);
+      this.mostOpen = Math.max(this.mostOpen, this.open.size);
       const frame = { timestamp, close: () => this.open.delete(timestamp) };
       this.init.output(frame as unknown as VideoFrame);
     }
@@ -135,6 +138,90 @@ function setUp() {
   return { track, got, open, news, sentBytes, decoder, ended: () => ended };
 }
 
+/** The page's end alone: the test is the worker, and tells the news. */
+function pageEnd() {
+  const orders: DecoderOrder[] = [];
+  const thread: DecoderThread = {
+    onmessage: null,
+    onerror: null,
+    postMessage: (order) => void orders.push(order),
+  };
+  const output = vi.fn();
+  const skipped = vi.fn();
+  const error = vi.fn();
+  const make = workerCodec(CONFIG, () => thread);
+  const codec = make({ output, skipped, error, dequeue: () => {} });
+  const tell = (news: Partial<DecoderNews>): void =>
+    thread.onmessage?.({
+      data: {
+        resets: 0,
+        taken: 0,
+        skipped: [],
+        frame: null,
+        flushed: false,
+        error: null,
+        ...news,
+      },
+    } as MessageEvent<DecoderNews>);
+  const frame = () => ({ timestamp: 7, close: vi.fn() }) as unknown as VideoFrame;
+  return { codec, thread, orders, output, skipped, error, tell, frame };
+}
+
+describe('the end of the worker codec in the page', () => {
+  const chunk = { type: 'key', timestamp: 0, data: new Uint8Array(3) } as const;
+
+  it('uses nothing told before the last reset, and closes its frame', () => {
+    const { codec, output, skipped, error, tell, frame } = pageEnd();
+    codec.decode(chunk);
+    codec.reset();
+    codec.decode(chunk);
+    const stale = frame();
+    tell({ resets: 0, taken: 1, skipped: [3], frame: stale, error: 'Damaged.' });
+    expect(codec.decodeQueueSize).toBe(1);
+    expect(output).not.toHaveBeenCalled();
+    expect(skipped).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+    expect(stale.close).toHaveBeenCalledOnce();
+    tell({ resets: 1, taken: 1 });
+    expect(codec.decodeQueueSize).toBe(0);
+  });
+
+  it('tells that the worker itself failed, and leaves no flush waiting', async () => {
+    const { codec, thread, error } = pageEnd();
+    const flushed = codec.flush();
+    thread.onerror?.({ message: 'The worker broke.' } as ErrorEvent);
+    await expect(flushed).rejects.toThrow('The worker broke.');
+    expect(error).toHaveBeenCalledExactlyOnceWith(new Error('The worker broke.'));
+  });
+
+  it('leaves no flush waiting when it is closed', async () => {
+    const { codec, orders } = pageEnd();
+    const flushed = codec.flush();
+    codec.close();
+    await expect(flushed).rejects.toThrow('The video was closed.');
+    expect(orders.at(-1)).toEqual({ kind: 'close' });
+  });
+});
+
+describe('the end of the worker codec in the worker', () => {
+  it('answers a window with the frames that came out and were closed before it', () => {
+    let init!: VideoDecoderInit;
+    const news: DecoderNews[] = [];
+    const follow = decoderService(
+      (given) => {
+        init = given;
+        return new FakeDecoder(given, new Set()) as unknown as VideoDecoder;
+      },
+      (told) => news.push(told),
+      () => {},
+    );
+    init.output({ timestamp: 4, close: () => {} } as unknown as VideoFrame);
+    expect(news).toEqual([]);
+    follow({ kind: 'window', start: 4, length: 1 });
+    expect(news.map(({ skipped }) => skipped)).toEqual([[4]]);
+  });
+});
+
 describe('workerCodec', () => {
   it('hands over the frames of the window alone; the others are closed where they are decoded', async () => {
     const { track, got, open, news, sentBytes, decoder } = setUp();
@@ -179,6 +266,27 @@ describe('workerCodec', () => {
     expect(open.size).toBe(0);
   });
 
+  it('hands over nothing more of a decode that was stopped', async () => {
+    const { track, got, open, news, decoder } = setUp();
+    const stop = new AbortController();
+    const stopped = track.decode(5, 8, stop.signal);
+    // Stopped when the first frames are on their way to the page.
+    await vi.waitUntil(() => news.some(({ frame }) => frame !== null), { interval: 0 });
+    stop.abort(new Error('Moved.'));
+    await expect(stopped).rejects.toThrow('Moved.');
+    await vi.waitUntil(() => decoder.decodeQueueSize === 0 && open.size === 0);
+    expect(got).toEqual([]);
+  });
+
+  it('holds no frame open in the worker but those of the window', async () => {
+    const { track, decoder } = setUp();
+    await track.decode(80, 1);
+    await track.decode(150, 1);
+    await track.decode(20, 1);
+    // The frame of the window, and the one that has just come out.
+    expect(decoder.mostOpen).toBeLessThanOrEqual(2);
+  });
+
   it('rejects when the decoder fails', async () => {
     const { track, decoder } = setUp();
     decoder.failOn = 5;
@@ -186,7 +294,7 @@ describe('workerCodec', () => {
   });
 
   it('closes the frames still on their way when it is closed, and ends the worker', async () => {
-    const { track, got, open, news, ended } = setUp();
+    const { track, got, open, news, ended, decoder } = setUp();
     const decode = track.decode(3, 4);
     const rejected = expect(decode).rejects.toThrow('The video was closed.');
     while (!news.some(({ frame }) => frame !== null)) await nextTurn();
@@ -198,5 +306,6 @@ describe('workerCodec', () => {
     expect(got).toHaveLength(before);
     expect(open.size).toBe(0);
     expect(ended()).toBe(true);
+    expect(decoder.state).toBe('closed');
   });
 });
