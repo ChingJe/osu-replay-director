@@ -69,7 +69,7 @@ describe('the selection of a list', () => {
   ])('goes from "%s" by a press on %s to "%s"', (before, key, after, alone) => {
     const list = new ListSelection();
     list.setAll(before);
-    expect(list.press(key, shown, plain)).toBe(alone);
+    expect(list.press(key, shown, plain)).toBe(alone ? 'alone' : 'other');
     expect(of(list)).toBe(after);
     expect(list.cursor).toBe(key);
   });
@@ -88,7 +88,7 @@ describe('the selection of a list', () => {
       const list = new ListSelection();
       list.setAll(before);
       list.press('c', shown, plain);
-      expect(list.press('c', shown, second)).toBe(before.length < 2);
+      expect(list.press('c', shown, second)).toBe('undone');
       expect(of(list)).toBe(before);
       list.press('c', shown, { ...plain, detail: 3 });
       expect(of(list)).toBe(before);
@@ -134,10 +134,21 @@ describe('the selection of a list', () => {
   ])('goes from "%s" by a press on the head of a, b and c to "%s"', (before, after, alone) => {
     const list = new ListSelection();
     list.setAll(before);
-    expect(list.pressHead('group', 'a', ['a', 'b', 'c'], 1)).toBe(alone);
+    expect(list.pressHead('group', 'a', ['a', 'b', 'c'], 1)).toBe(alone ? 'alone' : 'other');
     expect([of(list), list.cursor]).toEqual([after, 'a']);
     list.pressHead('group', 'a', ['a', 'b', 'c'], 2);
     expect(of(list)).toBe(before);
+  });
+
+  it('extends with Shift from the row or the head pressed last with several selected', () => {
+    const list = new ListSelection();
+    list.setAll('ab');
+    list.press('d', shown, plain);
+    list.press('e', shown, shift);
+    expect(of(list)).toBe('de');
+    list.pressHead('group', 'a', ['a', 'b'], 1);
+    list.press('c', shown, shift);
+    expect(of(list)).toBe('abc');
   });
 
   it('starts anew with Shift where nothing was pressed before', () => {

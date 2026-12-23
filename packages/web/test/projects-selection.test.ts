@@ -1,10 +1,14 @@
 /** Which projects are selected on the Projects tab, by the mouse, the keys and what the list becomes. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LibraryProblem } from '@ord/core';
-import { FakeElement } from './fake-dom.ts';
+import { unfold } from '../src/shell/projects/project-groups.ts';
+import { FakeElement, allOf } from './fake-dom.ts';
 import { LISTED, openProjects } from './several-projects.ts';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  for (const play of allOf(FakeElement.body, '[data-play]')) unfold(play.dataset.play!);
+  vi.unstubAllGlobals();
+});
 
 const SHIFT = { shiftKey: true };
 const CTRL = { ctrlKey: true };
@@ -126,11 +130,31 @@ describe('a press on a row of the Projects tab', () => {
     },
   );
 
-  it('gives the song back to the one selected before a double click', async () => {
-    const tab = await openProjects();
-    tab.click(tab.row('b1'));
+  it.each([
+    ['none', []],
+    ['another', ['a2']],
+    ['the same', ['b1']],
+    ['several', ['a2', 'a3']],
+  ])(
+    'gives the song back to the one heard before a double click, with %s ticked',
+    async (_name, ticked) => {
+      for (const target of ['[data-project="a1"]', '[data-group]']) {
+        const tab = await openProjects();
+        tab.click(tab.row('b1'));
+        tab.click(tab.row('b1').querySelector('input')!);
+        for (const id of ticked) tab.click(tab.row(id).querySelector('input')!);
+        twice(tab, tab.one(target));
+        expect(tab.library.heardProject()?.id).toBe('b1');
+        expect(tab.heard.at(-1)).toBe('b1');
+      }
+    },
+  );
+
+  it('leaves no song after a double click where none was heard', async () => {
+    const tab = await tick('a2');
     twice(tab, tab.row('a1'));
-    expect(tab.library.heardProject()?.id).toBe('b1');
+    expect(tab.library.heardProject()).toBeNull();
+    expect(tab.heard).toEqual(['a1', null]);
   });
 
   it('ticks or clears all of a play on its head once two are selected', async () => {
@@ -145,6 +169,27 @@ describe('a press on a row of the Projects tab', () => {
     twice(tab, head);
     expect(tab.selected()).toEqual(['b1', 'x1']);
     expect(tab.one('[data-play]').dataset.folded).toBe('true');
+  });
+
+  it.each([[[]], [['b1']], [['a2']]])(
+    'folds a play when its head is doubled, with %j selected as before',
+    async (before) => {
+      const tab = await tick(...before);
+      twice(tab, tab.one('[data-group]'));
+      expect(tab.selected()).toEqual(before);
+      expect(tab.marked()).toEqual(before);
+      expect(tab.one('[data-play]').dataset.folded).toBe('true');
+    },
+  );
+
+  it('shows what a press on the head of a play selected, and how many', async () => {
+    const tab = await tick('b1');
+    const head = tab.one('[data-group]');
+    tab.click(head);
+    expect([tab.marked(), tab.count()]).toEqual([['a1'], '1 of 5 selected']);
+    tab.click(tab.row('b1').querySelector('input')!);
+    tab.click(head);
+    expect([tab.marked(), tab.count()]).toEqual([['a1', 'a2', 'a3', 'b1'], '4 of 5 selected']);
   });
 
   it('takes the version that opens alone on the head of a play with one or none selected', async () => {

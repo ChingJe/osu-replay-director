@@ -13,6 +13,7 @@ import type { IconName } from '../../ui/icons.ts';
 import { keepingFocus } from '../../ui/keep-focus.ts';
 import { rowKey } from '../../ui/list-keys.ts';
 import { ListSelection, nearestKept } from '../../ui/list-selection.ts';
+import type { PressResult } from '../../ui/list-selection.ts';
 import { isFolded, takeRevealed, toggleFolded, unfold } from './project-groups.ts';
 import { ProjectPictures } from './project-pictures.ts';
 import { pickBox, unreadableRow, versionRow } from './project-rows.ts';
@@ -28,6 +29,8 @@ export interface ProjectsTabOptions {
   menu(project: ProjectSummary): DropdownItem[];
   /** One project is selected in place of all others; null: nothing is selected any more. */
   onSelect(id: string | null): void;
+  /** The project `onSelect` named last. */
+  heard(): string | null;
   onExport(projects: readonly ProjectSummary[]): void;
   onDelete(projects: readonly ProjectSummary[]): void;
   /** The "Import project…" button. */
@@ -87,6 +90,8 @@ export class ProjectsTab {
   private listed: readonly ProjectSummary[] = [];
   private listedText = '';
   private search = '';
+  /** What was heard before the last press, or before the first of a double click. */
+  private heardBefore: string | null = null;
 
   constructor(options: ProjectsTabOptions) {
     this.options = options;
@@ -298,6 +303,14 @@ export class ProjectsTab {
     this.options.onSelect(null);
   }
 
+  private pressed(result: PressResult, id: string): void {
+    this.drawSelection();
+    const { heard, onSelect } = this.options;
+    if (result !== 'undone') this.heardBefore = heard();
+    if (result === 'alone') onSelect(id);
+    else if (result === 'undone' && heard() !== this.heardBefore) onSelect(this.heardBefore);
+  }
+
   private rows(): HTMLElement[] {
     return [...this.list.querySelectorAll<HTMLElement>('[data-project]')];
   }
@@ -390,9 +403,7 @@ export class ProjectsTab {
     });
     row.addEventListener('click', (event) => {
       if (inControl(event)) return;
-      const alone = selection.press(id, this.keys(), event);
-      this.drawSelection();
-      if (alone) this.options.onSelect(selection.single);
+      this.pressed(selection.press(id, this.keys(), event), id);
     });
     row.addEventListener('dblclick', (event) => {
       if (!inControl(event) && !event.ctrlKey && !event.shiftKey) open();
@@ -589,14 +600,17 @@ export class ProjectsTab {
     });
     head.addEventListener('click', (event) => {
       if (inControl(event)) return;
-      if (event.shiftKey) this.selection.press(keys.at(-1)!, this.keys(), event);
-      else if (event.ctrlKey) this.selection.tickAll(keys);
+      if (event.ctrlKey && !event.shiftKey) tickGroup();
       else {
-        const id = keys.includes(opens.id) ? opens.id : keys[0]!;
-        const alone = this.selection.pressHead(group.key, id, keys, event.detail);
-        if (alone) this.options.onSelect(this.selection.single);
+        const plain = keys.includes(opens.id) ? opens.id : keys[0]!;
+        const id = event.shiftKey ? keys.at(-1)! : plain;
+        this.pressed(
+          event.shiftKey
+            ? this.selection.press(id, this.keys(), event)
+            : this.selection.pressHead(group.key, id, keys, event.detail),
+          id,
+        );
       }
-      this.drawSelection();
       this.focusCursor();
     });
     const fold = (): void => this.markFolded(section, toggleFolded(group.key));

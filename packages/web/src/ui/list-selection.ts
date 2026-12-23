@@ -61,6 +61,12 @@ export interface Press extends PressModifiers {
   readonly detail: number;
 }
 
+/**
+ * What a press did: `alone` took one row in place of what was selected, `undone` was the second of
+ * a double click and brought back what the first had found.
+ */
+export type PressResult = 'alone' | 'undone' | 'other';
+
 export class ListSelection {
   #selected: ReadonlySet<string> = new Set();
   /** What the last plain press found, to bring back when it was the first of a double click. */
@@ -84,12 +90,6 @@ export class ListSelection {
 
   has(key: string): boolean {
     return this.#selected.has(key);
-  }
-
-  /** The one key selected; null when there are none or several. */
-  get single(): string | null {
-    const [first] = this.#selected;
-    return this.size === 1 ? first! : null;
   }
 
   clear(): void {
@@ -125,22 +125,19 @@ export class ListSelection {
     else this.only(to);
   }
 
-  /**
-   * A press of the main button on the row `key`; `keys` are the rows shown, in order. Returns
-   * whether a plain press left one row alone or none, in place of what was selected.
-   */
-  press(key: string, keys: readonly string[], { shiftKey, ctrlKey, detail }: Press): boolean {
+  /** A press of the main button on the row `key`; `keys` are the rows shown, in order. */
+  press(key: string, keys: readonly string[], { shiftKey, ctrlKey, detail }: Press): PressResult {
     if (!shiftKey && !ctrlKey) return this.#pressPlain(key, key, [key], detail);
     if (shiftKey && this.#extendsIn(keys)) {
       if (!ctrlKey) this.clear();
       this.#addRange(keys, key);
     } else if (ctrlKey) this.toggle(key);
     else this.only(key);
-    return false;
+    return 'other';
   }
 
   /** A plain press on the head of `keys`, which stands for its row `key` when that is taken alone. */
-  pressHead(head: string, key: string, keys: readonly string[], detail: number): boolean {
+  pressHead(head: string, key: string, keys: readonly string[], detail: number): PressResult {
     return this.#pressPlain(head, key, keys, detail);
   }
 
@@ -189,12 +186,12 @@ export class ListSelection {
     this.#before = null;
   }
 
-  #pressPlain(target: string, key: string, keys: readonly string[], detail: number): boolean {
+  #pressPlain(target: string, key: string, keys: readonly string[], detail: number): PressResult {
     if (detail > 1 && this.#before?.target === target) {
       this.#selected = this.#before.selected;
       this.#anchor = this.#before.anchor;
       this.#cursor = key;
-      return this.size < 2;
+      return 'undone';
     }
     const before = { target, selected: this.#selected, anchor: this.#anchor };
     const alone = this.size < 2;
@@ -205,7 +202,7 @@ export class ListSelection {
       this.#cursor = key;
     }
     this.#before = before;
-    return alone;
+    return alone ? 'alone' : 'other';
   }
 
   #extendsIn(keys: readonly string[]): boolean {
