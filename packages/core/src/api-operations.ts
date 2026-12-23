@@ -66,14 +66,20 @@ export type LibraryProblem =
   | { kind: 'unreadable'; file: string }
   /** A newer version of the application wrote `file`, which is left as it is. */
   | { kind: 'newer'; file: string }
-  | { kind: 'osuData'; folder: string }
+  /** `songs`, here and below: the osu! Songs folder found before that this is about, if it is one. */
+  | { kind: 'osuData'; folder: string; songs?: string | undefined }
   /** `folder` is a link to a place that did not answer in time. */
   | { kind: 'noAnswer'; folder: string }
   /** `folder` is a link out of the library, which the user did not confirm. */
   | { kind: 'unconfirmed'; folder: string }
-  | { kind: 'insideOsu'; folder: string }
+  | { kind: 'insideOsu'; folder: string; songs?: string | undefined }
   /** What would write into `folder` fails with WRITE_FAILED. */
-  | { kind: 'writesOsu'; folder: string };
+  | { kind: 'writesOsu'; folder: string; songs?: string | undefined }
+  /**
+   * `folder` of the open library is a link to `place`, which is not there now. `away` is every such
+   * folder, `folder` included.
+   */
+  | { kind: 'folderAway'; folder: string; place: string; away: readonly string[] };
 
 /**
  * Why a folder cannot become the library folder. The checks run in this order and the first
@@ -94,6 +100,8 @@ export type MoveProblem =
   | 'containsLibrary'
   /** The target overlaps (is inside, or contains) a local osu! installation's folder. */
   | 'overlapsOsu'
+  /** The target is inside a Songs folder of osu! that was found before. */
+  | 'knownSongs'
   /** The file that named the osu! folders was damaged: they have to be chosen again first. */
   | 'chooseOsu'
   /** The target overlaps the application's cache folder. */
@@ -119,7 +127,7 @@ export interface MoveCheck {
   target: string;
   /** Null when the move can start. */
   problem: MoveProblem | null;
-  /** Absolute; null for every problem but `linkedFolder` and `holdsOsu`. */
+  /** Absolute; null for every problem but `linkedFolder`, `holdsOsu` and `knownSongs`. */
   place: string | null;
   /** Files and bytes the move would copy (the library's current contents). */
   files: number;
@@ -151,6 +159,8 @@ export type UseProblem =
   | 'notLibrary'
   /** The folder overlaps (is inside, or contains) a local osu! installation's folder. */
   | 'overlapsOsu'
+  /** The folder is inside a Songs folder of osu! that was found before. */
+  | 'knownSongs'
   | 'chooseOsu'
   /** The folder overlaps the application's cache folder. */
   | 'overlapsCache'
@@ -163,6 +173,8 @@ export interface UseCheck {
   target: string;
   /** Null when the folder can be used. */
   problem: UseProblem | null;
+  /** For `knownSongs`: that folder. */
+  place?: string;
   /** What the folder holds, when it is a library (zeros otherwise). */
   holds: { songs: number; skins: number; replays: number; projects: number; layoutPresets: number };
 }

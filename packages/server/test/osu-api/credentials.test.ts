@@ -1,6 +1,10 @@
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { inspect } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiCache } from '../../src/osu-api/cache.ts';
+import { OsuApiClient } from '../../src/osu-api/client.ts';
+import { RateLimiter } from '../../src/osu-api/rate-limit.ts';
 import { EncryptedFileCredentialStore } from '../../src/osu-api/credentials.ts';
 import type { Encryption } from '../../src/osu-api/credentials.ts';
 import { makeTempRoot, removeTempRoot } from '../helpers.ts';
@@ -85,7 +89,7 @@ describe('EncryptedFileCredentialStore', () => {
       '',
       '{',
       '[]',
-      JSON.stringify({ ...good, version: 2 }),
+      JSON.stringify({ ...good, version: 0 }),
       JSON.stringify({ ...good, clientId: 0 }),
       JSON.stringify({ ...good, clientId: '1' }),
       JSON.stringify({ ...good, secret: '' }),
@@ -103,6 +107,51 @@ describe('EncryptedFileCredentialStore', () => {
     expect(await elsewhere.load()).toBeNull();
     await elsewhere.save({ clientId: 2, clientSecret: 'new' });
     expect(await elsewhere.load()).toEqual({ clientId: 2, clientSecret: 'new' });
+  });
+
+  it('leaves the file of a newer version as it is, and says so without what it holds', async () => {
+    const store = new EncryptedFileCredentialStore({ file, encryption: fakeEncryption() });
+    await store.save({ clientId: 1, clientSecret: SECRET });
+    const made = JSON.stringify({ version: 2, accounts: [{ clientId: 424242, secret: SECRET }] });
+    await writeFile(file, made);
+    for (const act of [
+      () => store.load(),
+      () => store.save({ clientId: 2, clientSecret: 'new' }),
+      () => store.clear(),
+    ]) {
+      const error = await act().then(
+        () => null,
+        (failure: unknown) => failure,
+      );
+      expect(error).toMatchObject({
+        code: 'NEWER_VERSION',
+        message: expect.stringContaining('Update the app'),
+      });
+      expect(inspect(error, { depth: null, showHidden: true })).not.toMatch(
+        new RegExp(`${SECRET}|424242`),
+      );
+      expect(await readFile(file, 'utf8')).toBe(made);
+    }
+  });
+
+  it('tells nothing of what a damaged file holds', async () => {
+    const encryption = fakeEncryption();
+    const log: string[] = [];
+    const store = new EncryptedFileCredentialStore({ file, encryption });
+    await store.save({ clientId: 1, clientSecret: SECRET });
+    await writeFile(file, `${SECRET} {"clientId":424242`);
+    const client = new OsuApiClient({
+      credentials: store,
+      cache: new ApiCache({ folder: path.join(root, 'cache') }),
+      limiter: new RateLimiter({ perMinute: 30, maxWaitMs: 1 }),
+      fetch: async () => {
+        throw new Error('No network in tests.');
+      },
+      log: (message) => log.push(message),
+    });
+    const status = await client.status();
+    expect(status.state).toBe('notConfigured');
+    expect(`${JSON.stringify(status)}${log.join()}`).not.toMatch(new RegExp(`${SECRET}|424242`));
   });
 
   it('writes what the keychain asks to be encrypted again, and loads it as before', async () => {

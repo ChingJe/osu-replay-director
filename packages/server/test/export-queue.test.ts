@@ -216,6 +216,13 @@ describe('ExportQueue: queueing and rendering', () => {
     }
     expect(states(await queue.state())).toEqual([]);
     expect(await readdir(path.join(osu, 'Songs'))).toEqual([]);
+    const named = await ExportQueue.open({
+      ...options(),
+      file: path.join(root, 'settings', 'named.json'),
+      overlapsOsu: async () => true,
+      knownSongsAt: async () => osu,
+    });
+    await expect(named.enqueue(jobNamed('x', osu))).rejects.toThrow(`inside ${osu}, an osu! Songs`);
 
     // Queued before the folder was known to be one: failed at its start, nothing written.
     const elsewhere = path.join(root, 'elsewhere');

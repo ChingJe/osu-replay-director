@@ -378,7 +378,11 @@ describe('a link to a drive that is slow to answer', () => {
       if (!settled && drive.waiting.size > 0 && vi.getTimerCount() > 0) {
         await vi.advanceTimersByTimeAsync(10);
       }
-      if (drive.wakesAt !== null && performance.now() >= drive.wakesAt) goOn();
+      if (drive.wakesAt !== null && performance.now() >= drive.wakesAt) {
+        // The real clock, which is behind this one, must not put it to sleep again.
+        drive.wakesAt = 0;
+        goOn();
+      }
     }
     const tookMs = performance.now() - before;
     vi.useRealTimers();
@@ -439,6 +443,15 @@ describe('a link to a drive that is slow to answer', () => {
     expect(await libraryLocation.openChosen()).toMatchObject({ path: rig.chosen });
     expect(questions).toHaveLength(1);
     expect(questions[0]!.links.map(({ name }) => name)).toEqual(['skins']);
+  });
+
+  it('counts as away when it stops answering while the library is open', async () => {
+    const link = await slowLink('projects', disk);
+    await rig.choose({ linkedFolders: [disk] });
+    const { libraryLocation } = await start();
+    expect(await libraryLocation.problem()).toBeNull();
+    const { result } = await timed(() => libraryLocation.problem(), NEVER);
+    expect(result).toMatchObject({ value: { kind: 'folderAway', folder: link, away: [link] } });
   });
 
   it('does not start with the default library on it, and says why', async () => {

@@ -106,7 +106,7 @@ export function openUseLibraryDialog(): void {
     if (picked === null) return;
     const check = await call('library.checkUse', { folder: picked.token });
     if (check.problem !== null) {
-      showToast(USE_PROBLEM_TEXTS[check.problem], 'error');
+      showToast([USE_PROBLEM_TEXTS[check.problem], check.place].filter(Boolean).join(' '), 'error');
       return;
     }
     confirmUse(check, check.target);

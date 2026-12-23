@@ -35,6 +35,11 @@ export interface StableSetting extends LazerSetting {
 export interface LocalSourceSettings {
   stable: StableSetting;
   lazer: LazerSetting;
+  /**
+   * Every Songs folder that beatmaps were found in on this computer, with its links followed:
+   * nothing is written there, whichever osu! is chosen now.
+   */
+  knownSongs?: readonly string[];
   /** What a newer version wrote is not known: both are looked for, and nothing can be saved. */
   newerFile?: true;
 }
@@ -95,7 +100,8 @@ export function localSourceSettingsFromJson(value: unknown): LocalSourceSettings
   const stable = stableFromJson(value.stable);
   const lazer = commonFromJson(value.lazer);
   if (stable === null || lazer === null) return null;
-  return { stable, lazer };
+  const knownSongs = Array.isArray(value.knownSongs) ? value.knownSongs.filter(isAbsolutePath) : [];
+  return { stable, lazer, ...(knownSongs.length === 0 ? {} : { knownSongs }) };
 }
 
 /**
@@ -127,13 +133,9 @@ export async function writeLocalSourceSettings(
   file: string,
   settings: LocalSourceSettings,
 ): Promise<void> {
-  const checked = localSourceSettingsFromJson({
-    version: SETTINGS_VERSION,
-    stable: settings.stable,
-    lazer: settings.lazer,
-  });
+  const checked = localSourceSettingsFromJson({ ...settings, version: SETTINGS_VERSION });
   if (checked === null) throw new Error('The local source settings are malformed.');
-  const json = { version: SETTINGS_VERSION, stable: checked.stable, lazer: checked.lazer };
+  const json = { version: SETTINGS_VERSION, ...checked };
   await keepDamaged(file, localSourceSettingsFromJson);
   await writeFileAtomic(file, JSON.stringify(json, null, 2));
 }

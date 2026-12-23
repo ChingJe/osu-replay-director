@@ -15,6 +15,7 @@ function context(settings: LocalSourceSettings): AdapterContext {
     cacheDir: path.resolve('/cache'),
     warn: () => {},
     settings: () => settings,
+    songsFound: () => {},
   };
 }
 

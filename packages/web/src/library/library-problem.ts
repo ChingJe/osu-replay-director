@@ -8,6 +8,10 @@ export interface ProblemWords {
   settingsAdvice: string;
 }
 
+function aboutSongs(songs: string | undefined): string {
+  return songs === undefined ? '' : `${songs} was found before as a Songs folder of osu!. `;
+}
+
 const STAY = 'To stay with the default library, choose Reset to default.';
 
 export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
@@ -53,6 +57,7 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
         lead: 'Your library was not opened, because it would write among osu!’s own files:',
         path: problem.folder,
         advice:
+          aboutSongs(problem.songs) +
           'The default library is open for now, and imports go there. If this is a link, copy your files from there into a new folder, put that folder in place of the link, then try again. If not, choose another library folder.',
         retry: true,
         settingsAdvice: STAY,
@@ -80,7 +85,16 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
         lead: 'This folder of your library is, or leads to, one of osu!’s own, so nothing is saved in it now:',
         path: problem.folder,
         advice:
+          aboutSongs(problem.songs) +
           'If it is a link, copy your files from there into a new folder, put that folder in place of the link, then try again. While the link is there, trying again opens the default library.',
+        retry: true,
+        settingsAdvice: 'Try again is on the library screen.',
+      };
+    case 'folderAway':
+      return {
+        lead: 'This folder of your library is a link to a place that is not there now:',
+        path: problem.folder,
+        advice: `It leads to ${problem.place}. Nothing is saved in it until that is back. Connect the drive, then try again.`,
         retry: true,
         settingsAdvice: 'Try again is on the library screen.',
       };
@@ -88,7 +102,9 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
       return {
         lead: 'Your library is inside an osu! folder:',
         path: problem.folder,
-        advice: 'Move it to a folder outside osu!. The files of osu! itself stay as they are.',
+        advice:
+          aboutSongs(problem.songs) +
+          'Move it to a folder outside osu!. The files of osu! itself stay as they are.',
         retry: false,
         settingsAdvice: 'Choose Change… to move it out.',
       };
@@ -97,6 +113,6 @@ export function libraryProblemWords(problem: LibraryProblem): ProblemWords {
 
 export function canReset({ fixed, isDefault, problem }: LibraryLocation): boolean {
   const kept =
-    problem?.kind === 'insideOsu' || problem?.kind === 'writesOsu' || problem?.kind === 'newer';
+    problem !== null && ['insideOsu', 'writesOsu', 'folderAway', 'newer'].includes(problem.kind);
   return !fixed && (!isDefault || (problem !== null && !kept));
 }
