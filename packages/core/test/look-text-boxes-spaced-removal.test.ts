@@ -128,8 +128,10 @@ const PLACES: readonly Place[] = [
   {
     name: 'the labels of the combo and the score of the results card for vertical videos',
     ids: /^(combo|score)-label$/,
-    // Over their numbers or with half a row between, so nothing runs into anything without `fitSpacing`.
-    expect: [],
+    expect: [
+      { pack: 'builtin:results.arcade-vertical', rule: 'same-row', a: 'score-label', b: 'score' },
+    ],
+    fonts: ['body=newsreader'],
   },
   {
     name: 'the unit of the speed of a key',
