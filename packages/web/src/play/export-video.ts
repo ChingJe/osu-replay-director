@@ -76,9 +76,9 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         state: project.state!,
         without,
         youtubeFiles: youtubeFilesOf({
-          design: () => project.state!.committed.thumbnail,
-          save: (draw) => ctx.skins.saveThumbnail(draw),
-          templates: () => project.state!.committed.youtube,
+          design: () => pressed.thumbnail,
+          save: (draw) => ctx.skins.saveThumbnail(draw, pressed.thumbnail),
+          templates: () => pressed.youtube,
           projectData: (query) => asked.loaded!.studio.thumbnailHost.projectData(query),
           retry: () => asked.loaded!.studio.thumbnailHost.retry(),
         }),

@@ -4,6 +4,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EditTimeline } from '@ord/core/edit';
+import { youtubeFilesOf } from '../src/thumbnail/youtube-files.ts';
 import { newTimeline } from './project-fixtures.ts';
 
 const calls = vi.hoisted(() => ({
@@ -15,6 +16,7 @@ const calls = vi.hoisted(() => ({
 vi.mock('../src/export/play-online.ts', () => ({ previewJobOnline: calls.previewJobOnline }));
 vi.mock('../src/export-ui/export-host.ts', () => ({ openProjectExport: calls.openProjectExport }));
 vi.mock('../src/export/export-source.ts', () => ({ exportSourceOf: () => Promise.resolve({}) }));
+vi.mock('../src/thumbnail/youtube-files.ts', () => ({ youtubeFilesOf: vi.fn() }));
 vi.mock('../src/ui/toast.ts', () => ({ showToast: calls.toast }));
 vi.mock('../src/prefs/prefs-store.ts', () => ({ loadPrefs: () => ({}) }));
 
@@ -67,6 +69,26 @@ describe('the export of the playback on screen', () => {
     expect(job.project).toBe(pressed);
     expect(job.drawsPlace).toBe(drawsPlace);
     expect(calls.toast).not.toHaveBeenCalled();
+  });
+
+  it('has its thumbnail and texts made of the project as it was when asked', async () => {
+    const ctx = contextOf();
+    const saveThumbnail = vi.fn();
+    Object.assign(ctx.skins, { saveThumbnail });
+    const project = (name: string) =>
+      ({ timeline: newTimeline(), auto: {}, thumbnail: { name }, youtube: { name } }) as never;
+    const state = ctx.project.state as unknown as { committed: object };
+    state.committed = project('Asked');
+    calls.previewJobOnline.mockImplementation(async () => {
+      state.committed = project('Edited');
+      return TOLD;
+    });
+    await exportVideoOf(ctx)();
+    const source = vi.mocked(youtubeFilesOf).mock.calls.at(-1)![0];
+    expect([source.design(), source.templates()]).toEqual([{ name: 'Asked' }, { name: 'Asked' }]);
+    const draw = vi.fn();
+    await source.save(draw);
+    expect(saveThumbnail).toHaveBeenCalledWith(draw, { name: 'Asked' });
   });
 
   it('has a skin that is gone replaced in the project before that', async () => {

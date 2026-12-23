@@ -774,6 +774,41 @@ describe('the thumbnail saved as a picture', () => {
     await close();
   });
 
+  it('of a design the studio changed since is that design, asked about for its own skin', async () => {
+    const { state, skins, close } = await open(id);
+    const pressed = { ...state.committed.thumbnail, styleHidden: true };
+    expect(await skins.saveThumbnail(save, pressed)).toBe(pressed);
+    state.commit({ thumbnail: withThumbnailSkin(pressed, null) }, 'Mod icons');
+    const { thumbnail } = state.committed;
+    expect(await skins.saveThumbnail(save, pressed)).toBe(pressed);
+    expect(world.questions).toEqual([]);
+
+    world.presence.set(ICONS, { state: 'away', name: 'Icons', reason: 'unreadable' });
+    expect((await skins.saveThumbnail(save, pressed))!.skinId).toBeUndefined();
+    expect(world.questions).toEqual([[ICONS]]);
+    expect(world.made).toEqual(['thumbnail']);
+    world.answer = false;
+    expect(await skins.saveThumbnail(save, pressed)).toBeNull();
+    expect(state.committed.thumbnail).toBe(thumbnail);
+    await close();
+  });
+
+  it('of a design whose skin is gone takes text badges, each time it is made', async () => {
+    const { state, skins, close } = await open(id);
+    const pressed = { ...state.committed.thumbnail, styleHidden: true };
+    world.presence.set(ICONS, GONE);
+    const release = skins.hold();
+    for (let made = 0; made < 2; made++) {
+      const saved = await skins.saveThumbnail(save, pressed);
+      expect(saved).toMatchObject({ styleHidden: true });
+      expect(saved!.skinId).toBeUndefined();
+    }
+    expect(state.committed.thumbnail.skinId).toBeUndefined();
+    expect(world.questions).toEqual([]);
+    release();
+    await close();
+  });
+
   it('is not saved when the user cancels', async () => {
     world.presence.set(ICONS, { state: 'away', name: 'Icons', reason: 'unreadable' });
     world.answer = false;
