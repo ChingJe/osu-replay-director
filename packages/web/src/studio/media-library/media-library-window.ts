@@ -105,7 +105,20 @@ class LibraryWindow {
     class: 'library__status',
     attrs: { 'data-library-status': '', role: 'status' },
   });
-  readonly #totals = el('span', { attrs: { 'data-library-totals': '' } });
+  readonly #totals = el('span', {
+    class: 'library__totals',
+    attrs: { 'data-library-totals': '' },
+  });
+  readonly #clear = el('button', {
+    class: 'btn btn--sm btn--ghost library__clear',
+    text: 'Clear',
+    attrs: {
+      type: 'button',
+      'data-action': 'clear-selection',
+      'data-tip': 'Select nothing',
+      hidden: '',
+    },
+  });
   readonly #shown = el('span', { class: 'faint', attrs: { 'data-library-shown': '' } });
   readonly #tools = new Map<LibraryAction, HTMLButtonElement>();
   #files: LibraryFile[] = [];
@@ -191,7 +204,11 @@ class LibraryWindow {
       attrs: { type: 'button', 'data-action': 'cancel' },
     });
     close.addEventListener('click', dialog.close);
-    dialog.footer.append(this.#totals, this.#status, close);
+    this.#clear.addEventListener('click', () => {
+      this.#selected.clear();
+      this.#showSelection();
+    });
+    dialog.footer.append(this.#totals, this.#clear, this.#status, close);
     this.#wire();
     void this.#load().then(() => this.#list.focus());
   }
@@ -602,6 +619,9 @@ class LibraryWindow {
       button.setAttribute('aria-disabled', String(!enabled));
       button.dataset.tip = tip;
     }
+    if (selected.length === 0 && document.activeElement === this.#clear)
+      this.#list.focus({ preventScroll: true });
+    this.#clear.hidden = selected.length === 0;
     this.#totals.hidden = this.#away;
     const totals = libraryTotals(this.#files);
     this.#totals.textContent = `${plural(totals.files, 'file')} · ${formatBytes(totals.bytes)} in the library${

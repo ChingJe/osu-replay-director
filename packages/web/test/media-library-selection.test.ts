@@ -151,3 +151,37 @@ describe('a double click on a box in the media library window', () => {
     },
   );
 });
+
+describe('the Clear button of the media library window', () => {
+  const clear = (): FakeElement => find('[data-action="clear-selection"]');
+
+  it('shows only while something is selected', () => {
+    expect(clear().hidden).toBe(true);
+    press(row('a'));
+    expect(clear().hidden).toBe(false);
+    press(row('a'), { ctrlKey: true });
+    expect(clear().hidden).toBe(true);
+  });
+
+  it.each([[['a']], [['a', 'b']], [ALL]])(
+    'takes the selection of %j away and gives the list the focus',
+    (before) => {
+      select(before);
+      clear().focus();
+      clear().click();
+      expect(selected()).toEqual([]);
+      expect(clear().hidden).toBe(true);
+      expect(FakeElement.focused).toBe(find('[data-library-list]'));
+    },
+  );
+
+  it('gives the list the focus when a search takes the last file selected away', () => {
+    press(row('a'));
+    clear().focus();
+    const search = find('[data-library-search]') as FakeElement & { value: string };
+    search.value = 'b.wav';
+    search.dispatch('input');
+    expect(clear().hidden).toBe(true);
+    expect(FakeElement.focused).toBe(find('[data-library-list]'));
+  });
+});

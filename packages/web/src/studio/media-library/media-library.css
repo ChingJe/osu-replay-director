@@ -193,6 +193,20 @@
   color: var(--color-text-3);
   text-align: center;
 }
+.library__totals {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.library__clear {
+  flex: none;
+}
+/* Keeps its place: a long message beside it would wrap anew, and the bar change its height. */
+.library__clear.btn[hidden] {
+  display: inline-flex;
+  visibility: hidden;
+}
 .library__status {
   flex: 1;
   min-width: 0;

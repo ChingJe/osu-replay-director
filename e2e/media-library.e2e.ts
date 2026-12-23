@@ -34,6 +34,7 @@ import {
 } from './library-window.ts';
 import { PANEL, closeOpenDialogs, confirmImportPanel, openImportPanel } from './media-panel.ts';
 import { savedProject } from './saved.ts';
+import { waitForStableLayout } from './layout.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
 
@@ -322,10 +323,31 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     expect(below).toBeLessThan(area.y + area.height);
     await page.mouse.click(area.x + area.width / 2, below);
     expect(await ticked()).toEqual(five);
+    // Clear takes them all away, and nothing moves as it comes and goes, also in a small window.
+    const clear = page.locator(`${LIBRARY} [data-action="clear-selection"]`);
+    const places = (): Promise<unknown> =>
+      page.$$eval(
+        `${LIBRARY} [data-library-action], ${LIBRARY} [data-action="cancel"], ${LIBRARY} .dialog__foot`,
+        (nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON() as unknown),
+      );
+    for (const width of [1600, 1280, 800]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await waitForStableLayout(page, [LIBRARY]);
+      await selectFiles(page, five);
+      expect(await clear.isVisible()).toBe(true);
+      const shown = await places();
+      await shot(`clear-${width}`);
+      await clear.click();
+      expect(await clear.isVisible()).toBe(false);
+      expect(await places()).toEqual(shown);
+      expect(await ticked()).toEqual([]);
+      expect(await list.evaluate((node) => node === document.activeElement)).toBe(true);
+    }
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    // Esc closes the window.
+    await selectFiles(page, five);
     await page.keyboard.press('Escape');
     await page.waitForSelector(LIBRARY, { state: 'detached' });
-    await openLibraryFromMedia(page);
-    expect(await ticked()).toEqual([]);
     await originalsIntact();
   });
 
