@@ -43,7 +43,12 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
   const { ink, muted } = rowInk(tokens);
   const right = (from: number): string => `var(--contentWidth) - ${from}`;
   const small = (spec: Parameters<typeof setLabel>[1]): StyleNode =>
-    setLabel(tokens, { shrink: 'both', ...spec, colour: spec.colour ?? muted, fitsSpacing: true });
+    setLabel(tokens, {
+      shrink: 'both',
+      fitsSpacing: true,
+      ...spec,
+      colour: spec.colour ?? muted,
+    });
   const modBadge: ModBadgeLook = {
     fill: 'alpha(theme.text, 0.14)',
     text: (spec) =>
@@ -176,7 +181,7 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
         lines: 4,
         middle: 23,
         size: tokens.ramp.label,
-        text: ({ size, ...spec }) => ({ ...small(spec), size }),
+        text: ({ size, ...spec }) => ({ ...small({ ...spec, fitsSpacing: false }), size }),
         iconsHeight: 41,
         badge: modBadge,
         speedInk: muted,

@@ -882,17 +882,17 @@ group#fit 0,0 0x0
             text#accuracy 240,33 0x0 "99.00%" body 12 w500 right/middle #f2efe8@0.62
             group#mod-lines 258,0 32x0
               group#mod-line-0 -14,2.45 46x12
-                group#mod-line-0-fit 14.28,2.1 31.72x7.8
-                  text#mod-line-0-text 0,3.9 0x0 "HDDT" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.8 shift 0,0.56
+                group#mod-line-0-fit 13.74,2.03 32.26x7.93
+                  text#mod-line-0-text 0,3.97 0x0 "HDDT" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.93 shift 0,0.57
               group#mod-line-1 -14,12.15 46x12
-                group#mod-line-1-fit 14.28,2.1 31.72x7.8
-                  text#mod-line-1-text 0,3.9 0x0 "HRFL" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.8 shift 0,0.56
+                group#mod-line-1-fit 13.74,2.03 32.26x7.93
+                  text#mod-line-1-text 0,3.97 0x0 "HRFL" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.93 shift 0,0.57
               group#mod-line-2 -14,21.85 46x12
-                group#mod-line-2-fit 14.28,2.1 31.72x7.8
-                  text#mod-line-2-text 0,3.9 0x0 "NFSO" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.8 shift 0,0.56
+                group#mod-line-2-fit 13.74,2.03 32.26x7.93
+                  text#mod-line-2-text 0,3.97 0x0 "NFSO" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.93 shift 0,0.57
               group#mod-line-last -14,31.55 46x12
-                group#mod-line-last-fit 14.28,2.1 31.72x7.8
-                  text#mod-line-last-text 0,3.9 0x0 "SDTD" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.8 shift 0,0.56
+                group#mod-line-last-fit 13.74,2.03 32.26x7.93
+                  text#mod-line-last-text 0,3.97 0x0 "SDTD" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.93 shift 0,0.57
       group#row 0,46 304x46
         group#content 14,0 290x46
           group#others 0,0 0x0 opacity 0.6
@@ -983,17 +983,17 @@ group#fit 0,0 0x0
             text#accuracy 240,33 0x0 "97.00%" body 12 w500 right/middle #f2efe8@0.62
             group#mod-lines 258,0 32x0
               group#mod-line-0 -14,2.45 46x12
-                group#mod-line-0-fit 14.28,2.1 31.72x7.8
-                  text#mod-line-0-text 0,3.9 0x0 "HDDT" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.8 shift 0,0.56
+                group#mod-line-0-fit 13.74,2.03 32.26x7.93
+                  text#mod-line-0-text 0,3.97 0x0 "HDDT" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.93 shift 0,0.57
               group#mod-line-1 -14,12.15 46x12
-                group#mod-line-1-fit 14.28,2.1 31.72x7.8
-                  text#mod-line-1-text 0,3.9 0x0 "HRFL" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.8 shift 0,0.56
+                group#mod-line-1-fit 13.74,2.03 32.26x7.93
+                  text#mod-line-1-text 0,3.97 0x0 "HRFL" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.93 shift 0,0.57
               group#mod-line-last -14,21.85 46x12
-                group#mod-line-last-fit 0,2.1 46x7.8
-                  text#mod-line-last-text 0,3.9 0x0 "NFSOSDTD" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.8 shift 0,0.56
+                group#mod-line-last-fit 0,2.03 46x7.93
+                  text#mod-line-last-text 0,3.97 0x0 "NFSOSDTD" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.93 shift 0,0.57
               group#mod-line-speed -14,31.55 46x12
-                group#mod-line-speed-fit 6.34,2.1 39.66x7.8
-                  text#mod-line-speed-text 0,3.9 0x0 "1.15×" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.8 shift 0,0.56
+                group#mod-line-speed-fit 5.67,2.03 40.33x7.93
+                  text#mod-line-speed-text 0,3.97 0x0 "1.15×" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.93 shift 0,0.57
       group#row 0,276 304x46
         group#content 14,0 290x46
           group#others 0,0 0x0 opacity 0.6
@@ -1008,17 +1008,17 @@ group#fit 0,0 0x0
             text#accuracy 240,33 0x0 "96.60%" body 12 w500 right/middle #f2efe8@0.62
             group#mod-lines 258,0 32x0
               group#mod-line-0 -14,2.45 46x12
-                group#mod-line-0-fit 14.28,2.1 31.72x7.8
-                  text#mod-line-0-text 0,3.9 0x0 "EZHD" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.8 shift 0,0.56
+                group#mod-line-0-fit 13.74,2.03 32.26x7.93
+                  text#mod-line-0-text 0,3.97 0x0 "EZHD" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.93 shift 0,0.57
               group#mod-line-1 -14,12.15 46x12
-                group#mod-line-1-fit 14.28,2.1 31.72x7.8
-                  text#mod-line-1-text 0,3.9 0x0 "HTFL" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.8 shift 0,0.56
+                group#mod-line-1-fit 13.74,2.03 32.26x7.93
+                  text#mod-line-1-text 0,3.97 0x0 "HTFL" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.93 shift 0,0.57
               group#mod-line-last -14,21.85 46x12
-                group#mod-line-last-fit 30.14,2.1 15.86x7.8
-                  text#mod-line-last-text 0,3.9 0x0 "NF" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.8 shift 0,0.56
+                group#mod-line-last-fit 29.87,2.03 16.13x7.93
+                  text#mod-line-last-text 0,3.97 0x0 "NF" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.93 shift 0,0.57
               group#mod-line-speed -14,31.55 46x12
-                group#mod-line-speed-fit 6.34,2.1 39.66x7.8
-                  text#mod-line-speed-text 0,3.9 0x0 "0.60×" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.8 shift 0,0.56
+                group#mod-line-speed-fit 5.67,2.03 40.33x7.93
+                  text#mod-line-speed-text 0,3.97 0x0 "0.60×" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.93 shift 0,0.57
       group#row 0,322 304x46
         group#content 14,0 290x46
           group#others 0,0 0x0 opacity 0.6
@@ -1032,17 +1032,17 @@ group#fit 0,0 0x0
             text#accuracy 240,33 0x0 "96.20%" body 12 w500 right/middle #f2efe8@0.62
             group#mod-lines 258,0 32x0
               group#mod-line-0 -14,2.45 46x12
-                group#mod-line-0-fit 14.28,2.1 31.72x7.8
-                  text#mod-line-0-text 0,3.9 0x0 "HDDT" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.8 shift 0,0.56
+                group#mod-line-0-fit 13.74,2.03 32.26x7.93
+                  text#mod-line-0-text 0,3.97 0x0 "HDDT" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.93 shift 0,0.57
               group#mod-line-1 -14,12.15 46x12
-                group#mod-line-1-fit 14.28,2.1 31.72x7.8
-                  text#mod-line-1-text 0,3.9 0x0 "HRFL" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.8 shift 0,0.56
+                group#mod-line-1-fit 13.74,2.03 32.26x7.93
+                  text#mod-line-1-text 0,3.97 0x0 "HRFL" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.93 shift 0,0.57
               group#mod-line-2 -14,21.85 46x12
-                group#mod-line-2-fit 14.28,2.1 31.72x7.8
-                  text#mod-line-2-text 0,3.9 0x0 "NFSO" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.8 shift 0,0.56
+                group#mod-line-2-fit 13.74,2.03 32.26x7.93
+                  text#mod-line-2-text 0,3.97 0x0 "NFSO" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.93 shift 0,0.57
               group#mod-line-last -14,31.55 46x12
-                group#mod-line-last-fit 0,2.1 46x7.8
-                  text#mod-line-last-text 0,3.9 0x0 "SDTDMR" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.8 shift 0,0.56
+                group#mod-line-last-fit 0,2.03 46x7.93
+                  text#mod-line-last-text 0,3.97 0x0 "SDTDMR" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.93 shift 0,0.57
     text#footer 44,380 0x0 "sorted by score" display 15 w400 italic left/middle #f2efe8@0.62
 
 ## row-mod-icon-lines
@@ -1173,8 +1173,8 @@ group#fit 0,0 0x0
                       group#mod-last 38.71,0 20.71x16
                         image#mod-icon-last 0,0 20.71x16 modIcon:HR|skin:a contain
               group#mod-icons-speed 0,25.6 32x12
-                group#mod-icons-speed-fit 0,2.1 32x7.8
-                  text#mod-icons-speed-text 0,3.9 0x0 "1.15×" body 11.33 w500 left/middle #ff4f1f cap 7.8 shift 0,0.56
+                group#mod-icons-speed-fit 0,2.03 32x7.93
+                  text#mod-icons-speed-text 0,3.97 0x0 "1.15×" body 11.33 w500 left/middle #ff4f1f cap 7.93 shift 0,0.57
       group#row 0,184 304x46
         group#content 14,0 290x46
           group#others 0,0 0x0 opacity 0.6
@@ -1246,8 +1246,8 @@ group#fit 0,0 0x0
                       group#mod-last 62.12,0 20.71x16
                         image#mod-icon-last 0,0 20.71x16 modIcon:TD|skin:a contain
               group#mod-icons-speed 0,32.83 32x12
-                group#mod-icons-speed-fit 0,2.1 32x7.8
-                  text#mod-icons-speed-text 0,3.9 0x0 "1.15×" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.8 shift 0,0.56
+                group#mod-icons-speed-fit 0,2.03 32x7.93
+                  text#mod-icons-speed-text 0,3.97 0x0 "1.15×" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.93 shift 0,0.57
       group#row 0,276 304x46
         group#content 14,0 290x46
           group#others 0,0 0x0 opacity 0.6
@@ -1286,8 +1286,8 @@ group#fit 0,0 0x0
                       group#mod-last 0,0 20.71x16
                         image#mod-icon-last 0,0 20.71x16 modIcon:NF|skin:a contain
               group#mod-icons-speed 0,32.83 32x12
-                group#mod-icons-speed-fit 0,2.1 32x7.8
-                  text#mod-icons-speed-text 0,3.9 0x0 "0.60×" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.8 shift 0,0.56
+                group#mod-icons-speed-fit 0,2.03 32x7.93
+                  text#mod-icons-speed-text 0,3.97 0x0 "0.60×" body 11.33 w500 left/middle #f2efe8@0.62 cap 7.93 shift 0,0.57
       group#row 0,322 304x46
         group#content 14,0 290x46
           group#others 0,0 0x0 opacity 0.6
