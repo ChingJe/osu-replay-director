@@ -102,7 +102,7 @@ const ACCURACIES = [
   ['100.00', 'SS'],
   ['100.00', 'SSH'],
 ] as const;
-const accuracyOf = ([text, grade]: (typeof ACCURACIES)[number]): Record<string, Value> => ({
+const accuracyOf = (text: string, grade: string): Record<string, Value> => ({
   accuracy: Number(text) / 100,
   'accuracy.text': text,
   grade,
@@ -174,7 +174,7 @@ describe.each(['arc', 'visor'] as const)(
   'the accuracy and the place of %s side by side',
   (look) => {
     it.each(ACCURACIES)('have 12 px between them at %s%% %s', (...shown) => {
-      const values = accuracyOf(shown);
+      const values = accuracyOf(...shown);
       const [accuracy, board] = [
         inkIn(look, 'accuracy', values),
         inkIn(look, 'leaderboard', values),
@@ -191,7 +191,7 @@ describe.each(['arc', 'visor'] as const)(
 
 describe('the accuracy of riso on its sheet', () => {
   it.each(ACCURACIES)('has room round its letters at %s%% %s', (...shown) => {
-    const ink = inkIn('riso', 'accuracy', accuracyOf(shown));
+    const ink = inkIn('riso', 'accuracy', accuracyOf(...shown));
     const sheet = ink.find(({ id }) => id === 'plate-paper')!;
     const letters = ink.filter((found) => found.letters);
     expect(Math.min(...letters.map(({ x0 }) => x0)) - sheet.x0).toBeGreaterThanOrEqual(16);
@@ -199,8 +199,9 @@ describe('the accuracy of riso on its sheet', () => {
   });
 
   it('writes the number as large at 100% as below it', () => {
-    const [usual, full] = [ACCURACIES[0], ACCURACIES[1]].map((shown) => {
-      const value = inkIn('riso', 'accuracy', accuracyOf(shown)).find(({ id }) => id === 'value')!;
+    const [usual, full] = [ACCURACIES[0], ACCURACIES[1]].map(([text, grade]) => {
+      const ink = inkIn('riso', 'accuracy', accuracyOf(text, grade));
+      const value = ink.find(({ id }) => id === 'value')!;
       return value.y1 - value.y0;
     });
     expect(full).toBeCloseTo(usual!, 3);
