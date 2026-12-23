@@ -124,6 +124,33 @@ describe.each(['verify', 'settings', 'switch', 'reopen'] as const)(
   },
 );
 
+it('writes over no file that comes into the new folder during the copying', async () => {
+  const target = path.join(root, 'new');
+  const theirs = path.join(target, SET);
+  const before = await snapshotTree(old);
+  const beforeStep = async (step: MoveStep, file?: string) => {
+    if (step === 'copy' && file === SET) await writeFile(theirs, 'theirs');
+  };
+  const location = moveService({ library, settingsFile, defaultDir: old }, { beforeStep });
+  await expect(location.move(target)).rejects.toThrow();
+  expect(await readFile(theirs, 'utf8')).toBe('theirs');
+  expect(await snapshotTree(old)).toEqual(before);
+});
+
+it('goes on to the new folder when the old one is gone at the moment of failing', async () => {
+  const target = path.join(root, 'new');
+  const before = await textsIn([old]);
+  const beforeStep = async (step: MoveStep) => {
+    if (step !== 'switch') return;
+    await rename(old, path.join(root, 'moved off'));
+    throw new Error('the step failed');
+  };
+  await moveService({ library, settingsFile, defaultDir: old }, { beforeStep }).move(target);
+  expect(library.dataDir()).toBe(target);
+  expect((await readLibrarySettings(settingsFile)).dir).toBe(target);
+  expect(await textsIn([target])).toEqual(expect.arrayContaining(before));
+});
+
 describe('a reset while the new place of a move is away', () => {
   /** Ends a move from `from` at `step`, takes the new folder away and starts again. */
   async function interrupted(

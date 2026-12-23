@@ -4,9 +4,11 @@ import { expect, it } from 'vitest';
 
 const FOLDER = path.join(import.meta.dirname, '..', 'src', 'library');
 const REMOVES = /\b(?:rm|rmdir|unlink)(?:Sync)?\b/;
+const OVERWRITES =
+  /(?<![.#\w])(?:rename|copyFile|writeFile|appendFile|writeFileAtomic|cp|truncate|open)(?:Sync)?\(/;
 
 /** Every line that removes something, by file. What is not `removeTwin`'s is no file of the user. */
-const ALLOWED: Record<string, string[]> = {
+const REMOVALS: Record<string, string[]> = {
   'remove-twin.ts': ['await unlink(files[0]);', 'await rmdir(folder);'],
   // `library-move.json`, the record of the move.
   'move-record.ts': ['if (nothing) return rm(this.#file, { force: true });'],
@@ -19,26 +21,84 @@ const ALLOWED: Record<string, string[]> = {
   ],
 };
 
-function removals(file: string): string[] {
-  const text = readFileSync(path.join(FOLDER, file), 'utf8');
-  return text
-    .replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')
-    .replace(/^import \{[^}]*\} from .*$/gm, (line) => (line.includes(' as ') ? line : ''))
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => REMOVES.test(line));
+/** Every line that could write over something. A folder is renamed over an empty one at most. */
+const WRITES: Record<string, string[]> = {
+  'library-location.ts': [
+    // Never over a file: see the test of `COPYFILE_EXCL`.
+    'await copyFile(',
+    'await rename(aside, from);',
+    'await retryWhileLocked(() => rename(from, aside), { delaysMs: RENAME_RETRY_DELAYS_MS });',
+  ],
+  'old-library.ts': [
+    'await retryWhileLocked(() => rename(aside, before), { delaysMs: RENAME_RETRY_DELAYS_MS });',
+  ],
+  'library-setting.ts': [
+    // `app-settings.json`.
+    'await writeFileAtomic(file, JSON.stringify(json, null, 2));',
+    'await retryWhileLocked(() => rename(candidates[0]!, folder), {',
+  ],
+  // `library-move.json`.
+  'move-record.ts': ['await writeFileAtomic(this.#file, textOf(next));'],
+  // The file made to see whether a folder can be written.
+  'move-fs.ts': ["await writeFile(probe, '');"],
+};
+
+/** What is imported from files outside this folder that remove something. */
+const IMPORTED: Record<string, string[]> = {
+  // Removes the unfinished imports in the scratch folder of the library that opens.
+  'imported.ts': ['recoverScratch', 'SongLibrary'],
+  // Removes only its own temporary file.
+  'library-setting.ts': ['writeFileAtomic', 'keepCopy'],
+  'move-record.ts': ['writeFileAtomic'],
+  // Read names, and touch no file.
+  'own-names.ts': ['atomicTemporaryTarget', 'asideOriginal'],
+};
+
+const files = readdirSync(FOLDER);
+const codeOf = (file: string): string =>
+  readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
+
+function linesWith(pattern: RegExp): Record<string, string[]> {
+  const found = files.flatMap((file) => {
+    const lines = codeOf(path.join(FOLDER, file))
+      .replace(/^import \{[^}]*\} from .*$/gm, (line) => (line.includes(' as ') ? line : ''))
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => pattern.test(line));
+    return lines.length === 0 ? [] : [[file, lines] as const];
+  });
+  return Object.fromEntries(found);
 }
 
 it('removes files and folders in one place, and otherwise only what the app made for itself', () => {
-  const found = readdirSync(FOLDER).flatMap((file) => {
-    const lines = removals(file);
-    return lines.length === 0 ? [] : [[file, lines] as const];
+  expect(linesWith(REMOVES)).toEqual(REMOVALS);
+});
+
+it('writes over nothing of the user', () => {
+  expect(linesWith(OVERWRITES)).toEqual(WRITES);
+  for (const file of files)
+    for (const [call] of codeOf(path.join(FOLDER, file)).matchAll(/\bcopyFile\([^;]*;/g))
+      expect(call).toContain('constants.COPYFILE_EXCL');
+});
+
+it('imports nothing else that removes files', () => {
+  const found = files.flatMap((file) => {
+    const imports = codeOf(path.join(FOLDER, file)).matchAll(
+      /^import \{([^}]*)\} from '(\.\.\/[^']+)';/gm,
+    );
+    const names = [...imports].flatMap(([, list, from]) =>
+      REMOVES.test(codeOf(path.join(FOLDER, from!)))
+        ? list!.split(',').flatMap((name) => name.trim() || [])
+        : [],
+    );
+    return names.length === 0 ? [] : [[file, names.sort()] as const];
   });
-  expect(Object.fromEntries(found)).toEqual(ALLOWED);
+  const sorted = Object.entries(IMPORTED).map(([file, names]) => [file, names.toSorted()]);
+  expect(Object.fromEntries(found)).toEqual(Object.fromEntries(sorted));
 });
 
 it('names every function of the file system it uses', () => {
-  for (const file of readdirSync(FOLDER)) {
+  for (const file of files) {
     const text = readFileSync(path.join(FOLDER, file), 'utf8');
     expect(text, file).not.toMatch(/import (?:\* as )?\w+ from 'node:fs|import\('node:fs/);
   }
