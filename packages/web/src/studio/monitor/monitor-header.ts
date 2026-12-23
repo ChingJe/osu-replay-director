@@ -1,7 +1,7 @@
 /**
  * The header over the studio's monitor: its title, the scene it shows, the fit, the range a loop
- * plays while Loop is on, the marks about the frame and the project (see `monitor-badges.ts`) and
- * the safe areas' control.
+ * plays while Loop is on, the marks about the website's data (`website-mark.ts`), the frame and
+ * the project (`monitor-badges.ts`) and the safe areas' control.
  */
 
 import type { FrameShape } from '@ord/core';
@@ -17,6 +17,9 @@ import type { CustomAreasHost } from './custom-areas.ts';
 import { monitorBadges } from './monitor-badges.ts';
 import type { MonitorZoom } from './monitor-zoom.ts';
 import { MoveToEdgesButton } from './move-to-edges.ts';
+import { WebsiteMark } from './website-mark.ts';
+import type { WebsiteMarkHost } from './website-mark.ts';
+import type { WebsiteBadge } from '../../project/website-hint.ts';
 import { ZOOM_STEPS, exceedsQuickPicture, zoomLabel } from './monitor-zoom-model.ts';
 import { PREVIEW_SHORT_SIDE } from '../preview/preview-size.ts';
 import type { InOut } from '../../project/project.ts';
@@ -40,6 +43,8 @@ export interface HeaderMarks {
   /** Whether any audio track is soloed. */
   readonly solo: boolean;
   readonly shape: FrameShape;
+  /** What the video lacks of the website; null when there is nothing to say. */
+  readonly website: WebsiteBadge | null;
 }
 
 /** The readout of play waiting for the loudness gain ("Measuring loudness… 43 %"); empty when it does not wait. */
@@ -60,6 +65,7 @@ export function exactText(progress: number | null): string {
 /** What the header gives up when it is too narrow, in order. */
 const FIT_STEPS = [
   'studio-monhead--icons',
+  'studio-monhead--mark',
   'studio-monhead--bare',
   'studio-monhead--short',
 ] as const;
@@ -76,6 +82,7 @@ export interface MonitorHeaderHost {
   toggleSafeAreas(): boolean;
   readonly platformAreas: PlatformAreasHost;
   readonly state: StudioState;
+  readonly website: WebsiteMarkHost;
   saveFrame(): void;
 }
 
@@ -87,6 +94,7 @@ export class MonitorHeader {
   private readonly exact: HTMLElement;
   private readonly loudness: HTMLElement;
   private readonly badges: HTMLElement;
+  private readonly website: WebsiteMark;
   private readonly saveButton: HTMLButtonElement;
   private frameReady = false;
   private saving = false;
@@ -104,8 +112,12 @@ export class MonitorHeader {
   /** What the readouts and badges show now (to measure the header only when it changes). */
   private marksShown = '';
 
-  constructor({ toggleSafeAreas, platformAreas, zoom, state, saveFrame }: MonitorHeaderHost) {
+  constructor(host: MonitorHeaderHost) {
+    const { toggleSafeAreas, platformAreas, zoom, state, saveFrame } = host;
     this.zoom = zoom;
+    this.website = new WebsiteMark(host.website, () =>
+      this.zoomMenu.element.querySelector('button'),
+    );
     this.saveButton = el(
       'button',
       {
@@ -238,6 +250,7 @@ export class MonitorHeader {
         this.scene,
       ]),
       this.zoomMenu.element,
+      this.website.element,
       this.sharp,
       this.loop,
       this.dropped,
@@ -261,9 +274,10 @@ export class MonitorHeader {
       );
     classList.remove(...FIT_STEPS);
     for (const step of FIT_STEPS) {
-      if (fits()) return;
+      if (fits()) break;
       classList.add(step);
     }
+    this.website.tip(classList.contains('studio-monhead--mark'));
   }
 
   /** The menu's options: Fit with the zoom it comes to now, the steps, and the zoom the picture has when it is none of them. */
@@ -372,7 +386,8 @@ export class MonitorHeader {
       );
     }
     const loop = marks.looping ? range : '';
-    const marksShown = [marks.shape, loop, dropped, exact, wait, shown].join('|');
+    const website = this.website.update(marks.website);
+    const marksShown = [marks.shape, loop, dropped, exact, wait, shown, website].join('|');
     if (marksShown === this.marksShown) return;
     this.marksShown = marksShown;
     this.fit();

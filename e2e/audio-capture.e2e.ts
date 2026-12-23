@@ -71,6 +71,7 @@ async function floats(folder: string, name: string): Promise<{ left: Float32Arra
 describe('the audio capture', () => {
   it('writes the taps, the events and the summary when Ctrl+Alt+Shift+D is pressed', async () => {
     expect(await page.inputValue('[data-studio="listen-volume"]')).toBe(String(LISTEN));
+    await page.waitForFunction(() => window.__ordTestPreview !== undefined);
     await page.evaluate(() => window.__ordTestPreview!.play());
     const from = await page.evaluate(() => window.__ordTestPreview!.status().time);
     await page.waitForFunction(

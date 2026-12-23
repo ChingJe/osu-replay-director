@@ -1,27 +1,21 @@
 /** What the video of a job is drawn without because the osu! website did not give it, for the user. */
 
-import {
-  beatmapFieldsOf,
-  playerFieldsOf,
-  resolveStyle,
-  rowIdOfScore,
-  shownPictureReads,
-  writesToken,
-} from '@ord/core';
-import type {
-  BoardOwner,
-  ExportBoard,
-  ExportOnline,
-  OsuUserSummary,
-  PlayerField,
-  StyleRegistry,
-} from '@ord/core';
-import { styledClipsOf } from '@ord/core/edit';
-import type { EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
+import { rowIdOfScore } from '@ord/core';
+import type { ExportBoard, ExportOnline, OsuUserSummary, StyleRegistry } from '@ord/core';
+import type { EditTimeline } from '@ord/core/edit';
 import type { OnlineReads } from '../playback/online-play.ts';
 import { isLost } from '../playback/play-website.ts';
 import { INCOMPLETE_LEADERBOARD_MESSAGE } from '../playback/widget-sources.ts';
-import { currentStyles, packSourceOf } from '../render/pack/installed-packs.ts';
+import {
+  drawnClips,
+  drawsBeatmap,
+  drawsTopPlays,
+  picturesOf,
+  profileFields,
+  topPlayNames,
+} from '../project/website-needs.ts';
+import type { StyledClip } from '../project/website-needs.ts';
+import { currentStyles } from '../render/pack/installed-packs.ts';
 
 const failed = (what: string, requests = 'its request'): string =>
   `${what} missing: ${requests} to the osu! website failed.`;
@@ -45,61 +39,6 @@ export interface LackingJob {
   readonly online: Readonly<ExportOnline>;
   /** The beatmap's page on the website as the job's texts write it; empty when it is not known. */
   readonly page: string;
-}
-
-type StyledClip = ElementClip | SceneClip;
-
-/** The fields whose own values are put on the website's instead of in place of them. */
-const ADDED_TO: ReadonlySet<PlayerField> = new Set(['badges', 'monthly']);
-const OF_THE_PLAY: ReadonlySet<PlayerField> = new Set(['name', 'place']);
-
-const ownerOf = (clip: StyledClip): BoardOwner => ({
-  type: clip.kind === 'scene' ? clip.scene : clip.type,
-  styleId: clip.styleId,
-  options: clip.options,
-});
-
-function drawnClips(timeline: Readonly<EditTimeline>): StyledClip[] {
-  const video = timeline.video.filter((track) => !track.disabled);
-  return styledClipsOf({ video }).filter((clip) => !clip.disabled);
-}
-
-function picturesOf(clip: StyledClip): { player: boolean; rows: boolean } {
-  const pack = packSourceOf(clip.styleId);
-  if (pack === undefined) return { player: false, rows: false };
-  const reads = shownPictureReads(pack.manifest, clip.options);
-  return {
-    player: reads.player && clip.player?.avatar === undefined,
-    rows: reads.rows && clip.kind === 'element' && clip.type === 'leaderboard',
-  };
-}
-
-/** The values of the website's profile `clip` draws: those it has none of its own for. */
-function profileFields(styles: StyleRegistry, clip: StyledClip): PlayerField[] {
-  const pictures = picturesOf(clip);
-  return playerFieldsOf(styles, ownerOf(clip)).filter((field) => {
-    if (OF_THE_PLAY.has(field)) return false;
-    if (field === 'avatar') return pictures.player || pictures.rows;
-    return ADDED_TO.has(field) || clip.player?.[field] === undefined;
-  });
-}
-
-function drawsBeatmap(styles: StyleRegistry, clip: StyledClip, page: string): boolean {
-  if (page === '' && writesToken(styles, ownerOf(clip), 'beatmap_url')) return true;
-  return (
-    clip.kind === 'scene' &&
-    beatmapFieldsOf(styles, ownerOf(clip)).some((field) => clip.beatmap?.[field] === undefined)
-  );
-}
-
-/** The names a card's style reads of each of the player's best scores; none for another clip. */
-function topPlayNames(styles: StyleRegistry, clip: StyledClip): readonly string[] {
-  if (clip.kind !== 'scene' || clip.scene !== 'results') return [];
-  return resolveStyle(styles, 'results', clip.styleId).style?.reads?.items['online.topPlays'] ?? [];
-}
-
-function drawsTopPlays(styles: StyleRegistry, clip: StyledClip): boolean {
-  return topPlayNames(styles, clip).length > 0 || profileFields(styles, clip).includes('ppGain');
 }
 
 function lacksAvatar(

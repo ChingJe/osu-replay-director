@@ -74,6 +74,7 @@ export function splitPrefs(prefs: Prefs): { portable: SettingsObject; machine: S
     [UPDATE_CHECK_SETTING]: prefs.updateCheck,
     [API_REFRESH_SETTING]: prefs.apiRefreshMs,
     [EXPORT_NOTICES_SETTING]: prefs.exportNotices,
+    hideWebsiteDataBadge: prefs.hideWebsiteDataBadge,
     playback: { audioOffsetMs: playback.audioOffsetMs },
     export: {
       video: { encoder: exported.video.encoder },

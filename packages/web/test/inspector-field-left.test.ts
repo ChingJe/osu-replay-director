@@ -7,6 +7,8 @@ import type { LayoutRect } from '@ord/core';
 import { playfieldClipsOf } from '@ord/core/edit';
 import type { InspectorConfig } from '../src/studio/panel/inspector.ts';
 import type { PanelContext } from '../src/studio/panel/context.ts';
+import type { WebsiteHint } from '../src/project/website-hint.ts';
+import { NO_NEEDS } from '../src/project/website-needs.ts';
 import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
 import { newState } from './project-fixtures.ts';
 import { FAILED, wholeProject } from './skin-project.ts';
@@ -16,7 +18,8 @@ vi.mock('../src/studio/panel/clip-panel.ts', () => ({
     const field = document.createElement('input');
     const width = document.createElement('p');
     width.textContent = `width ${ctx.boxes.get('playfield')?.width ?? 'none'}`;
-    return [field, width];
+    const line = ctx.websiteLine('player', NO_NEEDS);
+    return [...(line === null ? [] : [line]), field, width];
   },
 }));
 
@@ -42,40 +45,68 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function shownInspector(website: object, playhead: () => number) {
+  const state = newState(wholeProject(), FAILED);
+  state.selectClip(playfieldClipsOf(state.timeline)[0]!.id);
+  const boxes = new Map<string, LayoutRect>();
+  const none: readonly unknown[] = [];
+  const inspector = new Inspector({
+    state,
+    seed: () => ({}),
+    facts: () => FAILED,
+    frameMs: () => 10,
+    replayMods: () => [],
+    drawnMods: () => [],
+    newRow: () => null,
+    boardsVersion: () => 0,
+    rowSelection: { subscribe: () => () => undefined, rowsFor: () => none },
+    rowPictures: () => ({}),
+    boxes: () => boxes,
+    sceneData: () => null,
+    playhead,
+    keys: () => ({ selection: null }),
+    website,
+  } as unknown as InspectorConfig);
+  const root = inspector.element as unknown as FakeElement;
+  FakeElement.body.append(root);
+  inspector.update();
+  const field = () => allOf(root, 'input')[0]!;
+  const leave = (): void => {
+    field().dispatch('focusout');
+    FakeElement.focused = null;
+    vi.runAllTimers();
+  };
+  return { inspector, root, boxes, field, leave };
+}
+
 describe('a box that is measured while a field has the focus', () => {
   it('is shown once the field is left, though nothing else changes', () => {
-    const state = newState(wholeProject(), FAILED);
-    state.selectClip(playfieldClipsOf(state.timeline)[0]!.id);
-    const boxes = new Map<string, LayoutRect>();
-    const none: readonly unknown[] = [];
-    const inspector = new Inspector({
-      state,
-      seed: () => ({}),
-      facts: () => FAILED,
-      frameMs: () => 10,
-      replayMods: () => [],
-      drawnMods: () => [],
-      newRow: () => null,
-      boardsVersion: () => 0,
-      rowSelection: { subscribe: () => () => undefined, rowsFor: () => none },
-      rowPictures: () => ({}),
-      boxes: () => boxes,
-      sceneData: () => null,
-      playhead: () => 0,
-      keys: () => ({ selection: null }),
-    } as unknown as InspectorConfig);
-    const root = inspector.element as unknown as FakeElement;
-    FakeElement.body.append(root);
-    inspector.update();
+    const website = { version: 0, hint: () => null };
+    const { inspector, root, boxes, field, leave } = shownInspector(website, () => 0);
     const shown = () => allOf(root, 'p')[0]!.textContent;
-    const field = allOf(root, 'input')[0]!;
-    field.focus();
+    field().focus();
     boxes.set('playfield', { x: 0, y: 0, width: 300, height: 100 });
     inspector.update();
     expect(shown()).toBe('width none');
-    field.dispatch('focusout');
-    FakeElement.focused = null;
-    vi.runAllTimers();
+    leave();
     expect(shown()).toBe('width 300');
+  });
+});
+
+describe('a line about the website’s data that changes while a field has the focus', () => {
+  it('stays while the panel is drawn again, and is drawn once the field is left', () => {
+    let hint: WebsiteHint = { text: 'before', action: null, warning: false };
+    let at = 0;
+    const website = { version: 0, hint: () => hint };
+    const { inspector, root, field, leave } = shownInspector(website, () => at);
+    const line = () => root.querySelector('.website-line')!.textContent;
+    field().focus();
+    hint = { ...hint, text: 'after' };
+    // The playhead moved: the panel is drawn again, typed in or not.
+    at = 100;
+    inspector.update();
+    expect(line()).toBe('before');
+    leave();
+    expect(line()).toBe('after');
   });
 });

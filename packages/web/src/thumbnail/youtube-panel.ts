@@ -19,6 +19,9 @@ import { helpButton } from '../help/help-button.ts';
 import { icon } from '../ui/icons.ts';
 import type { IconName } from '../ui/icons.ts';
 import type { ToastKind } from '../messages.ts';
+import { keepingFocus } from '../ui/keep-focus.ts';
+import { holdWhilePressed } from '../ui/press-hold.ts';
+import type { PressHold } from '../ui/press-hold.ts';
 import { unknownTokenWarning } from './tokens.ts';
 import { formatCount } from '../text-format.ts';
 
@@ -34,6 +37,8 @@ export interface YoutubePanelConfig {
   /** Keeps `text` as the template `field`: one step of the history. */
   commit(field: Field, text: string): void;
   toast(message: string, kind?: ToastKind): void;
+  /** The line about the website's data the templates lack; null when there is none. */
+  line(): HTMLElement | null;
 }
 
 /** What each field is called, and its copy button. */
@@ -68,10 +73,12 @@ export class YoutubePanel {
   private readonly config: YoutubePanelConfig;
   private readonly fields: Record<Field, FieldView>;
   private readonly brackets: HTMLElement;
+  private readonly website = el('div');
   /** What is said while the thumbnail's data is read, or when it could not be. */
   private readonly status: HTMLElement;
   /** The field a token goes into: the one last typed in. */
   private last: Field = 'title';
+  private readonly press: PressHold;
 
   constructor(config: YoutubePanelConfig) {
     this.config = config;
@@ -97,6 +104,7 @@ export class YoutubePanel {
       return chip;
     });
     this.element = el('div', { class: 'thumb-yt', attrs: { 'data-thumb': 'youtube' } }, [
+      this.website,
       note(
         'info',
         'The app never uploads anything. Export the thumbnail, then copy these into YouTube Studio yourself.',
@@ -117,6 +125,7 @@ export class YoutubePanel {
         'info',
       ),
     ]);
+    this.press = holdWhilePressed(this.element, () => this.drawLine());
     this.update();
   }
 
@@ -146,7 +155,11 @@ export class YoutubePanel {
     input.addEventListener('input', () => this.show());
     // Kept when the field is left: `change` does not tell of every edit (it compares with the
     // text the field had when it was focused, which a token inserted since does not move).
-    input.addEventListener('blur', () => this.keep(name));
+    input.addEventListener('blur', () => {
+      this.keep(name);
+      // In a task of its own: at `blur` the focus has not reached where it goes.
+      setTimeout(() => this.drawLine());
+    });
     const preview = el('div', {
       class: `thumb-yt-preview thumb-yt-preview--${name}`,
       attrs: { 'data-yt-preview': name },
@@ -179,6 +192,7 @@ export class YoutubePanel {
    * and the text filled in is shown again.
    */
   update(): void {
+    this.drawLine();
     const templates = this.config.templates();
     for (const name of ['title', 'description'] as const) {
       const { input } = this.fields[name];
@@ -187,6 +201,15 @@ export class YoutubePanel {
       }
     }
     this.show();
+  }
+
+  /** Not while a template is typed in or a button pressed: what is under the line would move. */
+  private drawLine(): void {
+    const focused = document.activeElement;
+    const typing = focused === this.fields.title.input || focused === this.fields.description.input;
+    if (typing || this.press.held()) return;
+    const line = this.config.line();
+    keepingFocus(this.website, () => this.website.replaceChildren(...(line ? [line] : [])));
   }
 
   /** The text the fields' templates make now (what is typed, kept or not). */

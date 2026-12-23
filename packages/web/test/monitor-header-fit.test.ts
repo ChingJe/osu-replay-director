@@ -18,6 +18,7 @@ const MARKS: HeaderMarks = {
   loudnessWait: null,
   solo: false,
   shape: 'vertical',
+  website: null,
 };
 const ICONS = 'studio-monhead--icons';
 const BARE = 'studio-monhead--bare';
@@ -59,6 +60,7 @@ function headerIn(room: { width: number }) {
     },
     state: newState(project(newTimeline())),
     saveFrame: () => {},
+    website: { explain: () => {}, showProject: () => {} },
   });
   const element = header.element as unknown as FakeElement;
   const loop = element.querySelector('[data-studio="loop-range"]')!;

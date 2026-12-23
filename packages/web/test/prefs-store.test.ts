@@ -42,6 +42,7 @@ describe('the two halves of the prefs', () => {
       'apiRefreshMs',
       'export',
       'exportNotices',
+      'hideWebsiteDataBadge',
       'library',
       'performance',
       'playback',

@@ -65,6 +65,7 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
         ctx.replayMods,
         ctx.drawnMods,
         ctx.modsDraft,
+        ctx.websiteLine,
         true,
       ),
     );

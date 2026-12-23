@@ -29,7 +29,7 @@ function panel(cards: SceneClip[], sceneData: SceneData | null = null) {
   const state = newState(loadProject('k', builtinSceneLooks(), null, FACTS));
   const edit = vi.spyOn(state, 'edit').mockReturnValue({ ok: true } as never);
   const rows = clipBeatmapRows(
-    { state, sceneData } as unknown as PanelContext,
+    { state, sceneData, websiteLine: () => null } as unknown as PanelContext,
     cards,
   ) as unknown as FakeElement[];
   FakeElement.body.append(...rows);

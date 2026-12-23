@@ -48,6 +48,11 @@ function skipIntroRow(ctx: PanelContext): HTMLElement {
   );
 }
 
+function websiteRows(ctx: PanelContext): HTMLElement[] {
+  const line = ctx.websiteLine('project', ctx.videoNeeds());
+  return line === null ? [] : [section('Website data'), line];
+}
+
 /** The rows of the project. */
 export function projectPanel(ctx: PanelContext): HTMLElement[] {
   const { timeline } = ctx.state;
@@ -59,6 +64,7 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
       'About the project panel',
     ),
     skipIntroRow(ctx),
+    ...websiteRows(ctx),
     section('Master'),
     withTip(
       infoRow('Master', masterButton(ctx, timeline.master)),

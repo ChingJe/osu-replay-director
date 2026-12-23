@@ -1,7 +1,7 @@
-import { Texture } from 'pixi.js';
 import { CLASSIC_THEME, SAMPLE_SCENE_DATA, defaultOptions } from '@ord/core';
 import type { FrameScope, ImageRef, LeaderboardRow, OptionValues, Value } from '@ord/core';
 import { el } from '../dom.ts';
+import { samplePictures } from '../ui/sample-avatar.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { currentStyles, packSourceOf } from '../render/pack/installed-packs.ts';
 import { leaderboardRowItems, leaderboardRowMods } from '../render/pack/leaderboard-items.ts';
@@ -96,39 +96,6 @@ export function boardRequest(): StillRequest | null {
   );
 }
 
-function drawAvatar(): HTMLCanvasElement {
-  const canvas = el('canvas', { attrs: { width: '256', height: '256' } });
-  const context = canvas.getContext('2d')!;
-  context.fillStyle = '#2f5d8a';
-  context.fillRect(0, 0, 256, 256);
-  for (const [x, y, radius, colour] of [
-    [168, 88, 40, '#f4d58d'],
-    [60, 290, 130, '#3f8f7a'],
-    [210, 310, 130, '#24584d'],
-  ] as const) {
-    context.fillStyle = colour;
-    context.beginPath();
-    context.arc(x, y, radius, 0, Math.PI * 2);
-    context.fill();
-  }
-  return canvas;
-}
-
-function avatarPictures(): StillPictures {
-  let texture: Texture | null = null;
-  return {
-    identity: 'sample-avatar',
-    of: () => {
-      texture ??= Texture.from(drawAvatar(), true);
-      return { texture, slice: null };
-    },
-    release: () => {
-      texture?.destroy(true);
-      texture = null;
-    },
-  };
-}
-
 export function playerRequest(): StillRequest | null {
   const { name, online } = SAMPLE_SCENE_DATA.player;
   const avatar: ImageRef = { kind: 'image', source: 'avatar', id: 'sample' };
@@ -144,7 +111,7 @@ export function playerRequest(): StillRequest | null {
       'player.globalRank': online?.globalRank ?? null,
     },
     {},
-    avatarPictures(),
+    samplePictures(),
   );
 }
 

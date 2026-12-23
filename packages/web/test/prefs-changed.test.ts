@@ -47,6 +47,18 @@ describe('the settings written', () => {
     expect(parsePrefs({ updateCheck: 'off' }).updateCheck).toBe(true);
   });
 
+  it('keep the hidden mark on this computer, written only when it is hidden', () => {
+    const hidden = changed(() => ({ hideWebsiteDataBadge: true }));
+    expect(changedHalves(hidden)).toEqual({
+      portable: {},
+      machine: { hideWebsiteDataBadge: true },
+    });
+    expect(readBack(hidden).hideWebsiteDataBadge).toBe(true);
+    expect(changedHalves(DEFAULT_PREFS).machine).not.toHaveProperty('hideWebsiteDataBadge');
+    expect(parsePrefs({}).hideWebsiteDataBadge).toBe(false);
+    expect(parsePrefs({ hideWebsiteDataBadge: 'yes' }).hideWebsiteDataBadge).toBe(false);
+  });
+
   it('keep how long online data is kept on this computer, written only when it is not an hour', () => {
     const sixHours = changed(() => ({ apiRefreshMs: 6 * 3600_000 }));
     expect(changedHalves(sixHours)).toEqual({

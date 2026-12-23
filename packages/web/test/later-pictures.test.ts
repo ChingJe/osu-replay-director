@@ -95,6 +95,7 @@ describe('a picture chosen while something else changed', () => {
       files,
       toast: () => {},
       boardRows: () => [],
+      playerLine: () => null,
     };
     const nodes = dataContent(config);
     find(nodes, '[data-asset-pick="avatar"]').click();

@@ -61,7 +61,11 @@ import { SceneCache } from './scene-cache.ts';
 import { saveThumbnailStyle } from './save-style.ts';
 import { forgetFailedStyles, resolvedStyle } from './style-layer.ts';
 import { linksOf } from '../project/style-links.ts';
-import { styleContent, thumbnailBoardInput, thumbnailStyleInput } from './style-input.ts';
+import { dataTabConfig } from './data-config.ts';
+import { styleContent, thumbnailStyleInput } from './style-input.ts';
+import { websiteLines } from '../ui/website-line.ts';
+import type { WebsiteStatus } from '../project/website-status.ts';
+import { youtubeNeeds } from './website-places.ts';
 import type { StyleInputHost, ThumbnailStyleInput, ThumbnailStyleRows } from './style-input.ts';
 import { NO_FACTS, THUMBNAIL_PICTURE_TYPES } from './source-data.ts';
 import type { SourceData } from './source-data.ts';
@@ -87,6 +91,7 @@ export interface ThumbnailWorkspaceConfig {
   readonly layoutPresets: LayoutPresetLibrary;
   pictures(): readonly AssetRef[];
   toast(message: string, kind?: ToastKind): void;
+  readonly website: WebsiteStatus;
 }
 
 type Tab = 'properties' | 'data' | 'youtube';
@@ -137,6 +142,7 @@ export class ThumbnailWorkspace {
         this.arrivals++;
         this.update();
       },
+      version: () => config.website.version,
     });
     this.nudging = new Nudge({
       show: (id, start, dx, dy) =>
@@ -208,6 +214,10 @@ export class ThumbnailWorkspace {
           field === 'title' ? 'YouTube title' : 'YouTube description',
         ),
       toast: (message, kind) => config.toast(message, kind),
+      line: () => {
+        const needs = youtubeNeeds(state.project.thumbnail, state.project.youtube);
+        return websiteLines(config.website)('youtube', needs);
+      },
     });
 
     this.accentPicker = el('input', {
@@ -540,29 +550,17 @@ export class ThumbnailWorkspace {
   private panelContent(): HTMLElement[] {
     const { state } = this.config;
     if (this.tab === 'data') {
-      return dataContent({
-        sourceLabel: () => this.sources.data?.label ?? null,
-        // As drawn: the status follows the values typed in.
-        values: () => (this.sources.data === null ? null : this.scene().data.values),
-        fields: () => state.project.thumbnail.fields,
-        setField: (token, source) => {
-          const fields = { ...state.committed.thumbnail.fields };
-          if (source === undefined) delete fields[token];
-          else fields[token] = source;
-          this.commit({ ...state.committed.thumbnail, fields }, `{${token}}`);
-        },
-        player: () => state.project.thumbnail.player,
-        setPlayer: (player, label) => {
-          const next = { ...state.committed.thumbnail };
-          if (player === undefined) delete next.player;
-          else next.player = player;
-          this.commit(next, label);
-        },
-        sourceValues: () => this.sources.data?.facts.values ?? null,
-        files: libraryFileChooser(this.config.toast, state),
-        toast: (message) => this.config.toast(message, 'error'),
-        boardRows: () => this.config.styleRows.board(thumbnailBoardInput(this.styleHost())),
-      });
+      return dataContent(
+        dataTabConfig({
+          state,
+          sources: this.sources,
+          scene: () => this.scene(),
+          styleHost: () => this.styleHost(),
+          styleRows: this.config.styleRows,
+          websiteLine: websiteLines(this.config.website),
+          toast: this.config.toast,
+        }),
+      );
     }
     if (this.selected === STYLE_LAYER) {
       return styleContent(this.styleInput(), this.config.styleRows, this.styleName());

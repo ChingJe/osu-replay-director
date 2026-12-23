@@ -16,9 +16,10 @@ function panel(player?: SceneClip['player']) {
   const card = cardClipsOf(state.timeline).find((clip) => clip.scene === 'playerCard')!;
   if (player !== undefined) card.player = player;
   const edit = vi.spyOn(state, 'edit').mockReturnValue({ ok: true } as never);
-  const rows = clipPlayerRows({ state, sceneData: null, files: {} } as unknown as PanelContext, [
-    card,
-  ]) as unknown as FakeElement[];
+  const rows = clipPlayerRows(
+    { state, sceneData: null, files: {}, websiteLine: () => null } as unknown as PanelContext,
+    [card],
+  ) as unknown as FakeElement[];
   FakeElement.body.append(...rows);
   const field = (name: string) => FakeElement.body.querySelector(`[data-field="player-${name}"]`)!;
   const type = (name: string, text: string): void => {

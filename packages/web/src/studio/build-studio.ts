@@ -31,6 +31,8 @@ import { ShapeSwitch } from './versions/shape-switch.ts';
 import { VersionMenu } from './versions/version-menu.ts';
 import { studioStarts } from './versions/vertical-start.ts';
 import { Inspector } from './panel/inspector.ts';
+import { WebsiteStatus } from '../project/website-status.ts';
+import { openWebsiteDialog } from './monitor/website-dialog.ts';
 import { StudioPlayhead } from './control/playhead.ts';
 import { PlanSource } from './preview/plan-source.ts';
 import type { LibraryItem } from './library/library-add.ts';
@@ -125,6 +127,7 @@ export interface StudioParts {
   readonly timeline: StudioTimeline;
   readonly zoom: MonitorZoom;
   readonly monitorHead: MonitorHeader;
+  readonly website: WebsiteStatus;
   readonly workspaces: StudioWorkspaces;
   readonly stopLayoutPresets: () => void;
   readonly preview: StudioPreview;
@@ -396,6 +399,16 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     time: () => playhead.time,
   });
   const files = libraryFileChooser((message, kind) => config.toast(message, kind), state);
+  const website = new WebsiteStatus({
+    feed: () => config.controller.current?.session.widgetFeed ?? null,
+    playerName: () => {
+      const { replay } = config.parts();
+      return replay === null ? null : (replay.playerName ?? '');
+    },
+    drawsPlace: () => preview.cardPlaces(),
+    openApiSettings: () => config.openSettings('api'),
+  });
+  lifetime.signal.addEventListener('abort', () => website.dispose());
   const button = studioButton(() => hooks.toggle());
   const status = el('span', { class: 'studio-status', attrs: { 'data-studio': 'status' } });
   const io = new IoControls({ run: (action) => hooks.runTimeline(action, false) });
@@ -526,6 +539,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     reveal: (id) => timeline.reveal(id),
     refreshFiles: () => void hooks.refreshFiles(),
     openMixer: () => timeline.setView('mixer'),
+    website,
   });
   watchLibraryFiles(config, hooks, lifetime);
   const library = new LibraryPanel({
@@ -638,6 +652,18 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     },
     platformAreas: platformAreasHost(layout, () => monitor.draw()),
     saveFrame: () => hooks.saveFrame(),
+    website: {
+      explain: () =>
+        openWebsiteDialog({
+          setUp: () => website.setUp(),
+          hide: () => {
+            config.applyPrefs({ ...config.prefs(), hideWebsiteDataBadge: true });
+            hooks.updateMarks();
+            config.toast('Hidden on this computer. The Inspector still says it.', 'info');
+          },
+        }),
+      showProject: () => state.select({}),
+    },
   });
 
   const workspaces = new StudioWorkspaces({
@@ -654,6 +680,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       files,
     ),
     replayMods: () => config.parts().rules.mods.map((mod) => mod.acronym),
+    website,
     pause: () => config.controller.pause(),
     toast: (message, kind) => config.toast(message, kind),
     changed: () => hooks.changed('selection'),
@@ -689,6 +716,13 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     sceneDataMade: () => {
       if (hooks.isOpen()) timeline.update();
     },
+  });
+
+  website.subscribe(() => {
+    if (!hooks.isOpen()) return;
+    hooks.updateMarks();
+    if (workspaces.thumbnail) workspaces.update();
+    else inspector.update();
   });
 
   // The dialog that makes a style folder shows the monitor's picture of the clips.
@@ -732,6 +766,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     timeline,
     zoom,
     monitorHead,
+    website,
     workspaces,
     stopLayoutPresets,
     preview,

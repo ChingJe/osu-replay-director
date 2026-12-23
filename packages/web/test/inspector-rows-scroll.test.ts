@@ -62,6 +62,7 @@ function lists() {
     sceneData: () => null,
     playhead: () => 0,
     keys: () => ({ selection: null }),
+    website: { version: 0, hint: () => null, videoNeeds: () => ({ boards: [] }) },
   } as unknown as InspectorConfig);
   const root = inspector.element as unknown as FakeElement;
   FakeElement.body.append(root);
