@@ -129,8 +129,10 @@ export class WebsiteStatus implements WebsiteLineActions {
     });
   }
 
-  badge(timeline: Readonly<Pick<EditTimeline, 'video'>>): WebsiteBadge | null {
-    return websiteBadge(this.videoNeeds(timeline), this.play(), Date.now());
+  /** `hideSetup` is `Don’t show again`, which hides the neutral mark alone. */
+  badge(timeline: Readonly<Pick<EditTimeline, 'video'>>, hideSetup: boolean): WebsiteBadge | null {
+    const badge = websiteBadge(this.videoNeeds(timeline), this.play(), Date.now());
+    return hideSetup && badge?.kind === 'setup' ? null : badge;
   }
 
   dispose(): void {
