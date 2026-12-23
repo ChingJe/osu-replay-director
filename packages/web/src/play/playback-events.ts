@@ -33,6 +33,8 @@ export function listenToWindow(ctx: PlayContext, exportVideo: () => Promise<void
       const action = playerKey(event);
       if (action === null) return;
       event.preventDefault();
+      // An Esc still held down after it closed a dialog must not leave the player as well.
+      if (action.type === 'back' && event.repeat) return;
       controller.run(action);
     },
     listen,

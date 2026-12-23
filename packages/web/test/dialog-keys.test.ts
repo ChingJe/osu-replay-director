@@ -78,6 +78,14 @@ describe('the player’s keys', () => {
     expect(press('Escape')).toBe(true);
     expect(run).toHaveBeenCalledExactlyOnceWith({ type: 'back' });
   });
+
+  it('do not leave the player at an Esc still held down since it closed a dialog', () => {
+    const { run } = player();
+    press('Escape', FakeElement.body, { repeat: true });
+    expect(run).not.toHaveBeenCalled();
+    press('ArrowLeft', FakeElement.body, { repeat: true });
+    expect(run).toHaveBeenCalledOnce();
+  });
 });
 
 describe('a dialog that may not be closed now', () => {
