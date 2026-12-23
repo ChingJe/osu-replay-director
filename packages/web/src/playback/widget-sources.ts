@@ -157,6 +157,7 @@ export class WidgetFeed {
   /** The boards the user was told are incomplete last; empty once none is. */
   private noticed = '';
   private readonly boardListeners = new Set<() => void>();
+  private readonly readListeners = new Set<() => void>();
   private stopWatchingPool = () => {};
 
   /** `notice` is told what the user should know of the leaderboards (one lists less than it should). */
@@ -208,6 +209,19 @@ export class WidgetFeed {
   onBoardsChange(listener: () => void): () => void {
     this.boardListeners.add(listener);
     return () => this.boardListeners.delete(listener);
+  }
+
+  /**
+   * Calls `listener` whenever {@link reads} says something else, be it only the date of a part or
+   * the reason it is missing. Returns the function that stops it.
+   */
+  onReadsChange(listener: () => void): () => void {
+    this.readListeners.add(listener);
+    return () => this.readListeners.delete(listener);
+  }
+
+  private tellReads(): void {
+    for (const listener of [...this.readListeners]) listener();
   }
 
   /** See `PlayWebsite.hurry`; the pictures are waited for as the answers are. */
@@ -329,9 +343,11 @@ export class WidgetFeed {
     this.tellIfIncomplete(play.queries);
     this.website?.onAnswer((channel, isLate) => {
       if (isLate) this.catchUp(channel);
+      this.tellReads();
     });
     // What came since `online` was made, which a hurry did not wait for.
     this.catchUp('osuApi.beatmap');
+    this.tellReads();
   }
 
   /** Shows an answer that nobody waited for any more. */
@@ -418,6 +434,7 @@ export class WidgetFeed {
     this.pictured = queries;
     this.matched = apart.clips;
     pool.setMatched(apart.clips);
+    if (other) this.tellReads();
     const before = pool.version;
     await pool.ensure(queries);
     if (pool.version !== before || other) this.showBoards();

@@ -377,8 +377,11 @@ describe('a play whose website takes too long', () => {
     expect(online).toMatchObject({ beatmap: null, player: null, boards: [{ scores: null }] });
     expect(checkExportJob({ ...sampleReplayJob(), online })).toBeNull();
     expect(feed.reads).toMatchObject({ beatmap: null, player: null });
+    const heard = vi.fn();
+    feed.onReadsChange(heard);
     await clock.advance(30_000);
     await vi.waitFor(() => expect(feed.reads!.boards).toMatchObject([{ state: 'fresh' }]));
+    expect(heard).toHaveBeenCalled();
     expect(feed.sources!.player?.username).toBe(PLAYER);
     expect(feed.sources!.boards(DEFAULT_BOARD_QUERY)!.scores.length).toBeGreaterThan(0);
   });
@@ -401,6 +404,48 @@ describe('a play whose website takes too long', () => {
     expect(online).toMatchObject({ avatars: [], pictures: [] });
     expect(asked).toContain(cover.url);
     expect(asked).toContain(online.player!.avatarUrl);
+  });
+});
+
+describe('what became of the parts of a play', () => {
+  it('is told when only the reason or the date of a part changes, with nothing drawn again', async () => {
+    const { website, clock } = app;
+    await everywhere();
+    clock.time += MONTH;
+    website.offline = new TypeError('fetch failed');
+    const { feed } = await playView();
+    const drawn = vi.fn();
+    const told = vi.fn();
+    const player = `GET /users/${encodeURIComponent(PLAYER)}/osu`;
+    feed.onReadsChange(told);
+    website.offline = null;
+    website.on(player, { status: 503, json: {} });
+    website.on(LOOKUP, { status: 503, json: {} });
+    website.on('GET /beatmaps/9000001/scores', { status: 503, json: {} });
+    await feed.askAgain();
+    expect(feed.reads!.player).toMatchObject({ state: 'expired', reason: 'other' });
+    // The beatmap, the player and the board.
+    expect(told).toHaveBeenCalledTimes(3);
+    feed.onBoardsChange(drawn);
+    const { boardsVersion } = feed;
+    website.on(player, () => ({ json: fixture('user') }));
+    await feed.askAgain();
+    expect(feed.reads!.player).toMatchObject({ state: 'fresh', fetchedAt: clock.time });
+    expect(told).toHaveBeenCalledTimes(4);
+    // The profile itself says when it was had, which nothing draws.
+    expect(feed.boardsVersion - boardsVersion).toBeLessThanOrEqual(1);
+  });
+
+  it('is told when other boards are asked for, and not after the listener has left', async () => {
+    const { feed } = await playView();
+    const told = vi.fn();
+    const stop = feed.onReadsChange(told);
+    await feed.ensure(clipBoards([DEFAULT_BOARD_QUERY, HIDDEN]));
+    expect(told).toHaveBeenCalled();
+    told.mockClear();
+    stop();
+    await feed.ensure(clipBoards([DEFAULT_BOARD_QUERY]));
+    expect(told).not.toHaveBeenCalled();
   });
 });
 
