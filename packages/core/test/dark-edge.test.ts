@@ -80,7 +80,7 @@ describe('the Dark edge option', () => {
 
   it.each(['hairline', 'visor'])('goes with a layout preset of %s that is sent on', (look) => {
     const edges = (parts: LayoutPresetParts) =>
-      savedElementClips(parts.tracks).flatMap(({ type, options }) =>
+      savedElementClips(parts.tracks!).flatMap(({ type, options }) =>
         options.edge === true ? [type] : [],
       );
     const found = BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === `builtin:${look}-vertical`)!;
