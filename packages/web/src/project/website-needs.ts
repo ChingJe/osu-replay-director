@@ -12,7 +12,14 @@ import {
   usesWebsite,
   writesToken,
 } from '@ord/core';
-import type { BoardOwner, BoardQuery, CardPlaceJudge, PlayerField, StyleRegistry } from '@ord/core';
+import type {
+  BoardOwner,
+  BoardQuery,
+  CardPlaceJudge,
+  PlayerField,
+  StyledType,
+  StyleRegistry,
+} from '@ord/core';
 import { styledClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
 import { packSourceOf } from '../render/pack/installed-packs.ts';
@@ -39,6 +46,19 @@ export const NO_NEEDS: WebsiteNeeds = Object.freeze({
 const ADDED_TO: ReadonlySet<PlayerField> = new Set(['badges', 'monthly']);
 const OF_THE_PLAY: ReadonlySet<PlayerField> = new Set(['name', 'place']);
 
+type Part = PlayerField | 'topPlays';
+
+/** What each option of a built-in card leaves out of the picture when it is off. */
+const SWITCHED: Readonly<Partial<Record<StyledType, Readonly<Record<string, readonly Part[]>>>>> = {
+  playerCard: {
+    cover: ['cover'],
+    badges: ['badges'],
+    playCount: ['monthly'],
+    facts: ['accuracy', 'playCount', 'playTime', 'level'],
+  },
+  results: { topPlays: ['topPlays'] },
+};
+
 export const ownerOf = (clip: StyledClip): BoardOwner => ({
   type: clip.kind === 'scene' ? clip.scene : clip.type,
   styleId: clip.styleId,
@@ -50,29 +70,46 @@ export function drawnClips(timeline: Readonly<Pick<EditTimeline, 'video'>>): Sty
   return styledClipsOf({ video }).filter((clip) => !clip.disabled);
 }
 
-export function picturesOf(clip: StyledClip): { player: boolean; rows: boolean } {
+function switchedOff(clip: StyledClip): ReadonlySet<Part> {
+  const { type, options } = ownerOf(clip);
+  const stored = options as Readonly<Record<string, unknown>>;
+  return new Set(
+    Object.entries(SWITCHED[type] ?? {}).flatMap(([key, parts]) =>
+      stored[key] === false ? parts : [],
+    ),
+  );
+}
+
+/** The profile pictures the style of `clip` draws with its options, chosen ones or not. */
+function pictureReadsOf(clip: StyledClip): { player: boolean; rows: boolean } {
   const pack = packSourceOf(clip.styleId);
   if (pack === undefined) return { player: false, rows: false };
   const reads = shownPictureReads(pack.manifest, clip.options);
-  return {
-    player: reads.player && clip.player?.avatar === undefined,
-    rows: reads.rows && clip.kind === 'element' && clip.type === 'leaderboard',
-  };
+  const board = clip.kind === 'element' && clip.type === 'leaderboard';
+  return { player: reads.player, rows: reads.rows && board };
 }
 
-/** The fields of the website's profile the style of `clip` shows, typed over or not. */
+/** The website's profile pictures `clip` draws. */
+export function picturesOf(clip: StyledClip): { player: boolean; rows: boolean } {
+  const { player, rows } = pictureReadsOf(clip);
+  return { player: player && clip.player?.avatar === undefined, rows };
+}
+
+/** The fields of the website's profile the picture of `clip` shows, typed over or not. */
 function shownProfileFields(styles: StyleRegistry, clip: StyledClip): PlayerField[] {
-  return playerFieldsOf(styles, ownerOf(clip)).filter((field) => !OF_THE_PLAY.has(field));
+  const off = switchedOff(clip);
+  const pictures = pictureReadsOf(clip);
+  return playerFieldsOf(styles, ownerOf(clip)).filter(
+    (field) =>
+      !OF_THE_PLAY.has(field) &&
+      !off.has(field) &&
+      (field !== 'avatar' || pictures.player || pictures.rows),
+  );
 }
 
 /** The fields of the Player section the website is still to fill in for `clip`. */
 function untypedFields(styles: StyleRegistry, clip: StyledClip): PlayerField[] {
-  const pictures = picturesOf(clip);
-  return shownProfileFields(styles, clip).filter(
-    (field) =>
-      clip.player?.[field] === undefined &&
-      (field !== 'avatar' || pictures.player || pictures.rows),
-  );
+  return shownProfileFields(styles, clip).filter((field) => clip.player?.[field] === undefined);
 }
 
 /** The values of the website's profile `clip` draws, for what an export's video lacks of them. */
@@ -96,6 +133,7 @@ export function drawsBeatmap(styles: StyleRegistry, clip: StyledClip, page: stri
 /** The names a card's style reads of each of the player's best scores; none for another clip. */
 export function topPlayNames(styles: StyleRegistry, clip: StyledClip): readonly string[] {
   if (clip.kind !== 'scene' || clip.scene !== 'results') return [];
+  if (switchedOff(clip).has('topPlays')) return [];
   return resolveStyle(styles, 'results', clip.styleId).style?.reads?.items['online.topPlays'] ?? [];
 }
 

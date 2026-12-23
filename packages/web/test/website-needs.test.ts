@@ -102,6 +102,42 @@ describe('what a video draws of the website', () => {
     });
   });
 
+  it.each([
+    ['cover', ['cover']],
+    ['badges', ['badges']],
+    ['playCount', ['monthly']],
+    ['facts', ['accuracy', 'playCount', 'playTime', 'level']],
+  ] as const)('leaves out what the player card’s option %s switches off', (option, fields) => {
+    for (const style of profileStyles.filter(({ type }) => type === 'playerCard')) {
+      expect(style.options.map((spec) => spec.key)).toContain(option);
+      const clip = typedClip(style);
+      for (const field of fields) delete clip.player![field];
+      expect(playerNeeds(currentStyles(), [clip]).player).toBe(true);
+      clip.options = { [option]: false };
+      expect(playerNeeds(currentStyles(), [clip]).player).toBe(false);
+    }
+  });
+
+  it('asks for no best scores of a results card that lists none', () => {
+    const off = only('results', (clip) => {
+      typeOver(clip);
+      clip.options = { ...clip.options, topPlays: false };
+    });
+    expect(needsOf(off)).toMatchObject({ player: false, topPlays: false });
+  });
+
+  it('leaves a clip whose pictures are switched off to nobody’s typing', () => {
+    const clip = {
+      kind: 'element',
+      type: 'health',
+      styleId: 'builtin:health.avatar',
+      options: {},
+    } as unknown as StyledClip;
+    expect(playerNeeds(currentStyles(), [clip]).untyped).toBe(true);
+    clip.options = { avatar: false };
+    expect(playerNeeds(currentStyles(), [clip])).toMatchObject({ player: false, untyped: false });
+  });
+
   it('asks no board of a board that lists this computer’s replays alone', () => {
     const local = only('leaderboard', (clip) => {
       clip.options = { ...clip.options, scoresFrom: 'local' };
