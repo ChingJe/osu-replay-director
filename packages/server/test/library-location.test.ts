@@ -677,6 +677,7 @@ describe('library.move', () => {
     expect(await readLibrarySettings(settingsFile)).toEqual({
       dir: target,
       movedFrom: path.join(root, 'app', aside!),
+      moveId: expect.any(String),
     });
 
     // The next start opens the copy with every item and removes the old folder.

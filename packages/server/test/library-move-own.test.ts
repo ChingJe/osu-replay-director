@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import {
+  chmod,
   mkdir,
   readFile,
   readdir,
@@ -11,7 +12,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeFakeStableInstall, snapshotTree } from '../../../test-support/stable-install.ts';
 import { spaceMargin } from '../src/fs/free-space.ts';
 import { resolveLibraryDir } from '../src/library/library-entry.ts';
@@ -21,6 +22,30 @@ import { readLibrarySettings } from '../src/library/library-setting.ts';
 import type { LibraryService } from '../src/library/library.ts';
 import { importBytes, makeTempRoot, openTestLibrary, removeTempRoot } from './helpers.ts';
 import { oneSet } from './library-rig.ts';
+
+const files = vi.hoisted(() => ({
+  hashed: null as ((file: string) => Promise<void>) | null,
+  flushed: [] as string[],
+}));
+vi.mock('../src/fs/file-hash.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/fs/file-hash.ts')>();
+  return {
+    hashFile: async (file: string) => {
+      const hash = await actual.hashFile(file);
+      await files.hashed?.(file);
+      return hash;
+    },
+  };
+});
+vi.mock('../src/fs/flush-file.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/fs/flush-file.ts')>();
+  return {
+    flushFile: (file: string) => {
+      files.flushed.push(file);
+      return actual.flushFile(file);
+    },
+  };
+});
 
 let root: string;
 let old: string;
@@ -93,7 +118,8 @@ async function everything(): Promise<string[]> {
     const names = await readdir(path.join(root, folder), { recursive: true }).catch(() => []);
     for (const name of names) {
       const file = path.join(root, folder, name);
-      if ((await stat(file)).isFile()) texts.push(await readFile(file, 'latin1'));
+      if ((await stat(file).catch(() => null))?.isFile())
+        texts.push(await readFile(file, 'latin1'));
     }
   }
   return texts;
@@ -108,7 +134,10 @@ beforeEach(async () => {
   await importBytes(library, root, 'mine.osz', oneSet);
   await writeFile(path.join(old, 'settings.json'), 'portable');
 });
-afterEach(() => removeTempRoot(root));
+afterEach(async () => {
+  Object.assign(files, { hashed: null, flushed: [] });
+  await removeTempRoot(root);
+});
 
 describe('things of the user in the library folder', () => {
   it('stay in the old folder byte for byte, osu! and links included, and are told once', async () => {
@@ -248,13 +277,6 @@ describe('a move that the application ended in', () => {
     if (moved) expect(existsSync(recordFile())).toBe(false);
   });
 
-  it('keeps an old file whose copy is gone', async () => {
-    await killedAt('remove');
-    await rm(path.join(target, SET));
-    await restart();
-    expect(existsSync(path.join(old, SET))).toBe(true);
-  });
-
   it.each(['none', 'damaged'])(
     'has only equal files removed without a record of what was copied (%s)',
     async (record) => {
@@ -338,3 +360,326 @@ it('removes nothing that was put into the new folder when the move fails', async
   ]);
   expect(existsSync(path.join(old, SET))).toBe(true);
 });
+
+/** The library of a move whose new place is out of reach, as a drive that was taken out. */
+const awayFrom = () => path.join(root, 'taken out');
+const oldNow = async () => path.join(root, (await placeOfOld())[0]!);
+
+describe('a move whose old folder is the library again', () => {
+  const other = () => path.join(root, 'other');
+  beforeEach(async () => {
+    await openTestLibrary(other());
+    const theirs = await openTestLibrary(other());
+    await importBytes(theirs.library, root, 'mine.osz', oneSet);
+    await writeFile(path.join(other(), 'settings.json'), 'of the other');
+  });
+
+  it.each([
+    ['before it was renamed', 'switch' as const, false],
+    ['with other things in it', 'reopen' as const, true],
+  ])('is never cleaned for it, %s, though another is chosen', async (_what, step, notes) => {
+    if (notes) await writeFile(path.join(old, 'notes.txt'), 'x');
+    await killedAt(step);
+    await rename(target, awayFrom());
+    let started = await restart();
+    expect(library.dataDir()).toBe(old);
+    const before = await snapshotTree(old);
+    await started.use(other());
+    expect((await readLibrarySettings(settingsFile)).movedFrom).toBeNull();
+    started = await restart();
+    expect(library.dataDir()).toBe(other());
+    expect(await snapshotTree(old)).toEqual(before);
+    expect(await started.leftBehind(false)).toEqual([]);
+  });
+
+  it('is not cleaned when the new place is there again', async () => {
+    await killedAt('switch');
+    await rename(target, awayFrom());
+    await restart();
+    const before = await snapshotTree(old);
+    await rename(awayFrom(), target);
+    await restart();
+    expect(library.dataDir()).toBe(target);
+    expect(await snapshotTree(old)).toEqual(before);
+  });
+
+  it('is not cleaned, nor told of, without a record either', async () => {
+    const setting = { version: 1, libraryDir: old, movedFrom: `${old}.ord-moved-0123abcd` };
+    await mkdir(path.dirname(settingsFile), { recursive: true });
+    await writeFile(settingsFile, JSON.stringify(setting));
+    const before = await snapshotTree(old);
+    const started = await restart();
+    expect(await snapshotTree(old)).toEqual(before);
+    expect(await started.leftBehind(false)).toEqual([]);
+    expect((await readLibrarySettings(settingsFile)).movedFrom).toBeNull();
+  });
+
+  it('is not cleaned when the library is a folder in it', async () => {
+    const inner = path.join(old, 'inner');
+    const made = await openTestLibrary(inner);
+    await importBytes(made.library, root, 'mine.osz', oneSet);
+    const setting = { version: 1, libraryDir: inner, movedFrom: `${old}.ord-moved-0123abcd` };
+    await mkdir(path.dirname(settingsFile), { recursive: true });
+    await writeFile(settingsFile, JSON.stringify(setting));
+    await restart();
+    expect(library.dataDir()).toBe(inner);
+    expect(existsSync(path.join(old, SET))).toBe(true);
+  });
+});
+
+describe('a copy that changes during a move', () => {
+  /** Changes the copy of a file that is still in the old folder; returns the text of the old one. */
+  const changesCopy = async (): Promise<string> => {
+    const folder = path.join(root, (await placeOfOld())[0]!);
+    for (const name of [SET, 'settings.json']) {
+      if (!existsSync(path.join(folder, name))) continue;
+      await mkdir(path.dirname(path.join(target, name)), { recursive: true });
+      await writeFile(path.join(target, name), 'COPY CHANGED');
+      return readFile(path.join(folder, name), 'latin1');
+    }
+    throw new Error('No old file is left.');
+  };
+
+  it.each(during)('leaves the old file (%s, %i)', async (step, which) => {
+    let calls = 0;
+    let text = '';
+    const location = service({
+      beforeStep: async (reached) => {
+        if (reached === step && ++calls === which) text = await changesCopy();
+      },
+    });
+    await location.move(target).catch(() => {});
+    expect(text).not.toBe('');
+    expect(await everything()).toContain(text);
+  });
+
+  it.each(during)('leaves it when the application ends too (%s, %i)', async (step, which) => {
+    let text = '';
+    await killedAt(
+      step,
+      async () => {
+        text = await changesCopy();
+      },
+      which,
+    );
+    await restart();
+    expect(text).not.toBe('');
+    expect(await everything()).toContain(text);
+  });
+});
+
+describe('an old file', () => {
+  const copy = () => path.join(target, SET);
+  const spoiled: [string, () => Promise<unknown>][] = [
+    ['is changed', () => writeFile(copy(), 'something else')],
+    ['is emptied', () => writeFile(copy(), '')],
+    ['is gone', () => rm(copy())],
+    [
+      'is a folder',
+      async () => {
+        await rm(copy());
+        await mkdir(copy());
+      },
+    ],
+    [
+      'is the old file, through a link',
+      async () => {
+        await rm(path.join(target, 'songs'), { recursive: true });
+        await symlink(path.join(await oldNow(), 'songs'), path.join(target, 'songs'), 'junction');
+      },
+    ],
+  ];
+  const kept = async () =>
+    expect((await everything()).some((text) => text.includes('osu file format'))).toBe(true);
+
+  it.each(spoiled)('stays when its copy %s during the move', async (_what, spoil) => {
+    await service({
+      beforeStep: async (step, file) => {
+        if (step === 'remove' && file === SET) await spoil();
+      },
+    }).move(target);
+    await kept();
+    expect(existsSync(path.join(old, SET))).toBe(true);
+  });
+
+  it.each(spoiled)('stays when its copy %s before the next start', async (_what, spoil) => {
+    await killedAt('reopen');
+    await spoil();
+    await restart();
+    await kept();
+  });
+
+  it.each(spoiled)('stays without a record when its copy %s', async (_what, spoil) => {
+    await killedAt('reopen');
+    await rm(recordFile());
+    await spoil();
+    await restart();
+    await kept();
+  });
+
+  it('stays when others of its size and time took its place', async () => {
+    const swap = async () => {
+      const file = path.join(await oldNow(), SET);
+      const { size, atime, mtime } = await stat(file);
+      await writeFile(file, 'y'.repeat(size));
+      await utimes(file, atime, mtime);
+    };
+    await service({
+      beforeStep: async (step, file) => {
+        if (step === 'remove' && file === SET) await swap();
+      },
+    }).move(target);
+    expect(await readFile(path.join(old, SET), 'latin1')).toMatch(/^y+$/);
+  });
+
+  it.each(['old', 'new'])(
+    'stays when the %s one changes right after they are compared',
+    async (of) => {
+      files.hashed = async (file) => {
+        if (file !== path.join(root, of, SET)) return;
+        files.hashed = null;
+        await writeFile(file, 'edited');
+      };
+      await service().move(target);
+      expect(existsSync(path.join(old, SET))).toBe(true);
+      expect(await everything()).toContain('edited');
+    },
+  );
+
+  it('is compared by its contents after a restart, whatever was recorded', async () => {
+    await killedAt('reopen');
+    const print = async (file: string) => {
+      const { size, mtimeNs, ctimeNs } = await stat(file, { bigint: true });
+      return [size, mtimeNs, ctimeNs].map(String);
+    };
+    const before = await print(copy());
+    await writeFile(copy(), 'edited');
+    const after = await print(copy());
+    const text = await readFile(recordFile(), 'utf8');
+    const forged = text.replace(JSON.stringify(before), JSON.stringify(after));
+    expect(forged).not.toBe(text);
+    await writeFile(recordFile(), forged);
+    await restart();
+    expect(existsSync(path.join(old, SET))).toBe(true);
+  });
+
+  it('goes only after every copy was written to the disk', async () => {
+    let atFirst: string[] | null = null;
+    await service({
+      beforeStep: (step) => {
+        if (step === 'remove') atFirst ??= [...files.flushed];
+      },
+    }).move(target);
+    const copies = (await readdir(target, { recursive: true, withFileTypes: true }))
+      .filter((entry) => entry.isFile())
+      .map((entry) => path.join(entry.parentPath, entry.name));
+    expect(atFirst).toEqual(expect.arrayContaining(copies));
+  });
+
+  it('that may not be written is moved too', async () => {
+    await chmod(path.join(old, SET), 0o444);
+    await service().move(target);
+    expect(await placeOfOld()).toEqual([]);
+    expect((await stat(copy())).mode & 0o222).toBe(0);
+    await chmod(copy(), 0o644);
+  });
+});
+
+it('cleans only the folder set aside once a library was opened in the old place', async () => {
+  await killedAt('reopen');
+  await rename(target, awayFrom());
+  await restart();
+  await importBytes(library, root, 'mine.osz', oneSet);
+  const before = await snapshotTree(old);
+  await rename(awayFrom(), target);
+  await restart();
+  expect(library.dataDir()).toBe(target);
+  expect(await placeOfOld()).toEqual(['old']);
+  expect(await snapshotTree(old)).toEqual(before);
+});
+
+it('takes no record of another move for its own', async () => {
+  await killedAt('reopen');
+  const { move, ...rest } = JSON.parse(await readFile(recordFile(), 'utf8'));
+  const another = { ...move, id: 'another', files: [], dirs: [] };
+  await writeFile(recordFile(), JSON.stringify({ ...rest, move: another }));
+  await restart();
+  expect(await placeOfOld()).toEqual([]);
+});
+
+it('does not look into a folder that was never copied', async () => {
+  await killedAt('reopen');
+  for (const folder of [await oldNow(), target]) {
+    await mkdir(path.join(folder, 'songs', 'late'));
+    for (const name of ['a', 'b']) await writeFile(path.join(folder, 'songs', 'late', name), 'x');
+  }
+  const started = await restart();
+  const names = [path.join('songs', 'late')];
+  expect(await started.leftBehind(false)).toEqual([{ folder: old, names, count: 1 }]);
+});
+
+it('tells what is left only when the old files are gone', async () => {
+  await killedAt('reopen');
+  await writeFile(path.join(await oldNow(), 'late.txt'), 'x');
+  let release = (): void => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const dir = target;
+  ({ library } = await openTestLibrary(dir));
+  const started = service({ beforeStep: () => held });
+  const cleaning = started.removeLeftover();
+  const asked = started.leftBehind(false);
+  await readFile(settingsFile);
+  release();
+  expect(await asked).toEqual([{ folder: old, names: ['late.txt'], count: 1 }]);
+  await cleaning;
+});
+
+it('tells of the other things in an old folder that kept its name, without a record', async () => {
+  await writeFile(path.join(old, 'notes.txt'), 'x');
+  await killedAt('reopen');
+  await writeFile(recordFile(), '{');
+  const started = await restart();
+  expect(await readdir(old)).toEqual(['notes.txt']);
+  expect(await started.leftBehind(false)).toEqual([
+    { folder: old, names: ['notes.txt'], count: 1 },
+  ]);
+});
+
+it('names the place that is away, until the user goes back to the old folder', async () => {
+  const listed = await library.listBeatmapSets();
+  await killedAt('reopen');
+  await rename(target, awayFrom());
+  const other = path.join(root, 'other');
+  await openTestLibrary(other);
+  const started = await restart();
+  for (const choose of [() => started.move(path.join(root, 'third')), () => started.use(other)]) {
+    await expect(choose()).rejects.toMatchObject({
+      code: 'FOLDER_UNREACHABLE',
+      message: expect.stringMatching(/new cannot be reached.*Check that its drive is connected/),
+    });
+  }
+  // The empty library in the old place is one of the user's now: it is not cleaned either.
+  expect((await readLibrarySettings(settingsFile)).moveId).toBeUndefined();
+  await started.resetLocation();
+  expect(await readLibrarySettings(settingsFile)).toEqual({ dir: null, movedFrom: null });
+  await restart();
+  expect(library.dataDir()).toBe(old);
+  expect(await library.listBeatmapSets()).toEqual(listed);
+});
+
+it.each(['osu!', path.join('assets', 'osu!')])(
+  'never moves an osu! that comes during the copying (%s)',
+  async (place) => {
+    const seen: boolean[] = [];
+    let copying = 0;
+    await service({
+      beforeStep: async (step) => {
+        if (step === 'copy' && ++copying === 2) await makeFakeStableInstall(path.join(old, place));
+        if (step === 'reopen') seen.push(existsSync(path.join(old, place, 'osu!.db')));
+      },
+    }).move(target);
+    expect(seen).toEqual([true]);
+  },
+);

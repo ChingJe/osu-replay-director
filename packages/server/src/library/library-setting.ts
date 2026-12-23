@@ -2,10 +2,11 @@
  * The library folder the user chose, kept in `app-settings.json` in the application's settings
  * folder.
  *
- * The file is `{ "version": 1, "libraryDir": "...", "movedFrom": "..." }`. No `libraryDir` means
- * the default folder. `movedFrom` names the old folder of a move, renamed aside, that is still to
- * be removed (see `library-location.ts`). `linkedFolders` are the places links of a library lead
- * to that the user confirmed (see `library-entry.ts`).
+ * The file is `{ "version": 1, "libraryDir": "...", "movedFrom": "...", "moveId": "..." }`. No
+ * `libraryDir` means the default folder. `movedFrom` names the old folder of a move, renamed
+ * aside, that is still to be removed, and `moveId` the record of that move (see
+ * `old-library.ts`). `linkedFolders` are the places links of a library lead to that the user
+ * confirmed (see `library-entry.ts`).
  */
 
 import { mkdir, readdir, rename, rmdir } from 'node:fs/promises';
@@ -49,7 +50,13 @@ export interface LibrarySetting {
   dir: string | null;
   /** The old folder of a move, renamed aside and not removed yet. */
   movedFrom: string | null;
+  /** Absent for a move by an earlier version. */
+  moveId?: string;
   linkedFolders?: readonly string[];
+}
+
+export function withoutMove({ moveId: _, ...setting }: LibrarySetting): LibrarySetting {
+  return { ...setting, movedFrom: null };
 }
 
 /** The name a move gives the old folder `from` while it switches (`<from>.ord-moved-<tag>`). */
@@ -80,6 +87,7 @@ function parseSetting(parsed: unknown): LibrarySetting | null {
   return {
     dir: absoluteOrNull(parsed.libraryDir),
     movedFrom: movedFrom !== null && isAsideName(movedFrom) ? movedFrom : null,
+    ...(typeof parsed.moveId === 'string' ? { moveId: parsed.moveId } : {}),
     ...(linkedFolders.length > 0 ? { linkedFolders } : {}),
   };
 }
@@ -102,6 +110,7 @@ export async function writeLibrarySetting(file: string, setting: LibrarySetting)
   const json: Record<string, unknown> = { version: SETTINGS_VERSION };
   if (setting.dir !== null) json.libraryDir = setting.dir;
   if (setting.movedFrom !== null) json.movedFrom = setting.movedFrom;
+  if (setting.moveId !== undefined) json.moveId = setting.moveId;
   if (setting.linkedFolders !== undefined) json.linkedFolders = setting.linkedFolders;
   await mkdir(path.dirname(file), { recursive: true });
   await keepDamaged(file, parseSetting);

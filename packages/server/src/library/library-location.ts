@@ -38,7 +38,7 @@ import type {
 import type { DataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
 import { freeSpace, spaceMargin } from '../fs/free-space.ts';
-import { hashFile } from '../fs/file-hash.ts';
+import { flushFile } from '../fs/flush-file.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import { isLockError, retryWhileLocked } from '../fs/file-locks.ts';
 import { folderContains } from '../inside.ts';
@@ -57,11 +57,13 @@ import {
   readChoice,
   readLibrarySetting,
   readLibrarySettings,
+  withoutMove,
   writeLibrarySetting,
 } from './library-setting.ts';
 import type { LibrarySetting } from './library-setting.ts';
 import { CopyMade } from './copy-made.ts';
-import type { CopiedFile } from './move-record.ts';
+import { printPair, sameContents } from './file-print.ts';
+import type { PairPrint } from './file-print.ts';
 import { OldLibrary } from './old-library.ts';
 import { problemError } from './move-problem.ts';
 import { LibraryProblems, stillError } from './library-problem.ts';
@@ -161,10 +163,11 @@ export class LibraryLocationService {
       () => this.path,
       () => this.#moving,
     );
-    const { settingsFile, defaultDir, onProgress, warn, beforeStep } = options;
+    const { settingsFile, defaultDir, fixed, onProgress, warn, beforeStep } = options;
     this.#old = new OldLibrary({
       settingsFile,
       defaultDir,
+      fixed,
       openLibrary: () => this.path,
       writeSetting: (setting) => this.#write(setting),
       onProgress,
@@ -311,7 +314,8 @@ export class LibraryLocationService {
     return this.#change(
       async () => {
         const setting = await readLibrarySettings(settingsFile);
-        await this.#write({ ...setting, dir: null });
+        await this.#write({ ...withoutMove(setting), dir: null });
+        await this.#old.giveUp(setting);
       },
       () => false,
     );
@@ -416,7 +420,7 @@ export class LibraryLocationService {
       const previous = await readLibrarySettings(settingsFile);
       const isDefault = await sameFolder(check.target, this.#options.defaultDir);
       const dir = isDefault ? null : check.target;
-      await this.#write({ ...previous, dir });
+      await this.#write({ ...withoutMove(previous), dir });
       try {
         this.#options.onSwitch(await this.#options.library.relocate(check.target, 'use'), 'use');
       } catch (error) {
@@ -531,7 +535,7 @@ export class LibraryLocationService {
     const total = tree.files.length;
     const previousSetting = await readLibrarySettings(settingsFile);
     const copy = await CopyMade.at(to);
-    const copied = new Map<string, CopiedFile>();
+    const copied = new Map<string, PairPrint>();
     try {
       await mkdir(to, { recursive: true });
       for (const dir of tree.dirs) await mkdir(path.join(to, dir), { recursive: true });
@@ -552,13 +556,14 @@ export class LibraryLocationService {
       const verifying = new PhaseReporter('verify', total, tree.bytes, onProgress);
       for (const file of tree.files) {
         await beforeStep?.('verify', file.path);
-        const source = path.join(from, file.path);
+        const pair = [path.join(from, file.path), path.join(to, file.path)] as const;
+        await flushFile(pair[1]);
         // Before the contents are read: a file that changes from here on is not removed.
-        const { size, mtimeMs } = await stat(source);
-        const same =
-          (await hashFile(source)).sha256 === (await hashFile(path.join(to, file.path))).sha256;
-        if (!same) throw new Error(`The copy of ${file.path} differs from the original.`);
-        copied.set(file.path, { size, mtimeMs });
+        const print = await printPair(...pair);
+        if (!(await sameContents(...pair)))
+          throw new Error(`The copy of ${file.path} differs from the original.`);
+        // None for a link to a file, which stays in the old folder.
+        if (print !== null) copied.set(file.path, print);
         verifying.step(file.size);
       }
       verifying.end();
@@ -568,11 +573,13 @@ export class LibraryLocationService {
     }
 
     const isDefault = await sameFolder(to, this.#options.defaultDir);
-    const aside = asideName(from, randomUUID().slice(0, 8));
+    const id = randomUUID();
+    const aside = asideName(from, id.slice(0, 8));
     const next: LibrarySetting = {
       ...previousSetting,
       dir: isDefault ? null : to,
       movedFrom: aside,
+      moveId: id,
     };
     /** Whether the old folder was renamed to `aside`. */
     let renamed = false;
@@ -580,10 +587,13 @@ export class LibraryLocationService {
       // The setting names the verified copy before the old folder goes away: if the application
       // ends from here on, it opens a complete library (and removes the old folder at start).
       await beforeStep?.('settings');
-      await this.#old.record({ from, aside, files: copied, dirs: new Set(tree.dirs) });
+      await this.#old.record({ id, from, to, aside, files: copied, dirs: new Set(tree.dirs) });
       await this.#write(next);
+      await flushFile(settingsFile);
       await beforeStep?.('switch');
-      renamed = tree.others.length === 0 && (await this.#setAside(from, aside));
+      const now = await readTree(from);
+      const mayMove = now.others.length === 0 && osuInTree(now) === null;
+      renamed = mayMove && (await this.#setAside(from, aside));
       await beforeStep?.('reopen');
       this.#options.onSwitch(await this.#options.library.relocate(to, 'move'), 'move');
     } catch (error) {
@@ -689,7 +699,7 @@ export class LibraryLocationService {
 
   /** Goes on removing the old files of a move that the application ended in; never fails. */
   removeLeftover(): Promise<void> {
-    if (!this.#moving && !this.#options.fixed) this.#cleaning = this.#old.clean();
+    if (!this.#moving) this.#cleaning = this.#old.clean();
     return this.#cleaning;
   }
 

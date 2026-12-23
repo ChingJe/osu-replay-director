@@ -1,39 +1,36 @@
-/**
- * What becomes of the old folder after a library move. Only files that were copied, whose copy was
- * checked and that have not changed since are removed; everything else stays and is told once.
- *
- * `library-move.json` in the settings folder lists those files. It is written before the settings
- * name the copy, so that a start can finish what a move could not. Without it (a move by an
- * earlier version, a damaged file) an old file goes only when the library holds the same contents
- * at the same place.
- */
+// Removes the old files after a library move: only next to a copy that is the same now. The rest
+// stays and is told once. `library-move.json` records the move, so that a start can go on with it.
 
-import { lstat, readdir, rename, rmdir, stat, unlink } from 'node:fs/promises';
+import { lstat, readdir, rename, rmdir, unlink } from 'node:fs/promises';
 import type { Dirent } from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import type { LeftBehind, MoveProgress } from '@ord/core';
-import { dataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
-import { atomicTemporaryTarget } from '../fs/atomic-write.ts';
-import { hashFile } from '../fs/file-hash.ts';
+import { unreachable } from '../fs/failures.ts';
 import { isLockError, retryWhileLocked } from '../fs/file-locks.ts';
 import { isFolder } from '../fs/is-folder.ts';
-import { sameFolder } from '../installs/folder-overlap.ts';
-import { RENAME_RETRY_DELAYS_MS, nameBeforeAside, readLibrarySettings } from './library-setting.ts';
+import { overlapsAny, sameFolder } from '../installs/folder-overlap.ts';
+import {
+  RENAME_RETRY_DELAYS_MS,
+  nameBeforeAside,
+  readLibrarySettings,
+  withoutMove,
+} from './library-setting.ts';
 import type { LibrarySetting } from './library-setting.ts';
+import { printPair, sameContents, samePair } from './file-print.ts';
 import { ignoresCaseIn } from './move-fs.ts';
 import { MoveRecordFile } from './move-record.ts';
-import type { CopiedFile, MoveRecord } from './move-record.ts';
+import type { MoveRecord } from './move-record.ts';
 import { PhaseReporter } from './move-progress.ts';
 import { ownName } from './own-names.ts';
 
 const NAMES_TOLD = 3;
-const SCRATCH = path.basename(dataPaths('').scratch);
 
 export interface OldLibraryOptions {
   settingsFile: string;
   defaultDir: string;
+  fixed: boolean;
   /** The library folder that is open. */
   openLibrary(): string;
   writeSetting(setting: LibrarySetting): Promise<void>;
@@ -46,8 +43,18 @@ export interface OldLibraryOptions {
 interface OldFolder {
   folder: string;
   aside: string;
+  /** Null for a move by an earlier version, or when the record cannot be read. */
   move: MoveRecord | null;
 }
+
+/** What there is to do with the old folder the settings name. */
+type Old =
+  /** The user has gone back to it, or on to another library: nothing in it is removed any more. */
+  | { state: 'void' }
+  | { state: 'gone' }
+  /** The library is open elsewhere than in `to`, the folder the settings name. */
+  | { state: 'waiting'; to: string; away: boolean; reopened: boolean }
+  | { state: 'ready'; old: OldFolder };
 
 export class OldLibrary {
   readonly #options: OldLibraryOptions;
@@ -70,52 +77,82 @@ export class OldLibrary {
     return this.#record.update(({ move }) => ({ move, left: [] }));
   }
 
-  /**
-   * Removes what a move is still to remove, only while the library is open in the folder the
-   * setting names. Never fails: problems are logged, and the next start or move tries again.
-   */
-  async clean(report = false): Promise<void> {
-    const { defaultDir, openLibrary, settingsFile, warn, writeSetting } = this.#options;
+  /** Never fails: problems are logged, and the next start or move tries again. */
+  async clean(inMove = false): Promise<void> {
+    const { settingsFile, warn, writeSetting } = this.#options;
     try {
       const setting = await readLibrarySettings(settingsFile);
       if (setting.movedFrom === null) return;
-      if (!(await sameFolder(openLibrary(), setting.dir ?? defaultDir))) return;
-      const old = await this.#find(setting.movedFrom);
-      const locked = old !== null && (await this.#empty(old, report));
-      if (!locked) await writeSetting({ ...setting, movedFrom: null });
+      const found = await this.#look(setting, setting.movedFrom);
+      if (found.state === 'waiting') {
+        // Without its id the move has no record, and only the folder set aside is ever cleaned.
+        const { moveId, ...recordless } = setting;
+        if (found.reopened && moveId !== undefined) await writeSetting(recordless);
+        return;
+      }
+      if (found.state === 'ready' && (await this.#empty(found.old, inMove))) return;
+      await writeSetting(withoutMove(setting));
+      if (found.state !== 'ready') await this.record(null);
     } catch (error) {
       warn('The old library folder could not be tidied.', error);
     }
   }
 
-  /** Rejects with OLD_LIBRARY_LEFT while files of an earlier move cannot be removed yet. */
+  /** Rejects while an earlier move is not over: a new one would forget its old folder. */
   async settle(): Promise<void> {
     await this.clean();
-    const { movedFrom } = await readLibrarySettings(this.#options.settingsFile);
-    const old = movedFrom === null ? null : await this.#find(movedFrom);
-    if (old === null) return;
-    this.#options.warn(`The old folder of an earlier library move is still there: ${old.folder}`);
+    const setting = await readLibrarySettings(this.#options.settingsFile);
+    if (setting.movedFrom === null) return;
+    const found = await this.#look(setting, setting.movedFrom);
+    if (found.state === 'waiting') {
+      if (found.away) throw unreachable(`The library folder ${found.to}`, 'nothing was changed');
+      throw new OrdError(
+        'WRITE_FAILED',
+        `Your library in ${found.to} is not open, so nothing was changed. Choose Try again on the library screen first.`,
+      );
+    }
+    if (found.state !== 'ready') return;
+    const { folder } = found.old;
+    this.#options.warn(`The old folder of an earlier library move is still there: ${folder}`);
     throw new OrdError(
       'OLD_LIBRARY_LEFT',
-      `The old folder of an earlier move is still there (${old.folder}).`,
+      `The old folder of an earlier move is still there (${folder}).`,
     );
   }
 
-  async #find(aside: string): Promise<OldFolder | null> {
+  /** The user chose another library than the one `setting` names: its move is not gone on with. */
+  async giveUp(setting: LibrarySetting): Promise<void> {
+    if (setting.movedFrom === null) return;
+    await this.record(null).catch((error: unknown) =>
+      this.#options.warn('The record of a library move could not be removed.', error),
+    );
+  }
+
+  async #look(setting: LibrarySetting, aside: string): Promise<Old> {
+    const { defaultDir, fixed, openLibrary } = this.#options;
+    const open = openLibrary();
     const { move: recorded } = await this.#record.read();
-    const move = recorded?.aside === aside ? recorded : null;
-    for (const folder of [aside, ...(move === null ? [] : [move.from])]) {
-      if (!(await isFolder(folder))) continue;
-      if (await sameFolder(folder, this.#options.openLibrary())) continue;
-      return { folder, aside, move };
+    const move = recorded !== null && recorded.id === setting.moveId ? recorded : null;
+    const from = move?.from ?? nameBeforeAside(aside);
+    const reopened = await overlapsAny([from], open);
+    // An empty library is made at the old name while the new place is away.
+    if (reopened && !(await isFolder(aside))) return { state: 'void' };
+    if (await overlapsAny([aside], open)) return { state: 'void' };
+    const to = setting.dir ?? defaultDir;
+    const away = !(await isFolder(to));
+    if (fixed || away || reopened || !(await sameFolder(open, to)))
+      return { state: 'waiting', to, away, reopened };
+    if (move !== null && !(await sameFolder(move.to, to))) return { state: 'void' };
+    for (const folder of setting.moveId === undefined ? [aside] : [aside, from]) {
+      if (await isFolder(folder)) return { state: 'ready', old: { folder, aside, move } };
     }
-    return null;
+    return { state: 'gone' };
   }
 
   /** True when files are left only because another program holds them open. */
-  async #empty(old: OldFolder, report: boolean): Promise<boolean> {
+  async #empty(old: OldFolder, inMove: boolean): Promise<boolean> {
     const { move, aside } = old;
-    const removal = new Removal(old, this.#options, report);
+    const removal = new Removal(old, this.#options, inMove);
     await removal.run();
     const { kept, locked } = removal;
     if (kept.length === 0) {
@@ -157,16 +194,18 @@ class Removal {
   readonly #old: OldFolder;
   readonly #options: OldLibraryOptions;
   readonly #library: string;
+  readonly #inMove: boolean;
   readonly #reporter: PhaseReporter | null;
   #failed = false;
 
-  constructor(old: OldFolder, options: OldLibraryOptions, report: boolean) {
+  constructor(old: OldFolder, options: OldLibraryOptions, inMove: boolean) {
     this.#old = old;
     this.#options = options;
     this.#library = options.openLibrary();
+    this.#inMove = inMove;
     const files = [...(old.move?.files.values() ?? [])];
-    const bytes = files.reduce((sum, { size }) => sum + size, 0);
-    this.#reporter = report
+    const bytes = files.reduce((sum, { copy: [size] }) => sum + Number(size), 0);
+    this.#reporter = inMove
       ? new PhaseReporter('remove', files.length, bytes, options.onProgress)
       : null;
   }
@@ -188,7 +227,8 @@ class Removal {
   async #remove(entry: Dirent, name: string): Promise<void> {
     if (!entry.isDirectory()) return this.#removeFile(name);
     const { move } = this.#old;
-    const copied = move === null ? await isFolder(this.#copyOf(name)) : move.dirs.has(name);
+    const copied =
+      move === null ? await isFolder(path.join(this.#library, name)) : move.dirs.has(name);
     if (!copied) {
       this.kept.push(name);
       return;
@@ -221,30 +261,27 @@ class Removal {
     const copied = this.#old.move?.files.get(name);
     try {
       await this.#options.beforeRemove(name);
-      if (await this.#isCopied(name, copied)) await unlink(path.join(this.#old.folder, name));
+      if (await this.#isCopied(name)) await unlink(path.join(this.#old.folder, name));
       else this.kept.push(name);
     } catch (error) {
       this.#keep(name, error);
     }
-    if (copied !== undefined) this.#reporter?.step(copied.size);
+    if (copied !== undefined) this.#reporter?.step(Number(copied.copy[0]));
   }
 
-  #copyOf(name: string): string {
-    return path.join(this.#library, name);
-  }
-
-  async #isCopied(name: string, copied: CopiedFile | undefined): Promise<boolean> {
-    const file = path.join(this.#old.folder, name);
-    const now = await stat(file).catch(() => null);
-    if (now?.isFile() !== true) return false;
+  async #isCopied(name: string): Promise<boolean> {
+    const files = [path.join(this.#old.folder, name), path.join(this.#library, name)] as const;
+    const now = await printPair(...files);
+    if (now === null) return false;
     if (this.#old.move !== null) {
-      if (copied === undefined || now.size !== copied.size || now.mtimeMs !== copied.mtimeMs)
-        return false;
-      return cutShort(name) || (await stat(this.#copyOf(name)).catch(() => null)) !== null;
+      const compared = this.#old.move.files.get(name);
+      if (compared === undefined || !samePair(compared, now)) return false;
+      if (this.#inMove) return true;
     }
-    const copy = await stat(this.#copyOf(name)).catch(() => null);
-    if (copy?.isFile() !== true || copy.size !== now.size) return false;
-    return (await hashFile(file)).sha256 === (await hashFile(this.#copyOf(name))).sha256;
+    // Times can be set, and a copy the disk had not taken yet may be lost when the power goes.
+    if (!(await sameContents(...files))) return false;
+    const after = await printPair(...files);
+    return after !== null && samePair(after, now);
   }
 
   #keep(name: string, error: unknown, mayBeLocked = true): void {
@@ -254,9 +291,4 @@ class Removal {
     this.#failed = true;
     this.#options.warn('Some files of the old library folder could not be removed.', error);
   }
-}
-
-/** Left by a write or an import that ended early: a library removes its own when it opens. */
-function cutShort(name: string): boolean {
-  return name.split(path.sep)[0] === SCRATCH || atomicTemporaryTarget(path.basename(name)) !== null;
 }

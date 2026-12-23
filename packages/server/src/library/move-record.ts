@@ -4,23 +4,25 @@ import type { LeftBehind } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { readOwnJson } from '../fs/own-json.ts';
+import { isPrint } from './file-print.ts';
+import type { PairPrint } from './file-print.ts';
 
 export const MOVE_RECORD_FILE = 'library-move.json';
 
 const VERSION = 1;
 
-/** As the original was when its copy was compared with it. */
-export interface CopiedFile {
-  size: number;
-  mtimeMs: number;
-}
-
 export interface MoveRecord {
+  /** The settings name the same (`moveId`). */
+  id: string;
   from: string;
+  to: string;
   /** The name `from` may have been given instead (see `asideName`). */
   aside: string;
-  /** By path relative to the library folder, as `dirs`. */
-  files: ReadonlyMap<string, CopiedFile>;
+  /**
+   * By path relative to the library folder, as `dirs`: how the original and its copy were when they
+   * were compared.
+   */
+  files: ReadonlyMap<string, PairPrint>;
   dirs: ReadonlySet<string>;
   /** What the user heard of already, while other files are still to be removed. */
   told?: LeftBehind | undefined;
@@ -43,18 +45,20 @@ function parseLeft(value: unknown): LeftBehind | null {
 }
 
 function parseMove(value: unknown): MoveRecord | null {
-  if (!isRecord(value) || !isText(value.from) || !isText(value.aside)) return null;
+  if (!isRecord(value) || !isText(value.id) || !isText(value.from)) return null;
+  if (!isText(value.to) || !isText(value.aside)) return null;
   if (!Array.isArray(value.files) || !Array.isArray(value.dirs)) return null;
-  const files = new Map<string, CopiedFile>();
+  const files = new Map<string, PairPrint>();
   for (const file of value.files as unknown[]) {
     if (!Array.isArray(file)) return null;
-    const [name, size, mtimeMs] = file as unknown[];
-    if (!isText(name) || typeof size !== 'number' || typeof mtimeMs !== 'number') return null;
-    files.set(name, { size, mtimeMs });
+    const [name, old, copy] = file as unknown[];
+    if (!isText(name) || !isPrint(old) || !isPrint(copy)) return null;
+    files.set(name, { old, copy });
   }
   const told = parseLeft(value.told) ?? undefined;
   const dirs = new Set(value.dirs.filter(isText));
-  return { from: value.from, aside: value.aside, files, dirs, told };
+  const { id, from, to, aside } = value;
+  return { id, from, to, aside, files, dirs, told };
 }
 
 function parse(value: unknown): MoveRecords | null {
@@ -64,7 +68,7 @@ function parse(value: unknown): MoveRecords | null {
 }
 
 function textOf({ move, left }: MoveRecords): string {
-  const files = [...(move?.files ?? [])].map(([name, { size, mtimeMs }]) => [name, size, mtimeMs]);
+  const files = [...(move?.files ?? [])].map(([name, { old, copy }]) => [name, old, copy]);
   const written = move === null ? null : { ...move, files, dirs: [...move.dirs] };
   return JSON.stringify({ version: VERSION, move: written, left });
 }
