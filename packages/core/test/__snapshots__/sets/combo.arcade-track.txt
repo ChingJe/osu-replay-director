@@ -1,0 +1,226 @@
+## normal
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 16,0..0,56 #bd8cd7ac4f closed fill #111111
+  rect#rule 16,0 224x4 fill #c6f432
+  group#shake 0,0 0x0
+    group#numbers 22,0 0x0
+      text#value 0,20 0x0 "412" numbers 28 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+      text#mark 46.24,21.76 0x0 "x" numbers 20 w900 left/middle #c6f432 shadow 3,3 blur 0 #000000
+  group#length 0,0 0x0
+    group#fill 0,0 0x0
+      polygon#fill-chip 10,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 20.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 30.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 41.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 51.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 62,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 72.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #a8a8a8
+      polygon#fill-chip 82.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 93.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 103.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 114,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 124.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 134.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 145.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 155.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 166,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 176.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 186.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 197.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 207.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+  rect#burst 15.65,3.65 208.7x48.7 fill none stroke 4 #ff3d3d opacity 0
+
+## low-health
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 16,0..0,56 #bd8cd7ac4f closed fill #111111
+  rect#rule 16,0 224x4 fill #c6f432
+  group#shake 0,0 0x0
+    group#numbers 22,0 0x0
+      text#value 0,20 0x0 "412" numbers 28 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+      text#mark 46.24,21.76 0x0 "x" numbers 20 w900 left/middle #c6f432 shadow 3,3 blur 0 #000000
+  group#length 0,0 0x0
+    group#fill 0,0 0x0
+      polygon#fill-chip 10,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 20.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 30.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 41.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 51.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 62,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 72.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #a8a8a8
+      polygon#fill-chip 82.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 93.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 103.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 114,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 124.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 134.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 145.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 155.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 166,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 176.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 186.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 197.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 207.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+  rect#burst 15.65,3.65 208.7x48.7 fill none stroke 4 #ff3d3d opacity 0
+
+## after-break
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 16,0..0,56 #bd8cd7ac4f closed fill #111111
+  rect#rule 16,0 224x4 fill #c6f432
+  group#shake -5.47,0 0x0
+    group#numbers 22,0 0x0
+      text#value 0,20 0x0 "0" numbers 28 w900 left/middle #ff7070 shadow 3,3 blur 0 #000000
+      text#mark 18.24,21.76 0x0 "x" numbers 20 w900 left/middle #c6f432 shadow 3,3 blur 0 #000000
+  group#length 0,0 0x0
+    group#fill 0,0 0x0
+      polygon#fill-chip 10,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 20.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 30.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 41.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 51.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 62,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 72.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #a8a8a8
+      polygon#fill-chip 82.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 93.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 103.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 114,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 124.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 134.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 145.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 155.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 166,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 176.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 186.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 197.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 207.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+  rect#burst 15.65,3.65 208.7x48.7 fill none stroke 4 #ff3d3d scale 1.05,1.05 opacity 0.66 origin 104.35,24.35
+
+## steady
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 16,0..0,56 #bd8cd7ac4f closed fill #111111
+  rect#rule 16,0 224x4 fill #c6f432
+  group#shake 0,0 0x0
+    group#numbers 22,0 0x0
+      text#value 0,20 0x0 "520" numbers 28 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+      text#mark 46.24,21.76 0x0 "x" numbers 20 w900 left/middle #c6f432 shadow 3,3 blur 0 #000000
+  group#length 0,0 0x0
+    group#fill 0,0 0x0
+      polygon#fill-chip 10,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 20.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 30.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 41.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 51.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 62,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 72.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #ffffff
+      polygon#fill-chip 82.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 93.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 103.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 114,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 124.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 134.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 145.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 155.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 166,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 176.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 186.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 197.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 207.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+    group#fc-tag 184,9 0x0
+      polygon#fc-plate 0,0 0x0 4 points 6,0..0,21 #af8a576eeb closed fill #c6f432
+      text#fc 22,10.8 0x0 "FC" body 16 w900 center/middle #000000
+  rect#burst 15.65,3.65 208.7x48.7 fill none stroke 4 #ff3d3d opacity 0
+
+## kiai-beat
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 16,0..0,56 #bd8cd7ac4f closed fill #111111
+  rect#rule 16,0 224x4 fill #c6f432
+  group#shake 0,0 0x0
+    group#numbers 22,0 0x0
+      text#value 0,20 0x0 "412" numbers 28 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+      text#mark 46.24,21.76 0x0 "x" numbers 20 w900 left/middle #c6f432 shadow 3,3 blur 0 #000000
+  group#length 0,0 0x0
+    group#fill 0,0 0x0
+      polygon#fill-chip 10,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 20.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 30.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 41.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 51.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 62,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 72.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #a8a8a8
+      polygon#fill-chip 82.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 93.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 103.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 114,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 124.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 134.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 145.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 155.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 166,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 176.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 186.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 197.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 207.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+  rect#burst 15.65,3.65 208.7x48.7 fill none stroke 4 #ff3d3d opacity 0
+
+## no-api
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 16,0..0,56 #bd8cd7ac4f closed fill #111111
+  rect#rule 16,0 224x4 fill #c6f432
+  group#shake 0,0 0x0
+    group#numbers 22,0 0x0
+      text#value 0,20 0x0 "412" numbers 28 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+      text#mark 46.24,21.76 0x0 "x" numbers 20 w900 left/middle #c6f432 shadow 3,3 blur 0 #000000
+  group#length 0,0 0x0
+    group#fill 0,0 0x0
+      polygon#fill-chip 10,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 20.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 30.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 41.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 51.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 62,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 72.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #a8a8a8
+      polygon#fill-chip 82.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 93.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 103.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 114,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 124.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 134.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 145.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 155.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 166,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 176.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 186.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 197.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 207.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+  rect#burst 15.65,3.65 208.7x48.7 fill none stroke 4 #ff3d3d opacity 0
+
+## no-performance
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 16,0..0,56 #bd8cd7ac4f closed fill #111111
+  rect#rule 16,0 224x4 fill #c6f432
+  group#shake 0,0 0x0
+    group#numbers 22,0 0x0
+      text#value 0,20 0x0 "412" numbers 28 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+      text#mark 46.24,21.76 0x0 "x" numbers 20 w900 left/middle #c6f432 shadow 3,3 blur 0 #000000
+  group#length 0,0 0x0
+    group#fill 0,0 0x0
+      polygon#fill-chip 10,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 20.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 30.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 41.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 51.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 62,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #c6f432
+      polygon#fill-chip 72.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #a8a8a8
+      polygon#fill-chip 82.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 93.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 103.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 114,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 124.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 134.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 145.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 155.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 166,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 176.4,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 186.8,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 197.2,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+      polygon#fill-chip 207.6,36 0x0 4 points 3.7,0..0,13 #3466aa0d19 closed fill #333333
+  rect#burst 15.65,3.65 208.7x48.7 fill none stroke 4 #ff3d3d opacity 0

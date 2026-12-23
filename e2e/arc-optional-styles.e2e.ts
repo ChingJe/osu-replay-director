@@ -131,7 +131,7 @@ describe('an optional style chosen in the inspector', () => {
   });
 
   for (const [owner, styleId, look] of [
-    ['element:combo', 'builtin:combo.arc-track', 'arc'],
+    ['element:combo', 'builtin:combo.riso-track', 'riso'],
     ['element:hitError', 'builtin:hitError.arc-histogram', 'arc'],
     ['element:leaderboard', 'builtin:leaderboard.riso-chase', 'riso'],
     ['element:stars', 'builtin:stars.riso-badge', 'riso'],
@@ -173,9 +173,10 @@ describe('an optional style chosen in the inspector', () => {
     });
   }
 
-  // The two halves of the stars take turns, so that each badge comes to a clip nobody changed.
+  // The two halves of an element take turns, so that each style comes to a clip nobody changed.
   it.each([
-    ['builtin:combo.arc-track', 'element:combo', 'a', 'notch'],
+    ['builtin:combo.riso-track', 'element:combo', 'a', 'notch'],
+    ['builtin:combo.visor-track', 'element:combo', 'b', 'notch'],
     ['builtin:stars.riso-badge', 'element:stars', 'a', 'difficulty'],
     ['builtin:stars.visor-badge', 'element:stars', 'b', 'difficulty'],
   ] as const)(

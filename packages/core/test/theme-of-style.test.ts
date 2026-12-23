@@ -97,11 +97,17 @@ describe('themeOfStyle', () => {
     const expected = [
       ['builtin:combo.arc-track', 'arc'],
       ['builtin:combo.arc-vertical', 'arc'],
+      ['builtin:combo.arcade-track', 'arcade'],
       ['builtin:combo.arcade-vertical', 'arcade'],
+      ['builtin:combo.block-track', 'block'],
       ['builtin:combo.block-vertical', 'block'],
+      ['builtin:combo.facet-track', 'facet'],
       ['builtin:combo.facet-vertical', 'facet'],
+      ['builtin:combo.hairline-track', 'hairline'],
       ['builtin:combo.hairline-vertical', 'hairline'],
+      ['builtin:combo.riso-track', 'riso'],
       ['builtin:combo.riso-vertical', 'riso'],
+      ['builtin:combo.visor-track', 'visor'],
       ['builtin:combo.visor-vertical', 'visor'],
       ['builtin:hitError.arc-histogram', 'arc'],
       ['builtin:leaderboard.arc-chase', 'arc'],
@@ -159,7 +165,7 @@ describe('themeOfStyle', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const sets = ids.filter((id) => themeOfStyle(id) !== null);
     // A look for vertical videos has five elements and two cards.
-    expect(sets).toHaveLength(119 + 15 + VERTICAL_LOOKS.length * 7);
+    expect(sets).toHaveLength(119 + 21 + VERTICAL_LOOKS.length * 7);
     expect(ids.filter((id) => themeOfStyle(id) === null)).toEqual(IN_NO_SET);
     for (const id of IN_NO_SET) expect(themeOfStyle(id), id).toBeNull();
   });

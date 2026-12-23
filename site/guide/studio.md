@@ -362,10 +362,11 @@ Some elements have a second way to be drawn, listed right after the look's own s
 ahead of the row below; a gap under **Near level** stands out. **Chips** turns the two marks off,
 and they are not drawn when a board of many rows leaves no room for them. **Difficulty badge** (the
 stars, in every look but Hairline) shows the rating with the colour of its difficulty, or with the
-theme's accent with **Difficulty colour** off. The Arc look has two more: **Combo track** (the combo)
-shows the combo against the full combo of the beatmap, with a mark at the best so far and **FC** while
-nothing has been missed, and **Histogram** (the hit error) shows every hit of the play from early to
-late. The built-in layout presets use none of them.
+theme's accent with **Difficulty colour** off. **Combo track** (the combo, in every look) shows the
+combo against the full combo of the beatmap, with a mark at the best so far and **FC** while nothing
+has been missed; **Best notch** and **FC tag** turn those two off. The Arc look has one more:
+**Histogram** (the hit error) shows every hit of the play from early to late. The built-in layout
+presets use none of them.
 
 The **Mods** element writes the mods of the play, one mark each in the order the game lists them, and
 after them the speed (`1.30×`) when the play's speed mod runs at a rate of its own. It draws nothing

@@ -18,6 +18,9 @@ import { element, scene, timeline, videoTrack } from './edit-fixtures.ts';
 /** The types of the styles of a card clip. */
 const SCENES: readonly string[] = ['playerCard', 'beatmapCard', 'results'];
 
+/** The optional styles looked at: the element, and the end of the id after the look's. */
+const OPTIONAL: readonly string[] = ['builtin:combo track', 'builtin:stars badge'];
+
 /** Whether `type` is the type of an element clip (every element type but the playfield's). */
 function isClipElementType(type: string): type is ElementClipType {
   return isElementType(type) && type !== 'playfield';
@@ -41,14 +44,13 @@ describe('two clips of one built-in style', () => {
   for (const look of LOOK_IDS) {
     const styles = BUILTIN_STYLES.styles.filter(
       (style) =>
-        (style.id.endsWith(`.${look}`) || style.id === `builtin:stars.${look}-badge`) &&
+        (style.id.endsWith(`.${look}`) || OPTIONAL.includes(style.id.replace(`.${look}-`, ' '))) &&
         (isClipElementType(style.type) || SCENES.includes(style.type)),
     );
     it(`stay apart when one changes its option and theme (${look}, ${styles.length} styles)`, () => {
       expect(styles.length).toBeGreaterThanOrEqual(16);
-      expect(styles.some((style) => style.id === `builtin:stars.${look}-badge`)).toBe(
-        look !== 'hairline',
-      );
+      const optional = styles.filter((style) => style.id.includes(`.${look}-`));
+      expect(optional).toHaveLength(OPTIONAL.length - (look === 'hairline' ? 1 : 0));
       for (const style of styles) {
         const clip = (id: string, at: number) =>
           isClipElementType(style.type)

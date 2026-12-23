@@ -1,6 +1,12 @@
 import { FACET_THEME } from '../../../theme/theme.ts';
 import { CUT_COLOURS } from '../cut-draw.ts';
-import type { SetTokens } from './token-types.ts';
+import type { PlateInk, SetTokens } from './token-types.ts';
+
+const ON_COLOUR: PlateInk = {
+  threshold: 0.18,
+  dark: { ink: '#15111f', muted: '#15111f' },
+  light: { ink: '#ffffff', muted: '#ffffff' },
+};
 
 /**
  * Facet: plates with two cut corners and a thin outline in violet-black, a lilac accent, a round
@@ -180,6 +186,18 @@ export const FACET_TOKENS: SetTokens = {
     plates: { raised: CUT_COLOURS.raised, smallInk: '#f4f4f0', onLight: '#15111f' },
   },
   variants: {
+    comboTrack: {
+      shape: {
+        kind: 'cut',
+        number: { x: 18, y: 20, markSize: 19 },
+        track: { x: 16, y: 37, width: 208, height: 10 },
+        tip: 5,
+        core: { height: 2, inset: 6, alpha: 0.55 },
+        best: { half: 8, margin: 5, stroke: 1.5 },
+        fc: { x: 184, y: 9, width: 40, height: 21, cut: 7, text: { x: 20.5, y: 10.8, size: 14 } },
+        ink: ON_COLOUR,
+      },
+    },
     badge: {
       shape: {
         kind: 'cut',
@@ -210,11 +228,7 @@ export const FACET_TOKENS: SetTokens = {
         ],
         diamond: { x: 14, y: 9.5, side: 17 },
         number: { x: 50, y: 18, size: 22, room: 84 },
-        ink: {
-          threshold: 0.18,
-          dark: { ink: '#15111f', muted: '#15111f' },
-          light: { ink: '#ffffff', muted: '#ffffff' },
-        },
+        ink: ON_COLOUR,
       },
     },
     vertical: { shape: { kind: 'cut', cut: 14, counterCut: 24 } },

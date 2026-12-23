@@ -26,7 +26,7 @@ function secondaryOffset(tokens: SetTokens): number {
  * What stands under a module of the bottom row that the set backs (`Backing`): its plate with the
  * rule in the accent along the top, a plate of paper, a plate with cut corners, brackets or a
  * rule alone. A plate on the `left` side of the centre leans one way and one on the `right` the
- * other. `plate` is added to the plate (an animation of its own).
+ * other. `plate` is added to the plate (an animation of its own), `rule` to a rule alone.
  */
 export function counterBacking(
   tokens: SetTokens,
@@ -35,6 +35,7 @@ export function counterBacking(
     readonly width: number;
     readonly height: number;
     readonly plate?: Partial<StyleNode>;
+    readonly rule?: Partial<StyleNode>;
   },
 ): StyleNode[] {
   const { slant, backing } = tokens;
@@ -92,7 +93,16 @@ export function counterBacking(
                 colour: backing.colour,
               }),
             ]
-          : [{ type: 'rect', id: 'rule', width: spec.width, height: rule, fill: backing.colour }];
+          : [
+              {
+                type: 'rect',
+                id: 'rule',
+                width: spec.width,
+                height: rule,
+                fill: backing.colour,
+                ...spec.rule,
+              },
+            ];
 }
 
 /**

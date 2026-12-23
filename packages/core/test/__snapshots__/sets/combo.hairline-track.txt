@@ -1,0 +1,83 @@
+## normal
+group#known 0,0 240x56
+  rect#rule 0,1 240x1 fill #f2efe8@0.45
+  group#numbers 12,0 0x0
+    text#value 0,31 0x0 "412" numbers 28 w200 left/middle #f2efe8
+    text#mark 42,32.76 0x0 "×" numbers 20 w300 left/middle #f2efe8@0.62
+  group#length 0,0 0x0
+    rect#fill 0,0 63.88x4 fill #f2efe8
+    rect#cap 239,0 1x9 fill #f2efe8@0.62
+    rect#notch 80.62,0 1x9 fill #f2efe8@0.85
+    rect#now 62.88,0 2x13 fill #ff4f1f
+
+## low-health
+group#known 0,0 240x56
+  rect#rule 0,1 240x1 fill #f2efe8@0.45
+  group#numbers 12,0 0x0
+    text#value 0,31 0x0 "412" numbers 28 w200 left/middle #f2efe8
+    text#mark 42,32.76 0x0 "×" numbers 20 w300 left/middle #f2efe8@0.62
+  group#length 0,0 0x0
+    rect#fill 0,0 63.88x4 fill #f2efe8
+    rect#cap 239,0 1x9 fill #f2efe8@0.62
+    rect#notch 80.62,0 1x9 fill #f2efe8@0.85
+    rect#now 62.88,0 2x13 fill #ff4f1f
+
+## after-break
+group#known 0,0 240x56
+  rect#rule 0,1 240x1 fill #f2efe8@0.45
+  group#numbers 12,0 0x0
+    text#value 0,31 0x0 "0" numbers 28 w200 left/middle #fc7953
+    text#mark 14,32.76 0x0 "×" numbers 20 w300 left/middle #f2efe8@0.62
+  group#length 0,0 0x0
+    rect#fill 0,0 0x4 fill #fc7953
+    rect#cap 239,0 1x9 fill #f2efe8@0.62
+    rect#notch 80.62,0 1x9 fill #f2efe8@0.85
+    rect#now 0,0 2x13 fill #ff4f1f
+
+## steady
+group#known 0,0 240x56
+  rect#rule 0,1 240x1 fill #f2efe8@0.45
+  group#numbers 12,0 0x0
+    text#value 0,31 0x0 "520" numbers 28 w200 left/middle #f2efe8
+    text#mark 42,32.76 0x0 "×" numbers 20 w300 left/middle #f2efe8@0.62
+  group#length 0,0 0x0
+    rect#fill 0,0 80.62x4 fill #f2efe8
+    rect#cap 238,0 2x9 fill #ff4f1f
+    rect#now 79.62,0 2x13 fill #ff4f1f
+    text#fc 228,32 0x0 "FC" body 14 w500 right/middle #ff4f1f
+
+## kiai-beat
+group#known 0,0 240x56
+  rect#rule 0,1 240x1 fill #f2efe8@0.45
+  group#numbers 12,0 0x0
+    text#value 0,31 0x0 "412" numbers 28 w200 left/middle #f2efe8
+    text#mark 42,32.76 0x0 "×" numbers 20 w300 left/middle #f2efe8@0.62
+  group#length 0,0 0x0
+    rect#fill 0,0 63.88x4 fill #f2efe8
+    rect#cap 239,0 1x9 fill #f2efe8@0.62
+    rect#notch 80.62,0 1x9 fill #f2efe8@0.85
+    rect#now 62.88,0 2x13 fill #ff4f1f
+
+## no-api
+group#known 0,0 240x56
+  rect#rule 0,1 240x1 fill #f2efe8@0.45
+  group#numbers 12,0 0x0
+    text#value 0,31 0x0 "412" numbers 28 w200 left/middle #f2efe8
+    text#mark 42,32.76 0x0 "×" numbers 20 w300 left/middle #f2efe8@0.62
+  group#length 0,0 0x0
+    rect#fill 0,0 63.88x4 fill #f2efe8
+    rect#cap 239,0 1x9 fill #f2efe8@0.62
+    rect#notch 80.62,0 1x9 fill #f2efe8@0.85
+    rect#now 62.88,0 2x13 fill #ff4f1f
+
+## no-performance
+group#known 0,0 240x56
+  rect#rule 0,1 240x1 fill #f2efe8@0.45
+  group#numbers 12,0 0x0
+    text#value 0,31 0x0 "412" numbers 28 w200 left/middle #f2efe8
+    text#mark 42,32.76 0x0 "×" numbers 20 w300 left/middle #f2efe8@0.62
+  group#length 0,0 0x0
+    rect#fill 0,0 63.88x4 fill #f2efe8
+    rect#cap 239,0 1x9 fill #f2efe8@0.62
+    rect#notch 80.62,0 1x9 fill #f2efe8@0.85
+    rect#now 62.88,0 2x13 fill #ff4f1f

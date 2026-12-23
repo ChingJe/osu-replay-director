@@ -32,6 +32,12 @@ const RING: PlayerRing = {
   rank: { width: 104, height: 30, y: 56, edge: 6, lean: 7, size: 20 },
 };
 
+const ON_COLOUR: PlateInk = {
+  threshold: 0.18,
+  dark: { ink: '#000000', muted: '#000000' },
+  light: { ink: '#ffffff', muted: '#ffffff' },
+};
+
 /**
  * Arcade: slanted black plates, a lime accent, rings and chips, a hard shadow under the text, and
  * motion that follows the beat: the picture pulses, a kiai section has an outer ring, the combo
@@ -184,6 +190,25 @@ export const ARCADE_TOKENS: SetTokens = {
     plates: { raised: '#2a2a2a', smallInk: '#ffffff', onLight: '#000000' },
   },
   variants: {
+    comboTrack: {
+      shape: {
+        kind: 'slabs',
+        number: { x: 22, y: 20, markSize: 20 },
+        chips: {
+          x: 10,
+          y: 36,
+          count: 20,
+          pitch: 10.4,
+          gap: 2,
+          height: 13,
+          lean: 3.7,
+          rest: '#333333',
+          best: '#a8a8a8',
+        },
+        fc: { x: 184, y: 9, width: 44, height: 21, lean: 6, text: { x: 22, y: 10.8, size: 16 } },
+        ink: ON_COLOUR,
+      },
+    },
     badge: {
       shape: {
         kind: 'slabs',
@@ -191,11 +216,7 @@ export const ARCADE_TOKENS: SetTokens = {
         coin: { side: 34, ring: 3, drop: 2 },
         star: { x: 17, y: 17.5, radius: 11, inner: 5 },
         number: { x: 45, y: 18, size: 22, room: 84 },
-        ink: {
-          threshold: 0.18,
-          dark: { ink: '#000000', muted: '#000000' },
-          light: { ink: '#ffffff', muted: '#ffffff' },
-        },
+        ink: ON_COLOUR,
       },
     },
     chase: {
