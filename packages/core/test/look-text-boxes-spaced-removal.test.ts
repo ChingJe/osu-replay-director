@@ -124,9 +124,6 @@ const PLACES: readonly Place[] = [
     name: 'the score, combo, misses, accuracy and mods of a row of the lines leaderboard',
     ids: /^(score|combo|misses|accuracy|mods)(-follow)?$/,
     expect: [
-      { pack: 'builtin:leaderboard.hairline', rule: 'squashed', a: 'score' },
-      { pack: 'builtin:leaderboard.hairline', rule: 'squashed', a: 'combo' },
-      { pack: 'builtin:leaderboard.hairline', rule: 'squashed', a: 'misses' },
       { pack: 'builtin:leaderboard.hairline', rule: 'same-row', a: 'misses', b: 'accuracy' },
     ],
   },

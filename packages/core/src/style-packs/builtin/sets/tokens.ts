@@ -219,9 +219,12 @@ export function setLabel(
      * (`SetTokens.fitSpacing`): for a label that would run into what stands beside it.
      */
     readonly fitsSpacing?: boolean;
+    /** The letter spacing, as a share of the theme's (all of it by default). */
+    readonly tracking?: number;
   },
 ): StyleNode {
   const size = spec.size ?? tokens.ramp.label;
+  const tracking = spec.tracking ?? 1;
   return {
     ...setText(tokens, {
       ...spec,
@@ -229,10 +232,12 @@ export function setLabel(
       size,
       weight: spec.weight ?? tokens.labelWeight,
       colour: spec.colour ?? inkMuted(tokens),
-      letterSpacing: `theme.letterSpacing * ${size}`,
+      letterSpacing: `theme.letterSpacing * ${size * tracking}`,
     }),
     uppercase: 'theme.uppercase',
-    ...(spec.fitsSpacing === true ? { fitSpacing: fitSpacingIn(tokens.fitSpacing) } : {}),
+    ...(spec.fitsSpacing === true
+      ? { fitSpacing: fitSpacingIn(tokens.fitSpacing * tracking) }
+      : {}),
   };
 }
 

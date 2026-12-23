@@ -238,8 +238,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
           size: 14,
           colour: muted,
           tabular: true,
-          maxWidth: `${right(fromRight.combo)} - var(--nameX) - ${Math.ceil(14 * 3.9)} - 8`,
-          endBefore: { node: 'combo', gap: 7 },
+          endBefore: { node: 'combo', gap: 5 },
           shrink: 'both',
         }),
         cell(tokens, {

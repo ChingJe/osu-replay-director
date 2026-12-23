@@ -24,6 +24,9 @@ import type { SetTokens } from './token-types.ts';
 /** The width of the column the mods' icons stand in, at the right end of the row. */
 const HAIRLINE_MODS_COLUMN = 32;
 
+/** The letter spacing of the score line, as a share of the theme's. */
+const DETAILS_TRACKING = 0.4;
+
 /** The ink of a row, and the accent for the play's. */
 function rowInk(tokens: SetTokens): { readonly ink: string; readonly muted: string } {
   return {
@@ -37,10 +40,6 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
   const { row, upper, lower } = tokens.leaderboard;
   const { ink, muted } = rowInk(tokens);
   const right = (from: number): string => `var(--contentWidth) - ${from}`;
-  // The three parts of the score line share the room that is left of the gaps between them, and
-  // are squeezed to their shares when a large combo or many misses would reach the accuracy.
-  const detailsGap = 12;
-  const texts = shape.detailsWidth - 2 * detailsGap;
   const small = (spec: Parameters<typeof setLabel>[1]): StyleNode =>
     setLabel(tokens, { shrink: 'both', ...spec, colour: spec.colour ?? muted, fitsSpacing: true });
   return rowContent(tokens, [
@@ -98,20 +97,24 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
         type: 'group',
         id: 'details',
         x: shape.nameX,
-        width: `var(--contentWidth) - ${shape.nameX}`,
-        layout: { direction: 'row', gap: detailsGap, align: 'start' },
+        height: 2 * lower,
+        // A line that would reach the accuracy is drawn smaller as a whole.
+        hug: true,
+        origin: [0, '50%'],
+        fitWidth: shape.detailsWidth,
+        layout: { direction: 'row', gap: 12 },
         children: [
           small({
             id: 'score',
             text: TOTAL_SCORE,
             y: lower,
-            maxWidth: texts * 0.31,
+            tracking: DETAILS_TRACKING,
           }),
           small({
             id: 'combo',
             text: "{thousands(item.combo.max) + 'x'}",
             y: lower,
-            maxWidth: texts * 0.36,
+            tracking: DETAILS_TRACKING,
           }),
           small({
             id: 'misses',
@@ -119,7 +122,7 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
             text: '{item.count.miss} miss',
             y: lower,
             colour: 'theme.accent',
-            maxWidth: texts * 0.33,
+            tracking: DETAILS_TRACKING,
           }),
         ],
       },
