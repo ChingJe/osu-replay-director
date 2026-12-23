@@ -145,9 +145,15 @@ describe('what a video draws of the website', () => {
   });
 
   it('counts the pass rate a style reads, which no field has', () => {
-    const builtin = BUILTIN_PACKS.find(({ manifest }) => manifest.id === 'builtin:beatmapCard.arc')!;
+    const builtin = BUILTIN_PACKS.find(
+      ({ manifest }) => manifest.id === 'builtin:beatmapCard.arc',
+    )!;
     const root = [{ type: 'text', id: 'rate', text: '{beatmap.passRate.text}' }];
-    const manifest = { ...builtin.manifest, id: 'test:beatmapCard.rate', root } as StylePackManifest;
+    const manifest = {
+      ...builtin.manifest,
+      id: 'test:beatmapCard.rate',
+      root,
+    } as StylePackManifest;
     setInstalledPacks([{ sha256: 'b'.repeat(64), manifest, needs: [] }]);
     const card = only('beatmapCard', (clip) => (clip.styleId = manifest.id));
     expect(needsOf(card).beatmap).toBe(true);
@@ -229,7 +235,15 @@ describe('what the Player section of some clips draws', () => {
 
   it('has styles of every type that reads the profile to try', () => {
     expect(new Set(profileStyles.map((style) => style.type))).toEqual(
-      new Set(['playerCard', 'results', 'thumbnail', 'leaderboard', 'mapInfo', 'playerInfo', 'health']),
+      new Set([
+        'playerCard',
+        'results',
+        'thumbnail',
+        'leaderboard',
+        'mapInfo',
+        'playerInfo',
+        'health',
+      ]),
     );
   });
 

@@ -131,9 +131,13 @@ function drawsPassRate(clip: StyledClip): boolean {
 export function drawsBeatmap(styles: StyleRegistry, clip: StyledClip, page: string): boolean {
   if (page === '' && writesToken(styles, ownerOf(clip), 'beatmap_url')) return true;
   if (drawsPassRate(clip)) return true;
-  return (
-    clip.kind === 'scene' &&
-    beatmapFieldsOf(styles, ownerOf(clip)).some((field) => clip.beatmap?.[field] === undefined)
+  return clip.kind === 'scene' && lacksBeatmapField(styles, clip);
+}
+
+/** Whether the website is still to fill in a beatmap field of `card`. */
+function lacksBeatmapField(styles: StyleRegistry, card: SceneClip): boolean {
+  return beatmapFieldsOf(styles, ownerOf(card)).some(
+    (field) => card.beatmap?.[field] === undefined,
   );
 }
 
@@ -177,10 +181,7 @@ export function playerNeeds(styles: StyleRegistry, clips: readonly StyledClip[])
 }
 
 export function beatmapNeeds(styles: StyleRegistry, cards: readonly SceneClip[]): WebsiteNeeds {
-  const beatmap = cards.some((card) =>
-    beatmapFieldsOf(styles, ownerOf(card)).some((field) => card.beatmap?.[field] === undefined),
-  );
-  return { ...NO_NEEDS, beatmap };
+  return { ...NO_NEEDS, beatmap: cards.some((card) => lacksBeatmapField(styles, card)) };
 }
 
 export function boardNeeds(queries: readonly Readonly<BoardQuery>[]): WebsiteNeeds {
