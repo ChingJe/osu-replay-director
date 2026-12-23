@@ -63,11 +63,10 @@ function optionOfKept(key: string): string | null {
 /** Stands in a base's option for a value the clip keeps waiting: equal to no value there is. */
 const WAITING = '\u0000waiting';
 
-/** What one merge gave: the clip's values, whether the place is the new version's, and what stayed the person's. */
+/** What one merge gave: the clip's values, and what stayed the person's. */
 interface Merged extends Place {
   options: OptionValues;
   theme: MergedLook['theme'];
-  tookPlace: boolean;
   modified: string[];
 }
 
@@ -76,7 +75,9 @@ interface Sides {
   /** The style the clip is drawn in after the change. */
   styleId: string;
   base: (Valued & Partial<Place>) | null;
-  /** The clip as it is (its options already carried to `styleId`, what it kept still in them). */
+  /** The clip before it was drawn in `styleId`: what the person left is decided on it. */
+  was: Valued & Partial<Place>;
+  /** The clip drawn in `styleId`: its options carried (what it kept still in them), its box scaled. */
   mine: Valued & Partial<Place>;
   next: Valued & Partial<Place>;
 }
@@ -111,7 +112,6 @@ export function mergeOne(
       theme: copyData(next.theme),
       anchor: next.anchor,
       transform: next.transform === undefined ? next.transform : copyData(next.transform),
-      tookPlace: true,
       modified: [],
     };
   }
@@ -127,27 +127,37 @@ export function mergeOne(
     if (option !== null && !sameData(value, given[option])) fromBase[option] = WAITING;
   }
   const base = asLook(sides.base, fromBase);
-  const mine = asLook(sides.mine, given);
+  const { was } = sides;
+  const mine: MergedLook = {
+    options: given,
+    theme: sides.mine.theme,
+    anchor: was.anchor,
+    transform: was.transform,
+  };
   const merged = mergeLook(base, mine, next);
   // The place is the new version's when the person left it as the base had it; else it is theirs.
   const tookPlace = sameData(
     { anchor: base.anchor, transform: base.transform },
     { anchor: mine.anchor, transform: mine.transform },
   );
+  // A box the layout gave and the person did not size is not scaled with the style.
+  const boxGiven = sides.base.transform?.rect ?? null;
+  const leftBox = boxGiven !== null && sameData(was.transform?.rect, boxGiven);
+  const place = tookPlace
+    ? { anchor: merged.look.anchor, transform: merged.look.transform }
+    : { anchor: sides.mine.anchor, transform: leftBox ? was.transform : sides.mine.transform };
   // What the clip keeps of an option the merge now gives from the new version is not the person's
   // any more; the rest of what it keeps stays.
   const kept: Record<string, OptionValues[string]> = {};
   for (const [key, value] of Object.entries(keptOf(sides.mine.options))) {
     const option = optionOfKept(key);
     const moved = option !== null && !sameData(merged.look.options[option], given[option]);
-    if (!moved && !(tookPlace && key === KEPT_BOX_KEY)) kept[key] = value;
+    if (!moved && !((tookPlace || leftBox) && key === KEPT_BOX_KEY)) kept[key] = value;
   }
   return {
     options: { ...merged.look.options, ...kept },
     theme: merged.look.theme,
-    anchor: merged.look.anchor,
-    transform: merged.look.transform,
-    tookPlace,
+    ...place,
     modified: merged.modified,
   };
 }

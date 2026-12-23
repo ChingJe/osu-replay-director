@@ -236,6 +236,71 @@ describe('what the person changed stays theirs', () => {
     expect(combo(out.project).transform.rect).toEqual(BOX);
   });
 
+  it('leaves a clip nobody moved at the box the layout gives when only the style’s natural size changes', () => {
+    const boxed = spec((s) => (s.layout.boxes = { combo: BOX }));
+    const wide = structuredClone(boxed);
+    wide.places['styles/combo'].box = 300;
+    const moved = structuredClone(wide);
+    moved.layout.boxes = { combo: { ...BOX, x: 90 } };
+    const [a, b, c] = [boxed, wide, moved].map((one, index) => versionOf('a', index + 1, one)) as [
+      Version,
+      Version,
+      Version,
+    ];
+    const versions = [a, b, c];
+    const resized = follow(projectIn(a), versions, a, b);
+    expect(combo(resized.project).transform.rect).toEqual(BOX);
+    expect(combo(resized.project).options[KEPT_BOX_KEY]).toBeUndefined();
+    expect(follow(resized.project, versions, b, b, 'compare').modified).toEqual([]);
+    const next = follow(resized.project, versions, b, c);
+    expect(combo(next.project).transform.rect).toEqual({ ...BOX, x: 90 });
+  });
+
+  it('does the same for a clip of an older version than the one applied last', () => {
+    const sized = (n: number, box: number) =>
+      versionOf(
+        'a',
+        n,
+        spec((s) => {
+          s.layout.boxes = { combo: BOX };
+          s.places['styles/combo'].box = box;
+        }),
+      );
+    const versions = [sized(1, 200), sized(2, 300), sized(3, 300)];
+    // As pasted from before version 2: versions 2 and 3 are alike, version 1 is not.
+    const out = follow(projectIn(versions[0]!), versions, versions[1]!, versions[2]!);
+    expect(combo(out.project).transform.rect).toEqual(BOX);
+  });
+
+  it('does not make a clip bigger that the person moved but did not size', () => {
+    const boxed = spec((s) => (s.layout.boxes = { combo: BOX }));
+    const wide = structuredClone(boxed);
+    wide.places['styles/combo'].box = 300;
+    const [a, b] = [versionOf('a', 1, boxed), versionOf('a', 2, wide)];
+    const base = projectIn(a);
+    const position = { value: [70, 30] as [number, number], keys: [] };
+    const mine = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      transform: { ...clip.transform, position },
+    }));
+    const out = follow(mine, [a, b], a, b);
+    expect(combo(out.project).transform).toMatchObject({ rect: BOX, position });
+    expect(combo(out.project).options[KEPT_BOX_KEY]).toBeUndefined();
+    expect(out.modified).toEqual(['place']);
+  });
+
+  it('keeps what the layout says of an option when only the style’s default changes', () => {
+    const said = spec((s) => {
+      for (const place of PLACES) s.layout.sizes[place] = 10;
+    });
+    const other = structuredClone(said);
+    for (const place of PLACES) other.places[place].sizeDefault = 20;
+    const [a, b] = [versionOf('a', 1, said), versionOf('a', 2, other)];
+    const { project } = follow(projectIn(a), [a, b], a, b);
+    const looks = [combo(project), results(project), project.scenes.results[0]!, project.thumbnail];
+    expect(looks.map(({ options }) => options.size)).toEqual([10, 10, 10, 10]);
+  });
+
   it('tells nothing of a value the person changed to what the new version gives', () => {
     const v2 = versionOf(
       'a',
