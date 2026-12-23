@@ -8,7 +8,7 @@ import { destroyImageTexture, loadImageTexture } from '../src/render/skin-textur
 import { StoryboardTextures } from '../src/render/storyboard/storyboard-textures.ts';
 
 const files = new Map<string, Uint8Array>();
-let decoded = 0;
+let decoded: Bitmap[] = [];
 
 class Bitmap {
   readonly width: number;
@@ -25,7 +25,7 @@ class Bitmap {
 
 beforeEach(() => {
   files.clear();
-  decoded = 0;
+  decoded = [];
   vi.stubGlobal('ImageBitmap', Bitmap);
   vi.stubGlobal(
     'fetch',
@@ -35,9 +35,10 @@ beforeEach(() => {
     'createImageBitmap',
     async (from: Blob | Bitmap, options?: { resizeWidth: number; resizeHeight: number }) => {
       if (from instanceof Bitmap) return new Bitmap(options!.resizeWidth, options!.resizeHeight);
-      decoded += 1;
       const header = new DataView(await from.arrayBuffer());
-      return new Bitmap(header.getUint32(16), header.getUint32(20));
+      const bitmap = new Bitmap(header.getUint32(16), header.getUint32(20));
+      decoded.push(bitmap);
+      return bitmap;
     },
   );
 });
@@ -72,6 +73,7 @@ it.each([
     expect(texture!.height).toBeCloseTo(height / scale, 6);
     expect(texture!.uvs, 'the whole picture').toMatchObject({ x0: 0, y0: 0, x2: 1, y2: 1 });
     expect(mediaMemory.reserved - before).toBe(kept[0] * kept[1] * 4);
+    expect(decoded.map((bitmap) => bitmap.closed)).toEqual([true]);
     textures.destroy();
   },
 );
@@ -100,15 +102,15 @@ it('decodes no storyboard picture over the longest side, the pixels or the bytes
   );
   await textures.prepare(new Set(files.keys()));
   for (const name of files.keys()) expect(textures.texture(name), name).toBeNull();
-  expect(decoded).toBe(0);
+  expect(decoded).toEqual([]);
   textures.destroy();
 });
 
 it('still refuses a wide picture of a skin or a background before decoding it', async () => {
   files.set('a.png', png(10_000, 40));
   await expect(loadImageTexture('a.png', 1)).rejects.toThrow(/8192 pixels a side/);
-  expect(decoded).toBe(0);
+  expect(decoded).toEqual([]);
   files.set('a.png', png(IMAGE_LIMITS.side, 40));
   destroyImageTexture(await loadImageTexture('a.png', 1));
-  expect(decoded).toBe(1);
+  expect(decoded).toHaveLength(1);
 });
