@@ -34,7 +34,8 @@ function layersAt(timeline: EditTimeline, time: number): ClipLayer[] {
 /** How much of what is under it the plate of `card` hides at `time` ms into it, 0 to 1. */
 function plateAt(card: SceneClip, time: number): number {
   const pack = CARD_MANIFESTS.find(({ id }) => id === card.styleId)!;
-  const clock = sceneClock(sceneTimingOf(pack), time, card.duration);
+  const timing = sceneTimingOf({ ...pack, scene: pack.scene! });
+  const clock = sceneClock(timing, time, card.duration);
   const [root] = frameOf(pack, {
     time: clock.time,
     play: scenePlayData(clock),

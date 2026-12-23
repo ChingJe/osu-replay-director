@@ -16,7 +16,7 @@ import { probe } from './export-run.ts';
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
-import { onFrameGrid, playStart, previewHash, previewLevel, previewPixels } from './preview-rig.ts';
+import { onFrameGrid, playStart, previewHash, previewPixels } from './preview-rig.ts';
 import { flushSaves, savedProject, savedProjectWhen } from './saved.ts';
 import { leaveToLibrary } from './screen-report.ts';
 import { saveShot, saveShotOf } from './shots.ts';
@@ -249,8 +249,18 @@ describe('a horizontal and a vertical version of a replay', () => {
     expect([beatmap!.start, beatmap!.duration]).toEqual([0, 2000]);
     expect(results!.duration).toBeCloseTo(5000, 3);
     expect(timelineEnd(timeline)).toBeCloseTo(results!.start + 5000, 3);
-    // The play is there from the first frame, and goes on under both cards.
-    expect(await previewLevel(page, 0)).toBeGreaterThan(5);
+    // The play is there from the first frame, here its cursor on no background, and no element.
+    const first = await previewPixels(page, 0);
+    expect(first).toHaveLength(1080 * 1920 * 4);
+    const brightest = (from: number, to: number): number => {
+      let most = 0;
+      for (let i = from * 1080 * 4; i < to * 1080 * 4; i++)
+        if (i % 4 !== 3) most = Math.max(most, first[i]!);
+      return most;
+    };
+    expect(brightest(400, 1200)).toBeGreaterThan(200);
+    expect(brightest(0, 400)).toBeLessThan(5);
+    expect(brightest(1200, 1920)).toBeLessThan(5);
     for (const [name, ms] of [
       ['0s', 0],
       ['1s', 1000],
