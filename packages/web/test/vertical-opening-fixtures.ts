@@ -58,12 +58,18 @@ export function horizontal(facts: PlayFacts, preset = BUILTIN_LAYOUT_PRESETS[0]!
 
 export async function vertical(was: StudioProject, facts: PlayFacts, name = 'Arc Vertical') {
   const before = JSON.stringify(was);
-  const start = verticalStarts({
-    fitter,
-    listSkins: async () => [],
-    prefs: () => DEFAULT_PREFS,
-    context: () => editContext(facts),
-  }).find((each) => each.name === name)!;
+  const preset = BUILTIN_LAYOUT_PRESETS.find((each) => each.name === name);
+  const starts = verticalStarts(
+    {
+      fitter,
+      listSkins: async () => [],
+      prefs: () => DEFAULT_PREFS,
+      context: () => editContext(facts),
+    },
+    preset?.id.replace(/-vertical$/, '') ?? null,
+  );
+  const start = starts.find((each) => each.name === name);
+  if (start === undefined) throw new Error(`no start called ${name}`);
   await start.prepare(was);
   const { project } = start.make(was)!;
   expect(JSON.stringify(was)).toBe(before);
@@ -129,7 +135,7 @@ function expectInStep(timeline: EditTimeline): void {
   expect(sound).toMatchObject({ start: play!.start, inPoint: play!.inPoint, fadeInMs: 0 });
 }
 
-/** The first frame is the play itself: nothing leads into it, and nothing of the opening is left. */
+/** The first frame is the play itself: nothing but the elements fades in, and nothing of the opening is left. */
 export function expectOpensOnPlay(timeline: EditTimeline, inPoint: number): void {
   const [play] = playfieldClipsOf(timeline);
   expect([play!.start, play!.inPoint]).toEqual([0, inPoint]);
@@ -137,7 +143,9 @@ export function expectOpensOnPlay(timeline: EditTimeline, inPoint: number): void
   expect(cardsOf(timeline, 'playerCard')).toEqual([]);
   for (const track of timeline.video) {
     for (const { at } of track.transitions) {
-      if (at.edge === 'start') expect(find(timeline, at.clip)!.start, at.clip).toBeGreaterThan(0);
+      if (at.edge !== 'start') continue;
+      const clip = clipsOf(timeline).find(({ id }) => id === at.clip)!;
+      if (clip.kind !== 'element') expect(clip.start, at.clip).toBeGreaterThan(0);
     }
   }
 }

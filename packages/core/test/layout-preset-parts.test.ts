@@ -33,6 +33,8 @@ import { LAYOUT_PRESET_PARTS } from '../src/layout-presets/layout-preset.ts';
 import { CLASSIC_THEME, classicThemeWithAccent } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { applyStyle, newElement } from '../src/edit/thumbnail-edit.ts';
+import { backgroundsOfCards } from '../src/edit/card-backgrounds.ts';
+import { sceneStyleTiming } from '../src/style-packs/scene-style-timing.ts';
 
 describe('the themes of a layout preset in a job', () => {
   const PINK = classicThemeWithAccent('#ff5fa2');
@@ -220,6 +222,43 @@ describe('applyLayoutPresetToJob', () => {
     );
     expect(job.video).toEqual(layoutPreset.parts.export!.video);
     expect(job.output.fileNameTemplate).toBe('{player} - {title}');
+  });
+
+  it('lays what a look says of the picture under a card on what darkens it, as the studio does', () => {
+    const behind = { dim: 0.3, blur: 5 };
+    const layoutPreset = layoutPresetWithParts(sampleLayoutPreset(), ['scenes']);
+    const mine = { dim: 0.9, blur: 9 };
+    const laid = (own: boolean, set: boolean, said: typeof behind | undefined) => {
+      const job = sampleExportJob();
+      const card = cardClipsOf(job.timeline).find(({ scene }) => scene === 'results')!;
+      const id = backgroundsOfCards(job.timeline).get(card.id);
+      expect(id).toBeDefined();
+      if (!own) {
+        for (const track of job.timeline.video)
+          track.clips = track.clips.filter((clip) => clip.id !== id);
+      }
+      if (set) card.behind = mine;
+      const scenes = structuredClone(layoutPreset.parts.scenes!);
+      for (const look of scenes.results) {
+        delete look.behind;
+        if (said !== undefined) look.behind = said;
+      }
+      const made = applyLayoutPresetToJob(job, { ...layoutPreset, parts: { scenes } }, 'unused');
+      const clips = made.timeline.video.flatMap((track) => track.clips);
+      const under = clips.find((clip) => clip.id === id);
+      const { styleId, behind: on } = clips.find((clip) => clip.id === card.id) as typeof card;
+      const style = sceneStyleTiming(styleId, [])!.background;
+      const of = under?.kind === 'background' ? { dim: under.dim, blur: under.blur } : undefined;
+      return { on, of, style: { dim: style.dim, blur: style.blur } };
+    };
+    expect(laid(true, false, behind)).toMatchObject({ on: undefined, of: behind });
+    const silent = laid(true, false, undefined);
+    expect(silent).toMatchObject({ on: undefined, of: silent.style });
+    expect(laid(true, true, behind)).toMatchObject({ on: behind, of: silent.style });
+    expect(laid(true, true, undefined)).toMatchObject({ on: mine, of: silent.style });
+    expect(laid(false, false, behind)).toMatchObject({ on: behind, of: undefined });
+    expect(laid(false, true, undefined).on).toEqual(mine);
+    expect(laid(false, true, { dim: 0, blur: 0 }).on).toBeUndefined();
   });
 
   it('refuses a layout preset whose frame rate is not the job’s, as its time line is cut at the job’s frames', () => {

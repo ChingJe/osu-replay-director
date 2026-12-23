@@ -2,7 +2,7 @@
 
 import { behindField } from '../../scenes/card-behind.ts';
 import type { CardBehind } from '../../scenes/card-behind.ts';
-import { backgroundsOfCards } from '../card-backgrounds.ts';
+import { backgroundsOfCards, shown } from '../card-backgrounds.ts';
 import { TIME_EPSILON, clipEnd, fitFades } from '../clips.ts';
 import type {
   EditTimeline,
@@ -26,14 +26,7 @@ import type { AnyClip, AnyTrack, Draft } from './draft.ts';
 import { trimClip } from './geometry.ts';
 import { takeOut } from './ripple.ts';
 import type { EditContext, EditResult } from './timeline-edit.ts';
-import {
-  belongsToPlay,
-  cardFadeOut,
-  endPlan,
-  resultsCards,
-  shown,
-  tracksOf,
-} from './video-ends.ts';
+import { belongsToPlay, cardFadeOut, endPlan, resultsCards, tracksOf } from './video-ends.ts';
 import type { Carried } from './video-ends.ts';
 
 const BEATMAP_CARD_MS = 2000;
@@ -141,7 +134,7 @@ function openingOf(timeline: Readonly<EditTimeline>): Opening | null {
   return { start, card: { ...kept, length }, out, gone };
 }
 
-/** Nothing leads into the play any more, so its first frame is whole. */
+/** The play's first frame is whole; the elements keep their way in, as the card is not over them yet. */
 function startWhole(draft: Draft): void {
   const { tl } = draft;
   const ways: number[] = [];
@@ -150,10 +143,7 @@ function startWhole(draft: Draft): void {
       track.clips
         .filter(
           (clip) =>
-            clip.start <= TIME_EPSILON &&
-            (clip.kind === 'playfield' ||
-              clip.kind === 'background' ||
-              (clip.kind === 'element' && clip.replay !== null)),
+            clip.start <= TIME_EPSILON && (clip.kind === 'playfield' || clip.kind === 'background'),
         )
         .map((clip) => clip.id),
     );

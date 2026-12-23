@@ -5,8 +5,7 @@
 // horizontal one, 16:9 starts a new one.
 import { readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BUILTIN_LAYOUT_PRESETS } from '@ord/core';
-import { timelineEnd } from '@ord/core/edit';
+import { cardClipsOf, clipEnd, playfieldClipsOf, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -16,11 +15,12 @@ import { probe } from './export-run.ts';
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
-import { onFrameGrid, playStart, previewHash, previewLevel } from './preview-rig.ts';
+import { onFrameGrid, playStart, previewHash, previewPixels } from './preview-rig.ts';
 import { flushSaves, savedProject, savedProjectWhen } from './saved.ts';
 import { leaveToLibrary } from './screen-report.ts';
 import { saveShot, saveShotOf } from './shots.ts';
 import { addElement } from './studio-elements.ts';
+import { rulerBox, xOfTime } from './timeline-parts.ts';
 import { spacedBy, untilValue } from './timing.ts';
 import { expectWholeBar } from './top-bar.ts';
 
@@ -29,9 +29,6 @@ const MENU = '.menu.is-open';
 const START = `${MENU} [data-item="vertical-start"]`;
 const SHRINK = 'Shrink this layout';
 const ARC = 'Arc Vertical';
-const VERTICAL = BUILTIN_LAYOUT_PRESETS.filter(({ shape }) => shape === 'vertical').map(
-  ({ name }) => name,
-);
 const VERTICAL_ITEM = `${MENU} [data-item="vertical-version"]`;
 /** Versions are ordered by the time of their files, in whole milliseconds. */
 const DISTINCT_TIME_MS = 30;
@@ -119,18 +116,21 @@ describe('a horizontal and a vertical version of a replay', () => {
     const before = await readFile(await fileOf(horizontal));
     for (const [width, height] of [
       [1280, 720],
-      [1600, 900],
+      [1920, 1080],
     ] as const) {
       await page.setViewportSize({ width, height });
       await page.click(side('vertical'));
       await page.waitForSelector(START);
-      expect(await page.locator(START).count()).toBe(1 + VERTICAL.length);
-      for (const name of [SHRINK, ...VERTICAL]) expect(await start(name).count(), name).toBe(1);
+      // Each row is its name alone.
+      expect(await page.locator(START).allTextContents()).toEqual([ARC, SHRINK]);
+      expect(await page.textContent(`${MENU} .menu__header`)).toBe(
+        'New vertical version — start from',
+      );
       await waitForStableLayout(page, [MENU, START]);
       const menu = await page.locator(MENU).evaluate((node) => {
         const box = node.getBoundingClientRect();
         const middle = box.left + box.width / 2;
-        const parts = [node, ...node.querySelectorAll<HTMLElement>('.menu__item, .shortcut')];
+        const parts = [node, ...node.querySelectorAll<HTMLElement>('.menu__item, .menu__header')];
         return {
           cut: Math.max(...parts.map((part) => part.scrollWidth - part.clientWidth)),
           low: Math.max(...parts.map((part) => part.scrollHeight - part.clientHeight)),
@@ -143,6 +143,7 @@ describe('a horizontal and a vertical version of a replay', () => {
     }
     // Closing the menu makes nothing.
     await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1600, height: 900 });
     expect(await verticalIds()).toEqual([]);
     await page.click(side('vertical'));
     await start(SHRINK).click();
@@ -248,8 +249,18 @@ describe('a horizontal and a vertical version of a replay', () => {
     expect([beatmap!.start, beatmap!.duration]).toEqual([0, 2000]);
     expect(results!.duration).toBeCloseTo(5000, 3);
     expect(timelineEnd(timeline)).toBeCloseTo(results!.start + 5000, 3);
-    // The play is there from the first frame, and goes on under both cards.
-    expect(await previewLevel(page, 0)).toBeGreaterThan(5);
+    // The play is there from the first frame, here its cursor on no background, and no element.
+    const first = await previewPixels(page, 0);
+    expect(first).toHaveLength(1080 * 1920 * 4);
+    const brightest = (from: number, to: number): number => {
+      let most = 0;
+      for (let i = from * 1080 * 4; i < to * 1080 * 4; i++)
+        if (i % 4 !== 3) most = Math.max(most, first[i]!);
+      return most;
+    };
+    expect(brightest(400, 1200)).toBeGreaterThan(200);
+    expect(brightest(0, 400)).toBeLessThan(5);
+    expect(brightest(1200, 1920)).toBeLessThan(5);
     for (const [name, ms] of [
       ['0s', 0],
       ['1s', 1000],
@@ -261,6 +272,43 @@ describe('a horizontal and a vertical version of a replay', () => {
       await saveShotOf(() => Buffer.from(url!.split(',')[1]!, 'base64'), `shape-opening-${name}`);
     }
     await saveShot(page, 'shape-opening-studio');
+  }, 180_000);
+
+  it('still ends over the play in another look, wherever the video is ended', async () => {
+    const id = 'builtin:block-vertical';
+    const resultsOf = (timeline: EditTimeline) =>
+      cardClipsOf(timeline).find(({ scene }) => scene === 'results')!;
+    const was = resultsOf((await savedProject(page)).project.timeline);
+    await page.click('[data-tab="layouts"]');
+    await page.click(`[data-layout-preset="${id}"]`);
+    const styled = await savedProjectWhen(page, (saved) => saved.project.layoutPresetId === id);
+    expect(resultsOf(styled.project.timeline).styleId).toBe('builtin:results.block-vertical');
+    const ruler = await rulerBox(page);
+    await page.mouse.click(await xOfTime(page, was.start - 2000), ruler.y + ruler.height / 2);
+    await page.click('.studio-tl__tools [data-studio="end-here"]:not([aria-disabled])');
+    const { timeline } = (
+      await savedProjectWhen(
+        page,
+        (saved) => resultsOf(saved.project.timeline).start < was.start - 1000,
+      )
+    ).project;
+    const card = resultsOf(timeline);
+    const [play] = playfieldClipsOf(timeline);
+    expect(clipEnd(play!, timeline.clockRate)).toBeCloseTo(timelineEnd(timeline), 3);
+    // Before the card fades out: the picture is another one without the play.
+    const late = onFrameGrid(card.start + card.duration - 1100);
+    const over = await previewPixels(page, late);
+    await saveShot(page, 'shape-switch-ended-in-another-look');
+    const refused = await page.evaluate(
+      (clips) => window.__ordTestEdit!({ op: 'setEnabled', clips, enabled: false, alone: true }),
+      [play!.id],
+    );
+    expect(refused).toBeNull();
+    const without = await previewPixels(page, late);
+    let differ = 0;
+    for (let i = 0; i < over.length; i += 4)
+      if (over.compare(without, i, i + 4, i, i + 4) !== 0) differ++;
+    expect(differ).toBeGreaterThan(1000);
   }, 180_000);
 
   it('opens the vertical version when there is no horizontal one, and starts one at 16:9', async () => {

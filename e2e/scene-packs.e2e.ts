@@ -72,7 +72,7 @@ const PROBE: StylePackManifest = {
       fill: '#3070ff',
       animations: [{ keyframes: 'slide', on: 'scene.enter', duration: 1000, easing: 'linear' }],
     },
-    // Grows from the scene's exit by 1 px per ms of the pack's time, up to 300 px.
+    // Grows from the scene's exit by 1 px per ms of the clip, up to 300 px.
     {
       type: 'rect',
       id: 'exit',
@@ -331,7 +331,7 @@ describe('the clock of the scene', () => {
     near(await slideLeft({ sceneTime: 600, duration: 3000 }), 800 - 600 * (1 - 0.8), 1);
   });
 
-  it('starts the bar of the exit `out` before the end of the clip, in the pack’s time', async () => {
+  it('starts the bar of the exit `out` before the end of the clip, and grows it in the clip’s time', async () => {
     const width = async (change: Shot): Promise<number> => {
       const picture = await draw(change);
       // The green as the card's fade leaves it over the black frame.
@@ -344,11 +344,11 @@ describe('the clock of the scene', () => {
     // A clip of 2000: the pack runs at 2, the exit is at (2000 − 400) × 2 = 3200 of the pack's time.
     expect(await width({ sceneTime: 1580, duration: 2000 })).toBe(0);
     const at1700 = await width({ sceneTime: 1700, duration: 2000 });
-    // 3400 − 3200 = 200 px, a card at that moment that scale as large.
-    near(at1700, 200 * scale(1700, 2000), 4);
+    // 1700 − 1600 = 100 px, a card at that moment that scale as large.
+    near(at1700, 100 * scale(1700, 2000), 4);
     // Held to 300 px, which is as long as the bar grows.
-    const at1800 = await width({ sceneTime: 1800, duration: 2000 });
-    near(at1800, 300 * scale(1800, 2000), 4);
+    const at1920 = await width({ sceneTime: 1920, duration: 2000 });
+    near(at1920, 300 * scale(1920, 2000), 4);
     // A clip of the natural length: the exit is at 3600, so 3700 ms is 100 px.
     near(await width({ sceneTime: 3700, duration: 4000 }), 100 * scale(3700, 4000), 4);
     expect(await width({ sceneTime: 3500, duration: 4000 })).toBe(0);

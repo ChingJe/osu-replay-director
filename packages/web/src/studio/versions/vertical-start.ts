@@ -1,4 +1,4 @@
-import { BUILTIN_LAYOUT_PRESETS, shapeOfLayoutPreset } from '@ord/core';
+import { builtinLayoutPresetById } from '@ord/core';
 import type { BuiltinLayoutPreset, SkinInfo } from '@ord/core';
 import {
   backgroundsOfCards,
@@ -80,7 +80,10 @@ function inPreset(
     context: context(),
     warn: (note: string) => void said.push(note),
   };
-  const look = { shape: 'vertical' as const, parts: { tracks, scenes } };
+  // What is under the results is known, and darkened, once they are in their place (`overPlay`).
+  const results = scenes.results.map(({ behind: _, ...look }) => look);
+  const parts = { tracks, scenes: { ...scenes, results } };
+  const look = { shape: 'vertical' as const, parts };
   const made = withPreset(look, project, on).project;
   const theme = newClipTheme(project.timeline, on.context.fallbackTheme);
   const timeline = withClipTheme(made.timeline, theme, ['element', 'scene', 'fail']);
@@ -90,12 +93,15 @@ function inPreset(
   };
 }
 
-/** What a vertical version can start from, the default first. */
+/** What a vertical version can start from: the project's look made for it, or the picture smaller. */
 export function verticalStarts(
   source: VerticalStartSource,
-  presets: readonly Readonly<BuiltinLayoutPreset>[] = BUILTIN_LAYOUT_PRESETS,
-): VerticalStart[] {
+  layoutPresetId: string | null,
+): readonly VerticalStart[] {
   const { fitter } = source;
+  const preset =
+    builtinLayoutPresetById(`${layoutPresetId}-vertical`) ??
+    builtinLayoutPresetById('builtin:arc-vertical')!;
   let skins: readonly SkinInfo[] = [];
   const prepare = async ({ timeline }: StudioProject): Promise<void> => {
     // Only their names are read from the list, for what is told.
@@ -109,22 +115,14 @@ export function verticalStarts(
     return { project: { ...project, timeline, scenes }, notes: unreadSkinNotes(made) };
   };
   return [
-    ...presets
-      .filter((preset) => shapeOfLayoutPreset(preset) === 'vertical')
-      .map((preset) => ({
-        name: preset.name,
-        hint: preset.description,
-        prepare,
-        make: (project: StudioProject) => {
-          const small = shrunk(project);
-          return small && inPreset(preset, { ...small, notes: [] }, source);
-        },
-      })),
     {
-      name: 'Shrink this layout',
-      hint: 'Scaled down, blurred background',
+      name: preset.name,
       prepare,
-      make: shrunk,
+      make: (project) => {
+        const small = shrunk(project);
+        return small && inPreset(preset, { ...small, notes: [] }, source);
+      },
     },
+    { name: 'Shrink this layout', prepare, make: shrunk },
   ];
 }

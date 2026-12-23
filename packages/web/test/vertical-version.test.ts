@@ -39,12 +39,15 @@ let host: ProjectHost;
 /** A start whose reading of the skins waits for `gate`. */
 function shrink(gate: Promise<void> = Promise.resolve()): VerticalStart {
   const load = () => Promise.reject(new Error('no skin'));
-  const [start] = verticalStarts({
-    fitter: new PresetFitter(new SkinBoxes(load), currentStyles),
-    listSkins: async () => [],
-    prefs: () => DEFAULT_PREFS,
-    context: () => editContext(),
-  });
+  const [start] = verticalStarts(
+    {
+      fitter: new PresetFitter(new SkinBoxes(load), currentStyles),
+      listSkins: async () => [],
+      prefs: () => DEFAULT_PREFS,
+      context: () => editContext(),
+    },
+    null,
+  );
   return { ...start!, prepare: (project) => gate.then(() => start!.prepare(project)) };
 }
 

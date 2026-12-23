@@ -242,7 +242,8 @@ describe('the clock of a scene drawn from a pack', () => {
 
   it('starts the scene’s enter event at the pack’s time 0 and exits `out` before the end', async () => {
     const { view } = await open({ natural: 4000, out: 400 });
-    // A clip of 2000 ms: the pack's time runs at 2, the exit is at (2000 − 400) × 2 = 3200.
+    // A clip of 2000 ms: the pack's time runs at 2, the exit is at (2000 − 400) × 2 = 3200,
+    // and from there the time since it is the clip's.
     view.update(0, 2000);
     expect(texts(view.display).slice(2, 4)).toEqual(['0', '-1']);
     view.update(700, 2000);
@@ -252,7 +253,7 @@ describe('the clock of a scene drawn from a pack', () => {
     view.update(1600, 2000);
     expect(texts(view.display).slice(2, 4)).toEqual(['3200', '0']);
     view.update(1800, 2000);
-    expect(texts(view.display).slice(2, 4)).toEqual(['3600', '400']);
+    expect(texts(view.display).slice(2, 4)).toEqual(['3600', '200']);
     view.destroy();
   });
 

@@ -6,6 +6,7 @@
 
 import { copyData } from '../field-checks.ts';
 import { behindField } from '../scenes/card-behind.ts';
+import { backgroundsOfCards } from './card-backgrounds.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneChoice, SceneLooks } from '../style-packs/scene-styles.ts';
@@ -87,23 +88,26 @@ function lookOf(choice: Readonly<SceneChoice>): SceneChoice {
     theme: copyData(choice.theme),
     ...(choice.skinId === undefined ? {} : { skinId: choice.skinId }),
     ...(choice.hiddenMods === undefined ? {} : { hiddenMods: [...choice.hiddenMods] }),
-    ...behindField(choice.behind),
+    ...(choice.behind === undefined ? {} : { behind: { ...choice.behind } }),
   };
 }
 
 /**
  * The looks of the cards of each kind, in the order of the cards (`orderedCardsOf`), as stored;
- * `fallback`'s looks for a kind with no card on the time line. Copies, sharing nothing with the
- * time line.
+ * `fallback`'s looks for a kind with no card on the time line. A card that does nothing to the
+ * picture under it says so, or nothing at all when it has a background clip of its own. Copies, sharing nothing with the time line.
  */
 export function cardLooksOf(
-  timeline: Pick<EditTimeline, 'video'>,
+  timeline: Readonly<EditTimeline>,
   fallback: Readonly<Record<SceneKind, readonly Readonly<SceneChoice>[]>>,
 ): SceneLooks {
   const looks = {} as SceneLooks;
+  const own = backgroundsOfCards(timeline);
+  const savedOf = (card: SceneClip): SceneChoice =>
+    lookOf(own.has(card.id) ? card : { behind: { dim: 0, blur: 0 }, ...card });
   for (const kind of SCENE_KINDS) {
     const cards = orderedCardsOf(timeline, kind);
-    looks[kind] = (cards.length > 0 ? cards : fallback[kind]).map(lookOf);
+    looks[kind] = cards.length > 0 ? cards.map(savedOf) : fallback[kind].map(lookOf);
   }
   return looks;
 }
@@ -120,10 +124,8 @@ export function newCardLooksOf(
   const looks = {} as Record<SceneKind, SceneChoice>;
   for (const kind of SCENE_KINDS) {
     const lying = orderedCardsOf(timeline, kind).find((card) => card.behind !== undefined);
-    looks[kind] = {
-      ...lookOf(firstCardOf(timeline, kind) ?? firstLookOf(fallback, kind)),
-      ...behindField(lying?.behind),
-    };
+    const { behind, ...look } = lookOf(firstCardOf(timeline, kind) ?? firstLookOf(fallback, kind));
+    looks[kind] = { ...look, ...behindField(lying?.behind ?? behind) };
   }
   return looks;
 }

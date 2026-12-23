@@ -9,6 +9,7 @@
  */
 
 import type { InstalledStylePack } from '../api-style-packs.ts';
+import type { CardBehind } from '../scenes/card-behind.ts';
 import { BUILTIN_PACKS } from './builtin/index.ts';
 import { sceneTimingOf } from './scene-timing.ts';
 import type { ResolvedSceneTiming } from './scene-timing.ts';
@@ -31,6 +32,12 @@ export function sceneStyleTiming(
       : sceneTimingOf({ root: manifest.root, scene: manifest.scene });
   }
   return null;
+}
+
+/** What a card in the built-in style `styleId` does to a play it lies over: as much as to a background clip under it. */
+export function builtinBehind(styleId: string): CardBehind | undefined {
+  const timing = sceneStyleTiming(styleId, []);
+  return timing === null ? undefined : { dim: timing.background.dim, blur: timing.background.blur };
 }
 
 /**

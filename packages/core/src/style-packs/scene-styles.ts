@@ -13,7 +13,6 @@ import { SCENE_KINDS } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from './builtin-styles.ts';
 import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
 import type { OptionIssue, OptionValues } from '../styles/option-schema.ts';
-import { behindField } from '../scenes/card-behind.ts';
 import type { CardBehind } from '../scenes/card-behind.ts';
 import { hiddenModsOf } from '../scenes/hidden-mods.ts';
 import { keptBoardData, resolveStoredOptions } from '../scenes/stored-options.ts';
@@ -38,7 +37,10 @@ export interface SceneChoice {
   skinId?: string;
   /** The mods a card of this look leaves out of what it reads of the play (`SceneClip.hiddenMods`); absent: none. */
   hiddenMods?: string[];
-  /** What a card of this look does to the picture under it (`SceneClip.behind`); absent: nothing. */
+  /**
+   * What a card of this look does to the picture under it (`SceneClip.behind`), 0 and 0 for nothing;
+   * absent: the look does not say, and a card that takes it keeps its own.
+   */
   behind?: CardBehind;
   /**
    * Only in a saved layout preset: the name of the skin whose mod icons the cards draw. Laying the
@@ -89,7 +91,7 @@ export function resolveSceneChoice(
       theme: copyData(choice.theme) as ComponentTheme,
       ...(choice.skinId === undefined ? {} : { skinId: choice.skinId }),
       ...(hidden.length === 0 ? {} : { hiddenMods: hidden }),
-      ...behindField(choice.behind),
+      ...(choice.behind === undefined ? {} : { behind: { ...choice.behind } }),
     },
     warning,
     issues: resolved.issues,

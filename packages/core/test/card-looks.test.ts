@@ -91,13 +91,15 @@ describe('finding the cards', () => {
       ],
     };
     const looks = cardLooksOf(value, fallback);
+    const OFF = { dim: 0, blur: 0 };
     // r1 starts before r2, whatever the tracks they are on.
     expect(looks.results).toEqual([
-      { styleId: BLOCK.styleId, options: { accent: 'x' }, theme: CLASSIC_THEME },
+      { styleId: BLOCK.styleId, options: { accent: 'x' }, theme: CLASSIC_THEME, behind: OFF },
       {
         styleId: HAIRLINE.styleId,
         options: card(value, 'r2').options,
         theme: CLASSIC_THEME,
+        behind: OFF,
       },
     ]);
     expect(looks.playerCard.map((look) => look.styleId)).toEqual(['builtin:playerCard.arc']);

@@ -44,13 +44,19 @@ const trackEnds = (value: EditTimeline) =>
 const LENGTH = 5000;
 /**
  * The play from 3 s to 33 s after an opening card, and a results card of 5 s after it: a HUD
- * element, the background and the sound go with the play; the card has a song that goes on from it.
+ * element, the background and the sound go with the play; the card has a song that goes on from it,
+ * and a background of its own unless it has `behind`.
  */
 function project(card: Partial<SceneClip> = {}, playedOn = 0): EditTimeline {
   const stop = 33_000 + playedOn;
+  const own = card.behind === undefined ? [background('b2', 33_000, LENGTH)] : [];
   return timeline({
     video: [
-      videoTrack('back', [background('b0', 0, 3000), background('b1', 3000, stop - 3000)]),
+      videoTrack('background', [
+        background('b0', 0, 3000),
+        background('b1', 3000, stop - 3000),
+        ...own,
+      ]),
       videoTrack('play', [gameplay('g', 3000, 1000, 31_000 + playedOn)]),
       videoTrack('hud', [element('pp', 'pp', 3000, stop - 3000, { replay: { inPoint: 1000 } })]),
       videoTrack(
@@ -69,7 +75,7 @@ function project(card: Partial<SceneClip> = {}, playedOn = 0): EditTimeline {
     links: [
       { id: 'l-g', clips: ['g', 'ga'], fadesLinked: true },
       { id: 'l-intro', clips: ['b0', 'intro', 's0'], fadesLinked: true },
-      { id: 'l-r', clips: ['r', 's'], fadesLinked: true },
+      { id: 'l-r', clips: [...own.map(({ id }) => id), 'r', 's'], fadesLinked: true },
     ],
   });
 }
@@ -82,7 +88,7 @@ describe('ending the video with a card over the play', () => {
     expect(span(made, 'r')).toEqual([20_000, 25_000]);
     expect(span(made, 'g')).toEqual([3000, 25_000]);
     expect(trackEnds(made)).toEqual({
-      back: 25_000,
+      background: 25_000,
       play: 25_000,
       hud: 25_000,
       cards: 25_000,
@@ -138,11 +144,12 @@ describe('ending the video with a card that covers it', () => {
     const made = ok(project(), end(20_000)).timeline;
     expect(span(made, 'r')).toEqual([20_000, 25_000]);
     expect(trackEnds(made)).toMatchObject({
-      back: 20_000,
+      background: 25_000,
       play: 20_000,
       hud: 20_000,
       game: 20_000,
     });
+    expect(span(made, 'b1')).toEqual([3000, 20_000]);
     expect(clipOf(made, 's')).toMatchObject({ start: 20_000, inPoint: 18_000, disabled: false });
     expect(clipOf(made, 'ga')!.fadeOutMs).toBe(0);
     expect(ok(made, end(33_000)).timeline).toEqual(project());
@@ -168,9 +175,93 @@ describe('ending the video with a card that covers it', () => {
   });
 });
 
+describe('ending the video with a card that has nothing of its own under it', () => {
+  const bare = () => {
+    const value = project();
+    value.video[0]!.clips.pop();
+    value.links[2]!.clips = ['r', 's'];
+    return value;
+  };
+
+  it('goes on with the play under it, whether that is darkened or not', () => {
+    const { behind: _, ...plain } = clipOf(
+      ok(project(over), end(20_000)).timeline,
+      'r',
+    ) as SceneClip;
+    const made = ok(bare(), end(20_000)).timeline;
+    expect(clipOf(made, 'r')).toEqual(plain);
+    expect(span(made, 'g')).toEqual([3000, 25_000]);
+    expect(span(made, 'b1')).toEqual([3000, 25_000]);
+    expect(why(made, 20_000, 'end')).toBe('The video already ends here');
+  });
+
+  it('goes on with the play when the background does not come along', () => {
+    const [free, held] = [project(), project()];
+    free.links[2]!.clips = ['r', 's'];
+    held.video[0]!.locked = true;
+    expect(why(held, 33_000, 'end')).toBe('The video already ends here');
+    expect(span(ok(free, end(33_000)).timeline, 'b2')).toEqual([33_000, 38_000]);
+    for (const value of [free, held]) {
+      const made = ok(value, end(20_000)).timeline;
+      expect(span(made, 'g')).toEqual([3000, 25_000]);
+      expect(why(made, 20_000, 'end')).toBe('The video already ends here');
+    }
+  });
+
+  it('goes on with the play when the background is switched off', () => {
+    const [clip, track] = [project(), project()];
+    clipOf(clip, 'b2')!.disabled = true;
+    track.video[0]!.disabled = true;
+    for (const value of [clip, track]) {
+      const made = ok(value, end(20_000)).timeline;
+      expect(span(made, 'g')).toEqual([3000, 25_000]);
+      expect(why(made, 20_000, 'end')).toBe('The video already ends here');
+    }
+  });
+
+  it('is the same the second time when the background is of another start', () => {
+    const value = project();
+    Object.assign(clipOf(value, 'b2')!, { start: 34_000, duration: LENGTH - 1000 });
+    const made = ok(value, end(20_000)).timeline;
+    expect(span(made, 'g')).toEqual([3000, 25_000]);
+    expect(why(made, 20_000, 'end')).toBe('The video already ends here');
+  });
+
+  it('leaves the linked clips it comes to lie over a link of their own, and those on a locked track', () => {
+    const value = (locked: boolean) => {
+      const made = project(over);
+      made.audio.push(audioTrack('voice', [media('m', 22_000, 2000)]));
+      made.video.push(videoTrack('texts', [element('t', 'text', 21_000, 2000, { replay: null })]));
+      made.links[2]!.clips = ['m', 'r', 's', 't'];
+      made.video.at(-1)!.locked = locked;
+      return made;
+    };
+    const linksOf = (made: EditTimeline) => made.links.map(({ clips }) => clips);
+    const free = ok(value(false), end(20_000)).timeline;
+    expect(linksOf(free)).toContainEqual(['m', 't']);
+    expect(linksOf(free)).toContainEqual(['r', 's']);
+    const held = ok(value(true), end(20_000)).timeline;
+    expect(linksOf(held)).toContainEqual(['r', 's', 't']);
+    expect(linksOf(held).flat()).not.toContain('m');
+    for (const made of [free, held]) {
+      expect(why(made, 20_000, 'end')).toBe('The video already ends here');
+    }
+  });
+
+  it('gives a play that was cut where the card starts its length back', () => {
+    const cut = ok(project(), end(20_000)).timeline;
+    cut.video[0]!.clips.pop();
+    cut.links[2]!.clips = ['r', 's'];
+    const made = ok(cut, end(20_000)).timeline;
+    expect(span(made, 'g')).toEqual([3000, 25_000]);
+    expect(timelineEnd(made)).toBe(25_000);
+  });
+});
+
 describe('what ending the video does to the other clips', () => {
   it('ends at the time itself without a results card, and grows back what stopped there', () => {
     const value = project();
+    value.video[0]!.clips.pop();
     value.video[3]!.clips.pop();
     value.video[3]!.transitions = [];
     value.audio[1]!.clips.pop();
@@ -246,7 +337,7 @@ describe('what ending the video does to the other clips', () => {
   it('takes the last of two results cards, and leaves a play linked to the card where it is', () => {
     const value = project();
     value.video[3]!.clips.splice(1, 0, scene('r0', 10_000, 2000, { scene: 'results' }));
-    value.links = [{ id: 'l-r', clips: ['g', 'r', 's'], fadesLinked: true }];
+    value.links = [{ id: 'l-r', clips: ['b2', 'g', 'r', 's'], fadesLinked: true }];
     const made = ok(value, end(20_000)).timeline;
     expect(span(made, 'r0')).toEqual([10_000, 12_000]);
     expect(span(made, 'r')).toEqual([20_000, 25_000]);
@@ -353,6 +444,8 @@ describe('what comes back when the end is put later again', () => {
     value.video.push(videoTrack('credits', [element('credit', 'text', 3000, 17_000)]));
     value.audio.push(audioTrack('voice', [media('m', 15_000, 5000)]));
     delete (clipOf(value, 'r') as SceneClip).behind;
+    value.video[0]!.clips.push(background('b2', 33_000, LENGTH));
+    value.links[2]!.clips = ['b2', 'r', 's'];
     const covered = ok(value, end(20_000)).timeline;
     expect(span(covered, 'g')).toEqual([3000, 20_000]);
     expect(why(covered, 20_000, 'end')).toBe('The video already ends here');
@@ -361,9 +454,10 @@ describe('what comes back when the end is put later again', () => {
     expect(why(lying, 20_000, 'end')).toBeNull();
     const made = ok(lying, end(20_000)).timeline;
     expect(span(made, 'r')).toEqual([20_000, 25_000]);
-    for (const id of ['g', 'pp', 'ga', 'b1', 'credit']) {
+    for (const id of ['g', 'pp', 'ga', 'credit']) {
       expect(span(made, id), id).toEqual([3000, 25_000]);
     }
+    expect(span(made, 'b1')).toEqual([3000, 20_000]);
     expect(span(made, 'title')).toEqual([16_000, 20_000]);
     expect(span(made, 'm')).toEqual([15_000, 20_000]);
     expect(refused(made, end(20_000))).toBe('The video already ends here');
@@ -389,6 +483,7 @@ describe('what comes back when the end is put later again', () => {
 
   it('does all of it the first time without a results card, when what ended last goes', () => {
     const value = project();
+    value.video[0]!.clips.pop();
     value.video[3]!.clips = [element('credits', 'text', 40_000, 2000, { replay: null })];
     value.video[3]!.transitions = [];
     value.audio[1]!.clips = [];

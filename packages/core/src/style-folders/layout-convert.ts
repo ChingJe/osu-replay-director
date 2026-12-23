@@ -41,6 +41,7 @@ import type { SceneKind } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { packStyleDefinition } from '../style-packs/pack-style.ts';
 import type { SceneChoice, SceneLooks } from '../style-packs/scene-styles.ts';
+import { builtinBehind } from '../style-packs/scene-style-timing.ts';
 import type { StylePackManifest } from '../style-packs/types.ts';
 import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
 import type { OptionSchema, OptionValues } from '../styles/option-schema.ts';
@@ -560,6 +561,15 @@ function tracksLost(
   return lost;
 }
 
+/** `look` as a folder can give it back: without what the card does to the play under it, where that is nothing or its style's own. */
+function withoutUsualBehind({ behind, ...look }: Readonly<SceneChoice>): SceneChoice {
+  const usual =
+    behind === undefined ||
+    sameData(behind, { dim: 0, blur: 0 }) ||
+    sameData(behind, builtinBehind(look.styleId));
+  return usual ? look : { ...look, behind };
+}
+
 function scenesLost(
   before: LayoutPresetParts['scenes'],
   after: LayoutPresetParts['scenes'],
@@ -568,7 +578,7 @@ function scenesLost(
   const more: string[] = [];
   const differ: string[] = [];
   for (const kind of SCENE_KINDS) {
-    const was: readonly SceneChoice[] = before[kind] ?? [];
+    const was = (before[kind] ?? []).map(withoutUsualBehind);
     if (was.length > 1) more.push(sceneName(kind));
     else if (!sameData(was, after?.[kind])) differ.push(sceneName(kind));
   }

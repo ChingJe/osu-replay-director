@@ -1,12 +1,25 @@
 import { TIME_EPSILON, clipEnd } from '../clips.ts';
 import type { EditTimeline } from '../edit-timeline.ts';
+import { shown } from '../card-backgrounds.ts';
 import { linkOf } from '../links.ts';
 import { lengthLimits } from '../length-limits.ts';
+import { EDIT_LIMITS } from '../limits.ts';
 import { ELEMENT_TYPE_INFO } from '../../styles/element-types.ts';
 import { playfieldClipsOf } from '../playfield-look.ts';
 import { startsBeforePlayIsOver } from '../final-tag.ts';
 import { followSound, replayedEnd } from './card-song.ts';
-import { endOf, placeOf, refuse, removeClips, snap, touch, trackLabel } from './draft.ts';
+import {
+  dropLinksOf,
+  endOf,
+  newId,
+  placeOf,
+  refuse,
+  removeClips,
+  snap,
+  sortLinks,
+  touch,
+  trackLabel,
+} from './draft.ts';
 import type { AnyClip, AnyTrack, Draft } from './draft.ts';
 import { trimClip } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
@@ -34,9 +47,6 @@ export const tracksOf = (timeline: Readonly<EditTimeline>): readonly AnyTrack[] 
   ...timeline.video,
   ...timeline.audio,
 ];
-
-export const shown = (track: Readonly<AnyTrack>, clip: Readonly<AnyClip>): boolean =>
-  !clip.disabled && !(track.kind === 'video' && track.disabled);
 
 /** What of the card's link goes with it: a play can be linked too, and stays. */
 function companions(timeline: Readonly<EditTimeline>, card: Carried['card']): Set<string> {
@@ -107,6 +117,22 @@ export function belongsToPlay(clip: Readonly<AnyClip>, plays: readonly Span[]): 
   }
 }
 
+/** Whether a background of the card's link starts with it once it does at `at`; one on a locked track stays. */
+function bringsBackground(
+  timeline: Readonly<EditTimeline>,
+  { card, with: along }: Carried,
+  at: number,
+): boolean {
+  const linked = linkOf(timeline, card.id)?.clips ?? [];
+  return timeline.video.some((track) =>
+    track.clips.some((clip) => {
+      if (clip.kind !== 'background' || !shown(track, clip)) return false;
+      if (track.locked) return linked.includes(clip.id) && near(clip.start, at);
+      return along.has(clip.id) && near(clip.start, card.start);
+    }),
+  );
+}
+
 interface EndPlan {
   readonly at: number;
   readonly card: Carried | null;
@@ -115,8 +141,9 @@ interface EndPlan {
 }
 
 /**
- * The tracks end with the card when it lies over the play (`behind`), else where it starts, and one
- * with a clip that goes with the card where that starts. Only what goes with the play grows again.
+ * The tracks end with the card when it lies over the play (it has `behind`, or brings no background
+ * of its own), else where it starts, and one with a clip that goes with the card where that starts.
+ * Only what goes with the play grows again.
  */
 export function endPlan(
   timeline: Readonly<EditTimeline>,
@@ -126,7 +153,9 @@ export function endPlan(
 ): EndPlan {
   const at = card === null ? rawAt : onEdge(rawAt, card.card.start, frameMs);
   const rate = timeline.clockRate;
-  const over = card?.shown === true && card.card.behind !== undefined;
+  const over =
+    card?.shown === true &&
+    (card.card.behind !== undefined || !bringsBackground(timeline, card, at));
   const cut = over ? at + card.card.duration : at;
   // What ends at `at` grows the first time, so that a second time finds nothing to do.
   const was =
@@ -238,6 +267,25 @@ export function lockedPastEnd(timeline: Readonly<EditTimeline>): string[] {
     .map((track) => trackLabel(timeline, track, true));
 }
 
+/**
+ * Takes the clips the card came to lie over out of its link, into one of their own: it left them
+ * where they were, and as its own they would change the end when the video is ended here again.
+ */
+function dropStrays(draft: Draft, { card, with: along }: Carried): void {
+  const { clip } = placeOf(draft, card.id);
+  if (clip.kind !== 'scene') return;
+  const strays = [...companions(draft.tl, clip)].filter(
+    (id) => !along.has(id) && !placeOf(draft, id).track.locked,
+  );
+  if (strays.length === 0) return;
+  const fadesLinked = linkOf(draft.tl, card.id)!.fadesLinked;
+  dropLinksOf(draft, new Set(strays));
+  if (strays.length < 2 || draft.tl.links.length >= EDIT_LIMITS.links) return;
+  const clips = strays.sort();
+  draft.tl.links.push({ id: newId(draft, `link-${clips[0]!}`), clips, fadesLinked });
+  sortLinks(draft);
+}
+
 /** What the card shows of the play at its new place: the same moment, and whether that is before the end. */
 function settleResult(draft: Draft, was: Carried['card']): void {
   const { clip } = placeOf(draft, was.id);
@@ -301,6 +349,7 @@ export function endVideoAt(draft: Draft, rawAt: number): Outcome {
   }
   removeClips(draft, gone);
   if (card !== null) {
+    dropStrays(draft, card);
     settleResult(draft, card.card);
     followSound(draft, card.card, { start: plan.at, end: newEnd }, card.with);
   }

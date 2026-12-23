@@ -1,8 +1,8 @@
 /**
  * The timing of a scene's pack with its defaults filled in (`sceneTimingOf`), and the clock a
  * scene runs on (`sceneClock`): a clip shorter than the scene's natural length runs the pack's
- * time faster, so that everything the pack does still happens; the card's own entrance and exit
- * keep their real length.
+ * time faster, so that everything the pack does still happens; the card's own entrance and exit,
+ * and what `scene.exit` starts, keep their real length.
  *
  * Scene timing comes in four modules: this one resolves a pack's timing and its clock;
  * `style-packs/scene-style-timing.ts` looks the timing up for a style id; in `web`, `scenes/drawn-timing.ts`
