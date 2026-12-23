@@ -20,6 +20,7 @@ import {
   gradePicture,
   judgementCells,
   judgementText,
+  placeRoom,
   placeTexts,
   playerTexts,
   ppLine,
@@ -242,7 +243,7 @@ function player(context: PartContext): StyleNode {
   const height = 196;
   const picture = 136;
   const nameX = picture + 40;
-  const place = '(online.leaderboardFilter != null ? 280 : 208)';
+  const place = placeRoom(280, 208);
   return placed(
     'player-row',
     { x: LEFT, y: 1280 },

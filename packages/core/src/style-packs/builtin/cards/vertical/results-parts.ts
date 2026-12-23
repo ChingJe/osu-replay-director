@@ -369,8 +369,8 @@ export function judgementText(
 }
 
 /** The room of the play's place and the line under it, px: more where that names a board of mods. */
-export const placeRoom = (named: number): string =>
-  `(online.leaderboardFilter != null ? ${named} : 180)`;
+export const placeRoom = (named: number, plain = 180): string =>
+  `(online.leaderboardFilter != null ? ${named} : ${plain})`;
 export const PLACE_ROOM = placeRoom(256);
 
 export function besidePlace(width: number, place = PLACE_ROOM): string {
