@@ -18,7 +18,7 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 - Version 2 adds `item.score.total` of `leaderboard.rows`, `follow` of a leaderboard pack with the values it opens (`follow.rows`, `follow.height`, `follow.liveSlot`, `follow.scrolled`, `follow.gap.slot`, `follow.gap.opacity`) and the fields of `follow.rows`.
 - Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, `rate.normal`, `play.hasModIcons`, `leaderboard.rowMods`, `theme.displayFont`, `theme.bodyFont`, `theme.numbersFont`, the font `jetbrains-mono`, the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text, `slant` of its `plate` and `stepped` of a polygon; a pack of this version needs osu-replay-director 0.3.0 or later.
 - Version 4 adds `hitError.bins`; a pack of this version needs a release of osu-replay-director after 0.3.0.
-- Version 5 adds `item.speed` of `leaderboard.rows`, `beatmap.stars`, `beatmap.stars.text`, `scene.finalTag`, `theme.edited.text`, `theme.edited.muted`, `theme.edited.judgement.miss`, `orientation` of a style made for vertical videos; a pack of this version needs a release of osu-replay-director after 0.3.0.
+- Version 5 adds `item.speed` of `leaderboard.rows`, `beatmap.stars`, `beatmap.stars.text`, `keys.used`, `keys.usedPresses`, `scene.finalTag`, `theme.edited.text`, `theme.edited.muted`, `theme.edited.judgement.miss`, `orientation` of a style made for vertical videos; a pack of this version needs a release of osu-replay-director after 0.3.0.
 
 ## Values
 
@@ -128,6 +128,8 @@ Lists and an element’s own layout data, open only to the element named.
 | `hitError.bins` | `hitError` | `list` | - | `hits` | The distribution of every hit so far over the 50 window: 21 bins, early to late. Needs `formatVersion` 4. |
 | `hitError.marks` | `hitError` | `list` | - | `hits` | The recent hits as marks, oldest first. |
 | `keys.presses` | `keys` | `list` | - | `keys` | The key presses of the last 10 seconds, oldest first. |
+| `keys.used` | `keys` | `list` | - | `keys` | The keys the play uses, one to four: the left and the right key, then the mouse buttons of a play on the keyboard. A key is in it when the game counts a press of it anywhere in the play; when it counts none, the left and the right key are. Needs `formatVersion` 5. |
+| `keys.usedPresses` | `keys` | `list` | - | `keys` | The presses of the last 10 seconds of every key in `keys.used`, oldest first. Needs `formatVersion` 5. |
 | `leaderboard.rowMods` | `leaderboard` | `list` | - | `online`, `performance` | The mods of all the rows of `leaderboard.rows`, one after the other (`modStart` and `modEnd` of a row say which are its). Needs `formatVersion` 3. |
 | `leaderboard.rows` | `leaderboard` | `list` | - | `online`, `performance` | The rows of the live leaderboard, best first. |
 | `strains` | `strainGraph` | `list` | - | `performance` | The strain graph, one item per section. |
@@ -182,6 +184,24 @@ The fields of the items of each list value, read as `item.<field>` inside a `rep
 | Field | Type | Unit | Meaning |
 | --- | --- | --- | --- |
 | `key` | `number` | - | Which key: 1 or 2. |
+| `start` | `number` | ms | When the key went down, in real time of the play. |
+| `end` | `number` | ms | When the key came up (the frame’s time while still held), in real time. |
+| `beatmapStart` | `number` | ms | When the key went down, in beatmap time. |
+| `beatmapEnd` | `number` | ms | When the key came up (the frame’s time while still held), in beatmap time. |
+
+### `keys.used`
+
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `key` | `number` | - | Which key: 1 and 2 are the left and the right key, 3 and 4 the mouse buttons of a play on the keyboard. |
+| `label` | `text` | - | The key’s name: `K1`, `K2`, `M1` or `M2`. |
+| `pressed` | `boolean` | - | True while the key is down. |
+
+### `keys.usedPresses`
+
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `lane` | `number` | - | Which item of `keys.used` the key is, from 1. |
 | `start` | `number` | ms | When the key went down, in real time of the play. |
 | `end` | `number` | ms | When the key came up (the frame’s time while still held), in real time. |
 | `beatmapStart` | `number` | ms | When the key went down, in beatmap time. |
@@ -726,7 +746,7 @@ unit counts things.
 | `textValueChars` | 2000 | characters | A text an expression gives (a function’s result, a join); a longer one is cut. |
 | `mods` | 32 | - | The mods `play.modList` lists. |
 | `captionParts` | 24 | - | The runs `caption.parts` lists; the rest of a longer caption is left out. |
-| `keyPresses` | 400 | - | The key presses `keys.presses` lists: the newest of the last 10 seconds. |
+| `keyPresses` | 400 | - | The key presses `keys.presses` and `keys.usedPresses` list: the newest of the last 10 seconds. |
 | `hitErrorBins` | 21 | - | The bins `hitError.bins` lists: the distribution of the hits so far. |
 | `leaderboardRows` | 101 | - | The rows `leaderboard.rows` lists: the website’s scores (100 at most) and the player’s own row. |
 | `followRows` | 50 | - | The most rows the window of a leaderboard that follows the play may have (the `rows` of `follow`). |

@@ -296,7 +296,11 @@ export class PlaybackSession {
         countdown: null,
         songProgress: null,
         keys: { labels: this.records.keys.labels, ...NO_KEYS },
-        keyHistory: { presses: this.records.keys.presses, clockRate: this.records.play.clockRate },
+        keyHistory: {
+          presses: this.records.keys.presses,
+          used: this.records.keys.used,
+          clockRate: this.records.play.clockRate,
+        },
         packPlay: new LazyPackPlay(() =>
           buildPackPlayData({
             record,

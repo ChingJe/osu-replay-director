@@ -32,10 +32,25 @@ function modFields(acronymNote: string): Readonly<Record<string, NameInfo>> {
   });
 }
 
+const PRESS_TIMES: Readonly<Record<string, NameInfo>> = {
+  start: field('number', 'When the key went down, in real time of the play.', 'ms'),
+  end: field(
+    'number',
+    'When the key came up (the frame’s time while still held), in real time.',
+    'ms',
+  ),
+  beatmapStart: field('number', 'When the key went down, in beatmap time.', 'ms'),
+  beatmapEnd: field(
+    'number',
+    'When the key came up (the frame’s time while still held), in beatmap time.',
+    'ms',
+  ),
+};
+
 /**
  * The fields of the items of each list value, by `item.<field>`. A list holds a bounded number of
- * items (`STYLE_PACK_LIMITS`); `keys.presses` keeps the newest, and a `repeat` draws at most
- * `repeatItems` of a list (see `take`, `slice` and `bins` to choose which).
+ * items (`STYLE_PACK_LIMITS`); `keys.presses` and `keys.usedPresses` keep the newest, and a
+ * `repeat` draws at most `repeatItems` of a list (see `take`, `slice` and `bins` to choose which).
  */
 const PLAIN_LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, NameInfo>>>> = {
   'hitError.marks': fields({
@@ -65,18 +80,19 @@ const PLAIN_LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Nam
   }),
   'keys.presses': fields({
     key: field('number', 'Which key: 1 or 2.'),
-    start: field('number', 'When the key went down, in real time of the play.', 'ms'),
-    end: field(
+    ...PRESS_TIMES,
+  }),
+  'keys.used': fields({
+    key: field(
       'number',
-      'When the key came up (the frame’s time while still held), in real time.',
-      'ms',
+      'Which key: 1 and 2 are the left and the right key, 3 and 4 the mouse buttons of a play on the keyboard.',
     ),
-    beatmapStart: field('number', 'When the key went down, in beatmap time.', 'ms'),
-    beatmapEnd: field(
-      'number',
-      'When the key came up (the frame’s time while still held), in beatmap time.',
-      'ms',
-    ),
+    label: field('text', 'The key’s name: `K1`, `K2`, `M1` or `M2`.'),
+    pressed: field('boolean', 'True while the key is down.'),
+  }),
+  'keys.usedPresses': fields({
+    lane: field('number', 'Which item of `keys.used` the key is, from 1.'),
+    ...PRESS_TIMES,
   }),
   strains: fields({
     x: field('number', 'Middle of the section, 0 to 1 of the graph’s width.'),

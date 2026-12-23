@@ -196,6 +196,11 @@ And it adds `theme.edited.text`, `theme.edited.muted` and `theme.edited.judgemen
 that colour was picked for the clip, false when it is the one of the theme the clip started from. A
 style that writes a text in another colour where it could not be read can leave a picked one alone.
 
+For the element `keys` it adds two lists. `keys.used` has the keys the play uses, one to four, each
+with `key`, `label` (`K1`, `K2`, `M1` or `M2`) and `pressed`; the keys are the same from the first
+frame of the play to the last, so a pack can give each a lane of its own. `keys.usedPresses` has
+their presses like `keys.presses`, with `lane`, the place of the key in `keys.used`, for `key`.
+
 A pack of version 5 needs a release of osu-replay-director after 0.3.0, like one of version 4.
 
 ### A style for vertical videos

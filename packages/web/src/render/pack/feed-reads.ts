@@ -14,7 +14,7 @@ export const PLAY_VALUES: ReadonlySet<string> = new Set([
   ...['hitWindow.great', 'hitWindow.ok', 'hitWindow.meh'],
   ...['count.great', 'count.ok', 'count.meh', 'count.miss', 'count.sliderBreak'],
   ...['k1.pressed', 'k1.count', 'k1.bpm', 'k1.label', 'keys.presses'],
-  ...['k2.pressed', 'k2.count', 'k2.bpm', 'k2.label'],
+  ...['k2.pressed', 'k2.count', 'k2.bpm', 'k2.label', 'keys.used', 'keys.usedPresses'],
   ...['beatmap.maxCombo', 'beatmap.length', 'beatmap.background'],
   ...['beatmap.cs', 'beatmap.ar', 'beatmap.od', 'beatmap.hp'],
   ...['countdown.active', 'countdown.seconds', 'countdown.progress', 'countdown.opacity'],

@@ -42,7 +42,7 @@ import {
   leaderboardRowMods,
 } from './leaderboard-items.ts';
 import { modItems } from './mod-items.ts';
-import { pressItems } from './press-items.ts';
+import { pressItems, usedKeyItems, usedPressItems } from './press-items.ts';
 import { readingPeak, strainItems } from './strain-items.ts';
 import type { HudState } from '../types.ts';
 
@@ -179,6 +179,8 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'k1.label': (f: Frame) => f.state.keys.labels[0],
     'k2.label': (f: Frame) => f.state.keys.labels[1],
     'keys.presses': (f: Frame) => pressItems(f.state.keyHistory, f.time, f.rate),
+    'keys.used': (f: Frame) => usedKeyItems(f.state.keyHistory, f.time),
+    'keys.usedPresses': (f: Frame) => usedPressItems(f.state.keyHistory, f.time, f.rate),
     progress: (f: Frame) => f.widgets?.progress.fraction ?? f.state.songProgress?.progress ?? null,
     'progress.elapsed': (f: Frame) => f.widgets?.progress.elapsedMs ?? null,
     'progress.total': (f: Frame) => f.widgets?.progress.totalMs ?? null,

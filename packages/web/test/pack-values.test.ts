@@ -48,6 +48,10 @@ const STATE = {
       ],
       [{ down: 25_000, up: Number.POSITIVE_INFINITY, count: 1 }],
     ],
+    used: [
+      { key: 1, label: 'K1', presses: [{ down: 20_000, up: 20_100, count: 1 }] },
+      { key: 3, label: 'M1', presses: [{ down: 25_000, up: Number.POSITIVE_INFINITY, count: 1 }] },
+    ],
   },
   hitError: {
     unstableRate: 88.5,
@@ -162,6 +166,20 @@ describe('the values a style pack reads of a frame', () => {
     expect((slow.get('keys.presses') as unknown as unknown[]).length).toBe(1);
   });
 
+  it('lists the keys the play uses and their presses, by their place among them', () => {
+    const at = (time: number) => read(['keys.used', 'keys.usedPresses'], {}, time);
+    expect(at(24_999).get('keys.used')).toEqual([
+      { key: 1, label: 'K1', pressed: false },
+      { key: 3, label: 'M1', pressed: false },
+    ]);
+    expect(at(20_050).get('keys.used')).toMatchObject([{ pressed: true }, { pressed: false }]);
+    expect(at(30_000).get('keys.used')).toMatchObject([{ pressed: false }, { pressed: true }]);
+    expect(at(30_000).get('keys.usedPresses')).toEqual([
+      { lane: 1, start: 20_000, end: 20_100, beatmapStart: 20_000, beatmapEnd: 20_100 },
+      { lane: 2, start: 25_000, end: 30_000, beatmapStart: 25_000, beatmapEnd: 30_000 },
+    ]);
+  });
+
   it('reads how fast each key is pressed, in real time, and no value without the presses', () => {
     // The first key every 300 beatmap ms (a note every 150 ms real at 2x), the second every 600.
     const first = Array.from({ length: 6 }, (_, at) => ({
@@ -175,7 +193,7 @@ describe('the values a style pack reads of a frame', () => {
       count: at + 1,
     }));
     const state = (clockRate: number) => ({
-      keyHistory: { clockRate, presses: [first, second] as unknown as never },
+      keyHistory: { clockRate, presses: [first, second] as unknown as never, used: [] },
     });
     const at = (clockRate: number, time: number) =>
       read(['k1.bpm', 'k2.bpm'], state(clockRate), time);

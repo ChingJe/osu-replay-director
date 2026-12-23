@@ -240,10 +240,11 @@ export interface CounterViews {
   combo: ComboView;
 }
 
-/** The presses of the two keys over the whole play (`recordKeys`). */
+/** The presses of the keys over the whole play (`recordKeys`). */
 export interface KeyHistory {
   /** The left key's presses and the right key's, each in time order. */
   readonly presses: KeyRecord['presses'];
+  readonly used: KeyRecord['used'];
   /** Beatmap ms per real ms (the mods' speed). */
   readonly clockRate: number;
 }
