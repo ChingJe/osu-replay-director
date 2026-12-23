@@ -339,7 +339,7 @@ describe('filling in over a replay whose own player has badges and months', () =
   it('leaves the card no badge and no month, also once the website is asked again', async () => {
     await showPlayerCard();
     await untilValue(
-      () => page.locator(badgeCells).count(),
+      () => page.locator(`${badgeCells} img`).count(),
       (count) => count === OWN_BADGES.length,
     );
     const own = await cardPicture();
