@@ -93,6 +93,26 @@ async function isSongsNow(folder: string): Promise<boolean> {
 }
 
 /**
+ * Which of the folders remembered (`known`) and those directly in `library` (`beside`) to look
+ * into: what is in the library, but for the folders it made itself.
+ * @internal Exported for tests.
+ */
+export function mayBeSongs(
+  library: string,
+  known: readonly string[],
+  beside: readonly string[],
+  ignoresCase: boolean,
+): string[] {
+  const { root: _, ...made } = dataPaths(library);
+  const isOwn = (folder: string): boolean =>
+    Object.values(made).some(
+      (own) => folderContains(own, folder, ignoresCase) && folderContains(folder, own, ignoresCase),
+    );
+  const remembered = known.filter((folder) => folderContains(library, folder, ignoresCase));
+  return [...remembered, ...beside].filter((folder) => !isOwn(folder));
+}
+
+/**
  * A Songs folder in the library folder `library`, remembered (`known`) or not: moving the library
  * would take it from its osu!. The folders the library made itself are none, whatever they hold.
  */
@@ -102,18 +122,12 @@ export async function songsWithin(
 ): Promise<string | null> {
   const real = await realPathOrGiven(library);
   const ignoresCase = await caseInsensitiveAt(real);
-  const { root: _, ...made } = dataPaths(real);
-  const isOwn = (folder: string): boolean =>
-    Object.values(made).some(
-      (own) => folderContains(own, folder, ignoresCase) && folderContains(folder, own, ignoresCase),
-    );
-  const remembered = known.filter((folder) => folderContains(real, folder, ignoresCase));
   const entries = await listed(real);
   const beside = Array.isArray(entries)
     ? entries.filter((entry) => entry.isDirectory()).map(({ name }) => path.join(real, name))
     : [];
-  for (const folder of [...remembered, ...beside]) {
-    if (!isOwn(folder) && (await isSongsNow(folder))) return folder;
+  for (const folder of mayBeSongs(real, known, beside, ignoresCase)) {
+    if (await isSongsNow(folder)) return folder;
   }
   return null;
 }
