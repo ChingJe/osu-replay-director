@@ -35,47 +35,30 @@ class Turns {
   }
 }
 
-const MOST_ASKED = 3;
 /**
  * Of all questions here together: one that hangs keeps one of Node's four file threads, and with
  * all of them taken the library's own files would wait too.
  */
-const fileThreads = new Turns(MOST_ASKED);
+const fileThreads = new Turns(3);
+const MOST_PLACES = 2;
 
 /**
- * Questions to places that may not answer, at most `most` at a time. One that hangs is joined, not
- * asked again.
+ * Questions to places that may not answer, a few at a time, so that `Questions` get their turn.
+ * One that hangs is joined, not asked again.
  */
 export class PlaceQuestions<T> {
   readonly #answers = new Map<string, Promise<T>>();
-  readonly #asked = new Set<string>();
-  readonly #turns: Turns;
-
-  constructor(most = MOST_ASKED) {
-    this.#turns = new Turns(most);
-  }
+  readonly #turns = new Turns(MOST_PLACES);
 
   ask(place: string, question: () => Promise<T>): Promise<T> {
     let answer = this.#answers.get(place);
     if (answer === undefined) {
-      const asked = (): Promise<T> => {
-        this.#asked.add(place);
-        return question();
-      };
       answer = this.#turns
-        .run(() => fileThreads.run(asked))
-        .finally(() => {
-          this.#answers.delete(place);
-          this.#asked.delete(place);
-        });
+        .run(() => fileThreads.run(question))
+        .finally(() => this.#answers.delete(place));
       this.#answers.set(place, answer);
     }
     return answer;
-  }
-
-  /** False too while the question waits for its turn. */
-  isAsked(place: string): boolean {
-    return this.#asked.has(place);
   }
 }
 
