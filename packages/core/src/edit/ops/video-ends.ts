@@ -20,7 +20,7 @@ interface Span {
   readonly end: number;
 }
 
-interface Carried {
+export interface Carried {
   readonly card: Extract<AnyClip, { kind: 'scene' }>;
   readonly track: AnyTrack;
   readonly with: ReadonlySet<string>;
@@ -39,7 +39,7 @@ export const shown = (track: Readonly<AnyTrack>, clip: Readonly<AnyClip>): boole
   !clip.disabled && !(track.kind === 'video' && track.disabled);
 
 /** What of the card's link goes with it: a play can be linked too, and stays. */
-export function companions(timeline: Readonly<EditTimeline>, card: Carried['card']): Set<string> {
+function companions(timeline: Readonly<EditTimeline>, card: Carried['card']): Set<string> {
   const members = linkOf(timeline, card.id)?.clips ?? [];
   const end = card.start + card.duration;
   return new Set(
@@ -219,7 +219,7 @@ function endsAlready(timeline: Readonly<EditTimeline>, plan: EndPlan): boolean {
   });
 }
 
-function cardFadeOut(card: Carried): number {
+export function cardFadeOut(card: Carried): number {
   const { card: clip, track } = card;
   const transitions = track.kind === 'video' ? track.transitions : [];
   const last = transitions.find(({ at }) => at.edge === 'end' && at.clip === clip.id);

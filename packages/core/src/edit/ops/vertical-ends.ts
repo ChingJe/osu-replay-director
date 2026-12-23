@@ -4,7 +4,13 @@ import { behindField } from '../../scenes/card-behind.ts';
 import type { CardBehind } from '../../scenes/card-behind.ts';
 import { backgroundsOfCards } from '../card-backgrounds.ts';
 import { TIME_EPSILON, clipEnd, fitFades } from '../clips.ts';
-import type { EditTimeline, PlayfieldClip, SceneClip, VideoTrack } from '../edit-timeline.ts';
+import type {
+  EditTimeline,
+  PlayfieldClip,
+  SceneClip,
+  VideoClip,
+  VideoTrack,
+} from '../edit-timeline.ts';
 import { linkOf } from '../links.ts';
 import { cardMusicId } from '../build-timeline.ts';
 import { SCENE_CLIP_LIMITS } from '../limits.ts';
@@ -20,7 +26,15 @@ import type { AnyClip, AnyTrack, Draft } from './draft.ts';
 import { trimClip } from './geometry.ts';
 import { takeOut } from './ripple.ts';
 import type { EditContext, EditResult } from './timeline-edit.ts';
-import { belongsToPlay, companions, endPlan, resultsCards, shown, tracksOf } from './video-ends.ts';
+import {
+  belongsToPlay,
+  cardFadeOut,
+  endPlan,
+  resultsCards,
+  shown,
+  tracksOf,
+} from './video-ends.ts';
+import type { Carried } from './video-ends.ts';
 
 const BEATMAP_CARD_MS = 2000;
 const RESULTS_CARD_MS = 5000;
@@ -41,7 +55,7 @@ interface Opening {
 }
 
 /** Whether `track` has a play, which then cannot run on under a card there. */
-const holdsPlay = (track: Readonly<VideoTrack>): boolean =>
+export const holdsPlay = (track: Readonly<VideoTrack>): boolean =>
   track.clips.some(({ kind }) => kind === 'playfield');
 
 const timelineOf = (result: EditResult): EditTimeline | null =>
@@ -229,33 +243,112 @@ function lastObjectOver(
   return Math.ceil(at / frameMs - 1e-6) * frameMs;
 }
 
-/** Whether ending the video as `plan` has it takes something that is neither the play's nor the card's. */
+interface NewEnd {
+  /** Where the last object is over, or the play failed. */
+  readonly over: number;
+  /** The most a locked track may reach. */
+  readonly locked: number;
+  endOf(track: Readonly<AnyTrack>, clip: Readonly<AnyClip>): number | null;
+}
+
+/** A sound under the whole video, which ends with it: from before `over` to the end of `card` at least. */
+function runsUnder(
+  track: Readonly<AnyTrack>,
+  clip: Readonly<AnyClip>,
+  over: number,
+  { rate, cardEnd, frameMs }: { rate: number; cardEnd: number; frameMs: number },
+): boolean {
+  return (
+    track.kind === 'audio' &&
+    (clip.kind === 'media' || clip.kind === 'song') &&
+    clip.start < over - TIME_EPSILON &&
+    clipEnd(clip, rate) >= cardEnd - frameMs
+  );
+}
+
+/** Whether something of the user's, so all that is not surely the play's or the card's, loses a part of itself. */
 function losesClips(
   timeline: Readonly<EditTimeline>,
-  plan: ReturnType<typeof endPlan>,
-  oldEnd: number,
+  { card, with: carried }: Carried,
+  frameMs: number,
+  { over, locked, endOf: newEndOf }: NewEnd,
 ): boolean {
   const rate = timeline.clockRate;
+  const cardEnd = clipEnd(card, rate);
   const plays = playfieldClipsOf(timeline).map((play) => ({
     start: play.start,
     end: clipEnd(play, rate),
   }));
   return tracksOf(timeline).some((track) =>
     track.clips.some((clip) => {
-      if (clip.id === plan.card?.card.id || plan.card?.with.has(clip.id) === true) return false;
+      if (clip.id === card.id) return false;
       const end = clipEnd(clip, rate);
-      if (track.locked) return end > plan.at + TIME_EPSILON;
-      const to = plan.endOf(track, clip);
-      if (to === null) return true;
-      if (to >= end - TIME_EPSILON || belongsToPlay(clip, plays)) return false;
-      return clip.start >= plan.at - TIME_EPSILON || end > oldEnd + TIME_EPSILON;
+      if (carried.has(clip.id)) {
+        const own = clip.kind === 'background' || clip.kind === 'song';
+        return !own && end > card.start + RESULTS_CARD_MS + TIME_EPSILON;
+      }
+      if (track.locked) return end > locked + TIME_EPSILON;
+      const to = newEndOf(track, clip);
+      if (to !== null && to >= end - TIME_EPSILON) return false;
+      if (belongsToPlay(clip, plays) && end <= card.start + frameMs) return false;
+      return !runsUnder(track, clip, over, { rate, cardEnd, frameMs });
     }),
   );
 }
 
+/** The results card after the failure effect at its new length, and the video ending with it. */
+function resultsAfterFailure(
+  timeline: Readonly<EditTimeline>,
+  context: Readonly<EditContext>,
+  found: Carried,
+  over: number,
+): EditTimeline | null {
+  const { card } = found;
+  const rate = timeline.clockRate;
+  const newEnd = card.start + Math.min(card.duration, RESULTS_CARD_MS);
+  const endOfClip = (clip: Readonly<AnyClip>): number => Math.min(clipEnd(clip, rate), newEnd);
+  const end: NewEnd = {
+    over,
+    locked: newEnd,
+    endOf: (_, clip) => (clip.start >= newEnd - TIME_EPSILON ? null : endOfClip(clip)),
+  };
+  if (losesClips(timeline, found, context.frameMs, end)) return null;
+  const fade = cardFadeOut(found);
+  const label = 'End with the results';
+  return timelineOf(
+    applyToDraft(timeline, context, (draft) => {
+      shorten(draft, found);
+      for (const { clips } of timeline.audio) {
+        for (const was of clips) {
+          if (found.with.has(was.id) || clipEnd(was, rate) <= newEnd + TIME_EPSILON) continue;
+          const { clip } = touch(draft, was.id);
+          trimClip(draft, clip, 'end', newEnd, 'own');
+          const room = newEnd - clip.start - clip.fadeInMs;
+          clip.fadeOutMs = Math.max(clip.fadeOutMs, Math.min(fade, room));
+        }
+      }
+      return { label };
+    }),
+  );
+}
+
+function shorten(draft: Draft, { card, with: carried }: Carried): SceneClip {
+  const to = card.start + RESULTS_CARD_MS;
+  for (const id of [card.id, ...carried]) {
+    const { clip } = touch(draft, id);
+    if (clip.start < to && endOf(draft, clip) > to + TIME_EPSILON) {
+      trimClip(draft, clip, 'end', to, 'own');
+    }
+  }
+  const made = placeOf(draft, card.id).clip as SceneClip;
+  made.finalTag = true;
+  return made;
+}
+
 /**
  * `timeline` with its results card over the end of the play, or right after the failure effect.
- * Null when it has to end as it does: the user moved the card, or something would be lost.
+ * Null when it has to end as it does: the user moved the card, the play cannot run on under it, or
+ * something would be cut.
  */
 export function resultsOverPlay(
   timeline: Readonly<EditTimeline>,
@@ -263,55 +356,39 @@ export function resultsOverPlay(
   behindOf: (card: Readonly<SceneClip>) => Readonly<CardBehind>,
 ): EditTimeline | null {
   const rate = timeline.clockRate;
+  const { frameMs } = context;
   const [found] = resultsCards(timeline);
   if (found?.shown !== true) return null;
   const { card } = found;
-  const cardEnd = card.start + card.duration;
-  const follows = (end: number): boolean =>
-    Math.abs(end - card.start) <= context.frameMs + TIME_EPSILON;
-  const short = (draft: Draft): SceneClip => {
-    const to = card.start + RESULTS_CARD_MS;
-    for (const id of [card.id, ...companions(timeline, card)]) {
-      const { clip } = touch(draft, id);
-      if (clip.start < to && endOf(draft, clip) > to + TIME_EPSILON) {
-        trimClip(draft, clip, 'end', to, 'own');
-      }
-    }
-    const made = placeOf(draft, card.id).clip as SceneClip;
-    made.finalTag = true;
-    return made;
-  };
-  const label = 'End with the results';
-  const play = shownPlays(timeline).find((clip) => follows(clipEnd(clip, rate)));
-  if (context.facts.play.failTime !== null) {
-    const failed = timeline.video.some((track) =>
-      track.clips.some(
-        (clip) => clip.kind === 'fail' && shown(track, clip) && follows(clipEnd(clip, rate)),
-      ),
-    );
-    if (!failed && (play === undefined || lastObjectOver(timeline, play, context) === null)) {
-      return null;
-    }
-    return timelineOf(
-      applyToDraft(timeline, context, (draft) => {
-        short(draft);
-        return { label };
-      }),
-    );
-  }
+  const follows = (clip: Readonly<VideoClip>): boolean =>
+    Math.abs(clipEnd(clip, rate) - card.start) <= frameMs + TIME_EPSILON;
+  const play = shownPlays(timeline).find(follows);
   const at = play === undefined ? null : lastObjectOver(timeline, play, context);
-  if (at === null) return null;
-  const over = timelineOf(
+  if (context.facts.play.failTime !== null) {
+    const effect = timeline.video
+      .flatMap((track) => track.clips.filter((clip) => shown(track, clip)))
+      .find((clip) => clip.kind === 'fail' && follows(clip));
+    const over = effect?.start ?? (at === null ? null : card.start);
+    return over === null ? null : resultsAfterFailure(timeline, context, found, over);
+  }
+  if (play === undefined || at === null) return null;
+  const placed = timelineOf(
     applyToDraft(timeline, context, (draft) => {
-      Object.assign(short(draft), behindField(behindOf(card)));
+      Object.assign(shorten(draft, found), behindField(behindOf(card)));
       const under = backgroundsOfCards(timeline).get(card.id);
       if (under !== undefined) {
         touch(draft, under);
         removeClips(draft, new Set([under]));
       }
-      return { label };
+      return { label: 'End with the results' };
     }),
   );
-  if (over === null || losesClips(over, endPlan(over, at, context.frameMs), cardEnd)) return null;
-  return timelineOf(applyEdit(over, { op: 'endVideoAt', at }, context));
+  if (placed === null) return null;
+  const plan = endPlan(placed, at, frameMs);
+  const track = timeline.video.find(({ clips }) => clips.some(({ id }) => id === play.id))!;
+  const under = plan.endOf(track, play) ?? 0;
+  if (under < plan.at + (plan.card?.card.duration ?? 0) - frameMs) return null;
+  const end: NewEnd = { over: at, locked: plan.at, endOf: plan.endOf };
+  if (losesClips(timeline, found, frameMs, end)) return null;
+  return timelineOf(applyEdit(placed, { op: 'endVideoAt', at }, context));
 }

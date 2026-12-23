@@ -4,6 +4,7 @@ import {
   backgroundsOfCards,
   behindField,
   cardClipsOf,
+  holdsPlay,
   newClipTheme,
   openedOnPlay,
   resultsOverPlay,
@@ -30,7 +31,8 @@ export interface VerticalStartSource {
 function withBehindResults(timeline: Readonly<EditTimeline>): EditTimeline {
   const result = structuredClone(timeline) as EditTimeline;
   const own = backgroundsOfCards(result);
-  for (const card of cardClipsOf(result)) {
+  const over = { ...result, video: result.video.filter((track) => !holdsPlay(track)) };
+  for (const card of cardClipsOf(over)) {
     if (card.scene !== 'results' || card.behind !== undefined || own.has(card.id)) continue;
     Object.assign(card, behindField(cardBackgroundOf('results', card)));
   }

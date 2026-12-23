@@ -276,3 +276,98 @@ it('keeps the fades the user gave the play and its sound', async () => {
     .find((c) => c.kind === 'gameplayAudio');
   expect(sound).toMatchObject({ start: 0, fadeInMs: 1200 });
 });
+
+describe('what of the user keeps the ending', () => {
+  it('is a results card on the track of the play', async () => {
+    const was = changed((timeline) => toPlayTrack(timeline, cardsOf(timeline, 'results')));
+    expectEndingKept(await vertical(was, PASSED));
+    const bare = changed((timeline) => {
+      const [card] = cardsOf(timeline, 'results');
+      const under = backgroundsOfCards(timeline).get(card!.id)!;
+      const track = trackOf(timeline, under);
+      track.clips = track.clips.filter(({ id }) => id !== under);
+      track.transitions = [];
+      timeline.links = timeline.links.filter(({ clips }) => !clips.includes(card!.id));
+      toPlayTrack(timeline, [card!]);
+    });
+    expectEndingKept(await vertical(bare, PASSED));
+  });
+
+  it.each([
+    ['a text on the track of the cards', element('mine', 'text', 37_000, 2500), 'cards'],
+    ['a picture over the whole video', element('mine', 'image', 12_000, 37_000), 'user'],
+    ['a text that ends with the results', element('mine', 'text', 41_000, 8000), 'user'],
+    ['a background under the results', background('mine', 39_000, 8000), 'user'],
+  ] as const)('is %s', async (_, clip, where) => {
+    const was = changed((timeline) => {
+      if (where === 'user') timeline.video.push(videoTrack('user', [clip]));
+      else sorted(trackOf(timeline, cardsOf(timeline, 'results')[0]!.id), clip);
+    });
+    const made = await vertical(was, PASSED);
+    expectEndingKept(made);
+    expect(find(made.timeline, 'mine')).toMatchObject({
+      start: clip.start - INTRO,
+      duration: clip.duration,
+    });
+  });
+
+  it.each([
+    ['starts after the last object', media('mine', 38_500, 10_500)],
+    ['ends before the video does', media('mine', 37_000, 9000)],
+  ])('is a sound that %s', async (_, clip) => {
+    const was = changed(({ audio }) => audio.push(audioTrack('user', [clip])));
+    const made = await vertical(was, PASSED);
+    expectEndingKept(made);
+    expect(find(made.timeline, 'mine')).toMatchObject({ duration: clip.duration });
+  });
+
+  it('is a text linked to the results card, longer than the new card', async () => {
+    const was = changed((timeline) => {
+      const [card] = cardsOf(timeline, 'results');
+      timeline.video.push(videoTrack('user', [element('mine', 'text', RESULTS + 1000, 7000)]));
+      const link = linkOf(timeline, card!.id)!;
+      link.clips = [...link.clips, 'mine'].sort();
+    });
+    const made = await vertical(was, PASSED);
+    expectEndingKept(made);
+    expect(find(made.timeline, 'mine')).toMatchObject({ duration: 7000 });
+  });
+
+  it('is a locked track that goes on past the new end', async () => {
+    const was = changed((timeline) => {
+      const track = videoTrack('user', [element('mine', 'text', 41_000, 6000)]);
+      timeline.video.push({ ...track, locked: true });
+    });
+    // A locked track keeps the opening as well.
+    const made = await vertical(was, PASSED);
+    expectEndingKept(made, 0);
+    expect(find(made.timeline, 'mine')).toMatchObject({ start: 41_000, duration: 6000 });
+  });
+});
+
+describe('music under the whole video', () => {
+  const music = media('mine', 12_000, 37_000);
+  it.each([
+    ['a pass', PASSED, OVER + 5000],
+    ['a failed play', FAILED, 27_500],
+  ])('ends with the results of %s, and fades with them', async (_, facts, end) => {
+    const wide = horizontal(facts).timeline;
+    const clip = { ...music, duration: timelineEnd(wide) - 12_000 };
+    const was = changed(({ audio }) => audio.push(audioTrack('user', [clip])), facts);
+    const { timeline } = await vertical(was, facts);
+    const mine = find(timeline, 'mine') as typeof clip;
+    expectSpan(span(timeline, mine), 2000, end, FRAME);
+    expect(mine.fadeOutMs).toBe(1000);
+    expect(timelineEnd(timeline)).toBeCloseTo(clipEnd(cardsOf(timeline, 'results')[0]!, 1), 3);
+  });
+
+  it('is left with what the user has after a failed play, uncut', async () => {
+    const text = element('mine', 'text', 33_000, 8000);
+    const was = changed(({ video }) => video.push(videoTrack('user', [text])), FAILED);
+    const { timeline } = await vertical(was, FAILED);
+    const [card] = cardsOf(timeline, 'results');
+    expect(clipDuration(card!, 1)).toBeCloseTo(9000, 3);
+    expect(find(timeline, 'mine')).toMatchObject({ start: 23_000, duration: 8000 });
+    expect(clipsOf(timeline).filter(({ kind }) => kind === 'fail')).toHaveLength(1);
+  });
+});
