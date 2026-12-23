@@ -146,20 +146,24 @@ export class OldLibrary {
     }
   }
 
-  /** Rejects while an earlier move is not over: a new one would forget its old folder. */
-  async settle(): Promise<void> {
+  /**
+   * Rejects while an earlier move is not over: a new one would forget its old folder. With
+   * `mayGiveUp` true for one that waits for its new folder instead.
+   */
+  async settle(mayGiveUp = false): Promise<boolean> {
     await this.clean();
     const setting = await readLibrarySettings(this.#options.settingsFile);
-    if (setting.movedFrom === null) return;
+    if (setting.movedFrom === null) return false;
     const found = await this.#look(setting, setting.movedFrom);
     if (found.state === 'waiting') {
+      if (mayGiveUp) return true;
       if (found.away) throw unreachable(`The library folder ${found.to}`, 'nothing was changed');
       throw new OrdError(
         'WRITE_FAILED',
         `Your library in ${found.to} is not open, so nothing was changed. Choose Try again on the library screen first.`,
       );
     }
-    if (found.state !== 'ready') return;
+    if (found.state !== 'ready') return false;
     if (this.#unflushed.size > 0) {
       throw new OrdError(
         'RESTART_REQUIRED',
@@ -189,14 +193,21 @@ export class OldLibrary {
   /** Ends the move `setting` names for good, noting for the user where the library is. */
   async giveUp(setting: LibrarySetting): Promise<void> {
     if (setting.movedFrom === null) return;
-    await this.#note(setting, setting.movedFrom);
+    await this.note(setting);
     await this.record(null);
   }
 
-  async #note(setting: LibrarySetting, aside: string): Promise<void> {
+  /** `chosen` is the library the user goes on with, when it is not the open one. */
+  async note(setting: LibrarySetting, chosen?: string): Promise<void> {
     const { defaultDir, openLibrary } = this.#options;
+    const aside = setting.movedFrom;
+    if (aside === null) return;
     const folders = await this.#foldersOf(setting, aside);
-    const complete = folders[0]!.move?.to ?? setting.dir ?? defaultDir;
+    const recorded = folders[0]!.move;
+    // The new folder under another name, which the user gave it.
+    const renamed =
+      chosen !== undefined && recorded !== null && (await isWholeIn(chosen, recorded));
+    const complete = renamed ? chosen : (recorded?.to ?? setting.dir ?? defaultDir);
     let found = false;
     for (const { folder, move } of folders) {
       if (!(await isFolder(folder))) continue;
@@ -207,14 +218,16 @@ export class OldLibrary {
         continue;
       }
       const part = { folder, complete };
-      const left = await partIn(part);
+      const left = renamed
+        ? { what: 'old' as const, ...firstOf(folder, await readdir(folder)) }
+        : await partIn(part);
       await this.#record.update((records) => ({
         ...records,
         left: withLeft(records.left, left),
         parts: [...records.parts.filter((other) => other.folder !== folder), part],
       }));
     }
-    if (!found) await this.#tell(await partIn({ folder: aside, complete }));
+    if (!found && !renamed) await this.#tell(await partIn({ folder: aside, complete }));
   }
 
   /** Where the old library may be. */

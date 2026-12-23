@@ -722,15 +722,11 @@ it('names the place that is away, until the user goes back to the old folder', a
   const listed = await library.listBeatmapSets();
   await killedAt('reopen');
   await rename(target, awayFrom());
-  const other = path.join(root, 'other');
-  await openTestLibrary(other);
   const started = await restart();
-  for (const choose of [() => started.move(path.join(root, 'third')), () => started.use(other)]) {
-    await expect(choose()).rejects.toMatchObject({
-      code: 'FOLDER_UNREACHABLE',
-      message: expect.stringMatching(/new cannot be reached.*Check that its drive is connected/),
-    });
-  }
+  await expect(started.move(path.join(root, 'third'))).rejects.toMatchObject({
+    code: 'FOLDER_UNREACHABLE',
+    message: expect.stringMatching(/new cannot be reached.*Check that its drive is connected/),
+  });
   await started.resetLocation();
   expect(await readLibrarySettings(settingsFile)).toEqual({ dir: null, movedFrom: null });
   await restart();

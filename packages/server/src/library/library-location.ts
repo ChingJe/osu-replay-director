@@ -407,7 +407,7 @@ export class LibraryLocationService {
 
   #useFolder(target: string): Promise<LibraryLocation> {
     return this.#change(async () => {
-      await this.#old.settle();
+      const waits = await this.#old.settle(true);
       const check = await this.#checkUse(target);
       if (check.problem !== null) {
         if (check.problem === 'knownSongs') throw problemError('knownSongs', check.place);
@@ -422,7 +422,10 @@ export class LibraryLocationService {
       const previous = await readLibrarySettings(settingsFile);
       const isDefault = await sameFolder(check.target, this.#options.defaultDir);
       const dir = isDefault ? null : check.target;
-      await this.#write({ ...withoutMove(previous), dir });
+      const givesUp =
+        waits && !(await sameFolder(check.target, previous.dir ?? this.#options.defaultDir));
+      if (givesUp) await this.#old.note(previous, check.target);
+      await this.#write({ ...(waits && !givesUp ? previous : withoutMove(previous)), dir });
       try {
         this.#options.onSwitch(await this.#options.library.relocate(check.target, 'use'), 'use');
       } catch (error) {
@@ -431,6 +434,7 @@ export class LibraryLocationService {
         );
         throw error;
       }
+      if (givesUp) await this.#old.record(null).catch(() => {});
     });
   }
 

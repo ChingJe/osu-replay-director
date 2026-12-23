@@ -220,6 +220,47 @@ describe('a reset while the new place of a move is away', () => {
     }
   });
 
+  describe('and the choice of an existing folder', () => {
+    const renamed = () => path.join(root, 'taken out');
+
+    it.each([
+      ['reopen', 1, 'library'],
+      ['remove', 2, 'old'],
+    ] as const)('opens the new folder under its new name (%s, %i)', async (step, which, what) => {
+      const before = await textsIn([old]);
+      const started = await interrupted(old, step, which);
+      await started.use(renamed());
+      expect(library.dataDir()).toBe(renamed());
+      expect(await textsIn([library.dataDir()])).toEqual(expect.arrayContaining(before));
+      expect(await readLibrarySettings(settingsFile)).toEqual({ dir: renamed(), movedFrom: null });
+      expect(await started.leftBehind(false)).toMatchObject([{ what }]);
+      library = await openAtStart(settingsFile, old);
+      expect(library.dataDir()).toBe(renamed());
+    });
+
+    it('goes on with the move when it is the new folder, back in its place', async () => {
+      const started = await interrupted(old, 'reopen');
+      await backAgain();
+      await started.use(path.join(root, 'new'));
+      library = await openAtStart(settingsFile, old);
+      const again = moveService({ library, settingsFile, defaultDir: old });
+      await again.removeLeftover();
+      expect((await readLibrarySettings(settingsFile)).movedFrom).toBeNull();
+      expect((await readdir(root)).filter((name) => name.includes('.ord-moved-'))).toEqual([]);
+      expect(await again.leftBehind(false)).toEqual([]);
+    });
+
+    it('leaves the move as it is when the folder is refused', async () => {
+      const started = await interrupted(old, 'reopen');
+      const before = await readLibrarySettings(settingsFile);
+      await expect(started.use(path.join(root, 'settings'))).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+      });
+      expect(await readLibrarySettings(settingsFile)).toEqual(before);
+      expect(await started.leftBehind(false)).toEqual([]);
+    });
+  });
+
   it('says where the library is when nothing is left in the old folder', async () => {
     const started = await interrupted(old, 'reopen');
     const { movedFrom } = await readLibrarySettings(settingsFile);
