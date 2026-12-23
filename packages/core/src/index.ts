@@ -335,7 +335,7 @@ export {
   sceneDataForCard,
 } from './scenes/player-values.ts';
 export type { CardChanges, PlayerPicture, PlayerValues } from './scenes/player-values.ts';
-export { FILLED_PLAYER_FIELDS, filledPlayer, foundPlayerWithin } from './scenes/player-fill.ts';
+export { filledPlayer, foundPlayerWithin } from './scenes/player-fill.ts';
 export type { FoundPlayer } from './scenes/player-fill.ts';
 export * from './scenes/top-plays.ts';
 export {
