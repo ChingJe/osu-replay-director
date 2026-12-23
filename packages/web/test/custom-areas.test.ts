@@ -1,0 +1,195 @@
+/** The covered areas a person sets: four numbers in the list of the platforms, kept with the studio's layout. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CoveredSides } from '@ord/core/edit';
+import { COVERED_BY_ANY, coveredSidesOf } from '../src/geometry/platform-areas.ts';
+import { DEFAULT_STUDIO_LAYOUT, parseStudioLayout } from '../src/prefs/studio-layout-prefs.ts';
+import type { StudioLayoutPrefs } from '../src/prefs/studio-layout-prefs.ts';
+import { MonitorHeader } from '../src/studio/monitor/monitor-header.ts';
+import type { MonitorZoom } from '../src/studio/monitor/monitor-zoom.ts';
+import { StudioLayout } from '../src/studio/workspace/panel-layout.ts';
+import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
+
+beforeEach(() => {
+  installFakeDom();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe(): void {}
+    },
+  );
+  vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720, addEventListener: () => {} });
+  vi.stubGlobal('getComputedStyle', () => ({ paddingTop: '0', paddingBottom: '0' }));
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const MINE: CoveredSides = { top: 100, bottom: 200, left: 30, right: 40 };
+
+function layoutOf(more: Partial<StudioLayoutPrefs> = {}) {
+  const screen = document.createElement('div');
+  Object.assign(screen.style, { removeProperty: () => {}, setProperty: () => {} });
+  const save = vi.fn();
+  const initial = { ...DEFAULT_STUDIO_LAYOUT, ...more };
+  return { save, layout: new StudioLayout({ screen, initial, save }) };
+}
+
+function opened(more: Partial<StudioLayoutPrefs> = {}) {
+  const { layout } = layoutOf(more);
+  const header = new MonitorHeader({
+    zoom: {
+      fitZoom: 0.5,
+      zoom: 0.5,
+      view: { zoom: null },
+      sizes: () => ({ video: { width: 1080, height: 1920 } }),
+      subscribe: () => {},
+    } as unknown as MonitorZoom,
+    toggleSafeAreas: () => true,
+    platformAreas: {
+      get: () => layout.platformAreas,
+      set: (platforms) => layout.setPlatformAreas(platforms),
+      custom: () => layout.customAreas,
+      setCustom: (sides) => layout.setCustomAreas(sides),
+    },
+    saveFrame: () => {},
+  });
+  header.update({
+    looping: false,
+    inOut: { in: null, out: null },
+    end: 1000,
+    plan: null,
+    dropped: 0,
+    exactProgress: null,
+    loudnessWait: null,
+    solo: false,
+    shape: 'vertical',
+  });
+  const menu = (header.element as unknown as FakeElement).querySelector(
+    '[data-select="platform-areas"]',
+  )!;
+  const list = allOf(menu, '[role="listbox"]')[0]!;
+  const field = (side: string) =>
+    menu.querySelector(`[data-covered="${side}"]`)! as FakeElement & { value: string };
+  menu.querySelector('.select__btn')!.click();
+  return {
+    layout,
+    list,
+    field,
+    isOpen: () => list.classList.contains('is-open'),
+    choose: (value: string) => menu.querySelector(`[data-value="${value}"]`)!.click(),
+    fieldsShown: () => !field('top').closest('.studio-covered-fields')!.parentElement!.hidden,
+    values: () => ['top', 'bottom', 'left', 'right'].map((side) => field(side).value),
+    type: (side: string, value: string) => {
+      field(side).value = value;
+      field(side).dispatch('change');
+    },
+    /** Whether the page took the key from the field that has the focus. */
+    press: (key: string, shiftKey = false) => list.dispatch('keydown', { key, shiftKey }),
+  };
+}
+
+describe('choosing Custom', () => {
+  it.each([
+    ['off', COVERED_BY_ANY],
+    ['tiktok', coveredSidesOf('tiktok')],
+  ] as const)('starts from %s the first time', (before, sides) => {
+    const { layout, save } = layoutOf({ platformAreas: before });
+    layout.setPlatformAreas('custom');
+    expect(layout.customAreas).toEqual(sides);
+    expect(layout.coveredSides).toEqual(sides);
+    expect(save).toHaveBeenCalledWith({
+      ...DEFAULT_STUDIO_LAYOUT,
+      platformAreas: 'custom',
+      customAreas: sides,
+    });
+  });
+
+  it('has its own numbers again after another platform', () => {
+    const { layout } = layoutOf({ platformAreas: 'custom', customAreas: MINE });
+    layout.setPlatformAreas('reels');
+    expect(layout.coveredSides).toEqual(coveredSidesOf('reels'));
+    layout.setPlatformAreas('custom');
+    expect(layout.coveredSides).toEqual(MINE);
+  });
+
+  it('leaves the list open, with the four numbers under the options', () => {
+    const menu = opened({ platformAreas: 'shorts' });
+    expect(menu.fieldsShown()).toBe(false);
+    menu.choose('custom');
+    expect([menu.isOpen(), menu.fieldsShown()]).toEqual([true, true]);
+    const { top, bottom, left, right } = coveredSidesOf('shorts')!;
+    expect(menu.values()).toEqual([top, bottom, left, right].map(String));
+    menu.choose('shorts');
+    expect([menu.isOpen(), menu.fieldsShown()]).toEqual([false, false]);
+  });
+});
+
+describe('the four numbers', () => {
+  const custom = { platformAreas: 'custom', customAreas: MINE } as const;
+
+  it('are taken as whole ones within their limits', () => {
+    const menu = opened(custom);
+    menu.type('top', '801');
+    menu.type('bottom', '-5');
+    menu.type('left', '12.6');
+    menu.type('right', '9999');
+    expect(menu.layout.coveredSides).toEqual({ top: 800, bottom: 0, left: 13, right: 400 });
+    expect(menu.values()).toEqual(['800', '0', '13', '400']);
+  });
+
+  it('go back to what they were when a field is left empty', () => {
+    const menu = opened(custom);
+    menu.type('top', '');
+    expect(menu.values()[0]).toBe('100');
+    expect(menu.layout.coveredSides).toEqual(MINE);
+  });
+
+  it('keep the keys typed in them, and Tab goes through them before it closes the list', () => {
+    const menu = opened(custom);
+    menu.field('top').focus();
+    expect(['ArrowUp', 'ArrowDown', 'Home', 'End', '1'].map((key) => menu.press(key))).toEqual(
+      Array(5).fill(false),
+    );
+    expect(FakeElement.focused).toBe(menu.field('top'));
+    menu.press('Tab');
+    expect(menu.isOpen()).toBe(true);
+    menu.field('right').focus();
+    menu.press('Tab', true);
+    expect(menu.isOpen()).toBe(true);
+    menu.press('Tab');
+    expect(menu.isOpen()).toBe(false);
+  });
+
+  it('close with Escape', () => {
+    const menu = opened(custom);
+    menu.field('left').focus();
+    expect(menu.press('Escape')).toBe(true);
+    expect(menu.isOpen()).toBe(false);
+  });
+});
+
+describe('the numbers stored', () => {
+  const read = (customAreas: unknown, platformAreas = 'custom') => {
+    const { platformAreas: platforms, customAreas: sides } = parseStudioLayout({
+      platformAreas,
+      customAreas,
+    });
+    return [platforms, sides];
+  };
+
+  it('are read back, whatever is chosen', () => {
+    expect(read(MINE)).toEqual(['custom', MINE]);
+    expect(read(MINE, 'reels')).toEqual(['reels', MINE]);
+  });
+
+  it.each([
+    ['nothing', undefined],
+    ['a list', [1, 2, 3, 4]],
+    ['one missing', { top: 1, bottom: 2, left: 3 }],
+    ['one too large', { ...MINE, left: 401 }],
+    ['one below nothing', { ...MINE, top: -1 }],
+    ['one that is not whole', { ...MINE, top: 1.5 }],
+    ['one that is no number', { ...MINE, top: '100' }],
+  ])('are as if never kept with %s', (_, stored) => {
+    expect(read(stored)).toEqual(['off', null]);
+    expect(read(stored, 'tiktok')).toEqual(['tiktok', null]);
+  });
+});

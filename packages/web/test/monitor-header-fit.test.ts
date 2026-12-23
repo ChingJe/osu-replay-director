@@ -47,7 +47,7 @@ function headerIn(room: { width: number }) {
       subscribe: () => {},
     } as unknown as MonitorZoom,
     toggleSafeAreas: () => true,
-    platformAreas: { get: () => 'shorts', set: () => {} },
+    platformAreas: { get: () => 'shorts', set: () => {}, custom: () => null, setCustom: () => {} },
     saveFrame: () => {},
   });
   const element = header.element as unknown as FakeElement;

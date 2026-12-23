@@ -12,6 +12,8 @@ import type { PlatformAreas } from '../../geometry/platform-areas.ts';
 import { shortcutLabel } from '../../keys/shortcuts.ts';
 import { icon } from '../../ui/icons.ts';
 import { Select } from '../../ui/select.ts';
+import { CustomAreasFields } from './custom-areas.ts';
+import type { CustomAreasHost } from './custom-areas.ts';
 import { monitorBadges } from './monitor-badges.ts';
 import type { MonitorZoom } from './monitor-zoom.ts';
 import { ZOOM_STEPS, exceedsQuickPicture, zoomLabel } from './monitor-zoom-model.ts';
@@ -56,10 +58,15 @@ export function exactText(progress: number | null): string {
 /** What the header gives up when it is too narrow, in order. */
 const FIT_STEPS = ['studio-monhead--icons', 'studio-monhead--bare'] as const;
 
+export interface PlatformAreasHost extends CustomAreasHost {
+  get(): PlatformAreas;
+  set(platforms: PlatformAreas): void;
+}
+
 export interface MonitorHeaderHost {
   readonly zoom: MonitorZoom;
   toggleSafeAreas(): boolean;
-  readonly platformAreas: { get(): PlatformAreas; set(platforms: PlatformAreas): void };
+  readonly platformAreas: PlatformAreasHost;
   saveFrame(): void;
 }
 
@@ -118,6 +125,7 @@ export class MonitorHeader {
     safe.addEventListener('click', () =>
       safe.setAttribute('aria-pressed', String(toggleSafeAreas())),
     );
+    const custom = new CustomAreasFields(platformAreas);
     const platforms = new Select<PlatformAreas>({
       label: 'Safe areas',
       prefix: 'Safe areas',
@@ -126,8 +134,10 @@ export class MonitorHeader {
       small: true,
       tip: 'Shades what the platform’s own buttons and text cover on a phone (an estimate)',
       name: 'platform-areas',
+      panel: { value: 'custom', element: custom.element },
       onChange: (value) => {
         platformAreas.set(value);
+        custom.show();
         // The keys go to the studio again, as after a zoom.
         platforms.element.querySelector('button')?.blur();
         this.fit();

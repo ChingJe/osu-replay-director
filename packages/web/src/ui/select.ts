@@ -42,6 +42,8 @@ export interface SelectConfig<T extends string> {
   readonly small?: boolean;
   /** Hover text of the button while the value fits it (a value cut short shows whole instead). */
   readonly tip?: string;
+  /** What the list has under its options while `value` is chosen; choosing it leaves the list open. */
+  readonly panel?: { readonly value: T; readonly element: HTMLElement };
   /** Value for automated tests (`data-select`). */
   readonly name: string;
   onChange(value: T): void;
@@ -71,6 +73,7 @@ export class Select<T extends string> {
   private built = false;
   private footer: SelectFooter | null = null;
   private footerItem: HTMLButtonElement | null = null;
+  private readonly panel: { readonly value: T; readonly node: HTMLElement } | null;
   private current: T | null;
   private readonly onChange: (value: T) => void;
   private readonly emptyLabel: string;
@@ -88,6 +91,13 @@ export class Select<T extends string> {
 
   constructor(config: SelectConfig<T>) {
     this.current = config.value;
+    this.panel =
+      config.panel === undefined
+        ? null
+        : {
+            value: config.panel.value,
+            node: el('div', {}, [el('div', { class: 'menu__sep' }), config.panel.element]),
+          };
     this.emptyLabel = config.emptyLabel ?? '';
     this.tip = config.tip;
     this.onChange = config.onChange;
@@ -257,6 +267,7 @@ export class Select<T extends string> {
       this.footerItem = item;
       extra.push(el('div', { class: 'menu__sep' }), item);
     }
+    if (this.panel !== null) extra.unshift(this.panel.node);
     this.list.replaceChildren(...this.optionNodes, ...extra);
   }
 
@@ -269,6 +280,7 @@ export class Select<T extends string> {
   private render(): void {
     const selected = this.options.find((option) => option.value === this.current);
     this.valueText.textContent = selected?.label ?? this.emptyLabel;
+    if (this.panel !== null) this.panel.node.hidden = this.current !== this.panel.value;
     this.items.forEach((item, index) => {
       item.setAttribute('aria-selected', String(this.options[index]?.value === this.current));
     });
@@ -276,17 +288,7 @@ export class Select<T extends string> {
 
   private open(focusCurrent = true): void {
     if (this.isOpen) return;
-    const rect = this.button.getBoundingClientRect();
-    this.list.style.minWidth = `${rect.width}px`;
-    // Measured at the left edge, where nothing narrows it.
-    this.list.style.left = '0px';
-    this.list.classList.add('is-open');
-    // Under the button's left edge, moved left as far as it needs to stay in the window: a
-    // narrow button near the right edge has a list wider than itself.
-    const width = this.list.offsetWidth;
-    this.list.style.left = `${Math.max(4, Math.min(rect.left, window.innerWidth - width - 4))}px`;
-    // Below the button, or above it when there is more room there; a long list scrolls.
-    placeVertically(this.list, rect);
+    this.place();
     this.button.setAttribute('aria-expanded', 'true');
     const index = Math.max(
       0,
@@ -304,8 +306,25 @@ export class Select<T extends string> {
     );
   }
 
+  /** Shows the list by the button, as large as it is now. */
+  private place(): void {
+    const rect = this.button.getBoundingClientRect();
+    this.list.style.minWidth = `${rect.width}px`;
+    // Measured at the left edge, where nothing narrows it.
+    this.list.style.left = '0px';
+    this.list.classList.add('is-open');
+    // Under the button's left edge, moved left as far as it needs to stay in the window: a
+    // narrow button near the right edge has a list wider than itself.
+    const width = this.list.offsetWidth;
+    this.list.style.left = `${Math.max(4, Math.min(rect.left, window.innerWidth - width - 4))}px`;
+    // Below the button, or above it when there is more room there; a long list scrolls.
+    placeVertically(this.list, rect);
+  }
+
   private close(focusButton: boolean): void {
     if (!this.isOpen) return;
+    // A field that is hidden with the list may not tell of what was typed in it.
+    this.fields.find((field) => field === document.activeElement)?.blur();
     this.list.classList.remove('is-open');
     this.button.setAttribute('aria-expanded', 'false');
     this.dismiss?.abort();
@@ -314,20 +333,34 @@ export class Select<T extends string> {
   }
 
   private pick(value: T): void {
-    this.close(true);
+    const opensPanel = value === this.panel?.value && value !== this.current;
+    if (!opensPanel) this.close(true);
     if (value === this.current) return;
     this.current = value;
     this.render();
     this.onChange(value);
+    if (opensPanel) this.place();
+  }
+
+  /** The fields of the panel shown. */
+  private get fields(): HTMLInputElement[] {
+    if (this.panel === null || this.panel.node.hidden) return [];
+    return [...this.panel.node.querySelectorAll('input')];
   }
 
   private onListKey(event: KeyboardEvent): void {
     const nav = this.navItems;
+    const { fields } = this;
+    const field = fields.indexOf(document.activeElement as HTMLInputElement);
     const focused = nav.indexOf(document.activeElement as HTMLButtonElement);
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
       this.close(true);
+    } else if (event.key === 'Tab') {
+      if (fields[field + (event.shiftKey ? -1 : 1)] === undefined) this.close(false);
+    } else if (field >= 0) {
+      // The other keys are the field's own.
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const step = event.key === 'ArrowDown' ? 1 : -1;
@@ -336,8 +369,6 @@ export class Select<T extends string> {
     } else if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault();
       focusItem(this.list, nav[event.key === 'Home' ? 0 : nav.length - 1]);
-    } else if (event.key === 'Tab') {
-      this.close(false);
     }
     // Enter and Space click the focused option (native button behaviour).
     event.stopPropagation();

@@ -117,6 +117,15 @@
   pointer-events: auto;
   outline: none;
 }
+.studio-covered-fields {
+  display: grid;
+  grid-template-columns: repeat(2, 104px);
+  gap: var(--space-1);
+  padding: var(--space-1);
+}
+.studio-covered-fields input {
+  width: 100%;
+}
 .studio-safe {
   position: absolute;
   inset: 0;

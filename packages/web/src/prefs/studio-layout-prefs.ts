@@ -5,10 +5,11 @@
  * compact, which tab the timeline panel shows, and which sections of the library panel are
  * folded, which parts of the inspector's style picker are open or folded for each element type,
  * which kinds of marker the timeline's marker lane shows, and which platform's covered areas the
- * monitor shows over a vertical video. A size that is null is the default.
+ * monitor shows over a vertical video, with the numbers of the user's own ones. A size that is null is the default.
  */
 
-import { PLATFORM_AREAS } from '../geometry/platform-areas.ts';
+import type { CoveredSides } from '@ord/core/edit';
+import { PLATFORM_AREAS, storedCustomAreas } from '../geometry/platform-areas.ts';
 import type { PlatformAreas } from '../geometry/platform-areas.ts';
 
 /** The kinds of marker the studio's marker lane can show, in the order its filter lists them. */
@@ -33,6 +34,8 @@ export interface StudioLayoutPrefs {
   /** The kinds of marker the timeline's marker lane shows, in the filter's order, each once. */
   readonly markerKinds: readonly MarkerKind[];
   readonly platformAreas: PlatformAreas;
+  /** The numbers of the platform areas `custom`; null until it is chosen once. */
+  readonly customAreas: CoveredSides | null;
 }
 
 export const DEFAULT_STUDIO_LAYOUT: StudioLayoutPrefs = Object.freeze({
@@ -45,6 +48,7 @@ export const DEFAULT_STUDIO_LAYOUT: StudioLayoutPrefs = Object.freeze({
   styleFolds: {},
   markerKinds: MARKER_KINDS,
   platformAreas: 'off',
+  customAreas: null,
 });
 
 /** The smallest and largest share a panel may be kept at. */
@@ -87,6 +91,8 @@ function kinds(value: unknown): readonly MarkerKind[] {
 export function parseStudioLayout(value: unknown): StudioLayoutPrefs {
   const source =
     typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+  const customAreas = storedCustomAreas(source.customAreas);
+  const platformAreas = PLATFORM_AREAS.find(({ value }) => value === source.platformAreas)?.value;
   return {
     library: share(source.library),
     inspector: share(source.inspector),
@@ -97,6 +103,9 @@ export function parseStudioLayout(value: unknown): StudioLayoutPrefs {
     styleFolds: styleFolds(source.styleFolds),
     markerKinds: kinds(source.markerKinds),
     platformAreas:
-      PLATFORM_AREAS.find(({ value }) => value === source.platformAreas)?.value ?? 'off',
+      platformAreas === undefined || (platformAreas === 'custom' && customAreas === null)
+        ? 'off'
+        : platformAreas,
+    customAreas,
   };
 }

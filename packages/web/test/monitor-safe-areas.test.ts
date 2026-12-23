@@ -243,7 +243,12 @@ describe('the safe areas in the monitor’s header', () => {
         subscribe: () => {},
       } as unknown as MonitorZoom,
       toggleSafeAreas: () => true,
-      platformAreas: { get: () => chosen, set: (next) => kept.push(next) },
+      platformAreas: {
+        get: () => chosen,
+        set: (next) => kept.push(next),
+        custom: () => null,
+        setCustom: () => {},
+      },
       saveFrame: () => {},
     });
     const element = made.element as unknown as FakeElement;
@@ -269,8 +274,9 @@ describe('the safe areas in the monitor’s header', () => {
       'tiktok',
       'reels',
       'all',
+      'custom',
     ]);
-    options.at(-1)!.click();
+    options[4]!.click();
     expect(kept).toEqual(['all']);
     made.update(MARKS);
     expect([toggle() !== null, menu()]).toEqual([true, null]);
