@@ -15,6 +15,7 @@ import {
   realPathOrGiven,
 } from './folder-overlap.ts';
 import { knownSongsHolding, knownSongsText, songsWithin } from './known-songs.ts';
+import type { OsuWithin } from './known-songs.ts';
 import type { LibraryPlace } from './library-places.ts';
 import { Questions } from './questions.ts';
 import type { Ask } from './questions.ts';
@@ -81,11 +82,13 @@ export class OsuFolders {
    * the library folder stays there, only the application's own folders move. The remembered Songs
    * folders are asked where they lead only when one can be in there (`mayHoldSongs`).
    */
-  async foundIn(library: string, mayHoldSongs: boolean): Promise<string | null> {
+  async foundIn(library: string, mayHoldSongs: boolean): Promise<OsuWithin | null> {
     const { root: _, ...folders } = dataPaths(library);
     const own = Object.values(folders);
     for (const osu of await this.#found()) {
-      if ((await insideAny([library], osu)) && (await overlapsAny(own, osu))) return osu;
+      if ((await insideAny([library], osu)) && (await overlapsAny(own, osu))) {
+        return { problem: 'holdsOsu', place: osu };
+      }
     }
     if (!mayHoldSongs) return null;
     return songsWithin(own, (await this.#known()).settings.knownSongs ?? []);

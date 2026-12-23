@@ -193,6 +193,8 @@ export const MOVE_PROBLEM_TEXTS: Readonly<Record<MoveProblem, string>> = {
     'The library holds a link to another folder, whose files would not be moved. Replace the link with the folder itself, then try again:',
   holdsOsu:
     'A folder of the library that would move is, or holds, an osu! folder, which is never moved. Move osu! out of it, then try again:',
+  songsNoAnswer:
+    'An osu! Songs folder that was found before may lead into the library, and it cannot be reached. Check that its drive is connected, then try again. The Songs folder:',
   same: 'This already is the library folder.',
   insideLibrary: 'The new folder cannot be inside the current library folder.',
   containsLibrary: 'The new folder cannot contain the current library folder.',

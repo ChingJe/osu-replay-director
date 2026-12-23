@@ -1,6 +1,8 @@
+import { existsSync } from 'node:fs';
 import { mkdir, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { snapshotTree } from '../../../test-support/stable-install.ts';
 import { nodeDetectHost } from '../src/installs/detect.ts';
 import { worthAsking } from '../src/installs/known-songs.ts';
 import { OsuFolders } from '../src/installs/osu-folders.ts';
@@ -17,6 +19,8 @@ const drive = vi.hoisted(() => ({
   asked: [] as string[],
   calls: ['stat', 'lstat', 'realpath', 'readdir', 'readlink'],
   release: [] as (() => void)[],
+  /** What its calls fail with; null: they do not answer. */
+  code: null as string | null,
 }));
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs/promises')>();
@@ -26,6 +30,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
       const at = String(target);
       if (drive.calls.includes(name) && drive.dead.some((folder) => at.startsWith(folder))) {
         drive.asked.push(at);
+        if (drive.code !== null) throw Object.assign(new Error(drive.code), { code: drive.code });
         await new Promise<void>((resolve) => drive.release.push(resolve));
       }
       return (actual[name] as unknown as Call)(target, ...rest);
@@ -82,7 +87,11 @@ beforeEach(async () => {
   await importBytes(library, root, 'mine.osz', oneSet);
 });
 afterEach(async () => {
-  Object.assign(drive, { dead: [], calls: ['stat', 'lstat', 'realpath', 'readdir', 'readlink'] });
+  Object.assign(drive, {
+    dead: [],
+    code: null,
+    calls: ['stat', 'lstat', 'realpath', 'readdir', 'readlink'],
+  });
   drive.asked = [];
   for (const resolve of drive.release.splice(0)) resolve();
   await removeTempRoot(root);
@@ -98,34 +107,66 @@ describe('the Songs folders found before, when the library moves', () => {
     expect(drive.asked).toEqual([]);
   });
 
-  it('are found through a link into the library though another drive does not answer', async () => {
+  it('are found through a link into the library, whatever waits behind it', async () => {
     await putSongs(theirs());
     const link = path.join(root, 'elsewhere');
     await symlink(theirs(), link, 'junction');
     const dead = onDeadDrive('Songs', 'Old');
     const found = { problem: 'holdsOsu', place: theirs() };
-    expect(await remembering([...dead, link]).checkMove(target())).toMatchObject(found);
-    await expect(remembering([...dead, link]).move(target())).rejects.toThrow(theirs());
-    expect((await remembering(dead).checkMove(target())).problem).toBeNull();
+    expect(await remembering([link, ...dead]).checkMove(target())).toMatchObject(found);
   }, 15_000);
 
-  it('are asked three at a time, and one that does not answer once only', async () => {
-    await putSongs(theirs());
-    const location = remembering(onDeadDrive('a', 'b', 'c', 'd', 'e'));
-    for (let check = 0; check < 2; check++) {
-      expect((await location.checkMove(target())).problem).toBeNull();
-    }
-    expect(drive.asked).toHaveLength(3);
-  }, 15_000);
+  const isKept = async (location: LibraryLocationService, place: string): Promise<void> => {
+    const before = await snapshotTree(folder());
+    expect(await location.checkMove(target())).toMatchObject({ problem: 'songsNoAnswer', place });
+    await expect(location.move(target())).rejects.toMatchObject({
+      code: 'FOLDER_UNREACHABLE',
+      message: expect.stringContaining(place),
+    });
+    expect(await snapshotTree(folder())).toEqual(before);
+    expect(existsSync(target())).toBe(false);
+  };
 
-  it('count by their path in the library when they do not answer', async () => {
+  it('keep the library where it is while one is a link on a drive that is slow to answer', async () => {
     await putSongs(theirs());
-    const location = remembering([theirs()]);
-    Object.assign(drive, { dead: [theirs()], calls: ['realpath'] });
+    const [link] = onDeadDrive('Songs') as [string];
+    await mkdir(path.dirname(link));
+    await symlink(theirs(), link, 'junction');
+    const location = remembering([link]);
+    await isKept(location, link);
+    // It wakes, and the next try knows.
+    drive.dead = [];
+    for (const resolve of drive.release.splice(0)) resolve();
     const found = { problem: 'holdsOsu', place: theirs() };
     expect(await location.checkMove(target())).toMatchObject(found);
-    expect(drive.asked).toEqual([theirs()]);
   }, 15_000);
+
+  it('keep it while others hold up one that would answer, and name the first of those', async () => {
+    await putSongs(theirs());
+    const link = path.join(root, 'elsewhere');
+    await symlink(theirs(), link, 'junction');
+    const dead = onDeadDrive('a', 'b', 'c');
+    await isKept(remembering([...dead, link]), dead[0]!);
+    await isKept(remembering([link, ...dead]), dead[0]!);
+    expect(new Set(drive.asked)).toEqual(new Set(dead.slice(0, 1)));
+    expect(drive.asked).toHaveLength(1);
+  }, 15_000);
+
+  it('keep it while the drive of one cannot be reached, but not when the drive does not tell', async () => {
+    await putSongs(theirs());
+    const [songs] = onDeadDrive('Songs') as [string];
+    drive.code = 'EHOSTDOWN';
+    await isKept(remembering([songs]), songs);
+    drive.code = 'EISDIR';
+    expect((await remembering([songs]).checkMove(target())).problem).toBeNull();
+  });
+
+  it('do not keep it when they are not there', async () => {
+    await putSongs(theirs());
+    const gone = path.join(root, 'gone', 'Songs');
+    const location = remembering([gone, path.join(theirs(), 'gone')]);
+    expect(await location.move(target())).toMatchObject({ path: target() });
+  });
 });
 
 describe('the Songs folders worth asking', () => {

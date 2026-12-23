@@ -1,9 +1,16 @@
 import type { Dirent } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { isUnreachable } from '../fs/failures.ts';
 import { folderContains } from '../inside.ts';
 import type { DetectHost } from './detect.ts';
-import { caseInsensitiveAt, insideAny, realPathOrGiven, sameFolder } from './folder-overlap.ts';
+import {
+  caseInsensitiveAt,
+  insideAny,
+  realPathOf,
+  realPathOrGiven,
+  sameFolder,
+} from './folder-overlap.ts';
 import { libraryPlaces } from './library-places.ts';
 import { PlaceQuestions, within } from './questions.ts';
 import type { LocalSourceSettings } from './settings.ts';
@@ -124,26 +131,43 @@ export function worthAsking(
   );
 }
 
-const songsAsked = new PlaceQuestions<string>();
+// One at a time: any that hangs keeps the library from moving, and leaves the links of the library
+// their turns.
+const songsAsked = new PlaceQuestions<string | null>(1);
 
-/** Its path as it is remembered when its drive does not answer. */
-function realPathInTime(songs: string): Promise<string> {
-  const answer = songsAsked.ask(songs, () => realPathOrGiven(songs));
-  return within(answer, ANSWER_LIMIT_MS, path.resolve(songs));
+/** Null when that is not known: its drive does not answer in time, or cannot be reached. */
+function leadsTo(songs: string): Promise<string | null> {
+  const answer = songsAsked.ask(songs, () =>
+    realPathOf(songs).catch((error: unknown) =>
+      isUnreachable(error) ? null : path.resolve(songs),
+    ),
+  );
+  return within(answer, ANSWER_LIMIT_MS, null);
 }
 
-/** A remembered (`known`) Songs folder within the library's own folders `own`. */
+/** Why a library may not move: what is, or may be, among the folders that would. */
+export interface OsuWithin {
+  problem: 'holdsOsu' | 'songsNoAnswer';
+  place: string;
+}
+
+/** The remembered (`known`) Songs folders within the library's own folders `own`. */
 export async function songsWithin(
   own: readonly string[],
   known: readonly string[],
-): Promise<string | null> {
+): Promise<OsuWithin | null> {
   const folders = await Promise.all(own.map(realPathOrGiven));
-  const songs = await Promise.all(worthAsking(folders, known).map(realPathInTime));
+  const asked = worthAsking(folders, known);
+  const leads = await Promise.all(asked.map(leadsTo));
+  const songs = leads.filter((lead) => lead !== null);
   const ignoresCase = (await Promise.all(folders.map(caseInsensitiveAt))).includes(true);
-  for (const folder of mayBeSongs(folders, songs, ignoresCase)) {
-    if (await isSongsNow(folder)) return folder;
+  for (const place of mayBeSongs(folders, songs, ignoresCase)) {
+    if (await isSongsNow(place)) return { problem: 'holdsOsu', place };
   }
-  return null;
+  const unknown = asked.filter((_, i) => leads[i] === null);
+  // Not one that only waits for its turn behind another.
+  const place = unknown.find((folder) => songsAsked.isAsked(folder)) ?? unknown[0];
+  return place === undefined ? null : { problem: 'songsNoAnswer', place };
 }
 
 /** What to remember of `songs`, which is no longer chosen: nothing for one named by mistake. */

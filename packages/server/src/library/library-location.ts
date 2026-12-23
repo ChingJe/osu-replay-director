@@ -74,6 +74,7 @@ import type { LibraryProblemsOptions } from './library-problem.ts';
 import { USE_PROBLEM_MESSAGES, checkUse } from './library-use.ts';
 import { closedText, enterLibrary, resolveLibraryDir } from './library-entry.ts';
 import type { EntryOptions } from './library-entry.ts';
+import type { OsuWithin } from '../installs/known-songs.ts';
 import { libraryPlaces } from '../installs/library-places.ts';
 import { isWritable, mayHoldSongs, osuInTree, ownNameIn, readTree, underFile } from './move-fs.ts';
 import type { Tree } from './move-fs.ts';
@@ -132,7 +133,7 @@ export interface LibraryLocationOptions extends EntryOptions {
   /** The Songs folder found before that holds `folder`. */
   knownSongsAt?(folder: string): Promise<string | null>;
   /** `mayHoldSongs`: whether a folder below the application's own can be a Songs folder. */
-  osuFolderIn?(folder: string, mayHoldSongs: boolean): Promise<string | null>;
+  osuFolderIn?(folder: string, mayHoldSongs: boolean): Promise<OsuWithin | null>;
   mustChooseOsu?(): Promise<boolean>;
   onProblem?: LibraryProblemsOptions['onProblem'];
   /**
@@ -254,10 +255,10 @@ export class LibraryLocationService {
     };
   }
 
-  async #osuInLibrary(tree: Tree): Promise<string | null> {
+  async #osuInLibrary(tree: Tree): Promise<OsuWithin | null> {
     if (this.#options.fixed) return null;
     const seen = osuInTree(tree);
-    if (seen !== null) return path.join(this.path, seen);
+    if (seen !== null) return { problem: 'holdsOsu', place: path.join(this.path, seen) };
     return (await this.#options.osuFolderIn?.(this.path, mayHoldSongs(tree))) ?? null;
   }
 
@@ -330,13 +331,13 @@ export class LibraryLocationService {
     target: string,
     kind: Target,
     tree: Tree,
-    osuInLibrary: string | null,
+    osuInLibrary: OsuWithin | null,
     freeBytes: number | null,
   ): Promise<{ problem: MoveProblem | null; place?: string }> {
     if (this.#options.fixed) return { problem: 'fixed' };
     const [link] = tree.links;
     if (link !== undefined) return { problem: 'linkedFolder', place: path.join(this.path, link) };
-    if (osuInLibrary !== null) return { problem: 'holdsOsu', place: osuInLibrary };
+    if (osuInLibrary !== null) return osuInLibrary;
     let realTarget: string;
     try {
       realTarget = await realPathOf(target);
@@ -548,7 +549,7 @@ export class LibraryLocationService {
     const { beforeStep, onProgress, settingsFile } = this.#options;
     const tree = await readTree(from);
     const osu = await this.#osuInLibrary(tree);
-    if (osu !== null) throw problemError('holdsOsu', osu);
+    if (osu !== null) throw problemError(osu.problem, osu.place);
     if (tree.links.length > 0) throw problemError('linkedFolder', path.join(from, tree.links[0]!));
     const total = tree.files.length;
     const previousSetting = await readLibrarySettings(settingsFile);

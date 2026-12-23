@@ -37,6 +37,10 @@ const UNREACHABLE: ReadonlySet<unknown> = new Set([
   'ESTALE',
 ]);
 
+export function isUnreachable(error: unknown): boolean {
+  return UNREACHABLE.has((error as NodeJS.ErrnoException | null)?.code);
+}
+
 export interface FailureWords {
   /** What cannot be reached, as a sentence starts: "The folder for videos". */
   place?: string;
