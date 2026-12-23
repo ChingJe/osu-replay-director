@@ -60,6 +60,7 @@ function page(imported: StoredLayoutPreset | null = null): void {
   const answers: Record<string, unknown> = {
     'app.info': { version: '1.0.0' },
     'library.listSkins': [],
+    'library.unlistedSkins': [],
     'assets.list': [],
     'layoutPresets.list': [],
     'settings.writePortable': null,

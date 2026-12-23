@@ -14,7 +14,7 @@ function take(event: KeyboardEvent): void {
 }
 
 /** Keeps the repeats of the Esc held down from whatever else acts on it, until it is let go. */
-function takeRepeats(): void {
+export function takeEscRepeats(): void {
   const listening = new AbortController();
   const { signal } = listening;
   const stop = (): void => listening.abort();
@@ -45,7 +45,7 @@ export function holdPress(press: HeldPress): () => void {
       if (event.code !== 'Escape') return;
       take(event);
       press.takeBack();
-      takeRepeats();
+      takeEscRepeats();
     },
     { capture: true, signal: listening.signal },
   );

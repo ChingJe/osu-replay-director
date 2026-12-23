@@ -37,7 +37,9 @@ The cache can be deleted at any time. **Settings → Library** has two rows for 
 - **Library location** shows where the library folder is. **Change…** moves it to another folder,
   copying and checking every file before the old ones are removed; if anything fails, the files stay
   where they were. **Open folder** shows it in your file manager, and **Reset to default** moves it
-  back.
+  back. Other files in the default folder stay as they are; only something there whose name the
+  library needs, such as a `songs` folder, has to be moved or renamed first, and the message says
+  which.
 
 ### Removing the app and its data
 

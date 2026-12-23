@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BUILTIN_LAYOUT_PRESETS,
+  DEFAULT_SKIN_ID,
   builtinSceneLooks,
   layoutPresetOfShape,
   withBuiltinTheme,
@@ -11,7 +12,6 @@ import type {
   LayoutPreset,
   LayoutPresetParts,
   SkinInfo,
-  SkinPresence,
 } from '@ord/core';
 import {
   editTimelineProblem,
@@ -49,7 +49,6 @@ import type { SelectedLayoutPreset } from '../src/prefs/prefs-store.ts';
 import { openProject as openStored, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { currentStyles } from '../src/render/pack/installed-packs.ts';
-import { takeAbsentSkins } from '../src/skin/absent-skins.ts';
 import { askedStarts, studioStarts } from '../src/studio/versions/vertical-start.ts';
 import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 import { element, videoTrack } from '../../core/test/edit-fixtures.ts';
@@ -518,11 +517,15 @@ describe('the skins of a layout preset the user saved', () => {
 describe('what the studio offers', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('is the layout preset chosen for vertical versions, with the skins that are away', async () => {
-    const parts = withSkinnedAccuracy(await tallParts(), 'Skin that is away');
+  it.each([
+    ['away', 'imported:unlisted', 0],
+    ['gone', DEFAULT_SKIN_ID, 1],
+  ])('is the layout preset chosen, with its skin that is %s', async (state, skinId, told) => {
+    const parts = withSkinnedAccuracy(await tallParts(), 'Unlisted');
     const asked: unknown[] = [];
     const answers: Record<string, unknown> = {
       'library.listSkins': [HERE],
+      'library.unlistedSkins': [{ id: 'imported:unlisted', name: 'Unlisted', state }],
       'layoutPresets.get': { layoutPreset: saved(parts) },
     };
     vi.stubGlobal('window', {
@@ -533,9 +536,6 @@ describe('what the studio offers', () => {
         },
       },
     });
-    takeAbsentSkins(
-      new Map([['imported:away', { state: 'away', name: 'Skin that is away' } as SkinPresence]]),
-    );
     rememberLayoutPreset({ id: 'layoutPreset:3', name: 'Wide sample' });
     rememberLayoutPreset(MINE, 'vertical');
     const source = {
@@ -548,10 +548,9 @@ describe('what the studio offers', () => {
     await offered[0]!.prepare(was);
     const { project, notes } = offered[0]!.make(was)!;
     expect(asked).toContainEqual(['layoutPresets.get', { id: '7' }]);
-    expect(notes).toEqual([]);
+    expect(notes.filter((note) => note.includes('“Unlisted”'))).toHaveLength(told);
     const accuracy = elementClipsOf(project.timeline).find(({ type }) => type === 'accuracy');
-    expect(accuracy!.skinId).toBe('imported:away');
-    takeAbsentSkins(new Map([['imported:away', { state: 'here' } as SkinPresence]]));
+    expect(accuracy!.skinId).toBe(skinId);
     forgetLayoutPreset();
   });
 });

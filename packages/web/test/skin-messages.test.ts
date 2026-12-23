@@ -115,6 +115,11 @@ describe('what is said of skins that cannot be read now', () => {
     expect(exportQuestion([away('stable:Mine', 'Mine', 'off')], IN_CLIPS.video, 'Clean')).toBe(
       'The skin “Mine” cannot be read now. This video would use Clean instead. The project keeps your choice.',
     );
+    expect(
+      exportQuestion([away('stable:Mine', 'Mine', 'off')], IN_ICONS.video, 'Clean', 'thumbnail'),
+    ).toBe(
+      'The skin “Mine” cannot be read now. This thumbnail would use text badges for the mod icons instead. The project keeps your choice.',
+    );
   });
 
   it('says that a skin is back', () => {

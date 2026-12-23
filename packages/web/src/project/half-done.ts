@@ -14,6 +14,10 @@ export function holdHalfDone(thing: HalfDone): () => void {
   return () => void held.delete(thing);
 }
 
+export function isAnythingHalfDone(): boolean {
+  return held.size > 0;
+}
+
 export function dropHalfDone(): void {
   for (const thing of [...held]) if (held.delete(thing)) thing.drop();
 }

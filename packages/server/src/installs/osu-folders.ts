@@ -14,7 +14,7 @@ import {
   realPathOf,
   realPathOrGiven,
 } from './folder-overlap.ts';
-import { knownSongsHolding, knownSongsText, songsWithin } from './known-songs.ts';
+import { knownSongsHolding, knownSongsText } from './known-songs.ts';
 import type { LibraryPlace } from './library-places.ts';
 import { Questions } from './questions.ts';
 import type { Ask } from './questions.ts';
@@ -86,7 +86,7 @@ export class OsuFolders {
     for (const osu of await this.#found()) {
       if ((await insideAny([library], osu)) && (await overlapsAny(own, osu))) return osu;
     }
-    return songsWithin(own, (await this.#known()).settings.knownSongs ?? []);
+    return null;
   }
 
   /** Rejects with `NEWER_VERSION` when a newer version wrote what was chosen. */

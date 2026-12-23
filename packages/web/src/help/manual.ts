@@ -1,20 +1,10 @@
-/**
- * The manual: a drawer at the right edge with every help topic, grouped in
- * chapters, a table of contents and a search that hides the sections without
- * the words and marks them in the rest. The "?" popovers open it at their
- * topic, which is scrolled to and briefly highlighted.
- *
- * The drawer is not modal: the screen stays usable beside it. While it is
- * open, `<body data-manual="open">` lets a screen make room for it (the width
- * is `--manual-width`). Esc or Shift+Esc closes it (the first Esc only
- * empties a search that has text); keys typed into its controls, and Space and
- * Enter anywhere in it, stay in it; other keys go on to the screen's shortcuts.
- */
+/** The manual: a drawer beside the screen, not modal, with every help topic and a search. */
 
 import { el } from '../dom.ts';
 import { controlUsesKey } from '../keys/control-keys.ts';
 import { icon } from '../ui/icons.ts';
 import { highlightPieces, queryWords, searchTopics } from './search.ts';
+import { closeManualOnEscape } from './manual-escape.ts';
 import { joinKeys, toggleShortcutSheet } from './shortcut-sheet.ts';
 import {
   currentShortcutOverrides,
@@ -64,7 +54,7 @@ interface Section {
 
 class Manual {
   readonly element: HTMLElement;
-  private readonly search: HTMLInputElement;
+  readonly search: HTMLInputElement;
   private readonly count: HTMLElement;
   private readonly empty: HTMLElement;
   private readonly sections: Section[] = [];
@@ -72,6 +62,7 @@ class Manual {
   /** What had the focus before the manual took it, to give it back on closing. */
   private returnFocus: HTMLElement | null = null;
   private flashTimer = 0;
+  private listening = new AbortController();
 
   constructor() {
     const close = el(
@@ -180,6 +171,8 @@ class Manual {
       if (!this.element.isConnected) document.body.append(this.element);
       this.element.hidden = false;
       document.body.dataset.manual = 'open';
+      this.listening = new AbortController();
+      closeManualOnEscape(this, this.listening.signal);
     }
     const section =
       topicId === null ? undefined : this.sections.find((s) => s.topic.id === topicId);
@@ -188,8 +181,7 @@ class Manual {
       this.search.select();
       return;
     }
-    this.search.value = '';
-    this.render();
+    this.emptySearch();
     section.element.scrollIntoView({ block: 'start' });
     section.element.focus({ preventScroll: true });
     for (const other of this.sections) other.element.classList.remove('is-flash');
@@ -203,6 +195,7 @@ class Manual {
 
   close(): void {
     if (!this.isOpen) return;
+    this.listening.abort();
     this.element.hidden = true;
     delete document.body.dataset.manual;
     const target = this.returnFocus;
@@ -212,20 +205,16 @@ class Manual {
       (document.activeElement as HTMLElement).blur();
   }
 
+  emptySearch(): void {
+    this.search.value = '';
+    this.render();
+  }
+
   private onKey(event: KeyboardEvent): void {
     const target = event.target as Element | null;
     if (target?.closest?.('.menu')) return;
     const action = event.repeat ? null : matchCommonShortcut(event, target);
-    if (action === 'close') {
-      event.stopPropagation();
-      event.preventDefault();
-      if (target === this.search && this.search.value !== '') {
-        this.search.value = '';
-        this.render();
-      } else {
-        this.close();
-      }
-    } else if (action === 'shortcuts') {
+    if (action === 'shortcuts') {
       event.stopPropagation();
       event.preventDefault();
       openShortcuts(null);

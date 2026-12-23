@@ -120,6 +120,21 @@ describe('the export of the playback on screen', () => {
     expect(calls.previewOnline).toHaveBeenCalledTimes(2);
   });
 
+  it('makes no job of another version opened meanwhile', async () => {
+    const { ctx } = contextOf(
+      newTimeline(),
+      () => Promise.resolve(),
+      () => true,
+    );
+    const state = ctx.project.state as unknown as { lineage: object };
+    state.lineage = {};
+    await exportVideoOf(ctx)();
+    const { stillOpen } = calls.openProjectExport.mock.calls[0]![0] as { stillOpen(): boolean };
+    expect(stillOpen()).toBe(true);
+    state.lineage = {};
+    expect(stillOpen()).toBe(false);
+  });
+
   it('makes no job and holds nothing back when the user cancels over a skin', async () => {
     const { ctx } = contextOf(
       newTimeline(),

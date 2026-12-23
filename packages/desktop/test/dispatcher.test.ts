@@ -41,6 +41,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'library.listBeatmapSets': async () => [],
     'library.listSkins': async () => [],
     'library.skinPresence': async () => [],
+    'library.unlistedSkins': async () => [],
     'library.beatmapSetManifest': async ({ id }) => ({ id, files: {} }),
     'library.skinManifest': async ({ id }) => ({ id, files: {}, ini: defaultSkinIni() }),
     'library.listReplays': async () => [],

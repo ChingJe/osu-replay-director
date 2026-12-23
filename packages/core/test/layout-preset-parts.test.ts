@@ -423,6 +423,7 @@ describe('layoutPresetChanges', () => {
     now.timeline!.failure.style = 'freeze';
     now.skin!.name = 'Another';
     now.skin!.gameplay.cursorSize = 1.5;
+    now.skin!.gameplay.automaticCursorSize = !saved.skin!.gameplay.automaticCursorSize;
     now.cursor = { auto: { ...now.cursor!.auto, style: 'dancer' } };
     now.export!.video.fps = 60;
     now.timeline!.mix.master.volumeDb = -3;
@@ -448,6 +449,7 @@ describe('layoutPresetChanges', () => {
       },
       { part: 'skin', label: 'Skin', from: 'Some Skin', to: 'Another' },
       { part: 'skin', label: 'Cursor size', from: '1.2', to: '1.5' },
+      { part: 'skin', label: 'Follow circle size', from: 'off', to: 'on' },
       { part: 'cursor', label: 'Auto cursor', from: 'natural', to: 'dancer' },
       { part: 'export', label: 'Frame rate', from: '30', to: '60' },
       { part: 'thumb', label: 'Thumbnail style options', from: '', to: 'changed' },

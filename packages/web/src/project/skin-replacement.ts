@@ -157,6 +157,19 @@ export function withoutSkins(
   };
 }
 
+/** `project` with only its thumbnail without the skins `lost`; null when it has none of them. */
+export function withoutThumbnailSkin(
+  { thumbnail }: Readonly<Pick<SkinnedProject, 'thumbnail'>>,
+  lost: ReadonlySet<string>,
+): SkinReplacement | null {
+  if (thumbnail.skinId === undefined || !lost.has(thumbnail.skinId)) return null;
+  return {
+    changes: { thumbnail: withThumbnailSkin(thumbnail, null) },
+    skinClips: 0,
+    icons: { clips: 0, thumbnail: true, newCards: false },
+  };
+}
+
 export interface ClipUses {
   /** Clips that draw or play with the skins themselves. */
   readonly skin: boolean;

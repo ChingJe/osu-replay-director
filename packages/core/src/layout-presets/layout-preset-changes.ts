@@ -39,7 +39,7 @@ const SCENE_NAMES: Readonly<Record<SceneKind, string>> = {
 
 const GAMEPLAY_NAMES: Readonly<Record<string, string>> = {
   cursorSize: 'Cursor size',
-  automaticCursorSize: 'Automatic cursor size',
+  automaticCursorSize: 'Follow circle size',
   hideHit300: 'Hide 300s',
   skipIntro: 'Skip the intro',
   ignoreBeatmapHitsounds: 'Ignore beatmap hit sounds',

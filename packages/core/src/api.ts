@@ -22,6 +22,7 @@ import type {
   SkinInfo,
   SkinManifest,
   SkinPresence,
+  UnlistedSkin,
 } from './api-library.ts';
 import type {
   LocalSource,
@@ -122,7 +123,7 @@ export const API_ERROR_CODES = [
   'INTERNAL',
   /** Asked to delete or change an item of a local osu! installation or a built-in skin. */
   'READ_ONLY',
-  /** The folder to move the library to is not empty. */
+  /** The folder to move the library to holds what may not be there. */
   'TARGET_NOT_EMPTY',
   /** The drive to move the library to has too little free space. */
   'NO_SPACE',
@@ -230,6 +231,7 @@ export interface IpcContract
   'library.listSkins': { request: EmptyRequest; response: SkinInfo[] };
   /** Whether each of the skins `ids` can be read, is away or is gone, in the order of `ids`. */
   'library.skinPresence': { request: { ids: string[] }; response: SkinPresence[] };
+  'library.unlistedSkins': { request: EmptyRequest; response: UnlistedSkin[] };
   /** `id` is a library id; one without a known source prefix is a bad request. */
   'library.beatmapSetManifest': { request: { id: string }; response: BeatmapSetManifest };
   /** Works for built-in skins as well. `id` is a library id, as for beatmap sets. */
@@ -362,6 +364,7 @@ export interface IpcContract
    * being imported into the library, and with `EXPORT_RUNNING` while a job of the export queue
    * runs or waits (also while the queue is paused). While it runs, these channels fail with
    * `LIBRARY_MOVING`: `library.listBeatmapSets`, `library.listSkins`, `library.skinPresence`,
+   * `library.unlistedSkins`,
    * `library.beatmapSetManifest`, `library.skinManifest`, `library.listReplays`,
    * `library.import`, `library.listImportVideos`, `library.delete`, `shell.showItem`,
    * `shell.openLibraryFolder`,
@@ -371,7 +374,11 @@ export interface IpcContract
    * `library.location`, `library.checkMove`) answer as usual.
    */
   'library.move': { request: { token: string }; response: LibraryLocation };
-  /** Moves the library back to the default folder, like `library.move`; nothing when it is there. */
+  /**
+   * Moves the library back to the default folder, like `library.move`; nothing when it is there.
+   * Other things in that folder stay as they are; TARGET_NOT_EMPTY names one whose name the library
+   * needs.
+   */
   'library.resetLocation': { request: EmptyRequest; response: LibraryLocation };
   /**
    * Checks whether the folder `folder` names (a `dialog.pickFolder` token) can be used as the
@@ -432,6 +439,7 @@ export const IPC_CHANNELS = [
   'library.listBeatmapSets',
   'library.listSkins',
   'library.skinPresence',
+  'library.unlistedSkins',
   'library.beatmapSetManifest',
   'library.skinManifest',
   'library.listReplays',

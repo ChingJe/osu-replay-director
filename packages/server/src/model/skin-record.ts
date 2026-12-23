@@ -10,7 +10,7 @@ import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isRecord, isString } from '../fs/json-guards.ts';
 
 /** Bump whenever the shape or the meaning of the file changes. */
-const RECORD_FORMAT = 1;
+const RECORD_FORMAT = 2;
 
 /** The skins listed longest ago are forgotten beyond this many. */
 const MAX_SKINS = 10_000;
@@ -19,6 +19,11 @@ export interface RecordedSkin {
   readonly name: string;
   /** The folders that hold it, the one that listed it last at the end. */
   readonly folders: readonly string[];
+}
+
+interface IdentifiedSkin extends RecordedSkin {
+  /** As it was last listed: the record itself is looked up in any case. */
+  readonly id: string;
 }
 
 export function skinRecordPath(cacheDir: string, source: string): string {
@@ -41,13 +46,14 @@ export function provenHeld(
   return count === 0 ? null : held;
 }
 
-function recordFromJson(value: unknown): Map<string, RecordedSkin> | null {
+function recordFromJson(value: unknown): Map<string, IdentifiedSkin> | null {
   if (!isRecord(value) || value.format !== RECORD_FORMAT || !isRecord(value.skins)) return null;
-  const skins = new Map<string, RecordedSkin>();
-  for (const [id, skin] of Object.entries(value.skins)) {
-    if (!isRecord(skin) || !isString(skin.name) || !Array.isArray(skin.folders)) return null;
+  const skins = new Map<string, IdentifiedSkin>();
+  for (const [key, skin] of Object.entries(value.skins)) {
+    if (!isRecord(skin) || !isString(skin.id) || !isString(skin.name)) return null;
+    if (!Array.isArray(skin.folders)) return null;
     if (!skin.folders.every(isString)) return null;
-    skins.set(id, { name: skin.name, folders: skin.folders });
+    skins.set(key, { id: skin.id, name: skin.name, folders: skin.folders });
   }
   return skins;
 }
@@ -61,7 +67,7 @@ export interface SkinRecordOptions {
 }
 
 export class SkinRecord {
-  private readonly skins = new Map<string, RecordedSkin>();
+  private readonly skins = new Map<string, IdentifiedSkin>();
   private readonly options: SkinRecordOptions;
   private loading: Promise<void> | null = null;
   private loaded = false;
@@ -82,15 +88,18 @@ export class SkinRecord {
 
   private async readFile(): Promise<void> {
     const { file, otherwise } = this.options;
-    let earlier: ReadonlyMap<string, RecordedSkin> | null = null;
+    let earlier: Iterable<IdentifiedSkin> | null = null;
     try {
-      if (file !== null) earlier = recordFromJson(JSON.parse(await readFile(file, 'utf-8')));
+      if (file !== null) {
+        earlier = recordFromJson(JSON.parse(await readFile(file, 'utf-8')))?.values() ?? null;
+      }
     } catch {}
     if (earlier === null) {
-      earlier = (await otherwise?.()) ?? new Map();
-      this.unsaved = earlier.size > 0;
+      const known = (await otherwise?.()) ?? new Map<string, RecordedSkin>();
+      earlier = [...known].map(([id, skin]) => ({ id, ...skin }));
+      this.unsaved = known.size > 0;
     }
-    for (const [id, skin] of earlier) this.skins.set(foldName(id), skin);
+    for (const skin of earlier) this.skins.set(foldName(skin.id), skin);
   }
 
   /**
@@ -107,11 +116,13 @@ export class SkinRecord {
       for (const { id, name } of listed) {
         const key = foldName(id);
         const known = this.skins.get(key);
-        if (known?.name !== name || known.folders.at(-1) !== folder) this.unsaved = true;
+        if (known?.id !== id || known.name !== name || known.folders.at(-1) !== folder) {
+          this.unsaved = true;
+        }
         const others = known?.folders.filter((other) => other !== folder) ?? [];
         // Set again at the end: the order is that of the last listing.
         this.skins.delete(key);
-        this.skins.set(key, { name, folders: [...others, folder] });
+        this.skins.set(key, { id, name, folders: [...others, folder] });
       }
       if (held !== null) {
         for (const key of this.skins.keys()) if (!held.has(key)) this.takeAway(key, folder);
@@ -127,9 +138,10 @@ export class SkinRecord {
   /** All that was in the folder `from` is in `to` now. */
   moved(from: string, to: string): void {
     this.change(() => {
-      for (const [key, { name, folders }] of this.skins) {
+      for (const [key, { id, name, folders }] of this.skins) {
         if (!folders.includes(from)) continue;
         this.skins.set(key, {
+          id,
           name,
           folders: [...folders.filter((f) => f !== from && f !== to), to],
         });
@@ -141,6 +153,15 @@ export class SkinRecord {
   /** The skin `id` as it was last listed; null when it never was, as far as is known. */
   get(id: string): RecordedSkin | null {
     return this.skins.get(foldName(id)) ?? null;
+  }
+
+  /** The skins known that are not among `listed`, the one listed last first. */
+  unlisted(listed: Iterable<string>): { id: string; name: string; state: 'away' | 'gone' }[] {
+    const keys = new Set([...listed].map(foldName));
+    return [...this.skins]
+      .filter(([key]) => !keys.has(key))
+      .reverse()
+      .map(([, skin]) => ({ id: skin.id, name: skin.name, state: isGone(skin) ? 'gone' : 'away' }));
   }
 
   /** Resolves once what was taken so far is written. */
