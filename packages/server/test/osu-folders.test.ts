@@ -283,6 +283,10 @@ describe('the folders of osu!', () => {
       async (name) => {
         const folder = path.join(home, name);
         await beatmapIn(folder, '1 a - b');
+        const link = path.join(root, 'link');
+        await symlink(folder, link, 'junction');
+        await choose(first, link);
+        await sources.idle();
         await choose(first, folder);
         await sources.idle();
         await choose(first, songs);
@@ -292,22 +296,26 @@ describe('the folders of osu!', () => {
       },
     );
 
-    it('remember the one a scan found, but not in settings whose choices are not known', async () => {
+    it('remember the one a scan found', async () => {
       await symlink(songs, path.join(first, 'Songs'), 'junction');
       await choose(first);
       await sources.idle();
       expect((await saved()).knownSongs).toEqual([songs]);
-      await sources.close();
-      const newer = JSON.stringify({ version: 99, stable: { mode: 'auto' } });
-      await writeFile(file(), newer);
+    });
+
+    it.each([
+      ['damaged', '{"half'],
+      ['of a newer version', JSON.stringify({ version: 99, stable: { mode: 'auto' } })],
+    ])('leave settings that are %s as they are when a scan finds one', async (_, text) => {
+      await mkdir(path.dirname(file()), { recursive: true });
+      await writeFile(file(), text);
       const auto = await makeStable(autoStableFolder(home));
       await rm(path.join(auto, 'Songs'), { recursive: true });
       await symlink(songs, path.join(auto, 'Songs'), 'junction');
-      sources = makeSources();
       await sources.start();
       await sources.idle();
       expect(sources.listBeatmapSets('stable')).not.toEqual([]);
-      expect(await readFile(file(), 'utf8')).toBe(newer);
+      expect(await readFile(file(), 'utf8')).toBe(text);
     });
   });
 

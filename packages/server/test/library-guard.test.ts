@@ -534,12 +534,15 @@ describe('a Songs folder that was found before', () => {
 
   it('is no reason against another osu!, though the library writes there', async () => {
     const songs = path.join(root, 'disk', 'Songs');
-    await beatmap(path.join(songs, '1 a - b'));
+    await mkdir(songs, { recursive: true });
     await linkedLibrary('songs', songs);
     await known(songs);
     const osu = path.join(root, 'games', 'osu!');
     await makeFakeStableInstall(osu);
-    const { local } = await start();
+    const { local, libraryLocation } = await start();
+    expect(libraryLocation.path).toBe(rig.chosen);
+    await beatmap(path.join(songs, '1 a - b'));
+    expect((await libraryLocation.problem(true))?.kind).toBe('writesOsu');
     const named = { source: 'stable', mode: 'manual', path: osu } as const;
     expect(await local.configure(named)).toMatchObject({ mode: 'manual', path: osu });
   });
