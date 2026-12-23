@@ -18,7 +18,12 @@ beforeEach(async () => {
   vi.resetModules();
   installFakeDom();
   vi.stubGlobal('Element', FakeElement);
-  vi.stubGlobal('HTMLInputElement', class {});
+  vi.stubGlobal(
+    'HTMLInputElement',
+    class {
+      static [Symbol.hasInstance] = (node: FakeElement): boolean => node.tagName === 'INPUT';
+    },
+  );
   added = [];
   const assets = ALL.map((key) => ({
     sha256: shaOf(key),
@@ -127,4 +132,22 @@ describe('a press in the media library window', () => {
     expect(added[0]).toHaveLength(3);
     expect([...added[0]!].sort()).toEqual(selected());
   });
+});
+
+describe('a double click on a box in the media library window', () => {
+  const box = (key: string): FakeElement => row(key).querySelector('input')!;
+
+  it.each([[[]], [['a']], [['a', 'b']], [ALL]])(
+    'ticks and clears it and adds nothing, with %j selected',
+    async (before) => {
+      select(before);
+      for (const target of [box('a'), find('input[data-library-all]')]) {
+        for (const detail of [1, 2]) target.dispatch('click', { shiftKey: false, detail });
+        target.dispatch('dblclick', { shiftKey: false, ctrlKey: false, detail: 2 });
+        await settle();
+      }
+      expect(added).toEqual([]);
+      expect(selected()).toEqual(before);
+    },
+  );
 });

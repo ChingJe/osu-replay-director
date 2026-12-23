@@ -233,11 +233,12 @@ class LibraryWindow {
     this.#list.addEventListener('mousedown', (event) => this.#press(event));
     this.#list.addEventListener('click', (event) => this.#tick(event));
     this.#list.addEventListener('dblclick', (event) => {
-      if (!(event.target instanceof Element) || event.target.closest('button') !== null) return;
+      if (!(event.target instanceof Element) || event.target.closest('button, input') !== null)
+        return;
       const row = event.target.closest<HTMLElement>('[data-library-file]');
       if (row === null) return;
-      const alone = !event.shiftKey && !event.ctrlKey && event.target.closest('input') === null;
-      void this.#run('add', alone ? this.#filesOf(row) : this.#selection());
+      const several = event.shiftKey || event.ctrlKey;
+      void this.#run('add', several ? this.#selection() : this.#filesOf(row));
     });
     this.#list.addEventListener('contextmenu', (event) => this.#menu(event));
     this.#list.addEventListener('keydown', (event) => this.#key(event));
