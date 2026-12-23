@@ -84,10 +84,7 @@ beforeEach(async () => {
   await importBytes(library, root, 'mine.osz', oneSet);
 });
 afterEach(async () => {
-  Object.assign(drive, {
-    dead: [],
-    code: null,
-  });
+  drive.dead = [];
   drive.asked = [];
   for (const resolve of drive.release.splice(0)) resolve();
   await removeTempRoot(root);
@@ -101,7 +98,9 @@ describe('a library with a Songs folder of osu! in its folders', () => {
     expect(await location.checkMove(target())).toMatchObject(found);
     await expect(location.move(target())).rejects.toMatchObject({
       code: 'WRITE_FAILED',
-      message: expect.stringContaining(`${theirs()} is, or looks like, a folder of osu!`),
+      message: expect.stringContaining(
+        `${theirs()} is, or looks like, a folder of osu!, so nothing was moved. Keep osu! in a folder of its own outside the library folder, then try again.`,
+      ),
     });
     expect(await snapshotTree(folder())).toEqual(before);
     expect(existsSync(target())).toBe(false);

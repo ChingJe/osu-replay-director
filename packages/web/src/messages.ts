@@ -192,7 +192,7 @@ export const MOVE_PROBLEM_TEXTS: Readonly<Record<MoveProblem, string>> = {
   linkedFolder:
     'The library holds a link to another folder, whose files would not be moved. Replace the link with the folder itself, then try again:',
   holdsOsu:
-    'A folder inside the library is, or looks like, a folder of osu!, which is never moved. Move that folder out of the library folder, then try again:',
+    'A folder of the library is, or looks like, a folder of osu!, which is never moved. Keep osu! in a folder of its own outside the library folder, then try again:',
   same: 'This already is the library folder.',
   insideLibrary: 'The new folder cannot be inside the current library folder.',
   containsLibrary: 'The new folder cannot contain the current library folder.',
