@@ -78,11 +78,18 @@ export interface FrameCodec {
   flush(): Promise<void>;
   reset(): void;
   close(): void;
+  /**
+   * The frames to hand over from now on: `length` of them from `start`. A codec on another thread
+   * closes every other frame there and only tells that it came out (`skipped`).
+   */
+  window?(start: number, length: number): void;
 }
 
 /** Makes the codec of a track, calling back for each frame out, an error, and a dequeue. */
 export type CodecFactory = (callbacks: {
   output(frame: DecodedFrame): void;
+  /** The frame `index` came out and was closed (see `FrameCodec.window`). */
+  skipped(index: number): void;
   error(error: unknown): void;
   dequeue(): void;
 }) => FrameCodec;
@@ -107,6 +114,8 @@ export class TrackDecoder {
   /** The frames handed over: from `windowStart`, `windowLength` of them. */
   private windowStart = 0;
   private windowLength = 1;
+  /** Whether the frame asked for came out before the codec was told of its window. */
+  private missed = false;
   private failure: unknown = null;
   private waiters: (() => void)[] = [];
   private closed = false;
@@ -122,6 +131,11 @@ export class TrackDecoder {
     this.onFrame = onFrame;
     this.codec = factory({
       output: (frame) => this.output(frame),
+      skipped: (index) => {
+        this.emitted.add(index);
+        if (index === this.windowStart && this.windowLength > 0) this.missed = true;
+        this.wake();
+      },
       error: (error) => {
         this.failure ??= error;
         this.wake();
@@ -149,6 +163,23 @@ export class TrackDecoder {
     this.wake();
   }
 
+  private setWindow(start: number, length: number): void {
+    this.windowStart = start;
+    this.windowLength = length;
+    this.missed = false;
+    this.codec.window?.(start, length);
+  }
+
+  /** Starts a run from the key frame `key`. */
+  private startRun(key: number): void {
+    if (this.next >= 0) this.codec.reset();
+    this.codec.configure();
+    this.emitted.clear();
+    this.missed = false;
+    this.runStart = key;
+    this.next = key;
+  }
+
   private feed(item: FedSample): void {
     this.codec.decode({
       type: item.start ? 'key' : 'delta',
@@ -169,7 +200,7 @@ export class TrackDecoder {
     if (this.closed) throw new Error('The video was closed.');
     signal?.throwIfAborted();
     const stop = (): void => {
-      this.windowLength = 0;
+      this.setWindow(0, 0);
       this.wake();
     };
     signal?.addEventListener('abort', stop);
@@ -189,22 +220,16 @@ export class TrackDecoder {
     signal?.throwIfAborted();
     // The frames to hand over, set only now: frames of an earlier call that come out while the
     // places above are looked up are not this call's.
-    this.windowStart = index;
-    this.windowLength = Math.max(1, keep);
+    this.setWindow(index, Math.max(1, keep));
     // Go on with this run when its group is in it (fed already, or starting where the run is),
     // unless the frame came out already.
     const goOn =
       this.next >= 0 && !this.emitted.has(index) && key >= this.runStart && key <= this.next;
-    if (!goOn) {
-      if (this.next >= 0) this.codec.reset();
-      this.codec.configure();
-      this.emitted.clear();
-      this.runStart = key;
-      this.next = key;
-    }
-    while (!this.emitted.has(index)) {
+    if (!goOn) this.startRun(key);
+    while (this.missed || !this.emitted.has(index)) {
       signal?.throwIfAborted();
       if (this.failure !== null) throw this.failure;
+      if (this.missed) this.startRun(key);
       if (this.codec.decodeQueueSize > 0) {
         await this.progress();
         continue;
@@ -228,7 +253,7 @@ export class TrackDecoder {
       await this.codec.flush();
       signal?.throwIfAborted();
       if (this.failure !== null) throw this.failure;
-      if (!this.emitted.has(index)) {
+      if (!this.missed && !this.emitted.has(index)) {
         throw new Error(`Frame ${index} of the video did not come out of its decoder.`);
       }
     }

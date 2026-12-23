@@ -23,9 +23,11 @@ import type { DecoderPool, PooledDecoder } from './decoder-pool.ts';
 import type { FrameCache, FrameOwner } from './frame-cache.ts';
 import { BROWSER_MEDIA_SOURCE, MediaFile } from './media-file.ts';
 import { shownSize } from './orient.ts';
-import { decodedToShow, goesOn } from './player-frame.ts';
+import { MIN_STEP, STEP_MS, decodedToShow, goesOn, nextDecode, stepAfter } from './player-frame.ts';
+import type { Reached } from './player-frame.ts';
 import { TrackDecoder, keyFrameOf } from './track-decoder.ts';
 import type { CodecFactory, DecodedFrame } from './track-decoder.ts';
+import { workerCodec } from './worker-codec.ts';
 
 /** How the videos of the asset folder are decoded (the browser's by default; tests pass fakes). */
 export interface VideoBackend {
@@ -35,6 +37,8 @@ export interface VideoBackend {
   unsupported(video: VideoIndexTrack): Promise<string | null>;
   /** The decoder of `video`. */
   codec(video: VideoIndexTrack): CodecFactory;
+  /** The same decoder away from the page's thread, for the player; `codec` when absent. */
+  playerCodec?(video: VideoIndexTrack): CodecFactory;
   /** A frame of `video` as a texture, turned upright as the file's tag asks (the frame is closed). */
   texture(frame: DecodedFrame, video: VideoIndexTrack): Promise<Texture>;
 }
@@ -102,6 +106,7 @@ export const BROWSER_VIDEO_BACKEND: VideoBackend = {
       };
     };
   },
+  playerCodec: (video) => workerCodec(videoDecoderConfig(video)),
   async texture(frame, video) {
     try {
       const bitmap = await createImageBitmap(frame as VideoFrame);
@@ -132,8 +137,6 @@ export type VideoStatus = 'loading' | 'ready' | 'missing' | 'failed';
 const MAX_AHEAD = 8;
 /** The fewest frames kept ahead when the budget holds enough for them. */
 const MIN_AHEAD = 4;
-/** The frames of a step of a decoder that is behind the clock (see `VideoClip.decodeToward`). */
-const CATCH_UP_STEP = 6;
 /** How long the player may not ask for a frame, ms, before the next one it asks for is a jump and not a step. */
 const CATCH_UP_IDLE_MS = 300;
 /** How far, ms of media time, the clock goes on from one ask to the next; also how far behind it a decoder goes through every frame rather than to a later key frame. */
@@ -179,8 +182,9 @@ export class VideoClip implements FrameOwner, PooledDecoder {
   private shown: number | null = null;
   /** The latest frame the player's decodes reached (a step's last, or the one asked for); null after an exact decode or a move of the clock. */
   private head: number | null = null;
-  /** What `head` is: the frame asked for, a step's last frame, or one ahead of the clock (see `decodeToward`). */
-  private reached: 'asked' | 'step' | 'ahead' = 'asked';
+  private reached: Reached = 'asked';
+  /** The frames of the next step towards the clock. */
+  private step = MIN_STEP;
   /** When `head` was reached (`performance.now`). */
   private headAt = 0;
   /** When each decoded frame was handed over by the decoder (a count): the latest one not past the clock is shown. */
@@ -235,10 +239,12 @@ export class VideoClip implements FrameOwner, PooledDecoder {
   /** The decoder, opened when it is not (that may close another video's, which has been idle, for room). */
   private decoderOf(): TrackDecoder {
     if (this.decoder === null) {
+      const { backend } = this;
+      const info = this.info!;
       this.decoder = new TrackDecoder(
         this.file!.frameSource(),
-        videoReorder(this.info!),
-        this.backend.codec(this.info!),
+        videoReorder(info),
+        (this.holds === 0 ? backend.playerCodec?.(info) : undefined) ?? backend.codec(info),
         (index, frame) => this.keep(index, frame),
       );
       this.usedAt = performance.now();
@@ -455,6 +461,7 @@ export class VideoClip implements FrameOwner, PooledDecoder {
     this.held = true;
     this.move = { floor: index, since: this.handed };
     this.head = null;
+    this.step = MIN_STEP;
     if (!inTurn) this.supersede(index);
   }
 
@@ -484,38 +491,31 @@ export class VideoClip implements FrameOwner, PooledDecoder {
   /**
    * Decodes for the player towards frame `target`, the clock's. A decoder that is behind the
    * clock (a video it cannot decode as fast as it plays, or one that took long to get to the
-   * frame of a seek) goes on in steps from the frame it reached, each step's last frame handed
-   * over, so that the picture moves on at the pace the decoder has, the frames decoded on the way
-   * closed: asked for the clock's frame in one go, it would be further away by the time it is
-   * there, and the picture would stand still. Far behind, it goes to the last key frame before
-   * the clock when that is ahead of it, which leaves out the frames between. After a seek or a
-   * loop, the clock's frame is decoded from its key frame, as for an export.
+   * frame of a seek) goes on in steps from the frame it reached (`nextDecode`), so that the picture
+   * moves on at the pace the decoder has, the frames decoded on the way closed. Far behind, it
+   * goes to the last key frame before the clock when that is ahead of it, which leaves out the
+   * frames between. After a seek or a loop, the clock's frame is decoded from its key frame, as
+   * for an export.
    */
   private async decodeToward(target: number, signal: AbortSignal): Promise<void> {
     const head = this.head;
     const { move } = this;
     let index = target;
-    let keep = this.ahead;
+    let reached: Reached = 'asked';
     // Only while the player keeps asking: a frame asked for after a pause is a jump.
-    const playing = performance.now() - this.headAt < CATCH_UP_IDLE_MS;
-    let reached: typeof this.reached = 'asked';
-    if (head !== null && playing) {
-      // The frames after a step's last that came out with it are closed, and one of them would be
-      // decoded again from its key frame: the decoder goes on past them, and the clock comes to meet it.
-      if (target < head && this.reached === 'ahead') return;
-      const step = Math.min(head + CATCH_UP_STEP, this.info!.frames - 1);
-      if (target > step) {
-        const far = target - head > this.catchUpRange;
-        const key = far ? await keyFrameOf(this.file!.frameSource(), target) : 0;
-        index = Math.max(step, key);
-        keep = 1;
-        reached = 'step';
-      } else if (target > head && this.reached === 'step') {
-        index = step;
-        reached = 'ahead';
+    const began = performance.now();
+    if (head !== null && began - this.headAt < CATCH_UP_IDLE_MS) {
+      const range = this.catchUpRange;
+      const lead = Math.ceil((range * STEP_MS) / CATCH_UP_MS);
+      const next = nextDecode({ ...this, head }, target, lead, this.info!.frames - 1);
+      if (next === null) return;
+      ({ index, reached } = next);
+      if (target - head > range) {
+        index = Math.max(index, await keyFrameOf(this.file!.frameSource(), target));
       }
     }
-    await this.ensure(index, keep, signal);
+    await this.ensure(index, reached === 'step' ? 1 : this.ahead, signal);
+    if (reached === 'step') this.step = stepAfter(this.step, performance.now() - began);
     this.reached = reached;
     // The clock was moved meanwhile: how far this is from it says nothing about being behind.
     this.head = this.move === move ? index : null;
