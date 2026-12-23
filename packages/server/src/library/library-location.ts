@@ -534,6 +534,8 @@ export class LibraryLocationService {
   async #transfer(from: string, to: string): Promise<void> {
     const { beforeStep, onProgress, settingsFile } = this.#options;
     const tree = await readTree(from);
+    const osu = await this.#osuInLibrary(tree);
+    if (osu !== null) throw problemError('holdsOsu', osu);
     const total = tree.files.length;
     const previousSetting = await readLibrarySettings(settingsFile);
     /** The first folder the move created (the target or one of its parents), to remove on failure. */

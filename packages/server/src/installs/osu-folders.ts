@@ -13,7 +13,7 @@ import {
   realPathOf,
   realPathOrGiven,
 } from './folder-overlap.ts';
-import { knownSongsHolding, knownSongsText } from './known-songs.ts';
+import { knownSongsHolding, knownSongsText, songsWithin } from './known-songs.ts';
 import type { LibraryPlace } from './library-places.ts';
 import { Questions } from './questions.ts';
 import type { Ask } from './questions.ts';
@@ -75,9 +75,10 @@ export class OsuFolders {
     return knownSongsHolding(knownSongs, real, () => caseInsensitiveAt(real));
   }
 
+  /** The folder of osu! that moving the library `folder` would take along. */
   async foundIn(folder: string): Promise<string | null> {
     for (const osu of await this.#found()) if (await insideAny([folder], osu)) return osu;
-    return null;
+    return songsWithin(folder, (await this.#known()).settings.knownSongs ?? []);
   }
 
   /** Rejects with `NEWER_VERSION` when a newer version wrote what was chosen. */
