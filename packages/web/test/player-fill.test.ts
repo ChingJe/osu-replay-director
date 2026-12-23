@@ -110,6 +110,11 @@ describe('fillPlayerIn', () => {
     ]);
     state.undo();
     expect(state.timeline).toEqual(before);
+    await fill(state, target(a, b));
+    expect(playerOf(state, a)!.name).toBe('Invented Player');
+    expect(playerOf(state, b)!.name).toBe('Invented Player');
+    state.undo();
+    expect(state.timeline).toEqual(before);
   });
 
   it('says in one line what was left out: a picture of a kind a clip cannot hold', async () => {

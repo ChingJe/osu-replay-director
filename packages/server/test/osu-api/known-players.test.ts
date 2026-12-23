@@ -214,6 +214,14 @@ describe('copying a player looked up before', () => {
     expect((await players.copy(1, [])).user.username).toBe('Newer');
   });
 
+  it('leaves what was copied when the API cache is cleared afterwards', async () => {
+    await cache.set('user', 'id:1', profile());
+    await keepPicture(AVATAR, solidPng(4, 4, RED));
+    const copy = await players.copy(1, ['avatar']);
+    await cache.clear();
+    expect((await assets.list()).map((asset) => asset.sha256)).toEqual([copy.avatar!.sha256]);
+  });
+
   it('fails with NOT_FOUND for a player the cache holds no more', async () => {
     await cache.set('user', 'id:1', profile());
     await cache.clear();
