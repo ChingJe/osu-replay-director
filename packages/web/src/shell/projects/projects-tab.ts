@@ -55,6 +55,13 @@ function barButton(
   return button;
 }
 
+function awayNote(): HTMLElement {
+  return el('div', { class: 'list-empty project-empty' }, [
+    el('div', { class: 'empty__icon' }, [icon('folder-open')]),
+    el('span', { text: 'Your projects cannot be read while this folder is away.' }),
+  ]);
+}
+
 const readable = (project: ProjectSummary): boolean => !project.damaged && project.meta !== null;
 
 /** The key still in `kept` nearest after the row `gone` (null: the last one lost), else before it. */
@@ -79,7 +86,7 @@ export class ProjectsTab {
   private readonly exportButton: HTMLButtonElement;
   private readonly pictures: ProjectPictures;
   private readonly selection = new ListSelection();
-  private projects: readonly ProjectSummary[] | null = null;
+  private projects: readonly ProjectSummary[] | 'away' | null = null;
   /** The projects listed, in the order of the rows; those of folded plays too. */
   private listed: readonly ProjectSummary[] = [];
   private listedText = '';
@@ -165,7 +172,7 @@ export class ProjectsTab {
   }
 
   /** Shows `projects` (null while they are being read), those that the search box keeps. */
-  show(projects: readonly ProjectSummary[] | null, search: string): void {
+  show(projects: readonly ProjectSummary[] | 'away' | null, search: string): void {
     this.projects = projects;
     this.search = search;
     this.render();
@@ -212,11 +219,13 @@ export class ProjectsTab {
   private draw(): void {
     const all = this.projects;
     this.pictures.clear();
-    this.list.dataset.state = all === null ? 'loading' : 'ready';
-    if (all === null) {
+    this.all.hidden = all === 'away';
+    this.list.dataset.state = all === null ? 'loading' : all === 'away' ? 'away' : 'ready';
+    if (all === null || all === 'away') {
       this.listed = [];
       this.listedText = '';
-      this.list.replaceChildren();
+      delete this.list.dataset.count;
+      this.list.replaceChildren(...(all === null ? [] : [awayNote()]));
       return;
     }
     const { groups, unreadable } = groupProjects(all, this.search);

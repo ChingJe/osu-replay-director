@@ -52,6 +52,7 @@ it('says which folder is away, where it leads and what to do', () => {
     kind: 'folderAway',
     folder: 'D:\\Mine\\projects',
     place: 'E:\\Projects',
+    away: ['D:\\Mine\\projects'],
   });
   expect(words).toMatchObject({ path: 'D:\\Mine\\projects', retry: true });
   expect(words.advice).toContain('E:\\Projects');
@@ -86,7 +87,12 @@ describe('canReset', () => {
     expect(canReset({ ...location, problem: INSIDE })).toBe(false);
     expect(canReset({ ...location, problem: { kind: 'newer', file: '/a.json' } })).toBe(false);
     expect(canReset({ ...location, problem: { ...INSIDE, kind: 'writesOsu' } })).toBe(false);
-    const away = { kind: 'folderAway', folder: '/library/projects', place: '/disk' } as const;
+    const away = {
+      kind: 'folderAway',
+      folder: '/library/projects',
+      place: '/disk',
+      away: [],
+    } as const;
     expect(canReset({ ...location, problem: away })).toBe(false);
   });
 });

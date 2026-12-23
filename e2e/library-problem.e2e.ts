@@ -7,7 +7,7 @@ import { makeFakeLibrary } from './fake-library.ts';
 import { answerImportDialog, importFiles, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { answerLinkQuestion, holdLinkQuestion, linkQuestion } from './link-question.ts';
-import { openSettings } from './settings-start-rows.ts';
+import { closeSettings, openSettings } from './settings-start-rows.ts';
 import { saveShot } from './shots.ts';
 
 const NOTICE = '[data-notice="library"]';
@@ -292,13 +292,14 @@ it('says that the drive with the projects is away, not that there are none, unti
   expect(await page.textContent(`${NOTICE} [data-field="problem-path"]`)).toBe(link);
   expect(await page.textContent(NOTICE)).toContain(path.join(tempDir, 'disk', 'Projects'));
   await page.click('button[data-tab="projects"]');
-  await page.waitForSelector('.toast--error:has-text("cannot be reached")');
-  expect(await page.textContent('#project-list')).not.toContain('No projects');
+  await page.waitForSelector('#project-list:has-text("while this folder is away")');
+  expect(await page.isVisible('.projects-col .list-head .project-pick')).toBe(false);
   await saveShot(page, 'library-problem-folder-away');
 
   const retry = `${NOTICE} [data-action="retry-library"]`;
   await page.click(retry);
   await page.waitForSelector('.toast--warning:has-text("not there")');
+  expect(await page.isVisible('.toast--error')).toBe(false);
   expect(await page.isEnabled(retry)).toBe(true);
 
   await rename(path.join(tempDir, 'unplugged'), path.join(tempDir, 'disk'));
@@ -306,4 +307,49 @@ it('says that the drive with the projects is away, not that there are none, unti
   await page.waitForSelector(`${NOTICE} > *`, { state: 'detached' });
   await page.click('button[data-tab="projects"]');
   await page.waitForSelector(`[data-project="${PROJECT_ID}"]`);
+});
+
+it('goes on with the folder that is still away when another is back, and tells of one that goes', async () => {
+  const { page, tempDir } = await launchWith(async (dir) => {
+    const mine = path.join(dir, 'mine');
+    await mkdir(mine);
+    const linkedFolders: string[] = [];
+    for (const name of ['projects', 'assets']) {
+      const disk = path.join(dir, `disk of ${name}`);
+      await mkdir(disk);
+      await symlink(disk, path.join(mine, name), 'junction');
+      linkedFolders.push(await realpath(disk));
+      if (name === 'projects') await writeFile(path.join(disk, `${PROJECT_ID}.json`), PROJECT_FILE);
+      await rename(disk, `${disk}, unplugged`);
+    }
+    return JSON.stringify({ version: 1, libraryDir: mine, linkedFolders });
+  });
+  const disk = (name: string) => path.join(tempDir, `disk of ${name}`);
+  const plugIn = (name: string) => rename(`${disk(name)}, unplugged`, disk(name));
+  const noticeOf = (name: string) =>
+    `${NOTICE} [data-library-problem="folderAway"]:has-text("${path.join(tempDir, 'mine', name)}")`;
+  await page.click('button[data-tab="projects"]');
+  await page.waitForSelector('#project-list:has-text("while this folder is away")');
+  await page.waitForSelector(`${NOTICE} [data-library-problem="folderAway"]`);
+
+  await plugIn('projects');
+  await page.click(`${NOTICE} [data-action="retry-library"]`);
+  await page.waitForSelector(`[data-project="${PROJECT_ID}"]`);
+  await page.waitForSelector(noticeOf('assets'));
+
+  await openSettings(page, 'library');
+  await page.click('[data-action="manage-media-library"]');
+  const media = 'dialog[data-dialog="media-library"]';
+  await page.waitForSelector(`${media} :text("cannot be read while their folder is away")`);
+  await saveShot(page, 'library-problem-media-away');
+  await page.click(`${media} [data-action="cancel"]`);
+  await closeSettings(page);
+
+  await plugIn('assets');
+  await page.click(`${NOTICE} [data-action="retry-library"]`);
+  await page.waitForSelector(`${NOTICE} > *`, { state: 'detached' });
+
+  await rename(disk('projects'), `${disk('projects')}, unplugged`);
+  await page.click('button[data-tab="projects"]');
+  await page.waitForSelector(noticeOf('projects'));
 });

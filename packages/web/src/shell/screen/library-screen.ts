@@ -17,7 +17,7 @@ import {
   onLibraryChanged,
 } from '../../ipc.ts';
 import { DifficultyLoader } from '../../library/difficulty-loader.ts';
-import { describeError, describeIpcError, importSummary } from '../../messages.ts';
+import { baseName, describeError, describeIpcError, importSummary } from '../../messages.ts';
 import { DEFAULT_PREFS } from '../../prefs/prefs.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import { currentBackdrop } from '../../ui/appearance.ts';
@@ -258,6 +258,19 @@ export class LibraryScreen {
     console.error(error);
     showToast(describeError(error), 'error');
     if (error instanceof IpcCallError && error.code === 'FOLDER_UNREACHABLE') this.#askProblem();
+  }
+
+  /** Told once: by the notice above the lists when it is about the projects. */
+  projectsAway(error: IpcCallError): void {
+    call('library.problem', {}).then(
+      (problem) => {
+        if (this.disposed) return;
+        this.#showProblem(problem);
+        const told = problem?.kind === 'folderAway' && baseName(problem.folder) === 'projects';
+        if (!told) showToast(describeError(error), 'error');
+      },
+      (failure) => this.reportError(failure),
+    );
   }
 
   #stopFileWork(): void {

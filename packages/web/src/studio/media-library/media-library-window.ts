@@ -18,6 +18,7 @@ import {
 import { el } from '../../dom.ts';
 import { call, onEvent } from '../../ipc.ts';
 import { formatBytes, plural } from '../../text-format.ts';
+import { baseName } from '../../messages.ts';
 import type { ToastKind } from '../../messages.ts';
 import { judgeLibrary } from '../../project/asset-keep.ts';
 import type { KeepJudgement } from '../../project/asset-keep.ts';
@@ -106,6 +107,8 @@ class LibraryWindow {
   readonly #shown = el('span', { class: 'faint', attrs: { 'data-library-shown': '' } });
   readonly #tools = new Map<LibraryAction, HTMLButtonElement>();
   #files: LibraryFile[] = [];
+  /** The folder of the files is on a drive that is away: what is listed says nothing of them. */
+  #away = false;
   #usageProblem = false;
   #usage: AssetUsage[] = [];
   /** What the main process judges of the files nothing saved uses; null when it could not be read. */
@@ -208,6 +211,7 @@ class LibraryWindow {
     this.#stops.push(
       onAssetsChanged(() => this.#rebuild()),
       onImportsChanged((change) => (change === 'list' ? this.#draw() : this.#showProgress())),
+      onEvent(window.ord, 'library.problemChanged', () => void this.#load()),
       onEvent(window.ord, 'projects.changed', () => this.#readUsageLater()),
       onEvent(window.ord, 'layoutPresets.changed', () => this.#readUsageLater()),
     );
@@ -249,7 +253,8 @@ class LibraryWindow {
   }
 
   async #load(): Promise<void> {
-    await refreshAssets();
+    const [away] = await Promise.all([filesAway(), refreshAssets()]);
+    this.#away = away;
     await this.#readUsage();
   }
 
@@ -461,8 +466,7 @@ class LibraryWindow {
         ? [
             el('div', {
               class: 'library__empty',
-              text:
-                this.#files.length === 0 ? 'The library has no files yet.' : 'No matching files',
+              text: this.#emptyText(),
             }),
           ]
         : rows.map((file) =>
@@ -481,6 +485,11 @@ class LibraryWindow {
     this.#shown.textContent =
       rows.length === this.#files.length ? '' : `${rows.length} of ${this.#files.length} shown`;
     this.#showSelection();
+  }
+
+  #emptyText(): string {
+    if (this.#away) return 'Your media files cannot be read while their folder is away.';
+    return this.#files.length === 0 ? 'The library has no files yet.' : 'No matching files';
   }
 
   /**
@@ -508,6 +517,7 @@ class LibraryWindow {
       button.setAttribute('aria-disabled', String(!enabled));
       button.dataset.tip = tip;
     }
+    this.#totals.hidden = this.#away;
     const totals = libraryTotals(this.#files);
     this.#totals.textContent = `${plural(totals.files, 'file')} · ${formatBytes(totals.bytes)} in the library${
       selected.length === 0 ? '' : ` · ${selected.length} selected (${selectedSize(selected)})`
@@ -524,6 +534,13 @@ class LibraryWindow {
       if (span !== undefined) span.textContent = copyText(job.ratio);
     }
   }
+}
+
+async function filesAway(): Promise<boolean> {
+  const problem = await call('library.problem', {}).catch(() => null);
+  return (
+    problem?.kind === 'folderAway' && problem.away.some((folder) => baseName(folder) === 'assets')
+  );
 }
 
 /** Who uses each file that something names. */

@@ -145,3 +145,20 @@ describe('the menu of a right-click on a project', () => {
     expect(tab.called('projects.delete')).toEqual(['b1']);
   });
 });
+
+it('says that the projects are away in place of an empty list, until they are back', async () => {
+  const tab = await openProjects(false);
+  const list = tab.one('[id="project-list"]');
+  const all = tab.one('[data-project-all]').parentElement!;
+  expect(list.textContent).toBe('Your projects cannot be read while this folder is away.');
+  expect(all.hidden).toBe(true);
+  expect(tab.away).not.toEqual([]);
+  expect(tab.errors).toEqual([]);
+  tab.library.setShown(true, 'words');
+  expect(list.textContent).toContain('cannot be read');
+  tab.unreachable.list = false;
+  tab.library.setShown(true, '');
+  await tab.listAgain();
+  expect(all.hidden).toBe(false);
+  expect(tab.row('a1')).toBeDefined();
+});

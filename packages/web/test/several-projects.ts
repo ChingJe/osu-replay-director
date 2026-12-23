@@ -33,7 +33,7 @@ export const LISTED = ['a1', 'a2', 'a3', 'b1', 'x1'];
 
 const PLAN: ProjectExportPlan = { assets: [], replay: { bytes: 100 }, beatmapSet: null };
 
-export async function openProjects() {
+export async function openProjects(reachable = true) {
   installFakeDom();
   let projects = [
     projectOf('a1', 'a', 9),
@@ -46,9 +46,11 @@ export async function openProjects() {
   /** What a call with this key ("projects.delete a1") fails with. */
   const failures = new Map<string, [ApiErrorCode, string]>();
   /** While set, the list fails as it does without the library folder. */
-  const unreachable = { list: false };
+  const unreachable = { list: !reachable };
   /** What the tab gave to be told as an error. */
   const errors: unknown[] = [];
+  /** What it gave to be told as projects that are away. */
+  const away: unknown[] = [];
   const calls: { channel: string; request: Record<string, unknown> }[] = [];
   const invoke = vi.fn(async (channel: string, request: Record<string, unknown>) => {
     calls.push({ channel, request });
@@ -90,6 +92,7 @@ export async function openProjects() {
     index: () => ({ sets: [], replays: [] }),
     play: () => {},
     onSelect: () => heard.push(library.heardProject()?.id ?? null),
+    onAway: (error) => void away.push(error),
     onError: (error) => void errors.push(error),
     deleting: {
       confirmDelete: () => settings.confirmDelete,
@@ -120,6 +123,7 @@ export async function openProjects() {
     failures,
     unreachable,
     errors,
+    away,
     calls,
     heard,
     settled,
@@ -138,6 +142,10 @@ export async function openProjects() {
       target.dispatch('click', { ...NO_KEYS, ...keys }),
     key: (target: FakeElement, key: string, keys: object = {}) =>
       target.dispatch('keydown', { ...NO_KEYS, repeat: false, key, ...keys }),
+    async listAgain() {
+      changed();
+      await settled();
+    },
     async goneElsewhere(id: string) {
       projects = projects.filter((project) => project.id !== id);
       changed();

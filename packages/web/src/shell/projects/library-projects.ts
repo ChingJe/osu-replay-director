@@ -1,6 +1,6 @@
 import { latestOfShape, namesOf, versionsOf } from '@ord/core';
 import type { ProjectSummary } from '@ord/core';
-import { call, onEvent } from '../../ipc.ts';
+import { IpcCallError, call, onEvent } from '../../ipc.ts';
 import type {
   IndexedDifficulty,
   IndexedReplay,
@@ -27,6 +27,8 @@ export interface LibraryProjectsOptions {
   play(difficulty: IndexedDifficulty, replay: IndexedReplay | null, projectId: string): void;
   /** The selected project changed, or the list it is chosen from did. */
   onSelect(): void;
+  /** The projects cannot be read while their folder is away, which the tab says too. */
+  onAway(error: IpcCallError): void;
   onError(error: unknown): void;
   readonly deleting: DeleteAsking;
 }
@@ -35,6 +37,7 @@ export class LibraryProjects {
   readonly tab: ProjectsTab;
   private readonly options: LibraryProjectsOptions;
   private projects: readonly ProjectSummary[] | null = null;
+  private away = false;
   private search = '';
   private shown = false;
   private disposed = false;
@@ -78,7 +81,7 @@ export class LibraryProjects {
     this.shown = shown;
     this.search = search;
     if (appeared) this.reload();
-    else if (shown) this.tab.show(this.projects, search);
+    else if (shown) this.tab.show(this.away ? 'away' : this.projects, search);
   }
 
   /** The library was listed again: the beatmaps of the projects may have come or gone. */
@@ -112,12 +115,20 @@ export class LibraryProjects {
       (projects) => {
         if (this.disposed) return;
         this.projects = projects;
+        this.away = false;
         if (!this.shown) return;
         this.tab.show(projects, this.search);
         this.options.onSelect();
       },
       (error: unknown) => {
-        if (this.shown) this.options.onError(error);
+        if (this.disposed) return;
+        const away = error instanceof IpcCallError && error.code === 'FOLDER_UNREACHABLE';
+        // A list that was read before stays, with what is selected in it.
+        this.away = away && this.projects === null;
+        if (!this.shown) return;
+        if (this.away) this.tab.show('away', this.search);
+        if (away) this.options.onAway(error);
+        else this.options.onError(error);
       },
     );
   }

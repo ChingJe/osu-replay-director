@@ -34,7 +34,12 @@ const META = {
   createdAt: 0,
 };
 const ID = '111111111111';
-const AWAY = { kind: 'folderAway', folder: '/library/assets', place: '/d' };
+const AWAY = {
+  kind: 'folderAway',
+  folder: '/library/assets',
+  place: '/d',
+  away: ['/library/assets'],
+};
 
 let log: string[];
 let leadsIntoOsu: boolean;

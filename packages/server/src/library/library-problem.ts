@@ -48,8 +48,11 @@ export function stillError(problem: LibraryProblem): OrdError {
 }
 
 async function folderAway(library: string): Promise<LibraryProblem | null> {
-  const away = (await libraryPlaces(library)).find(({ state }) => state !== 'there');
-  return away === undefined ? null : { kind: 'folderAway', folder: away.folder, place: away.real };
+  const away = (await libraryPlaces(library)).filter(({ state }) => state !== 'there');
+  const [first] = away;
+  if (first === undefined) return null;
+  const { folder, real: place } = first;
+  return { kind: 'folderAway', folder, place, away: away.map((each) => each.folder) };
 }
 
 type Own = NonNullable<LibraryLook['own']>;

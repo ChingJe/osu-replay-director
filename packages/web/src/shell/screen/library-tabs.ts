@@ -86,6 +86,7 @@ export class LibraryTabs {
       index: () => lib.data.index,
       onSelect: () => lib.detail.followPreview(),
       play: (difficulty, replay, projectId) => lib.selection.play(difficulty, replay, projectId),
+      onAway: (error) => lib.projectsAway(error),
       onError: (error) => lib.reportError(error),
       deleting: {
         confirmDelete: () => lib.prefs.library.confirmDelete,

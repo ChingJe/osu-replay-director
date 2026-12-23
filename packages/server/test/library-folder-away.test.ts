@@ -67,7 +67,7 @@ describe.each([
     await expect(libraryLocation.refuseWrites([key])).resolves.toBeUndefined();
 
     await unplug();
-    const problem = { kind: 'folderAway', folder: link, place };
+    const problem = { kind: 'folderAway', folder: link, place, away: [link] };
     expect(await libraryLocation.problem()).toEqual(problem);
     expect((await libraryLocation.location()).problem).toEqual(problem);
     await expect(libraryLocation.refuseWrites([key])).rejects.toMatchObject({
@@ -118,6 +118,16 @@ it('is told of in the default library too, and in one that is fixed', async () =
   await services!.close();
   services = await rig.start({ dataDirFixed: true, askLinks: async () => true });
   expect(await services.libraryLocation.problem()).toMatchObject({ kind: 'folderAway', folder });
+});
+
+it('names every folder that is away, one of them first', async () => {
+  const links = [(await linked('assets')).link, (await linked('projects')).link];
+  const { libraryLocation } = await start();
+  await unplug();
+  const problem = await libraryLocation.problem();
+  if (problem?.kind !== 'folderAway') throw new Error(String(problem?.kind));
+  expect(problem.away[0]).toBe(problem.folder);
+  expect([...problem.away].sort()).toEqual(links.sort());
 });
 
 it('leaves a plain folder that is not made yet alone', async () => {
