@@ -170,15 +170,18 @@ describe('the rules', () => {
     expect(rules([text({ x: 0, y: 190 })])).toEqual(['outside-pack']);
   });
 
-  it('finds the tail of a comma that sticks out of the pack', () => {
-    // On a baseline 2 px above the edge a comma reaches 1.4 px past it; at 0.6 of the size it does not.
-    const number = { x: 0, y: 182, ascent: 16, descent: 2, font: 'inter' };
-    expect(rules([text({ ...number, text: '1234' })])).toEqual([]);
-    expect(rules([text({ ...number, text: '1,234' })])).toEqual(['outside-pack']);
-    const half = { ...number, y: 188, ascent: 9.6, descent: 1.2, shrink: 0.6 };
-    expect(rules([text({ ...half, shrinkBoth: true, text: '1,234' })])).toEqual([]);
-    // A comma in a name is not that of a number.
-    expect(rules([text({ ...number, text: 'one, two' })])).toEqual([]);
+  it('says where the tails of the commas of a number end', () => {
+    const tail = (node: Partial<TextFrame>): number | undefined =>
+      checkTextBoxes([text({ x: 0, y: 100, font: 'inter', text: '1,234', ...node })], PACK)
+        .texts[0]!.commas;
+    // The baseline is 16 px down; at weight 400 a comma of 20 px reaches 0.141 of the size under it.
+    expect(tail({})).toBeCloseTo(118.82, 9);
+    expect(tail({ weight: 900 })).toBeCloseTo(119.44, 9);
+    expect(tail({ shrink: 0.5, shrinkBoth: true, ascent: 8, descent: 2 })).toBeCloseTo(109.41, 9);
+    // Squeezed in width only, a letter keeps its height.
+    expect(tail({ shrink: 0.5 })).toBeCloseTo(118.82, 9);
+    expect(tail({ text: '1234' })).toBeUndefined();
+    expect(tail({ text: 'one, two' })).toBeUndefined();
   });
 
   it('finds a text cut by a group that clips, and leaves out one that is wholly cut', () => {

@@ -112,9 +112,13 @@ export function paperScore(
   ];
 }
 
+/** The least space between the accuracy's line and the sides of its plate, px. */
+const EDGE = 5;
+
 /** The accuracy with the grade after it, printed twice: the second ink under the grade's accent. */
 export function paperAccuracy(tokens: SetTokens, shape: TopRowPaper): StyleNode[] {
   const { secondInk } = shape;
+  const gradeRoom = `length(grade ?? '') * ${shape.gradeWidth}`;
   const grade = (id: string, extra: Partial<StyleNode>): StyleNode =>
     number(tokens, shape, { id, text: '{grade}', align: 'left', ...extra });
   return [
@@ -122,12 +126,18 @@ export function paperAccuracy(tokens: SetTokens, shape: TopRowPaper): StyleNode[
     line(
       shape,
       [
-        number(tokens, shape, { id: 'value', text: '{accuracy.text}%', tabular: true }),
+        number(tokens, shape, {
+          id: 'value',
+          text: '{accuracy.text}%',
+          tabular: true,
+          maxWidth: `box.width - ${shape.off + 2 * EDGE} - (var(--grade) ? ${gradeRoom} + ${shape.gradeGap} : 0)`,
+          shrink: 'both',
+        }),
         {
           type: 'group',
           id: 'grade-print',
           visible: 'var(--grade)',
-          width: `length(grade ?? '') * ${shape.gradeWidth}`,
+          width: gradeRoom,
           height: `box.height - ${shape.off}`,
           children: [
             {

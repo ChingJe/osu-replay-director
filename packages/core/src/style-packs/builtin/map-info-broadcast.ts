@@ -80,7 +80,9 @@ function value(
 }
 
 /** A rank as the bar shows it: `#1,234`, or `—` when it is not known. */
-const rank = (name: string): string => `{${name} == null ? '—' : '#' + thousands(${name})}`;
+const rankText = (name: string): string => `${name} == null ? '—' : '#' + thousands(${name})`;
+const rank = (name: string): string => `{${rankText(name)}}`;
+const PLACE_TEXT = rankText('leaderboard.liveRank');
 
 /**
  * The mods' column, right of the BPM: its label and its values start `x` px from the left edge;
@@ -111,11 +113,17 @@ const SHARED_ROOM = `box.width / 2 - ${BAR.middleGap + MODS.before + MODS.x}`;
  */
 const WANTS = { acronym: 29, speed: 48, rankLetter: 13.5, rankLeast: 0.75 } as const;
 
+/**
+ * The room of the score: up to 8 px after the place on the leaderboard, whose letters are 17 px
+ * wide in the widest font.
+ */
+const SCORE_ROOM = `box.width / 2 - ${BAR.middleGap + BAR.second + 8} - 17 * length(${PLACE_TEXT})`;
+
 /** What the mods want: their acronyms (or icons) and the speed when it is the play's own. */
 const MODS_WANT = `(length(play.modList) ?? 0) * ${WANTS.acronym} + (${SPEED_SHOWN} ? ${WANTS.speed} : 0)`;
 
 /** What the global rank wants. */
-const RANK_WANT = `length(player.globalRank == null ? '—' : '#' + thousands(player.globalRank)) * ${WANTS.rankLetter}`;
+const RANK_WANT = `length(${rankText('player.globalRank')}) * ${WANTS.rankLetter}`;
 
 /**
  * The width of the mods' column: the share of the room they and the global rank share that is
@@ -314,15 +322,16 @@ export const MAP_INFO_BROADCAST = builtinManifest({
           GLOBAL_ROOM,
         ),
         label('Map', `box.width / 2 + ${BAR.middleGap}`, 'left'),
-        value(
-          'map',
-          rank('leaderboard.liveRank'),
-          `box.width / 2 + ${BAR.middleGap}`,
-          'left',
-          SECONDARY_TEXT,
-        ),
+        value('map', `{${PLACE_TEXT}}`, `box.width / 2 + ${BAR.middleGap}`, 'left', SECONDARY_TEXT),
         label('Score', `box.width - ${BAR.second}`, 'right'),
-        value('score', '{thousands(max(0, score))}', `box.width - ${BAR.second}`, 'right'),
+        value(
+          'score',
+          '{thousands(max(0, score))}',
+          `box.width - ${BAR.second}`,
+          'right',
+          'theme.text',
+          SCORE_ROOM,
+        ),
         label('Acc', `box.width - ${BAR.edge}`, 'right'),
         {
           // The accuracy ends 10 px before the grade, whatever width the grade has.

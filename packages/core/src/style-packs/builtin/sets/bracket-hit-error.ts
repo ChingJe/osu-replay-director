@@ -79,7 +79,7 @@ export function bracketCountParts(
     readonly label: string;
     readonly value: string;
     readonly colour: string;
-    readonly labelRoom: number;
+    readonly labelRoom: string;
   },
 ): StyleNode[] {
   const { count } = shape;

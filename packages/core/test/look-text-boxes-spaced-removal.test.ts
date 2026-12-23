@@ -33,8 +33,6 @@ interface Place {
   readonly rows?: RegExp;
   /** The combinations of fonts looked at (the theme's own when left out). */
   readonly fonts?: readonly string[];
-  /** The theme a standalone style is looked at in (the Showcase's when left out). */
-  readonly theme?: string;
 }
 
 const eachLook = (
@@ -148,9 +146,8 @@ const PLACES: readonly Place[] = [
   {
     name: 'the label of the combo box',
     ids: /^label$/,
-    // In the Showcase's own fonts the label has room; in the classic theme's it does not.
-    theme: 'classic',
-    expect: [{ pack: 'builtin:combo.box', rule: 'same-row', a: 'label', b: 'value' }],
+    // Held to a room (`maxWidth`), so it does not run into the numbers without `fitSpacing` either.
+    expect: [],
   },
   {
     name: 'the label of the pp box',
@@ -218,7 +215,7 @@ describe('where the built-in styles say fitSpacing', () => {
         const found = extraAtWidest(
           {
             filter: (one) => one.pack === pack,
-            theme: ownTheme ? null : THEMES.get(place.theme ?? 'director')!,
+            theme: ownTheme ? null : THEMES.get('director')!,
           },
           {
             dress: (manifest: StylePackManifest) =>

@@ -16,6 +16,9 @@ import type { KeysChips } from './keys-token-types.ts';
  */
 const UNIT_GAP = 1;
 
+/** The least space between the speed and the left edge of its block, px. */
+const SPEED_EDGE = 4;
+
 /**
  * A place `x` px from the box's left edge in the natural box, as it is in the box that is drawn:
  * everything but the trail keeps its distance from the right edge, so that a narrower box has a
@@ -214,6 +217,9 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
         size: tokens.keys.speedSize,
         weight: tokens.keys.speedWeight,
         tabular: true,
+        ...(shape.kind === 'blocks'
+          ? { maxWidth: speedRight - shape.speed.x - SPEED_EDGE, shrink: 'both' }
+          : {}),
       }),
       ...(tokens.keys.speedUnit === null
         ? []

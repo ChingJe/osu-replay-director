@@ -311,6 +311,30 @@ export function themeLabel(spec: {
 }
 
 /**
+ * The numbers of an info box in a row that ends at the right `padding`: wider than `room`, they are
+ * drawn smaller as a whole, about the right edge and the middle, so that they stay clear of the label.
+ */
+export function boxNumbers(padding: number, room: number, children: StyleNode[]): StyleNode {
+  return {
+    type: 'group',
+    id: 'numbers',
+    width: `box.width - ${padding}`,
+    layout: { direction: 'row', align: 'end' },
+    children: [
+      {
+        type: 'group',
+        id: 'line',
+        hug: true,
+        origin: ['100%', '50%'],
+        fitWidth: room,
+        layout: { direction: 'row' },
+        children,
+      },
+    ],
+  };
+}
+
+/**
  * The points of a five-pointed star of `radius` around (0, 0), the first at the top, its inner
  * corners at `inner` from the middle.
  */

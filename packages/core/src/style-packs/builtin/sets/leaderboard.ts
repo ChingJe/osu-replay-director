@@ -30,6 +30,13 @@ import type { SetTokens } from './token-types.ts';
 /** The rows of a leaderboard that have a profile picture: plain, or on blocks. */
 type Rows = LeaderboardPlain | LeaderboardBlocks | LeaderboardCut;
 
+/**
+ * How much higher the grade stands on the picture in the fonts whose capitals reach lower than
+ * those of the looks' own, so that it does not hang off the picture.
+ */
+const GRADE_LIFT =
+  "(theme.numbersFont == 'saira-semi-condensed' or theme.numbersFont == 'outfit' ? 0 : 1)";
+
 /** The `Mods gap` option: the space between the pp column and the mods column. */
 const MODS_GAP_KEY = 'modsGap';
 
@@ -69,7 +76,7 @@ function gradeCell(
     readonly id: string;
     readonly visible: string;
     readonly x: number;
-    readonly y: number;
+    readonly y: number | string;
     readonly align: 'right' | 'center';
     readonly maxWidth: number;
   },
@@ -192,7 +199,10 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         id: 'grade',
         visible: 'var(--avatars)',
         x: shape.grade.withAvatar.x,
-        y: shape.grade.withAvatar.y,
+        y:
+          shape.kind === 'plain'
+            ? shape.grade.withAvatar.y
+            : `${shape.grade.withAvatar.y} - ${GRADE_LIFT}`,
         align: 'right',
         maxWidth: shape.avatar.side - 8,
       }),

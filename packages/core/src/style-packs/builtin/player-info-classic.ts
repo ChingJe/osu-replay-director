@@ -24,6 +24,12 @@ const AVATAR_TEXT = '#0b1220';
 const MOD_TAG = { fill: '#3a2a4a', border: '#8a5cc8', text: '#e7d6ff' } as const;
 const COUNTRY_TAG = { fill: '#1e2430', border: '#cfd4de', text: '#ffffff' } as const;
 
+/**
+ * Whether the second line is laid out as one group, drawn smaller as a whole when it is wider than
+ * its room: with the skin's icons, and when the tags and the rank would run past the box.
+ */
+const ONE_LINE = '(play.hasModIcons or var(--long))';
+
 /** A tag's frame and its text; `x` is where its left edge is (an expression or a number). */
 function tag(
   id: string,
@@ -88,7 +94,7 @@ function detailsWithIcons(): StyleNode {
   return {
     type: 'group',
     id: 'details-icons',
-    visible: `${READY} and player.name != null and play.hasModIcons`,
+    visible: `${READY} and player.name != null and ${ONE_LINE}`,
     x: TEXT_X,
     y: DETAILS_Y - TAG.height / 2,
     height: TAG.height,
@@ -172,6 +178,8 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
     // then the rank.
     lead: 'player.country != null ? 1 : 0',
     mods: `min(length(play.modList) ?? 0, ${MAX_MODS})`,
+    // The widest letter of the rank is 9.8 px wide.
+    long: `${TAG.width + TAG.gap} * (var(--lead) + var(--mods)) + 9.8 * length('#' + thousands(player.globalRank ?? 0)) > ${TEXT_ROOM}`,
   },
   root: [
     {
@@ -237,13 +245,13 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
           shrink: 'both',
         },
         tag('country', TEXT_X, '{player.country}', COUNTRY_TAG, {
-          visible: 'player.country != null and play.hasModIcons != true',
+          visible: `player.country != null and not ${ONE_LINE}`,
         }),
         detailsWithIcons(),
         {
           type: 'repeat',
           id: 'mods',
-          visible: 'play.hasModIcons != true',
+          visible: `not ${ONE_LINE}`,
           each: 'play.modList',
           max: MAX_MODS,
           item: tag(
@@ -264,7 +272,7 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
             colour: '#cfd4de',
           }),
           x: `${TEXT_X} + ${TAG.width + TAG.gap} * (var(--lead) + var(--mods))`,
-          visible: 'play.hasModIcons != true',
+          visible: `not ${ONE_LINE}`,
         },
       ],
     },

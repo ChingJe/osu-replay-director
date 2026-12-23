@@ -13,10 +13,20 @@ import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { BUILTIN_THEMES, FONT_IDS, FONT_ROLES } from '../src/theme/theme.ts';
 import type { FontId, FontRole } from '../src/theme/theme.ts';
 import { lookCases } from './look-cases.ts';
+import type { LookStates } from './look-cases.ts';
+import { RARE_THUMBNAILS } from './rare-states.ts';
+import { thumbnailStates } from './thumbnail-states.ts';
 import { KNOWN, OWN_KNOWN } from './thumbnail-font-matrix-known.ts';
+import { STARS_X } from '../src/style-packs/builtin/thumbnails/thumbnail-stars.ts';
 import { LOOK_IDS } from '../src/theme/looks.ts';
 
 type Fonts = Record<FontRole, FontId>;
+
+const STATES: LookStates = {
+  card: () => [],
+  hud: [],
+  thumbnail: () => [...thumbnailStates(), ...RARE_THUMBNAILS],
+};
 
 /** The fonts of each set's own theme. */
 const SETS = LOOK_IDS;
@@ -37,7 +47,7 @@ function combinations(own: Fonts): [string, Fonts][] {
 /** The problems of one set in one combination of fonts: `tier | rule | text | other text`, without repeats. */
 function problemsOf(look: string, fonts: Fonts): Set<string> {
   const lines = new Set<string>();
-  const cases = lookCases((theme) => ({ ...theme, fonts })).filter(
+  const cases = lookCases((theme) => ({ ...theme, fonts }), undefined, STATES).filter(
     (found) => found.surface === 'thumbnail' && found.look === look,
   );
   for (const found of cases) {
@@ -90,6 +100,27 @@ describe('the thumbnails with each font in each role', () => {
     );
     expect(problems.filter((line) => !OWN_KNOWN.includes(line))).toEqual([]);
     expect(OWN_KNOWN.filter((line) => !problems.includes(line))).toEqual([]);
+  });
+
+  it('ends a result of four digits before the mark of the star rating', () => {
+    let looked = 0;
+    for (const numbers of FONT_IDS) {
+      const cases = lookCases(
+        (theme) => ({ ...theme, fonts: { ...theme.fonts, numbers } }),
+        undefined,
+        STATES,
+      ).filter(({ where }) => where === 'rare, misses');
+      for (const { frame, moments, box, request, pack } of cases) {
+        const { fonts } = request.theme;
+        const measuring = fontMeasurer(fonts);
+        const { texts } = checkTextBoxes(frame(measuring, moments[0]!), box, measuring, fonts);
+        const result = texts.find(({ id }) => id === 'result-text')!;
+        expect(result.text).toContain('1234');
+        expect(result.x1, `${pack} ${numbers}`).toBeLessThan(STARS_X - 10);
+        looked += 1;
+      }
+    }
+    expect(looked).toBe(SETS.length * FONT_IDS.length);
   });
 
   it('looks at every set, role and font', () => {
