@@ -136,7 +136,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'score-link',
     title: 'Downloading a replay from a score link',
     body: [
-      'Import → “Paste score link…” takes the link of a score on the osu! website, such as https://osu.ppy.sh/scores/1234567890 (old stable links, /scores/osu/…, work too). The dialog shows the player, grade, mods, accuracy and beatmap, and whether the library has the beatmap.',
+      'Import → “Paste score link…” takes the link of a score on the osu! website, https://osu.ppy.sh/scores/ and a number (old stable links, /scores/osu/…, work too). The dialog shows the player, grade, mods, accuracy and beatmap, and whether the library has the beatmap.',
       '“Download replay” downloads the replay and imports it into the library, labelled API; a replay already downloaded is not downloaded again. When the library has its beatmap, Play plays it at once; otherwise download the beatmap from its page and drop the .osz on the window.',
       'Some scores have no replay on the website; the dialog says so. This needs the osu! API.',
     ],
