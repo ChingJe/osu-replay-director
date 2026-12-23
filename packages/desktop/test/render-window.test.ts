@@ -39,9 +39,16 @@ describe('createRenderWindow', () => {
 
   const request = { preload: 'preload.js', pageUrl: 'app://export.html' };
 
-  it('is fully transparent from its creation in a background test run on Windows', () => {
+  it('is transparent and frameless, with the same content, in a background run on Windows', () => {
     onPlatform('win32', () => createRenderWindow({ ...request, background: true }));
-    expect(created.options[0]).toMatchObject({ show: false, opacity: 0 });
+    expect(created.options[0]).toMatchObject({
+      show: false,
+      opacity: 0,
+      frame: false,
+      thickFrame: false,
+      width: 304,
+      height: 141,
+    });
   });
 
   it('is left as it is on Windows when no background run is asked for', () => {
@@ -51,8 +58,9 @@ describe('createRenderWindow', () => {
     });
     expect(created.options).toHaveLength(2);
     for (const options of created.options) {
-      expect(options).toMatchObject({ show: false });
-      expect(options).not.toHaveProperty('opacity');
+      expect(options).toMatchObject({ show: false, width: 320, height: 180 });
+      for (const name of ['opacity', 'frame', 'thickFrame'])
+        expect(options).not.toHaveProperty(name);
     }
   });
 

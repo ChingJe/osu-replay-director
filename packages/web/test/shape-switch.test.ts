@@ -71,6 +71,7 @@ function mounted(
       return true;
     }),
     createVertical: vi.fn(async (_: VerticalStart, _goesOn?: Asked) => created),
+    startHorizontal: vi.fn(async (_goesOn?: Asked) => true),
     stay: vi.fn(() => {
       asked = null;
     }),
@@ -95,7 +96,6 @@ function mounted(
     toasts,
     shape,
     now,
-    change: () => listener(),
     busy: () => element.getAttribute('aria-busy') !== null,
     horizontal: side('horizontal'),
     vertical: side('vertical'),
@@ -227,34 +227,41 @@ describe('the switch between the shapes', () => {
     expect(file.createVertical).not.toHaveBeenCalled();
   });
 
-  it('shows what the last look at the versions found, not the one that ends last', async () => {
-    const versions = [version(ID_B, 'vertical'), version(ID_C, 'vertical')];
-    const { file, horizontal, now, change } = mounted(versions, ID_B);
+  it('starts a new horizontal version when the play has none', async () => {
+    const { file, horizontal, toasts, busy } = mounted([version(ID_B, 'vertical')], ID_B);
     await settle();
-    let late!: (found: ProjectSummary[]) => void;
-    file.versions.mockImplementationOnce(() => new Promise((resolve) => (late = resolve)));
-    now.id = ID_C;
-    change();
-    now.id = ID_B;
-    change();
-    await settle();
-    late([version(ID_A)]);
-    await settle();
-    expect(horizontal.getAttribute('aria-disabled')).toBe('true');
-  });
-
-  it('greys the horizontal side out when the play has no such version, and says why', async () => {
-    const { file, horizontal, toasts } = mounted([version(ID_B, 'vertical')], ID_B);
-    await settle();
-    expect(horizontal.getAttribute('aria-disabled')).toBe('true');
-    expect(horizontal.dataset.tip).toBe('No 16:9 version of this replay');
+    expect(horizontal.getAttribute('aria-disabled')).toBeNull();
+    expect(horizontal.dataset.tip).toBeUndefined();
     horizontal.click();
     await settle();
     expect(file.switchTo).not.toHaveBeenCalled();
-    expect(toasts).toEqual(['No 16:9 version of this replay']);
-    const both = mounted([version(ID_B, 'vertical'), version(ID_A)], ID_B);
+    expect(file.startHorizontal).toHaveBeenCalledExactlyOnceWith(expect.any(Function));
+    expect(toasts).toEqual(['Started a new 16:9 version. The 9:16 version is unchanged.']);
+    expect(busy()).toBe(false);
+  });
+
+  it('says nothing of a new horizontal version that was given up, and why one was refused', async () => {
+    const { file, horizontal, toasts } = mounted([version(ID_B, 'vertical')], ID_B);
+    file.startHorizontal.mockResolvedValueOnce(false);
+    horizontal.click();
     await settle();
-    expect(both.horizontal.getAttribute('aria-disabled')).toBe('false');
+    expect(toasts).toEqual([]);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    file.startHorizontal.mockRejectedValueOnce(new Error('Not saved'));
+    horizontal.click();
+    await settle();
+    expect(toasts).toEqual(['Not saved']);
+  });
+
+  it('opens the horizontal version the play has got since', async () => {
+    const versions = [version(ID_B, 'vertical')];
+    const { file, horizontal } = mounted(versions, ID_B);
+    await settle();
+    versions.push(version(ID_A));
+    horizontal.click();
+    await settle();
+    expect(file.switchTo).toHaveBeenCalledWith(ID_A, expect.any(Function));
+    expect(file.startHorizontal).not.toHaveBeenCalled();
   });
 
   it('is busy until what it was asked is over', async () => {

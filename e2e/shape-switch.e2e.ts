@@ -1,7 +1,8 @@
 // End-to-end check of a replay with a horizontal and a vertical version: the first press of 9:16
 // asks what to start from and makes the vertical one, later presses switch, a change of one
 // leaves the other's file alone, and the library, the player and the command line open the
-// horizontal one however old it is, or the vertical one when there is no other.
+// horizontal one however old it is, or the vertical one when there is no other. Without a
+// horizontal one, 16:9 starts a new one.
 import { readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_LAYOUT_PRESETS } from '@ord/core';
@@ -38,6 +39,8 @@ const DISTINCT_TIME_MS = 30;
 let launched: LaunchedApp;
 let page: Page;
 let replayFile: string;
+/** The picture of the play as it was first opened, a second into the play. */
+let firstPicture = '';
 let horizontal = '';
 let vertical = '';
 
@@ -86,10 +89,17 @@ const verticalIds = async (): Promise<string[]> =>
     .filter((project) => project.shape === 'vertical')
     .map((project) => project.id);
 
+async function playPicture(): Promise<string> {
+  await page.waitForFunction(() => window.__ordTestPreview !== undefined);
+  const { timeline } = (await savedProject(page)).project;
+  return previewHash(page, onFrameGrid(playStart(timeline) + 1000));
+}
+
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
   replayFile = await openReplayInStudio(launched);
+  firstPicture = await playPicture();
   await addElement(page, 'text');
   horizontal = (await savedProject(page)).id!;
   expect(horizontal).not.toBeNull();
@@ -253,7 +263,7 @@ describe('a horizontal and a vertical version of a replay', () => {
     await saveShot(page, 'shape-opening-studio');
   }, 180_000);
 
-  it('opens the vertical version when there is no horizontal one', async () => {
+  it('opens the vertical version when there is no horizontal one, and starts one at 16:9', async () => {
     const file = await fileOf(horizontal);
     const bytes = await readFile(file);
     const { atime, mtime } = await stat(file);
@@ -261,10 +271,35 @@ describe('a horizontal and a vertical version of a replay', () => {
     await invoke(page, 'projects.delete', { id: horizontal });
     await openInStudio();
     await shapeOpen('vertical');
-    const button = page.locator(side('horizontal'));
-    await page.waitForSelector(`${side('horizontal')}[aria-disabled="true"]`);
-    expect(await button.getAttribute('data-tip')).toBe('No 16:9 version of this replay');
+    const files = async (): Promise<string[]> => (await readdir(projectsDir())).sort();
+    const alone = await files();
+    const tall = await readFile(await fileOf(vertical));
+    // The 16:9 side starts a new one, which has no file until it is edited.
+    for (let round = 0; round < 2; round++) {
+      await page.click(side('horizontal'));
+      await page.waitForSelector('.toast:has-text("Started a new 16:9 version.")');
+      await shapeOpen('horizontal');
+      const draft = await savedProject(page);
+      expect([draft.id, draft.project.timeline.shape]).toEqual([null, undefined]);
+      expect(await playPicture()).toBe(firstPicture);
+      if (round === 0) await saveShot(page, 'shape-switch-new-horizontal');
+      await page.click(side('vertical'));
+      await shapeOpen('vertical');
+      expect((await savedProject(page)).id).toBe(vertical);
+    }
+    await flushSaves(page);
+    expect(await files()).toEqual(alone);
+    expect(await readFile(await fileOf(vertical))).toEqual(tall);
+    // Edited, it is a version of its own beside the vertical one.
+    await page.click(side('horizontal'));
+    await shapeOpen('horizontal');
+    await addElement(page, 'text');
+    await flushSaves(page);
+    const made = (await savedProject(page)).id!;
+    expect(await files()).toHaveLength(alone.length + 1);
+    expect(await readFile(await fileOf(vertical))).toEqual(tall);
     await leaveToLibrary(page);
+    await invoke(page, 'projects.delete', { id: made });
     // Both are there again for the command line, the horizontal one still the older.
     await writeFile(file, bytes);
     await utimes(file, atime, mtime);

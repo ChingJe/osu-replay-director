@@ -110,7 +110,10 @@ export class Select<T extends string> {
       ],
     );
     if (this.tip !== undefined) this.button.dataset.tip = this.tip;
-    this.list = el('div', { class: 'menu menu--listbox', attrs: { role: 'listbox' } });
+    this.list = el('div', {
+      class: 'menu menu--listbox',
+      attrs: { role: 'listbox', tabindex: '-1' },
+    });
     this.element = el(
       'div',
       {

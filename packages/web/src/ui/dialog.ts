@@ -57,6 +57,17 @@ export function openDialog(options: {
   dialog.addEventListener('cancel', (event) => {
     if (options.canClose?.() === false) event.preventDefault();
   });
+  // Chromium closes a dialog at the second Esc whatever its `cancel` event says
+  // (https://html.spec.whatwg.org/multipage/interaction.html#close-requests).
+  const lifetime = new AbortController();
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || opened.at(-1) !== parts) return;
+      if (options.canClose?.() === false) event.preventDefault();
+    },
+    { signal: lifetime.signal },
+  );
   closeButton.addEventListener('click', close);
   // A click whose target is the dialog itself landed on the backdrop.
   dialog.addEventListener('click', (event) => {
@@ -65,6 +76,7 @@ export function openDialog(options: {
   const parts = { dialog, body, footer, close };
   dialog.addEventListener('close', () => {
     opened.splice(opened.indexOf(parts), 1);
+    lifetime.abort();
     followDialogs();
     dialog.remove();
     options.onClose?.();

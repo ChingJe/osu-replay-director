@@ -7,6 +7,7 @@
 import { el } from '../../dom.ts';
 import { MARKER_COLOURS, MARKER_KINDS, MARKER_LABELS } from '../../playback/timeline-markers.ts';
 import type { MarkerKind } from '../../playback/timeline-markers.ts';
+import { dialogHasKeys } from '../../keys/control-keys.ts';
 import { closeWhenLeft } from '../../ui/dismiss.ts';
 import { overlayHost, placeVertically } from '../../ui/popup-place.ts';
 
@@ -70,7 +71,7 @@ export function openMarkerMenu(
   window.addEventListener(
     'keydown',
     (event) => {
-      if (event.code !== 'Escape') return;
+      if (event.code !== 'Escape' || dialogHasKeys(null)) return;
       event.stopPropagation();
       close();
     },

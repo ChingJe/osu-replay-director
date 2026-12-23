@@ -115,7 +115,13 @@ export class FilterPanel {
     this.options = options;
     this.element = el('div', {
       class: 'filter-panel',
-      attrs: { id: 'filter-panel', role: 'region', 'aria-label': 'Filters', hidden: '' },
+      attrs: {
+        id: 'filter-panel',
+        role: 'region',
+        'aria-label': 'Filters',
+        tabindex: '-1',
+        hidden: '',
+      },
     });
     this.element.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;

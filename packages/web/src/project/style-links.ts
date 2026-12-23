@@ -271,6 +271,16 @@ export class StyleLinks {
     for (const held of this.known.all()) void this.applier.apply(held.link);
   }
 
+  /** A new project with no file takes the place of the one the page had, in a state that is still to come. */
+  startOver(): void {
+    this.stopState?.();
+    this.stopState = null;
+    if (this.state !== null) FOLLOWERS.delete(this.state);
+    this.state = null;
+    this.followed = undefined;
+    this.sync(false);
+  }
+
   /**
    * The project the page has open may be another one now: tell the main process which project it
    * is. `carry` says the project is the one the page had, with an id of its own now (it was

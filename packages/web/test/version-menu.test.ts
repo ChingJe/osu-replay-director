@@ -24,6 +24,7 @@ function file(more: Partial<VersionFile> = {}): VersionFile {
     switchTo: async () => true,
     shape: () => 'horizontal',
     createVertical: async () => null,
+    startHorizontal: async () => true,
     stay: () => {},
     play: () => ({ title: 'Song', subtitle: 'Auto' }),
     ...more,
@@ -52,6 +53,30 @@ describe('the menu of the versions', () => {
     allOf(FakeElement.body, `[data-version="${ID_B}"]`)[0]!.click();
     await new Promise((resolve) => setImmediate(resolve));
     expect(toasts).toEqual(told);
+  });
+
+  it('goes to its last or first item from a heading that was clicked', async () => {
+    const menu = new VersionMenu({
+      file: file(),
+      toast: () => {},
+      saveAs: () => {},
+      rename: () => {},
+      showInProjects: () => {},
+    });
+    const anchor = document.createElement('button');
+    document.body.append(anchor);
+    menu.toggle(anchor);
+    await vi.waitFor(() => expect(allOf(FakeElement.body, '.version-menu')).toHaveLength(1));
+    const [shown] = allOf(FakeElement.body, '.version-menu');
+    const items = allOf(shown!, 'button');
+    for (const [key, item] of [
+      ['ArrowUp', items.at(-1)],
+      ['ArrowDown', items[0]],
+    ] as const) {
+      shown!.focus();
+      shown!.dispatch('keydown', { key });
+      expect(FakeElement.focused?.textContent, key).toBe(item!.textContent);
+    }
   });
 });
 

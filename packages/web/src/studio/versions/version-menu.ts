@@ -7,7 +7,7 @@ import { el } from '../../dom.ts';
 import { describeError } from '../../messages.ts';
 import { closeWhenLeft } from '../../ui/dismiss.ts';
 import { icon } from '../../ui/icons.ts';
-import { focusItem, placeVertically } from '../../ui/popup-place.ts';
+import { focusItem, placeVertically, stepItem } from '../../ui/popup-place.ts';
 import type { ToastKind } from '../../messages.ts';
 import { shortcutLabel } from '../../keys/shortcuts.ts';
 import { ago } from '../../time-ago.ts';
@@ -121,38 +121,42 @@ export class VersionMenu {
             ),
           ]
         : [];
-    const menu = el('div', { class: 'menu is-open version-menu', attrs: { role: 'menu' } }, [
-      el('div', { class: 'version-menu__play' }, [
-        el('span', { class: 'menu__header', text: 'This replay' }),
-        el('b', { text: play.title }),
-        el('span', { class: 'faint', text: play.subtitle }),
-      ]),
-      el('div', {
-        class: 'menu__header',
-        text: `Versions · ${versions.length}`,
-      }),
-      ...draft,
-      ...rows,
-      el('div', { class: 'menu__sep' }),
-      item(
-        'save-as',
-        [el('span', { class: 'menu__label', text: 'Save as…' }), this.key('studio.saveAs')],
-        () => this.o.saveAs(),
-      ),
-      item(
-        'rename',
-        [el('span', { class: 'menu__label', text: 'Rename…' }), this.key('studio.renameProject')],
-        () => this.o.rename(),
-      ),
-      withTip(
+    const menu = el(
+      'div',
+      { class: 'menu is-open version-menu', attrs: { role: 'menu', tabindex: '-1' } },
+      [
+        el('div', { class: 'version-menu__play' }, [
+          el('span', { class: 'menu__header', text: 'This replay' }),
+          el('b', { text: play.title }),
+          el('span', { class: 'faint', text: play.subtitle }),
+        ]),
+        el('div', {
+          class: 'menu__header',
+          text: `Versions · ${versions.length}`,
+        }),
+        ...draft,
+        ...rows,
+        el('div', { class: 'menu__sep' }),
         item(
-          'show-projects',
-          [el('span', { class: 'menu__label', text: 'Show all versions in Library › Projects' })],
-          () => this.o.showInProjects(),
+          'save-as',
+          [el('span', { class: 'menu__label', text: 'Save as…' }), this.key('studio.saveAs')],
+          () => this.o.saveAs(),
         ),
-        'Opening this replay again opens the 16:9 version edited last, or the 9:16 one when there is no 16:9 version.',
-      ),
-    ]);
+        item(
+          'rename',
+          [el('span', { class: 'menu__label', text: 'Rename…' }), this.key('studio.renameProject')],
+          () => this.o.rename(),
+        ),
+        withTip(
+          item(
+            'show-projects',
+            [el('span', { class: 'menu__label', text: 'Show all versions in Library › Projects' })],
+            () => this.o.showInProjects(),
+          ),
+          'Opening this replay again opens the 16:9 version edited last, or the 9:16 one when there is no 16:9 version.',
+        ),
+      ],
+    );
     const close = (): void => {
       if (this.shown === null) return;
       this.shown = null;
@@ -174,15 +178,13 @@ export class VersionMenu {
     menu.addEventListener(
       'keydown',
       (event) => {
-        const index = entries.indexOf(document.activeElement as HTMLButtonElement);
         if (event.key === 'Escape') {
           event.preventDefault();
           close();
           anchor.focus();
         } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();
-          const step = event.key === 'ArrowDown' ? 1 : -1;
-          focusItem(menu, entries[(index + step + entries.length) % entries.length]);
+          stepItem(menu, entries, event.key === 'ArrowDown' ? 1 : -1);
         }
       },
       { signal: lifetime.signal },

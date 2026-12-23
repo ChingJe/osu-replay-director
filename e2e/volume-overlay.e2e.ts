@@ -451,6 +451,7 @@ describe('the volume display in the studio', () => {
     await page.waitForFunction(() => window.__ordTestPreview!.snapshot().audio.gain === 0);
     // Master is not the studio’s: it is not muted.
     expect((await stored()).master).toBe(33);
+    await calm();
     await page.keyboard.press('Alt+ArrowDown');
     expect(await page.getAttribute('[data-studio="listen-mute"]', 'aria-pressed')).toBe('true');
     await calm();

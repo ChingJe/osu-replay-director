@@ -26,7 +26,7 @@ import {
 const PROBE_MAIN = `
 const { app, BrowserWindow } = require('electron');
 globalThis.ordProbe = app.whenReady().then(async () => {
-  const win = new BrowserWindow({ show: false });
+  const win = new BrowserWindow({ show: false, frame: false, thickFrame: false });
   await win.loadURL('about:blank');
   const renderer = await win.webContents.executeJavaScript(\`(() => {
     const gl = document.createElement('canvas').getContext('webgl2');

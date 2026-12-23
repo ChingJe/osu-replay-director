@@ -138,6 +138,11 @@ describe('backgroundWindowOptions', () => {
     });
   });
 
+  it('adds nothing on any platform when windows are not in the background', () => {
+    for (const platform of ['win32', 'linux'] as const)
+      expect(backgroundWindowOptions(false, displays, primary, 800, 600, platform)).toEqual({});
+  });
+
   it('is fully transparent on Windows only', () => {
     expect(backgroundWindowOptions(true, displays, primary, 800, 600, 'win32').opacity).toBe(0);
     expect(backgroundWindowOptions(true, displays, primary, 800, 600, 'linux')).not.toHaveProperty(
@@ -184,11 +189,20 @@ describe('ignoreMouseInsideScreen', () => {
 });
 
 describe('invisibleWindowOptions', () => {
-  it('makes a window transparent from its creation, only for a background window on Windows', () => {
-    expect(invisibleWindowOptions(true, 'win32')).toEqual({ opacity: 0 });
-    expect(invisibleWindowOptions(false, 'win32')).toEqual({});
-    expect(invisibleWindowOptions(true, 'linux')).toEqual({});
-    expect(invisibleWindowOptions(true, 'darwin')).toEqual({});
+  it('makes a background window on Windows transparent and frameless, sized as its content', () => {
+    expect(invisibleWindowOptions(true, 1280, 800, 'win32')).toEqual({
+      opacity: 0,
+      frame: false,
+      thickFrame: false,
+      width: 1264,
+      height: 761,
+    });
+  });
+
+  it('changes nothing of the windows a person uses, nor of any window elsewhere', () => {
+    expect(invisibleWindowOptions(false, 1280, 800, 'win32')).toEqual({});
+    expect(invisibleWindowOptions(true, 1280, 800, 'linux')).toEqual({});
+    expect(invisibleWindowOptions(true, 1280, 800, 'darwin')).toEqual({});
   });
 });
 

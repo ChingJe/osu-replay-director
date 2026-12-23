@@ -105,6 +105,7 @@ export class VolumeControl {
           role: 'dialog',
           'aria-label': 'Volume',
           'data-volume': 'popover',
+          tabindex: '-1',
         },
       },
       [el('h4', { text: 'Volume' }), ...rows],

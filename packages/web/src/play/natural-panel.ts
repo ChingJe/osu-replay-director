@@ -177,6 +177,7 @@ export class NaturalPanel {
           id: NATURAL_PANEL_ID,
           'aria-label': 'Natural cursor options',
           'data-natural': 'panel',
+          tabindex: '-1',
         },
       },
       [

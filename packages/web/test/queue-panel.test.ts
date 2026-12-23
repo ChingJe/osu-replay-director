@@ -124,6 +124,24 @@ describe('the export queue panel', () => {
     expect(rowOf('b').querySelector('[data-queue-warnings]')).toBeNull();
   });
 
+  it('closes at Esc, unless a dialog is over it', () => {
+    openPanel([item('a', 'queued')]);
+    const panel = rowOf('a').closest('[hidden], .queue-panel')!;
+    const pressEscape = (): boolean => {
+      const event = { code: 'Escape', preventDefault: vi.fn(), stopPropagation: vi.fn() };
+      (onWindow.get('keydown') as unknown as (event: object) => void)(event);
+      return event.preventDefault.mock.calls.length > 0;
+    };
+    const dialog = new FakeElement('dialog');
+    dialog.showModal();
+    FakeElement.body.append(dialog);
+    expect(pressEscape()).toBe(false);
+    expect(panel.hidden).toBe(false);
+    dialog.remove();
+    expect(pressEscape()).toBe(true);
+    expect(panel.hidden).toBe(true);
+  });
+
   it('keeps the icon of the pause button until the queue is paused or goes on', () => {
     openPanel([item('a', 'running')]);
     const pause = (): FakeElement =>

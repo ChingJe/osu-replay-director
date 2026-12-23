@@ -1,6 +1,7 @@
 /**
  * The header's `16:9 | 9:16`: which of the play's versions is open, by its shape. The other side
- * opens the version of that shape edited last, or asks what a vertical one starts from.
+ * opens the version of that shape edited last; without one a horizontal one is started, and what a
+ * vertical one starts from is asked.
  */
 
 import { shapeOfVersion } from '@ord/core';
@@ -22,7 +23,6 @@ const SIDES = [
   ['horizontal', '16:9'],
   ['vertical', '9:16'],
 ] as const;
-const NO_HORIZONTAL = 'No 16:9 version of this replay';
 
 export class ShapeSwitch {
   readonly element: HTMLElement;
@@ -33,8 +33,6 @@ export class ShapeSwitch {
   private running: Asked | null = null;
   /** What a vertical version is being made for. */
   private making: Asked | null = null;
-  /** The last look at the versions; a later one replaces what it finds. */
-  private look: object | null = null;
   /** The version the element was brought up to date for. */
   private shownFor = '';
 
@@ -81,8 +79,10 @@ export class ShapeSwitch {
       );
       if (there !== undefined) {
         if (await file.switchTo(there.id, goesOn)) this.o.toast(`Opened ‘${file.name()}’`);
-      } else if (shape === 'horizontal') this.o.toast(NO_HORIZONTAL);
-      else this.askStart();
+      } else if (shape === 'vertical') this.askStart();
+      else if (await file.startHorizontal(goesOn)) {
+        this.o.toast('Started a new 16:9 version. The 9:16 version is unchanged.', 'success');
+      }
     });
   }
 
@@ -154,35 +154,10 @@ export class ShapeSwitch {
     for (const [side] of SIDES) {
       this.buttons[side].setAttribute('aria-pressed', String(side === shape));
     }
-    if (shape === 'horizontal') {
-      this.look = null;
-      this.setHorizontalThere(true);
-      return;
-    }
-    const mine = {};
-    this.look = mine;
-    file.versions().then(
-      (versions) => {
-        if (this.look !== mine) return;
-        this.setHorizontalThere(
-          versions.some((version) => shapeOfVersion(version) === 'horizontal'),
-        );
-      },
-      // Not known: pressing it looks again, and says what is wrong.
-      () => this.look === mine && this.setHorizontalThere(true),
-    );
-  }
-
-  private setHorizontalThere(there: boolean): void {
-    const button = this.buttons.horizontal;
-    button.setAttribute('aria-disabled', String(!there));
-    if (there) delete button.dataset.tip;
-    else button.dataset.tip = NO_HORIZONTAL;
   }
 
   dispose(): void {
     if (this.running?.() === true) this.o.file.stay();
-    this.look = null;
     this.stop();
   }
 }

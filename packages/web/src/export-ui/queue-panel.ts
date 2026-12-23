@@ -4,6 +4,7 @@ import { hasUnnamedVideo, isFinishedItem, progressShare } from '@ord/core';
 import type { ExportQueueItem, ExportQueueState } from '@ord/core';
 import { el, placeChildren } from '../dom.ts';
 import { call, onEvent } from '../ipc.ts';
+import { dialogHasKeys } from '../keys/control-keys.ts';
 import { icon } from '../ui/icons.ts';
 import { showLongNotice } from '../ui/long-notice.ts';
 import { showToast } from '../ui/toast.ts';
@@ -204,7 +205,7 @@ export function createQueuePanel(failures = queueFailures): QueuePanel {
   window.addEventListener(
     'keydown',
     (event) => {
-      if (open && event.code === 'Escape') {
+      if (open && event.code === 'Escape' && !dialogHasKeys(null)) {
         event.stopPropagation();
         event.preventDefault();
         setOpen(false);

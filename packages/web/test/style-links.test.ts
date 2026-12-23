@@ -86,6 +86,28 @@ describe('the follower of the style folders', () => {
     links.dispose();
   });
 
+  it('follows none for a draft begun in place of the project, and gives none to its file', async () => {
+    let id: string | null = 'p1';
+    const answer = { states: [folder(1, 1)], fail: false };
+    const link = port(answer);
+    const links = new StyleLinks(() => id, link.value);
+    links.attach(stateWithClip().state);
+    links.sync(false);
+    await until(() => links.states().length === 1);
+    id = null;
+    answer.states = [];
+    links.startOver();
+    expect(links.states()).toEqual([]);
+    links.attach(stateWithClip().state);
+    links.sync(false);
+    await settle();
+    id = 'p2';
+    links.sync(true);
+    await settle();
+    expect(link.asked).toEqual(['follow p1 false', 'follow null false', 'follow p2 true']);
+    links.dispose();
+  });
+
   it('draws clips of the link in the version shown, and takes only a newer state', async () => {
     const { state, id } = stateWithClip();
     const link = port({ states: [folder(1, 1)], fail: false });

@@ -3,7 +3,7 @@
  * machine. Automated runs on a desktop set `ORD_TEST_BACKGROUND_WINDOWS=1` (a packaged build
  * never reads it): windows open at their normal size, without the focus, have no taskbar button
  * (so the taskbar cannot flash), and keep rendering at full rate while they are covered by other
- * windows or not focused. On Windows they are also fully transparent (see
+ * windows or not focused. On Windows they are also fully transparent and have no frame (see
  * `invisibleWindowOptions`). With a second screen that is large enough for the window, they sit
  * at its top-left corner and let the mouse through (see `ignoreMouseInsideScreen`): a frame of a
  * window placed entirely off every screen was seen for an instant at the top-left of the primary
@@ -84,25 +84,35 @@ export function backgroundPosition(
   return { x: left - width - OUTSIDE_MARGIN, y: top };
 }
 
+/** What a window's frame adds around its content on Windows at 100% scale, without a menu bar. */
+const WINDOWS_FRAME = { width: 16, height: 39 };
+
 /**
- * The option that makes a window fully transparent from its very creation, when `background` is
- * set. On Windows that makes it a layered window with alpha 0: the system composes nothing of
- * it, so even a frame presented before the window is moved off the screens (Chromium
- * sometimes fits a new window to a display for an instant, during its construction) shows
- * nothing. The page is drawn as usual. Electron implements `opacity` on Windows and macOS only,
- * so elsewhere (the virtual display of the Linux runs, where nothing is ever visible) the window
- * is left as it is.
+ * On Windows, alpha 0 from creation (Chromium may fit a new window to a display for an instant) and
+ * no frame, whose shadow and opening animation Windows 11 may draw in the wrong place.
+ * `width` × `height` is the size with a frame; the content keeps the size it has inside one.
  */
 export function invisibleWindowOptions(
   background: boolean,
+  width: number,
+  height: number,
   platform: NodeJS.Platform = process.platform,
 ): BrowserWindowConstructorOptions {
-  return background && platform === 'win32' ? { opacity: 0 } : {};
+  return background && platform === 'win32'
+    ? {
+        opacity: 0,
+        frame: false,
+        thickFrame: false,
+        width: width - WINDOWS_FRAME.width,
+        height: height - WINDOWS_FRAME.height,
+      }
+    : {};
 }
 
 /**
  * The window options that keep a window out of the taskbar and away from the primary screen
- * when `background` is set; `displays` are the screens' bounds.
+ * when `background` is set; `displays` are the screens' bounds. Spread them after the window's
+ * own `width` and `height`, which they may replace.
  */
 export function backgroundWindowOptions(
   background: boolean,
@@ -116,7 +126,7 @@ export function backgroundWindowOptions(
     ? {
         skipTaskbar: true,
         ...backgroundPosition(displays, primary, width, height),
-        ...invisibleWindowOptions(background, platform),
+        ...invisibleWindowOptions(background, width, height, platform),
       }
     : {};
 }
