@@ -1,11 +1,12 @@
 /** What a video's clips draw of the website, by their styles and the values typed over. */
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_STYLES, beatmapFieldsOf, playerFieldsOf } from '@ord/core';
-import type { PlayerOverrides } from '@ord/core';
+import { BUILTIN_STYLES, beatmapFieldsOf, newThumbnailDesign, playerFieldsOf } from '@ord/core';
+import type { PlayerOverrides, StyleDefinition } from '@ord/core';
 import { cardClipsOf, styledClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
 import { beatmapNeeds, ownerOf, playerNeeds, videoNeeds } from '../src/project/website-needs.ts';
 import { currentStyles } from '../src/render/pack/installed-packs.ts';
+import { thumbnailPlayerNeeds } from '../src/thumbnail/website-places.ts';
 import { newTimeline } from './project-fixtures.ts';
 
 type StyledClip = ElementClip | SceneClip;
@@ -35,9 +36,26 @@ function typeOver(clip: StyledClip): void {
   const player = playerFieldsOf(styles, ownerOf(clip)).map((field) => [field, null]);
   const beatmap = beatmapFieldsOf(styles, ownerOf(clip)).map((field) => [field, null]);
   Object.assign(clip, {
-    player: Object.fromEntries(player.filter(([field]) => field !== 'badges')),
+    player: Object.fromEntries(player),
     beatmap: Object.fromEntries(beatmap),
   });
+}
+
+/** A picture of the user's, whatever it is. */
+const OWN_PICTURE = {} as NonNullable<PlayerOverrides['avatar']>;
+
+const profileStyles = BUILTIN_STYLES.styles.filter((style) => (style.players?.length ?? 0) > 0);
+
+/** A clip drawn in `style`, every value of the player it shows typed over. */
+function typedClip(style: StyleDefinition): StyledClip {
+  const card = style.type === 'playerCard' || style.type === 'results';
+  const clip = {
+    ...(card ? { kind: 'scene', scene: style.type } : { kind: 'element', type: style.type }),
+    styleId: style.id,
+    options: {},
+  } as StyledClip;
+  typeOver(clip);
+  return clip;
 }
 
 describe('what a video draws of the website', () => {
@@ -63,13 +81,25 @@ describe('what a video draws of the website', () => {
 
   it('is nothing once every value the website gives is typed', () => {
     expect(needsOf(only('beatmapCard', typeOver))).toEqual(NOTHING);
-    // Badges and monthly plays of one's own are put on the website's, not in place of them.
-    const card = only('playerCard', typeOver);
-    const [clip] = cardClipsOf(card);
-    const added = playerFieldsOf(currentStyles(), ownerOf(clip!)).some(
-      (field) => field === 'badges' || field === 'monthly',
-    );
-    expect(needsOf(card).player).toBe(added);
+    expect(needsOf(only('playerCard', typeOver))).toEqual(NOTHING);
+  });
+
+  it('is still the pictures of a board’s rows once the player’s own picture is chosen', () => {
+    const faces = only('leaderboard', (clip) => {
+      clip.styleId = 'builtin:leaderboard.arc';
+      clip.player = { avatar: OWN_PICTURE };
+    });
+    expect(needsOf(faces).player).toBe(true);
+    expect(playerNeeds(currentStyles(), styledClipsOf(faces)).player).toBe(false);
+  });
+
+  it('counts the best scores a card lists, which no field of its Player section has', () => {
+    const card = only('results', typeOver);
+    expect(needsOf(card)).toMatchObject({ player: false, topPlays: true });
+    expect(playerNeeds(currentStyles(), cardClipsOf(card))).toMatchObject({
+      player: false,
+      topPlays: false,
+    });
   });
 
   it('asks no board of a board that lists this computer’s replays alone', () => {
@@ -121,6 +151,35 @@ describe('what the Player section of some clips draws', () => {
       untyped: false,
     });
   });
+
+  it('has styles of every type that reads the profile to try', () => {
+    expect(new Set(profileStyles.map((style) => style.type))).toEqual(
+      new Set(['playerCard', 'results', 'thumbnail', 'leaderboard', 'mapInfo', 'playerInfo', 'health']),
+    );
+  });
+
+  it.each(profileStyles.filter((style) => style.type !== 'thumbnail'))(
+    'lacks nothing once every field of $id is typed',
+    (style) => {
+      expect(playerNeeds(currentStyles(), [typedClip(style)])).toMatchObject({
+        player: false,
+        topPlays: false,
+        untyped: false,
+      });
+    },
+  );
+
+  it.each(profileStyles.filter((style) => style.type === 'thumbnail'))(
+    'lacks nothing once every value of $id is typed',
+    ({ id }) => {
+      const design = {
+        ...newThumbnailDesign(),
+        styleId: id,
+        player: { avatar: OWN_PICTURE, country: null },
+      };
+      expect(thumbnailPlayerNeeds(design)).toMatchObject({ player: false, untyped: false });
+    },
+  );
 
   it('shows nothing of the profile for a style that reads none', () => {
     const [clip] = styledClipsOf(only('score'));

@@ -35,7 +35,7 @@ export const NO_NEEDS: WebsiteNeeds = Object.freeze({
   boards: Object.freeze([]),
 });
 
-/** The fields whose own values are put on the website's instead of in place of them. */
+/** Fields where a clip's own values leave some of the website's drawn: an export needs those. */
 const ADDED_TO: ReadonlySet<PlayerField> = new Set(['badges', 'monthly']);
 const OF_THE_PLAY: ReadonlySet<PlayerField> = new Set(['name', 'place']);
 
@@ -65,7 +65,17 @@ function shownProfileFields(styles: StyleRegistry, clip: StyledClip): PlayerFiel
   return playerFieldsOf(styles, ownerOf(clip)).filter((field) => !OF_THE_PLAY.has(field));
 }
 
-/** The values of the website's profile `clip` draws: those it has none of its own for. */
+/** The fields of the Player section the website is still to fill in for `clip`. */
+function untypedFields(styles: StyleRegistry, clip: StyledClip): PlayerField[] {
+  const pictures = picturesOf(clip);
+  return shownProfileFields(styles, clip).filter(
+    (field) =>
+      clip.player?.[field] === undefined &&
+      (field !== 'avatar' || pictures.player || pictures.rows),
+  );
+}
+
+/** The values of the website's profile `clip` draws, for what an export's video lacks of them. */
 export function profileFields(styles: StyleRegistry, clip: StyledClip): PlayerField[] {
   const pictures = picturesOf(clip);
   return shownProfileFields(styles, clip).filter((field) => {
@@ -90,7 +100,7 @@ export function topPlayNames(styles: StyleRegistry, clip: StyledClip): readonly 
 }
 
 export function drawsTopPlays(styles: StyleRegistry, clip: StyledClip): boolean {
-  return topPlayNames(styles, clip).length > 0 || profileFields(styles, clip).includes('ppGain');
+  return topPlayNames(styles, clip).length > 0 || untypedFields(styles, clip).includes('ppGain');
 }
 
 /** Whether `clip` ranks the play on a board: a card whose place is typed, and lists no rows, does not. */
@@ -106,11 +116,13 @@ function websiteBoards(queries: readonly Readonly<BoardQuery>[]): Readonly<Board
   return [...new Map(found.map((query) => [boardQueryKey(query), query])).values()];
 }
 
+/** What the Player section of `clips` lacks: only what it has a field for. */
 export function playerNeeds(styles: StyleRegistry, clips: readonly StyledClip[]): WebsiteNeeds {
+  const fields = clips.map((clip) => untypedFields(styles, clip));
   return {
     ...NO_NEEDS,
-    player: clips.some((clip) => profileFields(styles, clip).length > 0),
-    topPlays: clips.some((clip) => drawsTopPlays(styles, clip)),
+    player: fields.some((own) => own.length > 0),
+    topPlays: fields.some((own) => own.includes('ppGain')),
     untyped: clips.some(
       (clip) =>
         shownProfileFields(styles, clip).length > 0 && overriddenFields(clip.player).length === 0,
@@ -145,10 +157,10 @@ export function videoNeeds(
   const ranked = clips.filter(
     (clip) => drawsBoard(styles, clip) && (clip.kind !== 'scene' || drawsPlace?.(clip) !== false),
   );
-  const { player, topPlays } = playerNeeds(styles, clips);
+  // The pictures of a board's rows and a card's best scores have no field: only the video lacks them.
   return {
-    player,
-    topPlays,
+    player: playerNeeds(styles, clips).player || clips.some((clip) => picturesOf(clip).rows),
+    topPlays: clips.some((clip) => drawsTopPlays(styles, clip)),
     beatmap: clips.some((clip) => drawsBeatmap(styles, clip, page ?? 'not known')),
     boards: websiteBoards(ranked.map((clip) => boardQueryOf(styles, ownerOf(clip)))),
   };
