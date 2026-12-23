@@ -83,6 +83,7 @@ export interface ThumbnailWorkspaceConfig {
   replayMods(): readonly string[];
   /** The data of the project's own play. */
   projectData(query: Readonly<BoardQuery>): Promise<SourceData>;
+  save<T>(draw: (design: Readonly<ThumbnailDesign>) => Promise<T>): Promise<T | null>;
   readonly layoutPresets: LayoutPresetLibrary;
   pictures(): readonly AssetRef[];
   toast(message: string, kind?: ToastKind): void;
@@ -726,8 +727,10 @@ export class ThumbnailWorkspace {
     this.exportButton.disabled = true;
     const { toast } = this.config;
     try {
-      await Promise.all([loadThumbnailFonts(), this.sources.ready()]);
-      const saved = await exportThumbnail(this.scene(), this.size);
+      const saved = await this.config.save(async (design) => {
+        await Promise.all([loadThumbnailFonts(), this.sources.ready()]);
+        return exportThumbnail({ ...this.scene(), design }, this.size);
+      });
       if (saved !== null) toast(saved.told, saved.kind);
     } catch (error) {
       console.error(error);

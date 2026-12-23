@@ -163,6 +163,7 @@ describe('the look a new project starts with when its layout preset is listed', 
       invoke: async (channel) => {
         calls.push(channel);
         if (channel === 'library.listSkins') return { ok: true, value: SKINS } as IpcResult<never>;
+        if (channel === 'library.unlistedSkins') return { ok: true, value: [] } as IpcResult<never>;
         if (channel === 'layoutPresets.get' && read === 'readable') {
           return { ok: true, value: SAMPLE } as IpcResult<never>;
         }

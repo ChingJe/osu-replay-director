@@ -9,11 +9,11 @@
 import { MusicPlayer } from '../audio/music-player.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
 import { followVolume } from '../audio/volume-sync.ts';
-import { DEFAULT_SKIN_ID, REFERENCE_FRAMES, referenceFrameOf } from '@ord/core';
+import { DEFAULT_SKIN_ID, shapeOfSize } from '@ord/core';
 import type { AppliedMod } from '@ord/core';
 import type { SkinEnvironment } from '@ord/core/edit';
-import { sameLook } from '../project/load-look.ts';
 import type { LoadLook } from '../project/load-look.ts';
+import { mountAgain } from './mount-again.ts';
 import { lookOfOptions, withProjectAuto, withProjectLook } from './project-look.ts';
 import { ProjectSkins } from './project-skins.ts';
 import { PlayerPlays } from './player-plays.ts';
@@ -342,10 +342,17 @@ function mountOnce(
     }
     // The renderer keeps the frame it was made with: another version's can have another shape.
     const drawn = controller.current?.renderer.frameLayout.frame;
-    const reshaped =
-      drawn !== undefined && referenceFrameOf(drawn) !== REFERENCE_FRAMES[project.shape];
-    if (reshaped || !sameLook(looks.wantedLook(), loadedAs)) {
-      reload(ctx.here());
+    const frame = drawn === undefined ? null : shapeOfSize(drawn);
+    const { skins } = looks;
+    const again = mountAgain(
+      { frame, look: loadedAs },
+      project.shape,
+      looks.wantedLook(),
+      skins.held,
+    );
+    if (again !== 'keep') {
+      if (again === 'later') skins.followLater();
+      else reload(ctx.here());
       return;
     }
     // Auto's cursor is worked out again in place: the project's, after an undo or a layout preset.
@@ -395,6 +402,7 @@ function mountOnce(
       showLoadedPlayback(ctx, loaded, setup, resume, watchContext);
       looks.skins.shown({
         reload: () => reload(ctx.here()),
+        follow: syncLook,
         studioOpen: () => ctx.loaded?.studio.active ?? false,
         playing: () => controller.playing,
       });

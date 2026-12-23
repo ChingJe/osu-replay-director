@@ -18,7 +18,6 @@ import {
 } from '../../ipc.ts';
 import { DifficultyLoader } from '../../library/difficulty-loader.ts';
 import { describeError, describeIpcError, importSummary } from '../../messages.ts';
-import { DEFAULT_PREFS } from '../../prefs/prefs.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import { currentBackdrop } from '../../ui/appearance.ts';
 import { createBackdrop } from '../../ui/backdrop.ts';
@@ -28,7 +27,7 @@ import { ItemActions } from './item-actions.ts';
 import { LibraryData } from './library-data.ts';
 import { LibraryDetail } from '../detail/library-detail-view.ts';
 import { listenFileDrops, listenLibraryKeys } from './library-input.ts';
-import { pickSkin } from './library-model.ts';
+import { SettingsSkin } from './settings-skin.ts';
 import { LibrarySelection } from './library-selection.ts';
 import { askImportVideos } from '../import/import-videos-dialog.ts';
 import { chooseImportVideos } from '../import/import-videos.ts';
@@ -85,16 +84,19 @@ export class LibraryScreen {
     this.options = options;
     this.prefs = { ...options.prefs };
     this.state = options.position ?? initialState(this.prefs.library);
+    const settingsSkin = new SettingsSkin({
+      chosen: () => this.prefs.skinId,
+      change: (skinId) => {
+        if (!this.disposed) this.update({ skinId });
+      },
+    });
     this.data = new LibraryData({
       state: () => this.state,
       setState: (next) => {
         this.state = next;
       },
       render: () => this.render(),
-      onSkins: (skins) => {
-        const skinId = pickSkin(skins, this.prefs.skinId, DEFAULT_PREFS.skinId);
-        if (skinId !== null && skinId !== this.prefs.skinId) this.update({ skinId });
-      },
+      onSkins: (skins) => void settingsSkin.listed(skins),
       onListed: (firstShow) => {
         this.detail.online.listed();
         if (firstShow) {

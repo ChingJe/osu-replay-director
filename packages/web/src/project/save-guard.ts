@@ -6,23 +6,30 @@
 
 import { prefsBlocked, flushPrefs } from '../prefs/prefs-store.ts';
 import { saveProblem } from '../save-problems.ts';
-import { settleProjects } from './project-files.ts';
+import { settleProjects, writeStatusOf } from './project-files.ts';
 
 /** Less than the main process gives a page that closes before it closes it unasked (`CLOSE_TIMEOUT_MS`). */
 const SETTLE_LIMIT_MS = 5000;
 
-/**
- * Writes the projects and the settings waiting; whether everything is saved now. False as well when
- * that is not over within {@link SETTLE_LIMIT_MS} (a folder that does not answer).
- */
-export async function settleSaves(): Promise<boolean> {
+/** Whether `writes` are over within {@link SETTLE_LIMIT_MS} (a folder may not answer). */
+async function overInTime(...writes: Promise<void>[]): Promise<boolean> {
   let limit: ReturnType<typeof setTimeout> | undefined;
   const inTime = await Promise.race([
-    Promise.all([settleProjects(), flushPrefs()]).then(() => true),
+    Promise.all(writes).then(() => true),
     new Promise<false>((resolve) => (limit = setTimeout(resolve, SETTLE_LIMIT_MS, false))),
   ]);
   clearTimeout(limit);
-  return inTime && saveProblem() === null;
+  return inTime;
+}
+
+/** Writes the projects and the settings waiting; whether everything is saved now. */
+export async function settleSaves(): Promise<boolean> {
+  return (await overInTime(settleProjects(), flushPrefs())) && saveProblem() === null;
+}
+
+/** Writes the projects waiting; whether the one of the id `idOf` gives then is saved now. */
+export async function settleProject(idOf: () => string | null): Promise<boolean> {
+  return (await overInTime(settleProjects())) && !writeStatusOf(idOf()).unwritten;
 }
 
 /**

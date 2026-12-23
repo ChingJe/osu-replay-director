@@ -14,7 +14,7 @@
 import { sameData } from '@ord/core';
 import type { LayoutPreset, SkinInfo, StoredLayoutPreset } from '@ord/core';
 import type { PlayfieldSeed } from '@ord/core/edit';
-import { call } from '../ipc.ts';
+import { skinsToName } from '../skin/absent-skins.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { selectedLayoutPreset } from '../prefs/prefs-store.ts';
 import { layoutPresetIdOf, readLayoutPreset } from './layout-preset-library.ts';
@@ -72,7 +72,7 @@ export class StartSeedSource implements StartLookSource {
    * have.
    */
   async load(then?: () => void): Promise<void> {
-    const skins = call('library.listSkins', {}).then(
+    const skins = skinsToName().then(
       (list) => {
         this.skins = list;
       },

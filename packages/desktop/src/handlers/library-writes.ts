@@ -14,6 +14,7 @@ export const LIBRARY_WRITES = {
   'library.listBeatmapSets': NOTHING,
   'library.listSkins': NOTHING,
   'library.skinPresence': NOTHING,
+  'library.unlistedSkins': NOTHING,
   'library.beatmapSetManifest': NOTHING,
   'library.skinManifest': NOTHING,
   'library.listReplays': NOTHING,
