@@ -2,6 +2,8 @@ import { VISOR_THEME } from '../../../theme/theme.ts';
 import { VISOR_INKS } from '../visor-inks.ts';
 import type { SetTokens } from './token-types.ts';
 
+const EDGE = { colour: VISOR_INKS.edge, shape: 3 } as const;
+
 /**
  * Visor: an instrument panel. No plates: corner brackets round each module, tick scales, a
  * monospaced face for everything, a teal phosphor accent, and a thin dark edge round every text
@@ -16,6 +18,12 @@ export const VISOR_TOKENS: SetTokens = {
   fitSpacing: 0.16,
   shadow: null,
   outline: { width: 1, colour: VISOR_INKS.edge },
+  edges: {
+    health: { ...EDGE, shape: 2, scale: 1 },
+    hitError: { ...EDGE, scale: 2.92 },
+    accuracy: { ...EDGE, scale: 2 },
+    strainGraph: { plate: `alpha(${VISOR_INKS.edge}, 0.8)` },
+  },
   slant: 0,
   ink: null,
   numberWeight: 600,

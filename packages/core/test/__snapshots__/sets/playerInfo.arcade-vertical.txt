@@ -1,8 +1,8 @@
 ## normal
-group#known 0,0 528x168
-  polygon#name-slab 164,6 0x0 4 points 0,0..20,54 #5000153955 closed fill #111111
-  text#name 346,47 0x0 "Player" display 40 w900 center/baseline #ffffff shadow 4,4 blur 0 #000000
-  group#line 190,66 338x44
+group#known 0,0 584x168
+  polygon#name-slab 164,6 0x0 4 points 0,0..20,54 #4a7592ba31 closed fill #111111
+  text#name 374,47 0x0 "Player" display 40 w900 center/baseline #ffffff shadow 4,4 blur 0 #000000
+  group#line 190,66 394x44
     group#line-fit 0,0 268x44
       group#rank-part 0,0 154x44
         polygon#rank-slab 0,0 0x0 4 points 0,0..16,44 #e106284609 closed fill #ffffff
@@ -27,10 +27,10 @@ group#known 0,0 528x168
     rect#hurt 0,0 112x112 fill none stroke 8 #ff6b6b opacity 0
 
 ## low-health
-group#known 0,0 528x168
-  polygon#name-slab 164,6 0x0 4 points 0,0..20,54 #5000153955 closed fill #111111
-  text#name 346,47 0x0 "Player" display 40 w900 center/baseline #ffffff shadow 4,4 blur 0 #000000
-  group#line 190,66 338x44
+group#known 0,0 584x168
+  polygon#name-slab 164,6 0x0 4 points 0,0..20,54 #4a7592ba31 closed fill #111111
+  text#name 374,47 0x0 "Player" display 40 w900 center/baseline #ffffff shadow 4,4 blur 0 #000000
+  group#line 190,66 394x44
     group#line-fit 0,0 268x44
       group#rank-part 0,0 154x44
         polygon#rank-slab 0,0 0x0 4 points 0,0..16,44 #e106284609 closed fill #ffffff
@@ -55,10 +55,10 @@ group#known 0,0 528x168
     rect#hurt 0,0 112x112 fill none stroke 8 #ff6b6b opacity 0
 
 ## after-break
-group#known 0,0 528x168
-  polygon#name-slab 164,6 0x0 4 points 0,0..20,54 #5000153955 closed fill #111111
-  text#name 346,47 0x0 "Player" display 40 w900 center/baseline #ffffff shadow 4,4 blur 0 #000000
-  group#line 190,66 338x44
+group#known 0,0 584x168
+  polygon#name-slab 164,6 0x0 4 points 0,0..20,54 #4a7592ba31 closed fill #111111
+  text#name 374,47 0x0 "Player" display 40 w900 center/baseline #ffffff shadow 4,4 blur 0 #000000
+  group#line 190,66 394x44
     group#line-fit 0,0 268x44
       group#rank-part 0,0 154x44
         polygon#rank-slab 0,0 0x0 4 points 0,0..16,44 #e106284609 closed fill #ffffff
@@ -83,10 +83,10 @@ group#known 0,0 528x168
     rect#hurt 0,0 112x112 fill none stroke 8 #ff6b6b opacity 0.75
 
 ## kiai-beat
-group#known 0,0 528x168
-  polygon#name-slab 164,6 0x0 4 points 0,0..20,54 #5000153955 closed fill #111111
-  text#name 346,47 0x0 "Player" display 40 w900 center/baseline #ffffff shadow 4,4 blur 0 #000000
-  group#line 190,66 338x44
+group#known 0,0 584x168
+  polygon#name-slab 164,6 0x0 4 points 0,0..20,54 #4a7592ba31 closed fill #111111
+  text#name 374,47 0x0 "Player" display 40 w900 center/baseline #ffffff shadow 4,4 blur 0 #000000
+  group#line 190,66 394x44
     group#line-fit 0,0 268x44
       group#rank-part 0,0 154x44
         polygon#rank-slab 0,0 0x0 4 points 0,0..16,44 #e106284609 closed fill #ffffff
@@ -112,10 +112,10 @@ group#known 0,0 528x168
   ellipse#kiai-ring 14,14 140x140 fill none stroke 3 #c6f432
 
 ## no-api
-group#known 0,0 528x168
-  polygon#name-slab 164,6 0x0 4 points 0,0..20,54 #5000153955 closed fill #111111
-  text#name 346,47 0x0 "Player" display 40 w900 center/baseline #ffffff shadow 4,4 blur 0 #000000
-  group#line 190,66 338x44
+group#known 0,0 584x168
+  polygon#name-slab 164,6 0x0 4 points 0,0..20,54 #4a7592ba31 closed fill #111111
+  text#name 374,47 0x0 "Player" display 40 w900 center/baseline #ffffff shadow 4,4 blur 0 #000000
+  group#line 190,66 394x44
     group#line-fit 0,0 114x44
       group#mods 0,0 114x44
         group#mods-list 0,0 0x44
@@ -132,10 +132,10 @@ group#known 0,0 528x168
     rect#hurt 0,0 112x112 fill none stroke 8 #ff6b6b opacity 0
 
 ## no-performance
-group#known 0,0 528x168
-  polygon#name-slab 164,6 0x0 4 points 0,0..20,54 #5000153955 closed fill #111111
-  text#name 346,47 0x0 "Player" display 40 w900 center/baseline #ffffff shadow 4,4 blur 0 #000000
-  group#line 190,66 338x44
+group#known 0,0 584x168
+  polygon#name-slab 164,6 0x0 4 points 0,0..20,54 #4a7592ba31 closed fill #111111
+  text#name 374,47 0x0 "Player" display 40 w900 center/baseline #ffffff shadow 4,4 blur 0 #000000
+  group#line 190,66 394x44
     group#line-fit 0,0 268x44
       group#rank-part 0,0 154x44
         polygon#rank-slab 0,0 0x0 4 points 0,0..16,44 #e106284609 closed fill #ffffff

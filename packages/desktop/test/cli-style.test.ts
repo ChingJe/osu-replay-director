@@ -188,13 +188,20 @@ describe('the commands', () => {
       ).toBe(0);
       // Each style of the folder is a built-in pack under the id of the folder's namespace.
       const expected: string[] = [];
+      const { elements } = JSON.parse(await readFile(path.join(folder, 'layout.json'), 'utf8')) as {
+        elements: Record<string, { options?: Record<string, unknown> }>;
+      };
       const files = await readdir(folder, { recursive: true });
       for (const file of files.filter((entry) => path.basename(entry) === 'style.json')) {
-        const { id } = JSON.parse(await readFile(path.join(folder, file), 'utf8')) as {
+        const { id, type } = JSON.parse(await readFile(path.join(folder, file), 'utf8')) as {
           id: string;
+          type: string;
         };
         const pack = id.replace(/^mine:/, 'builtin:');
         for (const known of KNOWN_STYLE_WARNINGS.filter((entry) => entry.pack === pack)) {
+          const { unlessOption } = known;
+          if (unlessOption !== undefined && elements[type]?.options?.[unlessOption] === true)
+            continue;
           expected.push(`Warning: ${file.split(path.sep).join('/')}: ${known.message}`);
         }
       }

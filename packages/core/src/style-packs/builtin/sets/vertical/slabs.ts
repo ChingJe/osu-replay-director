@@ -1,5 +1,5 @@
 import type { StyleNode } from '../../../types.ts';
-import { burstFrame, burstKeyframes, shakeAnimation } from '../counters.ts';
+import { burstKeyframes, shakeAnimation, slantedBurst } from '../counters.ts';
 import { PULSE_PARAM, kiaiRing, pulseScale } from '../player-info.ts';
 import { inkText, plateInk, platePalette, slantedPlate } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
@@ -33,8 +33,8 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 96, y: 212, width: 360, height: 104 },
-  playerInfo: { x: 456, y: 206, width: 528, height: 168 },
+  mapInfo: { x: 40, y: 212, width: 416, height: 104 },
+  playerInfo: { x: 456, y: 206, width: 584, height: 168 },
   combo: { x: 120, y: 1353, width: 500, height: 158 },
   pp: { x: 632, y: 1369, width: 328, height: 136 },
   leaderboard: { x: 120, y: 1517, width: 560, height: 80 },
@@ -118,6 +118,7 @@ function song(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
 }
 
 const PICTURE = { x: 28, y: 28, side: 112 } as const;
+const SPEED_WIDTH = 81;
 const MOD = { width: 52, height: LOWER.height, gap: 0, overhang: LOWER.lean - 6 } as const;
 
 function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
@@ -128,8 +129,17 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
   const top = 6;
   const width = whole - x;
   const { height, lean } = LOWER;
-  const rankWidth = `max(164, ${RANK_LENGTH} * 13 + 82)`;
+  const rankWidth = `max(164, ${RANK_LENGTH} * 13 + 76)`;
   const lower = width - UPPER.lean - 6;
+  const modPlate = (id: string, own: number): StyleNode =>
+    slantedPlate(tokens, {
+      id,
+      side: 'right',
+      width: own + MOD.overhang,
+      height,
+      lean,
+      fill: platePalette(tokens).raised,
+    });
   return [
     {
       ...slab(
@@ -155,7 +165,7 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
       y: top + LOWER.y,
       width: lower,
       height,
-      room: lower - 22,
+      room: lower,
       gap: 0,
       keeps: '0%',
       children: [
@@ -177,7 +187,7 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
               fitId: 'rank-fit',
               width: rankWidth,
               height,
-              room: `${rankWidth} - ${2 * lean + 6}`,
+              room: `${rankWidth} - ${2 * lean}`,
               gap: 0,
               align: 'center',
               keeps: '50%',
@@ -198,14 +208,8 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
           size: 28,
           weight: 900,
           ink: inkText(tokens),
-          plate: slantedPlate(tokens, {
-            id: 'mod-plate',
-            side: 'right',
-            width: MOD.width + MOD.overhang,
-            height,
-            lean,
-            fill: platePalette(tokens).raised,
-          }),
+          plate: modPlate('mod-plate', MOD.width),
+          speed: { lead: 0, width: SPEED_WIDTH, plate: modPlate('mod-speed-plate', SPEED_WIDTH) },
         }),
       ],
     }),
@@ -341,7 +345,9 @@ function counter(tokens: SetTokens, shape: VerticalSlabs, spec: VerticalCounter)
         },
       ],
     },
-    ...(burst === null ? [] : [burstFrame(burst, box, tokens.counters.breakColour)]),
+    ...(burst === null
+      ? []
+      : [slantedBurst(burst, { width, height, lean }, tokens.counters.breakColour)]),
   ];
 }
 

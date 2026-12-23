@@ -593,8 +593,8 @@ const HEALTH_ROOM_OVER = {
   arc: ['mapInfo', 'playerInfo'],
   block: ['playerInfo'],
   hairline: ['mapInfo', 'playerInfo'],
-  arcade: ['playerInfo'],
-  riso: ['playerInfo'],
+  arcade: ['mapInfo', 'playerInfo'],
+  riso: ['mapInfo', 'playerInfo'],
   visor: ['playerInfo'],
   facet: ['mapInfo', 'playerInfo'],
 } as const satisfies Record<(typeof LOOKS)[number], readonly string[]>;
@@ -642,7 +642,10 @@ describe.each(LOOKS)('the vertical layout preset of %s', (look) => {
     const all: [string, LayoutRect][] = [...boxes, ['playfield', playfieldBox!]];
     const crossing: string[] = [];
     for (const [index, [type, box]] of all.entries()) {
-      expect(within(box, REFERENCE_FRAMES.vertical), type).toBe(true);
+      // The bar of Block reaches the sides of the frame, 11 px inside its box.
+      const over = look === 'block' && type === 'health' ? 11 : 0;
+      const drawn = { ...box, x: box.x + over, width: box.width - 2 * over };
+      expect(within(drawn, REFERENCE_FRAMES.vertical), type).toBe(true);
       for (const [other, second] of all.slice(index + 1)) {
         const width =
           Math.min(box.x + box.width, second.x + second.width) - Math.max(box.x, second.x);

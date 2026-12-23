@@ -1,11 +1,12 @@
 import { STYLE_PACK_LIMITS } from '../../../../styles/style-pack-limits.ts';
 import type { StyleNode } from '../../../types.ts';
-import { oneLine, standInPicture, starPoints } from '../../shared.ts';
-import { displayFace, platePalette, setText } from '../tokens.ts';
+import { OWN_SPEED, SPEED_TEXT, oneLine, standInPicture, starPoints } from '../../shared.ts';
+import { displayFace, inkText, platePalette, setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import { onBaseline } from './geometry.ts';
 
 export const STARS_SHOWN = 'var(--stars) and beatmap.stars.text != null';
+export const MODS_SHOWN = 'var(--showMods) and (length(play.modList) ?? 0) > 0';
 export const DIFFICULTY_SHOWN = "var(--difficulty) and (beatmap.version ?? '') != ''";
 
 /** The room of a star rating of `size` px whose characters are `advance` of the size wide in the look's font. */
@@ -192,6 +193,9 @@ export function playerPicture(
   };
 }
 
+/** Whether the mod of the item sets the speed of the play, to one of its own. */
+const SETS_SPEED = `${OWN_SPEED} and (item.acronym == 'DT' or item.acronym == 'NC' or item.acronym == 'HT' or item.acronym == 'DC')`;
+
 export function playerMods(
   tokens: SetTokens,
   spec: {
@@ -205,13 +209,16 @@ export function playerMods(
     readonly overhang?: number;
     /** What is under the acronym of a mod without an icon; the ids and when it shows are given here. */
     readonly plate: StyleNode;
+    /** The speed written `lead` px after the mod that sets it, `width` px wide. */
+    readonly speed: { readonly lead: number; readonly width: number; readonly plate?: StyleNode };
   },
 ): StyleNode {
-  const { width, height, gap, overhang = 0 } = spec;
+  const { width, height, gap, overhang = 0, speed } = spec;
+  const mark = `(item.icon != null ? ${height} * item.icon.aspect : ${width})`;
   return {
     type: 'group',
     id: 'mods',
-    visible: 'var(--showMods) and (length(play.modList) ?? 0) > 0',
+    visible: MODS_SHOWN,
     hug: true,
     height,
     children: [
@@ -228,7 +235,7 @@ export function playerMods(
         item: {
           type: 'group',
           id: 'mod',
-          width: `item.icon != null ? ${height} * item.icon.aspect : ${width}`,
+          width: `${mark} + (${SETS_SPEED} ? ${speed.lead + speed.width} : 0)`,
           height,
           children: [
             {
@@ -257,6 +264,30 @@ export function playerMods(
                 shadow: false,
               }),
               textEdge: 'cap',
+            },
+            {
+              type: 'group',
+              id: 'mod-speed',
+              visible: SETS_SPEED,
+              x: `${mark} + ${speed.lead}`,
+              children: [
+                ...(speed.plate === undefined ? [] : [speed.plate]),
+                {
+                  ...setText(tokens, {
+                    id: 'mod-speed-text',
+                    text: SPEED_TEXT,
+                    x: (speed.width + overhang) / 2,
+                    y: height / 2,
+                    align: 'center',
+                    size: spec.size,
+                    weight: spec.weight,
+                    colour: spec.ink ?? inkText(tokens),
+                    maxWidth: speed.width,
+                    shrink: 'both',
+                  }),
+                  textEdge: 'cap',
+                },
+              ],
             },
           ],
         },

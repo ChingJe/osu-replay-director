@@ -11,6 +11,7 @@ import type { ChaseTokens } from './chase-token-types.ts';
 import type { PaperInk } from './paper-token-types.ts';
 import type { PlayerRing } from './player-token-types.ts';
 import type { PlateInk } from './token-types.ts';
+import type { SwitchedEdge } from '../switched-edge.ts';
 
 /** The optional styles a set has, by the part of their ids after the set's (`track` of `combo.arc-track`). */
 export interface SetVariants {
@@ -31,6 +32,8 @@ export interface VerticalTokens {
     | VerticalPaper
     | VerticalBracket
     | VerticalCut;
+  /** The edge of the elements that have no plate, as `edges` of the set. */
+  readonly edges?: { readonly mapInfo: SwitchedEdge; readonly playerInfo: SwitchedEdge };
 }
 
 /** Leaning plates with a rule along the top, the mods on plates of their own. */

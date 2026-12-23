@@ -46,6 +46,7 @@ export const ARCADE_TOKENS: SetTokens = {
   fitSpacing: 0.04,
   shadow: { x: 3, y: 3 },
   outline: null,
+  edges: { accuracy: { colour: '#000000', scale: 2, shape: 3 } },
   slant: 16,
   ramp: { label: 13, secondary: 20, primary: 28 },
   backing: { kind: 'plate', noun: 'a leaning plate', rule: 4 },

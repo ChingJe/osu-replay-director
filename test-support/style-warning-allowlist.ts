@@ -11,6 +11,8 @@ export interface KnownWarning {
   /** The warning as the check gives it, without the file it is about. */
   readonly message: string;
   readonly reason: string;
+  /** The option that leaves the room, so that a look that turns it on is not warned. */
+  readonly unlessOption?: string;
 }
 
 /** The warning of a shape drawn `by` px past `edge` of a box `box` in the state "start". */
@@ -43,5 +45,6 @@ export const KNOWN_STYLE_WARNINGS: readonly KnownWarning[] = [
     pack: 'builtin:health.visor',
     message: pastEdge(`the rect "edge-${side}"`, 1, side, '1000 × 64'),
     reason: 'at full health the dark edge of each half of the bar starts 1 px outside the box',
+    unlessOption: 'edge',
   })),
 ];

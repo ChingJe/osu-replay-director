@@ -12,7 +12,7 @@ group#known 0,0 500x158
       group#second-fit 173.1,113.4 145.79x32
         text#second-label 0,25.6 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
         text#second-value 145.79,25.6 0x0 "520x" numbers 32 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
-  rect#burst 32.61,10.3 434.78x137.39 fill none stroke 4 #ff3d3d opacity 0
+  polygon#burst 0,0 492x150 4 points 68.41,11.78..34.69,138.22 #b169af9afe closed fill none stroke 4 #ff3d3d opacity 0
 
 ## low-health
 group#known 0,0 500x158
@@ -28,7 +28,7 @@ group#known 0,0 500x158
       group#second-fit 173.1,113.4 145.79x32
         text#second-label 0,25.6 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
         text#second-value 145.79,25.6 0x0 "520x" numbers 32 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
-  rect#burst 32.61,10.3 434.78x137.39 fill none stroke 4 #ff3d3d opacity 0
+  polygon#burst 0,0 492x150 4 points 68.41,11.78..34.69,138.22 #b169af9afe closed fill none stroke 4 #ff3d3d opacity 0
 
 ## after-break
 group#known 0,0 500x158
@@ -44,7 +44,7 @@ group#known 0,0 500x158
       group#second-fit 173.1,113.4 145.79x32
         text#second-label 0,25.6 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
         text#second-value 145.79,25.6 0x0 "520x" numbers 32 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
-  rect#burst 32.61,10.3 434.78x137.39 fill none stroke 4 #ff3d3d scale 1.05,1.05 opacity 0.66 origin 217.39,68.7
+  polygon#burst 0,0 492x150 4 points 68.41,11.78..34.69,138.22 #b169af9afe closed fill none stroke 4 #ff3d3d scale 1.05,1.05 opacity 0.66 origin 246,75
 
 ## kiai-beat
 group#known 0,0 500x158
@@ -60,7 +60,7 @@ group#known 0,0 500x158
       group#second-fit 173.1,113.4 145.79x32
         text#second-label 0,25.6 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
         text#second-value 145.79,25.6 0x0 "520x" numbers 32 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
-  rect#burst 32.61,10.3 434.78x137.39 fill none stroke 4 #ff3d3d opacity 0
+  polygon#burst 0,0 492x150 4 points 68.41,11.78..34.69,138.22 #b169af9afe closed fill none stroke 4 #ff3d3d opacity 0
 
 ## no-api
 group#known 0,0 500x158
@@ -76,7 +76,7 @@ group#known 0,0 500x158
       group#second-fit 173.1,113.4 145.79x32
         text#second-label 0,25.6 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
         text#second-value 145.79,25.6 0x0 "520x" numbers 32 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
-  rect#burst 32.61,10.3 434.78x137.39 fill none stroke 4 #ff3d3d opacity 0
+  polygon#burst 0,0 492x150 4 points 68.41,11.78..34.69,138.22 #b169af9afe closed fill none stroke 4 #ff3d3d opacity 0
 
 ## no-performance
 group#known 0,0 500x158
@@ -92,4 +92,4 @@ group#known 0,0 500x158
       group#second-fit 173.1,113.4 145.79x32
         text#second-label 0,25.6 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
         text#second-value 145.79,25.6 0x0 "520x" numbers 32 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
-  rect#burst 32.61,10.3 434.78x137.39 fill none stroke 4 #ff3d3d opacity 0
+  polygon#burst 0,0 492x150 4 points 68.41,11.78..34.69,138.22 #b169af9afe closed fill none stroke 4 #ff3d3d opacity 0

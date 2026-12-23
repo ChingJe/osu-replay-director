@@ -1,83 +1,83 @@
 ## normal
-group#known 0,0 840x64
+group#known 0,0 1080x64
   group#rating 0,0 0x0
-    rect#stars-block 0,0 160x64 fill #ffd200
-    polygon#star 34,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
-    text#stars 58,47 0x0 "9.61" numbers 42 w800 left/baseline #000000
-  rect#title-block 164,0 412x64 fill #0b0b0c
-  text#title 182,47 0x0 "Sample Song" display 42 w800 left/baseline #f4f4f0
-  rect#difficulty-block 580,0 260x64 fill #26262a
-  text#difficulty 710,44 0x0 "Insane" body 34 w700 center/baseline #f4f4f0
+    rect#stars-block 0,0 182x64 fill #ffd200
+    polygon#star 56,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
+    text#stars 80,47 0x0 "9.61" numbers 42 w800 left/baseline #000000
+  rect#title-block 186,0 504x64 fill #0b0b0c
+  text#title 204,47 0x0 "Sample Song" display 42 w800 left/baseline #f4f4f0
+  rect#difficulty-block 694,0 386x64 fill #26262a
+  text#difficulty 876,44 0x0 "Insane" body 34 w700 center/baseline #f4f4f0
 
 ## low-health
-group#known 0,0 840x64
+group#known 0,0 1080x64
   group#rating 0,0 0x0
-    rect#stars-block 0,0 160x64 fill #ffd200
-    polygon#star 34,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
-    text#stars 58,47 0x0 "9.61" numbers 42 w800 left/baseline #000000
-  rect#title-block 164,0 412x64 fill #0b0b0c
-  text#title 182,47 0x0 "Sample Song" display 42 w800 left/baseline #f4f4f0
-  rect#difficulty-block 580,0 260x64 fill #26262a
-  text#difficulty 710,44 0x0 "Insane" body 34 w700 center/baseline #f4f4f0
+    rect#stars-block 0,0 182x64 fill #ffd200
+    polygon#star 56,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
+    text#stars 80,47 0x0 "9.61" numbers 42 w800 left/baseline #000000
+  rect#title-block 186,0 504x64 fill #0b0b0c
+  text#title 204,47 0x0 "Sample Song" display 42 w800 left/baseline #f4f4f0
+  rect#difficulty-block 694,0 386x64 fill #26262a
+  text#difficulty 876,44 0x0 "Insane" body 34 w700 center/baseline #f4f4f0
 
 ## after-break
-group#known 0,0 840x64
+group#known 0,0 1080x64
   group#rating 0,0 0x0
-    rect#stars-block 0,0 160x64 fill #ffd200
-    polygon#star 34,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
-    text#stars 58,47 0x0 "9.61" numbers 42 w800 left/baseline #000000
-  rect#title-block 164,0 412x64 fill #0b0b0c
-  text#title 182,47 0x0 "Sample Song" display 42 w800 left/baseline #f4f4f0
-  rect#difficulty-block 580,0 260x64 fill #26262a
-  text#difficulty 710,44 0x0 "Insane" body 34 w700 center/baseline #f4f4f0
+    rect#stars-block 0,0 182x64 fill #ffd200
+    polygon#star 56,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
+    text#stars 80,47 0x0 "9.61" numbers 42 w800 left/baseline #000000
+  rect#title-block 186,0 504x64 fill #0b0b0c
+  text#title 204,47 0x0 "Sample Song" display 42 w800 left/baseline #f4f4f0
+  rect#difficulty-block 694,0 386x64 fill #26262a
+  text#difficulty 876,44 0x0 "Insane" body 34 w700 center/baseline #f4f4f0
 
 ## kiai-beat
-group#known 0,0 840x64
+group#known 0,0 1080x64
   group#rating 0,0 0x0
-    rect#stars-block 0,0 160x64 fill #ffd200
-    polygon#star 34,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
-    text#stars 58,47 0x0 "9.61" numbers 42 w800 left/baseline #000000
-  rect#title-block 164,0 412x64 fill #0b0b0c
-  text#title 182,47 0x0 "Sample Song" display 42 w800 left/baseline #f4f4f0
-  rect#difficulty-block 580,0 260x64 fill #26262a
-  text#difficulty 710,44 0x0 "Insane" body 34 w700 center/baseline #f4f4f0
+    rect#stars-block 0,0 182x64 fill #ffd200
+    polygon#star 56,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
+    text#stars 80,47 0x0 "9.61" numbers 42 w800 left/baseline #000000
+  rect#title-block 186,0 504x64 fill #0b0b0c
+  text#title 204,47 0x0 "Sample Song" display 42 w800 left/baseline #f4f4f0
+  rect#difficulty-block 694,0 386x64 fill #26262a
+  text#difficulty 876,44 0x0 "Insane" body 34 w700 center/baseline #f4f4f0
 
 ## no-api
-group#known 0,0 840x64
+group#known 0,0 1080x64
   group#rating 0,0 0x0
-    rect#stars-block 0,0 160x64 fill #ffd200
-    polygon#star 34,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
-    text#stars 58,47 0x0 "9.61" numbers 42 w800 left/baseline #000000
-  rect#title-block 164,0 412x64 fill #0b0b0c
-  text#title 182,47 0x0 "Sample Song" display 42 w800 left/baseline #f4f4f0
-  rect#difficulty-block 580,0 260x64 fill #26262a
-  text#difficulty 710,44 0x0 "Insane" body 34 w700 center/baseline #f4f4f0
+    rect#stars-block 0,0 182x64 fill #ffd200
+    polygon#star 56,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
+    text#stars 80,47 0x0 "9.61" numbers 42 w800 left/baseline #000000
+  rect#title-block 186,0 504x64 fill #0b0b0c
+  text#title 204,47 0x0 "Sample Song" display 42 w800 left/baseline #f4f4f0
+  rect#difficulty-block 694,0 386x64 fill #26262a
+  text#difficulty 876,44 0x0 "Insane" body 34 w700 center/baseline #f4f4f0
 
 ## no-performance
-group#known 0,0 840x64
-  rect#title-block 0,0 576x64 fill #0b0b0c
-  text#title 18,47 0x0 "Sample Song" display 42 w800 left/baseline #f4f4f0
-  rect#difficulty-block 580,0 260x64 fill #26262a
-  text#difficulty 710,44 0x0 "Insane" body 34 w700 center/baseline #f4f4f0
+group#known 0,0 1080x64
+  rect#title-block 0,0 690x64 fill #0b0b0c
+  text#title 40,47 0x0 "Sample Song" display 42 w800 left/baseline #f4f4f0
+  rect#difficulty-block 694,0 386x64 fill #26262a
+  text#difficulty 876,44 0x0 "Insane" body 34 w700 center/baseline #f4f4f0
 
 ## bar-mods
-group#known 0,0 840x64
+group#known 0,0 1080x64
   group#rating 0,0 0x0
-    rect#stars-block 0,0 160x64 fill #ffd200
-    polygon#star 34,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
-    text#stars 58,47 0x0 "9.61" numbers 42 w800 left/baseline #000000
-  rect#title-block 164,0 412x64 fill #0b0b0c
-  text#title 182,47 0x0 "Sample Song" display 42 w800 left/baseline #f4f4f0
-  rect#difficulty-block 580,0 260x64 fill #26262a
-  text#difficulty 710,44 0x0 "Insane" body 34 w700 center/baseline #f4f4f0
+    rect#stars-block 0,0 182x64 fill #ffd200
+    polygon#star 56,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
+    text#stars 80,47 0x0 "9.61" numbers 42 w800 left/baseline #000000
+  rect#title-block 186,0 504x64 fill #0b0b0c
+  text#title 204,47 0x0 "Sample Song" display 42 w800 left/baseline #f4f4f0
+  rect#difficulty-block 694,0 386x64 fill #26262a
+  text#difficulty 876,44 0x0 "Insane" body 34 w700 center/baseline #f4f4f0
 
 ## bar-mod-icons
-group#known 0,0 840x64
+group#known 0,0 1080x64
   group#rating 0,0 0x0
-    rect#stars-block 0,0 160x64 fill #ffd200
-    polygon#star 34,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
-    text#stars 58,47 0x0 "9.61" numbers 42 w800 left/baseline #000000
-  rect#title-block 164,0 412x64 fill #0b0b0c
-  text#title 182,47 0x0 "Sample Song" display 42 w800 left/baseline #f4f4f0
-  rect#difficulty-block 580,0 260x64 fill #26262a
-  text#difficulty 710,44 0x0 "Insane" body 34 w700 center/baseline #f4f4f0
+    rect#stars-block 0,0 182x64 fill #ffd200
+    polygon#star 56,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
+    text#stars 80,47 0x0 "9.61" numbers 42 w800 left/baseline #000000
+  rect#title-block 186,0 504x64 fill #0b0b0c
+  text#title 204,47 0x0 "Sample Song" display 42 w800 left/baseline #f4f4f0
+  rect#difficulty-block 694,0 386x64 fill #26262a
+  text#difficulty 876,44 0x0 "Insane" body 34 w700 center/baseline #f4f4f0

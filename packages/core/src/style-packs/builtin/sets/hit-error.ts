@@ -1,6 +1,8 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, hitWindowVars, windowShare } from '../shared.ts';
 import { brackets } from '../bracket-draw.ts';
+import { insetBy } from '../edge-draw.ts';
+import { edgeRoom } from '../switched-edge.ts';
 import {
   bracketCountParts,
   bracketMean,
@@ -362,10 +364,25 @@ function windowBar(tokens: SetTokens): StyleNode[] {
 }
 
 /** What the panel stands on: the plate under its rule in the accent, or the thin rule alone. */
-export function panelBacking(tokens: SetTokens, width: number, height: number): StyleNode[] {
+export function panelBacking(
+  tokens: SetTokens,
+  width: number,
+  height: number,
+  room: number | string = 0,
+): StyleNode[] {
   const { backing } = tokens;
   if (backing.kind === 'rule') {
-    return [{ type: 'rect', id: 'rule', width, height: backing.thickness, fill: backing.colour }];
+    const rule: StyleNode = {
+      type: 'rect',
+      id: 'rule',
+      height: backing.thickness,
+      fill: backing.colour,
+    };
+    return [
+      room === 0
+        ? { ...rule, width }
+        : { ...rule, x: room, y: room, width: `${width} - 2 * ${room}` },
+    ];
   }
   if (backing.kind === 'paper') return [];
   if (backing.kind === 'cut') {
@@ -376,13 +393,19 @@ export function panelBacking(tokens: SetTokens, width: number, height: number): 
   }
   if (backing.kind === 'bracket') {
     return [
-      brackets('frame', {
-        width: 'box.width',
-        height: 'box.height',
-        arm: backing.arm,
-        stroke: backing.stroke,
-        colour: backing.colour,
-      }),
+      brackets(
+        'frame',
+        insetBy(
+          {
+            width: 'box.width',
+            height: 'box.height',
+            arm: backing.arm,
+            stroke: backing.stroke,
+            colour: backing.colour,
+          },
+          room,
+        ),
+      ),
     ];
   }
   return [
@@ -421,7 +444,9 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
           width: 'box.width',
           height: 'box.height',
           children: [
-            ...(paper === null ? panelBacking(tokens, width, height) : [paperHitErrorPlate(paper)]),
+            ...(paper === null
+              ? panelBacking(tokens, width, height, edgeRoom(tokens.edges?.hitError))
+              : [paperHitErrorPlate(paper)]),
             unstableRateRow(tokens, 'ur', headerY, padding, 'start'),
             parts.mean(width - padding),
           ],

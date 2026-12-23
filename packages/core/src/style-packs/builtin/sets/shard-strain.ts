@@ -5,7 +5,7 @@ import { cutEdge, cutPlate } from '../cut-draw.ts';
 import { fitSpacingIn } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { STRAIN_GRAPH_HEIGHT as HEIGHT } from './geometry.ts';
-import { barMath } from './bar-math.ts';
+import { barMath, barsBox } from './bar-math.ts';
 import { setLabel, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 import type { StrainShard } from './strain-token-types.ts';
@@ -134,7 +134,7 @@ export function shardGraph(
   shape: StrainShard,
 ): { params: StyleParam[]; vars: Record<string, string>; children: StyleNode[] } {
   const { inset, cut, playhead } = shape;
-  const math = barMath(shape);
+  const math = barMath({ ...barsBox(inset, 0), gap: shape.gap });
   const { width, top, bottom, position } = math;
   const total = `(${bottom} - (${top}))`;
   // The aim's share of the bar: the part of its height the aim strain makes up of the three skills.

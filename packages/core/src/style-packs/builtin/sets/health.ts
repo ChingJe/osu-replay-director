@@ -3,6 +3,7 @@ import { READY, cubicPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { paperPlate } from './paper.ts';
 import { hexBars, hexVars } from './hex-health.ts';
+import { edgeRoom } from '../switched-edge.ts';
 import { scaleBars } from './scale-health.ts';
 import { inkText, setManifest } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
@@ -131,6 +132,7 @@ function chipBars(shape: HealthChips, track: string): StyleNode[] {
  */
 export function healthSet(tokens: SetTokens): StylePackManifest {
   const { fill, danger, dangerAt, trackAlpha, shape } = tokens.health;
+  const room = edgeRoom(tokens.edges?.health);
   // A set with an ink draws the bar in it, and has no separate option for the bar's colour.
   const bar = fill === 'ink' ? inkText(tokens) : 'var(--fill)';
   // The track is the colour option, or the ink in a set that draws it in the ink, at its alpha.
@@ -241,7 +243,7 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
       ...(shape.kind === 'scale'
         ? {
             level: 'clamp(var(--shown), 0, 1)',
-            frameWidth: 'box.width / 2 - var(--gap) / 2',
+            frameWidth: `box.width / 2 - var(--gap) / 2 - ${room}`,
             fillWidth: 'var(--frameWidth)',
           }
         : {}),
@@ -272,7 +274,7 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
             : shape.kind === 'frame' || shape.kind === 'paperFrame'
               ? frameBars(shape, track)
               : shape.kind === 'scale'
-                ? scaleBars(shape, track)
+                ? scaleBars(shape, track, room)
                 : shape.kind === 'hex'
                   ? hexBars(shape, track)
                   : chipBars(shape, track),

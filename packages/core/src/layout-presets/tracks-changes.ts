@@ -26,6 +26,8 @@ import { primaryPlayfieldLook } from '../edit/playfield-look.ts';
 import { withSkinFallback } from '../edit/preset-tracks-skins.ts';
 import type { SkinFallback } from '../edit/preset-tracks-skins.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
+import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
+import { resolveStoredOptions } from '../scenes/stored-options.ts';
 import { sameData } from '../same-data.ts';
 
 /**
@@ -82,20 +84,32 @@ function folderOf(tracks: Readonly<LayoutPresetTracks>, track: SavedTrack): stri
   return tracks.groups.find((group) => group.id === track.group)?.name ?? null;
 }
 
-/** The look of a saved clip as it is compared: what it keeps for other versions of its style left out. */
-function lookOf<T extends { options: Readonly<Record<string, unknown>> }>(clip: T): T {
-  return { ...clip, options: withoutKept(clip.options) };
+/**
+ * A saved clip as its look is compared: with the options its style gained since it was stored, and
+ * without what it keeps for other versions of the style.
+ */
+function comparedLook(
+  clip: LayoutPresetElementClip,
+  styles: StyleRegistry = BUILTIN_STYLES,
+): LayoutPresetElementClip {
+  const style = styles.get(clip.styleId);
+  const own = withoutKept(clip.options);
+  return {
+    ...clip,
+    options: style === undefined ? own : resolveStoredOptions(style, own).values,
+  };
 }
 
 function sameClip(a: SavedClip, b: SavedClip, context: TracksContext): boolean {
   if (a.kind !== b.kind || a.disabled !== b.disabled || a.name !== b.name) return false;
   if (a.kind === 'element' && b.kind === 'element') {
     // The fields applying a layout preset copies (the same list), and the replay offset.
+    const [was, is] = [comparedLook(a, context.styles), comparedLook(b, context.styles)];
     if (
-      styleKey(lookOf(a)) !== styleKey(lookOf(b)) ||
+      styleKey(was) !== styleKey(is) ||
       !sameData(a.replay, b.replay) ||
       PRESET_LOOK_FIELDS.some(
-        (field) => !sameData(presetLookValue(a, field), presetLookValue(b, field)),
+        (field) => !sameData(presetLookValue(was, field), presetLookValue(is, field)),
       )
     ) {
       return false;

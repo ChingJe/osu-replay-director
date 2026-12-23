@@ -30,23 +30,27 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 120, y: 212, width: 350, height: 108 },
-  playerInfo: { x: 470, y: 202, width: 490, height: 140 },
+  mapInfo: { x: 34, y: 212, width: 436, height: 108 },
+  playerInfo: { x: 470, y: 202, width: 576, height: 140 },
   combo: { x: 120, y: 1361, width: 415, height: 136 },
   pp: { x: 545, y: 1361, width: 415, height: 136 },
   leaderboard: { x: 405, y: 1507, width: 555, height: 76 },
 } as const satisfies VerticalBoxes;
 
+/** Between the texts over the playfield and the sides of their boxes, for the edge round them. */
+const EDGE_ROOM = 6;
+
 const STAR = { radius: 14, numberX: 34, size: 32, gap: 10 } as const;
 const STARS_WIDTH = `(${STARS_SHOWN} ? ${STAR.numberX + STAR.gap} + ${starsRoom(STAR.size, 0.6)} : 0)`;
 
 function song(tokens: SetTokens): StyleNode[] {
-  const room = BOXES.mapInfo.width - 4;
+  const room = BOXES.mapInfo.width - EDGE_ROOM - 4;
   return [
-    songTitle(tokens, { y: 46, size: 44, weight: 800, room, floor: 0.68 }),
+    songTitle(tokens, { x: EDGE_ROOM, y: 46, size: 44, weight: 800, room, floor: 0.68 }),
     {
       type: 'group',
       id: 'line',
+      x: EDGE_ROOM,
       height: BOXES.mapInfo.height,
       layout: { direction: 'row', gap: STAR.gap },
       children: [
@@ -78,9 +82,9 @@ const PICTURE = { x: 12, y: 10, side: 116 } as const;
 const MOD = { width: 48, height: 34, gap: 4 } as const;
 
 function player(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
-  const { width } = BOXES.playerInfo;
+  const width = BOXES.playerInfo.width - EDGE_ROOM;
   /** The room right of the picture, and all of it without one. */
-  const beside = `(var(--avatar) ? 346 : ${width - PICTURE.x})`;
+  const beside = `(var(--avatar) ? ${width - PICTURE.x - PICTURE.side - 16} : ${width - PICTURE.x})`;
   return [
     playerPicture(tokens, {
       ...PICTURE,
@@ -109,6 +113,7 @@ function player(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
       children: [
         playerMods(tokens, {
           ...MOD,
+          speed: { lead: 6, width: 80 },
           size: 28,
           weight: 800,
           plate: {

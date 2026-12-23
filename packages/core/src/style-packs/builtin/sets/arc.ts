@@ -12,6 +12,8 @@ const ON_PLATE: PlateInk = {
   light: { ink: '#ffffff', muted: '#ffffff' },
 };
 
+const ON_PICTURE = { colour: '#000000', scale: 1, shape: 3, platedRects: true } as const;
+
 /** Arc: near-black plates leaning to the centre, a thin accent rule and a short hard shadow. */
 export const ARC_TOKENS: SetTokens = {
   id: 'arc',
@@ -22,6 +24,7 @@ export const ARC_TOKENS: SetTokens = {
   fitSpacing: 0.06,
   shadow: { x: 1, y: 2 },
   outline: null,
+  edges: { accuracy: { colour: '#000000', scale: 2, shape: 3 } },
   slant: 14,
   ramp: { label: 13, secondary: 20, primary: 28 },
   backing: { kind: 'plate', noun: 'a leaning plate', rule: 3 },
@@ -163,6 +166,7 @@ export const ARC_TOKENS: SetTokens = {
   variants: {
     vertical: {
       shape: { kind: 'plain', lean: 30, rule: 6, pictureRadius: 7, modRadius: 6 },
+      edges: { mapInfo: ON_PICTURE, playerInfo: ON_PICTURE },
     },
     comboTrack: {
       shape: {

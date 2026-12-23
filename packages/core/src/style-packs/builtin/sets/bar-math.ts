@@ -5,10 +5,41 @@ import { STRAIN_GRAPH_HEIGHT as HEIGHT } from './geometry.ts';
 import type { StrainBars } from './strain-token-types.ts';
 
 /**
+ * Where the bars are, `room` left round them. With room it is in variables: written out, the
+ * expressions of a bar would be longer than an expression may be.
+ */
+export function barsBox(
+  inset: StrainBars['inset'],
+  room: string | 0,
+): { side: number | string; bottom: string; height: string; vars: Record<string, string> } {
+  const bottom = `${HEIGHT} - ${inset.y}`;
+  const height = `(${HEIGHT} - var(--top) - ${2 * inset.y})`;
+  if (room === 0) return { side: inset.x, bottom, height, vars: {} };
+  return {
+    side: 'var(--side)',
+    bottom: 'var(--foot)',
+    height: 'var(--tall)',
+    vars: {
+      side: `${inset.x} + ${room}`,
+      foot: `${bottom} - ${room}`,
+      tall: `${height} - 2 * ${room}`,
+    },
+  };
+}
+
+/**
  * The expressions the bars of a chart are drawn by: where the chart is and how wide a bar is, how
  * high, where its reading part ends, and whether it is played.
  */
-export function barMath(bars: Pick<StrainBars, 'inset' | 'gap'>): {
+export function barMath(chart: {
+  /** Where the first bar starts, from the left; the last one ends as far from the right. */
+  readonly side: number | string;
+  /** Where every bar ends, from the top. */
+  readonly bottom: string;
+  /** The height of the bar of the highest strain. */
+  readonly height: string;
+  readonly gap: number;
+}): {
   readonly width: string;
   readonly left: string;
   readonly barWidth: string;
@@ -18,9 +49,9 @@ export function barMath(bars: Pick<StrainBars, 'inset' | 'gap'>): {
   readonly played: string;
   readonly position: string;
 } {
-  const { inset, gap } = bars;
+  const { side, bottom, height, gap } = chart;
   const position = '(strains.position ?? 0)';
-  const width = `${FIT_WIDTH} - ${2 * inset.x}`;
+  const width = `${FIT_WIDTH} - 2 * ${side}`;
   // Every edge of a bar is on a whole unit of the chart, as the columns of a card's chart are
   // (`cards/parts/curve.ts`), so that a chart drawn at its own size has no bar that half covers a
   // pixel. Each bar starts at a whole unit of its slot, and the slots share out a whole number of
@@ -30,13 +61,11 @@ export function barMath(bars: Pick<StrainBars, 'inset' | 'gap'>): {
   // one's start, so that the bars touch and read as one solid outline in their own colour, not
   // as stripes. A box is never laid out narrower than the natural one (`fit.ts`), so even the most
   // bars have a slot of more than a unit.
-  const left = `${inset.x} + round(index * var(--slot))`;
+  const left = `${side} + round(index * var(--slot))`;
   const barWidth = `var(--slot) < ${gap + 2} ? round((index + 1) * var(--slot)) - round(index * var(--slot)) : floor(var(--slot)) - ${gap}`;
-  const chart = `(${HEIGHT} - var(--top) - ${2 * inset.y})`;
-  const bottom = `${HEIGHT} - ${inset.y}`;
   // A bar is at least one unit high, and so is a reading segment.
-  const top = `min(${bottom} - 1, round(${bottom} - item.total * ${chart}))`;
-  const readingBottom = `min(${bottom}, max(${top} + 1, round(${top} + item.readingPart * ${chart})))`;
+  const top = `min(${bottom} - 1, round(${bottom} - item.total * ${height}))`;
+  const readingBottom = `min(${bottom}, max(${top} + 1, round(${top} + item.readingPart * ${height})))`;
   const played = `(not var(--dim) or (index + 0.5) / count <= ${position})`;
   return { width, left, barWidth, top, readingBottom, bottom, played, position };
 }

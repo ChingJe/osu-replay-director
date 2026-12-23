@@ -1,9 +1,10 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
-import { barMath } from './bar-math.ts';
+import { barMath, barsBox } from './bar-math.ts';
 import { shardGraph } from './shard-strain.ts';
 import { linesGraph } from './lines-strain.ts';
 import { HAS_SECTIONS, curveNode } from '../strain-shared.ts';
 import { fitSpacingIn } from '../shared.ts';
+import { edgeRoom } from '../switched-edge.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { STRAIN_GRAPH_HEIGHT as HEIGHT, boxAndPlace } from './geometry.ts';
 import { paperStrain } from './paper-strain.ts';
@@ -50,7 +51,13 @@ function barsGraph(
   bars: StrainBars,
 ): { params: StyleParam[]; vars: Record<string, string>; children: StyleNode[] } {
   const { inset, title, playhead, plates } = bars;
-  const { width, left, barWidth, top, readingBottom, bottom, played, position } = barMath(bars);
+  const room = edgeRoom(tokens.edges?.strainGraph);
+  const chart = barsBox(inset, room);
+  const { side } = chart;
+  const { width, left, barWidth, top, readingBottom, bottom, played, position } = barMath({
+    ...chart,
+    gap: bars.gap,
+  });
   return {
     params: [
       {
@@ -71,6 +78,7 @@ function barsGraph(
       shown: 'bins(strains, var(--bars))',
       // The chart starts under the title, when there is one.
       top: `var(--legend) ? ${title.height} : 0`,
+      ...chart.vars,
       slot: `floor(${width}) / length(var(--shown))`,
     },
     children: [
@@ -199,10 +207,10 @@ function barsGraph(
         type: 'rect',
         id: 'playhead',
         visible: 'strains.position != null',
-        x: `${inset.x} + ${position} * (${width}) - ${playhead.width / 2}`,
-        y: `var(--top) + ${playhead.inset}`,
+        x: `${side} + ${position} * (${width}) - ${playhead.width / 2}`,
+        y: `var(--top) + ${playhead.inset} + ${room}`,
         width: playhead.width,
-        height: `${HEIGHT} - var(--top) - ${2 * playhead.inset}`,
+        height: `${HEIGHT} - var(--top) - ${2 * playhead.inset} - 2 * ${room}`,
         fill: bars.playheadFill,
       },
     ],

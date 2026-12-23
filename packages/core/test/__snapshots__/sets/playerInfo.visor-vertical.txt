@@ -1,11 +1,11 @@
 ## normal
-group#known 0,0 450x140
-  group#avatar 328,18 104x104
+group#known 0,0 564x140
+  group#avatar 442,18 104x104
     rect#stand-in 0,0 104x104 fill #55555a
     text#initial 52,52 0x0 "P" numbers 58 w700 center/middle #ffffff
     rect#hurt 0,0 104x104 fill none stroke 6 #ff6b6b opacity 0
   group#picture-frame 0,0 0x0
-    group#picture-brackets 323,13 114x114
+    group#picture-brackets 437,13 114x114
       polygon#picture-brackets-tl-edge 0,0 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 10 #03120f cap square
       polygon#picture-brackets-tl 0,0 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4
       polygon#picture-brackets-tr-edge 82,0 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 10 #03120f cap square scale -1,1 translate 32,0 origin 0,0
@@ -14,10 +14,10 @@ group#known 0,0 450x140
       polygon#picture-brackets-bl 0,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4 scale 1,-1 translate 0,32 origin 0,0
       polygon#picture-brackets-br-edge 82,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 10 #03120f cap square scale -1,-1 translate 32,32 origin 0,0
       polygon#picture-brackets-br 82,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4 scale -1,-1 translate 32,32 origin 0,0
-  text#name 308,56 0x0 "Player" display 40 w700 right/baseline #e6fff8
+  text#name 422,56 0x0 "Player" display 40 w700 right/baseline #e6fff8
   group#line-place -132,0 0x0
-    group#line 0,78 440x36
-      group#line-fit 264.5,4 175.5x30.8
+    group#line 0,78 554x36
+      group#line-fit 378.5,4 175.5x30.8
         group#mods 0,0 92x28
           group#mods-list -4,-4 0x36
             group#mod 0,0 48x36
@@ -52,13 +52,13 @@ group#known 0,0 450x140
           text#global-number 30,24.5 0x0 "#12" numbers 29 w600 left/baseline #e6fff8
 
 ## low-health
-group#known 0,0 450x140
-  group#avatar 328,18 104x104
+group#known 0,0 564x140
+  group#avatar 442,18 104x104
     rect#stand-in 0,0 104x104 fill #55555a
     text#initial 52,52 0x0 "P" numbers 58 w700 center/middle #ffffff
     rect#hurt 0,0 104x104 fill none stroke 6 #ff6b6b opacity 0
   group#picture-frame 0,0 0x0
-    group#picture-brackets 323,13 114x114
+    group#picture-brackets 437,13 114x114
       polygon#picture-brackets-tl-edge 0,0 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 10 #03120f cap square
       polygon#picture-brackets-tl 0,0 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4
       polygon#picture-brackets-tr-edge 82,0 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 10 #03120f cap square scale -1,1 translate 32,0 origin 0,0
@@ -67,10 +67,10 @@ group#known 0,0 450x140
       polygon#picture-brackets-bl 0,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4 scale 1,-1 translate 0,32 origin 0,0
       polygon#picture-brackets-br-edge 82,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 10 #03120f cap square scale -1,-1 translate 32,32 origin 0,0
       polygon#picture-brackets-br 82,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4 scale -1,-1 translate 32,32 origin 0,0
-  text#name 308,56 0x0 "Player" display 40 w700 right/baseline #e6fff8
+  text#name 422,56 0x0 "Player" display 40 w700 right/baseline #e6fff8
   group#line-place -132,0 0x0
-    group#line 0,78 440x36
-      group#line-fit 264.5,4 175.5x30.8
+    group#line 0,78 554x36
+      group#line-fit 378.5,4 175.5x30.8
         group#mods 0,0 92x28
           group#mods-list -4,-4 0x36
             group#mod 0,0 48x36
@@ -105,13 +105,13 @@ group#known 0,0 450x140
           text#global-number 30,24.5 0x0 "#12" numbers 29 w600 left/baseline #e6fff8
 
 ## after-break
-group#known 0,0 450x140
-  group#avatar 328,18 104x104 rotate 0.72 origin 52,52
+group#known 0,0 564x140
+  group#avatar 442,18 104x104 rotate 0.72 origin 52,52
     rect#stand-in 0,0 104x104 fill #55555a
     text#initial 52,52 0x0 "P" numbers 58 w700 center/middle #ffffff
     rect#hurt 0,0 104x104 fill none stroke 6 #ff6b6b opacity 0.75
   group#picture-frame 0,0 0x0
-    group#picture-brackets 323,13 114x114
+    group#picture-brackets 437,13 114x114
       polygon#picture-brackets-tl-edge 0,0 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 10 #03120f cap square
       polygon#picture-brackets-tl 0,0 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4
       polygon#picture-brackets-tr-edge 82,0 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 10 #03120f cap square scale -1,1 translate 32,0 origin 0,0
@@ -120,10 +120,10 @@ group#known 0,0 450x140
       polygon#picture-brackets-bl 0,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4 scale 1,-1 translate 0,32 origin 0,0
       polygon#picture-brackets-br-edge 82,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 10 #03120f cap square scale -1,-1 translate 32,32 origin 0,0
       polygon#picture-brackets-br 82,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4 scale -1,-1 translate 32,32 origin 0,0
-  text#name 308,56 0x0 "Player" display 40 w700 right/baseline #e6fff8
+  text#name 422,56 0x0 "Player" display 40 w700 right/baseline #e6fff8
   group#line-place -132,0 0x0
-    group#line 0,78 440x36
-      group#line-fit 264.5,4 175.5x30.8
+    group#line 0,78 554x36
+      group#line-fit 378.5,4 175.5x30.8
         group#mods 0,0 92x28
           group#mods-list -4,-4 0x36
             group#mod 0,0 48x36
@@ -158,13 +158,13 @@ group#known 0,0 450x140
           text#global-number 30,24.5 0x0 "#12" numbers 29 w600 left/baseline #e6fff8
 
 ## kiai-beat
-group#known 0,0 450x140
-  group#avatar 328,18 104x104
+group#known 0,0 564x140
+  group#avatar 442,18 104x104
     rect#stand-in 0,0 104x104 fill #55555a
     text#initial 52,52 0x0 "P" numbers 58 w700 center/middle #ffffff
     rect#hurt 0,0 104x104 fill none stroke 6 #ff6b6b opacity 0
   group#picture-frame 0,0 0x0
-    group#picture-brackets 323,13 114x114
+    group#picture-brackets 437,13 114x114
       polygon#picture-brackets-tl-edge 0,0 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 10 #03120f cap square
       polygon#picture-brackets-tl 0,0 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4
       polygon#picture-brackets-tr-edge 82,0 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 10 #03120f cap square scale -1,1 translate 32,0 origin 0,0
@@ -173,10 +173,10 @@ group#known 0,0 450x140
       polygon#picture-brackets-bl 0,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4 scale 1,-1 translate 0,32 origin 0,0
       polygon#picture-brackets-br-edge 82,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 10 #03120f cap square scale -1,-1 translate 32,32 origin 0,0
       polygon#picture-brackets-br 82,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4 scale -1,-1 translate 32,32 origin 0,0
-  text#name 308,56 0x0 "Player" display 40 w700 right/baseline #e6fff8
+  text#name 422,56 0x0 "Player" display 40 w700 right/baseline #e6fff8
   group#line-place -132,0 0x0
-    group#line 0,78 440x36
-      group#line-fit 264.5,4 175.5x30.8
+    group#line 0,78 554x36
+      group#line-fit 378.5,4 175.5x30.8
         group#mods 0,0 92x28
           group#mods-list -4,-4 0x36
             group#mod 0,0 48x36
@@ -211,13 +211,13 @@ group#known 0,0 450x140
           text#global-number 30,24.5 0x0 "#12" numbers 29 w600 left/baseline #e6fff8
 
 ## no-api
-group#known 0,0 450x140
-  group#avatar 328,18 104x104
+group#known 0,0 564x140
+  group#avatar 442,18 104x104
     rect#stand-in 0,0 104x104 fill #55555a
     text#initial 52,52 0x0 "P" numbers 58 w700 center/middle #ffffff
     rect#hurt 0,0 104x104 fill none stroke 6 #ff6b6b opacity 0
   group#picture-frame 0,0 0x0
-    group#picture-brackets 323,13 114x114
+    group#picture-brackets 437,13 114x114
       polygon#picture-brackets-tl-edge 0,0 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 10 #03120f cap square
       polygon#picture-brackets-tl 0,0 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4
       polygon#picture-brackets-tr-edge 82,0 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 10 #03120f cap square scale -1,1 translate 32,0 origin 0,0
@@ -226,10 +226,10 @@ group#known 0,0 450x140
       polygon#picture-brackets-bl 0,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4 scale 1,-1 translate 0,32 origin 0,0
       polygon#picture-brackets-br-edge 82,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 10 #03120f cap square scale -1,-1 translate 32,32 origin 0,0
       polygon#picture-brackets-br 82,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4 scale -1,-1 translate 32,32 origin 0,0
-  text#name 308,56 0x0 "Player" display 40 w700 right/baseline #e6fff8
+  text#name 422,56 0x0 "Player" display 40 w700 right/baseline #e6fff8
   group#line-place -132,0 0x0
-    group#line 0,78 440x36
-      group#line-fit 348,4 92x28
+    group#line 0,78 554x36
+      group#line-fit 462,4 92x28
         group#mods 0,0 92x28
           group#mods-list -4,-4 0x36
             group#mod 0,0 48x36
@@ -258,13 +258,13 @@ group#known 0,0 450x140
               text#mod-acronym 24,18 0x0 "DT" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
 
 ## no-performance
-group#known 0,0 450x140
-  group#avatar 328,18 104x104
+group#known 0,0 564x140
+  group#avatar 442,18 104x104
     rect#stand-in 0,0 104x104 fill #55555a
     text#initial 52,52 0x0 "P" numbers 58 w700 center/middle #ffffff
     rect#hurt 0,0 104x104 fill none stroke 6 #ff6b6b opacity 0
   group#picture-frame 0,0 0x0
-    group#picture-brackets 323,13 114x114
+    group#picture-brackets 437,13 114x114
       polygon#picture-brackets-tl-edge 0,0 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 10 #03120f cap square
       polygon#picture-brackets-tl 0,0 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4
       polygon#picture-brackets-tr-edge 82,0 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 10 #03120f cap square scale -1,1 translate 32,0 origin 0,0
@@ -273,10 +273,10 @@ group#known 0,0 450x140
       polygon#picture-brackets-bl 0,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4 scale 1,-1 translate 0,32 origin 0,0
       polygon#picture-brackets-br-edge 82,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 10 #03120f cap square scale -1,-1 translate 32,32 origin 0,0
       polygon#picture-brackets-br 82,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4 scale -1,-1 translate 32,32 origin 0,0
-  text#name 308,56 0x0 "Player" display 40 w700 right/baseline #e6fff8
+  text#name 422,56 0x0 "Player" display 40 w700 right/baseline #e6fff8
   group#line-place -132,0 0x0
-    group#line 0,78 440x36
-      group#line-fit 264.5,4 175.5x30.8
+    group#line 0,78 554x36
+      group#line-fit 378.5,4 175.5x30.8
         group#mods 0,0 92x28
           group#mods-list -4,-4 0x36
             group#mod 0,0 48x36

@@ -162,6 +162,12 @@ export const SMALL_TEXT_BASELINE = 'box.height / 2 + (var(--size) - 13) * 0.22 -
 /** The colour of a number that stands back from the main one: half way between text and muted. */
 export const SECONDARY_TEXT = 'mix(theme.text, theme.muted, 0.5)';
 
+/** The speed of the play, after its mods. */
+export const SPEED_TEXT = '{fixed(rate, 2)}×';
+
+/** Whether the play runs at a rate other than the one its speed mod is known by. */
+export const OWN_SPEED = '(rate ?? 1) != (rate.normal ?? rate ?? 1)';
+
 /** The accuracy as the HUD writes it. */
 export const ACCURACY_TEXT = '{accuracy.text}%';
 

@@ -27,6 +27,7 @@ import {
 } from './rank-parts.ts';
 import {
   DIFFICULTY_SHOWN,
+  MODS_SHOWN,
   STARS_SHOWN,
   globalRank,
   playerMods,
@@ -39,14 +40,14 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 120, y: 210, width: 346, height: 132 },
-  playerInfo: { x: 468, y: 204, width: 492, height: 144 },
+  mapInfo: { x: 40, y: 210, width: 426, height: 132 },
+  playerInfo: { x: 468, y: 204, width: 572, height: 144 },
   combo: { x: 120, y: 1395, width: 415, height: 120 },
   pp: { x: 545, y: 1395, width: 415, height: 120 },
   leaderboard: { x: 392, y: 1525, width: 568, height: 75 },
 } as const satisfies VerticalBoxes;
 
-const ROWS = { width: 346, height: 50, second: 82, margin: 16 } as const;
+const ROWS = { width: 426, height: 50, second: 82, margin: 16 } as const;
 
 function rowPlate(id: string, shape: VerticalCut, side: 'left' | 'right', y: number): StyleNode[] {
   const { width, height } = ROWS;
@@ -125,7 +126,6 @@ function player(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
   const { width, height, second, margin } = ROWS;
   const room = width - 2 * margin;
   const top = BOXES.mapInfo.y - BOXES.playerInfo.y;
-  const mods = 'var(--showMods) and (length(play.modList) ?? 0) > 0';
   const rank = 'var(--ranks) and player.globalRank != null';
   return [
     {
@@ -170,7 +170,7 @@ function player(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
         {
           type: 'group',
           id: 'line-part',
-          visible: `(${mods}) or (${rank})`,
+          visible: `(${MODS_SHOWN}) or (${rank})`,
           children: [
             ...rowPlate('line-plate', shape, 'right', second),
             fittedRow({
@@ -187,6 +187,7 @@ function player(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
               children: [
                 playerMods(tokens, {
                   ...MOD,
+                  speed: { lead: 6, width: 79 },
                   size: 28,
                   weight: 700,
                   ink: CUT_COLOURS.light,

@@ -19,6 +19,7 @@ import {
 } from './rank-parts.ts';
 import {
   DIFFICULTY_SHOWN,
+  MODS_SHOWN,
   RANK_LENGTH,
   STARS_SHOWN,
   globalRank,
@@ -32,14 +33,16 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 120, y: 212, width: 840, height: 64 },
-  playerInfo: { x: 120, y: 277, width: 840, height: 110 },
+  mapInfo: { x: 0, y: 212, width: 1080, height: 64 },
+  playerInfo: { x: 0, y: 277, width: 1080, height: 110 },
   combo: { x: 120, y: 1361, width: 500, height: 140 },
   pp: { x: 624, y: 1361, width: 336, height: 140 },
   leaderboard: { x: 120, y: 1509, width: 560, height: 80 },
 } as const satisfies VerticalBoxes;
 
 const GAP = 4;
+/** How far the texts stay from the sides of the frame, which the blocks over the playfield reach. */
+const MARGIN = 40;
 const SURFACE = 'theme.surface';
 const LIGHT = 'theme.text';
 
@@ -51,13 +54,15 @@ const block = (
   fill: string,
 ): StyleNode => ({ type: 'rect', id, x, width, height, fill });
 
-const SONG = { stars: 160, difficulty: 260, pad: 18, y: 47 } as const;
+const SONG = { stars: 182, difficulty: 386, pad: 18, y: 47 } as const;
 
 function song(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
   const { width, height } = BOXES.mapInfo;
   const { stars, difficulty, pad, y } = SONG;
   const left = `(${STARS_SHOWN} ? ${stars + GAP} : 0)`;
   const right = `(${DIFFICULTY_SHOWN} ? ${difficulty + GAP} : 0)`;
+  const from = `(${STARS_SHOWN} ? ${stars + GAP + pad} : ${MARGIN})`;
+  const to = `(${DIFFICULTY_SHOWN} ? ${difficulty + GAP + pad} : ${MARGIN})`;
   const ink = plateInk('var(--accent)', shape.ink);
   return [
     {
@@ -66,17 +71,17 @@ function song(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
       visible: STARS_SHOWN,
       children: [
         block('stars-block', 0, stars, height, 'var(--accent)'),
-        songStar(34, 33, 16, ink),
-        songStars(tokens, { x: 58, y, size: 42, colour: ink, room: stars - 58 - 10 }),
+        songStar(MARGIN + 16, 33, 16, ink),
+        songStars(tokens, { x: MARGIN + 40, y, size: 42, colour: ink, room: stars - MARGIN - 50 }),
       ],
     },
     block('title-block', left, `${width} - ${left} - ${right}`, height, SURFACE),
     songTitle(tokens, {
-      x: `${left} + ${pad}`,
+      x: from,
       y,
       size: 42,
       weight: 800,
-      room: `${width - 2 * pad} - ${left} - ${right}`,
+      room: `${width} - ${from} - ${to}`,
       floor: 0.68,
     }),
     {
@@ -90,13 +95,13 @@ function song(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
       visible: DIFFICULTY_SHOWN,
     },
     songDifficulty(tokens, {
-      x: width - difficulty / 2,
+      x: width - (difficulty - pad + MARGIN) / 2,
       y: y - 3,
       align: 'center',
       size: 34,
       weight: 700,
       colour: inkText(tokens),
-      room: difficulty - 2 * pad,
+      room: difficulty - pad - MARGIN,
       floor: 0.83,
       bare: true,
     }),
@@ -109,13 +114,16 @@ const PLAYER = {
   side: 96,
   frame: 8,
   row: 46,
-  mod: { width: 58, height: 46, gap: GAP },
+  mod: { width: 52, height: 46, gap: GAP },
 } as const;
 
 function player(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
   const { width } = BOXES.playerInfo;
   const { top, side, frame, row, mod } = PLAYER;
   const rank = `max(168, ${RANK_LENGTH} * 10 + 100)`;
+  const ranked = 'var(--ranks) and player.globalRank != null';
+  /** Where the block of the mods starts: after the rank. */
+  const beside = `(${ranked} ? ${rank} + ${GAP} : 0)`;
   const half = (width - side) / 2 - GAP;
   const inner = side - 2 * frame;
   const light = plateInk(LIGHT, shape.ink);
@@ -131,7 +139,7 @@ function player(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
       align: 'right',
       size: 36,
       weight: 800,
-      room: half - 32,
+      room: half - 16 - MARGIN,
     }),
     playerPicture(tokens, {
       x: (width - inner) / 2,
@@ -161,23 +169,16 @@ function player(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
         },
       ],
     }),
-    fittedRow({
+    {
+      type: 'group',
       id: 'line',
-      fitId: 'line-fit',
       x: width - half,
       y: top,
-      width: half,
-      height: row,
-      room: half,
-      gap: GAP,
-      keeps: '0%',
       children: [
         {
           type: 'group',
           id: 'rank-block',
-          visible: 'var(--ranks) and player.globalRank != null',
-          width: rank,
-          height: row,
+          visible: ranked,
           children: [
             block('rank-fill', 0, rank, row, LIGHT),
             fittedRow({
@@ -201,15 +202,32 @@ function player(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
             }),
           ],
         },
-        playerMods(tokens, {
-          ...mod,
-          size: 30,
-          weight: 800,
-          ink: inkText(tokens),
-          plate: { type: 'rect', width: mod.width, height: mod.height, fill: SURFACE },
+        {
+          ...block('mods-block', beside, `${half} - ${beside}`, row, SURFACE),
+          visible: `(${ranked}) or (${MODS_SHOWN})`,
+        },
+        fittedRow({
+          id: 'mods-line',
+          fitId: 'mods-fit',
+          x: `${beside} + 14`,
+          width: `${half - 14 - MARGIN} - ${beside}`,
+          height: row,
+          room: `${half - 14 - MARGIN} - ${beside}`,
+          gap: 0,
+          keeps: '50%',
+          children: [
+            playerMods(tokens, {
+              ...mod,
+              speed: { lead: 6, width: 78 },
+              size: 30,
+              weight: 800,
+              ink: inkText(tokens),
+              plate: { type: 'rect', width: mod.width, height: mod.height, fill: SURFACE },
+            }),
+          ],
         }),
       ],
-    }),
+    },
   ];
 }
 

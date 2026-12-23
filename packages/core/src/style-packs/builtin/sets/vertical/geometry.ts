@@ -24,7 +24,7 @@ export function fittedRow(spec: {
   readonly id: string;
   /** The id of the group that is drawn smaller. */
   readonly fitId: string;
-  readonly x?: number;
+  readonly x?: number | string;
   readonly y?: number;
   readonly width: number | string;
   readonly height: number;
