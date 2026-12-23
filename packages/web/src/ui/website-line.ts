@@ -12,7 +12,11 @@ import { icon } from './icons.ts';
 /** Draws the line of a section that draws `needs`; null when it has none. */
 export type WebsiteLineOf = (section: WebsiteSection, needs: WebsiteNeeds) => HTMLElement | null;
 
-function button(hint: WebsiteHint, actions: WebsiteLineActions): HTMLElement | null {
+function button(
+  section: WebsiteSection,
+  hint: WebsiteHint,
+  actions: WebsiteLineActions,
+): HTMLElement | null {
   if (hint.action === null) return null;
   const setup = hint.action === 'setup';
   const made = el(
@@ -47,7 +51,7 @@ export function websiteLine(
       class: hint.warning ? 'website-line website-line--warn' : 'website-line',
       attrs: { 'data-website': section },
     },
-    [el('span', { text: hint.text }), button(hint, actions)],
+    [el('span', { text: hint.text }), button(section, hint, actions)],
   );
 }
 
