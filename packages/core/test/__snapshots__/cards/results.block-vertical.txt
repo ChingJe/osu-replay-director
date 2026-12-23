@@ -68,7 +68,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -151,7 +151,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -234,7 +234,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -317,7 +317,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -400,7 +400,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -483,7 +483,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -566,7 +566,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -649,7 +649,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -733,7 +733,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -814,7 +814,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -895,7 +895,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -979,7 +979,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-standin 0,0 136x136 fill #8a845a
       text#result-avatar-initial 68,68 0x0 "A" display 68 w800 center/middle #ffffff
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "Auto" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "Auto" display 52 w800 left/baseline #f4f4f0
     text#player-auto 176,146 0x0 "Auto · HD DT" body 38 w700 left/baseline #c1c1c2
   group#credit-block 192,1484 696x56
     rect#credit-plate 0,0 696x56 fill #0b0b0c
@@ -1056,7 +1056,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-standin 0,0 136x136 fill #5a7a62
       text#result-avatar-initial 68,68 0x0 "N" display 68 w800 center/middle #ffffff
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     text#player-played 176,146 0x0 "played 2026-10-12" body 38 w700 left/baseline #c1c1c2
   group#credit-block 192,1484 696x56
     rect#credit-plate 0,0 696x56 fill #0b0b0c
@@ -1131,7 +1131,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -1214,7 +1214,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -1297,7 +1297,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -1380,7 +1380,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -1461,7 +1461,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -1544,7 +1544,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 library:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "Auto" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "Auto" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -1622,7 +1622,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-standin 0,0 136x136 fill #5a7a62
       text#result-avatar-initial 68,68 0x0 "N" display 68 w800 center/middle #ffffff
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     text#player-played 176,146 0x0 "played 2026-10-12" body 38 w700 left/baseline #c1c1c2
   group#credit-block 192,1484 696x56
     rect#credit-plate 0,0 696x56 fill #0b0b0c
@@ -1698,7 +1698,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -1781,7 +1781,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -1859,7 +1859,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -1942,7 +1942,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -2025,7 +2025,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "AVeryLongNameOk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "AVeryLongNameOk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -2125,7 +2125,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-standin 0,0 136x136 fill #5a7a62
       text#result-avatar-initial 68,68 0x0 "N" display 68 w800 center/middle #ffffff
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     text#player-played 176,146 0x0 "played 2026-10-12" body 38 w700 left/baseline #c1c1c2
   group#credit-block 192,1484 696x56
     rect#credit-plate 0,0 696x56 fill #0b0b0c
@@ -2201,7 +2201,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -2284,7 +2284,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0
@@ -2367,7 +2367,7 @@ group#card 0,0 1080x1920
       rect#result-avatar-frame -6,-6 148x148 fill #0b0b0c
       image#result-avatar-picture 0,0 136x136 avatar:4242 cover
       rect#result-avatar-bar -6,142 148x10 fill #ffd200
-    text#player-name 176,90 0x0 "nightwhisk" display 56 w800 left/baseline #f4f4f0
+    text#player-name 176,90 0x0 "nightwhisk" display 52 w800 left/baseline #f4f4f0
     group#player-globe 177,122 24x24
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f4f4f0
       ellipse#globe-dot 8,8 8x8 fill #f4f4f0

@@ -257,7 +257,7 @@ function player(context: PartContext): StyleNode {
         x: nameX,
         y: 90,
         secondY: 146,
-        size: 56,
+        size: 52,
         secondSize: 38,
         room: besidePlace(WIDTH - nameX - 20, place),
         flat: true,
