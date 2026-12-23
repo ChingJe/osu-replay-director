@@ -176,7 +176,6 @@ export const ARC_TOKENS: SetTokens = {
         cap: { x: 220, y: 35, width: 3, height: 14 },
         notch: { half: 4.6, y: 50 },
         fc: { y: 22, size: 13 },
-        glide: 70,
       },
     },
     chase: {
