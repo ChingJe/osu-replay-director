@@ -9,7 +9,7 @@
 
 import { VIDEO_TYPES } from '@ord/core';
 import { shapeOf, styledClipsOf } from '@ord/core/edit';
-import type { CoveredSides } from '@ord/core/edit';
+import type { CoveredArea } from '@ord/core/edit';
 import type { LayoutRect, SceneKind } from '@ord/core';
 import { assetName, assetType } from '../../assets/asset-catalogue.ts';
 import { watchFramedSites } from '../../render/pack/framed-sites.ts';
@@ -37,7 +37,7 @@ export interface MonitorConfig {
   playhead(): number;
   /** The inspector's Rows list and what a click on a row of a leaderboard here selects in it. */
   readonly rows: MonitorInputConfig['rows'];
-  coveredSides(): CoveredSides | null;
+  coveredArea(): CoveredArea | null;
 }
 
 export class Monitor {
@@ -57,7 +57,7 @@ export class Monitor {
     const shape = () => shapeOf(config.state.timeline);
     this.shown = new MonitorView(config.view, {
       shape,
-      coveredSides: () => config.coveredSides(),
+      coveredArea: () => config.coveredArea(),
     });
     this.layer = this.shown.layer;
     this.input = new MonitorInput({
@@ -66,7 +66,7 @@ export class Monitor {
       targets: () => config.targets(),
       surface: config.surface,
       playhead: () => config.playhead(),
-      frame: () => frameLines(shape(), config.coveredSides()),
+      frame: () => frameLines(shape(), config.coveredArea()),
       rows: config.rows,
     });
     this.shown.frame.append(this.peek.element);

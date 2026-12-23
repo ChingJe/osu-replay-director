@@ -16,8 +16,8 @@ import { PACK_STATES, frameIn } from './set-pack-states.ts';
 import { strays } from '../src/style-folders/shape-bounds.ts';
 import type { PackState } from './set-pack-states.ts';
 
-const EDGED = BUILTIN_PACKS.map(({ manifest }) => manifest).filter((manifest) =>
-  manifest.params?.some(({ key }) => key === 'edge'),
+const EDGED = BUILTIN_PACKS.map(({ manifest }) => manifest).filter(
+  ({ type, params }) => type !== 'results' && params?.some(({ key }) => key === 'edge'),
 );
 const lookOf = (id: string) => id.split(/[.-]/u)[1] as LookId;
 const CLIPS = BUILTIN_LAYOUT_PRESETS.flatMap(({ parts }) => savedElementClips(parts.tracks));

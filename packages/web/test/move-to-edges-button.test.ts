@@ -217,7 +217,7 @@ describe('the notice', () => {
   it('tells how much is lacking, and what reaches into the sides or is locked', () => {
     expect(
       said([
-        { name: 'Error', from: 1200, to: 1300, x: 0 },
+        { name: 'Error', from: 1200, to: 1300, x: 10 },
         { name: 'Combo', from: 1340, to: 1700, x: 50 },
         { name: 'PP', from: 1340, to: 1500, x: 700 },
         { name: 'Keys', from: 1400, to: 1500, locked: true },
@@ -226,7 +226,7 @@ describe('the notice', () => {
     ).toBe(
       'Moved 3 clips for YouTube Shorts. ' +
         'The lower elements are 36 px too tall for this area: they stop at the gameplay. ' +
-        'Error, Combo and PP still reach into the covered side. ' +
+        'Error, Combo and PP still reach into what is covered. ' +
         'Keys and Logo are locked and stay.',
     );
     const toast = allOf(FakeElement.body, '.toast')[0]!;

@@ -213,9 +213,9 @@ Vertical** are there in the same way (`--from block-vertical`).
 
 - Set `"formatVersion": 5` and `"orientation": "vertical"`, and measure `box` and `place` in the
   1080 × 1920 frame.
-- Keep what must be read inside x 72 to 1008 and y 230 to 1590, and under the playfield left of x
-  880: a tall phone cuts off the sides of the video, and the buttons and texts of YouTube Shorts,
-  TikTok and Reels cover the rest. **Safe areas**, above the monitor, shows what they cover.
+- Keep what must be read inside x 72 to 1008 and y 230 to 1590, and left of x 880 from y 790 down: in
+  YouTube Shorts, TikTok and Reels a phone cuts off the rest, or the app's texts and buttons cover it.
+  **Safe areas**, above the monitor, shows it when it is set to **All platforms**.
 - Write larger than for a horizontal video. The smallest text of the built-in vertical styles is 26
   pixels high, but for the names of the keys when a play uses three or four, which are 24.
 - To have your style take over when a horizontal layout is put in a vertical project, give it the id

@@ -10,7 +10,7 @@
 
 import { REFERENCE_FRAMES } from '@ord/core';
 import type { FrameShape, LayoutRect } from '@ord/core';
-import type { CoveredSides } from '@ord/core/edit';
+import type { CoveredArea } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { CORNERS, clampedTo } from './monitor-gesture.ts';
 import type { FramingHandle } from './monitor-framing.ts';
@@ -88,7 +88,7 @@ function placeShare(
 }
 
 /** What is drawn of the safe areas of a video of `shape`. */
-function safeBoxes(shape: FrameShape, covered: CoveredSides | null): HTMLElement[] {
+function safeBoxes(shape: FrameShape, covered: CoveredArea | null): HTMLElement[] {
   const box = (rect: LayoutRect, attributes: { class: string; attrs?: { title: string } }) => {
     const node = el('div', attributes);
     placeShare(node, rect, REFERENCE_FRAMES[shape]);
@@ -109,7 +109,7 @@ function safeBoxes(shape: FrameShape, covered: CoveredSides | null): HTMLElement
 /** What the view asks of the video, whose project may be replaced by one of the other shape. */
 export interface MonitorVideo {
   shape(): FrameShape;
-  coveredSides(): CoveredSides | null;
+  coveredArea(): CoveredArea | null;
 }
 
 export class MonitorView {
@@ -137,7 +137,7 @@ export class MonitorView {
   private pendingShown = '';
   private safeShown = false;
   /** What the safe areas in the page are of. */
-  private safeDrawn: FrameShape | CoveredSides | null = null;
+  private safeDrawn: FrameShape | CoveredArea | null = null;
   /** The guides shown, in reference pixels: drawn again when the picture changes size. */
   private guideLines: readonly Guide[] = [];
   /** The shapes of the selection drawn, by what they show. */
@@ -205,7 +205,7 @@ export class MonitorView {
    */
   drawSafeAreas(): void {
     const shape = this.video.shape();
-    const covered = this.video.coveredSides();
+    const covered = this.video.coveredArea();
     const vertical = shape === 'vertical';
     this.safe.hidden = vertical ? covered === null : !this.safeShown;
     const drawn = vertical ? covered : shape;

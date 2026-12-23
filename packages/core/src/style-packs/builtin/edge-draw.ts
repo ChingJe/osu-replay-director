@@ -4,6 +4,9 @@ import type { BracketsSpec } from './bracket-draw.ts';
 
 const MARK_EDGE = 3;
 
+/** The colour of an edge that `ink` is read against on any background: dark round a light ink, light round a dark one. */
+export const edgeAgainst = (ink: string): string => `(luma(${ink}) > 0.18 ? #000000 : #ffffff)`;
+
 /** How wide the edge round a text of `size` px is; a size that is an expression is of a large text. */
 export function textEdge(size: unknown): number {
   return typeof size === 'number' ? Math.min(7, Math.max(3, Math.round(size * 0.08))) : 6;

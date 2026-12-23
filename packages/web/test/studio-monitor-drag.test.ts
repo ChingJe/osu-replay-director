@@ -75,13 +75,14 @@ describe('the numbers of a drag', () => {
   it('pulls the moving corner onto a line by changing the factor', () => {
     const anchor = { x: 100, y: 100 };
     const corner = { x: 300, y: 200 };
+    const box = { x: 100, y: 100, width: 200, height: 100 };
     // Factor 4.7 puts the corner at x 1040: 80 from the centre line, so nothing snaps.
-    expect(scaledTo(anchor, corner, 4.7, LINES).factor).toBe(4.7);
+    expect(scaledTo(anchor, corner, 4.7, LINES, box).factor).toBe(4.7);
     // Factor 4.2 puts it at 940, 20 from the centre; 4.3 at 960: on it.
-    const near = scaledTo(anchor, corner, 4.2975, LINES);
+    const near = scaledTo(anchor, corner, 4.2975, LINES, box);
     expect(near.factor).toBeCloseTo(4.3, 9);
     expect(near.guides).toContainEqual({ axis: 'x', at: 960 });
-    expect(scaledTo(anchor, corner, 4.2975, null)).toEqual({ factor: 4.2975, guides: [] });
+    expect(scaledTo(anchor, corner, 4.2975, null, box)).toEqual({ factor: 4.2975, guides: [] });
   });
 
   it('finds the point of a picture under a point of its box, for each fit', () => {

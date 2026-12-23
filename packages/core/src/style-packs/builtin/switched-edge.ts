@@ -20,13 +20,13 @@ export interface SwitchedPlate {
   readonly plate: string;
 }
 
-export const EDGE_PARAM: StyleParam = {
+export const EDGE_PARAM = {
   key: 'edge',
   kind: 'boolean',
   label: 'Dark edge',
   default: false,
   help: 'Keeps the letters and lines readable on a bright background.',
-};
+} satisfies StyleParam;
 
 const own = (edge: SwitchedEdge, px: number): number => Number((px / edge.scale).toFixed(3));
 

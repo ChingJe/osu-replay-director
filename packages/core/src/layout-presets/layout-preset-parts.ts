@@ -232,6 +232,7 @@ export function applyLayoutPresetToJob(
           {
             own: pictures.find(({ id }) => id === own.get(card.id)),
             darkens: darkening.has(card.id),
+            shape: shapeOf(result.timeline),
           },
           choice.behind,
           () => sceneStyleTiming(choice.styleId, result.look.stylePacks)!.background,

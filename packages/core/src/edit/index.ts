@@ -52,11 +52,13 @@ export {
   cardLooksOf,
   firstLooksOf,
   newCardLooksOf,
+  orderedCardsOf,
   styledClipsOf,
   styledLookKey,
 } from './card-look.ts';
 export { backgroundsOfCards } from './card-backgrounds.ts';
 export { behindField } from '../scenes/card-behind.ts';
+export type { CardBehind } from '../scenes/card-behind.ts';
 export { clipsShowingPlayer } from './player-clips.ts';
 export {
   newClipTheme,
@@ -81,8 +83,8 @@ export {
 } from './playfield-look.ts';
 export type { PlayfieldSeed, SkinEnvironment } from './playfield-look.ts';
 export { editTimelineProblem } from './check-edit-timeline.ts';
-export { freeArea } from './covered-sides.ts';
-export type { CoveredSides } from './covered-sides.ts';
+export { buttonsInFree, freeArea } from './covered-sides.ts';
+export type { CoveredArea, CoveredSides } from './covered-sides.ts';
 export { edgesPlan, edgesRefusal } from './edges-plan.ts';
 export type { EdgesPlan, TooTall } from './edges-plan.ts';
 export { frameOfTimeline, shapeOf, storedShapeOf } from './frame-shape.ts';

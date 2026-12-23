@@ -28,14 +28,14 @@ const ADDED_TEXTS: readonly AddedText[] = [
     id: 'vertical-title',
     name: 'Song title',
     text: '{title}\n[{diff}]',
-    box: { x: 60, y: 160, width: 960, height: 440 },
+    box: { x: 72, y: 230, width: 936, height: 370 },
     size: 64,
   },
   {
     id: 'vertical-player',
     name: 'Player and mods',
     text: '{player}\n+{mods} · ★{stars}',
-    box: { x: 60, y: 1313, width: 960, height: 220 },
+    box: { x: 200, y: 1313, width: 680, height: 220 },
     size: 52,
   },
 ];

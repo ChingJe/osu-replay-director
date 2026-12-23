@@ -3,11 +3,13 @@
  * preset's card styles can start them with their dimming and blur (see `applyLayoutPresetScenes`).
  */
 
-import { behindField } from '../scenes/card-behind.ts';
+import { sameData } from '../same-data.ts';
+import { VERTICAL_RESULTS_BEHIND, behindField } from '../scenes/card-behind.ts';
 import type { CardBehind } from '../scenes/card-behind.ts';
 import type { BackgroundLook } from './build-timeline.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
 import type { EditTimeline, SceneClip, VideoClip } from './edit-timeline.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
 import { structureTracks } from './structure-tracks.ts';
 
 /**
@@ -80,13 +82,25 @@ export function darkeningBackgrounds(timeline: Readonly<EditTimeline>): Map<stri
  */
 export function layBehind(
   card: SceneClip,
-  { own, darkens }: { readonly own: VideoClip | undefined; readonly darkens: boolean },
+  {
+    own,
+    darkens,
+    shape,
+  }: {
+    readonly own: VideoClip | undefined;
+    readonly darkens: boolean;
+    readonly shape: FrameShape;
+  },
   behind: Readonly<CardBehind> | undefined,
   style: () => Readonly<BackgroundLook>,
 ): void {
   if (darkens || behind !== undefined) delete card.behind;
   if (!darkens) Object.assign(card, behindField(behind));
   if (own?.kind !== 'background') return;
-  const { dim, blur, colour } = { ...style(), ...(darkens ? behind : undefined) };
+  // What new vertical results start with is made for a play under them: over a still picture it
+  // would leave the background clip undimmed.
+  const forPlay =
+    shape === 'vertical' && card.scene === 'results' && sameData(behind, VERTICAL_RESULTS_BEHIND);
+  const { dim, blur, colour } = { ...style(), ...(darkens && !forPlay ? behind : undefined) };
   Object.assign(own, { dim, blur, colour });
 }

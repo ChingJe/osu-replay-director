@@ -259,16 +259,19 @@ describe('a vertical project', () => {
     expect(await page.isVisible('[data-studio="safe-areas"]')).toBe(false);
     await choosePlatform('shorts');
     expect(await shapesOver('.studio-safe__covered', WIDTH, HEIGHT)).toEqual([
-      [0, 0, 1080, 120],
-      [0, 1620, 1080, 300],
-      [984, 120, 96, 1500],
+      [0, 0, 1080, 185],
+      [0, 1610, 1080, 310],
+      [0, 185, 55, 1425],
+      [1025, 185, 55, 1425],
+      [900, 940, 125, 670],
     ]);
     await choosePlatform('all');
     expect(await shapesOver('.studio-safe__covered', WIDTH, HEIGHT)).toEqual([
-      [0, 0, 1080, 210],
-      [0, 1600, 1080, 320],
-      [0, 210, 60, 1390],
-      [960, 210, 120, 1390],
+      [0, 0, 1080, 230],
+      [0, 1590, 1080, 330],
+      [0, 230, 60, 1360],
+      [1020, 230, 60, 1360],
+      [880, 790, 140, 800],
     ]);
     await page.screenshot({ path: path.join(screenshotDir, 'vertical-safe-areas.png') });
   }, 120_000);
@@ -277,7 +280,9 @@ describe('a vertical project', () => {
     const before = (await savedProject(page)).project.timeline;
     await choosePlatform('custom');
     const field = (side: string) => page.locator(`[data-covered="${side}"]`);
-    expect(await field('bottom').inputValue()).toBe('320');
+    expect(await field('bottom').inputValue()).toBe('330');
+    // The buttons count as the right side.
+    expect(await field('right').inputValue()).toBe('200');
     await field('top').fill('150');
     await field('top').press('Tab');
     await field('bottom').fill('5000');
@@ -294,7 +299,7 @@ describe('a vertical project', () => {
     const custom = [
       [0, 0, 1080, 150],
       [0, 1520, 1080, 400],
-      [960, 150, 120, 1370],
+      [880, 150, 200, 1370],
     ];
     expect(await shapesOver('.studio-safe__covered', WIDTH, HEIGHT)).toEqual(custom);
     await openStudioWith(
@@ -408,6 +413,6 @@ describe('a vertical project', () => {
     await switchTo(upright.id!, WIDTH, HEIGHT);
     await page.waitForSelector('[data-select="platform-areas"]');
     expect(await page.textContent('[data-select="platform-areas"] .val')).toBe('All platforms');
-    expect(await shapesOver('.studio-safe__covered', WIDTH, HEIGHT)).toHaveLength(4);
+    expect(await shapesOver('.studio-safe__covered', WIDTH, HEIGHT)).toHaveLength(5);
   }, 300_000);
 });

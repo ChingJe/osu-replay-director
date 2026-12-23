@@ -93,7 +93,7 @@ const ended = (timeline: EditTimeline, at: number, facts = PASSED) =>
   applyEdit(timeline, { op: 'endVideoAt', at }, editContext(facts));
 
 describe.each([...PRESETS.map(({ name }) => name), SHRINK])('a version made with %s', (name) => {
-  it('ends the same way in every other look, its results over a picture darkened once', async () => {
+  it('ends the same way in every other look, its results over a picture changed once', async () => {
     const made = await vertical(horizontal(PASSED), PASSED, name);
     for (const preset of PRESETS) {
       const { timeline } = await inLook(made, preset);
@@ -103,7 +103,7 @@ describe.each([...PRESETS.map(({ name }) => name), SHRINK])('a version made with
       // Smaller, the horizontal video keeps the background its results have, which ends the play.
       const own = name === SHRINK;
       expect(under(timeline), preset.name).toEqual(
-        own ? { card: undefined, own: wanted } : { card: wanted, own: undefined },
+        own ? { card: undefined, own: wanted } : { card: { dim: 0, blur: 10 }, own: undefined },
       );
       for (const source of ['result', 'replay'] as const) {
         const before = edited({ ...made, timeline }, PASSED, {
